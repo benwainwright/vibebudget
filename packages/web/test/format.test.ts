@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { amountColor, formatDate, money, parseMoneyInput } from '../src/format.ts';
+
+describe('format', () => {
+  it('formats money and dates', () => {
+    expect(money(-123456)).toBe('-£1,234.56');
+    expect(money(100, 'EUR')).toBe('€1.00');
+    expect(formatDate('2026-12-01')).toBe('1 Dec 2026');
+  });
+
+  it('parses money typed by a person', () => {
+    expect(parseMoneyInput('£1,200.50')).toBe(120050);
+    expect(parseMoneyInput(' ')).toBe(0);
+    expect(parseMoneyInput('ten')).toBeNull();
+  });
+
+  it('colours amounts', () => {
+    expect(amountColor(-1)).toBe('red');
+    expect(amountColor(1)).toBe('teal');
+    expect(amountColor(0)).toBe('dimmed');
+  });
+});

@@ -1,0 +1,177 @@
+import { ACCOUNT_TYPES, type AccountType } from '@budget/core';
+import { Alert, Anchor, Badge, Button, Group, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { IconBuildingBank, IconPlus, IconRefresh } from '@tabler/icons-react';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { client, unwrap } from '../api.ts';
+import { amountColor, money, parseMoneyInput } from '../format.ts';
+import { notifyError, notifySuccess } from '../notify.ts';
+import { useAccounts, useAction, useBankStatus } from '../queries.ts';
+
+const TYPE_LABELS: Record<AccountType, string> = {
+  current: 'Current account',
+  savings: 'Savings',
+  credit: 'Credit card',
+  cash: 'Cash',
+};
+
+function AddAccountForm({ onDone }: { onDone: () => void }) {
+  const [name, setName] = useState('');
+  const [type, setType] = useState<AccountType>('current');
+  const [balance, setBalance] = useState('0.00');
+  const [onBudget, setOnBudget] = useState(true);
+  const create = useAction((input: { name: string; type: AccountType; startingBalance: number; onBudget: boolean }) =>
+    unwrap(client.accounts.$post({ json: input })),
+  );
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const startingBalance = parseMoneyInput(balance);
+    if (startingBalance === null) {
+      notifyError(new Error('Enter the balance as a number, like 1250.00'));
+      return;
+    }
+    await create.mutateAsync({ name, type, startingBalance, onBudget }).then(onDone, notifyError);
+  };
+
+  return (
+    <form onSubmit={submit}>
+      <Stack>
+        <TextInput label="Account name" value={name} onChange={(event) => setName(event.currentTarget.value)} required />
+        <Select
+          label="Type"
+          data={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          value={type}
+          onChange={(value) => setType(value as AccountType)}
+          allowDeselect={false}
+        />
+        <TextInput
+          label="Current balance"
+          description="Money in this account now. It becomes Ready to Assign."
+          value={balance}
+          onChange={(event) => setBalance(event.currentTarget.value)}
+        />
+        <Switch
+          label="Include in budget"
+          description="Turn off for tracking accounts such as pensions or investments."
+          checked={onBudget}
+          onChange={(event) => setOnBudget(event.currentTarget.checked)}
+        />
+        <Button type="submit" loading={create.isPending}>
+          Add account
+        </Button>
+      </Stack>
+    </form>
+  );
+}
+
+export function AccountsPage() {
+  const accounts = useAccounts();
+  const bank = useBankStatus();
+  const navigate = useNavigate();
+  const [adding, { open, close }] = useDisclosure(false);
+  const sync = useAction((id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })));
+  const syncing = sync.isPending ? sync.variables : null;
+
+  return (
+    <Stack>
+      <Group justify="space-between">
+        <Title order={2}>Accounts</Title>
+        <Group>
+          <Button variant="default" leftSection={<IconPlus size={16} />} onClick={open}>
+            Add account
+          </Button>
+          <Button
+            leftSection={<IconBuildingBank size={16} />}
+            onClick={() => navigate('/accounts/link')}
+            disabled={!bank.data?.enabled}
+          >
+            Link bank account
+          </Button>
+        </Group>
+      </Group>
+
+      {bank.data && !bank.data.enabled && (
+        <Alert color="gray">
+          Bank syncing is off. Set GOCARDLESS_SECRET_ID and GOCARDLESS_SECRET_KEY on the server to link banks.
+        </Alert>
+      )}
+      {accounts.error && <Alert color="red">{accounts.error.message}</Alert>}
+
+      <Table>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Account</Table.Th>
+            <Table.Th>Bank</Table.Th>
+            <Table.Th ta="right">Balance</Table.Th>
+            <Table.Th />
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {accounts.data?.map((account) => (
+            <Table.Tr key={account.id} data-testid={`account-${account.name}`}>
+              <Table.Td>
+                <Anchor component={Link} to={`/transactions?accountId=${account.id}`}>
+                  {account.name}
+                </Anchor>
+                <Group gap={4}>
+                  <Text size="xs" c="dimmed">
+                    {TYPE_LABELS[account.type]}
+                  </Text>
+                  {!account.onBudget && <Badge size="xs" variant="outline">Tracking</Badge>}
+                  {account.closed && <Badge size="xs" color="gray">Closed</Badge>}
+                </Group>
+              </Table.Td>
+              <Table.Td>
+                {account.bank ? (
+                  <Stack gap={0}>
+                    <Text size="sm">{account.bank.institutionName}</Text>
+                    <Text size="xs" c="dimmed">
+                      {account.bank.lastSyncedAt
+                        ? `Synced ${new Date(account.bank.lastSyncedAt).toLocaleString('en-GB')}`
+                        : 'Not synced yet'}
+                    </Text>
+                  </Stack>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    Manual
+                  </Text>
+                )}
+              </Table.Td>
+              <Table.Td ta="right">
+                <Text fw={600} c={amountColor(account.balance)}>
+                  {money(account.balance, account.currency)}
+                </Text>
+              </Table.Td>
+              <Table.Td ta="right">
+                {account.bank && (
+                  <Button
+                    size="xs"
+                    variant="light"
+                    leftSection={<IconRefresh size={14} />}
+                    loading={syncing === account.id}
+                    onClick={() =>
+                      sync.mutate(account.id, {
+                        onSuccess: ({ imported }) =>
+                          notifySuccess(`Imported ${imported} new transaction${imported === 1 ? '' : 's'}`),
+                        onError: notifyError,
+                      })
+                    }
+                  >
+                    Sync
+                  </Button>
+                )}
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+      {accounts.data?.length === 0 && <Text c="dimmed">No accounts yet. Link your bank or add one by hand.</Text>}
+
+      <Modal opened={adding} onClose={close} title="Add account">
+        <AddAccountForm onDone={close} />
+      </Modal>
+    </Stack>
+  );
+}

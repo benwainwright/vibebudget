@@ -1,0 +1,55 @@
+import type { AppType } from '@budget/api';
+import { hc, type ClientResponse, type parseResponse } from 'hono/client';
+
+const TOKEN_KEY = 'budget.token';
+
+export const tokenStore = {
+  get: (): string | null => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+/** Fired when the API says the session has expired, so the app can show the sign-in page. */
+export const SIGNED_OUT_EVENT = 'budget:signed-out';
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/**
+ * Fully typed API client: request and response types come straight from the
+ * Hono routes in @budget/api, so the frontend and backend can't drift apart.
+ */
+export const client = hc<AppType>(window.location.origin, {
+  fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    const token = tokenStore.get();
+    if (token) headers.set('authorization', `Bearer ${token}`);
+    const response = await fetch(input, { ...init, headers });
+    if (response.status === 401 && token) {
+      tokenStore.clear();
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    }
+    return response;
+  },
+}).api;
+
+type Success<T extends ClientResponse<unknown>> = Awaited<ReturnType<typeof parseResponse<T>>>;
+
+/** Awaits an API call, returning its typed body or throwing an ApiError with a readable message. */
+export async function unwrap<T extends ClientResponse<unknown>>(request: Promise<T>): Promise<Success<T>> {
+  const response = await request;
+  const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+  if (!response.ok) {
+    const message =
+      typeof body.error === 'string' ? body.error : 'That didn’t work. Please check what you entered and try again.';
+    throw new ApiError(response.status, message);
+  }
+  return body as Success<T>;
+}

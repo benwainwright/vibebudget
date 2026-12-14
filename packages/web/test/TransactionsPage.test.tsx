@@ -1,0 +1,165 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { categoryOptions } from '../src/components/CategorySelect.tsx';
+import { account, mockApi, renderApp } from './harness.tsx';
+
+const groups = [
+  { id: 'g1', name: 'Bills', sortOrder: 1 },
+  { id: 'g2', name: 'Empty', sortOrder: 2 },
+];
+const categories = [
+  { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false },
+  { id: 'old', groupId: 'g1', name: 'Old', sortOrder: 2, hidden: true },
+];
+const transactions = [
+  { id: 't1', accountId: 'acc-1', date: '2026-12-02', amount: -120000, payee: 'Landlord', memo: 'RENT', categoryId: null, source: 'bank' },
+  { id: 't2', accountId: 'acc-1', date: '2026-12-01', amount: 250000, payee: 'Employer', memo: '', categoryId: 'income', source: 'bank' },
+];
+
+function setup(extra: Record<string, unknown> = {}) {
+  return mockApi({
+    'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
+    'GET /api/categories': { groups, categories },
+    'GET /api/transactions': transactions,
+    ...extra,
+  });
+}
+
+describe('categoryOptions', () => {
+  it('offers Ready to Assign, transfers and visible categories by group', () => {
+    expect(categoryOptions(groups, categories)).toEqual([
+      {
+        group: 'Income',
+        items: [
+          { value: 'income', label: 'Ready to Assign' },
+          { value: 'transfer', label: 'Transfer between accounts' },
+        ],
+      },
+      { group: 'Bills', items: [{ value: 'rent', label: 'Rent' }] },
+    ]);
+  });
+});
+
+describe('TransactionsPage', () => {
+  it('lists transactions with their account, memo and category', async () => {
+    setup();
+    renderApp('/transactions');
+    const landlord = await screen.findByTestId('transaction-Landlord');
+    expect(within(landlord).getByText('RENT')).toBeInTheDocument();
+    expect(within(landlord).getByText('-£1,200.00')).toBeInTheDocument();
+    expect(within(landlord).getByText('2 Dec 2026')).toBeInTheDocument();
+    await waitFor(() => expect(within(landlord).getByText('Current')).toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(screen.getByTestId('transaction-Employer')).getByLabelText('Category for Employer', { selector: 'input' })).toHaveValue(
+        'Ready to Assign',
+      ),
+    );
+  });
+
+  it('categorises a transaction', async () => {
+    const api = setup({ 'PATCH /api/transactions/t1': { ...transactions[0], categoryId: 'rent' } });
+    const { user } = renderApp('/transactions');
+    const landlord = await screen.findByTestId('transaction-Landlord');
+    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: 'Rent' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent' }));
+  });
+
+  it('reports a failed update and deletes transactions', async () => {
+    const api = setup({
+      'PATCH /api/transactions/t1': { status: 404, body: { error: 'Category not found' } },
+      'DELETE /api/transactions/t2': { ok: true },
+      'DELETE /api/transactions/t1': { status: 500, body: { error: 'Could not delete' } },
+    });
+    const { user } = renderApp('/transactions');
+    const landlord = await screen.findByTestId('transaction-Landlord');
+    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: 'Rent' }));
+    expect(await screen.findByText('Category not found')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete Employer' }));
+    await waitFor(() => expect(api.sent('DELETE', '/api/transactions/t2')).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Delete Landlord' }));
+    expect(await screen.findByText('Could not delete')).toBeInTheDocument();
+  });
+
+  it('filters by account and by uncategorised', async () => {
+    const api = setup();
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    expect(await screen.findByRole('heading', { name: 'Current' })).toBeInTheDocument();
+    expect(api.requests.some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
+
+    await user.click(screen.getByRole('switch', { name: 'Only uncategorised' }));
+    await waitFor(() => expect(api.requests.some((request) => request.query.get('uncategorised') === 'true')).toBe(true));
+    await user.click(screen.getByRole('switch', { name: 'Only uncategorised' }));
+
+    const filter = screen.getAllByLabelText('Account', { selector: 'input' })[0] as HTMLElement;
+    await user.click(filter);
+    await user.click(await screen.findByRole('option', { name: 'Savings' }));
+    expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
+  });
+
+  it('shows an empty list and load errors', async () => {
+    setup({ 'GET /api/transactions': [] });
+    renderApp('/transactions');
+    expect(await screen.findByText('No transactions.')).toBeInTheDocument();
+  });
+
+  it('shows errors loading transactions', async () => {
+    setup({ 'GET /api/transactions': { status: 500, body: { error: 'Boom' } } });
+    renderApp('/transactions');
+    expect(await screen.findByText('Boom')).toBeInTheDocument();
+  });
+
+  it('adds outflows and inflows by hand', async () => {
+    const api = setup({ 'POST /api/transactions': { status: 201, body: transactions[0] } });
+    const { user } = renderApp('/transactions');
+    const form = await screen.findByRole('form', { name: 'Add transaction' });
+
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText(/Choose an account and enter an amount/)).toBeInTheDocument();
+
+    await user.type(within(form).getByLabelText('Payee'), 'Shop');
+    await user.type(within(form).getByLabelText('Amount'), '4.50');
+    await user.click(within(form).getByLabelText('Category', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: 'Rent' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(1));
+    expect(api.sent('POST', '/api/transactions')[0]?.body).toMatchObject({
+      accountId: 'acc-1',
+      payee: 'Shop',
+      amount: -450,
+      categoryId: 'rent',
+    });
+    await waitFor(() => expect(within(form).getByLabelText('Payee')).toHaveValue(''));
+
+    await user.click(within(form).getByText('Inflow'));
+    await user.clear(within(form).getByLabelText(/Date/));
+    await user.type(within(form).getByLabelText(/Date/), '2026-12-01');
+    await user.type(within(form).getByLabelText('Amount'), '-10');
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(2));
+    expect(api.sent('POST', '/api/transactions')[1]?.body).toMatchObject({ amount: 1000, date: '2026-12-01' });
+  });
+
+  it('reports a failed add', async () => {
+    setup({ 'POST /api/transactions': { status: 400, body: { error: 'Account not found' } } });
+    const { user } = renderApp('/transactions');
+    const form = await screen.findByRole('form', { name: 'Add transaction' });
+    await user.type(within(form).getByLabelText('Amount'), '1');
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Account not found')).toBeInTheDocument();
+  });
+
+  it('works before categories and accounts load', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/categories': { status: 500, body: { error: 'x' } },
+      'GET /api/transactions': transactions,
+    });
+    renderApp('/transactions');
+    expect(await screen.findByTestId('transaction-Landlord')).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Add transaction' })).not.toBeInTheDocument();
+  });
+});

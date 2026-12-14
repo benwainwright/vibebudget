@@ -46,7 +46,7 @@ export function createMockBank(options: { publicUrl: string; today?: () => Date 
     transaction_total_days: '730',
     max_access_valid_for_days: '180',
     countries: ['GB'],
-    logo: 'https://cdn.example.com/mock-bank.png',
+    logo: '',
   };
 
   app.get('/api/v2/institutions/', (c) => c.json(c.req.query('country')?.toUpperCase() === 'GB' ? [institution] : []));
