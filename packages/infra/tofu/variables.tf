@@ -5,7 +5,7 @@ variable "state_passphrase" {
 }
 
 variable "project_name" {
-  description = "Vercel project name; also the default *.vercel.app subdomain and the Neon project name."
+  description = "Vercel project name; also the default *.vercel.app subdomain."
   type        = string
   default     = "budget"
 }
@@ -22,14 +22,14 @@ variable "function_region" {
   default     = "lhr1"
 }
 
-variable "neon_region" {
-  description = "Neon region for the database."
+variable "database_name" {
+  description = "Name of the Neon database you created in Vercel's Storage tab. OpenTofu connects it to the project, and Vercel then sets DATABASE_URL."
   type        = string
-  default     = "aws-eu-west-2"
+  default     = "budget-db"
 }
 
 variable "database_url" {
-  description = "Use an existing Postgres database instead of creating one on Neon."
+  description = "Use another Postgres database instead of the Neon database from Vercel's Storage tab."
   type        = string
   default     = null
   sensitive   = true

@@ -1,10 +1,25 @@
 # Unit tests for the OpenTofu config, run with `tofu test` against mock
-# providers: no Vercel or Neon account is touched.
+# providers: no Vercel account is touched.
 
 mock_provider "vercel" {
   mock_data "vercel_prebuilt_project" {
     defaults = {
       output = { "config.json" = "abc" }
+    }
+  }
+  mock_data "vercel_marketplace_installation" {
+    defaults = {
+      id = "icfg_neon"
+    }
+  }
+  mock_data "vercel_marketplace_resource" {
+    defaults = {
+      id = "store_budget"
+    }
+  }
+  mock_resource "vercel_project" {
+    defaults = {
+      id = "prj_budget"
     }
   }
   mock_resource "vercel_deployment" {
@@ -14,7 +29,6 @@ mock_provider "vercel" {
     }
   }
 }
-mock_provider "neon" {}
 mock_provider "random" {}
 
 variables {
@@ -24,22 +38,22 @@ variables {
   root = "tests/fixture"
 }
 
-# Only planned: applying it would leave a Neon project that prevent_destroy
-# (rightly) refuses to clean up.
-run "creates_neon_database_by_default" {
-  command = plan
-
+run "connects_the_vercel_neon_database_and_deploys" {
   assert {
-    condition     = length(neon_project.database) == 1
-    error_message = "Expected a Neon project."
+    condition     = data.vercel_marketplace_resource.database[0].name == "budget-db" && data.vercel_marketplace_resource.database[0].installation_id == "icfg_neon"
+    error_message = "Should look up the budget-db database of the Neon installation."
   }
   assert {
-    condition     = neon_project.database[0].region_id == "aws-eu-west-2" && neon_project.database[0].name == "budget"
-    error_message = "Neon project should be named after the project, in London."
+    condition     = vercel_marketplace_resource_connection.database[0].resource_id == "store_budget" && vercel_marketplace_resource_connection.database[0].project_id == "prj_budget"
+    error_message = "The database should be connected to the project."
   }
   assert {
-    condition     = toset([for v in vercel_project_environment_variables.app.variables : v.key]) == toset(["DATABASE_URL", "APP_PASSWORD", "AUTH_SECRET", "CRON_SECRET"])
-    error_message = "Without bank credentials only the core variables are set."
+    condition     = vercel_marketplace_resource_connection.database[0].environments == toset(["production", "preview"])
+    error_message = "The database should be connected for production and preview."
+  }
+  assert {
+    condition     = toset([for v in vercel_project_environment_variables.app.variables : v.key]) == toset(["APP_PASSWORD", "AUTH_SECRET", "CRON_SECRET"])
+    error_message = "Vercel manages DATABASE_URL, so only the app's own variables are set."
   }
   assert {
     condition     = alltrue([for v in vercel_project_environment_variables.app.variables : v.sensitive && toset(v.target) == toset(["production", "preview"])])
@@ -49,14 +63,6 @@ run "creates_neon_database_by_default" {
     condition     = vercel_project.app.resource_config.function_default_regions == toset(["lhr1"]) && vercel_project.app.vercel_authentication.deployment_type == "standard_protection_new"
     error_message = "Project settings are wrong."
   }
-}
-
-run "uses_an_existing_database_and_deploys" {
-  command = apply
-
-  variables {
-    database_url = "postgres://existing/db"
-  }
   assert {
     condition     = vercel_deployment.production.production && vercel_deployment.production.path_prefix == "tests/fixture"
     error_message = "The prebuilt output should be deployed to production."
@@ -65,10 +71,18 @@ run "uses_an_existing_database_and_deploys" {
     condition     = output.urls == ["https://budget.vercel.app"] && output.deployment_url == "https://budget-abc123.vercel.app"
     error_message = "Outputs are wrong."
   }
+}
+
+run "uses_another_database" {
+  command = plan
+
+  variables {
+    database_url = "postgres://existing/db"
+  }
 
   assert {
-    condition     = length(neon_project.database) == 0
-    error_message = "No Neon project when database_url is set."
+    condition     = length(vercel_marketplace_resource_connection.database) == 0 && length(data.vercel_marketplace_resource.database) == 0
+    error_message = "No Vercel database when database_url is set."
   }
   assert {
     condition     = one([for v in vercel_project_environment_variables.app.variables : v.value if v.key == "DATABASE_URL"]) == "postgres://existing/db"
@@ -88,7 +102,7 @@ run "adds_bank_provider_credentials" {
 
   assert {
     condition = toset([for v in vercel_project_environment_variables.app.variables : v.key]) == toset([
-      "DATABASE_URL", "APP_PASSWORD", "AUTH_SECRET", "CRON_SECRET",
+      "APP_PASSWORD", "AUTH_SECRET", "CRON_SECRET",
       "ENABLE_BANKING_APPLICATION_ID", "ENABLE_BANKING_PRIVATE_KEY",
       "GOCARDLESS_SECRET_ID", "GOCARDLESS_SECRET_KEY",
     ])
@@ -105,7 +119,7 @@ run "skips_half_configured_providers" {
   }
 
   assert {
-    condition     = length(vercel_project_environment_variables.app.variables) == 4
+    condition     = length(vercel_project_environment_variables.app.variables) == 3
     error_message = "A provider with only half its credentials is left out."
   }
 }
@@ -123,7 +137,7 @@ run "treats_empty_strings_as_unset" {
   }
 
   assert {
-    condition     = length(neon_project.database) == 1 && length(vercel_project_environment_variables.app.variables) == 4
+    condition     = length(vercel_marketplace_resource_connection.database) == 1 && length(vercel_project_environment_variables.app.variables) == 3
     error_message = "Empty strings should behave like unset variables."
   }
 }

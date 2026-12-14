@@ -123,23 +123,31 @@ of the coverage figures; the Playwright tests exercise them.
 Everything is created by [OpenTofu](https://opentofu.org) from
 `packages/infra/tofu`:
 
-- a **Neon** serverless Postgres project (London by default), protected from
-  accidental deletion with `prevent_destroy`,
-- a **Vercel** project with its environment variables (database URL, your
-  password, a generated session secret, a generated cron secret and your bank
-  provider credentials, all marked sensitive),
+- a **Vercel** project with its environment variables (your password, a
+  generated session secret, a generated cron secret and your bank provider
+  credentials, all marked sensitive),
+- a connection from the project to your **Neon** serverless Postgres
+  database, which you create once in Vercel (see below); Vercel then sets
+  `DATABASE_URL` itself,
 - a **production deployment** of the app, built locally into Vercel's
   [Build Output API](https://vercel.com/docs/build-output-api/v3) format,
   including the daily sync cron job (06:00 UTC).
 
-### Where the state lives
+### Databases (one-off, in Vercel)
 
-OpenTofu keeps its state in a Postgres database you own (the
-[`pg` backend](https://opentofu.org/docs/language/settings/backends/pg/)), so
-there is no Terraform Cloud, Pulumi Cloud or AWS account involved. A second,
-free Neon project made in the Neon console works well; keep it separate from
-the app's database. Use its **direct** connection string, not the pooled one,
-because OpenTofu locks the state with Postgres advisory locks.
+The Vercel provider can connect a Neon database to the project but can't
+create one, so make two in the Vercel dashboard (Storage, Create Database,
+Neon, London region). Don't connect either to a project; OpenTofu does that.
+
+1. **`budget-db`**, the app's database. OpenTofu finds it by name and connects
+   it to the project for production and preview. Disconnecting it (even
+   `tofu destroy`) never deletes it.
+2. **`budget-tofu-state`**, where OpenTofu keeps its state (the
+   [`pg` backend](https://opentofu.org/docs/language/settings/backends/pg/)),
+   so there's no Terraform Cloud, Pulumi Cloud or AWS involved. Copy its
+   **unpooled** connection string (`DATABASE_URL_UNPOOLED` on the database's
+   `.env.local` tab), because OpenTofu locks the state with Postgres advisory
+   locks, which don't work through the pooler.
 
 The state contains secrets, so it is encrypted with a passphrase of your choice
 (OpenTofu state encryption) before it is written. Keep the passphrase safe:
@@ -154,13 +162,13 @@ Every setting is an environment variable:
 | `PG_CONN_STR` | yes | Direct connection string of the state database |
 | `TF_VAR_state_passphrase` | yes | Encrypts the state (16+ characters) |
 | `VERCEL_API_TOKEN` | yes | Vercel token (Account Settings, Tokens) |
-| `NEON_API_KEY` | unless `TF_VAR_database_url` | Neon API key, to create the app's database |
 | `TF_VAR_app_password` | yes | The password you sign in with |
 | `TF_VAR_enable_banking_application_id` | no | Enable Banking application id |
 | `TF_VAR_enable_banking_private_key` | no | Enable Banking private key (PEM contents) |
 | `TF_VAR_gocardless_secret_id` / `TF_VAR_gocardless_secret_key` | no | GoCardless credentials |
-| `TF_VAR_database_url` | no | Use an existing Postgres instead of creating one on Neon |
-| `TF_VAR_project_name` | no | Vercel and Neon project name (default `budget`) |
+| `TF_VAR_database_name` | no | Name of the app's database in Vercel (default `budget-db`) |
+| `TF_VAR_database_url` | no | Use another Postgres instead of the Vercel Neon database |
+| `TF_VAR_project_name` | no | Vercel project name (default `budget`) |
 | `TF_VAR_vercel_team` | no | Vercel team slug, for a team account |
 
 ### Deploy from your machine
@@ -196,12 +204,12 @@ To set it up, go to the GitHub repository's Settings, Environments, create an
 environment called `production` and add:
 
 - **Secrets:** `TOFU_STATE_DATABASE_URL`, `TOFU_STATE_PASSPHRASE`,
-  `VERCEL_API_TOKEN`, `NEON_API_KEY`, `APP_PASSWORD`, and whichever of
+  `VERCEL_API_TOKEN`, `APP_PASSWORD`, and whichever of
   `ENABLE_BANKING_PRIVATE_KEY`, `GOCARDLESS_SECRET_ID`,
   `GOCARDLESS_SECRET_KEY` and `DATABASE_URL` you use. Paste the private key
   file's whole contents.
 - **Variables:** `ENABLE_BANKING_APPLICATION_ID`, and optionally
-  `PROJECT_NAME` and `VERCEL_TEAM`.
+  `PROJECT_NAME`, `DATABASE_NAME` and `VERCEL_TEAM`.
 
 Optionally, add yourself as a required reviewer on the `production`
 environment so every deploy waits for your approval.
