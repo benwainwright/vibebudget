@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { categoryOptions } from '../src/components/CategorySelect.tsx';
+import { PAGE_SIZE } from '../src/pages/TransactionsPage.tsx';
 import { account, mockApi, renderApp } from './harness.tsx';
 
 const groups = [
@@ -83,6 +84,20 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Landlord' }));
     expect(await screen.findByText('Could not delete')).toBeInTheDocument();
   });
+
+  it('shows a long history a page at a time', async () => {
+    const many = Array.from({ length: PAGE_SIZE * 2 + 5 }, (_, n) => ({ ...transactions[0], id: `m${n}`, payee: `Shop ${n}` }));
+    setup({ 'GET /api/transactions': many });
+    const { user } = renderApp('/transactions');
+    expect(await screen.findByText('Showing 100 of 205')).toBeInTheDocument();
+    expect(screen.getByTestId('transaction-Shop 99')).toBeInTheDocument();
+    expect(screen.queryByTestId('transaction-Shop 100')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show 100 more' }));
+    expect(await screen.findByText('Showing 200 of 205')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show 5 more' }));
+    expect(await screen.findByTestId('transaction-Shop 204')).toBeInTheDocument();
+    expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
+  }, 30_000);
 
   it('filters by account and by uncategorised', async () => {
     const api = setup();

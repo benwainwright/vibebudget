@@ -23,6 +23,9 @@ import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useAccounts, useAction, useCategories, useTransactions } from '../queries.ts';
 
+/** Rows shown at a time. Each row has its own category picker, so thousands at once freeze the page. */
+export const PAGE_SIZE = 100;
+
 interface NewTransaction {
   accountId: string;
   date: string;
@@ -104,6 +107,8 @@ export function TransactionsPage() {
   const accounts = useAccounts();
   const categories = useCategories();
   const transactions = useTransactions({ accountId, uncategorised });
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const total = transactions.data?.length ?? 0;
 
   const update = useAction((input: { id: string; categoryId: string | null }) =>
     unwrap(client.transactions[':id'].$patch({ param: { id: input.id }, json: { categoryId: input.categoryId } })),
@@ -115,6 +120,7 @@ export function TransactionsPage() {
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next);
+    setShown(PAGE_SIZE);
   };
 
   const accountName = new Map(accounts.data?.map((account) => [account.id, account.name]));
@@ -157,7 +163,7 @@ export function TransactionsPage() {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {transactions.data?.map((transaction) => (
+          {transactions.data?.slice(0, shown).map((transaction) => (
             <Table.Tr key={transaction.id} data-testid={`transaction-${transaction.payee}`}>
               <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</Table.Td>
               {!accountId && <Table.Td>{accountName.get(transaction.accountId)}</Table.Td>}
@@ -197,7 +203,17 @@ export function TransactionsPage() {
           ))}
         </Table.Tbody>
       </Table>
-      {transactions.data?.length === 0 && <Text c="dimmed">No transactions.</Text>}
+      {total > shown && (
+        <Group justify="center">
+          <Text size="sm" c="dimmed">
+            Showing {shown} of {total}
+          </Text>
+          <Button variant="default" onClick={() => setShown(shown + PAGE_SIZE)}>
+            Show {Math.min(PAGE_SIZE, total - shown)} more
+          </Button>
+        </Group>
+      )}
+      {total === 0 && transactions.data && <Text c="dimmed">No transactions.</Text>}
     </Stack>
   );
 }
