@@ -44,6 +44,8 @@ export interface Transaction {
   /** A category id, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, or null when not yet categorised. */
   categoryId: string | null;
   source: 'manual' | 'bank';
+  /** The recurring transaction this one was recognised as, if any. */
+  recurringId: string | null;
 }
 
 export interface CategoryGroup {

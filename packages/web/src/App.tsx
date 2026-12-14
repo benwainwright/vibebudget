@@ -10,6 +10,8 @@ import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
 import { LinkBankPage } from './pages/LinkBankPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { RecurringPage } from './pages/RecurringPage.tsx';
+import { RulesPage } from './pages/RulesPage.tsx';
 import { TransactionsPage } from './pages/TransactionsPage.tsx';
 
 const theme = createTheme({ primaryColor: 'teal', defaultRadius: 'md', fontFamily: 'Inter, system-ui, sans-serif' });
@@ -59,6 +61,8 @@ export function AppRoutes() {
         <Route path="accounts/link" element={<LinkBankPage />} />
         <Route path="bank/callback" element={<BankCallbackPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
+        <Route path="rules" element={<RulesPage />} />
+        <Route path="recurring" element={<RecurringPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

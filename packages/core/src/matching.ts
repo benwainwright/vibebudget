@@ -1,0 +1,215 @@
+import type { Minor } from './money.ts';
+import type { IsoDate } from './month.ts';
+
+/**
+ * Conditions that pick out transactions. Rules and recurring transactions both
+ * use them: a transaction matches when it meets every condition in the list.
+ */
+
+export const TEXT_FIELDS = ['payee', 'memo', 'either'] as const;
+export type TextField = (typeof TEXT_FIELDS)[number];
+
+export const TEXT_OPERATORS = ['contains', 'is', 'starts_with', 'fuzzy'] as const;
+export type TextOperator = (typeof TEXT_OPERATORS)[number];
+
+export const DIRECTIONS = ['outflow', 'inflow', 'either'] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+export interface TextCondition {
+  type: 'text';
+  field: TextField;
+  operator: TextOperator;
+  value: string;
+}
+
+/** Compares the size of the amount, ignoring its sign. Either bound may be left open. */
+export interface AmountCondition {
+  type: 'amount';
+  direction: Direction;
+  min: Minor | null;
+  max: Minor | null;
+}
+
+/** Inclusive dates. Either bound may be left open. */
+export interface DateCondition {
+  type: 'date';
+  from: IsoDate | null;
+  to: IsoDate | null;
+}
+
+/** Inclusive days of the month. A range such as 28 to 3 wraps over the month end. */
+export interface DayOfMonthCondition {
+  type: 'day_of_month';
+  from: number;
+  to: number;
+}
+
+export interface AccountCondition {
+  type: 'account';
+  accountId: string;
+}
+
+export type Condition = TextCondition | AmountCondition | DateCondition | DayOfMonthCondition | AccountCondition;
+export const CONDITION_TYPES = ['text', 'amount', 'date', 'day_of_month', 'account'] as const;
+
+/** The parts of a transaction that conditions look at. */
+export interface Matchable {
+  accountId: string;
+  date: IsoDate;
+  amount: Minor;
+  payee: string;
+  memo: string;
+}
+
+const tidy = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+/** Letters and digits only, so "LONDIS-1234 LDN" and "londis" line up. */
+const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** Typos allowed in a fuzzy match: none for very short words, then one per four characters. */
+export const allowedTypos = (length: number) => Math.floor(length / 4);
+
+/**
+ * The fewest edits (insert, delete or change a character, or swap two
+ * neighbours) that turn `needle` into some run of characters inside `haystack`.
+ */
+export function substringDistance(haystack: string, needle: string): number {
+  let before: number[] = [];
+  let previous = new Array<number>(haystack.length + 1).fill(0);
+  for (let i = 1; i <= needle.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= haystack.length; j++) {
+      const change = needle[i - 1] === haystack[j - 1] ? 0 : 1;
+      let best = Math.min((previous[j] as number) + 1, (current[j - 1] as number) + 1, (previous[j - 1] as number) + change);
+      if (i > 1 && j > 1 && needle[i - 1] === haystack[j - 2] && needle[i - 2] === haystack[j - 1]) {
+        best = Math.min(best, (before[j - 2] as number) + 1);
+      }
+      current[j] = best;
+    }
+    before = previous;
+    previous = current;
+  }
+  return Math.min(...previous);
+}
+
+/**
+ * True when `needle` appears in `haystack`, ignoring case, spacing and
+ * punctuation, and allowing a few typos in longer words.
+ */
+export function fuzzyIncludes(haystack: string, needle: string): boolean {
+  const target = squash(needle);
+  const text = squash(haystack);
+  if (text.includes(target)) return true;
+  return substringDistance(text, target) <= allowedTypos(target.length);
+}
+
+function matchesText(text: string, operator: TextOperator, value: string): boolean {
+  switch (operator) {
+    case 'contains':
+      return tidy(text).includes(tidy(value));
+    case 'is':
+      return tidy(text) === tidy(value);
+    case 'starts_with':
+      return tidy(text).startsWith(tidy(value));
+    case 'fuzzy':
+      return fuzzyIncludes(text, value);
+  }
+}
+
+export function matchesCondition(condition: Condition, transaction: Matchable): boolean {
+  switch (condition.type) {
+    case 'text': {
+      const fields =
+        condition.field === 'either' ? [transaction.payee, transaction.memo] : [transaction[condition.field]];
+      return fields.some((text) => matchesText(text, condition.operator, condition.value));
+    }
+    case 'amount': {
+      if (condition.direction === 'outflow' && transaction.amount >= 0) return false;
+      if (condition.direction === 'inflow' && transaction.amount <= 0) return false;
+      const size = Math.abs(transaction.amount);
+      return (condition.min === null || size >= condition.min) && (condition.max === null || size <= condition.max);
+    }
+    case 'date':
+      return (
+        (condition.from === null || transaction.date >= condition.from) &&
+        (condition.to === null || transaction.date <= condition.to)
+      );
+    case 'day_of_month': {
+      const day = Number(transaction.date.slice(8, 10));
+      return condition.from <= condition.to
+        ? day >= condition.from && day <= condition.to
+        : day >= condition.from || day <= condition.to;
+    }
+    case 'account':
+      return transaction.accountId === condition.accountId;
+  }
+}
+
+/** True when the transaction meets every condition. An empty list matches nothing. */
+export function matchesAll(conditions: readonly Condition[], transaction: Matchable): boolean {
+  return conditions.length > 0 && conditions.every((condition) => matchesCondition(condition, transaction));
+}
+
+/** A cascading categorisation rule. Rules are tried in order and the first match wins. */
+export interface Rule {
+  id: string;
+  name: string;
+  sortOrder: number;
+  enabled: boolean;
+  conditions: Condition[];
+  categoryId: string;
+}
+
+export const FREQUENCIES = ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
+export type Frequency = (typeof FREQUENCIES)[number];
+
+/** A bill, subscription or wage you expect to see again, with the conditions that recognise it. */
+export interface RecurringTransaction {
+  id: string;
+  name: string;
+  frequency: Frequency;
+  /** Given to matching transactions that have no category yet. */
+  categoryId: string | null;
+  conditions: Condition[];
+  sortOrder: number;
+}
+
+export interface RecurringSummary extends RecurringTransaction {
+  matched: number;
+  lastDate: IsoDate | null;
+  lastAmount: Minor | null;
+  /** When the next one should arrive, based on the last match. */
+  nextDue: IsoDate | null;
+}
+
+/** The date one period after `date`. Month ends are clamped, so 31 Jan + 1 month is 28 Feb. */
+export function addPeriod(date: IsoDate, frequency: Frequency): IsoDate {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  if (frequency === 'weekly' || frequency === 'fortnightly') {
+    const next = new Date(Date.UTC(year, month - 1, day + (frequency === 'weekly' ? 7 : 14)));
+    return next.toISOString().slice(0, 10);
+  }
+  const months = { monthly: 1, quarterly: 3, yearly: 12 }[frequency];
+  const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+export interface Automation {
+  categoryId: string | null;
+  recurringId: string | null;
+}
+
+/**
+ * Works out what the rules and recurring transactions say about a transaction.
+ * The first recurring transaction that matches claims it and may give it a
+ * category; otherwise the first enabled rule that matches sets the category.
+ */
+export function automate(
+  transaction: Matchable,
+  rules: readonly Rule[],
+  recurring: readonly RecurringTransaction[],
+): Automation {
+  const series = recurring.find((candidate) => matchesAll(candidate.conditions, transaction));
+  if (series?.categoryId) return { categoryId: series.categoryId, recurringId: series.id };
+  const rule = rules.find((candidate) => candidate.enabled && matchesAll(candidate.conditions, transaction));
+  return { categoryId: rule?.categoryId ?? null, recurringId: series?.id ?? null };
+}

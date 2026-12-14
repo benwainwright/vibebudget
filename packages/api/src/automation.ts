@@ -1,0 +1,98 @@
+import {
+  addPeriod,
+  automate,
+  matchesAll,
+  type Condition,
+  type RecurringSummary,
+  type Transaction,
+} from '@budget/core';
+import type { ImportedTransaction, Repository, TransactionLinks } from './repository.ts';
+
+export interface ApplyResult {
+  /** Transactions that were given a category. */
+  categorised: number;
+  /** Transactions that were linked to a recurring transaction. */
+  linked: number;
+}
+
+/** Applies rules and recurring transactions to transactions as they arrive, or on request. */
+export class Automation {
+  constructor(private readonly repository: Repository) {}
+
+  /**
+   * Categorises and links bank transactions about to be imported. Rules and
+   * recurring transactions come first; `fallback` (the category last used for
+   * the payee) fills any gap.
+   */
+  async forImport<T extends ImportedTransaction>(
+    accountId: string,
+    transactions: readonly T[],
+    fallback: (transaction: T) => string | null,
+  ): Promise<T[]> {
+    const [rules, recurring] = await Promise.all([this.repository.listRules(), this.repository.listRecurring()]);
+    return transactions.map((transaction) => {
+      const result = automate({ ...transaction, accountId }, rules, recurring);
+      return {
+        ...transaction,
+        categoryId: transaction.categoryId ?? result.categoryId ?? fallback(transaction),
+        recurringId: result.recurringId,
+      };
+    });
+  }
+
+  /**
+   * Runs the rules over transactions already saved. Only fills gaps: a
+   * transaction keeps a category or recurring link it already has.
+   * With `rulesToo` off, only recurring transactions are matched.
+   */
+  async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
+    const [rules, recurring, transactions] = await Promise.all([
+      rulesToo ? this.repository.listRules() : [],
+      this.repository.listRecurring(),
+      this.repository.listTransactions(),
+    ]);
+    const changes: TransactionLinks[] = [];
+    let categorised = 0;
+    let linked = 0;
+    for (const transaction of transactions) {
+      if (transaction.categoryId !== null && transaction.recurringId !== null) continue;
+      const result = automate(transaction, rules, recurring);
+      const categoryId = transaction.categoryId ?? result.categoryId;
+      const recurringId = transaction.recurringId ?? result.recurringId;
+      if (categoryId === transaction.categoryId && recurringId === transaction.recurringId) continue;
+      if (categoryId !== transaction.categoryId) categorised++;
+      if (recurringId !== transaction.recurringId) linked++;
+      changes.push({ id: transaction.id, categoryId, recurringId });
+    }
+    await this.repository.saveLinks(changes);
+    return { categorised, linked };
+  }
+
+  /** Links past transactions to a recurring transaction after it is created or its conditions change. */
+  async relink(recurringId: string): Promise<ApplyResult> {
+    await this.repository.unlinkRecurring(recurringId);
+    return this.apply({ rulesToo: false });
+  }
+
+  /** How many saved transactions some conditions match, with the most recent few as examples. */
+  async preview(conditions: readonly Condition[]): Promise<{ count: number; examples: Transaction[] }> {
+    const matches = (await this.repository.listTransactions()).filter((transaction) => matchesAll(conditions, transaction));
+    return { count: matches.length, examples: matches.slice(0, 10) };
+  }
+
+  /** Each recurring transaction with what has matched it so far and when the next is due. */
+  async recurringSummaries(): Promise<RecurringSummary[]> {
+    const [recurring, matches] = await Promise.all([this.repository.listRecurring(), this.repository.recurringMatches()]);
+    return recurring.map((series) => {
+      const own = matches.filter((transaction) => transaction.recurringId === series.id);
+      const last = own[0];
+      return {
+        ...series,
+        matched: own.length,
+        lastDate: last?.date ?? null,
+        lastAmount: last?.amount ?? null,
+        nextDue: last ? addPeriod(last.date, series.frequency) : null,
+      };
+    });
+  }
+}

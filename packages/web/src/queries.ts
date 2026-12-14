@@ -14,9 +14,14 @@ export const useBudget = (month: string) =>
 export const useBankStatus = () =>
   useQuery({ queryKey: ['bank-status'], queryFn: () => unwrap(client.bank.status.$get()) });
 
+export const useRules = () => useQuery({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) });
+
+export const useRecurring = () => useQuery({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) });
+
 export interface TransactionFilters {
   accountId?: string;
   uncategorised?: boolean;
+  recurringId?: string;
 }
 
 export const useTransactions = (filters: TransactionFilters) =>
@@ -28,6 +33,7 @@ export const useTransactions = (filters: TransactionFilters) =>
           query: {
             ...(filters.accountId ? { accountId: filters.accountId } : {}),
             ...(filters.uncategorised ? { uncategorised: 'true' as const } : {}),
+            ...(filters.recurringId ? { recurringId: filters.recurringId } : {}),
           },
         }),
       ),

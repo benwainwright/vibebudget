@@ -2,6 +2,7 @@ import { toIsoDate, type Account } from '@budget/core';
 import {
   ActionIcon,
   Alert,
+  Badge,
   Button,
   Card,
   Group,
@@ -14,14 +15,14 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconTrash } from '@tabler/icons-react';
+import { IconRepeat, IconTrash } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useAction, useCategories, useTransactions } from '../queries.ts';
+import { useAccounts, useAction, useCategories, useRecurring, useTransactions } from '../queries.ts';
 
 /** Rows shown at a time. Each row has its own category picker, so thousands at once freeze the page. */
 export const PAGE_SIZE = 100;
@@ -106,7 +107,10 @@ export function TransactionsPage() {
   const uncategorised = params.get('uncategorised') === 'true';
   const accounts = useAccounts();
   const categories = useCategories();
-  const transactions = useTransactions({ accountId, uncategorised });
+  const recurringId = params.get('recurringId') ?? undefined;
+  const transactions = useTransactions({ accountId, uncategorised, recurringId });
+  const recurring = useRecurring();
+  const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const [shown, setShown] = useState(PAGE_SIZE);
   const total = transactions.data?.length ?? 0;
 
@@ -129,6 +133,14 @@ export function TransactionsPage() {
   return (
     <Stack>
       <Title order={2}>{account ? account.name : 'All transactions'}</Title>
+      {recurringId && (
+        <Alert color="blue" icon={<IconRepeat size={16} />}>
+          Showing transactions linked to {recurringName.get(recurringId) ?? 'a recurring transaction'}.{' '}
+          <Button variant="subtle" size="compact-sm" onClick={() => setFilter('recurringId', null)}>
+            Show all
+          </Button>
+        </Alert>
+      )}
       <Group align="end">
         <Select
           label="Account"
@@ -169,6 +181,11 @@ export function TransactionsPage() {
               {!accountId && <Table.Td>{accountName.get(transaction.accountId)}</Table.Td>}
               <Table.Td>
                 <Text size="sm">{transaction.payee}</Text>
+                {transaction.recurringId && (
+                  <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
+                    {recurringName.get(transaction.recurringId) ?? 'Recurring'}
+                  </Badge>
+                )}
                 {transaction.memo && (
                   <Text size="xs" c="dimmed">
                     {transaction.memo}

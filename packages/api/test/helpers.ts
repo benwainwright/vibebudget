@@ -30,7 +30,7 @@ export async function createRepository() {
   shared ??= openDatabase('memory://', migrationsFolder);
   const database = await shared;
   await database.db.execute(
-    sql`truncate table transactions, assignments, categories, category_groups, accounts, bank_links cascade`,
+    sql`truncate table transactions, assignments, categories, category_groups, accounts, bank_links, rules, recurring_transactions cascade`,
   );
   return { repository: new Repository(database.db), close: async () => undefined };
 }

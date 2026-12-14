@@ -10,13 +10,19 @@ import {
   type CreateAccountInput,
   type CreateTransactionInput,
   type Month,
+  type RecurringInput,
+  type RecurringTransaction,
+  type Rule,
+  type RuleInput,
   type Transaction,
   type UpdateAccountInput,
   type UpdateCategoryInput,
   type UpdateGroupInput,
+  type UpdateRecurringInput,
+  type UpdateRuleInput,
   type UpdateTransactionInput,
 } from '@budget/core';
-import { and, asc, desc, eq, isNull, like, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, like, sql, type SQL } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import * as schema from './db/schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
@@ -33,12 +39,21 @@ export interface ImportedTransaction {
   payee: string;
   memo: string;
   categoryId?: string | null;
+  recurringId?: string | null;
 }
 
 export interface TransactionFilter {
   accountId?: string;
   month?: Month;
   uncategorised?: boolean;
+  recurringId?: string;
+}
+
+/** What automation decided for one transaction. */
+export interface TransactionLinks {
+  id: string;
+  categoryId: string | null;
+  recurringId: string | null;
 }
 
 export interface LinkedAccount {
@@ -73,6 +88,7 @@ function toTransaction(row: TransactionRow): Transaction {
     memo: row.memo,
     categoryId: row.categoryId,
     source: row.source,
+    recurringId: row.recurringId,
   };
 }
 
@@ -156,6 +172,11 @@ export class Repository {
       .update(schema.transactions)
       .set({ categoryId: null })
       .where(eq(schema.transactions.categoryId, categoryId));
+    await this.db.delete(schema.rules).where(eq(schema.rules.categoryId, categoryId));
+    await this.db
+      .update(schema.recurringTransactions)
+      .set({ categoryId: null })
+      .where(eq(schema.recurringTransactions.categoryId, categoryId));
     const deleted = await this.db
       .delete(schema.categories)
       .where(eq(schema.categories.id, categoryId))
@@ -171,7 +192,7 @@ export class Repository {
     if (!group) throw new NotFoundError('Category group', groupId);
   }
 
-  private async requireCategory(categoryId: string | null | undefined, allowReserved: boolean): Promise<void> {
+  async requireCategory(categoryId: string | null | undefined, allowReserved: boolean): Promise<void> {
     if (categoryId == null) return;
     if ((RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId)) {
       if (allowReserved) return;
@@ -353,6 +374,7 @@ export class Repository {
     if (filter.accountId) conditions.push(eq(schema.transactions.accountId, filter.accountId));
     if (filter.month) conditions.push(like(schema.transactions.date, `${filter.month}-%`));
     if (filter.uncategorised) conditions.push(isNull(schema.transactions.categoryId));
+    if (filter.recurringId) conditions.push(eq(schema.transactions.recurringId, filter.recurringId));
     const rows = await this.db
       .select()
       .from(schema.transactions)
@@ -421,6 +443,7 @@ export class Repository {
             source: 'bank' as const,
             ...transaction,
             categoryId: transaction.categoryId ?? null,
+            recurringId: transaction.recurringId ?? null,
           })),
         )
         .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
@@ -428,6 +451,123 @@ export class Repository {
       count += inserted.length;
     }
     return count;
+  }
+
+  /** Saves new categories and recurring links worked out by the rules. */
+  async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
+    for (const { id: transactionId, categoryId, recurringId } of links) {
+      await this.db.update(schema.transactions).set({ categoryId, recurringId }).where(eq(schema.transactions.id, transactionId));
+    }
+  }
+
+  async unlinkRecurring(recurringId: string): Promise<void> {
+    await this.db
+      .update(schema.transactions)
+      .set({ recurringId: null })
+      .where(eq(schema.transactions.recurringId, recurringId));
+  }
+
+  /** Every transaction linked to a recurring transaction, newest first. */
+  async recurringMatches(): Promise<Transaction[]> {
+    const rows = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(isNotNull(schema.transactions.recurringId))
+      .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt));
+    return rows.map(toTransaction);
+  }
+
+  // Rules
+
+  async listRules(): Promise<Rule[]> {
+    return this.db.select().from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
+  }
+
+  async createRule(input: RuleInput): Promise<Rule> {
+    await this.requireCategory(input.categoryId, true);
+    const [{ next }] = (await this.db
+      .select({ next: sql<number>`coalesce(max(${schema.rules.sortOrder}), 0) + 1` })
+      .from(schema.rules)) as [{ next: number }];
+    const [rule] = (await this.db
+      .insert(schema.rules)
+      .values({ id: id(), ...input, sortOrder: Number(next) })
+      .returning()) as [Rule];
+    return rule;
+  }
+
+  async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
+    await this.requireCategory(changes.categoryId, true);
+    const [rule] = await this.db.update(schema.rules).set(changes).where(eq(schema.rules.id, ruleId)).returning();
+    if (!rule) throw new NotFoundError('Rule', ruleId);
+    return rule;
+  }
+
+  async deleteRule(ruleId: string): Promise<void> {
+    const deleted = await this.db.delete(schema.rules).where(eq(schema.rules.id, ruleId)).returning({ id: schema.rules.id });
+    if (deleted.length === 0) throw new NotFoundError('Rule', ruleId);
+  }
+
+  /** Puts rules in the order given. Rules left out keep their place after the listed ones. */
+  async reorderRules(ids: readonly string[]): Promise<Rule[]> {
+    await this.reorder(schema.rules, ids);
+    return this.listRules();
+  }
+
+  // Recurring transactions
+
+  async listRecurring(): Promise<RecurringTransaction[]> {
+    return this.db
+      .select()
+      .from(schema.recurringTransactions)
+      .orderBy(asc(schema.recurringTransactions.sortOrder), asc(schema.recurringTransactions.id));
+  }
+
+  async createRecurring(input: RecurringInput): Promise<RecurringTransaction> {
+    await this.requireCategory(input.categoryId, true);
+    const [{ next }] = (await this.db
+      .select({ next: sql<number>`coalesce(max(${schema.recurringTransactions.sortOrder}), 0) + 1` })
+      .from(schema.recurringTransactions)) as [{ next: number }];
+    const [row] = (await this.db
+      .insert(schema.recurringTransactions)
+      .values({ id: id(), ...input, sortOrder: Number(next) })
+      .returning()) as [RecurringTransaction];
+    return row;
+  }
+
+  async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {
+    await this.requireCategory(changes.categoryId, true);
+    const [row] = await this.db
+      .update(schema.recurringTransactions)
+      .set(changes)
+      .where(eq(schema.recurringTransactions.id, recurringId))
+      .returning();
+    if (!row) throw new NotFoundError('Recurring transaction', recurringId);
+    return row;
+  }
+
+  async deleteRecurring(recurringId: string): Promise<void> {
+    const deleted = await this.db
+      .delete(schema.recurringTransactions)
+      .where(eq(schema.recurringTransactions.id, recurringId))
+      .returning({ id: schema.recurringTransactions.id });
+    if (deleted.length === 0) throw new NotFoundError('Recurring transaction', recurringId);
+  }
+
+  async reorderRecurring(ids: readonly string[]): Promise<RecurringTransaction[]> {
+    await this.reorder(schema.recurringTransactions, ids);
+    return this.listRecurring();
+  }
+
+  private async reorder(table: typeof schema.rules | typeof schema.recurringTransactions, ids: readonly string[]) {
+    const rows = await this.db.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
+    const known = new Set(rows.map((row) => row.id));
+    const unknown = ids.find((candidate) => !known.has(candidate));
+    if (unknown) throw new NotFoundError(table === schema.rules ? 'Rule' : 'Recurring transaction', unknown);
+    const order = [...new Set(ids)];
+    for (const row of rows) if (!order.includes(row.id)) order.push(row.id);
+    for (const [index, rowId] of order.entries()) {
+      await this.db.update(table).set({ sortOrder: index + 1 }).where(eq(table.id, rowId));
+    }
   }
 
   // Bank links

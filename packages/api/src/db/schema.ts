@@ -1,4 +1,5 @@
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import type { Condition } from '@budget/core';
+import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const bankLinks = pgTable('bank_links', {
   /** Our reference, sent to the provider and returned on the redirect. */
@@ -73,6 +74,27 @@ export const assignments = pgTable(
   (table) => [primaryKey({ columns: [table.month, table.categoryId] })],
 );
 
+/** Categorisation rules, tried in sort order; the first whose conditions all match wins. */
+export const rules = pgTable('rules', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+  enabled: boolean('enabled').notNull().default(true),
+  conditions: jsonb('conditions').$type<Condition[]>().notNull(),
+  /** A category id or a reserved id ("income", "transfer"). */
+  categoryId: text('category_id').notNull(),
+});
+
+/** Bills, subscriptions and wages you expect to repeat, and how to recognise them. */
+export const recurringTransactions = pgTable('recurring_transactions', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  frequency: text('frequency', { enum: ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] }).notNull(),
+  categoryId: text('category_id'),
+  conditions: jsonb('conditions').$type<Condition[]>().notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
 export const transactions = pgTable(
   'transactions',
   {
@@ -89,10 +111,13 @@ export const transactions = pgTable(
     source: text('source', { enum: ['manual', 'bank'] }).notNull(),
     /** The bank's id for the transaction, used to avoid importing it twice. */
     importId: text('import_id'),
+    /** The recurring transaction this was recognised as. */
+    recurringId: text('recurring_id').references(() => recurringTransactions.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex('transactions_import_idx').on(table.accountId, table.importId),
     index('transactions_date_idx').on(table.date),
+    index('transactions_recurring_idx').on(table.recurringId),
   ],
 );

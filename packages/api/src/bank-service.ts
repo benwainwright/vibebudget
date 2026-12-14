@@ -1,4 +1,5 @@
 import { INCOME_CATEGORY_ID, sum, toIsoDate, type BankProviderId, type Institution } from '@budget/core';
+import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import type { Repository } from './repository.ts';
@@ -19,6 +20,7 @@ export interface SyncResult {
  */
 export class BankService {
   private readonly providers: Map<BankProviderId, BankProvider>;
+  private readonly automation: Automation;
 
   constructor(
     private readonly repository: Repository,
@@ -26,6 +28,7 @@ export class BankService {
     private readonly now: () => Date = () => new Date(),
   ) {
     this.providers = new Map(providers.map((provider) => [provider.id, provider]));
+    this.automation = new Automation(repository);
   }
 
   /** The configured providers, the default first. */
@@ -122,10 +125,12 @@ export class BankService {
     const fetched = await this.whileLinked(account.bankLinkId, () =>
       provider.transactions(account.externalId, dateFrom, account.bankLinkId),
     );
-    const booked = fetched.map((transaction) => ({
-      ...transaction,
-      categoryId: memory.get(transaction.payee.toLowerCase()) ?? null,
-    }));
+    // Rules and recurring transactions first, then the category last used for the payee.
+    const booked = await this.automation.forImport(
+      accountId,
+      fetched,
+      (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
+    );
 
     if (firstSync) {
       // Record what was in the account before the imported history began, so
@@ -143,6 +148,7 @@ export class BankService {
           payee: 'Starting balance',
           memo: '',
           categoryId: INCOME_CATEGORY_ID,
+          recurringId: null,
         });
       }
     }

@@ -99,6 +99,26 @@ describe('TransactionsPage', () => {
     expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
   }, 30_000);
 
+  it('marks recurring transactions and filters by one', async () => {
+    const linked = [{ ...transactions[0], recurringId: 's1' }, { ...transactions[1], recurringId: 'gone' }];
+    setup({
+      'GET /api/transactions': linked,
+      'GET /api/recurring': [{ id: 's1', name: 'Rent' }],
+    });
+    const { user } = renderApp('/transactions?recurringId=s1');
+    expect(await screen.findByText('Showing transactions linked to Rent.')).toBeInTheDocument();
+    expect(within(screen.getByTestId('transaction-Landlord')).getByText('Rent', { selector: '.mantine-Badge-label' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('transaction-Employer')).getByText('Recurring')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show all' }));
+    await waitFor(() => expect(screen.queryByText(/Showing transactions linked/)).not.toBeInTheDocument());
+  });
+
+  it('names an unknown recurring transaction in the filter', async () => {
+    setup();
+    renderApp('/transactions?recurringId=gone');
+    expect(await screen.findByText('Showing transactions linked to a recurring transaction.')).toBeInTheDocument();
+  });
+
   it('filters by account and by uncategorised', async () => {
     const api = setup();
     const { user } = renderApp('/transactions?accountId=acc-1');

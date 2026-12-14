@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate, isMonth } from './month.ts';
+import { DIRECTIONS, FREQUENCIES, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS } from './types.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
@@ -68,7 +69,50 @@ export const transactionQuerySchema = z.object({
   accountId: z.string().min(1).optional(),
   month: monthSchema.optional(),
   uncategorised: z.enum(['true', 'false']).optional(),
+  recurringId: z.string().min(1).optional(),
 });
+
+const dayOfMonth = z.number().int().min(1).max(31);
+const size = amountSchema.nonnegative().nullable();
+
+export const conditionSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('text'),
+    field: z.enum(TEXT_FIELDS),
+    operator: z.enum(TEXT_OPERATORS),
+    value: z.string().trim().min(1, 'Enter some text to match').max(200),
+  }),
+  z
+    .object({ type: z.literal('amount'), direction: z.enum(DIRECTIONS), min: size, max: size })
+    .refine((c) => c.min === null || c.max === null || c.min <= c.max, 'The lowest amount must not be above the highest'),
+  z
+    .object({ type: z.literal('date'), from: isoDateSchema.nullable(), to: isoDateSchema.nullable() })
+    .refine((c) => c.from === null || c.to === null || c.from <= c.to, 'The start date must not be after the end date'),
+  z.object({ type: z.literal('day_of_month'), from: dayOfMonth, to: dayOfMonth }),
+  z.object({ type: z.literal('account'), accountId: z.string().min(1) }),
+]);
+
+const conditions = z.array(conditionSchema).min(1, 'Add at least one condition').max(20);
+
+export const ruleSchema = z.object({
+  name,
+  enabled: z.boolean().default(true),
+  conditions,
+  categoryId: z.string().min(1),
+});
+export const updateRuleSchema = ruleSchema.partial();
+
+export const reorderSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });
+
+export const recurringSchema = z.object({
+  name,
+  frequency: z.enum(FREQUENCIES),
+  categoryId: z.string().min(1).nullable().default(null),
+  conditions,
+});
+export const updateRecurringSchema = recurringSchema.partial();
+
+export const previewMatchSchema = z.object({ conditions });
 
 const bankProvider = z.enum(BANK_PROVIDERS);
 
@@ -92,3 +136,7 @@ export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
 export type MoveMoneyInput = z.infer<typeof moveMoneySchema>;
+export type RuleInput = z.infer<typeof ruleSchema>;
+export type UpdateRuleInput = z.infer<typeof updateRuleSchema>;
+export type RecurringInput = z.infer<typeof recurringSchema>;
+export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;

@@ -79,6 +79,6 @@ describe('schema', () => {
     const references = [schema.bankTokens, schema.accounts, schema.categories, schema.assignments, schema.transactions].flatMap((table) =>
       getTableConfig(table).foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name),
     );
-    expect(references).toEqual(['bank_links', 'bank_links', 'category_groups', 'categories', 'accounts']);
+    expect(references).toEqual(['bank_links', 'bank_links', 'category_groups', 'categories', 'accounts', 'recurring_transactions']);
   });
 });

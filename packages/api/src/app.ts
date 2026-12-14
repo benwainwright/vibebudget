@@ -10,18 +10,25 @@ import {
   loginSchema,
   monthSchema,
   moveMoneySchema,
+  previewMatchSchema,
+  recurringSchema,
+  reorderSchema,
+  ruleSchema,
   startBankLinkSchema,
   toIsoDate,
   transactionQuerySchema,
   updateAccountSchema,
   updateCategorySchema,
   updateGroupSchema,
+  updateRecurringSchema,
+  updateRuleSchema,
   updateTransactionSchema,
 } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import { Automation } from './automation.ts';
 import { createSessionToken, isValidSessionToken, secretsMatch } from './auth.ts';
 import type { BankService } from './bank-service.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
@@ -49,6 +56,9 @@ function bearer(header: string | undefined): string {
 export function createApp(deps: AppDependencies) {
   const { repository, bank } = deps;
   const now = deps.now ?? (() => new Date());
+  const automation = new Automation(repository);
+  const recurringSummary = async (recurringId: string) =>
+    (await automation.recurringSummaries()).find((summary) => summary.id === recurringId);
 
   const app = new Hono().basePath('/api');
 
@@ -175,9 +185,9 @@ export function createApp(deps: AppDependencies) {
     // Transactions
 
     .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-      const { accountId, month, uncategorised } = c.req.valid('query');
+      const { accountId, month, uncategorised, recurringId } = c.req.valid('query');
       return c.json(
-        await repository.listTransactions({ accountId, month, uncategorised: uncategorised === 'true' }),
+        await repository.listTransactions({ accountId, month, uncategorised: uncategorised === 'true', recurringId }),
         200,
       );
     })
@@ -192,6 +202,61 @@ export function createApp(deps: AppDependencies) {
 
     .delete('/transactions/:id', zValidator('param', idParam), async (c) => {
       await repository.deleteTransaction(c.req.valid('param').id);
+      return c.json({ ok: true }, 200);
+    })
+
+    // Rules
+
+    .get('/rules', async (c) => c.json(await repository.listRules(), 200))
+
+    .post('/rules', zValidator('json', ruleSchema), async (c) => c.json(await repository.createRule(c.req.valid('json')), 201))
+
+    .put('/rules/order', zValidator('json', reorderSchema), async (c) =>
+      c.json(await repository.reorderRules(c.req.valid('json').ids), 200),
+    )
+
+    /** Runs the rules and recurring transactions over transactions that have no category or link yet. */
+    .post('/rules/apply', async (c) => c.json(await automation.apply(), 200))
+
+    /** Shows which saved transactions some conditions would match. */
+    .post('/rules/preview', zValidator('json', previewMatchSchema), async (c) =>
+      c.json(await automation.preview(c.req.valid('json').conditions), 200),
+    )
+
+    .patch('/rules/:id', zValidator('param', idParam), zValidator('json', updateRuleSchema), async (c) =>
+      c.json(await repository.updateRule(c.req.valid('param').id, c.req.valid('json')), 200),
+    )
+
+    .delete('/rules/:id', zValidator('param', idParam), async (c) => {
+      await repository.deleteRule(c.req.valid('param').id);
+      return c.json({ ok: true }, 200);
+    })
+
+    // Recurring transactions
+
+    .get('/recurring', async (c) => c.json(await automation.recurringSummaries(), 200))
+
+    .post('/recurring', zValidator('json', recurringSchema), async (c) => {
+      const created = await repository.createRecurring(c.req.valid('json'));
+      await automation.relink(created.id);
+      return c.json(await recurringSummary(created.id), 201);
+    })
+
+    .put('/recurring/order', zValidator('json', reorderSchema), async (c) => {
+      await repository.reorderRecurring(c.req.valid('json').ids);
+      return c.json(await automation.recurringSummaries(), 200);
+    })
+
+    .patch('/recurring/:id', zValidator('param', idParam), zValidator('json', updateRecurringSchema), async (c) => {
+      const { id } = c.req.valid('param');
+      const changes = c.req.valid('json');
+      await repository.updateRecurring(id, changes);
+      if (changes.conditions || changes.categoryId) await automation.relink(id);
+      return c.json(await recurringSummary(id), 200);
+    })
+
+    .delete('/recurring/:id', zValidator('param', idParam), async (c) => {
+      await repository.deleteRecurring(c.req.valid('param').id);
       return c.json({ ok: true }, 200);
     })
 

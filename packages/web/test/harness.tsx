@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { AppRoutes, Providers } from '../src/App.tsx';
@@ -81,3 +81,10 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   bank: null,
   ...overrides,
 });
+
+/** Picks an option from a Mantine select. */
+export async function choose(user: UserEvent, container: HTMLElement, label: string, option: string) {
+  await user.click(within(container).getByLabelText(label, { selector: 'input' }));
+  await user.click(await screen.findByRole('option', { name: option }));
+}
+
