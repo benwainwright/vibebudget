@@ -6,8 +6,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { amountColor, money, parseMoneyInput } from '../format.ts';
-import { notifyError, notifySuccess } from '../notify.ts';
-import { useAccounts, useAction, useBankStatus } from '../queries.ts';
+import { notifyError } from '../notify.ts';
+import { useAccounts, useAction, useBankStatus, useSyncAccount, useSyncingAccounts } from '../queries.ts';
 import { browser } from './LinkBankPage.tsx';
 
 const TYPE_LABELS: Record<AccountType, string> = {
@@ -89,8 +89,8 @@ export function AccountsPage() {
   const bank = useBankStatus();
   const navigate = useNavigate();
   const [adding, { open, close }] = useDisclosure(false);
-  const sync = useAction((id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })));
-  const syncing = sync.isPending ? sync.variables : null;
+  const sync = useSyncAccount();
+  const syncing = useSyncingAccounts();
   const expired = [
     ...new Set(
       (accounts.data ?? []).flatMap((account) => (account.bank?.status === 'expired' ? [account.bank.institutionName] : [])),
@@ -201,14 +201,8 @@ export function AccountsPage() {
                     size="xs"
                     variant="light"
                     leftSection={<IconRefresh size={14} />}
-                    loading={syncing === account.id}
-                    onClick={() =>
-                      sync.mutate(account.id, {
-                        onSuccess: ({ imported }) =>
-                          notifySuccess(`Imported ${imported} new transaction${imported === 1 ? '' : 's'}`),
-                        onError: notifyError,
-                      })
-                    }
+                    loading={syncing.includes(account.id)}
+                    onClick={() => sync.mutate(account.id)}
                   >
                     Sync
                   </Button>

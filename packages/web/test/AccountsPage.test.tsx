@@ -119,6 +119,26 @@ describe('AccountsPage', () => {
     expect(await screen.findByText('Imported 0 new transactions')).toBeInTheDocument();
   });
 
+  it('keeps a sync going while you visit other pages', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    mockApi({
+      'GET /api/accounts': [linked],
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
+      'GET /api/transactions': [],
+      'GET /api/categories': [],
+      'POST /api/accounts/acc-bank/sync': () => new Promise((resolve) => (finish = resolve)),
+    });
+    const { user } = renderApp('/accounts');
+    await user.click(await screen.findByRole('button', { name: 'Sync' }));
+    await user.click(screen.getByRole('link', { name: 'Transactions' }));
+    await user.click(screen.getByRole('link', { name: 'Accounts' }));
+    const row = await screen.findByTestId('account-Mock Bank Current');
+    expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true');
+    await user.click(screen.getByRole('link', { name: 'Transactions' }));
+    finish({ accountId: 'acc-bank', imported: 3 });
+    expect(await screen.findByText('Imported 3 new transactions')).toBeInTheDocument();
+  });
+
   it('reports sync failures', async () => {
     mockApi({
       'GET /api/accounts': [linked],
