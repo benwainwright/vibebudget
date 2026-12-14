@@ -90,7 +90,7 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
@@ -101,8 +101,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Pull the project settings and production env vars
-        run: npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+        run: npx vercel pull --yes --environment=production --token="$VERCEL_API_TOKEN"
       - name: vercel build
-        run: npx vercel build --prod --token="$VERCEL_TOKEN"
+        run: npx vercel build --prod --token="$VERCEL_API_TOKEN"
       - name: vercel deploy
-        run: npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        run: npx vercel deploy --prebuilt --prod --token="$VERCEL_API_TOKEN"
