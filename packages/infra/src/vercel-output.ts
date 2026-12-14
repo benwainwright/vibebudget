@@ -39,7 +39,7 @@ async function esbuildBundle(entry: string, outfile: string): Promise<void> {
 
 /**
  * Produces a Vercel Build Output API (v3) directory: the static web app, one
- * Node.js function serving /api/*, and the daily sync cron job. Pulumi uploads
+ * Node.js function serving /api/*, and the daily sync cron job. OpenTofu uploads
  * this directory as a prebuilt deployment, so Vercel never needs to build
  * the repository itself.
  *
@@ -87,7 +87,7 @@ export async function writeVercelOutput(options: VercelOutputOptions): Promise<s
       crons: [{ path: '/api/cron/sync', schedule: syncSchedule }],
     }),
   );
-  // Marks the output as a successful build for `vercel deploy --prebuilt` and the Pulumi provider.
+  // Marks the output as a successful build for `vercel deploy --prebuilt` and the OpenTofu Vercel provider.
   await writeFile(join(output, 'builds.json'), json({ target: 'production', argv: [], builds: [] }));
   return output;
 }

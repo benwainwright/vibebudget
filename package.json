@@ -18,7 +18,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "db:generate": "npm run db:generate -w @budget/api",
-    "deploy": "npm run up -w @budget/infra"
+    "deploy": "npm run deploy -w @budget/infra"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

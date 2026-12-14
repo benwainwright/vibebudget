@@ -11,3 +11,10 @@ playwright-report
 .budget-sync.tar.gz
 packages/infra/test/.fixture-*
 .DS_Store
+# OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl
+!packages/infra/tofu/tests/fixture/.vercel/

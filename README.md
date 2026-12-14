@@ -15,7 +15,7 @@ runs locally with one command and no database to install.
 | API | [Hono](https://hono.dev), with a typed RPC client shared with the frontend |
 | Data | Postgres through Drizzle ORM: embedded [PGlite](https://pglite.dev) locally, [Neon](https://neon.com) serverless Postgres in production |
 | Hosting | Vercel: static site, one Node.js function for `/api`, Vercel Cron for a daily bank sync |
-| Infrastructure | [Pulumi](https://www.pulumi.com) in TypeScript: Neon database, Vercel project, secrets and deployment |
+| Infrastructure | [OpenTofu](https://opentofu.org): Neon database, Vercel project, secrets and deployment, with state in your own Postgres |
 | Tests | Vitest (100% line, branch and function coverage, enforced) and Playwright end to end |
 
 ## How the budget works
@@ -44,7 +44,7 @@ packages/
   core/   Budget maths, money and month helpers, and the API's input schemas (shared)
   api/    Hono API, database schema and migrations, bank providers and mock banks
   web/    React app
-  infra/  Pulumi program and the Vercel build step
+  infra/  OpenTofu config (tofu/) and the Vercel build step
 e2e/      Playwright tests
 ```
 
@@ -120,10 +120,11 @@ of the coverage figures; the Playwright tests exercise them.
 
 ## Deploying to Vercel
 
-Everything is created by Pulumi from `packages/infra`:
+Everything is created by [OpenTofu](https://opentofu.org) from
+`packages/infra/tofu`:
 
 - a **Neon** serverless Postgres project (London by default), protected from
-  accidental deletion,
+  accidental deletion with `prevent_destroy`,
 - a **Vercel** project with its environment variables (database URL, your
   password, a generated session secret, a generated cron secret and your bank
   provider credentials, all marked sensitive),
@@ -131,69 +132,79 @@ Everything is created by Pulumi from `packages/infra`:
   [Build Output API](https://vercel.com/docs/build-output-api/v3) format,
   including the daily sync cron job (06:00 UTC).
 
-### One-time setup
+### Where the state lives
 
-1. Install the [Pulumi CLI](https://www.pulumi.com/docs/iac/download-install/)
-   and log in (`pulumi login`, or `pulumi login --local` to keep state on your
-   machine).
-2. Create a Vercel token (Account Settings, Tokens) and a Neon API key (Neon
-   console, Account settings, API keys).
-3. Configure a stack:
+OpenTofu keeps its state in a Postgres database you own (the
+[`pg` backend](https://opentofu.org/docs/language/settings/backends/pg/)), so
+there is no Terraform Cloud, Pulumi Cloud or AWS account involved. A second,
+free Neon project made in the Neon console works well; keep it separate from
+the app's database. Use its **direct** connection string, not the pooled one,
+because OpenTofu locks the state with Postgres advisory locks.
+
+The state contains secrets, so it is encrypted with a passphrase of your choice
+(OpenTofu state encryption) before it is written. Keep the passphrase safe:
+the state can't be read without it.
+
+### Settings
+
+Every setting is an environment variable:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PG_CONN_STR` | yes | Direct connection string of the state database |
+| `TF_VAR_state_passphrase` | yes | Encrypts the state (16+ characters) |
+| `VERCEL_API_TOKEN` | yes | Vercel token (Account Settings, Tokens) |
+| `NEON_API_KEY` | unless `TF_VAR_database_url` | Neon API key, to create the app's database |
+| `TF_VAR_app_password` | yes | The password you sign in with |
+| `TF_VAR_enable_banking_application_id` | no | Enable Banking application id |
+| `TF_VAR_enable_banking_private_key` | no | Enable Banking private key (PEM contents) |
+| `TF_VAR_gocardless_secret_id` / `TF_VAR_gocardless_secret_key` | no | GoCardless credentials |
+| `TF_VAR_database_url` | no | Use an existing Postgres instead of creating one on Neon |
+| `TF_VAR_project_name` | no | Vercel and Neon project name (default `budget`) |
+| `TF_VAR_vercel_team` | no | Vercel team slug, for a team account |
+
+### Deploy from your machine
+
+Install [OpenTofu](https://opentofu.org/docs/intro/install/) (1.10 or later),
+export the settings above, then:
 
 ```sh
-cd packages/infra
-pulumi stack init prod
-pulumi config set --secret appPassword 'a-long-password'
-pulumi config set --secret neonApiKey 'neon-api-key'
-pulumi config set enableBankingApplicationId 'your-application-id'
-pulumi config set --secret enableBankingPrivateKey < path/to/your-application-id.pem
-# Optional, see Pulumi.example.yaml:
-pulumi config set projectName my-budget
-pulumi config set vercel:team my-team-slug
-```
-
-To use a Postgres database you already have instead of creating one on Neon,
-set `databaseUrl` (as a secret) instead of `neonApiKey`.
-
-### Deploy
-
-```sh
-export VERCEL_API_TOKEN=...
+export TF_VAR_enable_banking_private_key="$(cat path/to/your-application-id.pem)"
 npm run deploy
 ```
 
-This builds the app into `.vercel/output`, then runs `pulumi up`. Run it again
+This builds the app into `.vercel/output`, then runs `tofu apply`. Run it again
 to deploy changes. The database schema is migrated automatically when the API
-starts. Pulumi prints the app's URLs when it finishes. Add the production URL plus
-`/bank/callback` to your Enable Banking application's redirect URLs.
+starts. OpenTofu prints the app's URLs when it finishes. Add the production URL
+plus `/bank/callback` to your Enable Banking application's redirect URLs.
+`npm run plan -w @budget/infra` shows what would change without changing it.
 
 ### Continuous deployment (GitHub Actions)
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. **Static checks**, as three parallel jobs: typecheck, Vitest with the 100%
-   coverage threshold, and a build of the Vercel output.
-2. **End-to-end tests**, once all three pass: Playwright against the mock banks. The report is
-   uploaded as an artifact when a test fails.
-3. **Deploy**: only for pushes to `main` where both jobs passed. It runs
-   `pulumi up` on the `prod` stack.
+1. **Static checks**, as four parallel jobs: typecheck, Vitest with the 100%
+   coverage threshold, a build of the Vercel output, and OpenTofu (`fmt`,
+   `validate` and `tofu test` against mock providers).
+2. **End-to-end tests**, once all four pass: Playwright against the mock
+   banks. The report is uploaded as an artifact when a test fails.
+3. **Deploy**: only for pushes to `main` where everything passed. It runs
+   `tofu apply`. Deploys are serialised, so two pushes in a row never apply at
+   the same time.
 
-The deploy needs the stack state somewhere GitHub can reach, so use
-[Pulumi Cloud](https://app.pulumi.com) (free for individuals) as the backend:
+To set it up, go to the GitHub repository's Settings, Environments, create an
+environment called `production` and add:
 
-1. `pulumi login` (Pulumi Cloud, not `--local`), then create and configure the
-   `prod` stack as above. Commit `packages/infra/Pulumi.prod.yaml`; its
-   secrets are encrypted, so it is safe to commit.
-2. In the GitHub repository, go to Settings, Environments, create an
-   environment called `production` and add two secrets:
-   - `PULUMI_ACCESS_TOKEN`: a Pulumi Cloud access token.
-   - `VERCEL_API_TOKEN`: a Vercel token.
-3. Optionally, add yourself as a required reviewer on the `production`
-   environment so every deploy waits for your approval. To use a stack with a
-   different name, set a repository variable `PULUMI_STACK`.
+- **Secrets:** `TOFU_STATE_DATABASE_URL`, `TOFU_STATE_PASSPHRASE`,
+  `VERCEL_API_TOKEN`, `NEON_API_KEY`, `APP_PASSWORD`, and whichever of
+  `ENABLE_BANKING_PRIVATE_KEY`, `GOCARDLESS_SECRET_ID`,
+  `GOCARDLESS_SECRET_KEY` and `DATABASE_URL` you use. Paste the private key
+  file's whole contents.
+- **Variables:** `ENABLE_BANKING_APPLICATION_ID`, and optionally
+  `PROJECT_NAME` and `VERCEL_TEAM`.
 
-Deploys are serialised, so two pushes in a row never run `pulumi up` at the
-same time.
+Optionally, add yourself as a required reviewer on the `production`
+environment so every deploy waits for your approval.
 
 ## Configuration reference
 
@@ -206,7 +217,7 @@ same time.
 | `ENABLE_BANKING_PRIVATE_KEY` or `ENABLE_BANKING_PRIVATE_KEY_FILE` | API | The application's private key (PEM text, `\n` escapes allowed) or a path to the `.pem` file |
 | `GOCARDLESS_SECRET_ID`, `GOCARDLESS_SECRET_KEY` | API | GoCardless credentials |
 | `ENABLE_BANKING_BASE_URL`, `GOCARDLESS_BASE_URL` | API | Override the providers' API URLs (used for the mock banks) |
-| `CRON_SECRET` | API | Vercel sends it with cron requests; set by Pulumi |
+| `CRON_SECRET` | API | Vercel sends it with cron requests; set by OpenTofu |
 
 ## Not built yet
 

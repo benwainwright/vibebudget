@@ -1,7 +1,7 @@
 name: CI
 
 # Every push and pull request runs the static checks, then the end-to-end
-# tests. Pushes to main that pass both are deployed to Vercel with Pulumi.
+# tests. Pushes to main that pass both are deployed to Vercel with OpenTofu.
 on:
   push:
     branches: [main]
@@ -16,6 +16,9 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  TOFU_VERSION: 1.13.11
 
 jobs:
   # The static checks run in parallel; the end-to-end tests wait for all of them.
@@ -55,9 +58,27 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+  infra:
+    name: OpenTofu format, validate and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+      - run: tofu fmt -check -recursive
+        working-directory: packages/infra/tofu
+      - run: tofu init -backend=false -input=false
+        working-directory: packages/infra/tofu
+      - run: tofu validate
+        working-directory: packages/infra/tofu
+      - name: tofu test (mock providers, touches no real accounts)
+        run: tofu test
+        working-directory: packages/infra/tofu
+
   e2e:
     name: End-to-end tests
-    needs: [typecheck, unit-tests, build]
+    needs: [typecheck, unit-tests, build, infra]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -79,35 +100,52 @@ jobs:
 
   deploy:
     name: Deploy to Vercel
-    needs: [typecheck, unit-tests, build, e2e]
+    needs: [typecheck, unit-tests, build, infra, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The "production" environment holds the deploy secrets. In the repository
     # settings you can also make it wait for your approval before deploying.
     environment:
       name: production
-      url: ${{ steps.pulumi.outputs.deploymentUrl }}
+      url: ${{ steps.apply.outputs.deployment_url }}
     concurrency:
       group: deploy-production
       cancel-in-progress: false
     env:
-      PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+      # OpenTofu state lives in your own Postgres database and is encrypted
+      # with the state passphrase. No Pulumi Cloud, Terraform Cloud or AWS.
+      PG_CONN_STR: ${{ secrets.TOFU_STATE_DATABASE_URL }}
+      TF_VAR_state_passphrase: ${{ secrets.TOFU_STATE_PASSPHRASE }}
       VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      TF_VAR_app_password: ${{ secrets.APP_PASSWORD }}
+      TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
+      TF_VAR_enable_banking_private_key: ${{ secrets.ENABLE_BANKING_PRIVATE_KEY }}
+      TF_VAR_gocardless_secret_id: ${{ secrets.GOCARDLESS_SECRET_ID }}
+      TF_VAR_gocardless_secret_key: ${{ secrets.GOCARDLESS_SECRET_KEY }}
+      TF_VAR_enable_banking_application_id: ${{ vars.ENABLE_BANKING_APPLICATION_ID }}
+      TF_VAR_project_name: ${{ vars.PROJECT_NAME || 'budget' }}
+      TF_VAR_vercel_team: ${{ vars.VERCEL_TEAM }}
+      TF_IN_AUTOMATION: 'true'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - name: Build the app and the Pulumi program
-        run: |
-          npm run build:vercel -w @budget/infra
-          npm run build -w @budget/infra
-      - name: pulumi up
-        id: pulumi
-        uses: pulumi/actions@v6
+      - uses: opentofu/setup-opentofu@v1
         with:
-          command: up
-          stack-name: ${{ vars.PULUMI_STACK || 'prod' }}
-          work-dir: packages/infra
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+      - run: npm ci
+      - name: Build the app into .vercel/output
+        run: npm run build
+      - name: tofu init
+        run: tofu init -input=false
+        working-directory: packages/infra/tofu
+      - name: tofu apply
+        id: apply
+        working-directory: packages/infra/tofu
+        run: |
+          tofu apply -input=false -auto-approve
+          echo "deployment_url=$(tofu output -raw deployment_url)" >> "$GITHUB_OUTPUT"
