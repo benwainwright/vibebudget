@@ -1,0 +1,77 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { migrationsFolder } from './helpers.ts';
+
+const pool = { end: vi.fn(async () => undefined) };
+const migrate = vi.fn(async () => undefined);
+vi.mock('pg', () => ({ Pool: vi.fn(function Pool() { return pool; }) }));
+vi.mock('drizzle-orm/node-postgres/migrator', () => ({ migrate }));
+
+afterEach(() => vi.clearAllMocks());
+
+describe('openDatabase', () => {
+  it('connects to Postgres for postgres:// URLs and applies migrations', async () => {
+    const { openDatabase } = await import('../src/db/client.ts');
+    const { Pool } = await import('pg');
+    const handle = await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
+    expect(Pool).toHaveBeenCalledWith({ connectionString: 'postgresql://user:pass@host/db', max: 5 });
+    expect(migrate).toHaveBeenCalledWith(expect.anything(), { migrationsFolder });
+    await handle.close();
+    expect(pool.end).toHaveBeenCalled();
+  });
+
+  it('stores embedded Postgres on disk when given a directory', async () => {
+    const { openDatabase } = await import('../src/db/client.ts');
+    const { Repository } = await import('../src/repository.ts');
+    const directory = mkdtempSync(join(tmpdir(), 'budget-'));
+    try {
+      let handle = await openDatabase(directory, migrationsFolder);
+      await new Repository(handle.db).createGroup('Saved');
+      await handle.close();
+      handle = await openDatabase(directory, migrationsFolder);
+      expect((await new Repository(handle.db).listGroups()).map((group) => group.name)).toEqual(['Saved']);
+      await handle.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('defaults to an in-memory database', async () => {
+    const { openDatabase } = await import('../src/db/client.ts');
+    const handle = await openDatabase(undefined, migrationsFolder);
+    await handle.close();
+  });
+});
+
+describe('bootstrap', () => {
+  it('builds a working app from configuration', async () => {
+    const { bootstrap } = await import('../src/index.ts');
+    for (const gocardless of [null, { secretId: 'a', secretKey: 'b', baseUrl: undefined }]) {
+      const { app, close } = await bootstrap(
+        { databaseUrl: 'memory://', appPassword: 'p', authSecret: 's', cronSecret: undefined, gocardless },
+        migrationsFolder,
+      );
+      expect((await app.request('/api/health')).status).toBe(200);
+      const login = await app.request('/api/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: 'p' }),
+      });
+      expect(login.status).toBe(200);
+      await close();
+    }
+  });
+});
+
+describe('schema', () => {
+  it('declares foreign keys between tables', async () => {
+    const { getTableConfig } = await import('drizzle-orm/pg-core');
+    const schema = await import('../src/db/schema.ts');
+    const references = [schema.accounts, schema.categories, schema.assignments, schema.transactions].flatMap((table) =>
+      getTableConfig(table).foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name),
+    );
+    expect(references).toEqual(['bank_links', 'category_groups', 'categories', 'accounts']);
+  });
+});

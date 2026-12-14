@@ -1,0 +1,22 @@
+{
+  "name": "@budget/infra",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Pulumi (TypeScript) infrastructure: Neon serverless Postgres + Vercel project and deployment",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=cjs --target=node22 --packages=external --outfile=dist/index.js",
+    "preview": "npm run build && pulumi preview",
+    "up": "npm run build && pulumi up",
+    "destroy": "pulumi destroy",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pulumi/pulumi": "^3.280.0",
+    "@pulumiverse/vercel": "^5.31.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

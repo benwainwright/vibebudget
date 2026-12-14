@@ -1,0 +1,213 @@
+import {
+  assignSchema,
+  computeBudget,
+  createAccountSchema,
+  createCategorySchema,
+  createGroupSchema,
+  createTransactionSchema,
+  institutionsQuerySchema,
+  loginSchema,
+  monthSchema,
+  moveMoneySchema,
+  startBankLinkSchema,
+  toIsoDate,
+  transactionQuerySchema,
+  updateAccountSchema,
+  updateCategorySchema,
+  updateGroupSchema,
+  updateTransactionSchema,
+} from '@budget/core';
+import { zValidator } from '@hono/zod-validator';
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+import { createSessionToken, isValidSessionToken, secretsMatch } from './auth.ts';
+import type { BankService } from './bank-service.ts';
+import { BadRequestError, NotFoundError } from './errors.ts';
+import { GoCardlessError } from './gocardless/client.ts';
+import type { Repository } from './repository.ts';
+
+export interface AppDependencies {
+  repository: Repository;
+  bank: BankService;
+  appPassword: string;
+  authSecret: string;
+  cronSecret: string | undefined;
+  now?: () => Date;
+}
+
+const monthParam = z.object({ month: monthSchema });
+const idParam = z.object({ id: z.string().min(1) });
+
+function bearer(header: string | undefined): string {
+  return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
+}
+
+export function createApp(deps: AppDependencies) {
+  const { repository, bank } = deps;
+  const now = deps.now ?? (() => new Date());
+
+  const app = new Hono().basePath('/api');
+
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) return error.getResponse();
+    if (error instanceof NotFoundError) return c.json({ error: error.message }, 404);
+    if (error instanceof BadRequestError) return c.json({ error: error.message }, 400);
+    if (error instanceof GoCardlessError) return c.json({ error: error.message }, 502);
+    console.error(error);
+    return c.json({ error: 'Something went wrong' }, 500);
+  });
+
+  // Everything except signing in, health checks and the cron job needs a session.
+  app.use('*', async (c, next) => {
+    const path = c.req.path;
+    if (path === '/api/health' || path === '/api/auth/login' || path === '/api/cron/sync') return next();
+    if (!(await isValidSessionToken(bearer(c.req.header('authorization')), deps.authSecret))) {
+      return c.json({ error: 'Not signed in' }, 401);
+    }
+    return next();
+  });
+
+  const routes = app
+    .get('/health', (c) => c.json({ ok: true }))
+
+    .post('/auth/login', zValidator('json', loginSchema), async (c) => {
+      if (!secretsMatch(c.req.valid('json').password, deps.appPassword)) {
+        return c.json({ error: 'Wrong password' }, 401);
+      }
+      return c.json({ token: await createSessionToken(deps.authSecret, now()) }, 200);
+    })
+
+    // Vercel Cron calls this daily with "Authorization: Bearer $CRON_SECRET".
+    .get('/cron/sync', async (c) => {
+      if (!deps.cronSecret || !secretsMatch(bearer(c.req.header('authorization')), deps.cronSecret)) {
+        return c.json({ error: 'Forbidden' }, 403);
+      }
+      if (!bank.enabled) return c.json({ results: [] }, 200);
+      return c.json({ results: await bank.syncAll() }, 200);
+    })
+
+    // Budget
+
+    .get('/budget/:month', zValidator('param', monthParam), async (c) => {
+      const budget = computeBudget(await repository.budgetInput(), c.req.valid('param').month);
+      return c.json(budget, 200);
+    })
+
+    .put(
+      '/budget/:month/categories/:id',
+      zValidator('param', monthParam.extend(idParam.shape)),
+      zValidator('json', assignSchema),
+      async (c) => {
+        const { month, id } = c.req.valid('param');
+        return c.json(await repository.assign(month, id, c.req.valid('json').amount), 200);
+      },
+    )
+
+    .post('/budget/:month/move', zValidator('param', monthParam), zValidator('json', moveMoneySchema), async (c) => {
+      const { fromCategoryId, toCategoryId, amount } = c.req.valid('json');
+      await repository.moveMoney(c.req.valid('param').month, fromCategoryId, toCategoryId, amount);
+      return c.json({ ok: true }, 200);
+    })
+
+    // Categories
+
+    .get('/categories', async (c) => {
+      const [groups, categories] = await Promise.all([repository.listGroups(), repository.listCategories()]);
+      return c.json({ groups, categories }, 200);
+    })
+
+    .post('/groups', zValidator('json', createGroupSchema), async (c) =>
+      c.json(await repository.createGroup(c.req.valid('json').name), 201),
+    )
+
+    .patch('/groups/:id', zValidator('param', idParam), zValidator('json', updateGroupSchema), async (c) =>
+      c.json(await repository.updateGroup(c.req.valid('param').id, c.req.valid('json')), 200),
+    )
+
+    .delete('/groups/:id', zValidator('param', idParam), async (c) => {
+      await repository.deleteGroup(c.req.valid('param').id);
+      return c.json({ ok: true }, 200);
+    })
+
+    .post('/categories', zValidator('json', createCategorySchema), async (c) => {
+      const { groupId, name } = c.req.valid('json');
+      return c.json(await repository.createCategory(groupId, name), 201);
+    })
+
+    .patch('/categories/:id', zValidator('param', idParam), zValidator('json', updateCategorySchema), async (c) =>
+      c.json(await repository.updateCategory(c.req.valid('param').id, c.req.valid('json')), 200),
+    )
+
+    .delete('/categories/:id', zValidator('param', idParam), async (c) => {
+      await repository.deleteCategory(c.req.valid('param').id);
+      return c.json({ ok: true }, 200);
+    })
+
+    // Accounts
+
+    .get('/accounts', async (c) => c.json(await repository.listAccounts(), 200))
+
+    .post('/accounts', zValidator('json', createAccountSchema), async (c) =>
+      c.json(await repository.createAccount(c.req.valid('json'), toIsoDate(now())), 201),
+    )
+
+    .patch('/accounts/:id', zValidator('param', idParam), zValidator('json', updateAccountSchema), async (c) =>
+      c.json(await repository.updateAccount(c.req.valid('param').id, c.req.valid('json')), 200),
+    )
+
+    .delete('/accounts/:id', zValidator('param', idParam), async (c) => {
+      await repository.deleteAccount(c.req.valid('param').id);
+      return c.json({ ok: true }, 200);
+    })
+
+    .post('/accounts/:id/sync', zValidator('param', idParam), async (c) =>
+      c.json(await bank.syncAccount(c.req.valid('param').id), 200),
+    )
+
+    // Transactions
+
+    .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
+      const { accountId, month, uncategorised } = c.req.valid('query');
+      return c.json(
+        await repository.listTransactions({ accountId, month, uncategorised: uncategorised === 'true' }),
+        200,
+      );
+    })
+
+    .post('/transactions', zValidator('json', createTransactionSchema), async (c) =>
+      c.json(await repository.createTransaction(c.req.valid('json')), 201),
+    )
+
+    .patch('/transactions/:id', zValidator('param', idParam), zValidator('json', updateTransactionSchema), async (c) =>
+      c.json(await repository.updateTransaction(c.req.valid('param').id, c.req.valid('json')), 200),
+    )
+
+    .delete('/transactions/:id', zValidator('param', idParam), async (c) => {
+      await repository.deleteTransaction(c.req.valid('param').id);
+      return c.json({ ok: true }, 200);
+    })
+
+    // Bank linking (GoCardless)
+
+    .get('/bank/status', (c) => c.json({ enabled: bank.enabled }, 200))
+
+    .get('/bank/institutions', zValidator('query', institutionsQuerySchema), async (c) =>
+      c.json(await bank.institutions(c.req.valid('query').country), 200),
+    )
+
+    .post('/bank/links', zValidator('json', startBankLinkSchema), async (c) => {
+      const { institutionId, redirectOrigin } = c.req.valid('json');
+      return c.json(await bank.startLink(institutionId, redirectOrigin), 201);
+    })
+
+    .post('/bank/links/:id/complete', zValidator('param', idParam), async (c) =>
+      c.json(await bank.completeLink(c.req.valid('param').id), 200),
+    )
+
+    .post('/bank/sync', async (c) => c.json({ results: await bank.syncAll() }, 200));
+
+  return routes;
+}
+
+export type AppType = ReturnType<typeof createApp>;

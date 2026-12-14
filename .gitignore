@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.data
+.env
+.env.local
+.vercel
+test-results
+playwright-report
+*.tsbuildinfo
+.budget-sync.tar.gz

@@ -1,0 +1,79 @@
+import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+
+export const bankLinks = pgTable('bank_links', {
+  /** Our reference, sent to GoCardless and returned on the redirect. */
+  id: text('id').primaryKey(),
+  requisitionId: text('requisition_id').notNull(),
+  institutionId: text('institution_id').notNull(),
+  institutionName: text('institution_name').notNull(),
+  status: text('status', { enum: ['pending', 'linked', 'failed'] }).notNull(),
+  accessExpiresAt: timestamp('access_expires_at', { withTimezone: true, mode: 'string' }),
+  historyDays: integer('history_days').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+});
+
+export const accounts = pgTable('accounts', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  type: text('type', { enum: ['current', 'savings', 'credit', 'cash'] }).notNull(),
+  onBudget: boolean('on_budget').notNull().default(true),
+  closed: boolean('closed').notNull().default(false),
+  currency: text('currency').notNull().default('GBP'),
+  bankLinkId: text('bank_link_id').references(() => bankLinks.id, { onDelete: 'set null' }),
+  /** The GoCardless account id. */
+  externalId: text('external_id').unique(),
+  lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+});
+
+export const categoryGroups = pgTable('category_groups', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+export const categories = pgTable('categories', {
+  id: text('id').primaryKey(),
+  groupId: text('group_id')
+    .notNull()
+    .references(() => categoryGroups.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+  hidden: boolean('hidden').notNull().default(false),
+});
+
+export const assignments = pgTable(
+  'assignments',
+  {
+    month: text('month').notNull(),
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'cascade' }),
+    amount: integer('amount').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.month, table.categoryId] })],
+);
+
+export const transactions = pgTable(
+  'transactions',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(),
+    amount: integer('amount').notNull(),
+    payee: text('payee').notNull().default(''),
+    memo: text('memo').notNull().default(''),
+    /** A category id, or one of the reserved ids ("income", "transfer"), or null. */
+    categoryId: text('category_id'),
+    source: text('source', { enum: ['manual', 'bank'] }).notNull(),
+    /** The bank's id for the transaction, used to avoid importing it twice. */
+    importId: text('import_id'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('transactions_import_idx').on(table.accountId, table.importId),
+    index('transactions_date_idx').on(table.date),
+  ],
+);

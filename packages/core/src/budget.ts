@@ -1,0 +1,154 @@
+import { sum, type Minor } from './money.ts';
+import { monthOf, monthRange, type Month } from './month.ts';
+import {
+  INCOME_CATEGORY_ID,
+  type Assignment,
+  type BudgetCategoryLine,
+  type BudgetGroupLine,
+  type BudgetMonth,
+  type Category,
+  type CategoryGroup,
+  type Transaction,
+} from './types.ts';
+
+export interface BudgetInput {
+  groups: readonly CategoryGroup[];
+  categories: readonly Category[];
+  assignments: readonly Assignment[];
+  /** Transactions from on-budget accounts only. */
+  transactions: readonly Pick<Transaction, 'date' | 'amount' | 'categoryId'>[];
+}
+
+type Ledger = Map<Month, Map<string, Minor>>;
+
+function addTo(ledger: Ledger, month: Month, key: string, amount: Minor): void {
+  const row = ledger.get(month) ?? new Map<string, Minor>();
+  row.set(key, (row.get(key) ?? 0) + amount);
+  ledger.set(month, row);
+}
+
+function lookup(ledger: Ledger, month: Month, key: string): Minor {
+  return ledger.get(month)?.get(key) ?? 0;
+}
+
+/**
+ * Envelope ("give every pound a job") budget maths, following the same rules
+ * as YNAB:
+ *
+ * - Income goes into Ready to Assign. You assign it to categories each month.
+ * - A category's available balance is what rolled over from last month plus
+ *   what you assigned this month plus this month's activity (spending).
+ * - A positive available balance rolls over to the next month.
+ * - A negative available balance (overspending) does not roll over: the
+ *   category resets to zero and the overspend is taken out of the next
+ *   month's Ready to Assign.
+ * - Ready to Assign for a month is the income received up to the end of that
+ *   month, minus everything assigned up to then, minus earlier overspending.
+ *   It also never shows more than you could assign without making a later
+ *   month negative, so money assigned in a future month is accounted for.
+ */
+export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
+  const categoryIds = new Set(input.categories.map((category) => category.id));
+
+  const activity: Ledger = new Map();
+  const assigned: Ledger = new Map();
+  const income = new Map<Month, Minor>();
+  const uncategorised = new Map<Month, number>();
+  const months = new Set<Month>([month]);
+
+  for (const transaction of input.transactions) {
+    const transactionMonth = monthOf(transaction.date);
+    months.add(transactionMonth);
+    if (transaction.categoryId === INCOME_CATEGORY_ID) {
+      income.set(transactionMonth, (income.get(transactionMonth) ?? 0) + transaction.amount);
+    } else if (transaction.categoryId === null) {
+      uncategorised.set(transactionMonth, (uncategorised.get(transactionMonth) ?? 0) + 1);
+    } else if (categoryIds.has(transaction.categoryId)) {
+      addTo(activity, transactionMonth, transaction.categoryId, transaction.amount);
+    }
+  }
+
+  for (const assignment of input.assignments) {
+    if (categoryIds.has(assignment.categoryId)) {
+      months.add(assignment.month);
+      addTo(assigned, assignment.month, assignment.categoryId, assignment.amount);
+    }
+  }
+
+  const sorted = [...months].sort();
+  const timeline = monthRange(sorted[0] as Month, sorted[sorted.length - 1] as Month);
+
+  let incomeToDate = 0;
+  let assignedToDate = 0;
+  let overspendBefore = 0;
+  let previousOverspend = 0;
+  let carry = new Map<string, Minor>();
+  let snapshot = new Map<string, Minor>();
+  let overspentLastMonth = 0;
+  const readyToAssign = new Map<Month, Minor>();
+
+  for (const current of timeline) {
+    overspendBefore += previousOverspend;
+    incomeToDate += income.get(current) ?? 0;
+
+    const available = new Map<string, Minor>();
+    let overspend = 0;
+    for (const id of categoryIds) {
+      const assignedHere = lookup(assigned, current, id);
+      assignedToDate += assignedHere;
+      const balance = Math.max(carry.get(id) ?? 0, 0) + assignedHere + lookup(activity, current, id);
+      available.set(id, balance);
+      overspend += Math.min(balance, 0);
+    }
+
+    readyToAssign.set(current, incomeToDate - assignedToDate + overspendBefore);
+    if (current === month) {
+      snapshot = available;
+      overspentLastMonth = 0 - previousOverspend;
+    }
+    previousOverspend = overspend;
+    carry = available;
+  }
+
+  const futureReady = timeline
+    .filter((candidate) => candidate >= month)
+    .map((candidate) => readyToAssign.get(candidate) as Minor);
+
+  const line = (category: Category): BudgetCategoryLine => ({
+    id: category.id,
+    name: category.name,
+    hidden: category.hidden,
+    assigned: lookup(assigned, month, category.id),
+    activity: lookup(activity, month, category.id),
+    available: snapshot.get(category.id) as Minor,
+  });
+
+  const groups: BudgetGroupLine[] = [...input.groups]
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+    .map((group) => {
+      const categories = input.categories
+        .filter((category) => category.groupId === group.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+        .map(line);
+      return {
+        id: group.id,
+        name: group.name,
+        assigned: sum(categories.map((category) => category.assigned)),
+        activity: sum(categories.map((category) => category.activity)),
+        available: sum(categories.map((category) => category.available)),
+        categories,
+      };
+    });
+
+  return {
+    month,
+    readyToAssign: Math.min(...futureReady),
+    income: income.get(month) ?? 0,
+    assigned: sum(groups.map((group) => group.assigned)),
+    activity: sum(groups.map((group) => group.activity)),
+    available: sum(groups.map((group) => group.available)),
+    overspentLastMonth,
+    uncategorised: uncategorised.get(month) ?? 0,
+    groups,
+  };
+}

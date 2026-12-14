@@ -1,0 +1,105 @@
+import type { Minor } from './money.ts';
+import type { IsoDate, Month } from './month.ts';
+
+/** Transactions given this category id become money that is Ready to Assign. */
+export const INCOME_CATEGORY_ID = 'income';
+/** Transactions given this category id are moves between your own accounts. */
+export const TRANSFER_CATEGORY_ID = 'transfer';
+
+export const RESERVED_CATEGORY_IDS = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID] as const;
+
+export const ACCOUNT_TYPES = ['current', 'savings', 'credit', 'cash'] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  /** Off-budget (tracking) accounts are excluded from the budget maths. */
+  onBudget: boolean;
+  closed: boolean;
+  currency: string;
+  balance: Minor;
+  bank: LinkedBank | null;
+}
+
+export interface LinkedBank {
+  institutionId: string;
+  institutionName: string;
+  lastSyncedAt: string | null;
+  /** When the bank's consent expires and the account must be re-linked. */
+  accessExpiresAt: string | null;
+}
+
+export interface Transaction {
+  id: string;
+  accountId: string;
+  date: IsoDate;
+  amount: Minor;
+  payee: string;
+  memo: string;
+  /** A category id, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, or null when not yet categorised. */
+  categoryId: string | null;
+  source: 'manual' | 'bank';
+}
+
+export interface CategoryGroup {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+export interface Category {
+  id: string;
+  groupId: string;
+  name: string;
+  sortOrder: number;
+  hidden: boolean;
+}
+
+export interface Assignment {
+  month: Month;
+  categoryId: string;
+  amount: Minor;
+}
+
+export interface Institution {
+  id: string;
+  name: string;
+  logo: string;
+  transactionTotalDays: number;
+}
+
+export interface BudgetCategoryLine {
+  id: string;
+  name: string;
+  hidden: boolean;
+  assigned: Minor;
+  activity: Minor;
+  available: Minor;
+}
+
+export interface BudgetGroupLine {
+  id: string;
+  name: string;
+  assigned: Minor;
+  activity: Minor;
+  available: Minor;
+  categories: BudgetCategoryLine[];
+}
+
+export interface BudgetMonth {
+  month: Month;
+  /** Income received up to the end of this month that has not yet been assigned. */
+  readyToAssign: Minor;
+  /** Income received during this month. */
+  income: Minor;
+  assigned: Minor;
+  activity: Minor;
+  available: Minor;
+  /** Cash overspending from the previous month, taken out of Ready to Assign. */
+  overspentLastMonth: Minor;
+  /** Number of on-budget transactions in this month without a category. */
+  uncategorised: number;
+  groups: BudgetGroupLine[];
+}
