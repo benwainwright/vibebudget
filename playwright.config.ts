@@ -1,16 +1,24 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 const WEB_PORT = 5174;
 const API_PORT = 3101;
 const BANK_PORT = 4011;
 const month = new Date().toISOString().slice(0, 7);
+// A throwaway key for the fake Enable Banking application.
+const { privateKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+});
 
 export const E2E_PASSWORD = 'e2e-password';
 export const MOCK_BANK_URL = `http://localhost:${BANK_PORT}`;
 
 /**
  * Runs the real web app and API against an in-memory database and the fake
- * GoCardless API, so the tests need no bank credentials and leave nothing behind.
+ * Enable Banking and GoCardless APIs, so the tests need no bank credentials
+ * and leave nothing behind.
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -45,6 +53,9 @@ export default defineConfig({
         DATABASE_URL: 'memory://',
         APP_PASSWORD: E2E_PASSWORD,
         AUTH_SECRET: 'e2e-secret',
+        ENABLE_BANKING_BASE_URL: `${MOCK_BANK_URL}/enablebanking`,
+        ENABLE_BANKING_APPLICATION_ID: 'e2e-app',
+        ENABLE_BANKING_PRIVATE_KEY: privateKey,
         GOCARDLESS_BASE_URL: MOCK_BANK_URL,
         GOCARDLESS_SECRET_ID: 'mock',
         GOCARDLESS_SECRET_KEY: 'mock',

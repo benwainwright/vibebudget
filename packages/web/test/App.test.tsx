@@ -49,7 +49,7 @@ describe('layout', () => {
     mockApi({
       [`GET /api/budget/${month}`]: emptyBudget(month),
       'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Old', closed: true })],
-      'GET /api/bank/status': { enabled: true },
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'GET /api/transactions': [],
       'GET /api/categories': { groups: [], categories: [] },
     });

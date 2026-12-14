@@ -27,6 +27,26 @@ describe('BankCallbackPage', () => {
     expect(await screen.findByText(/status RJ/)).toBeInTheDocument();
   });
 
+  it('sends Enable Banking\'s authorisation code back to the server', async () => {
+    const api = mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-2/complete': { accountIds: ['a'] } });
+    renderApp('/bank/callback?state=ref-2&code=abc');
+    expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
+    expect(api.sent('POST', '/api/bank/links/ref-2/complete')[0]?.body).toEqual({ code: 'abc' });
+  });
+
+  it('shows why the bank refused', async () => {
+    const api = mockApi({ 'GET /api/accounts': [] });
+    renderApp('/bank/callback?state=ref-2&error=access_denied&error_description=You%20declined');
+    expect(await screen.findByText('You declined')).toBeInTheDocument();
+    expect(api.sent('POST', '/api/bank/links/ref-2/complete')).toHaveLength(0);
+  });
+
+  it('describes a refusal without details', async () => {
+    mockApi({ 'GET /api/accounts': [] });
+    renderApp('/bank/callback?state=ref-2&error=access_denied');
+    expect(await screen.findByText('The bank refused access (access_denied).')).toBeInTheDocument();
+  });
+
   it('needs a reference from the bank', async () => {
     mockApi({ 'GET /api/accounts': [] });
     renderApp('/bank/callback');

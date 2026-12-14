@@ -63,11 +63,19 @@ export interface Assignment {
   amount: Minor;
 }
 
+/** The open-banking services the app can fetch bank data through. */
+export const BANK_PROVIDERS = ['enablebanking', 'gocardless'] as const;
+export type BankProviderId = (typeof BANK_PROVIDERS)[number];
+
+export const BANK_PROVIDER_NAMES: Record<BankProviderId, string> = {
+  enablebanking: 'Enable Banking',
+  gocardless: 'GoCardless',
+};
+
 export interface Institution {
   id: string;
   name: string;
   logo: string;
-  transactionTotalDays: number;
 }
 
 export interface BudgetCategoryLine {

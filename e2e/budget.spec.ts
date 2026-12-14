@@ -67,17 +67,18 @@ test('sets up category groups and categories', async () => {
   }
 });
 
-test('links a bank through GoCardless and imports its transactions', async () => {
+test('links a bank through Enable Banking and imports its transactions', async () => {
   await page.getByRole('link', { name: 'Accounts' }).first().click();
   await page.getByRole('button', { name: 'Link bank account' }).click();
+  await expect(page.getByText('through Enable Banking')).toBeVisible();
   await page.getByRole('button', { name: 'Mock Bank' }).click();
 
   // The mock bank approves access straight away and redirects back to the app.
-  await expect(page).toHaveURL(/\/bank\/callback\?ref=/);
+  await expect(page).toHaveURL(/\/bank\/callback\?.*code=/);
   await expect(page.getByText('Linked 1 account')).toBeVisible();
   await page.getByRole('link', { name: 'Go to accounts' }).click();
 
-  const account = page.getByTestId('account-Mock Bank Current Account ••5678');
+  const account = page.getByTestId('account-Mock Bank Current Account ••4321');
   await expect(account).toContainText('£1,732.81');
   await expect(account).toContainText('Synced');
 });
@@ -129,7 +130,7 @@ test('rolls leftover money into next month', async () => {
 });
 
 test('syncs new transactions from the bank', async ({ request }) => {
-  const created = await request.post(`${MOCK_BANK_URL}/mock/transactions`, {
+  const created = await request.post(`${MOCK_BANK_URL}/enablebanking/mock/transactions`, {
     data: { amount: '-20.00', name: 'Grocer & Co' },
   });
   expect(created.ok()).toBe(true);
@@ -137,7 +138,7 @@ test('syncs new transactions from the bank', async ({ request }) => {
   await page.getByRole('link', { name: 'Accounts' }).first().click();
   await page.getByRole('button', { name: 'Sync' }).click();
   await expect(page.getByText('Imported 1 new transaction')).toBeVisible();
-  await expect(page.getByTestId('account-Mock Bank Current Account ••5678')).toContainText('£1,712.81');
+  await expect(page.getByTestId('account-Mock Bank Current Account ••4321')).toContainText('£1,712.81');
 
   // The new payment is categorised automatically from the last one to the same payee.
   await page.getByRole('link', { name: 'Budget' }).click();
@@ -155,6 +156,20 @@ test('records and deletes a manual transaction', async () => {
   await expect(row).toContainText('-£4.50');
   await row.getByRole('button', { name: 'Delete Corner shop' }).click();
   await expect(row).toHaveCount(0);
+});
+
+test('also links a bank through GoCardless', async () => {
+  await page.getByRole('link', { name: 'Accounts' }).first().click();
+  await page.getByRole('button', { name: 'Link bank account' }).click();
+  await page.getByText('GoCardless', { exact: true }).click();
+  await expect(page.getByText('through GoCardless')).toBeVisible();
+  await page.getByRole('button', { name: 'Mock Bank' }).click();
+
+  await expect(page).toHaveURL(/\/bank\/callback\?ref=/);
+  await expect(page.getByText('Linked 1 account')).toBeVisible();
+  await page.getByRole('link', { name: 'Go to accounts' }).click();
+  await expect(page.getByTestId('account-Mock Bank Current Account ••5678')).toContainText('£1,732.81');
+  await expect(page.getByTestId('account-Mock Bank Current Account ••4321')).toContainText('£1,712.81');
 });
 
 test('signs out', async () => {

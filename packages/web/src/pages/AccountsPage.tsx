@@ -94,7 +94,8 @@ export function AccountsPage() {
 
       {bank.data && !bank.data.enabled && (
         <Alert color="gray">
-          Bank syncing is off. Set GOCARDLESS_SECRET_ID and GOCARDLESS_SECRET_KEY on the server to link banks.
+          Bank syncing is off. Set ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY on the server to
+          link banks.
         </Alert>
       )}
       {accounts.error && <Alert color="red">{accounts.error.message}</Alert>}

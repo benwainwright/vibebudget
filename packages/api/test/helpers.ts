@@ -3,8 +3,14 @@ import { createApp } from '../src/app.ts';
 import { BankService } from '../src/bank-service.ts';
 import { sql } from 'drizzle-orm';
 import { openDatabase, type DatabaseHandle } from '../src/db/client.ts';
+import { generateKeyPairSync } from 'node:crypto';
+import type { BankProvider } from '../src/bank-provider.ts';
+import { EnableBankingClient } from '../src/enablebanking/client.ts';
+import { createEnableBankingMock } from '../src/enablebanking/mock-bank.ts';
+import { EnableBankingProvider } from '../src/enablebanking/provider.ts';
 import { GoCardlessClient } from '../src/gocardless/client.ts';
 import { createMockBank } from '../src/gocardless/mock-bank.ts';
+import { GoCardlessProvider } from '../src/gocardless/provider.ts';
 import { Repository } from '../src/repository.ts';
 
 export const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
@@ -37,11 +43,37 @@ export function mockGoCardless(today: () => Date = () => NOW) {
   return { bank, client };
 }
 
-export async function createTestApp(options: { gocardless?: boolean; cronSecret?: string } = {}) {
+export const { privateKey: TEST_PRIVATE_KEY } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+});
+
+/** An Enable Banking client wired to the in-process mock. */
+export function mockEnableBanking(today: () => Date = () => NOW) {
+  const bank = createEnableBankingMock({ publicUrl: 'http://eb.test', today });
+  const client = new EnableBankingClient({
+    applicationId: 'app-id',
+    privateKey: TEST_PRIVATE_KEY,
+    baseUrl: 'http://eb.test/',
+    fetch: (input, init) => Promise.resolve(bank.request(String(input).replace('http://eb.test', ''), init)),
+  });
+  return { bank, client };
+}
+
+export async function createTestApp(
+  options: { providers?: ('enablebanking' | 'gocardless')[]; cronSecret?: string } = {},
+) {
   const { repository, close } = await createRepository();
   const mock = mockGoCardless();
+  const eb = mockEnableBanking();
   let now = NOW;
-  const bank = new BankService(repository, options.gocardless === false ? null : mock.client, () => now);
+  const available: Record<string, BankProvider> = {
+    enablebanking: new EnableBankingProvider(eb.client),
+    gocardless: new GoCardlessProvider(mock.client),
+  };
+  const providers = (options.providers ?? ['enablebanking', 'gocardless']).map((id) => available[id] as BankProvider);
+  const bank = new BankService(repository, providers, () => now);
   const app = createApp({
     repository,
     bank,
@@ -70,6 +102,7 @@ export async function createTestApp(options: { gocardless?: boolean; cronSecret?
     app,
     repository,
     mockBank: mock.bank,
+    enableBankingMock: eb.bank,
     call,
     setNow: (value: Date) => {
       now = value;

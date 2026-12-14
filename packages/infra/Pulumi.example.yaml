@@ -2,6 +2,9 @@
 #   pulumi stack init prod
 #   pulumi config set --secret appPassword '...'
 #   pulumi config set --secret neonApiKey '...'
+#   pulumi config set enableBankingApplicationId '...'
+#   pulumi config set --secret enableBankingPrivateKey < path/to/application-id.pem
+# Optionally, if you also have GoCardless credentials:
 #   pulumi config set --secret gocardlessSecretId '...'
 #   pulumi config set --secret gocardlessSecretKey '...'
 # Pulumi stores them (encrypted) in Pulumi.prod.yaml.

@@ -1,5 +1,6 @@
 import {
   assignSchema,
+  completeBankLinkSchema,
   computeBudget,
   createAccountSchema,
   createCategorySchema,
@@ -24,6 +25,7 @@ import { z } from 'zod';
 import { createSessionToken, isValidSessionToken, secretsMatch } from './auth.ts';
 import type { BankService } from './bank-service.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
+import { EnableBankingError } from './enablebanking/client.ts';
 import { GoCardlessError } from './gocardless/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -53,7 +55,9 @@ export function createApp(deps: AppDependencies) {
     if (error instanceof HTTPException) return error.getResponse();
     if (error instanceof NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof BadRequestError) return c.json({ error: error.message }, 400);
-    if (error instanceof GoCardlessError) return c.json({ error: error.message }, 502);
+    if (error instanceof GoCardlessError || error instanceof EnableBankingError) {
+      return c.json({ error: error.message }, 502);
+    }
     console.error(error);
     return c.json({ error: 'Something went wrong' }, 500);
   });
@@ -190,19 +194,23 @@ export function createApp(deps: AppDependencies) {
 
     // Bank linking (GoCardless)
 
-    .get('/bank/status', (c) => c.json({ enabled: bank.enabled }, 200))
+    .get('/bank/status', (c) => c.json({ enabled: bank.enabled, providers: bank.providerIds }, 200))
 
-    .get('/bank/institutions', zValidator('query', institutionsQuerySchema), async (c) =>
-      c.json(await bank.institutions(c.req.valid('query').country), 200),
-    )
-
-    .post('/bank/links', zValidator('json', startBankLinkSchema), async (c) => {
-      const { institutionId, redirectOrigin } = c.req.valid('json');
-      return c.json(await bank.startLink(institutionId, redirectOrigin), 201);
+    .get('/bank/institutions', zValidator('query', institutionsQuerySchema), async (c) => {
+      const { country, provider } = c.req.valid('query');
+      return c.json(await bank.institutions(country, provider), 200);
     })
 
-    .post('/bank/links/:id/complete', zValidator('param', idParam), async (c) =>
-      c.json(await bank.completeLink(c.req.valid('param').id), 200),
+    .post('/bank/links', zValidator('json', startBankLinkSchema), async (c) => {
+      const { institutionId, redirectOrigin, provider } = c.req.valid('json');
+      return c.json(await bank.startLink(institutionId, redirectOrigin, provider), 201);
+    })
+
+    .post(
+      '/bank/links/:id/complete',
+      zValidator('param', idParam),
+      zValidator('json', completeBankLinkSchema),
+      async (c) => c.json(await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code), 200),
     )
 
     .post('/bank/sync', async (c) => c.json({ results: await bank.syncAll() }, 200));

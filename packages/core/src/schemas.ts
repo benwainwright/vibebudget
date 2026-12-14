@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate, isMonth } from './month.ts';
-import { ACCOUNT_TYPES } from './types.ts';
+import { ACCOUNT_TYPES, BANK_PROVIDERS } from './types.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
 export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
@@ -70,13 +70,20 @@ export const transactionQuerySchema = z.object({
   uncategorised: z.enum(['true', 'false']).optional(),
 });
 
-export const institutionsQuerySchema = z.object({ country: z.string().length(2) });
+const bankProvider = z.enum(BANK_PROVIDERS);
+
+export const institutionsQuerySchema = z.object({ country: z.string().length(2), provider: bankProvider.optional() });
 
 export const startBankLinkSchema = z.object({
   institutionId: z.string().min(1),
   /** The origin of the web app, used to build the bank's redirect URL. */
   redirectOrigin: z.url(),
+  /** Which provider to link through. Defaults to the first one configured. */
+  provider: bankProvider.optional(),
 });
+
+/** What the bank sent back on the redirect. Enable Banking sends a code; GoCardless sends nothing extra. */
+export const completeBankLinkSchema = z.object({ code: z.string().min(1).optional() });
 
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;

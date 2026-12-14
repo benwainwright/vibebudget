@@ -15,6 +15,9 @@ export interface StackConfig {
   neonRegion: string;
   /** Vercel region for the API function, ideally next to the database. */
   functionRegion: string;
+  enableBankingApplicationId?: pulumi.Input<string>;
+  /** The Enable Banking application's private key (PEM). */
+  enableBankingPrivateKey?: pulumi.Input<string>;
   gocardlessSecretId?: pulumi.Input<string>;
   gocardlessSecretKey?: pulumi.Input<string>;
   /** Stops `pulumi destroy` deleting the database (and your budget) by accident. */
@@ -31,6 +34,8 @@ export function readConfig(config: pulumi.Config, root: string): StackConfig {
     neonApiKey: config.getSecret('neonApiKey'),
     neonRegion: config.get('neonRegion') ?? 'aws-eu-west-2',
     functionRegion: config.get('functionRegion') ?? 'lhr1',
+    enableBankingApplicationId: config.get('enableBankingApplicationId'),
+    enableBankingPrivateKey: config.getSecret('enableBankingPrivateKey'),
     gocardlessSecretId: config.getSecret('gocardlessSecretId'),
     gocardlessSecretKey: config.getSecret('gocardlessSecretKey'),
     protectDatabase: config.getBoolean('protectDatabase') ?? true,
@@ -85,6 +90,12 @@ export function createStack(config: StackConfig) {
     // Vercel sends this as a bearer token when it runs the cron job.
     secret('CRON_SECRET', cronSecret.result),
   ];
+  if (config.enableBankingApplicationId && config.enableBankingPrivateKey) {
+    variables.push(
+      secret('ENABLE_BANKING_APPLICATION_ID', config.enableBankingApplicationId),
+      secret('ENABLE_BANKING_PRIVATE_KEY', config.enableBankingPrivateKey),
+    );
+  }
   if (config.gocardlessSecretId && config.gocardlessSecretKey) {
     variables.push(
       secret('GOCARDLESS_SECRET_ID', config.gocardlessSecretId),

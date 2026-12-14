@@ -1,8 +1,10 @@
 import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const bankLinks = pgTable('bank_links', {
-  /** Our reference, sent to GoCardless and returned on the redirect. */
+  /** Our reference, sent to the provider and returned on the redirect. */
   id: text('id').primaryKey(),
+  provider: text('provider', { enum: ['enablebanking', 'gocardless'] }).notNull().default('gocardless'),
+  /** The provider's id for this consent: a GoCardless requisition or an Enable Banking session. */
   requisitionId: text('requisition_id').notNull(),
   institutionId: text('institution_id').notNull(),
   institutionName: text('institution_name').notNull(),

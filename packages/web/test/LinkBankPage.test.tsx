@@ -3,19 +3,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { browser } from '../src/pages/LinkBankPage.tsx';
 import { mockApi, renderApp } from './harness.tsx';
 
+const status = { enabled: true, providers: ['enablebanking'] };
+
 const institutions = (request: { query: URLSearchParams }) =>
-  request.query.get('country') === 'GB'
+  request.query.get('provider') === 'gocardless'
+    ? [{ id: 'GC_BANK', name: 'GoCardless Bank', logo: '' }]
+    : request.query.get('country') === 'GB'
     ? [
-        { id: 'MONZO', name: 'Monzo', logo: '', transactionTotalDays: 730 },
-        { id: 'BARCLAYS', name: 'Barclays', logo: '', transactionTotalDays: 730 },
+        { id: 'MONZO', name: 'Monzo', logo: '' },
+        { id: 'BARCLAYS', name: 'Barclays', logo: '' },
       ]
-    : [{ id: 'AIB', name: 'AIB', logo: '', transactionTotalDays: 730 }];
+    : [{ id: 'AIB', name: 'AIB', logo: '' }];
 
 describe('LinkBankPage', () => {
   it('searches banks and sends you to the chosen bank to approve access', async () => {
     const go = vi.spyOn(browser, 'go').mockImplementation(() => undefined);
     const api = mockApi({
       'GET /api/accounts': [],
+      'GET /api/bank/status': status,
       'GET /api/bank/institutions': institutions,
       'POST /api/bank/links': { status: 201, body: { link: 'https://bank.test/consent' } },
     });
@@ -32,11 +37,13 @@ describe('LinkBankPage', () => {
     expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({
       institutionId: 'MONZO',
       redirectOrigin: window.location.origin,
+      provider: 'enablebanking',
     });
   });
 
   it('changes country', async () => {
-    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/institutions': institutions });
+    mockApi({ 'GET /api/accounts': [],
+      'GET /api/bank/status': status, 'GET /api/bank/institutions': institutions });
     const { user } = renderApp('/accounts/link');
     await screen.findByText('Monzo');
     await user.click(screen.getByLabelText('Country', { selector: 'input' }));
@@ -47,6 +54,7 @@ describe('LinkBankPage', () => {
   it('shows errors from the bank', async () => {
     mockApi({
       'GET /api/accounts': [],
+      'GET /api/bank/status': status,
       'GET /api/bank/institutions': institutions,
       'POST /api/bank/links': { status: 502, body: { error: 'GoCardless is down' } },
     });
@@ -57,9 +65,30 @@ describe('LinkBankPage', () => {
   });
 
   it('shows when banks cannot be listed', async () => {
-    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/institutions': { status: 400, body: { error: 'Not set up' } } });
+    mockApi({ 'GET /api/accounts': [],
+      'GET /api/bank/status': status, 'GET /api/bank/institutions': { status: 400, body: { error: 'Not set up' } } });
     renderApp('/accounts/link');
     expect(await screen.findByText('Not set up')).toBeInTheDocument();
+  });
+
+  it('lets you choose the provider when more than one is set up', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [],
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking', 'gocardless'] },
+      'GET /api/bank/institutions': institutions,
+    });
+    const { user } = renderApp('/accounts/link');
+    expect(await screen.findByText('Monzo')).toBeInTheDocument();
+    expect(screen.getByText(/through Enable Banking/)).toBeInTheDocument();
+    await user.click(screen.getByText('GoCardless'));
+    expect(await screen.findByText('GoCardless Bank')).toBeInTheDocument();
+    expect(api.requests.some((request) => request.query.get('provider') === 'gocardless')).toBe(true);
+  });
+
+  it('explains when no provider is set up', async () => {
+    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { enabled: false, providers: [] } });
+    renderApp('/accounts/link');
+    expect(await screen.findByText('Bank syncing is not set up on the server.')).toBeInTheDocument();
   });
 
   it('really navigates the browser', () => {

@@ -48,9 +48,15 @@ describe('openDatabase', () => {
 describe('bootstrap', () => {
   it('builds a working app from configuration', async () => {
     const { bootstrap } = await import('../src/index.ts');
-    for (const gocardless of [null, { secretId: 'a', secretKey: 'b', baseUrl: undefined }]) {
+    for (const [gocardless, enableBanking] of [
+      [null, null],
+      [
+        { secretId: 'a', secretKey: 'b', baseUrl: undefined },
+        { applicationId: 'app', privateKey: 'key', baseUrl: undefined },
+      ],
+    ] as const) {
       const { app, close } = await bootstrap(
-        { databaseUrl: 'memory://', appPassword: 'p', authSecret: 's', cronSecret: undefined, gocardless },
+        { databaseUrl: 'memory://', appPassword: 'p', authSecret: 's', cronSecret: undefined, gocardless, enableBanking },
         migrationsFolder,
       );
       expect((await app.request('/api/health')).status).toBe(200);

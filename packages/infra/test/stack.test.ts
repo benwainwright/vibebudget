@@ -68,7 +68,14 @@ async function settle() {
 describe('createStack', () => {
   it('creates a Neon database, a Vercel project with secrets and a production deployment', async () => {
     const { createStack } = await import('../src/stack.ts');
-    const outputs = createStack({ ...base, neonApiKey: 'neon-key', gocardlessSecretId: 'gc-id', gocardlessSecretKey: 'gc-key' });
+    const outputs = createStack({
+      ...base,
+      neonApiKey: 'neon-key',
+      enableBankingApplicationId: 'eb-app',
+      enableBankingPrivateKey: 'eb-key',
+      gocardlessSecretId: 'gc-id',
+      gocardlessSecretKey: 'gc-key',
+    });
 
     expect(await value(outputs.urls)).toEqual(['https://budget-ben.vercel.app']);
     expect(await value(outputs.deploymentUrl)).toBe('https://budget-abc123.vercel.app');
@@ -88,6 +95,8 @@ describe('createStack', () => {
       APP_PASSWORD: 'password',
       AUTH_SECRET: 'auth-secret-value',
       CRON_SECRET: 'cron-secret-value',
+      ENABLE_BANKING_APPLICATION_ID: 'eb-app',
+      ENABLE_BANKING_PRIVATE_KEY: 'eb-key',
       GOCARDLESS_SECRET_ID: 'gc-id',
       GOCARDLESS_SECRET_KEY: 'gc-key',
     });
@@ -101,7 +110,7 @@ describe('createStack', () => {
     });
   });
 
-  it('uses an existing database and leaves out GoCardless when not configured', async () => {
+  it('uses an existing database and leaves out bank providers that are not configured', async () => {
     const { createStack } = await import('../src/stack.ts');
     const outputs = createStack({ ...base, databaseUrl: 'postgres://existing/db' });
     expect(outputs.neonProjectId).toBeUndefined();

@@ -10,3 +10,4 @@ playwright-report
 *.tsbuildinfo
 .budget-sync.tar.gz
 packages/infra/test/.fixture-*
+.DS_Store

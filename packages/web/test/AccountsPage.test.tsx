@@ -18,7 +18,7 @@ const tracking = account({ id: 'acc-pension', name: 'Pension', onBudget: false, 
 
 describe('AccountsPage', () => {
   it('lists accounts with their bank, balance and status', async () => {
-    mockApi({ 'GET /api/accounts': [linked, neverSynced, tracking], 'GET /api/bank/status': { enabled: true } });
+    mockApi({ 'GET /api/accounts': [linked, neverSynced, tracking], 'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] } });
     renderApp('/accounts');
     const bankRow = await screen.findByTestId('account-Mock Bank Current');
     expect(within(bankRow).getByText('-£25.00')).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe('AccountsPage', () => {
     let imported = 2;
     const api = mockApi({
       'GET /api/accounts': [linked, neverSynced],
-      'GET /api/bank/status': { enabled: true },
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'POST /api/accounts/acc-bank/sync': () => ({ accountId: 'acc-bank', imported: imported-- }),
     });
     const { user } = renderApp('/accounts');
@@ -51,7 +51,7 @@ describe('AccountsPage', () => {
     let finish: (value: unknown) => void = () => undefined;
     mockApi({
       'GET /api/accounts': [linked, neverSynced],
-      'GET /api/bank/status': { enabled: true },
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'POST /api/accounts/acc-bank/sync': () => new Promise((resolve) => (finish = resolve)),
     });
     const { user } = renderApp('/accounts');
@@ -68,7 +68,7 @@ describe('AccountsPage', () => {
   it('reports sync failures', async () => {
     mockApi({
       'GET /api/accounts': [linked],
-      'GET /api/bank/status': { enabled: true },
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'POST /api/accounts/acc-bank/sync': { status: 502, body: { error: 'Rate limited' } },
     });
     const { user } = renderApp('/accounts');
@@ -79,7 +79,7 @@ describe('AccountsPage', () => {
   it('adds a manual account', async () => {
     const api = mockApi({
       'GET /api/accounts': [],
-      'GET /api/bank/status': { enabled: false },
+      'GET /api/bank/status': { enabled: false, providers: [] },
       'POST /api/accounts': { status: 201, body: account() },
     });
     const { user } = renderApp('/accounts');
@@ -115,7 +115,7 @@ describe('AccountsPage', () => {
   it('keeps the form open when adding fails', async () => {
     mockApi({
       'GET /api/accounts': [],
-      'GET /api/bank/status': { enabled: true },
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'POST /api/accounts': { status: 400, body: { error: 'Bad name' } },
     });
     const { user } = renderApp('/accounts');
@@ -130,7 +130,7 @@ describe('AccountsPage', () => {
   it('opens the bank linking page, and shows load errors', async () => {
     mockApi({
       'GET /api/accounts': { status: 500, body: { error: 'Broken' } },
-      'GET /api/bank/status': { enabled: true },
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'GET /api/bank/institutions': [],
     });
     const { user } = renderApp('/accounts');

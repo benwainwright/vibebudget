@@ -12,7 +12,7 @@ export default defineConfig({
         '**/src/server.ts',
         '**/src/vercel.ts',
         '**/src/main.{ts,tsx}',
-        '**/src/gocardless/mock-server.ts',
+        '**/src/mock-bank-server.ts',
         '**/src/cli/**',
         '**/*.d.ts',
       ],

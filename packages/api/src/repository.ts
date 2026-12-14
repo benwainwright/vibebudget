@@ -1,5 +1,6 @@
 import {
   RESERVED_CATEGORY_IDS,
+  type BankProviderId,
   INCOME_CATEGORY_ID,
   type Account,
   type Assignment,
@@ -44,6 +45,7 @@ export interface LinkedAccount {
   id: string;
   externalId: string;
   lastSyncedAt: string | null;
+  provider: BankProviderId;
 }
 
 export interface NewLinkedAccount {
@@ -322,8 +324,14 @@ export class Repository {
 
   async linkedAccounts(): Promise<LinkedAccount[]> {
     const rows = await this.db
-      .select({ id: schema.accounts.id, externalId: schema.accounts.externalId, lastSyncedAt: schema.accounts.lastSyncedAt })
+      .select({
+        id: schema.accounts.id,
+        externalId: schema.accounts.externalId,
+        lastSyncedAt: schema.accounts.lastSyncedAt,
+        provider: schema.bankLinks.provider,
+      })
       .from(schema.accounts)
+      .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
       .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`));
     return rows.map((row) => ({ ...row, lastSyncedAt: toIso(row.lastSyncedAt) })) as LinkedAccount[];
   }

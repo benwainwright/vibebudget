@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BankService } from '../src/bank-service.ts';
+import { GoCardlessProvider } from '../src/gocardless/provider.ts';
 import type { GoCardlessClient, GcRequisition, GcTransaction } from '../src/gocardless/client.ts';
 import type { Repository } from '../src/repository.ts';
 import { createRepository, NOW } from './helpers.ts';
@@ -38,12 +39,12 @@ beforeEach(async () => {
 
 describe('BankService', () => {
   it('sorts institutions by name', async () => {
-    const service = new BankService(repository, stubClient().client);
+    const service = new BankService(repository, [new GoCardlessProvider(stubClient().client)]);
     expect((await service.institutions('GB')).map((institution) => institution.id)).toEqual(['A', 'B']);
   });
 
   it('falls back to 90 days of history and access when the bank does not say', async () => {
-    const service = new BankService(repository, stubClient().client, () => NOW);
+    const service = new BankService(repository, [new GoCardlessProvider(stubClient().client)], () => NOW);
     await service.startLink('A', 'https://budget.test');
     const [link] = await repository['db'].query.bankLinks.findMany();
     expect(link).toMatchObject({ historyDays: 90, institutionName: 'Alpha Bank' });
@@ -51,7 +52,7 @@ describe('BankService', () => {
 
   it('imports an account with no balance or history, and re-links an existing account', async () => {
     const stub = stubClient();
-    const service = new BankService(repository, stub.client, () => NOW);
+    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => NOW);
     await service.startLink('A', 'https://budget.test');
     const [link] = await repository['db'].query.bankLinks.findMany();
     const first = await service.completeLink(link!.id);
@@ -68,7 +69,7 @@ describe('BankService', () => {
     const stub = stubClient({
       getBalances: async () => ({ balances: [{ balanceType: 'expected', balanceAmount: { amount: '10.00', currency: 'GBP' } }] }),
     });
-    const service = new BankService(repository, stub.client, () => NOW);
+    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => NOW);
     await service.startLink('A', 'https://budget.test');
     const [link] = await repository['db'].query.bankLinks.findMany();
     await service.completeLink(link!.id);
@@ -83,8 +84,8 @@ describe('BankService', () => {
         throw new Error('bank down');
       },
     });
-    const service = new BankService(repository, stub.client, () => NOW);
-    const accountId = await repository.createLinkedAccount({ name: 'X', currency: 'GBP', bankLinkId: (await repository.createBankLink({ id: 'l', requisitionId: 'r', institutionId: 'A', institutionName: 'A', status: 'linked', historyDays: 90 })).id, externalId: 'ext' });
+    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => NOW);
+    const accountId = await repository.createLinkedAccount({ name: 'X', currency: 'GBP', bankLinkId: (await repository.createBankLink({ id: 'l', provider: 'gocardless', requisitionId: 'r', institutionId: 'A', institutionName: 'A', status: 'linked', historyDays: 90 })).id, externalId: 'ext' });
     expect(await service.syncAll()).toEqual([{ accountId, imported: 0, error: 'bank down' }]);
   });
 });
@@ -93,7 +94,7 @@ afterEach(() => undefined);
 
 describe('BankService clock', () => {
   it('uses the current time by default', async () => {
-    const service = new BankService(repository, stubClient().client);
+    const service = new BankService(repository, [new GoCardlessProvider(stubClient().client)]);
     await service.startLink('A', 'https://budget.test');
     const [link] = await repository['db'].query.bankLinks.findMany();
     expect(new Date(link!.accessExpiresAt!.replace(' ', 'T') + ':00').getTime()).toBeGreaterThan(Date.now());

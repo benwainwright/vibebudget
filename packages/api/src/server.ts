@@ -14,5 +14,7 @@ const { app } = await bootstrap(config, fileURLToPath(new URL('../drizzle', impo
 const port = Number(process.env.PORT ?? 3001);
 serve({ fetch: app.fetch, port }, () => {
   console.log(`Budget API listening on http://localhost:${port}`);
-  if (!config.gocardless) console.log('GoCardless is not configured: bank linking is disabled.');
+  if (!config.gocardless && !config.enableBanking) {
+    console.log('No bank provider is configured, so bank linking is off. See .env.example.');
+  }
 });
