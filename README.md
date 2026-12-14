@@ -171,9 +171,9 @@ starts. Pulumi prints the app's URLs when it finishes. Add the production URL pl
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. **Static checks and unit tests**: typecheck, Vitest with the 100% coverage
-   threshold, and a build of the Vercel output.
-2. **End-to-end tests**: Playwright against the mock banks. The report is
+1. **Static checks**, as three parallel jobs: typecheck, Vitest with the 100%
+   coverage threshold, and a build of the Vercel output.
+2. **End-to-end tests**, once all three pass: Playwright against the mock banks. The report is
    uploaded as an artifact when a test fails.
 3. **Deploy**: only for pushes to `main` where both jobs passed. It runs
    `pulumi up` on the `prod` stack.

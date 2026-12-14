@@ -18,8 +18,9 @@ permissions:
   contents: read
 
 jobs:
-  checks:
-    name: Static checks and unit tests
+  # The static checks run in parallel; the end-to-end tests wait for all of them.
+  typecheck:
+    name: Typecheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -28,16 +29,35 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Unit tests (100% coverage required)
-        run: npm run test:coverage
-      - name: Build the Vercel output
-        run: npm run build
+      - run: npm run typecheck
+
+  unit-tests:
+    name: Unit tests (100% coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+
+  build:
+    name: Build the Vercel output
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
 
   e2e:
     name: End-to-end tests
-    needs: checks
+    needs: [typecheck, unit-tests, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -59,7 +79,7 @@ jobs:
 
   deploy:
     name: Deploy to Vercel
-    needs: [checks, e2e]
+    needs: [typecheck, unit-tests, build, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The "production" environment holds the deploy secrets. In the repository
