@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { E2E_PASSWORD, MOCK_BANK_URL } from '../playwright.config.ts';
 
 // One journey through the app, from an empty budget to a synced, fully
@@ -204,6 +204,62 @@ test('reconnects Monzo after its 90-day approval runs out', async ({ request }) 
   await page.getByRole('link', { name: 'Go to accounts' }).click();
   await expect(account).toContainText('Reconnect by');
   await expect(account).toContainText('£1,207.90');
+});
+
+/** Picks an option from a select. */
+async function pick(dialog: Locator, label: string, option: string) {
+  await dialog.getByLabel(label, { exact: true }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+test('categorises new bank transactions with rules and recurring transactions', async ({ request }) => {
+  // A rule: anything roughly like "coffee shop" under £10 is Groceries.
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await page.getByRole('button', { name: 'Add rule' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Add rule' });
+  await dialog.getByLabel('Name').fill('Coffee');
+  await dialog.getByTestId('condition-0').getByLabel('Text').fill('cofee shop');
+  await dialog.getByRole('button', { name: 'Add condition' }).click();
+  await pick(dialog.getByTestId('condition-1'), 'Type', 'Amount');
+  await dialog.getByTestId('condition-1').getByLabel('To £').fill('10');
+  await pick(dialog, 'Set category to', 'Groceries');
+  await dialog.getByRole('button', { name: 'Save rule' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('rule-Coffee')).toContainText('Payee roughly matches “cofee shop”');
+  await expect(page.getByTestId('rule-Coffee')).toContainText('Money out up to £10.00');
+
+  // A recurring transaction: the gym, between £20 and £50 a month.
+  await page.getByRole('link', { name: 'Recurring' }).click();
+  await page.getByRole('button', { name: 'Add recurring transaction' }).click();
+  dialog = page.getByRole('dialog', { name: 'Add recurring transaction' });
+  await dialog.getByLabel('Name').fill('Gym');
+  await dialog.getByTestId('condition-0').getByLabel('Text').fill('gym');
+  await dialog.getByRole('button', { name: 'Add condition' }).click();
+  await pick(dialog.getByTestId('condition-1'), 'Type', 'Amount');
+  await dialog.getByTestId('condition-1').getByLabel('From £').fill('20');
+  await dialog.getByTestId('condition-1').getByLabel('To £').fill('50');
+  await pick(dialog, 'Category for matches (optional)', 'Subscriptions');
+  await dialog.getByRole('button', { name: 'Save recurring transaction' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('recurring-Gym')).toContainText('Not seen yet');
+
+  for (const [amount, name] of [['-4.20', 'Coffee Shop'], ['-35.00', 'PureGym Ltd']]) {
+    const created = await request.post(`${MOCK_BANK_URL}/enablebanking/mock/transactions`, { data: { amount, name } });
+    expect(created.ok()).toBe(true);
+  }
+  await page.getByRole('link', { name: 'Accounts' }).first().click();
+  await page.getByTestId('account-Mock Bank Current Account ••4321').getByRole('button', { name: 'Sync' }).click();
+  await expect(page.getByText('Imported 2 new transactions')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Recurring' }).click();
+  await expect(page.getByTestId('recurring-Gym')).toContainText('-£35.00');
+  await page.getByTestId('recurring-Gym').getByRole('link', { name: '1 match' }).click();
+  await expect(page.getByText('Showing transactions linked to Gym.')).toBeVisible();
+  const gym = page.getByTestId('transaction-PureGym Ltd');
+  await expect(gym.getByLabel('Category for PureGym Ltd')).toHaveValue('Subscriptions');
+  await expect(gym).toContainText('Gym');
+  await page.getByRole('button', { name: 'Show all' }).click();
+  await expect(page.getByTestId('transaction-Coffee Shop').getByLabel('Category for Coffee Shop')).toHaveValue('Groceries');
 });
 
 test('signs out', async () => {
