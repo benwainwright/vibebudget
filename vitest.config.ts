@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    projects: ['packages/core', 'packages/api', 'packages/web', 'packages/infra'],
+    projects: ['packages/core', 'packages/api', 'packages/web'],
     coverage: {
       provider: 'v8',
       include: ['**/src/**'],

@@ -15,7 +15,7 @@ runs locally with one command and no database to install.
 | API | [Hono](https://hono.dev), with a typed RPC client shared with the frontend |
 | Data | Postgres through Drizzle ORM: embedded [PGlite](https://pglite.dev) locally, [Neon](https://neon.com) serverless Postgres in production |
 | Hosting | Vercel: static site, one Node.js function for `/api`, Vercel Cron for a daily bank sync |
-| Infrastructure | [OpenTofu](https://opentofu.org): Neon database, Vercel project, secrets and deployment, with state in your own Postgres |
+| Deployment | [`vercel.json`](vercel.json) and the Vercel CLI, from GitHub Actions once the tests pass |
 | Tests | Vitest (100% line, branch and function coverage, enforced) and Playwright end to end |
 
 ## How the budget works
@@ -44,8 +44,9 @@ packages/
   core/   Budget maths, money and month helpers, and the API's input schemas (shared)
   api/    Hono API, database schema and migrations, bank providers and mock banks
   web/    React app
-  infra/  OpenTofu config (tofu/) and the Vercel build step
+api/      Vercel Function entry point (re-exports packages/api's handler)
 e2e/      Playwright tests
+vercel.json  Build, function, routing and cron settings for Vercel
 ```
 
 ## Running locally
@@ -120,97 +121,76 @@ of the coverage figures; the Playwright tests exercise them.
 
 ## Deploying to Vercel
 
-Everything is created by [OpenTofu](https://opentofu.org) from
-`packages/infra/tofu`:
+Deployment follows Vercel's own setup: [`vercel.json`](vercel.json) says how
+to build the app, and Vercel does the rest.
 
-- a **Vercel** project with its environment variables (your password, a
-  generated session secret, a generated cron secret and your bank provider
-  credentials, all marked sensitive),
-- a connection from the project to your **Neon** serverless Postgres
-  database, which you create once in Vercel (see below); Vercel then sets
-  `DATABASE_URL` itself,
-- a **production deployment** of the app, built locally into Vercel's
-  [Build Output API](https://vercel.com/docs/build-output-api/v3) format,
-  including the daily sync cron job (06:00 UTC).
+- `npm run build -w @budget/web` builds the React app into
+  `packages/web/dist`, which Vercel serves as static files.
+- [`api/index.ts`](api/index.ts) is a Vercel Function (Node.js, London
+  `lhr1`) serving every `/api/*` request; the database migrations are
+  included with it and run when it starts.
+- Every other path serves `index.html`, so the app's routes work on reload.
+- Vercel Cron calls `/api/cron/sync` every day at 06:00 UTC.
+- Git deploys are turned off (`git.deploymentEnabled`), so production only
+  changes when CI has passed or when you deploy by hand.
 
-### Databases (one-off, in Vercel)
+### One-time setup
 
-The Vercel provider can connect a Neon database to the project but can't
-create one, so make two in the Vercel dashboard (Storage, Create Database,
-Neon, London region). Don't connect either to a project; OpenTofu does that.
+1. Create the project and link this folder to it:
 
-1. **`budget-db`**, the app's database. OpenTofu finds it by name and connects
-   it to the project for production and preview. Disconnecting it (even
-   `tofu destroy`) never deletes it.
-2. **`budget-tofu-state`**, where OpenTofu keeps its state (the
-   [`pg` backend](https://opentofu.org/docs/language/settings/backends/pg/)),
-   so there's no Terraform Cloud, Pulumi Cloud or AWS involved. Copy its
-   **unpooled** connection string (`DATABASE_URL_UNPOOLED` on the database's
-   `.env.local` tab), because OpenTofu locks the state with Postgres advisory
-   locks, which don't work through the pooler.
+   ```sh
+   npx vercel link
+   ```
 
-The state contains secrets, so it is encrypted with a passphrase of your choice
-(OpenTofu state encryption) before it is written. Keep the passphrase safe:
-the state can't be read without it.
+2. Create the database: in the Vercel dashboard, open the project, then
+   Storage, Create Database, Neon (London), and connect it to the project.
+   Vercel sets `DATABASE_URL` for you.
+3. Add the app's settings (Settings, Environment Variables, or
+   `npx vercel env add NAME production`), marked sensitive:
 
-### Settings
+   | Variable | Value |
+   | --- | --- |
+   | `APP_PASSWORD` | The password you'll sign in with |
+   | `AUTH_SECRET` | A long random string, e.g. `openssl rand -hex 32` |
+   | `CRON_SECRET` | Another long random string; Vercel sends it with cron requests |
+   | `ENABLE_BANKING_APPLICATION_ID` | Your Enable Banking application id |
+   | `ENABLE_BANKING_PRIVATE_KEY` | The whole contents of the `.pem` file |
 
-Every setting is an environment variable:
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `PG_CONN_STR` | yes | Direct connection string of the state database |
-| `TF_VAR_state_passphrase` | yes | Encrypts the state (16+ characters) |
-| `VERCEL_API_TOKEN` | yes | Vercel token (Account Settings, Tokens) |
-| `TF_VAR_app_password` | yes | The password you sign in with |
-| `TF_VAR_enable_banking_application_id` | no | Enable Banking application id |
-| `TF_VAR_enable_banking_private_key` | no | Enable Banking private key (PEM contents) |
-| `TF_VAR_gocardless_secret_id` / `TF_VAR_gocardless_secret_key` | no | GoCardless credentials |
-| `TF_VAR_database_name` | no | Name of the app's database in Vercel (default `budget-db`) |
-| `TF_VAR_database_url` | no | Use another Postgres instead of the Vercel Neon database |
-| `TF_VAR_project_name` | no | Vercel project name (default `budget`) |
-| `TF_VAR_vercel_team` | no | Vercel team slug, for a team account |
+   Add `GOCARDLESS_SECRET_ID` and `GOCARDLESS_SECRET_KEY` too if you use
+   GoCardless.
+4. After the first deploy, add `https://<your-app>.vercel.app/bank/callback`
+   to your Enable Banking application's redirect URLs.
 
 ### Deploy from your machine
 
-Install [OpenTofu](https://opentofu.org/docs/intro/install/) (1.10 or later),
-export the settings above, then:
-
 ```sh
-export TF_VAR_enable_banking_private_key="$(cat path/to/your-application-id.pem)"
-npm run deploy
+npm run deploy        # vercel deploy --prod
 ```
 
-This builds the app into `.vercel/output`, then runs `tofu apply`. Run it again
-to deploy changes. The database schema is migrated automatically when the API
-starts. OpenTofu prints the app's URLs when it finishes. Add the production URL
-plus `/bank/callback` to your Enable Banking application's redirect URLs.
-`npm run plan -w @budget/infra` shows what would change without changing it.
+`npx vercel build` builds exactly what Vercel would, into `.vercel/output`,
+without deploying.
 
 ### Continuous deployment (GitHub Actions)
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. **Static checks**, as four parallel jobs: typecheck, Vitest with the 100%
-   coverage threshold, a build of the Vercel output, and OpenTofu (`fmt`,
-   `validate` and `tofu test` against mock providers).
-2. **End-to-end tests**, once all four pass: Playwright against the mock
+1. **Static checks**, as three parallel jobs: typecheck, Vitest with the 100%
+   coverage threshold, and a build.
+2. **End-to-end tests**, once all three pass: Playwright against the mock
    banks. The report is uploaded as an artifact when a test fails.
-3. **Deploy**: only for pushes to `main` where everything passed. It runs
-   `tofu apply`. Deploys are serialised, so two pushes in a row never apply at
-   the same time.
+3. **Deploy**: only for pushes to `main` where everything passed. It follows
+   [Vercel's guide for GitHub Actions](https://vercel.com/guides/how-can-i-use-github-actions-with-vercel):
+   `vercel pull`, `vercel build --prod`, then `vercel deploy --prebuilt --prod`.
+   Deploys are serialised, so two pushes in a row never overlap.
 
 To set it up, go to the GitHub repository's Settings, Environments, create an
 environment called `production` and add:
 
-- **Secrets:** `TOFU_STATE_DATABASE_URL`, `TOFU_STATE_PASSPHRASE`,
-  `VERCEL_API_TOKEN`, `APP_PASSWORD`, and whichever of
-  `ENABLE_BANKING_PRIVATE_KEY`, `GOCARDLESS_SECRET_ID`,
-  `GOCARDLESS_SECRET_KEY` and `DATABASE_URL` you use. Paste the private key
-  file's whole contents.
-- **Variables:** `ENABLE_BANKING_APPLICATION_ID`, and optionally
-  `PROJECT_NAME`, `DATABASE_NAME` and `VERCEL_TEAM`.
+- **Secret** `VERCEL_TOKEN`: a Vercel token (Account Settings, Tokens).
+- **Variables** `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`: copy them from
+  `.vercel/project.json` after `npx vercel link`.
 
+The app's own settings stay in Vercel; `vercel pull` fetches them for the build.
 Optionally, add yourself as a required reviewer on the `production`
 environment so every deploy waits for your approval.
 
@@ -225,7 +205,7 @@ environment so every deploy waits for your approval.
 | `ENABLE_BANKING_PRIVATE_KEY` or `ENABLE_BANKING_PRIVATE_KEY_FILE` | API | The application's private key (PEM text, `\n` escapes allowed) or a path to the `.pem` file |
 | `GOCARDLESS_SECRET_ID`, `GOCARDLESS_SECRET_KEY` | API | GoCardless credentials |
 | `ENABLE_BANKING_BASE_URL`, `GOCARDLESS_BASE_URL` | API | Override the providers' API URLs (used for the mock banks) |
-| `CRON_SECRET` | API | Vercel sends it with cron requests; set by OpenTofu |
+| `CRON_SECRET` | API | Vercel sends it with cron requests |
 
 ## Not built yet
 

@@ -12,13 +12,13 @@
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @budget/api\" \"npm run dev -w @budget/web\"",
     "dev:mock-bank": "npm run mock-bank:key -w @budget/api && concurrently -n bank,api,web -c magenta,blue,green \"npm run mock-bank -w @budget/api\" \"ENABLE_BANKING_BASE_URL=http://localhost:4010/enablebanking ENABLE_BANKING_APPLICATION_ID=mock ENABLE_BANKING_PRIVATE_KEY_FILE=.data/mock-enablebanking.pem GOCARDLESS_BASE_URL=http://localhost:4010 GOCARDLESS_SECRET_ID=mock GOCARDLESS_SECRET_KEY=mock DATABASE_URL=.data/mock-bank npm run dev -w @budget/api\" \"npm run dev -w @budget/web\"",
-    "build": "npm run build:vercel -w @budget/infra",
+    "build": "npm run build -w @budget/web",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "db:generate": "npm run db:generate -w @budget/api",
-    "deploy": "npm run deploy -w @budget/infra"
+    "deploy": "vercel deploy --prod"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
@@ -27,6 +27,7 @@
     "concurrently": "^10.1.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
+    "vercel": "^69.1.0",
     "vitest": "^5.1.2"
   }
 }
