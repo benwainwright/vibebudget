@@ -24,8 +24,9 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { createSessionToken, isValidSessionToken, secretsMatch } from './auth.ts';
 import type { BankService } from './bank-service.ts';
-import { BadRequestError, NotFoundError } from './errors.ts';
+import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import { EnableBankingError } from './enablebanking/client.ts';
+import { MonzoError } from './monzo/client.ts';
 import { GoCardlessError } from './gocardless/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -55,7 +56,9 @@ export function createApp(deps: AppDependencies) {
     if (error instanceof HTTPException) return error.getResponse();
     if (error instanceof NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof BadRequestError) return c.json({ error: error.message }, 400);
-    if (error instanceof GoCardlessError || error instanceof EnableBankingError) {
+    if (error instanceof ApprovalPendingError) return c.json({ error: error.message, code: 'approval_pending' }, 409);
+    if (error instanceof ReconnectRequiredError) return c.json({ error: error.message, code: 'reconnect_required' }, 409);
+    if (error instanceof GoCardlessError || error instanceof EnableBankingError || error instanceof MonzoError) {
       return c.json({ error: error.message }, 502);
     }
     console.error(error);

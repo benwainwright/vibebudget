@@ -11,7 +11,11 @@ import { EnableBankingProvider } from '../src/enablebanking/provider.ts';
 import { GoCardlessClient } from '../src/gocardless/client.ts';
 import { createMockBank } from '../src/gocardless/mock-bank.ts';
 import { GoCardlessProvider } from '../src/gocardless/provider.ts';
+import { MonzoClient } from '../src/monzo/client.ts';
+import { createMonzoMock } from '../src/monzo/mock-bank.ts';
+import { MonzoProvider } from '../src/monzo/provider.ts';
 import { Repository } from '../src/repository.ts';
+import { EncryptedTokenStore } from '../src/token-store.ts';
 
 export const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
 export const NOW = new Date('2026-12-14T12:00:00Z');
@@ -61,14 +65,29 @@ export function mockEnableBanking(today: () => Date = () => NOW) {
   return { bank, client };
 }
 
+/** A Monzo client wired to the in-process mock. */
+export function mockMonzo(today: () => Date = () => NOW) {
+  const bank = createMonzoMock({ today });
+  const client = new MonzoClient({
+    clientId: 'client-id',
+    clientSecret: 'client-secret',
+    apiUrl: 'http://monzo.test/',
+    authUrl: 'http://monzo.test/auth',
+    fetch: (input, init) => Promise.resolve(bank.request(String(input).replace('http://monzo.test', ''), init)),
+  });
+  return { bank, client };
+}
+
 export async function createTestApp(
-  options: { providers?: ('enablebanking' | 'gocardless')[]; cronSecret?: string } = {},
+  options: { providers?: ('monzo' | 'enablebanking' | 'gocardless')[]; cronSecret?: string } = {},
 ) {
   const { repository, close } = await createRepository();
   const mock = mockGoCardless();
   const eb = mockEnableBanking();
+  const monzo = mockMonzo();
   let now = NOW;
   const available: Record<string, BankProvider> = {
+    monzo: new MonzoProvider(monzo.client, new EncryptedTokenStore(repository, 'auth-secret'), () => now.getTime()),
     enablebanking: new EnableBankingProvider(eb.client),
     gocardless: new GoCardlessProvider(mock.client),
   };
@@ -103,6 +122,7 @@ export async function createTestApp(
     repository,
     mockBank: mock.bank,
     enableBankingMock: eb.bank,
+    monzoMock: monzo.bank,
     call,
     setNow: (value: Date) => {
       now = value;

@@ -3,15 +3,32 @@ import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIn
 export const bankLinks = pgTable('bank_links', {
   /** Our reference, sent to the provider and returned on the redirect. */
   id: text('id').primaryKey(),
-  provider: text('provider', { enum: ['enablebanking', 'gocardless'] }).notNull().default('gocardless'),
-  /** The provider's id for this consent: a GoCardless requisition or an Enable Banking session. */
+  provider: text('provider', { enum: ['monzo', 'enablebanking', 'gocardless'] }).notNull().default('gocardless'),
+  /**
+   * The provider's id for this consent: a GoCardless requisition, an Enable
+   * Banking session or a Monzo user id. While a Monzo link is pending it holds
+   * the redirect URL, which Monzo needs again to issue the token.
+   */
   requisitionId: text('requisition_id').notNull(),
   institutionId: text('institution_id').notNull(),
   institutionName: text('institution_name').notNull(),
-  status: text('status', { enum: ['pending', 'linked', 'failed'] }).notNull(),
+  /** "expired" means the provider stopped sharing data (e.g. Monzo's 90-day re-approval). */
+  status: text('status', { enum: ['pending', 'linked', 'failed', 'expired'] }).notNull(),
   accessExpiresAt: timestamp('access_expires_at', { withTimezone: true, mode: 'string' }),
   historyDays: integer('history_days').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+});
+
+/**
+ * OAuth tokens for providers that issue them per link (Monzo), encrypted with
+ * a key derived from AUTH_SECRET.
+ */
+export const bankTokens = pgTable('bank_tokens', {
+  bankLinkId: text('bank_link_id')
+    .primaryKey()
+    .references(() => bankLinks.id, { onDelete: 'cascade' }),
+  encrypted: text('encrypted').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 });
 
 export const accounts = pgTable('accounts', {
@@ -22,7 +39,7 @@ export const accounts = pgTable('accounts', {
   closed: boolean('closed').notNull().default(false),
   currency: text('currency').notNull().default('GBP'),
   bankLinkId: text('bank_link_id').references(() => bankLinks.id, { onDelete: 'set null' }),
-  /** The GoCardless account id. */
+  /** The provider's account id. */
   externalId: text('external_id').unique(),
   lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),

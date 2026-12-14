@@ -9,6 +9,7 @@ export interface Config {
   authSecret: string;
   /** Vercel sends this as a bearer token when it runs the daily sync cron job. */
   cronSecret: string | undefined;
+  monzo: { clientId: string; clientSecret: string; apiUrl: string | undefined; authUrl: string | undefined } | null;
   enableBanking: { applicationId: string; privateKey: string; baseUrl: string | undefined } | null;
   gocardless: { secretId: string; secretKey: string; baseUrl: string | undefined } | null;
 }
@@ -49,6 +50,8 @@ export function loadConfig(
   };
   const applicationId = source.ENABLE_BANKING_APPLICATION_ID;
   const privateKey = enableBankingKey(source, readFile);
+  const monzoClientId = source.MONZO_CLIENT_ID;
+  const monzoClientSecret = source.MONZO_CLIENT_SECRET;
   const secretId = source.GOCARDLESS_SECRET_ID;
   const secretKey = source.GOCARDLESS_SECRET_KEY;
   return {
@@ -56,6 +59,15 @@ export function loadConfig(
     appPassword: required('APP_PASSWORD'),
     authSecret: required('AUTH_SECRET'),
     cronSecret: source.CRON_SECRET || undefined,
+    monzo:
+      monzoClientId && monzoClientSecret
+        ? {
+            clientId: monzoClientId,
+            clientSecret: monzoClientSecret,
+            apiUrl: source.MONZO_API_URL || undefined,
+            authUrl: source.MONZO_AUTH_URL || undefined,
+          }
+        : null,
     enableBanking:
       applicationId && privateKey
         ? { applicationId, privateKey, baseUrl: source.ENABLE_BANKING_BASE_URL || undefined }

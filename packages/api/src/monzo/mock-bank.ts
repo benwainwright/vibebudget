@@ -1,0 +1,133 @@
+import { toIsoDate } from '@budget/core';
+import { Hono } from 'hono';
+import type { MonzoTransaction } from './client.ts';
+
+/**
+ * A fake Monzo Developer API for local development and the end-to-end tests.
+ * It has one current account and implements the endpoints the app uses.
+ *
+ * - `/auth` is the sign-in page: it redirects straight back with a code (add
+ *   `deny=1` to simulate refusing).
+ * - Like real Monzo, a new token can't read data until you approve it in the
+ *   app. Here the first data request is refused and approval then happens by
+ *   itself, so the app's "approve in the Monzo app" step can be tested.
+ * - `POST /mock/expire` simulates Monzo's 90-day re-approval: existing tokens
+ *   stop working until you reconnect.
+ * - `POST /mock/transactions` adds a transaction.
+ */
+export function createMonzoMock(options: { today?: () => Date } = {}) {
+  const today = options.today ?? (() => new Date());
+  const codes = new Set<string>();
+  const tokens = new Map<string, { approved: boolean; expired: boolean }>();
+  const refreshTokens = new Map<string, string>();
+  const accountId = 'acc_mock_monzo';
+  let counter = 0;
+  /** Opening balance, in pence, before the transactions below. */
+  let balance = 30000;
+
+  const at = (offset: number) => `${toIsoDate(new Date(today().getTime() + offset * 24 * 60 * 60 * 1000))}T09:00:00.000Z`;
+  const transactions: MonzoTransaction[] = [];
+  const add = (transaction: Partial<MonzoTransaction> & { amount: number; created: string; description: string }) => {
+    const settled = 'settled' in transaction ? transaction.settled : transaction.created;
+    if (!transaction.decline_reason) balance += transaction.amount;
+    transactions.push({ id: `tx_mock_${++counter}`, currency: 'GBP', notes: '', ...transaction, settled });
+  };
+  add({ created: at(-4), amount: 200000, description: 'ACME PAYROLL', counterparty: { name: 'ACME Payroll' } });
+  add({ created: at(-3), amount: -95000, description: 'LANDLORD LTD', counterparty: { name: 'Landlord Ltd' } });
+  add({ created: at(-2), amount: -4210, description: 'GROCER & CO LONDON', merchant: { name: 'Grocer & Co' } });
+  add({ created: at(-1), amount: -10000, description: 'pot_mock_holiday', metadata: { pot_id: 'pot_mock_holiday' } });
+  // Neither of these is imported: one was declined, the other hasn't settled yet.
+  add({ created: at(-1), amount: -2500, description: 'GADGET SHOP', merchant: { name: 'Gadget Shop' }, decline_reason: 'INSUFFICIENT_FUNDS' });
+  add({ created: at(0), amount: -350, description: 'COFFEE CART', merchant: { name: 'Coffee Cart' }, settled: '' });
+
+  const issue = (approved: boolean) => {
+    const access = `access_${++counter}`;
+    const refresh = `refresh_${counter}`;
+    tokens.set(access, { approved, expired: false });
+    refreshTokens.set(refresh, access);
+    return { access_token: access, refresh_token: refresh, expires_in: 21600, token_type: 'Bearer', user_id: 'user_mock', client_id: 'mock' };
+  };
+
+  const app = new Hono();
+
+  app.get('/auth', (c) => {
+    const redirect = new URL(c.req.query('redirect_uri') as string);
+    redirect.searchParams.set('state', c.req.query('state') as string);
+    if (c.req.query('deny')) {
+      redirect.searchParams.set('error', 'access_denied');
+      redirect.searchParams.set('error_description', 'You declined access in Monzo');
+    } else {
+      const code = `code_${++counter}`;
+      codes.add(code);
+      redirect.searchParams.set('code', code);
+    }
+    return c.redirect(redirect.toString());
+  });
+
+  app.post('/oauth2/token', async (c) => {
+    const form = await c.req.parseBody<Record<string, string>>();
+    if (form.grant_type === 'authorization_code' && codes.delete(form.code as string)) return c.json(issue(false));
+    if (form.grant_type === 'refresh_token') {
+      const previous = refreshTokens.get(form.refresh_token as string);
+      const state = previous ? tokens.get(previous) : undefined;
+      if (state && previous) {
+        refreshTokens.delete(form.refresh_token as string);
+        tokens.delete(previous);
+        const issued = issue(state.approved);
+        (tokens.get(issued.access_token) as { expired: boolean }).expired = state.expired;
+        return c.json(issued);
+      }
+    }
+    return c.json({ code: 'bad_request.invalid_grant', message: 'Invalid grant' }, 400);
+  });
+
+  app.post('/mock/expire', (c) => {
+    for (const state of tokens.values()) state.expired = true;
+    return c.json({ ok: true });
+  });
+
+  app.post('/mock/transactions', async (c) => {
+    const body = await c.req.json<{ amount: string; name: string; date?: string }>();
+    add({
+      created: body.date ? `${body.date}T12:00:00.000Z` : at(0),
+      amount: Math.round(Number(body.amount) * 100),
+      description: body.name.toUpperCase(),
+      merchant: { name: body.name },
+    });
+    return c.json({ ok: true }, 201);
+  });
+
+  // Data endpoints need an approved, unexpired access token.
+  app.use('*', async (c, next) => {
+    const state = tokens.get(c.req.header('authorization')?.replace(/^Bearer /, '') ?? '');
+    if (!state) return c.json({ code: 'unauthorized.bad_access_token', message: 'Invalid access token' }, 401);
+    if (state.expired || !state.approved) {
+      // The user approves in the app after the first refused request.
+      state.approved = true;
+      return c.json({ code: 'forbidden.insufficient_permissions', message: 'Access forbidden due to insufficient permissions' }, 403);
+    }
+    return next();
+  });
+
+  app.get('/accounts', (c) =>
+    c.json({
+      accounts: [
+        { id: accountId, description: 'user_mock', created: at(-400), closed: false, type: 'uk_retail', currency: 'GBP', account_number: '55551234' },
+        { id: 'acc_mock_closed', description: 'user_mock', created: at(-900), closed: true, type: 'uk_retail', currency: 'GBP' },
+      ],
+    }),
+  );
+
+  app.get('/balance', (c) => c.json({ balance, total_balance: balance + 10000, currency: 'GBP', spend_today: 0 }));
+
+  app.get('/transactions', (c) => {
+    const since = c.req.query('since') ?? '';
+    const limit = Number(c.req.query('limit') ?? 30);
+    const position = transactions.findIndex((transaction) => transaction.id === since);
+    const after =
+      position >= 0 ? transactions.slice(position + 1) : transactions.filter((transaction) => transaction.created > since);
+    return c.json({ transactions: after.slice(0, limit) });
+  });
+
+  return app;
+}

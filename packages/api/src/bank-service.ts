@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, sum, toIsoDate, type BankProviderId, type Institution } from '@budget/core';
 import { DAY_MS, type BankProvider } from './bank-provider.ts';
-import { BadRequestError, NotFoundError } from './errors.ts';
+import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import type { Repository } from './repository.ts';
 
 /** Re-fetch a few days before the last sync to catch transactions that booked late. */
@@ -13,8 +13,8 @@ export interface SyncResult {
 }
 
 /**
- * Links bank accounts through an open-banking provider (Enable Banking or
- * GoCardless) and imports their transactions. Each link remembers which
+ * Links bank accounts through an open-banking provider (Monzo, Enable Banking
+ * or GoCardless) and imports their transactions. Each link remembers which
  * provider made it, so accounts keep syncing if you switch providers later.
  */
 export class BankService {
@@ -43,7 +43,7 @@ export class BankService {
       throw new BadRequestError(
         id
           ? `Bank syncing through ${id} is not set up.`
-          : 'Bank syncing is not set up. Set ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY (or the GoCardless equivalents) to enable it.',
+          : 'Bank syncing is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or the Enable Banking or GoCardless equivalents) to enable it.',
       );
     }
     return provider;
@@ -87,12 +87,14 @@ export class BankService {
     let completed;
     try {
       completed = await provider.completeLink({
+        reference,
         externalId: link.requisitionId,
         institutionName: link.institutionName,
         code,
       });
     } catch (error) {
-      await this.repository.updateBankLink(reference, { status: 'failed' });
+      // Waiting for approval in the banking app isn't a failure: the user retries.
+      if (!(error instanceof ApprovalPendingError)) await this.repository.updateBankLink(reference, { status: 'failed' });
       throw error;
     }
     const accountIds: string[] = [];
@@ -117,7 +119,10 @@ export class BankService {
       ? undefined
       : toIsoDate(new Date(new Date(account.lastSyncedAt as string).getTime() - OVERLAP_DAYS * DAY_MS));
     const memory = await this.repository.payeeCategories();
-    const booked = (await provider.transactions(account.externalId, dateFrom)).map((transaction) => ({
+    const fetched = await this.whileLinked(account.bankLinkId, () =>
+      provider.transactions(account.externalId, dateFrom, account.bankLinkId),
+    );
+    const booked = fetched.map((transaction) => ({
       ...transaction,
       categoryId: memory.get(transaction.payee.toLowerCase()) ?? null,
     }));
@@ -125,7 +130,9 @@ export class BankService {
     if (firstSync) {
       // Record what was in the account before the imported history began, so
       // the balance matches the bank and that money becomes Ready to Assign.
-      const balance = await provider.balance(account.externalId);
+      const balance = await this.whileLinked(account.bankLinkId, () =>
+        provider.balance(account.externalId, account.bankLinkId),
+      );
       const opening = balance === null ? 0 : balance - sum(booked.map((transaction) => transaction.amount));
       if (opening !== 0) {
         const earliest = booked.map((transaction) => transaction.date).sort()[0] ?? toIsoDate(this.now());
@@ -143,6 +150,16 @@ export class BankService {
     const imported = await this.repository.importTransactions(accountId, booked);
     await this.repository.markSynced(accountId, this.now().toISOString());
     return { accountId, imported };
+  }
+
+  /** Runs a provider call, marking the link expired if the provider says access has lapsed. */
+  private async whileLinked<T>(linkId: string, call: () => Promise<T>): Promise<T> {
+    try {
+      return await call();
+    } catch (error) {
+      if (error instanceof ReconnectRequiredError) await this.repository.updateBankLink(linkId, { status: 'expired' });
+      throw error;
+    }
   }
 
   /** Syncs every linked account. One failing account does not stop the rest. */

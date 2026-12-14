@@ -1,13 +1,14 @@
-import { ACCOUNT_TYPES, type AccountType } from '@budget/core';
+import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
 import { Alert, Anchor, Badge, Button, Group, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconBuildingBank, IconPlus, IconRefresh } from '@tabler/icons-react';
+import { IconBuildingBank, IconPlugConnected, IconPlus, IconRefresh } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { amountColor, money, parseMoneyInput } from '../format.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { useAccounts, useAction, useBankStatus } from '../queries.ts';
+import { browser } from './LinkBankPage.tsx';
 
 const TYPE_LABELS: Record<AccountType, string> = {
   current: 'Current account',
@@ -66,6 +67,23 @@ function AddAccountForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Sends you back through the bank's approval to renew access for a linked account. */
+async function reconnect(bank: NonNullable<Account['bank']>) {
+  try {
+    const { link } = await unwrap(
+      client.bank.links.$post({
+        json: { institutionId: bank.institutionId, redirectOrigin: window.location.origin, provider: bank.provider },
+      }),
+    );
+    browser.go(link);
+  } catch (error) {
+    notifyError(error as Error);
+  }
+}
+
 export function AccountsPage() {
   const accounts = useAccounts();
   const bank = useBankStatus();
@@ -73,6 +91,11 @@ export function AccountsPage() {
   const [adding, { open, close }] = useDisclosure(false);
   const sync = useAction((id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })));
   const syncing = sync.isPending ? sync.variables : null;
+  const expired = [
+    ...new Set(
+      (accounts.data ?? []).flatMap((account) => (account.bank?.status === 'expired' ? [account.bank.institutionName] : [])),
+    ),
+  ];
 
   return (
     <Stack>
@@ -94,8 +117,14 @@ export function AccountsPage() {
 
       {bank.data && !bank.data.enabled && (
         <Alert color="gray">
-          Bank syncing is off. Set ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY on the server to
-          link banks.
+          Bank syncing is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or ENABLE_BANKING_APPLICATION_ID and
+          ENABLE_BANKING_PRIVATE_KEY) on the server to link banks.
+        </Alert>
+      )}
+      {expired.length > 0 && (
+        <Alert color="orange" title="Bank access has lapsed">
+          {expired.join(' and ')} stopped sharing data, so {expired.length === 1 ? 'it isn’t' : 'they aren’t'} syncing.
+          Press Reconnect next to the account and approve access again.
         </Alert>
       )}
       {accounts.error && <Alert color="red">{accounts.error.message}</Alert>}
@@ -133,6 +162,17 @@ export function AccountsPage() {
                         ? `Synced ${new Date(account.bank.lastSyncedAt).toLocaleString('en-GB')}`
                         : 'Not synced yet'}
                     </Text>
+                    {account.bank.status === 'expired' ? (
+                      <Badge size="xs" color="orange" variant="light">
+                        Reconnect needed
+                      </Badge>
+                    ) : (
+                      account.bank.accessExpiresAt && (
+                        <Text size="xs" c="dimmed">
+                          Reconnect by {formatDate(account.bank.accessExpiresAt)}
+                        </Text>
+                      )
+                    )}
                   </Stack>
                 ) : (
                   <Text size="sm" c="dimmed">
@@ -146,7 +186,17 @@ export function AccountsPage() {
                 </Text>
               </Table.Td>
               <Table.Td ta="right">
-                {account.bank && (
+                {account.bank?.status === 'expired' && (
+                  <Button
+                    size="xs"
+                    color="orange"
+                    leftSection={<IconPlugConnected size={14} />}
+                    onClick={() => reconnect(account.bank as NonNullable<Account['bank']>)}
+                  >
+                    Reconnect
+                  </Button>
+                )}
+                {account.bank?.status === 'linked' && (
                   <Button
                     size="xs"
                     variant="light"

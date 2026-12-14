@@ -70,6 +70,7 @@ test('sets up category groups and categories', async () => {
 test('links a bank through Enable Banking and imports its transactions', async () => {
   await page.getByRole('link', { name: 'Accounts' }).first().click();
   await page.getByRole('button', { name: 'Link bank account' }).click();
+  await page.getByText('Enable Banking', { exact: true }).click();
   await expect(page.getByText('through Enable Banking')).toBeVisible();
   await page.getByRole('button', { name: 'Mock Bank' }).click();
 
@@ -170,6 +171,39 @@ test('also links a bank through GoCardless', async () => {
   await page.getByRole('link', { name: 'Go to accounts' }).click();
   await expect(page.getByTestId('account-Mock Bank Current Account ••5678')).toContainText('£1,732.81');
   await expect(page.getByTestId('account-Mock Bank Current Account ••4321')).toContainText('£1,712.81');
+});
+
+test('links Monzo, which asks for approval in the Monzo app', async () => {
+  await page.getByRole('button', { name: 'Link bank account' }).click();
+  // Monzo is the default provider when it's set up.
+  await expect(page.getByText('through Monzo')).toBeVisible();
+  await page.getByRole('button', { name: 'Monzo' }).click();
+
+  await expect(page).toHaveURL(/\/bank\/callback\?.*code=/);
+  await expect(page.getByText('Open the Monzo app and allow access to your account')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Linked 1 account')).toBeVisible();
+  await page.getByRole('link', { name: 'Go to accounts' }).click();
+
+  const account = page.getByTestId('account-Monzo Current Account ••1234');
+  await expect(account).toContainText('£1,207.90');
+  await expect(account).toContainText('Reconnect by');
+});
+
+test('reconnects Monzo after its 90-day approval runs out', async ({ request }) => {
+  expect((await request.post(`${MOCK_BANK_URL}/monzo/mock/expire`)).ok()).toBe(true);
+  const account = page.getByTestId('account-Monzo Current Account ••1234');
+  await account.getByRole('button', { name: 'Sync' }).click();
+  await expect(page.getByText(/re-approve access every 90 days/)).toBeVisible();
+  await expect(account).toContainText('Reconnect needed');
+  await expect(page.getByText(/Monzo stopped sharing data, so it isn’t syncing/)).toBeVisible();
+
+  await account.getByRole('button', { name: 'Reconnect' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Linked 1 account')).toBeVisible();
+  await page.getByRole('link', { name: 'Go to accounts' }).click();
+  await expect(account).toContainText('Reconnect by');
+  await expect(account).toContainText('£1,207.90');
 });
 
 test('signs out', async () => {

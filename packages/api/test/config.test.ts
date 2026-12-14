@@ -21,8 +21,18 @@ describe('loadConfig', () => {
         ENABLE_BANKING_APPLICATION_ID: 'app',
         ENABLE_BANKING_PRIVATE_KEY: '-----BEGIN KEY-----\\nabc\\n-----END KEY-----',
         ENABLE_BANKING_BASE_URL: 'http://localhost:4010/enablebanking',
+        MONZO_CLIENT_ID: 'oauth2client_1',
+        MONZO_CLIENT_SECRET: 'mnzconf.secret',
+        MONZO_API_URL: 'http://localhost:4010/monzo',
+        MONZO_AUTH_URL: 'http://localhost:4010/monzo/auth',
       }),
     ).toEqual({
+      monzo: {
+        clientId: 'oauth2client_1',
+        clientSecret: 'mnzconf.secret',
+        apiUrl: 'http://localhost:4010/monzo',
+        authUrl: 'http://localhost:4010/monzo/auth',
+      },
       enableBanking: {
         applicationId: 'app',
         privateKey: '-----BEGIN KEY-----\nabc\n-----END KEY-----',
@@ -42,8 +52,15 @@ describe('loadConfig', () => {
       authSecret: 'local-development-secret-change-me',
       databaseUrl: '.data/budget',
       cronSecret: undefined,
+      monzo: null,
       enableBanking: null,
       gocardless: null,
+    });
+    expect(loadConfig({ MONZO_CLIENT_ID: 'id', MONZO_CLIENT_SECRET: 'secret' }, { development: true }).monzo).toEqual({
+      clientId: 'id',
+      clientSecret: 'secret',
+      apiUrl: undefined,
+      authUrl: undefined,
     });
     expect(loadConfig({ GOCARDLESS_SECRET_ID: 'a', GOCARDLESS_SECRET_KEY: 'b' }, { development: true }).gocardless).toEqual({
       secretId: 'a',

@@ -44,6 +44,7 @@ export interface TransactionFilter {
 export interface LinkedAccount {
   id: string;
   externalId: string;
+  bankLinkId: string;
   lastSyncedAt: string | null;
   provider: BankProviderId;
 }
@@ -251,8 +252,10 @@ export class Repository {
       balance,
       bank: link
         ? {
+            provider: link.provider,
             institutionId: link.institutionId,
             institutionName: link.institutionName,
+            status: link.status === 'expired' ? 'expired' : 'linked',
             lastSyncedAt: toIso(row.lastSyncedAt),
             accessExpiresAt: toIso(link.accessExpiresAt),
           }
@@ -327,6 +330,7 @@ export class Repository {
       .select({
         id: schema.accounts.id,
         externalId: schema.accounts.externalId,
+        bankLinkId: schema.bankLinks.id,
         lastSyncedAt: schema.accounts.lastSyncedAt,
         provider: schema.bankLinks.provider,
       })
@@ -433,6 +437,22 @@ export class Repository {
 
   async updateBankLink(linkId: string, changes: Partial<NewBankLink>): Promise<void> {
     await this.db.update(schema.bankLinks).set(changes).where(eq(schema.bankLinks.id, linkId));
+  }
+
+  /** A link's stored (encrypted) OAuth tokens, or null if it has none. */
+  async getBankToken(linkId: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ encrypted: schema.bankTokens.encrypted })
+      .from(schema.bankTokens)
+      .where(eq(schema.bankTokens.bankLinkId, linkId));
+    return row?.encrypted ?? null;
+  }
+
+  async saveBankToken(linkId: string, encrypted: string): Promise<void> {
+    await this.db
+      .insert(schema.bankTokens)
+      .values({ bankLinkId: linkId, encrypted })
+      .onConflictDoUpdate({ target: schema.bankTokens.bankLinkId, set: { encrypted, updatedAt: sql`now()` } });
   }
 
   // Budget

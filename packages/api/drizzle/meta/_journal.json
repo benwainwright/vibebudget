@@ -15,6 +15,13 @@
       "when": 1797274949927,
       "tag": "0001_bank_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797278422949,
+      "tag": "0002_monzo",
+      "breakpoints": true
     }
   ]
 }

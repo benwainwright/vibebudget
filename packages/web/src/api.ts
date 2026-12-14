@@ -16,6 +16,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** A machine-readable reason, e.g. approval_pending or reconnect_required. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -45,11 +47,11 @@ type Success<T extends ClientResponse<unknown>> = Awaited<ReturnType<typeof pars
 /** Awaits an API call, returning its typed body or throwing an ApiError with a readable message. */
 export async function unwrap<T extends ClientResponse<unknown>>(request: Promise<T>): Promise<Success<T>> {
   const response = await request;
-  const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+  const body = (await response.json().catch(() => ({}))) as { error?: unknown; code?: unknown };
   if (!response.ok) {
     const message =
       typeof body.error === 'string' ? body.error : 'That didn’t work. Please check what you entered and try again.';
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, typeof body.code === 'string' ? body.code : undefined);
   }
   return body as Success<T>;
 }

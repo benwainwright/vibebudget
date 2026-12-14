@@ -1,0 +1,151 @@
+import { sum } from '@budget/core';
+import type { BankProvider } from '../bank-provider.ts';
+import { DAY_MS } from '../bank-provider.ts';
+import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
+import type { OAuthTokens, TokenStore } from '../token-store.ts';
+import { MonzoError, type MonzoClient, type MonzoTokenResponse } from './client.ts';
+import { accountName, isBooked, isPending, mapTransaction } from './mapping.ts';
+
+export const MONZO_INSTITUTION = { id: 'monzo', name: 'Monzo', logo: '' };
+
+/** Monzo makes you re-approve developer apps in the Monzo app every 90 days. */
+const ACCESS_DAYS = 90;
+/** Monzo's first transactions date from 2015, so this fetches everything. */
+const BEGINNING = '2015-01-01T00:00:00Z';
+/** Refresh access tokens a minute before they expire. */
+const EXPIRY_MARGIN_MS = 60_000;
+/** Card payments usually settle within a few days; look back far enough to find every pending one. */
+const PENDING_LOOKBACK_DAYS = 14;
+
+const isForbidden = (error: unknown) => error instanceof MonzoError && error.status === 403;
+
+/**
+ * Monzo through its own Developer API: free, for your own accounts only.
+ *
+ * Linking is OAuth: Monzo's sign-in page sends you back with a code, then you
+ * approve access in the Monzo app. Access lasts 90 days before Monzo asks for
+ * that approval again; syncing then fails with ReconnectRequiredError and the
+ * app shows a Reconnect button.
+ */
+export class MonzoProvider implements BankProvider {
+  readonly id = 'monzo' as const;
+
+  constructor(
+    private readonly client: MonzoClient,
+    private readonly tokens: TokenStore,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  async institutions(country: string) {
+    return country.toUpperCase() === 'GB' ? [MONZO_INSTITUTION] : [];
+  }
+
+  async startLink(input: { institutionId: string; reference: string; redirectUrl: string; now: Date }) {
+    if (input.institutionId !== MONZO_INSTITUTION.id) throw new BadRequestError(`Unknown bank "${input.institutionId}"`);
+    return {
+      url: this.client.authorizeUrl({ redirectUri: input.redirectUrl, state: input.reference }),
+      institutionName: MONZO_INSTITUTION.name,
+      // Monzo needs the redirect URL again to issue the token, so keep it until then.
+      externalId: input.redirectUrl,
+      accessExpiresAt: new Date(input.now.getTime() + ACCESS_DAYS * DAY_MS).toISOString(),
+      historyDays: ACCESS_DAYS,
+    };
+  }
+
+  private toTokens(response: MonzoTokenResponse): OAuthTokens {
+    return {
+      accessToken: response.access_token,
+      refreshToken: response.refresh_token,
+      expiresAt: this.now() + response.expires_in * 1000,
+      userId: response.user_id,
+    };
+  }
+
+  async completeLink(input: { reference: string; externalId: string; code: string | undefined }) {
+    // A retry after approving in the app finds the tokens from the first attempt
+    // (Monzo's codes only work once).
+    let tokens = await this.tokens.load(input.reference);
+    if (!tokens) {
+      if (!input.code) throw new BadRequestError('Monzo did not send an authorisation code back.');
+      tokens = this.toTokens(await this.client.exchangeCode({ code: input.code, redirectUri: input.externalId }));
+      await this.tokens.save(input.reference, tokens);
+    }
+    let accounts;
+    try {
+      accounts = await this.withToken(input.reference, (token) => this.client.accounts(token));
+    } catch (error) {
+      if (isForbidden(error)) {
+        throw new ApprovalPendingError('Open the Monzo app and allow access to your account, then press Continue.');
+      }
+      throw error;
+    }
+    return {
+      externalId: tokens.userId,
+      accounts: accounts
+        .filter((account) => !account.closed)
+        .map((account) => ({ externalId: account.id, name: accountName(account), currency: account.currency ?? 'GBP' })),
+    };
+  }
+
+  async transactions(accountId: string, dateFrom: string | undefined, linkId: string) {
+    const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
+    const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
+    return transactions.filter(isBooked).map(mapTransaction);
+  }
+
+  /**
+   * Monzo's balance already includes pending card payments, which aren't
+   * imported until they settle, so add them back to get the settled balance.
+   */
+  async balance(accountId: string, linkId: string) {
+    return this.whileApproved(linkId, async (token) => {
+      const since = new Date(this.now() - PENDING_LOOKBACK_DAYS * DAY_MS).toISOString();
+      const [balance, recent] = await Promise.all([
+        this.client.balance(token, accountId),
+        this.client.transactions(token, accountId, since),
+      ]);
+      return balance.balance - sum(recent.filter(isPending).map((transaction) => transaction.amount));
+    });
+  }
+
+  /** Runs a data call, turning Monzo's "no permission" into a request to reconnect. */
+  private async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+    try {
+      return await this.withToken(linkId, call);
+    } catch (error) {
+      if (isForbidden(error)) {
+        throw new ReconnectRequiredError(
+          'Monzo stopped sharing data: it asks you to re-approve access every 90 days. Reconnect Monzo to keep syncing.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /** Calls Monzo with a valid access token, refreshing it when it has expired or is rejected. */
+  private async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+    let tokens = await this.tokens.load(linkId);
+    if (!tokens) throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
+    if (tokens.expiresAt - EXPIRY_MARGIN_MS <= this.now()) tokens = await this.refresh(linkId, tokens);
+    try {
+      return await call(tokens.accessToken);
+    } catch (error) {
+      if (!(error instanceof MonzoError && error.status === 401)) throw error;
+      return call((await this.refresh(linkId, tokens)).accessToken);
+    }
+  }
+
+  private async refresh(linkId: string, tokens: OAuthTokens): Promise<OAuthTokens> {
+    let refreshed: OAuthTokens;
+    try {
+      refreshed = this.toTokens(await this.client.refresh(tokens.refreshToken));
+    } catch (error) {
+      if (error instanceof MonzoError && (error.status === 400 || error.status === 401)) {
+        throw new ReconnectRequiredError('Monzo access has ended. Reconnect Monzo to keep syncing.');
+      }
+      throw error;
+    }
+    await this.tokens.save(linkId, refreshed);
+    return refreshed;
+  }
+}

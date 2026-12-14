@@ -377,7 +377,7 @@ describe('with one provider or none', () => {
     expect((await app.call('GET', '/bank/status')).body).toEqual({ enabled: false, providers: [] });
     const response = await app.call('GET', '/bank/institutions?country=GB');
     expect(response.status).toBe(400);
-    expect(response.body.error).toMatch(/ENABLE_BANKING_APPLICATION_ID/);
+    expect(response.body.error).toMatch(/MONZO_CLIENT_ID/);
     await app.close();
   });
 
@@ -393,5 +393,121 @@ describe('with one provider or none', () => {
     const response = await app.app.request('/api/cron/sync', { headers: { authorization: 'Bearer c' } });
     expect(await response.json()).toEqual({ results: [] });
     await app.close();
+  });
+});
+
+describe('Monzo', () => {
+  let m: TestApp;
+  beforeEach(async () => {
+    m = await createTestApp({ providers: ['monzo'] });
+  });
+  afterEach(async () => {
+    await m.close();
+  });
+
+  /** Signs in at Monzo's (mock) page and follows the redirect back to the app. */
+  async function signInAtMonzo(link: string, query = '') {
+    const url = new URL(link);
+    const response = await m.monzoMock.request(`${url.pathname}${url.search}${query}`);
+    return new URL(response.headers.get('location') as string);
+  }
+
+  async function link() {
+    const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    expect(started.status).toBe(201);
+    const url = new URL(started.body.link);
+    expect(url.origin + url.pathname).toBe('http://monzo.test/auth');
+    expect(url.searchParams.get('redirect_uri')).toBe('http://localhost:5173/bank/callback');
+    const callback = await signInAtMonzo(started.body.link);
+    const reference = callback.searchParams.get('state') as string;
+    const code = callback.searchParams.get('code');
+
+    // Monzo won't share data until the app is approved in the Monzo app.
+    const pending = await m.call('POST', `/bank/links/${reference}/complete`, { code });
+    expect(pending).toEqual({
+      status: 409,
+      body: {
+        error: 'Open the Monzo app and allow access to your account, then press Continue.',
+        code: 'approval_pending',
+      },
+    });
+    expect((await m.repository.getBankLink(reference)).status).toBe('pending');
+    // After approving, the same request works: the code was already exchanged.
+    const completed = await m.call('POST', `/bank/links/${reference}/complete`, { code });
+    expect(completed.status).toBe(200);
+    return { reference, accountIds: completed.body.accountIds as string[] };
+  }
+
+  it('lists Monzo for the UK only', async () => {
+    expect((await m.call('GET', '/bank/status')).body).toEqual({ enabled: true, providers: ['monzo'] });
+    expect((await m.call('GET', '/bank/institutions?country=GB')).body).toEqual([{ id: 'monzo', name: 'Monzo', logo: '' }]);
+    expect((await m.call('GET', '/bank/institutions?country=DE')).body).toEqual([]);
+    expect((await m.call('POST', '/bank/links', { institutionId: 'barclays', redirectOrigin: 'http://x.test' })).body).toEqual({
+      error: 'Unknown bank "barclays"',
+    });
+  });
+
+  it('links Monzo, imports its history and keeps its tokens encrypted', async () => {
+    const { reference, accountIds } = await link();
+    // The closed account is left out.
+    expect(accountIds).toHaveLength(1);
+    const [account] = (await m.call('GET', '/accounts')).body;
+    expect(account).toMatchObject({
+      name: 'Monzo Current Account ••1234',
+      // Settled transactions plus a £300 starting balance; the pending coffee isn't counted yet.
+      balance: 120790,
+      bank: {
+        provider: 'monzo',
+        institutionName: 'Monzo',
+        status: 'linked',
+        accessExpiresAt: '2027-03-14T12:00:00.000Z',
+      },
+    });
+    const payees = (await m.call('GET', '/transactions')).body.map((transaction: { payee: string }) => transaction.payee);
+    expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Monzo pot', 'Starting balance']);
+    expect((await m.repository.getBankLink(reference)).requisitionId).toBe('user_mock');
+    const stored = await m.repository.getBankToken(reference);
+    expect(stored).not.toContain('access_');
+  });
+
+  it('syncs new transactions, refreshing the access token when it expires', async () => {
+    const { accountIds } = await link();
+    await m.monzoMock.request('/mock/transactions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ amount: '-7.50', name: 'Cinema', date: '2026-12-15' }),
+    });
+    // Access tokens last six hours.
+    m.setNow(new Date('2026-12-15T19:00:00Z'));
+    expect((await m.call('POST', `/accounts/${accountIds[0]}/sync`)).body).toEqual({ accountId: accountIds[0], imported: 1 });
+  });
+
+  it('asks you to reconnect when Monzo stops sharing data, and reconnects the same account', async () => {
+    const { accountIds } = await link();
+    await m.monzoMock.request('/mock/expire', { method: 'POST' });
+    const failed = await m.call('POST', `/accounts/${accountIds[0]}/sync`);
+    expect(failed.status).toBe(409);
+    expect(failed.body.code).toBe('reconnect_required');
+    expect((await m.call('GET', '/accounts')).body[0].bank.status).toBe('expired');
+    expect((await m.call('POST', '/bank/sync')).body.results[0].error).toMatch(/re-approve access every 90 days/);
+
+    const again = await link();
+    expect(again.accountIds).toEqual(accountIds);
+    const [account] = (await m.call('GET', '/accounts')).body;
+    expect(account.bank.status).toBe('linked');
+    expect((await m.call('GET', '/transactions')).body).toHaveLength(5);
+  });
+
+  it('reports a Monzo sign-in the user refused', async () => {
+    const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://x.test' });
+    const callback = await signInAtMonzo(started.body.link, '&deny=1');
+    expect(callback.searchParams.get('error')).toBe('access_denied');
+    const reference = callback.searchParams.get('state');
+    expect((await m.call('POST', `/bank/links/${reference}/complete`, {})).body).toEqual({
+      error: 'Monzo did not send an authorisation code back.',
+    });
+    const forged = await m.call('POST', `/bank/links/${reference}/complete`, { code: 'forged' });
+    expect(forged.status).toBe(502);
+    expect(forged.body.error).toMatch(/Monzo request failed with status 400/);
   });
 });

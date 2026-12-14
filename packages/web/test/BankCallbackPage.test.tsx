@@ -12,6 +12,26 @@ describe('BankCallbackPage', () => {
     await user.click(screen.getByRole('link', { name: 'Go to accounts' }));
   });
 
+  it('waits for approval in the banking app, then finishes', async () => {
+    let calls = 0;
+    const api = mockApi({
+      'GET /api/accounts': [],
+      'POST /api/bank/links/ref-3/complete': () =>
+        ++calls === 1
+          ? { status: 409, body: { error: 'Open the Monzo app and allow access.', code: 'approval_pending' } }
+          : { accountIds: ['a'] },
+    });
+    const { user } = renderApp('/bank/callback?state=ref-3&code=xyz');
+    expect(await screen.findByText('Open the Monzo app and allow access.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Go to accounts' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
+    expect(api.sent('POST', '/api/bank/links/ref-3/complete').map((request) => request.body)).toEqual([
+      { code: 'xyz' },
+      { code: 'xyz' },
+    ]);
+  });
+
   it('uses the singular for one account', async () => {
     mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-1/complete': { accountIds: ['a'] } });
     renderApp('/bank/callback?ref=ref-1');

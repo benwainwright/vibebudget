@@ -19,7 +19,11 @@ export interface LinkedBankAccount {
 
 /**
  * An open-banking service that can link bank accounts and read their
- * transactions. GoCardless and Enable Banking both implement this.
+ * transactions. Monzo, Enable Banking and GoCardless implement this.
+ *
+ * Providers throw ApprovalPendingError from completeLink while the user still
+ * has to approve access in their banking app, and ReconnectRequiredError when
+ * access has lapsed.
  */
 export interface BankProvider {
   readonly id: BankProviderId;
@@ -27,14 +31,19 @@ export interface BankProvider {
   startLink(input: { institutionId: string; reference: string; redirectUrl: string; now: Date }): Promise<StartedLink>;
   /** Finishes linking once the user is back from their bank, returning the accounts they shared. */
   completeLink(input: {
+    /** Our reference for the link. */
+    reference: string;
     externalId: string;
     institutionName: string;
     code: string | undefined;
   }): Promise<{ externalId: string; accounts: LinkedBankAccount[] }>;
-  /** Booked transactions, optionally only from a date onwards. */
-  transactions(accountId: string, dateFrom: string | undefined): Promise<ImportedTransaction[]>;
+  /**
+   * Booked transactions, optionally only from a date onwards. `linkId` is our
+   * reference for the link the account came from.
+   */
+  transactions(accountId: string, dateFrom: string | undefined, linkId: string): Promise<ImportedTransaction[]>;
   /** The account's current booked balance, if the bank reports one. */
-  balance(accountId: string): Promise<Minor | null>;
+  balance(accountId: string, linkId: string): Promise<Minor | null>;
 }
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

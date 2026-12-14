@@ -24,8 +24,11 @@ export interface Account {
 }
 
 export interface LinkedBank {
+  provider: BankProviderId;
   institutionId: string;
   institutionName: string;
+  /** "expired" means the bank stopped sharing data and the account must be reconnected. */
+  status: 'linked' | 'expired';
   lastSyncedAt: string | null;
   /** When the bank's consent expires and the account must be re-linked. */
   accessExpiresAt: string | null;
@@ -64,10 +67,11 @@ export interface Assignment {
 }
 
 /** The open-banking services the app can fetch bank data through. */
-export const BANK_PROVIDERS = ['enablebanking', 'gocardless'] as const;
+export const BANK_PROVIDERS = ['monzo', 'enablebanking', 'gocardless'] as const;
 export type BankProviderId = (typeof BANK_PROVIDERS)[number];
 
 export const BANK_PROVIDER_NAMES: Record<BankProviderId, string> = {
+  monzo: 'Monzo',
   enablebanking: 'Enable Banking',
   gocardless: 'GoCardless',
 };

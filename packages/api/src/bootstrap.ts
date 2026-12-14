@@ -7,14 +7,20 @@ import { EnableBankingClient } from './enablebanking/client.ts';
 import { EnableBankingProvider } from './enablebanking/provider.ts';
 import { GoCardlessClient } from './gocardless/client.ts';
 import { GoCardlessProvider } from './gocardless/provider.ts';
+import { MonzoClient } from './monzo/client.ts';
+import { MonzoProvider } from './monzo/provider.ts';
 import { Repository } from './repository.ts';
+import { EncryptedTokenStore } from './token-store.ts';
 
 /** Wires the app together from configuration. */
 export async function bootstrap(config: Config, migrationsFolder: string) {
   const database = await openDatabase(config.databaseUrl, migrationsFolder);
   const repository = new Repository(database.db);
-  // Enable Banking comes first, so it is the default when both are set up.
+  // The first one configured is the default on the linking page.
   const providers: BankProvider[] = [];
+  if (config.monzo) {
+    providers.push(new MonzoProvider(new MonzoClient(config.monzo), new EncryptedTokenStore(repository, config.authSecret)));
+  }
   if (config.enableBanking) providers.push(new EnableBankingProvider(new EnableBankingClient(config.enableBanking)));
   if (config.gocardless) providers.push(new GoCardlessProvider(new GoCardlessClient(config.gocardless)));
   const app = createApp({

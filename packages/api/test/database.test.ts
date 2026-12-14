@@ -48,15 +48,16 @@ describe('openDatabase', () => {
 describe('bootstrap', () => {
   it('builds a working app from configuration', async () => {
     const { bootstrap } = await import('../src/index.ts');
-    for (const [gocardless, enableBanking] of [
-      [null, null],
+    for (const [gocardless, enableBanking, monzo] of [
+      [null, null, null],
       [
         { secretId: 'a', secretKey: 'b', baseUrl: undefined },
         { applicationId: 'app', privateKey: 'key', baseUrl: undefined },
+        { clientId: 'id', clientSecret: 'secret', apiUrl: undefined, authUrl: undefined },
       ],
     ] as const) {
       const { app, close } = await bootstrap(
-        { databaseUrl: 'memory://', appPassword: 'p', authSecret: 's', cronSecret: undefined, gocardless, enableBanking },
+        { databaseUrl: 'memory://', appPassword: 'p', authSecret: 's', cronSecret: undefined, gocardless, enableBanking, monzo },
         migrationsFolder,
       );
       expect((await app.request('/api/health')).status).toBe(200);
@@ -75,9 +76,9 @@ describe('schema', () => {
   it('declares foreign keys between tables', async () => {
     const { getTableConfig } = await import('drizzle-orm/pg-core');
     const schema = await import('../src/db/schema.ts');
-    const references = [schema.accounts, schema.categories, schema.assignments, schema.transactions].flatMap((table) =>
+    const references = [schema.bankTokens, schema.accounts, schema.categories, schema.assignments, schema.transactions].flatMap((table) =>
       getTableConfig(table).foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name),
     );
-    expect(references).toEqual(['bank_links', 'category_groups', 'categories', 'accounts']);
+    expect(references).toEqual(['bank_links', 'bank_links', 'category_groups', 'categories', 'accounts']);
   });
 });

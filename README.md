@@ -64,9 +64,26 @@ in `packages/api/.data/budget` (embedded Postgres), so it survives restarts. Cop
 
 ### Linking a bank
 
-The app talks to banks through an open-banking provider. Two are built in, and
-each linked account remembers which one it came through:
+The app talks to banks through an open-banking provider. Three are built in,
+and each linked account remembers which one it came through:
 
+- **Monzo**, through Monzo's own [Developer API](https://docs.monzo.com). Free,
+  for your own Monzo accounts only.
+  1. Sign in at [developers.monzo.com](https://developers.monzo.com) with your
+     Monzo email and create a client: **Confidential**, with redirect URLs
+     `http://localhost:5173/bank/callback` and your deployed URL plus
+     `/bank/callback`.
+  2. Put `MONZO_CLIENT_ID` and `MONZO_CLIENT_SECRET` in `.env` (and in Vercel).
+  3. Link Monzo in the app. After signing in, Monzo asks you to allow access in
+     the Monzo app; do that, then press Continue. The app imports your whole
+     history straight away (Monzo only allows that in the first five minutes;
+     after that it shares the last 90 days).
+  4. Monzo makes you approve access again every 90 days. Each account shows its
+     "Reconnect by" date, and when access lapses the account shows **Reconnect**:
+     press it and approve again. Nothing is lost if you reconnect within 90 days.
+
+  The access tokens are stored in the database, encrypted with a key derived
+  from `AUTH_SECRET` (changing it means reconnecting).
 - **Enable Banking** (recommended). Its free "restricted production" mode gives
   real data for accounts you link yourself, across about 2,500 European banks.
   Consents last up to 180 days.
@@ -86,11 +103,12 @@ each linked account remembers which one it came through:
 - **GoCardless Bank Account Data**: closed to new sign-ups, but existing
   credentials work. Set `GOCARDLESS_SECRET_ID` and `GOCARDLESS_SECRET_KEY`.
 
-If both are set up, the linking page lets you choose; Enable Banking is the default.
+If more than one is set up, the linking page lets you choose; the default is Monzo, then Enable Banking.
 
 To try the whole flow without any accounts, run `npm run dev:mock-bank`. It
-starts fake Enable Banking and GoCardless APIs with one bank ("Mock Bank") and a
-few transactions.
+starts fake Monzo, Enable Banking and GoCardless APIs, each with an account and
+a few transactions (`POST http://localhost:4010/monzo/mock/expire` simulates
+Monzo's 90-day re-approval).
 
 Banks limit how often each account can be fetched (often 4 times a day), so the
 app syncs once a day automatically, plus whenever you press Sync.
@@ -155,13 +173,13 @@ to build the app, and Vercel does the rest.
    | `APP_PASSWORD` | The password you'll sign in with |
    | `AUTH_SECRET` | A long random string, e.g. `openssl rand -hex 32` |
    | `CRON_SECRET` | Another long random string; Vercel sends it with cron requests |
-   | `ENABLE_BANKING_APPLICATION_ID` | Your Enable Banking application id |
-   | `ENABLE_BANKING_PRIVATE_KEY` | The whole contents of the `.pem` file |
+   | `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | Your Monzo client, for Monzo |
 
-   Add `GOCARDLESS_SECRET_ID` and `GOCARDLESS_SECRET_KEY` too if you use
-   GoCardless.
+   Add `ENABLE_BANKING_APPLICATION_ID` and `ENABLE_BANKING_PRIVATE_KEY` (the
+   `.pem` file's contents), or `GOCARDLESS_SECRET_ID` and
+   `GOCARDLESS_SECRET_KEY`, for other banks.
 4. After the first deploy, add `https://<your-app>.vercel.app/bank/callback`
-   to your Enable Banking application's redirect URLs.
+   to your Monzo client's (or Enable Banking application's) redirect URLs.
 
 ### Deploy from your machine
 
@@ -188,7 +206,7 @@ without deploying.
 To set it up, go to the GitHub repository's Settings, Environments, create an
 environment called `production` and add:
 
-- **Secret** `VERCEL_TOKEN`: a Vercel token (Account Settings, Tokens).
+- **Secret** `VERCEL_API_TOKEN`: a Vercel token (Account Settings, Tokens).
 - **Variables** `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`: copy them from
   `.vercel/project.json` after `npx vercel link`.
 
@@ -203,6 +221,8 @@ environment so every deploy waits for your approval.
 | `APP_PASSWORD` | API | Password you sign in with |
 | `AUTH_SECRET` | API | Signs session tokens (30-day sessions) |
 | `DATABASE_URL` | API | `postgres://…`, a folder for embedded Postgres, or `memory://` |
+| `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | API | Monzo Developer API client |
+| `MONZO_API_URL`, `MONZO_AUTH_URL` | API | Override Monzo's URLs (used for the mock bank) |
 | `ENABLE_BANKING_APPLICATION_ID` | API | Enable Banking application id |
 | `ENABLE_BANKING_PRIVATE_KEY` or `ENABLE_BANKING_PRIVATE_KEY_FILE` | API | The application's private key (PEM text, `\n` escapes allowed) or a path to the `.pem` file |
 | `GOCARDLESS_SECRET_ID`, `GOCARDLESS_SECRET_KEY` | API | GoCardless credentials |

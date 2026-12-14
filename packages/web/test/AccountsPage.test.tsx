@@ -1,22 +1,76 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { browser } from '../src/pages/LinkBankPage.tsx';
 import { account, mockApi, renderApp } from './harness.tsx';
 
 const linked = account({
   id: 'acc-bank',
   name: 'Mock Bank Current',
   balance: -2500,
-  bank: { institutionId: 'MOCK', institutionName: 'Mock Bank', lastSyncedAt: '2026-12-14T12:00:00.000Z', accessExpiresAt: null },
+  bank: { provider: 'enablebanking', status: 'linked', institutionId: 'MOCK', institutionName: 'Mock Bank', lastSyncedAt: '2026-12-14T12:00:00.000Z', accessExpiresAt: null },
 });
 const neverSynced = account({
   id: 'acc-new',
   name: 'New Saver',
   type: 'savings',
-  bank: { institutionId: 'MOCK', institutionName: 'Mock Bank', lastSyncedAt: null, accessExpiresAt: null },
+  bank: { provider: 'enablebanking', status: 'linked', institutionId: 'MOCK', institutionName: 'Mock Bank', lastSyncedAt: null, accessExpiresAt: null },
 });
 const tracking = account({ id: 'acc-pension', name: 'Pension', onBudget: false, closed: true, type: 'cash' });
 
+const monzo = (status: 'linked' | 'expired', name = 'Monzo Current Account ••1234', institutionName = 'Monzo') =>
+  account({
+    id: `acc-${name}`,
+    name,
+    bank: {
+      provider: 'monzo',
+      status,
+      institutionId: 'monzo',
+      institutionName,
+      lastSyncedAt: '2026-12-14T12:00:00.000Z',
+      accessExpiresAt: '2027-03-14T12:00:00.000Z',
+    },
+  });
+
 describe('AccountsPage', () => {
+  it('shows when each bank link needs renewing', async () => {
+    mockApi({ 'GET /api/accounts': [monzo('linked')], 'GET /api/bank/status': { enabled: true, providers: ['monzo'] } });
+    renderApp('/accounts');
+    expect(await screen.findByText('Reconnect by 14 Mar 2027')).toBeInTheDocument();
+    expect(screen.queryByText('Reconnect needed')).not.toBeInTheDocument();
+  });
+
+  it('reconnects a bank that stopped sharing data', async () => {
+    const go = vi.spyOn(browser, 'go').mockImplementation(() => undefined);
+    const api = mockApi({
+      'GET /api/accounts': [monzo('expired')],
+      'GET /api/bank/status': { enabled: true, providers: ['monzo'] },
+      'POST /api/bank/links': { status: 201, body: { link: 'https://auth.monzo.test/?state=x' } },
+    });
+    const { user } = renderApp('/accounts');
+    expect(await screen.findByText(/Monzo stopped sharing data, so it isn’t syncing/)).toBeInTheDocument();
+    expect(screen.getByText('Reconnect needed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+    await waitFor(() => expect(go).toHaveBeenCalledWith('https://auth.monzo.test/?state=x'));
+    expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({
+      institutionId: 'monzo',
+      redirectOrigin: window.location.origin,
+      provider: 'monzo',
+    });
+  });
+
+  it('names every bank that needs reconnecting, and reports reconnect errors', async () => {
+    mockApi({
+      'GET /api/accounts': [monzo('expired'), monzo('expired', 'Joint', 'Monzo'), monzo('expired', 'Other', 'Mock Bank')],
+      'GET /api/bank/status': { enabled: true, providers: ['monzo'] },
+      'POST /api/bank/links': { status: 502, body: { error: 'Monzo is down' } },
+    });
+    const { user } = renderApp('/accounts');
+    expect(await screen.findByText(/Monzo and Mock Bank stopped sharing data, so they aren’t syncing/)).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Reconnect' })[0] as HTMLElement);
+    expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
+  });
+
   it('lists accounts with their bank, balance and status', async () => {
     mockApi({ 'GET /api/accounts': [linked, neverSynced, tracking], 'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] } });
     renderApp('/accounts');
