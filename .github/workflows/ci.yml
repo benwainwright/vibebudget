@@ -1,26 +1,93 @@
 name: CI
 
+# Every push and pull request runs the static checks, then the end-to-end
+# tests. Pushes to main that pass both are deployed to Vercel with Pulumi.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the run in progress (deploys are
+# serialised separately below, so a deploy is never cancelled half way).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  checks:
+    name: Static checks and unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run test:coverage
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests (100% coverage required)
+        run: npm run test:coverage
+      - name: Build the Vercel output
+        run: npm run build
+
+  e2e:
+    name: End-to-end tests
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Playwright
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v5
         if: failure()
         with:
           name: playwright-report
           path: playwright-report
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Vercel
+    needs: [checks, e2e]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The "production" environment holds the deploy secrets. In the repository
+    # settings you can also make it wait for your approval before deploying.
+    environment:
+      name: production
+      url: ${{ steps.pulumi.outputs.deploymentUrl }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+      VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build the app and the Pulumi program
+        run: |
+          npm run build:vercel -w @budget/infra
+          npm run build -w @budget/infra
+      - name: pulumi up
+        id: pulumi
+        uses: pulumi/actions@v6
+        with:
+          command: up
+          stack-name: ${{ vars.PULUMI_STACK || 'prod' }}
+          work-dir: packages/infra

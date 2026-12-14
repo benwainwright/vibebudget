@@ -167,6 +167,34 @@ to deploy changes. The database schema is migrated automatically when the API
 starts. Pulumi prints the app's URLs when it finishes. Add the production URL plus
 `/bank/callback` to your Enable Banking application's redirect URLs.
 
+### Continuous deployment (GitHub Actions)
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+1. **Static checks and unit tests**: typecheck, Vitest with the 100% coverage
+   threshold, and a build of the Vercel output.
+2. **End-to-end tests**: Playwright against the mock banks. The report is
+   uploaded as an artifact when a test fails.
+3. **Deploy**: only for pushes to `main` where both jobs passed. It runs
+   `pulumi up` on the `prod` stack.
+
+The deploy needs the stack state somewhere GitHub can reach, so use
+[Pulumi Cloud](https://app.pulumi.com) (free for individuals) as the backend:
+
+1. `pulumi login` (Pulumi Cloud, not `--local`), then create and configure the
+   `prod` stack as above. Commit `packages/infra/Pulumi.prod.yaml`; its
+   secrets are encrypted, so it is safe to commit.
+2. In the GitHub repository, go to Settings, Environments, create an
+   environment called `production` and add two secrets:
+   - `PULUMI_ACCESS_TOKEN`: a Pulumi Cloud access token.
+   - `VERCEL_API_TOKEN`: a Vercel token.
+3. Optionally, add yourself as a required reviewer on the `production`
+   environment so every deploy waits for your approval. To use a stack with a
+   different name, set a repository variable `PULUMI_STACK`.
+
+Deploys are serialised, so two pushes in a row never run `pulumi up` at the
+same time.
+
 ## Configuration reference
 
 | Variable | Where | Purpose |
