@@ -13,6 +13,7 @@ export default defineConfig({
         '**/src/vercel.ts',
         '**/src/main.{ts,tsx}',
         '**/src/gocardless/mock-server.ts',
+        '**/src/cli/**',
         '**/*.d.ts',
       ],
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },

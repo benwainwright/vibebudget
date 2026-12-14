@@ -1,0 +1,14 @@
+# Example stack settings. Create a stack and set these with:
+#   pulumi stack init prod
+#   pulumi config set --secret appPassword '...'
+#   pulumi config set --secret neonApiKey '...'
+#   pulumi config set --secret gocardlessSecretId '...'
+#   pulumi config set --secret gocardlessSecretKey '...'
+# Pulumi stores them (encrypted) in Pulumi.prod.yaml.
+config:
+  budget:projectName: budget            # Vercel project name
+  budget:neonRegion: aws-eu-west-2      # Neon region (London)
+  budget:functionRegion: lhr1           # Vercel function region (London)
+  budget:protectDatabase: true          # stops `pulumi destroy` deleting your data
+  # budget:databaseUrl: (secret)        # use an existing Postgres instead of creating Neon
+  vercel:team: your-team-slug           # omit for a personal Vercel account

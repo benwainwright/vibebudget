@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @budget/api\" \"npm run dev -w @budget/web\"",
     "dev:mock-bank": "concurrently -n bank,api,web -c magenta,blue,green \"npm run mock-bank -w @budget/api\" \"GOCARDLESS_BASE_URL=http://localhost:4010 GOCARDLESS_SECRET_ID=mock GOCARDLESS_SECRET_KEY=mock npm run dev -w @budget/api\" \"npm run dev -w @budget/web\"",
-    "build": "npm run build -w @budget/web",
+    "build": "npm run build:vercel -w @budget/infra",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

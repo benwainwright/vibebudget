@@ -1,0 +1,9 @@
+name: budget
+description: Envelope budgeting app on Vercel with Neon serverless Postgres
+runtime:
+  name: nodejs
+  options:
+    # The program is bundled to dist/index.cjs by `npm run build`, so Pulumi
+    # runs plain JavaScript and never needs to compile TypeScript itself.
+    typescript: false
+    packagemanager: npm
