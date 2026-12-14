@@ -77,6 +77,8 @@ function toTransaction(row: TransactionRow): Transaction {
 }
 
 /** All reads and writes of budget data go through here. */
+const IMPORT_BATCH = 200;
+
 export class Repository {
   constructor(private readonly db: Database) {}
 
@@ -403,23 +405,29 @@ export class Repository {
     return memory;
   }
 
-  /** Inserts bank transactions, skipping any already imported. Returns how many were new. */
+  /**
+   * Inserts bank transactions, skipping any already imported. Returns how many were new.
+   * Rows go in batches: a year of history in one statement overflows Drizzle's query builder.
+   */
   async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
-    if (imported.length === 0) return 0;
-    const inserted = await this.db
-      .insert(schema.transactions)
-      .values(
-        imported.map((transaction) => ({
-          id: id(),
-          accountId,
-          source: 'bank' as const,
-          ...transaction,
-          categoryId: transaction.categoryId ?? null,
-        })),
-      )
-      .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
-      .returning({ id: schema.transactions.id });
-    return inserted.length;
+    let count = 0;
+    for (let start = 0; start < imported.length; start += IMPORT_BATCH) {
+      const inserted = await this.db
+        .insert(schema.transactions)
+        .values(
+          imported.slice(start, start + IMPORT_BATCH).map((transaction) => ({
+            id: id(),
+            accountId,
+            source: 'bank' as const,
+            ...transaction,
+            categoryId: transaction.categoryId ?? null,
+          })),
+        )
+        .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
+        .returning({ id: schema.transactions.id });
+      count += inserted.length;
+    }
+    return count;
   }
 
   // Bank links

@@ -482,6 +482,19 @@ describe('Monzo', () => {
     expect((await m.call('POST', `/accounts/${accountIds[0]}/sync`)).body).toEqual({ accountId: accountIds[0], imported: 1 });
   });
 
+  it('imports a large history in batches, skipping what it already has', async () => {
+    const { accountIds } = await link();
+    const history = Array.from({ length: 12000 }, (_, n) => ({
+      importId: `bulk_${n}`,
+      date: '2026-01-01',
+      amount: -100,
+      payee: `Shop ${n}`,
+      memo: '',
+    }));
+    expect(await m.repository.importTransactions(accountIds[0] as string, history)).toBe(12000);
+    expect(await m.repository.importTransactions(accountIds[0] as string, history)).toBe(0);
+  });
+
   it('asks you to reconnect when Monzo stops sharing data, and reconnects the same account', async () => {
     const { accountIds } = await link();
     await m.monzoMock.request('/mock/expire', { method: 'POST' });
