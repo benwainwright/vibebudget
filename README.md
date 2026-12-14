@@ -74,9 +74,11 @@ each linked account remembers which one it came through:
      application in the Production environment
      ([control panel](https://enablebanking.com/cp/applications)). Let the
      browser generate the key, and keep the `.pem` file it downloads.
-  2. Add the app's callback URLs to the application's allowed redirect URLs:
-     `http://localhost:5173/bank/callback`, plus your deployed URL with
-     `/bank/callback` once you deploy.
+  2. Add the app's callback URLs to the application's allowed redirect URLs.
+     Enable Banking only accepts `https`, so for local use register
+     `https://localhost:5173/bank/callback` and run the app with
+     `npm run dev:https` (a self-signed certificate: accept the browser's
+     warning once). Add your deployed URL with `/bank/callback` too.
   3. Link your own bank accounts to the application in the control panel, as
      restricted mode only returns accounts linked there.
   4. Put `ENABLE_BANKING_APPLICATION_ID` and `ENABLE_BANKING_PRIVATE_KEY_FILE`
