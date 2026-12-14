@@ -122,11 +122,12 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
 
   app.get('/transactions', (c) => {
     const since = c.req.query('since') ?? '';
+    const before = c.req.query('before') ?? '9999';
     const limit = Number(c.req.query('limit') ?? 30);
     const position = transactions.findIndex((transaction) => transaction.id === since);
     const after =
       position >= 0 ? transactions.slice(position + 1) : transactions.filter((transaction) => transaction.created > since);
-    return c.json({ transactions: after.slice(0, limit) });
+    return c.json({ transactions: after.filter((transaction) => transaction.created < before).slice(0, limit) });
   });
 
   return app;

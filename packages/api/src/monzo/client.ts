@@ -12,6 +12,7 @@ export interface MonzoConfig {
   apiUrl?: string;
   authUrl?: string;
   fetch?: typeof fetch;
+  now?: () => number;
 }
 
 export interface MonzoTokenResponse {
@@ -82,13 +83,17 @@ export class MonzoError extends Error {
 
 /** Monzo returns at most 100 transactions per request. */
 const PAGE_SIZE = 100;
+/** Monzo refuses requests spanning more than a year (8760 hours), so fetch history in shorter windows. */
+const WINDOW_MS = 360 * 24 * 60 * 60 * 1000;
 
 export class MonzoClient {
   private readonly apiUrl: string;
   private readonly authUrl: string;
   private readonly fetch: typeof fetch;
+  private readonly now: () => number;
 
   constructor(private readonly config: MonzoConfig) {
+    this.now = config.now ?? Date.now;
     this.apiUrl = (config.apiUrl ?? MONZO_API_URL).replace(/\/$/, '');
     this.authUrl = config.authUrl ?? MONZO_AUTH_URL;
     this.fetch = config.fetch ?? globalThis.fetch.bind(globalThis);
@@ -141,19 +146,29 @@ export class MonzoClient {
     return this.get(accessToken, '/balance', new URLSearchParams({ account_id: accountId }));
   }
 
-  /** Every transaction created after `since` (an RFC 3339 time), oldest first, following pages. */
+  /**
+   * Every transaction created after `since` (an RFC 3339 time), oldest first.
+   * Walks forward in windows of under a year, following pages within each.
+   */
   async transactions(accessToken: string, accountId: string, since: string): Promise<MonzoTransaction[]> {
     const transactions: MonzoTransaction[] = [];
-    let cursor = since;
-    for (;;) {
-      const query = new URLSearchParams({ account_id: accountId, since: cursor, limit: String(PAGE_SIZE) });
-      query.append('expand[]', 'merchant');
-      const page = (await this.get<{ transactions: MonzoTransaction[] }>(accessToken, '/transactions', query)).transactions;
-      transactions.push(...page);
-      const last = page.at(-1);
-      if (page.length < PAGE_SIZE || !last) return transactions;
-      // Monzo accepts a transaction id as `since`, meaning "after this one".
-      cursor = last.id;
+    // A day of slack, so nothing is missed if clocks disagree.
+    const end = this.now() + 24 * 60 * 60 * 1000;
+    for (let start = Date.parse(since); start < end; start += WINDOW_MS) {
+      const before = new Date(Math.min(start + WINDOW_MS, end)).toISOString();
+      let cursor = new Date(start).toISOString();
+      for (;;) {
+        const query = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
+        query.append('expand[]', 'merchant');
+        const page = (await this.get<{ transactions: MonzoTransaction[] }>(accessToken, '/transactions', query))
+          .transactions;
+        transactions.push(...page);
+        const last = page.at(-1);
+        if (page.length < PAGE_SIZE || !last) break;
+        // Monzo accepts a transaction id as `since`, meaning "after this one".
+        cursor = last.id;
+      }
     }
+    return transactions;
   }
 }

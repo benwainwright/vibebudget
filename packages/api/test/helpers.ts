@@ -66,9 +66,10 @@ export function mockEnableBanking(today: () => Date = () => NOW) {
 }
 
 /** A Monzo client wired to the in-process mock. */
-export function mockMonzo(today: () => Date = () => NOW) {
+export function mockMonzo(today: () => Date = () => NOW, now: () => number = () => today().getTime()) {
   const bank = createMonzoMock({ today });
   const client = new MonzoClient({
+    now,
     clientId: 'client-id',
     clientSecret: 'client-secret',
     apiUrl: 'http://monzo.test/',
@@ -84,7 +85,7 @@ export async function createTestApp(
   const { repository, close } = await createRepository();
   const mock = mockGoCardless();
   const eb = mockEnableBanking();
-  const monzo = mockMonzo();
+  const monzo = mockMonzo(() => NOW, () => now.getTime());
   let now = NOW;
   const available: Record<string, BankProvider> = {
     monzo: new MonzoProvider(monzo.client, new EncryptedTokenStore(repository, 'auth-secret'), () => now.getTime()),
