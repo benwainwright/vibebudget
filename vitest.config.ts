@@ -10,6 +10,7 @@ export default defineConfig({
         // Process entry points: they only read the environment and wire real
         // dependencies together, and are exercised by the Playwright tests.
         '**/src/server.ts',
+        '**/src/dev.ts',
         '**/src/vercel.ts',
         '**/src/main.{ts,tsx}',
         '**/src/mock-bank-server.ts',

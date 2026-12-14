@@ -11,3 +11,4 @@ playwright-report
 .budget-sync.tar.gz
 .DS_Store
 .env*
+api/_lib

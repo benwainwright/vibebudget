@@ -60,7 +60,8 @@ npm run dev
 
 Open http://localhost:5173 and sign in with the password `budget`. Data is kept
 in `packages/api/.data/budget` (embedded Postgres), so it survives restarts. Copy
-`.env.example` to `.env` to change the password or other settings.
+`.env.example` to `.env` (or `.env.local`, which wins over `.env`) to change the
+password or other settings.
 
 ### Linking a bank
 

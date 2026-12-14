@@ -8,12 +8,13 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../.env src/server.ts",
+    "dev": "tsx watch src/dev.ts",
     "start": "tsx src/server.ts",
     "mock-bank": "tsx src/mock-bank-server.ts",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc -p tsconfig.json",
-    "mock-bank:key": "node -e \"const c=require('node:crypto'),f=require('node:fs');f.mkdirSync('.data',{recursive:true});if(!f.existsSync('.data/mock-enablebanking.pem'))f.writeFileSync('.data/mock-enablebanking.pem',c.generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}}).privateKey)\""
+    "mock-bank:key": "node -e \"const c=require('node:crypto'),f=require('node:fs');f.mkdirSync('.data',{recursive:true});if(!f.existsSync('.data/mock-enablebanking.pem'))f.writeFileSync('.data/mock-enablebanking.pem',c.generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}}).privateKey)\"",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "dependencies": {
     "@budget/core": "*",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
-    "drizzle-kit": "^0.31.11"
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2"
   }
 }
