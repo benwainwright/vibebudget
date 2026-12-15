@@ -15,14 +15,14 @@ const groups: CategoryGroup[] = [
 ];
 
 const categories: Category[] = [
-  { id: 'rent', groupId: 'g-bills', name: 'Rent', sortOrder: 1, hidden: false, target: null, potId: null },
-  { id: 'power', groupId: 'g-bills', name: 'Power', sortOrder: 2, hidden: false, target: null, potId: null },
-  { id: 'water', groupId: 'g-bills', name: 'Water', sortOrder: 2, hidden: true, target: null, potId: null },
-  { id: 'games', groupId: 'g-fun', name: 'Games', sortOrder: 1, hidden: false, target: null, potId: null },
+  { id: 'rent', groupId: 'g-bills', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
+  { id: 'power', groupId: 'g-bills', name: 'Power', sortOrder: 2, hidden: false, potId: null },
+  { id: 'water', groupId: 'g-bills', name: 'Water', sortOrder: 2, hidden: true, potId: null },
+  { id: 'games', groupId: 'g-fun', name: 'Games', sortOrder: 1, hidden: false, potId: null },
 ];
 
 function input(overrides: Partial<BudgetInput> = {}): BudgetInput {
-  return { groups, categories, assignments: [], transactions: [], ...overrides };
+  return { groups, categories, assignments: [], transactions: [], targets: [], ...overrides };
 }
 
 const salary = (date: string, amount: number) => ({ date, amount, categoryId: INCOME_CATEGORY_ID });

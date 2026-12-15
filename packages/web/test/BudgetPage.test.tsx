@@ -15,10 +15,10 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
       activity: -90000,
       available: 10000,
       categories: [
-        { id: 'rent', name: 'Rent', hidden: false, target: null, assigned: 100000, activity: -90000, available: 10000 },
-        { id: 'water', name: 'Water', hidden: true, target: null, assigned: 0, activity: 0, available: 0 },
-        { id: 'power', name: 'Power', hidden: false, target: null, assigned: 0, activity: -500, available: -500 },
-        { id: 'phone', name: 'Phone', hidden: false, target: null, assigned: 0, activity: 0, available: 0 },
+        { id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, assigned: 100000, activity: -90000, available: 10000 },
+        { id: 'water', name: 'Water', hidden: true, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 },
+        { id: 'power', name: 'Power', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: -500, available: -500 },
+        { id: 'phone', name: 'Phone', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 },
       ],
     },
   ],
@@ -111,7 +111,56 @@ describe('BudgetPage', () => {
     const rent = await screen.findByTestId('category-Rent');
     expect(within(rent).getByText('Target £50.00')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Power')).getByText('Target £900.00')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Phone')).getByText('Set target')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/categories');
+  });
+
+  it('sets a target from this month on, or ends it', async () => {
+    let current = budget();
+    const line = (id: string, changes: Record<string, unknown>) => {
+      const [bills] = current.groups;
+      current = budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === id ? { ...c, ...changes } : c)) }] });
+    };
+    line('rent', { target: 5000, targetSetHere: false });
+    const api = setup(() => current, {
+      'PUT /api/budget/2026-12/categories/phone/target': ({ body }: { body: { amount: number | null } }) => {
+        line('phone', { target: body.amount, targetSetHere: true });
+        return { month, categoryId: 'phone', ...body };
+      },
+      'PUT /api/budget/2026-12/categories/rent/target': { status: 400, body: { error: 'Nope' } },
+    });
+    const sent = () => api.sent('PUT', '/api/budget/2026-12/categories/phone/target').map((request) => request.body);
+    const { user } = renderApp(`/budget/${month}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Target for Phone' }));
+    expect(screen.getByText('Applies from December 2026 until a later month sets another.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'No target from here' })).not.toBeInTheDocument();
+    // Saving no target where there is none changes nothing.
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(sent()).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.type(screen.getByLabelText('Target amount for Phone'), 'lots{Enter}');
+    expect(screen.getByText('Enter an amount, such as 300 or 12.50')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Target amount for Phone'), '{Control>}a{/Control}-30{Enter}');
+    expect(await within(screen.getByTestId('category-Phone')).findByText('Target £30.00')).toBeInTheDocument();
+    await waitFor(() => expect(sent()).toEqual([{ amount: 3000 }]));
+
+    // Saving the same amount again sends nothing; emptying the box ends the target.
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    expect(screen.getByLabelText('Target amount for Phone')).toHaveValue('30.00');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.clear(screen.getByLabelText('Target amount for Phone'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent()).toEqual([{ amount: 3000 }, { amount: null }]));
+    expect(await within(screen.getByTestId('category-Phone')).findByText('Set target')).toBeInTheDocument();
+
+    // A target from an earlier month can be ended from this one.
+    await user.click(screen.getByRole('button', { name: 'Target for Rent' }));
+    expect(screen.getByText(/Carried on from an earlier month/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'No target from here' }));
+    expect(await screen.findByText('Nope')).toBeInTheDocument();
   });
 
   it('suggests adding categories when there are none', async () => {

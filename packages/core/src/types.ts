@@ -73,10 +73,18 @@ export interface Category {
   name: string;
   sortOrder: number;
   hidden: boolean;
-  /** The amount you want available each month, or null for none. */
-  target: Minor | null;
   /** The Monzo pot that holds this category's money. */
   potId: string | null;
+}
+
+/**
+ * A category's monthly target from a month on, until a later one replaces it.
+ * A null amount ends the target from that month.
+ */
+export interface CategoryTarget {
+  categoryId: string;
+  month: Month;
+  amount: Minor | null;
 }
 
 export interface Assignment {
@@ -105,7 +113,10 @@ export interface BudgetCategoryLine {
   id: string;
   name: string;
   hidden: boolean;
+  /** The target for this month: the most recent one set in or before it. */
   target: Minor | null;
+  /** True when the target was set in this month rather than carried on from an earlier one. */
+  targetSetHere: boolean;
   assigned: Minor;
   activity: Minor;
   available: Minor;

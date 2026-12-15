@@ -26,7 +26,8 @@ async function seed() {
 describe('category set-up', () => {
   it('orders groups and categories, and stores targets and pots', async () => {
     const { bills, fun, rent, power, games } = await seed();
-    expect(rent).toMatchObject({ target: null, potId: null });
+    expect(rent).toMatchObject({ potId: null });
+    expect(rent).not.toHaveProperty('target');
     expect(bills.potId).toBeNull();
 
     expect((await t.call('PUT', '/groups/order', { ids: [fun.id, bills.id] })).body.map((g: { name: string }) => g.name)).toEqual(['Fun', 'Bills']);
@@ -35,8 +36,22 @@ describe('category set-up', () => {
     expect((await t.call('PUT', '/categories/order', { ids: ['missing'] })).body).toEqual({ error: 'Category missing not found' });
     expect((await t.call('PUT', '/groups/order', { ids: ['missing'] })).status).toBe(404);
 
-    expect((await t.call('PATCH', `/categories/${games.id}`, { target: 5000, potId: 'pot_fun' })).body).toMatchObject({ target: 5000, potId: 'pot_fun' });
-    expect((await t.call('PATCH', `/categories/${games.id}`, { target: -1 })).status).toBe(400);
+    expect((await t.call('PATCH', `/categories/${games.id}`, { potId: 'pot_fun' })).body).toMatchObject({ potId: 'pot_fun' });
+    const target = (month: string, amount: number | null, id = games.id) => t.call('PUT', `/budget/${month}/categories/${id}/target`, { amount });
+    expect((await target('2026-12', 5000)).body).toEqual({ categoryId: games.id, month: '2026-12', amount: 5000 });
+    expect((await target('2026-12', -1)).status).toBe(400);
+    expect((await target('2026-12', 1, 'missing')).status).toBe(404);
+    // A target carries on into later months until one of them sets another, or clears it.
+    await target('2027-02', 7000);
+    await target('2027-04', null);
+    const line = async (month: string) => (await t.call('GET', `/budget/${month}`)).body.groups[0].categories[0];
+    expect(await line('2026-11')).toMatchObject({ target: null, targetSetHere: false });
+    expect(await line('2027-01')).toMatchObject({ target: 5000, targetSetHere: false });
+    expect(await line('2027-02')).toMatchObject({ target: 7000, targetSetHere: true });
+    expect(await line('2027-03')).toMatchObject({ target: 7000, targetSetHere: false });
+    expect(await line('2027-04')).toMatchObject({ target: null, targetSetHere: true });
+    await target('2027-02', 6000);
+    expect(await line('2027-03')).toMatchObject({ target: 6000 });
     expect((await t.call('PATCH', `/groups/${bills.id}`, { potId: 'pot_bills' })).body.potId).toBe('pot_bills');
 
     const budget = (await t.call('GET', '/budget/2026-12')).body;

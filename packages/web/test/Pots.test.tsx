@@ -14,7 +14,6 @@ const cat = (id: string, groupId: string, name: string, potId: string | null = n
   name,
   sortOrder: 1,
   hidden: false,
-  target: null,
   potId,
 });
 const categories = [cat('rent', 'g1', 'Rent'), cat('holiday', 'g2', 'Holiday', 'pot-holiday'), cat('games', 'g2', 'Games')];

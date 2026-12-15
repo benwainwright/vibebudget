@@ -8,6 +8,7 @@ import {
   type BudgetMonth,
   type Category,
   type CategoryGroup,
+  type CategoryTarget,
   type Transaction,
 } from './types.ts';
 
@@ -15,6 +16,8 @@ export interface BudgetInput {
   groups: readonly CategoryGroup[];
   categories: readonly Category[];
   assignments: readonly Assignment[];
+  /** Monthly targets, each lasting until a later one for the same category. */
+  targets: readonly CategoryTarget[];
   /**
    * Transactions from on-budget accounts only. A row may stand for several
    * transactions in the same month and category, summed, with `count` saying how many.
@@ -23,6 +26,15 @@ export interface BudgetInput {
 }
 
 type Ledger = Map<Month, Map<string, Minor>>;
+
+/** The target in force for a category in a month: the latest one set in or before it. */
+export function targetIn(targets: readonly CategoryTarget[], categoryId: string, month: Month): CategoryTarget | null {
+  let found: CategoryTarget | null = null;
+  for (const target of targets) {
+    if (target.categoryId === categoryId && target.month <= month && (found === null || target.month > found.month)) found = target;
+  }
+  return found;
+}
 
 function addTo(ledger: Ledger, month: Month, key: string, amount: Minor): void {
   const row = ledger.get(month) ?? new Map<string, Minor>();
@@ -126,7 +138,8 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
     id: category.id,
     name: category.name,
     hidden: category.hidden,
-    target: category.target,
+    target: targetIn(input.targets, category.id, month)?.amount ?? null,
+    targetSetHere: targetIn(input.targets, category.id, month)?.month === month,
     assigned: lookup(assigned, month, category.id),
     activity: lookup(activity, month, category.id),
     available: snapshot.get(category.id) as Minor,

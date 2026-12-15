@@ -18,6 +18,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { MoneyInput } from '../components/MoneyInput.tsx';
+import { TargetEditor } from '../components/TargetEditor.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
 import { queries, useAutoBudget, useBudget, useOptimistic } from '../queries.ts';
@@ -71,6 +72,19 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
   };
 }
 
+/** Shows a category's new target for the month straight away. */
+export function targetInBudget(budget: BudgetMonth, categoryId: string, target: number | null): BudgetMonth {
+  return {
+    ...budget,
+    groups: budget.groups.map((group) => ({
+      ...group,
+      categories: group.categories.map((category) =>
+        category.id === categoryId ? { ...category, target, targetSetHere: true } : category,
+      ),
+    })),
+  };
+}
+
 function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) {
   const assign = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number }) =>
@@ -84,6 +98,19 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
     affects: [['budget']],
     update: (queryClient, { categoryId, amount }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && assignInBudget(budget, categoryId, amount)),
+  });
+  const setTarget = useOptimistic({
+    mutationFn: (input: { categoryId: string; amount: number | null }) =>
+      unwrap(
+        client.budget[':month'].categories[':id'].target.$put({
+          param: { month, id: input.categoryId },
+          json: { amount: input.amount },
+        }),
+      ),
+    // A target carries on into later months, so every month is refreshed.
+    affects: [['budget']],
+    update: (queryClient, { categoryId, amount }) =>
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget(budget, categoryId, amount)),
   });
   return (
     <>
@@ -107,11 +134,16 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
           <Table.Tr key={category.id} data-testid={`category-${category.name}`}>
             <Table.Td pl="xl">
               <Text size="sm">{category.name}</Text>
-              {category.target !== null && (
-                <Text size="xs" c={category.available >= category.target ? 'teal' : 'dimmed'}>
-                  Target {money(category.target)}
-                </Text>
-              )}
+              <TargetEditor
+                key={`${category.target}`}
+                name={category.name}
+                month={month}
+                target={category.target}
+                setHere={category.targetSetHere}
+                met={category.target !== null && category.available >= category.target}
+                disabled={isUnsaved(category.id)}
+                onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
+              />
             </Table.Td>
             <Table.Td w={140}>
               <MoneyInput

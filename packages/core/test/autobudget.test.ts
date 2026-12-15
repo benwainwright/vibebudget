@@ -1,27 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { INCOME_CATEGORY_ID, autoBudget, periodMonth, type BudgetInput, type Category, type RecurringTransaction } from '../src/index.ts';
+import { INCOME_CATEGORY_ID, autoBudget, computeBudget, periodMonth, type BudgetInput, type Category, type RecurringTransaction } from '../src/index.ts';
 
-const category = (id: string, sortOrder: number, target: number | null = null, hidden = false): Category => ({
+const category = (id: string, sortOrder: number, hidden = false): Category => ({
   id,
   groupId: 'g1',
   name: id,
   sortOrder,
   hidden,
-  target,
   potId: null,
 });
+const target = (categoryId: string, amount: number | null, month = '2026-01') => ({ categoryId, month, amount });
 
 const budget = (overrides: Partial<BudgetInput> = {}): BudgetInput => ({
   groups: [{ id: 'g1', name: 'Everything', sortOrder: 1, potId: null }],
   categories: [
     category('rent', 1),
     category('subs', 2),
-    category('phone', 3, 3000),
+    category('phone', 3),
     category('car', 4),
-    category('groceries', 5, 30000),
-    category('old', 6, 5000, true),
+    category('groceries', 5),
+    category('old', 6, true),
     category('fun', 7),
   ],
+  targets: [target('phone', 3000), target('groceries', 30000), target('old', 5000)],
   assignments: [{ month: '2026-12', categoryId: 'groceries', amount: 20000 }],
   transactions: [
     { date: '2026-12-01', amount: 500000, categoryId: INCOME_CATEGORY_ID },
@@ -123,6 +124,23 @@ describe('autoBudget', () => {
       { month: '2026-12', categoryId: 'phone', amount: 3000 },
       { month: '2026-12', categoryId: 'groceries', amount: 5000 },
     ]);
+  });
+
+  it('follows targets that change from month to month', () => {
+    const targets = [target('phone', 3000), target('groceries', 30000), target('groceries', 10000, '2027-01'), target('groceries', null, '2027-02')];
+    const result = autoBudget({ budget: budget({ targets }), schedules: schedules.slice(0, 1), paid, today: '2026-12-15', maxPeriods: 3 });
+    expect(result.assignments.filter((entry) => entry.categoryId === 'groceries')).toEqual([
+      { month: '2026-12', categoryId: 'groceries', amount: 10000 },
+      // January's lower target; from February there's none.
+      { month: '2027-01', categoryId: 'groceries', amount: 10000 },
+    ]);
+    expect(result.assignments.filter((entry) => entry.categoryId === 'phone').map((entry) => entry.amount)).toEqual([3000, 3000, 3000]);
+
+    const month = (m: string) => computeBudget(budget({ targets }), m).groups[0]?.categories.find((line) => line.id === 'groceries');
+    expect(month('2026-12')).toMatchObject({ target: 30000, targetSetHere: false });
+    expect(month('2027-01')).toMatchObject({ target: 10000, targetSetHere: true });
+    expect(month('2027-03')).toMatchObject({ target: null, targetSetHere: false });
+    expect(computeBudget(budget({ targets: [] }), '2026-12').groups[0]?.categories[0]).toMatchObject({ target: null, targetSetHere: false });
   });
 
   it('without a salary, fills one period to the end of the month', () => {

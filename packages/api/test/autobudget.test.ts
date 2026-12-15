@@ -23,7 +23,7 @@ describe('auto budget', () => {
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
     const gym = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Gym' })).body;
-    await t.call('PATCH', `/categories/${gym.id}`, { target: 4000 });
+    await t.call('PUT', `/budget/2026-01/categories/${gym.id}/target`, { amount: 4000 });
     for (const date of ['2026-11-03', '2026-12-03']) {
       await t.call('POST', '/transactions', { accountId: account.id, date, amount: -3500, payee: 'PureGym', categoryId: gym.id });
     }
@@ -67,7 +67,7 @@ describe('auto budget when income arrives', () => {
     await t.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
-    await t.call('PATCH', `/categories/${rent.id}`, { target: 50000 });
+    await t.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 50000 });
 
     // Switched off, income changes nothing.
     await pay('10');

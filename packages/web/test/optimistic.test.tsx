@@ -80,7 +80,7 @@ describe('cache helpers', () => {
       ...emptyBudget('2026-12'),
       readyToAssign: 1000,
       groups: [
-        { id: 'g1', name: 'A', assigned: 0, activity: 0, available: 0, categories: [{ id: 'c1', name: 'C', hidden: false, target: null, assigned: 0, activity: 0, available: 0 }] },
+        { id: 'g1', name: 'A', assigned: 0, activity: 0, available: 0, categories: [{ id: 'c1', name: 'C', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 }] },
         { id: 'g2', name: 'B', assigned: 5, activity: 0, available: 5, categories: [] },
       ],
     };
@@ -102,7 +102,7 @@ describe('optimistic writes', () => {
     const budget = {
       ...emptyBudget('2026-12'),
       readyToAssign: 50000,
-      groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [{ id: 'rent', name: 'Rent', hidden: false, target: null, assigned: 0, activity: 0, available: 0 }] }],
+      groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [{ id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 }] }],
     };
     mockApi({
       'GET /api/budget/2026-12': budget,

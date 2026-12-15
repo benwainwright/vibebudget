@@ -36,6 +36,13 @@
       "when": 1797346068250,
       "tag": "0004_pots_and_scheduling",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797357552445,
+      "tag": "0005_monthly_targets",
+      "breakpoints": true
     }
   ]
 }

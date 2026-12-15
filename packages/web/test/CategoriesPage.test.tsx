@@ -12,18 +12,17 @@ const cat = (id: string, groupId: string, name: string, sortOrder: number, extra
   name,
   sortOrder,
   hidden: false,
-  target: null,
   potId: null,
   ...extra,
 });
-const categories = [cat('rent', 'g1', 'Rent', 1, { target: 120000 }), cat('power', 'g1', 'Power', 2), cat('games', 'g2', 'Games', 1)];
+const categories = [cat('rent', 'g1', 'Rent', 1), cat('power', 'g1', 'Power', 2), cat('games', 'g2', 'Games', 1)];
 
 function setup(extra: Record<string, unknown> = {}) {
   return mockApi({ 'GET /api/accounts': [], 'GET /api/categories': { groups, categories }, ...extra });
 }
 
 describe('CategoriesPage', () => {
-  it('lists groups and categories in order with their targets', async () => {
+  it('lists groups and categories in order', async () => {
     setup();
     const { user } = renderApp('/categories');
     const bills = await screen.findByTestId('group-Bills');
@@ -32,16 +31,12 @@ describe('CategoriesPage', () => {
       'Rent',
       'Power',
     ]);
-    expect(screen.getByLabelText('Target for Rent')).toHaveValue('1200.00');
-    expect(screen.getByLabelText('Target for Power')).toHaveValue('');
-    await user.type(screen.getByLabelText('Target for Rent'), 'x');
-    await user.tab();
-    expect(screen.getByLabelText('Target for Rent')).toHaveValue('1200.00');
+    expect(screen.queryByLabelText('Target for Rent')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Move Bills up' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Fun down' })).toBeDisabled();
   });
 
-  it('adds, renames, reorders, retargets, moves, hides and deletes', async () => {
+  it('adds, renames, reorders, moves, hides and deletes', async () => {
     // The server keeps the changes, so refetches show them.
     const saved = categories.map((category) => ({ ...category }));
     let savedGroups = [...groups];
@@ -90,20 +85,9 @@ describe('CategoriesPage', () => {
     await user.type(screen.getByLabelText('Name of Rent'), 'Mortgage{Enter}');
     await waitFor(() => expect(api.sent('PATCH', '/api/categories/rent')[0]?.body).toEqual({ name: 'Mortgage' }));
 
-    const target = screen.getByLabelText('Target for Power');
-    await user.type(target, 'lots');
-    await user.tab();
-    expect(target).toHaveValue('');
-    await user.type(target, '-50{Enter}');
-    await waitFor(() => expect(api.sent('PATCH', '/api/categories/power')[0]?.body).toEqual({ target: 5000 }));
-    const bodies = () => api.sent('PATCH', '/api/categories/power').map((request) => request.body);
-    await user.type(screen.getByLabelText('Target for Power'), '{Control>}a{/Control}{Backspace}');
-    await user.tab();
-    await waitFor(() => expect(bodies()).toContainEqual({ target: null }));
-
     await user.click(screen.getByLabelText('Group of Power', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Fun' }));
-    await waitFor(() => expect(bodies()).toContainEqual({ groupId: 'g2' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/categories/power').map((request) => request.body)).toContainEqual({ groupId: 'g2' }));
 
     await user.click(screen.getByLabelText('Hide Games'));
     await waitFor(() => expect(api.sent('PATCH', '/api/categories/games')).toHaveLength(1));

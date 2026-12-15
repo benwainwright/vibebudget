@@ -36,7 +36,7 @@ describe('conditions', () => {
   });
 
   it('names categories, including the reserved ones', () => {
-    const categories = [{ id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, target: null, potId: null }];
+    const categories = [{ id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
     expect(categoryName(null, categories)).toBe('No category');
     expect(categoryName('income', categories)).toBe('Ready to Assign');
     expect(categoryName('transfer', categories)).toBe('Transfer between accounts');

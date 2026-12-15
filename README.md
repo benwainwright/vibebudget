@@ -38,8 +38,11 @@ runs locally with one command and no database to install.
   then). Imported history before that isn't budgeted month by month: it only
   adds up to the money you started with, so years of unbudgeted spending don't
   show as overspending.
-- **Categories** (its own page) can be reordered, renamed and deleted, and each
-  can have a **target**: what you want given to it each month.
+- **Categories** (its own page) can be reordered, renamed and deleted.
+- Each category can have a **target**, set on the Budget page under its name:
+  what you want given to it each month. A target carries on into later months
+  until a later month sets a different one (or none), so it can change over the
+  year.
 - A transaction can be **split** across several categories.
 - **Rules** categorise imports; **scheduled transactions** (repeating or
   one-off, with an expected amount) recognise bills and pay. Mark your pay as

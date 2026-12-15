@@ -10,7 +10,6 @@ const categories = ['Groceries', 'Household', 'Fun'].map((name, index) => ({
   name,
   sortOrder: index,
   hidden: false,
-  target: null,
   potId: null,
 }));
 const tx = (id: string, extra: Record<string, unknown> = {}) => ({

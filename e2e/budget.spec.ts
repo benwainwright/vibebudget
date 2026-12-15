@@ -64,14 +64,24 @@ test('sets up category groups and categories', async () => {
       await expect(page.getByLabel(`Name of ${category}`)).toHaveValue(category);
     }
   }
-  const target = page.getByLabel('Target for Groceries');
-  await target.fill('300');
-  await target.press('Enter');
 
   await page.getByRole('link', { name: 'Budget' }).first().click();
   for (const category of ['Rent', 'Subscriptions', 'Groceries']) await expect(categoryRow(category)).toBeVisible();
+  await setTarget('Groceries', '300');
   await expect(categoryRow('Groceries')).toContainText('Target £300.00');
+  // A target carries on into later months.
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(categoryRow('Groceries')).toContainText('Target £300.00');
+  await page.getByRole('button', { name: 'Previous month' }).click();
 });
+
+/** Sets a category's target from the month the budget is showing. */
+async function setTarget(category: string, amount: string) {
+  await page.getByRole('button', { name: `Target for ${category}` }).click();
+  const input = page.getByLabel(`Target amount for ${category}`);
+  await input.fill(amount);
+  await input.press('Enter');
+}
 
 test('links a bank through Enable Banking and imports its transactions', async () => {
   await page.getByRole('link', { name: 'Accounts' }).first().click();
@@ -312,10 +322,8 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
 });
 
 test('auto budget tops categories up to their targets', async () => {
-  const target = page.getByLabel('Target for Rent');
-  await target.fill('1500');
-  await target.press('Enter');
   await page.getByRole('link', { name: 'Budget' }).first().click();
+  await setTarget('Rent', '1500');
   await expect(categoryRow('Rent')).toContainText('Target £1,500.00');
   await page.getByRole('button', { name: 'Auto budget' }).click();
   // £300 tops Rent up to its target; the PureGym payment scheduled earlier gets its £35 too.

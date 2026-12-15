@@ -16,6 +16,7 @@ import {
   reorderSchema,
   ruleSchema,
   splitsSchema,
+  targetSchema,
   startBankLinkSchema,
   toIsoDate,
   transactionQuerySchema,
@@ -133,6 +134,17 @@ export function createApp(deps: AppDependencies) {
 
     /** Assigns Ready to Assign to scheduled payments and targets, one pay period at a time. */
     .post('/budget/auto', async (c) => c.json(await autoBudgeter.run(), 200))
+
+    /** Sets a category's target from this month on, until a later month's. */
+    .put(
+      '/budget/:month/categories/:id/target',
+      zValidator('param', monthParam.extend(idParam.shape)),
+      zValidator('json', targetSchema),
+      async (c) => {
+        const { month, id } = c.req.valid('param');
+        return c.json(await repository.setTarget(month, id, c.req.valid('json').amount), 200);
+      },
+    )
 
     .post('/budget/:month/move', zValidator('param', monthParam), zValidator('json', moveMoneySchema), async (c) => {
       const { fromCategoryId, toCategoryId, amount } = c.req.valid('json');

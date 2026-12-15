@@ -9,6 +9,7 @@ import {
   type BudgetInput,
   type Category,
   type CategoryGroup,
+  type CategoryTarget,
   type CreateAccountInput,
   type CreateTransactionInput,
   type Month,
@@ -198,7 +199,7 @@ export class Repository {
       .select({ next: sql<number>`coalesce(max(${schema.categories.sortOrder}), 0) + 1` })
       .from(schema.categories)
       .where(eq(schema.categories.groupId, groupId))) as [{ next: number }];
-    const category = { id: id(), groupId, name, sortOrder: Number(next), hidden: false, target: null, potId: null };
+    const category = { id: id(), groupId, name, sortOrder: Number(next), hidden: false, potId: null };
     await this.db.insert(schema.categories).values(category);
     return category;
   }
@@ -264,6 +265,20 @@ export class Repository {
   }
 
   // Assignments
+
+  async listTargets(): Promise<CategoryTarget[]> {
+    return this.db.select().from(schema.categoryTargets);
+  }
+
+  /** Sets a category's target from a month on, until a later one; null ends it from that month. */
+  async setTarget(month: Month, categoryId: string, amount: number | null): Promise<CategoryTarget> {
+    await this.requireCategory(categoryId, false);
+    await this.db
+      .insert(schema.categoryTargets)
+      .values({ categoryId, month, amount })
+      .onConflictDoUpdate({ target: [schema.categoryTargets.categoryId, schema.categoryTargets.month], set: { amount } });
+    return { categoryId, month, amount };
+  }
 
   async listAssignments(): Promise<Assignment[]> {
     return this.db.select().from(schema.assignments);
@@ -884,10 +899,11 @@ export class Repository {
     const start = await this.budgetStart(today);
     const from = `${start}-01`;
     const onBudget = eq(schema.accounts.onBudget, true);
-    const [groups, categories, assignments, whole, parts, [before]] = await Promise.all([
+    const [groups, categories, assignments, targets, whole, parts, [before]] = await Promise.all([
       this.listGroups(),
       this.listCategories(),
       this.listAssignments(),
+      this.listTargets(),
       // Summed per month and category in the database, so the budget never loads every transaction.
       this.db
         .select({
@@ -928,6 +944,7 @@ export class Repository {
       groups,
       categories,
       assignments,
+      targets,
       transactions: rows.map((row) => ({
         date: `${row.month}-01`,
         categoryId: row.categoryId,

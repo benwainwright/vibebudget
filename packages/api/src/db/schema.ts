@@ -62,8 +62,6 @@ export const categories = pgTable('categories', {
   name: text('name').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
   hidden: boolean('hidden').notNull().default(false),
-  /** The amount you want available in this category each month. */
-  target: integer('target'),
   /** The Monzo pot that holds this category's money. */
   potId: text('pot_id'),
 });
@@ -78,6 +76,19 @@ export const assignments = pgTable(
     amount: integer('amount').notNull(),
   },
   (table) => [primaryKey({ columns: [table.month, table.categoryId] })],
+);
+
+/** Monthly targets: each holds from its month until a later one for the same category. Null ends a target. */
+export const categoryTargets = pgTable(
+  'category_targets',
+  {
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'cascade' }),
+    month: text('month').notNull(),
+    amount: integer('amount'),
+  },
+  (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
 );
 
 /** Categorisation rules, tried in sort order; the first whose conditions all match wins. */

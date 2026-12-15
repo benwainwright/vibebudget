@@ -30,6 +30,7 @@ export function changeBudgets(queryClient: QueryClient, change: (budget: BudgetM
 }
 
 const emptyLine = { assigned: 0, activity: 0, available: 0 };
+const noTarget = { target: null, targetSetHere: false };
 
 /** A name that saves when you press Enter or leave the field. An empty name puts the old one back. */
 function NameInput({ label, value, onSave }: { label: string; value: string; onSave: (name: string) => void }) {
@@ -49,37 +50,6 @@ function NameInput({ label, value, onSave }: { label: string; value: string; onS
       size="xs"
       variant="unstyled"
       fw={500}
-      onChange={(event) => setText(event.currentTarget.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
-      }}
-    />
-  );
-}
-
-/** A target amount that saves when you leave the field. Empty means no target. */
-function TargetInput({ label, value, onSave }: { label: string; value: Minor | null; onSave: (target: Minor | null) => void }) {
-  const [text, setText] = useState(value === null ? '' : toDecimalString(value));
-  const commit = () => {
-    const empty = text.trim() === '';
-    const parsed = parseMoneyInput(text);
-    if (!empty && parsed === null) {
-      setText(value === null ? '' : toDecimalString(value));
-      return;
-    }
-    const target = empty ? null : Math.abs(parsed as Minor);
-    setText(target === null ? '' : toDecimalString(target));
-    if (target !== value) onSave(target);
-  };
-  return (
-    <TextInput
-      aria-label={label}
-      placeholder="No target"
-      value={text}
-      size="xs"
-      w={110}
-      inputMode="decimal"
       onChange={(event) => setText(event.currentTarget.value)}
       onBlur={commit}
       onKeyDown={(event) => {
@@ -208,18 +178,18 @@ export function CategoriesPage() {
     mutationFn: (input: { groupId: string; name: string }) => unwrap(client.categories.$post({ json: input })),
     affects: AFFECTS,
     update: (queryClient, { groupId, name }) => {
-      const category = { id: tempId(), groupId, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false, target: null, potId: null };
+      const category = { id: tempId(), groupId, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false, potId: null };
       changeCategories(queryClient, (data) => ({ ...data, categories: [...data.categories, category] }));
       changeBudgets(queryClient, (budget) => ({
         ...budget,
         groups: budget.groups.map((line) =>
-          line.id === groupId ? { ...line, categories: [...line.categories, { ...category, ...emptyLine }] } : line,
+          line.id === groupId ? { ...line, categories: [...line.categories, { ...category, ...emptyLine, ...noTarget }] } : line,
         ),
       }));
     },
   });
   const updateCategory = useOptimistic({
-    mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<Category, 'name' | 'groupId' | 'hidden' | 'target' | 'potId'>>) =>
+    mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<Category, 'name' | 'groupId' | 'hidden' | 'potId'>>) =>
       unwrap(client.categories[':id'].$patch({ param: { id }, json: changes })),
     affects: [...AFFECTS, ['pots']],
     update: (queryClient, { id, ...changes }) =>
@@ -253,8 +223,8 @@ export function CategoriesPage() {
     <Stack>
       <Title order={2}>Categories</Title>
       <Text c="dimmed" size="sm">
-        The order here is the order of your budget, and the order auto budget fills targets in. A target is the amount you
-        want available in a category each month.
+        The order here is the order of your budget, and the order auto budget fills targets in. Set targets on the budget,
+        month by month.
       </Text>
       {categories.error && <Alert color="red">{categories.error.message}</Alert>}
 
@@ -317,14 +287,6 @@ export function CategoriesPage() {
                           label={`Name of ${category.name}`}
                           value={category.name}
                           onSave={(name) => updateCategory.mutate({ id: category.id, name })}
-                        />
-                      </Table.Td>
-                      <Table.Td w={120}>
-                        <TargetInput
-                          key={String(category.target)}
-                          label={`Target for ${category.name}`}
-                          value={category.target}
-                          onSave={(target) => updateCategory.mutate({ id: category.id, target })}
                         />
                       </Table.Td>
                       <Table.Td w={170}>

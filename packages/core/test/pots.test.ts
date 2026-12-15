@@ -11,7 +11,6 @@ const category = (id: string, groupId: string, potId: string | null = null): Cat
   name: id,
   sortOrder: 1,
   hidden: false,
-  target: null,
   potId,
 });
 const categories = [category('rent', 'bills'), category('power', 'bills'), category('holiday', 'fun', 'pot-holiday'), category('games', 'fun')];
@@ -19,6 +18,7 @@ const categories = [category('rent', 'bills'), category('power', 'bills'), categ
 const budget = (overrides: Partial<BudgetInput> = {}): BudgetInput => ({
   groups,
   categories,
+  targets: [],
   assignments: [
     { month: '2026-12', categoryId: 'rent', amount: 100000 },
     { month: '2026-12', categoryId: 'power', amount: 8000 },

@@ -26,7 +26,6 @@ export const updateCategorySchema = z.object({
   groupId: z.string().min(1).optional(),
   sortOrder: z.number().int().optional(),
   hidden: z.boolean().optional(),
-  target: amountSchema.nonnegative().nullable().optional(),
   potId: potId.optional(),
 });
 
@@ -164,6 +163,9 @@ export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
+/** A category's monthly target from a month on; null ends it. */
+export const targetSchema = z.object({ amount: amountSchema.nonnegative().nullable() });
+
 /** Changes to the pot settings; anything left out stays as it is. */
 export const potSettingsSchema = z
   .object({
