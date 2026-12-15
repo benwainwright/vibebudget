@@ -300,7 +300,10 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
   await expect(pots.getByTestId('pot-plan')).toContainText('Transfers the app would make');
   await expect(pots.getByTestId('pot-plan')).toContainText(/£[\d.,]+ into Bills/);
 
-  await pots.getByRole('switch', { name: /^Move money between pots/ }).check();
+  // A switch only changes once its setting is saved in the cache, a moment after the click.
+  const moveMoney = pots.getByRole('switch', { name: /^Move money between pots/ });
+  await moveMoney.click();
+  await expect(moveMoney).toBeChecked();
   await expect(pots).toContainText('Moving money');
   // The switch counts as a change, so the pots are brought into line a moment later.
   await expect(page.getByText('Moved money between 1 pot')).toBeVisible({ timeout: 10_000 });

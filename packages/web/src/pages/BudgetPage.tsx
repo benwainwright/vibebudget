@@ -94,10 +94,10 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
         <Table.Td ta="right" fw={600}>
           {money(group.assigned)}
         </Table.Td>
-        <Table.Td ta="right" fw={600}>
+        <Table.Td ta="right" fw={600} visibleFrom="sm">
           {money(group.activity)}
         </Table.Td>
-        <Table.Td ta="right" fw={600}>
+        <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
           {money(group.available)}
         </Table.Td>
       </Table.Tr>
@@ -121,7 +121,7 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
                 onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
               />
             </Table.Td>
-            <Table.Td ta="right">{money(category.activity)}</Table.Td>
+            <Table.Td ta="right" visibleFrom="sm">{money(category.activity)}</Table.Td>
             <Table.Td ta="right">
               <Badge
                 variant="light"
@@ -202,7 +202,7 @@ export function BudgetPage() {
               <Table.Tr>
                 <Table.Th>Category</Table.Th>
                 <Table.Th ta="right">Assigned</Table.Th>
-                <Table.Th ta="right">Activity</Table.Th>
+                <Table.Th ta="right" visibleFrom="sm">Activity</Table.Th>
                 <Table.Th ta="right">Available</Table.Th>
               </Table.Tr>
             </Table.Thead>

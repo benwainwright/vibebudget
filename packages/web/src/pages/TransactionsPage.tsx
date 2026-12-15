@@ -228,107 +228,110 @@ export function TransactionsPage() {
       )}
       {transactions.error && <Alert color="red">{transactions.error.message}</Alert>}
 
-      <Table striped highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Date</Table.Th>
-            {!accountId && <Table.Th>Account</Table.Th>}
-            <Table.Th>Payee</Table.Th>
-            <Table.Th w={260}>Category</Table.Th>
-            <Table.Th ta="right">Amount</Table.Th>
-            <Table.Th />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {rows.map((transaction) => {
-            const unsaved = isUnsaved(transaction.id);
-            return (
-              <Table.Tr
-                key={transaction.id}
-                data-testid={`transaction-${transaction.payee}`}
-                style={unsaved ? { opacity: 0.6 } : undefined}
-              >
-                <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</Table.Td>
-                {!accountId && <Table.Td>{accountName.get(transaction.accountId)}</Table.Td>}
-                <Table.Td>
-                  <Text size="sm">{transaction.payee}</Text>
-                  {transaction.recurringId && (
-                    <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
-                      {recurringName.get(transaction.recurringId) ?? 'Recurring'}
-                    </Badge>
-                  )}
-                  {transaction.memo && (
-                    <Text size="xs" c="dimmed">
-                      {transaction.memo}
+      {/* On a phone the table scrolls sideways by itself, rather than the whole page. */}
+      <Table.ScrollContainer minWidth={560} type="native">
+        <Table striped highlightOnHover>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Date</Table.Th>
+              {!accountId && <Table.Th visibleFrom="md">Account</Table.Th>}
+              <Table.Th>Payee</Table.Th>
+              <Table.Th miw={150} w={260}>Category</Table.Th>
+              <Table.Th ta="right">Amount</Table.Th>
+              <Table.Th />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map((transaction) => {
+              const unsaved = isUnsaved(transaction.id);
+              return (
+                <Table.Tr
+                  key={transaction.id}
+                  data-testid={`transaction-${transaction.payee}`}
+                  style={unsaved ? { opacity: 0.6 } : undefined}
+                >
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</Table.Td>
+                  {!accountId && <Table.Td visibleFrom="md">{accountName.get(transaction.accountId)}</Table.Td>}
+                  <Table.Td>
+                    <Text size="sm">{transaction.payee}</Text>
+                    {transaction.recurringId && (
+                      <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
+                        {recurringName.get(transaction.recurringId) ?? 'Recurring'}
+                      </Badge>
+                    )}
+                    {transaction.memo && (
+                      <Text size="xs" c="dimmed">
+                        {transaction.memo}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    {unsaved ? (
+                      <Text size="xs" c="dimmed">
+                        Saving…
+                      </Text>
+                    ) : transaction.categoryId === SPLIT_CATEGORY_ID ? (
+                      <TextInput
+                        aria-label={`Category for ${transaction.payee}`}
+                        value={`Split: ${transaction.splits.map((part) => categoryName(part.categoryId, categoryList)).join(', ')}`}
+                        readOnly
+                        size="xs"
+                        styles={{ input: { cursor: 'pointer' } }}
+                        onFocus={() => setDialog({ kind: 'split', transaction })}
+                      />
+                    ) : (
+                      <LazyCategorySelect
+                        label={`Category for ${transaction.payee}`}
+                        value={transaction.categoryId}
+                        groups={groupList}
+                        categories={categoryList}
+                        onChange={(categoryId) => update.mutate({ id: transaction.id, categoryId })}
+                        onSplit={() => setDialog({ kind: 'split', transaction })}
+                      />
+                    )}
+                  </Table.Td>
+                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                    <Text fw={500} c={amountColor(transaction.amount)}>
+                      {money(transaction.amount)}
                     </Text>
-                  )}
-                </Table.Td>
-                <Table.Td>
-                  {unsaved ? (
-                    <Text size="xs" c="dimmed">
-                      Saving…
-                    </Text>
-                  ) : transaction.categoryId === SPLIT_CATEGORY_ID ? (
-                    <TextInput
-                      aria-label={`Category for ${transaction.payee}`}
-                      value={`Split: ${transaction.splits.map((part) => categoryName(part.categoryId, categoryList)).join(', ')}`}
-                      readOnly
-                      size="xs"
-                      styles={{ input: { cursor: 'pointer' } }}
-                      onFocus={() => setDialog({ kind: 'split', transaction })}
-                    />
-                  ) : (
-                    <LazyCategorySelect
-                      label={`Category for ${transaction.payee}`}
-                      value={transaction.categoryId}
-                      groups={groupList}
-                      categories={categoryList}
-                      onChange={(categoryId) => update.mutate({ id: transaction.id, categoryId })}
-                      onSplit={() => setDialog({ kind: 'split', transaction })}
-                    />
-                  )}
-                </Table.Td>
-                <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                  <Text fw={500} c={amountColor(transaction.amount)}>
-                    {money(transaction.amount)}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={2} wrap="nowrap">
-                    <Menu position="bottom-end" withinPortal>
-                      <Menu.Target>
-                        <ActionIcon variant="subtle" color="gray" aria-label={`More for ${transaction.payee}`} disabled={unsaved}>
-                          <IconDots size={16} />
-                        </ActionIcon>
-                      </Menu.Target>
-                      <Menu.Dropdown>
-                        <Menu.Item leftSection={<IconFilter size={14} />} onClick={() => setDialog({ kind: 'rule', transaction })}>
-                          Create a rule from this
-                        </Menu.Item>
-                        <Menu.Item leftSection={<IconCalendarRepeat size={14} />} onClick={() => setDialog({ kind: 'schedule', transaction })}>
-                          Schedule this
-                        </Menu.Item>
-                        <Menu.Item leftSection={<IconArrowsSplit size={14} />} onClick={() => setDialog({ kind: 'split', transaction })}>
-                          Split across categories
-                        </Menu.Item>
-                      </Menu.Dropdown>
-                    </Menu>
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={`Delete ${transaction.payee}`}
-                      disabled={unsaved}
-                      onClick={() => remove.mutate(transaction)}
-                    >
-                      <IconTrash size={16} />
-                    </ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            );
-          })}
-        </Table.Tbody>
-      </Table>
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={2} wrap="nowrap">
+                      <Menu position="bottom-end" withinPortal>
+                        <Menu.Target>
+                          <ActionIcon variant="subtle" color="gray" aria-label={`More for ${transaction.payee}`} disabled={unsaved}>
+                            <IconDots size={16} />
+                          </ActionIcon>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          <Menu.Item leftSection={<IconFilter size={14} />} onClick={() => setDialog({ kind: 'rule', transaction })}>
+                            Create a rule from this
+                          </Menu.Item>
+                          <Menu.Item leftSection={<IconCalendarRepeat size={14} />} onClick={() => setDialog({ kind: 'schedule', transaction })}>
+                            Schedule this
+                          </Menu.Item>
+                          <Menu.Item leftSection={<IconArrowsSplit size={14} />} onClick={() => setDialog({ kind: 'split', transaction })}>
+                            Split across categories
+                          </Menu.Item>
+                        </Menu.Dropdown>
+                      </Menu>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        aria-label={`Delete ${transaction.payee}`}
+                        disabled={unsaved}
+                        onClick={() => remove.mutate(transaction)}
+                      >
+                        <IconTrash size={16} />
+                      </ActionIcon>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
       {transactions.isPending && (
         <Group justify="center">
           <Loader size="sm" />

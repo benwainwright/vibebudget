@@ -82,6 +82,28 @@ describe('split transactions', () => {
     const unsplit = (await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [] })).body;
     expect(unsplit).toMatchObject({ categoryId: null, splits: [] });
   });
+
+  it('keeps splits adding up when amounts change or categories go', async () => {
+    const { rent, power, games, account } = await seed();
+    const shop = (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-02', amount: -10000, payee: 'Supermarket' })).body;
+    const other = (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-03', amount: -2000, payee: 'Cafe' })).body;
+    await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: power.id, amount: -6000 }, { categoryId: games.id, amount: -4000 }] });
+    await t.call('PUT', `/transactions/${other.id}/splits`, { splits: [{ categoryId: rent.id, amount: -1000 }, { categoryId: power.id, amount: -1000 }] });
+
+    expect((await t.call('PATCH', `/transactions/${shop.id}`, { amount: -9000 })).body).toEqual({
+      error: 'Undo the split before changing the amount, so the parts still add up.',
+    });
+    // The same amount, or a new category with it, is fine.
+    expect((await t.call('PATCH', `/transactions/${shop.id}`, { amount: -10000, memo: 'weekly shop' })).status).toBe(200);
+    expect((await t.call('PATCH', `/transactions/${other.id}`, { amount: -3000, categoryId: rent.id })).body).toMatchObject({ amount: -3000, splits: [] });
+    expect((await t.call('PATCH', '/transactions/missing', { amount: 1 })).status).toBe(404);
+
+    // Deleting a category undoes the splits it was part of, so no money goes missing from the budget.
+    await t.call('DELETE', `/categories/${games.id}`);
+    const after = (await t.call('GET', '/transactions')).body.items.find((tx: { id: string }) => tx.id === shop.id);
+    expect(after).toMatchObject({ categoryId: null, splits: [] });
+    expect((await t.call('GET', '/budget/2026-12')).body.uncategorised).toBe(1);
+  });
 });
 
 describe('scheduled transactions', () => {

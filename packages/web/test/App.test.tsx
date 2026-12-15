@@ -61,7 +61,13 @@ describe('layout', () => {
     await user.click(screen.getByLabelText('Toggle navigation'));
     await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
+    const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
+    expect(sidebar()).not.toHaveAttribute('data-active');
     await user.click(screen.getAllByRole('link', { name: /^Current/ })[0] as HTMLElement);
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Current' })).toBeInTheDocument());
+    // Only the account being shown is highlighted, not every account.
+    expect(sidebar()).toHaveAttribute('data-active');
+    await user.click(nav.querySelector('a[href="/transactions"]') as HTMLElement);
+    await waitFor(() => expect(sidebar()).not.toHaveAttribute('data-active'));
   });
 });

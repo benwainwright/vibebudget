@@ -212,8 +212,18 @@ export class Repository {
     return category;
   }
 
-  /** Deletes a category. Its transactions become uncategorised. */
+  /** Deletes a category. Its transactions become uncategorised, split ones included. */
   async deleteCategory(categoryId: string): Promise<void> {
+    // A split with a part in this category no longer adds up, so it's undone.
+    const split = await this.db
+      .selectDistinct({ id: schema.transactionSplits.transactionId })
+      .from(schema.transactionSplits)
+      .where(eq(schema.transactionSplits.categoryId, categoryId));
+    if (split.length > 0) {
+      const ids = split.map((row) => row.id);
+      await this.db.delete(schema.transactionSplits).where(inArray(schema.transactionSplits.transactionId, ids));
+      await this.db.update(schema.transactions).set({ categoryId: null }).where(inArray(schema.transactions.id, ids));
+    }
     await this.db
       .update(schema.transactions)
       .set({ categoryId: null })
@@ -514,6 +524,15 @@ export class Repository {
 
   async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
     await this.requireCategory(changes.categoryId, true);
+    if (changes.amount !== undefined && changes.categoryId === undefined) {
+      const [current] = await this.db
+        .select({ amount: schema.transactions.amount, categoryId: schema.transactions.categoryId })
+        .from(schema.transactions)
+        .where(eq(schema.transactions.id, transactionId));
+      if (current?.categoryId === SPLIT_CATEGORY_ID && current.amount !== changes.amount) {
+        throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
+      }
+    }
     // Giving a split transaction one category undoes the split.
     if (changes.categoryId !== undefined) {
       await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));

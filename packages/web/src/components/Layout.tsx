@@ -3,7 +3,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconBuildingBank, IconCategory, IconFilter, IconListDetails, IconLogout, IconMail, IconRepeat } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { amountColor, money } from '../format.ts';
 import { prefetchEverything, queries, ROUTE_DATA, useAccounts } from '../queries.ts';
 
@@ -11,6 +11,9 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const [opened, { toggle, close }] = useDisclosure();
   const accounts = useAccounts();
   const queryClient = useQueryClient();
+  const location = useLocation();
+  // Only the account whose transactions are showing is highlighted.
+  const shownAccount = location.pathname === '/transactions' ? new URLSearchParams(location.search).get('accountId') : null;
 
   // Load every page's data up front, so moving around the app never waits on the network.
   useEffect(() => {
@@ -63,7 +66,8 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             .map((account) => (
               <MantineNavLink
                 key={account.id}
-                component={NavLink}
+                component={Link}
+                active={account.id === shownAccount}
                 to={`/transactions?accountId=${account.id}`}
                 label={account.name}
                 onClick={close}
