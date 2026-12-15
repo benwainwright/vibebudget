@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApprovalPendingError, ReconnectRequiredError } from '../src/errors.ts';
 import { MonzoClient, MonzoError, type MonzoTransaction } from '../src/monzo/client.ts';
-import { accountName, isBooked, isPending, mapTransaction } from '../src/monzo/mapping.ts';
+import { accountName, isBooked, isPending, mapTransaction, isPotTransfer } from '../src/monzo/mapping.ts';
 import { createMonzoMock } from '../src/monzo/mock-bank.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
 import { EncryptedTokenStore, type OAuthTokens, type TokenStore } from '../src/token-store.ts';
@@ -63,8 +63,8 @@ describe('Monzo mapping', () => {
     expect(mapTransaction(tx({ merchant: 'merch_1', counterparty: { name: 'Sam' } })).payee).toBe('Sam');
     expect(mapTransaction(tx({ merchant: { name: null }, counterparty: { name: '' } })).payee).toBe('SHOP 123 LONDON');
     expect(mapTransaction(tx({ merchant: null, counterparty: null, notes: null })).memo).toBe('');
-    expect(mapTransaction(tx({ metadata: { pot_id: 'pot_1' } })).payee).toBe('Monzo pot');
-    expect(mapTransaction(tx({ metadata: {} })).payee).toBe('SHOP 123 LONDON');
+    expect(isPotTransfer(tx({ metadata: { pot_id: 'pot_1' } }))).toBe(true);
+    expect(isPotTransfer(tx({ metadata: {} }))).toBe(false);
   });
 
   it('names accounts by type and the end of the account number', () => {

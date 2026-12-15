@@ -164,6 +164,18 @@ export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
+/** Changes to the pot settings; anything left out stays as it is. */
+export const potSettingsSchema = z
+  .object({
+    accountId: z.string().min(1).nullable(),
+    laterPotId: z.string().min(1).nullable(),
+    enabled: z.boolean(),
+    rolloverDays: z.number().int().min(0).max(27),
+    autoBudgetOnIncome: z.boolean(),
+  })
+  .partial();
+
+export type PotSettingsInput = z.infer<typeof potSettingsSchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
 export type MoveMoneyInput = z.infer<typeof moveMoneySchema>;

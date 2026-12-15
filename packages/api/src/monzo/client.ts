@@ -56,7 +56,18 @@ export interface MonzoTransaction {
 export interface MonzoBalance {
   /** Available balance in minor units, including pending card payments. */
   balance: number;
+  /** The balance plus what's in the account's pots. */
+  total_balance?: number;
   currency: string;
+}
+
+export interface MonzoPot {
+  id: string;
+  name: string;
+  /** Minor units. */
+  balance: number;
+  currency: string;
+  deleted: boolean;
 }
 
 export class MonzoError extends Error {
@@ -144,6 +155,32 @@ export class MonzoClient {
 
   balance(accessToken: string, accountId: string): Promise<MonzoBalance> {
     return this.get(accessToken, '/balance', new URLSearchParams({ account_id: accountId }));
+  }
+
+  async pots(accessToken: string, accountId: string): Promise<MonzoPot[]> {
+    return (await this.get<{ pots: MonzoPot[] }>(accessToken, '/pots', new URLSearchParams({ current_account_id: accountId }))).pots;
+  }
+
+  /**
+   * Moves money between the account and a pot: a positive amount goes into the
+   * pot, a negative one comes out. Monzo ignores a repeat with the same dedupe id.
+   */
+  async movePot(accessToken: string, input: { potId: string; accountId: string; amount: number; dedupeId: string }): Promise<MonzoPot> {
+    const deposit = input.amount > 0;
+    const form = new URLSearchParams({
+      [deposit ? 'source_account_id' : 'destination_account_id']: input.accountId,
+      amount: String(Math.abs(input.amount)),
+      dedupe_id: input.dedupeId,
+    });
+    return this.send(`/pots/${encodeURIComponent(input.potId)}/${deposit ? 'deposit' : 'withdraw'}`, {
+      method: 'PUT',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/x-www-form-urlencoded',
+        accept: 'application/json',
+      },
+      body: form.toString(),
+    });
   }
 
   /**

@@ -1,10 +1,10 @@
-import { sum } from '@budget/core';
+import { sum, type Pot } from '@budget/core';
 import type { BankProvider } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
 import type { OAuthTokens, TokenStore } from '../token-store.ts';
 import { MonzoError, type MonzoClient, type MonzoTokenResponse } from './client.ts';
-import { accountName, isBooked, isPending, mapTransaction } from './mapping.ts';
+import { accountName, isBooked, isPending, isPotTransfer, mapTransaction, POT_TRANSFER_PAYEE } from './mapping.ts';
 
 export const MONZO_INSTITUTION = { id: 'monzo', name: 'Monzo', logo: '' };
 
@@ -29,6 +29,7 @@ const isForbidden = (error: unknown) => error instanceof MonzoError && error.sta
  */
 export class MonzoProvider implements BankProvider {
   readonly id = 'monzo' as const;
+  readonly retiredPayee = POT_TRANSFER_PAYEE;
 
   constructor(
     private readonly client: MonzoClient,
@@ -90,10 +91,11 @@ export class MonzoProvider implements BankProvider {
   async transactions(accountId: string, dateFrom: string | undefined, linkId: string) {
     const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
     const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
-    return transactions.filter(isBooked).map(mapTransaction);
+    return transactions.filter((transaction) => isBooked(transaction) && !isPotTransfer(transaction)).map(mapTransaction);
   }
 
   /**
+   * The account and its pots together, since pot transfers aren't imported.
    * Monzo's balance already includes pending card payments, which aren't
    * imported until they settle, so add them back to get the settled balance.
    */
@@ -104,8 +106,19 @@ export class MonzoProvider implements BankProvider {
         this.client.balance(token, accountId),
         this.client.transactions(token, accountId, since),
       ]);
-      return balance.balance - sum(recent.filter(isPending).map((transaction) => transaction.amount));
+      return (balance.total_balance ?? balance.balance) - sum(recent.filter(isPending).map((transaction) => transaction.amount));
     });
+  }
+
+  /** The account's pots, leaving out deleted ones. */
+  async pots(accountId: string, linkId: string): Promise<Pot[]> {
+    const pots = await this.whileApproved(linkId, (token) => this.client.pots(token, accountId));
+    return pots.filter((pot) => !pot.deleted).map(({ id, name, balance }) => ({ id, name, balance }));
+  }
+
+  /** Moves money into a pot (a positive amount) or out of it (negative). */
+  async movePot(accountId: string, linkId: string, potId: string, amount: number, dedupeId: string): Promise<void> {
+    await this.whileApproved(linkId, (token) => this.client.movePot(token, { potId, accountId, amount, dedupeId }));
   }
 
   /** Runs a data call, turning Monzo's "no permission" into a request to reconnect. */

@@ -10,6 +10,7 @@ import {
   loginSchema,
   monthSchema,
   moveMoneySchema,
+  potSettingsSchema,
   previewMatchSchema,
   recurringSchema,
   reorderSchema,
@@ -36,6 +37,7 @@ import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequired
 import { EnableBankingError } from './enablebanking/client.ts';
 import { MonzoError } from './monzo/client.ts';
 import { GoCardlessError } from './gocardless/client.ts';
+import { PotSync } from './pot-sync.ts';
 import type { Repository } from './repository.ts';
 
 export interface AppDependencies {
@@ -58,6 +60,7 @@ export function createApp(deps: AppDependencies) {
   const { repository, bank } = deps;
   const now = deps.now ?? (() => new Date());
   const automation = new Automation(repository);
+  const pots = new PotSync(repository, bank, now);
   const recurringSummary = async (recurringId: string) =>
     (await automation.recurringSummaries()).find((summary) => summary.id === recurringId);
 
@@ -102,7 +105,10 @@ export function createApp(deps: AppDependencies) {
         return c.json({ error: 'Forbidden' }, 403);
       }
       if (!bank.enabled) return c.json({ results: [] }, 200);
-      return c.json({ results: await bank.syncAll() }, 200);
+      const results = await bank.syncAll();
+      // Daily, so money moves out of the later pot when a new month is near.
+      const potResult = await pots.run().catch((error: Error) => ({ error: error.message }));
+      return c.json({ results, pots: potResult }, 200);
     })
 
     // Budget
@@ -271,7 +277,18 @@ export function createApp(deps: AppDependencies) {
       return c.json({ ok: true }, 200);
     })
 
-    // Bank linking (GoCardless)
+    // Pots
+
+    .get('/pots', async (c) => c.json(await pots.status(), 200))
+
+    .patch('/pots/settings', zValidator('json', potSettingsSchema), async (c) =>
+      c.json(await pots.updateSettings(c.req.valid('json')), 200),
+    )
+
+    /** Moves money between the account and its pots to match the budget (or, while switched off, says how it would). */
+    .post('/pots/sync', async (c) => c.json(await pots.run(), 200))
+
+    // Bank linking
 
     .get('/bank/status', (c) => c.json({ enabled: bank.enabled, providers: bank.providerIds }, 200))
 

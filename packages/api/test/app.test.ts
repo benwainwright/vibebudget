@@ -344,7 +344,8 @@ describe('bank linking', () => {
     expect((await t.app.request('/api/cron/sync')).status).toBe(403);
     expect((await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer wrong' } })).status).toBe(403);
     const response = await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } });
-    expect(await response.json()).toEqual({ results: [] });
+    // With no account that has pots, the pot sync has nothing to do.
+    expect(await response.json()).toEqual({ results: [], pots: { live: false, plan: null, made: [] } });
   });
 
   it('reports a GoCardless link the user did not finish', async () => {
@@ -478,8 +479,8 @@ describe('Monzo', () => {
     const [account] = (await m.call('GET', '/accounts')).body;
     expect(account).toMatchObject({
       name: 'Monzo Current Account ••1234',
-      // Settled transactions plus a £300 starting balance; the pending coffee isn't counted yet.
-      balance: 120790,
+      // The account and its pots together; the pending coffee isn't counted yet.
+      balance: 130790,
       bank: {
         provider: 'monzo',
         institutionName: 'Monzo',
@@ -488,7 +489,7 @@ describe('Monzo', () => {
       },
     });
     const payees = (await m.call('GET', '/transactions')).body.items.map((transaction: { payee: string }) => transaction.payee);
-    expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Monzo pot', 'Starting balance']);
+    expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Starting balance']);
     expect((await m.repository.getBankLink(reference)).requisitionId).toBe('user_mock');
     const stored = await m.repository.getBankToken(reference);
     expect(stored).not.toContain('access_');
@@ -532,7 +533,7 @@ describe('Monzo', () => {
     expect(again.accountIds).toEqual(accountIds);
     const [account] = (await m.call('GET', '/accounts')).body;
     expect(account.bank.status).toBe('linked');
-    expect((await m.call('GET', '/transactions')).body.items).toHaveLength(5);
+    expect((await m.call('GET', '/transactions')).body.items).toHaveLength(4);
   });
 
   it('reports a Monzo sign-in the user refused', async () => {

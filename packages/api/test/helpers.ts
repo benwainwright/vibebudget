@@ -121,6 +121,7 @@ export async function createTestApp(
   return {
     app,
     repository,
+    bank,
     mockBank: mock.bank,
     enableBankingMock: eb.bank,
     monzoMock: monzo.bank,

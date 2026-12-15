@@ -14,6 +14,8 @@ import type { MonzoTransaction } from './client.ts';
  * - `POST /mock/expire` simulates Monzo's 90-day re-approval: existing tokens
  *   stop working until you reconnect.
  * - `POST /mock/transactions` adds a transaction.
+ * - It has three pots. Moving money in or out of one adds a pot transaction,
+ *   as Monzo does, and a repeated dedupe id does nothing.
  */
 export function createMonzoMock(options: { today?: () => Date } = {}) {
   const today = options.today ?? (() => new Date());
@@ -24,6 +26,14 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   let counter = 0;
   /** Opening balance, in pence, before the transactions below. */
   let balance = 30000;
+
+  const pots = [
+    { id: 'pot_mock_holiday', name: 'Holiday', balance: 10000, currency: 'GBP', deleted: false },
+    { id: 'pot_mock_bills', name: 'Bills', balance: 0, currency: 'GBP', deleted: false },
+    { id: 'pot_mock_later', name: 'Later', balance: 0, currency: 'GBP', deleted: false },
+    { id: 'pot_mock_old', name: 'Old pot', balance: 0, currency: 'GBP', deleted: true },
+  ];
+  const dedupeIds = new Set<string>();
 
   const at = (offset: number) => `${toIsoDate(new Date(today().getTime() + offset * 24 * 60 * 60 * 1000))}T09:00:00.000Z`;
   const transactions: MonzoTransaction[] = [];
@@ -118,7 +128,25 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     }),
   );
 
-  app.get('/balance', (c) => c.json({ balance, total_balance: balance + 10000, currency: 'GBP', spend_today: 0 }));
+  app.get('/balance', (c) =>
+    c.json({ balance, total_balance: balance + pots.reduce((total, pot) => total + pot.balance, 0), currency: 'GBP', spend_today: 0 }),
+  );
+
+  app.get('/pots', (c) => c.json({ pots }));
+
+  app.put('/pots/:id/:direction{deposit|withdraw}', async (c) => {
+    const pot = pots.find((candidate) => candidate.id === c.req.param('id'));
+    if (!pot) return c.json({ code: 'not_found', message: 'Pot not found' }, 404);
+    const form = await c.req.parseBody<Record<string, string>>();
+    const amount = Number(form.amount) * (c.req.param('direction') === 'deposit' ? 1 : -1);
+    if (!dedupeIds.has(form.dedupe_id as string)) {
+      if (balance - amount < 0 || pot.balance + amount < 0) return c.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, 400);
+      dedupeIds.add(form.dedupe_id as string);
+      pot.balance += amount;
+      add({ created: at(0), amount: -amount, description: pot.id, metadata: { pot_id: pot.id } });
+    }
+    return c.json(pot);
+  });
 
   app.get('/transactions', (c) => {
     const since = c.req.query('since') ?? '';

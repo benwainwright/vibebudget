@@ -57,6 +57,20 @@ export interface TransactionPage {
   nextCursor: string | null;
 }
 
+/** The import id of the transaction that holds a linked account's opening balance. */
+export const STARTING_BALANCE_ID = 'starting-balance';
+
+export interface PotTransferRecord {
+  id: string;
+  potId: string;
+  /** Positive moved money into the pot, negative took it out. */
+  amount: number;
+  dedupeId: string;
+  status: 'done' | 'failed';
+  error: string | null;
+  createdAt: string;
+}
+
 /** What automation decided for one transaction. */
 export interface TransactionLinks {
   id: string;
@@ -726,6 +740,73 @@ export class Repository {
       .insert(schema.bankTokens)
       .values({ bankLinkId: linkId, encrypted })
       .onConflictDoUpdate({ target: schema.bankTokens.bankLinkId, set: { encrypted, updatedAt: sql`now()` } });
+  }
+
+  // Settings
+
+  async getSetting<T>(key: string): Promise<T | null> {
+    const [row] = await this.db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
+    return (row?.value as T | undefined) ?? null;
+  }
+
+  async setSetting(key: string, value: unknown): Promise<void> {
+    await this.db.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
+  }
+
+  // Pot transfers
+
+  async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {
+    const [row] = await this.db
+      .insert(schema.potTransfers)
+      .values({ id: id(), ...transfer })
+      .returning();
+    return row as PotTransferRecord;
+  }
+
+  /** The most recent transfers, newest first. */
+  async recentPotTransfers(limit: number): Promise<PotTransferRecord[]> {
+    return (await this.db
+      .select()
+      .from(schema.potTransfers)
+      .orderBy(desc(schema.potTransfers.createdAt), desc(schema.potTransfers.id))
+      .limit(limit)) as PotTransferRecord[];
+  }
+
+  // Repairs
+
+  /** Removes bank transactions with a payee, returning how many went. */
+  async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
+    const deleted = await this.db
+      .delete(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.source, 'bank'), eq(schema.transactions.payee, payee)))
+      .returning({ id: schema.transactions.id });
+    return deleted.length;
+  }
+
+  /** Changes an account's starting balance by an amount, so its balance matches the bank's. */
+  async adjustStartingBalance(accountId: string, by: number, today: string): Promise<void> {
+    const where = and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, STARTING_BALANCE_ID));
+    const [existing] = await this.db.select().from(schema.transactions).where(where);
+    if (existing) {
+      await this.db.update(schema.transactions).set({ amount: existing.amount + by }).where(where);
+      return;
+    }
+    const [earliest] = await this.db
+      .select({ date: schema.transactions.date })
+      .from(schema.transactions)
+      .where(eq(schema.transactions.accountId, accountId))
+      .orderBy(asc(schema.transactions.date))
+      .limit(1);
+    await this.importTransactions(accountId, [
+      {
+        importId: STARTING_BALANCE_ID,
+        date: earliest?.date ?? today,
+        amount: by,
+        payee: 'Starting balance',
+        memo: '',
+        categoryId: INCOME_CATEGORY_ID,
+      },
+    ]);
   }
 
   // Budget

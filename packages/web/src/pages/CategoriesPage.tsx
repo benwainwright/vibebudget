@@ -7,7 +7,8 @@ import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId } from '../cache.ts';
 import { moved } from '../conditions.ts';
 import { parseMoneyInput } from '../format.ts';
-import { useCategories, useOptimistic } from '../queries.ts';
+import { PotSelect, PotsPanel } from '../components/PotsPanel.tsx';
+import { useCategories, useOptimistic, usePots } from '../queries.ts';
 
 export interface CategoriesData {
   groups: CategoryGroup[];
@@ -159,6 +160,10 @@ export function CategoriesPage() {
   const categories = useCategories();
   const groups = [...(categories.data?.groups ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const all = [...(categories.data?.categories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
+  const potStatus = usePots().data;
+  // Pots can be chosen once there is an account that has them.
+  const pots = potStatus?.settings.accountId ? potStatus.pots : null;
+  const potName = (id: string | null) => pots?.find((pot) => pot.id === id)?.name;
 
   const addGroup = useOptimistic({
     mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),
@@ -172,7 +177,7 @@ export function CategoriesPage() {
   const updateGroup = useOptimistic({
     mutationFn: ({ id, ...changes }: { id: string; name?: string; potId?: string | null }) =>
       unwrap(client.groups[':id'].$patch({ param: { id }, json: changes })),
-    affects: AFFECTS,
+    affects: [...AFFECTS, ['pots']],
     update: (queryClient, { id, ...changes }) =>
       changeCategories(queryClient, (data) => ({
         ...data,
@@ -214,7 +219,7 @@ export function CategoriesPage() {
   const updateCategory = useOptimistic({
     mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<Category, 'name' | 'groupId' | 'hidden' | 'target' | 'potId'>>) =>
       unwrap(client.categories[':id'].$patch({ param: { id }, json: changes })),
-    affects: AFFECTS,
+    affects: [...AFFECTS, ['pots']],
     update: (queryClient, { id, ...changes }) =>
       changeCategories(queryClient, (data) => ({
         ...data,
@@ -268,7 +273,15 @@ export function CategoriesPage() {
                 <NameInput key={group.name} label={`Name of ${group.name}`} value={group.name} onSave={(name) => updateGroup.mutate({ id: group.id, name })} />
               </Group>
               <Group gap="xs" wrap="nowrap">
-                
+                {pots && !unsavedGroup && (
+                  <PotSelect
+                    label={`Pot for ${group.name}`}
+                    placeholder="No pot"
+                    value={group.potId}
+                    pots={pots}
+                    onChange={(potId) => updateGroup.mutate({ id: group.id, potId })}
+                  />
+                )}
                 <DeleteButton
                   label={`Delete ${group.name}`}
                   warning={`Delete ${group.name} and its ${own.length} categor${own.length === 1 ? 'y' : 'ies'}? Their transactions become uncategorised.`}
@@ -322,7 +335,18 @@ export function CategoriesPage() {
                           disabled={unsaved}
                         />
                       </Table.Td>
-                                            <Table.Td w={90}>
+                      {pots && (
+                        <Table.Td w={170}>
+                          <PotSelect
+                            label={`Pot for ${category.name}`}
+                            placeholder={potName(group.potId) ? `${potName(group.potId)} (group’s pot)` : 'No pot'}
+                            value={category.potId}
+                            pots={pots}
+                            onChange={(potId) => updateCategory.mutate({ id: category.id, potId })}
+                          />
+                        </Table.Td>
+                      )}
+                      <Table.Td w={90}>
                         <Switch
                           size="xs"
                           label="Hide"
@@ -355,6 +379,7 @@ export function CategoriesPage() {
       <Card withBorder>
         <AddForm label="Category group" onAdd={(name) => addGroup.mutate(name)} />
       </Card>
+      <PotsPanel />
     </Stack>
   );
 }

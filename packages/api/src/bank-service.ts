@@ -1,8 +1,8 @@
-import { INCOME_CATEGORY_ID, sum, toIsoDate, type BankProviderId, type Institution } from '@budget/core';
+import { INCOME_CATEGORY_ID, sum, toIsoDate, type BankProviderId, type Institution, type Minor, type Pot } from '@budget/core';
 import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
-import type { Repository } from './repository.ts';
+import { STARTING_BALANCE_ID, type LinkedAccount, type Repository } from './repository.ts';
 
 /** Re-fetch a few days before the last sync to catch transactions that booked late. */
 const OVERLAP_DAYS = 7;
@@ -142,7 +142,7 @@ export class BankService {
       if (opening !== 0) {
         const earliest = booked.map((transaction) => transaction.date).sort()[0] ?? toIsoDate(this.now());
         booked.push({
-          importId: 'starting-balance',
+          importId: STARTING_BALANCE_ID,
           date: earliest,
           amount: opening,
           payee: 'Starting balance',
@@ -154,8 +154,47 @@ export class BankService {
     }
 
     const imported = await this.repository.importTransactions(accountId, booked);
+    if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString());
     return { accountId, imported };
+  }
+
+  /**
+   * Removes transactions an earlier version imported that are now left out,
+   * then corrects the starting balance so the account matches the bank again.
+   */
+  private async removeRetired(account: LinkedAccount, provider: BankProvider, payee: string): Promise<void> {
+    if ((await this.repository.deleteImportedByPayee(account.id, payee)) === 0) return;
+    const { balance } = await this.repository.getAccount(account.id);
+    // Banks with retired payees (Monzo) always report a balance.
+    const bankBalance = (await this.whileLinked(account.bankLinkId, () => provider.balance(account.externalId, account.bankLinkId))) as Minor;
+    if (bankBalance !== balance) await this.repository.adjustStartingBalance(account.id, bankBalance - balance, toIsoDate(this.now()));
+  }
+
+  /** The linked account and bank behind an account with pots. */
+  private async withPots(accountId: string) {
+    const account = (await this.repository.linkedAccounts()).find((candidate) => candidate.id === accountId);
+    const provider = account ? this.providers.get(account.provider) : undefined;
+    if (!account || !provider?.pots || !provider.movePot) throw new BadRequestError('That account has no pots the app can use.');
+    return { account, pots: provider.pots.bind(provider), movePot: provider.movePot.bind(provider) };
+  }
+
+  /** Linked accounts whose bank has pots. */
+  async potAccountIds(): Promise<string[]> {
+    return (await this.repository.linkedAccounts())
+      .filter((account) => this.providers.get(account.provider)?.pots)
+      .map((account) => account.id);
+  }
+
+  async pots(accountId: string): Promise<Pot[]> {
+    const { account, pots } = await this.withPots(accountId);
+    return this.whileLinked(account.bankLinkId, () => pots(account.externalId, account.bankLinkId));
+  }
+
+  /** Moves money into a pot (a positive amount) or out of it (negative). */
+  async movePot(accountId: string, potId: string, amount: Minor, dedupeId: string): Promise<void> {
+    const { account, movePot } = await this.withPots(accountId);
+    await this.whileLinked(account.bankLinkId, () => movePot(account.externalId, account.bankLinkId, potId, amount, dedupeId));
   }
 
   /** Runs a provider call, marking the link expired if the provider says access has lapsed. */

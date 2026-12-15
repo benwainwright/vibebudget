@@ -1,4 +1,4 @@
-import type { BankProviderId, Institution, Minor } from '@budget/core';
+import type { BankProviderId, Institution, Minor, Pot } from '@budget/core';
 import type { ImportedTransaction } from './repository.ts';
 
 export interface StartedLink {
@@ -44,6 +44,15 @@ export interface BankProvider {
   transactions(accountId: string, dateFrom: string | undefined, linkId: string): Promise<ImportedTransaction[]>;
   /** The account's current booked balance, if the bank reports one. */
   balance(accountId: string, linkId: string): Promise<Minor | null>;
+  /**
+   * A payee that earlier versions imported but are now left out, such as Monzo
+   * pot transfers. They are removed on the next sync.
+   */
+  readonly retiredPayee?: string;
+  /** Savings pots, for banks that have them (Monzo). */
+  pots?(accountId: string, linkId: string): Promise<Pot[]>;
+  /** Moves money into a pot (a positive amount) or out of it (negative). */
+  movePot?(accountId: string, linkId: string, potId: string, amount: Minor, dedupeId: string): Promise<void>;
 }
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

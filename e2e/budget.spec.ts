@@ -192,7 +192,7 @@ test('links Monzo, which asks for approval in the Monzo app', async () => {
   await page.getByRole('link', { name: 'Go to accounts' }).click();
 
   const account = page.getByTestId('account-Monzo Current Account ••1234');
-  await expect(account).toContainText('£1,207.90');
+  await expect(account).toContainText('£1,307.90');
   await expect(account).toContainText('Reconnect by');
 });
 
@@ -209,7 +209,7 @@ test('reconnects Monzo after its 90-day approval runs out', async ({ request }) 
   await expect(page.getByText('Linked 1 account')).toBeVisible();
   await page.getByRole('link', { name: 'Go to accounts' }).click();
   await expect(account).toContainText('Reconnect by');
-  await expect(account).toContainText('£1,207.90');
+  await expect(account).toContainText('£1,307.90');
 });
 
 /** Picks an option from a select. */
@@ -290,6 +290,22 @@ test('splits a transaction and schedules another from the transaction list', asy
   await expect(schedule).toBeHidden();
   await page.getByRole('link', { name: 'Scheduled' }).click();
   await expect(page.getByTestId('recurring-PureGym')).toContainText('£35.00');
+});
+
+test('keeps a Monzo pot in step with a category group, once moving money is switched on', async () => {
+  await page.getByRole('link', { name: 'Categories' }).click();
+  const pots = page.getByTestId('pots');
+  await expect(pots).toContainText('Preview only');
+  await pick(page.getByTestId('group-Everyday'), 'Pot for Everyday', 'Bills');
+  await expect(pots.getByTestId('pot-plan')).toContainText('Transfers the app would make');
+  await expect(pots.getByTestId('pot-plan')).toContainText(/£[\d.,]+ into Bills/);
+
+  await pots.getByRole('switch', { name: /^Move money between pots/ }).check();
+  await expect(pots).toContainText('Moving money');
+  // The switch counts as a change, so the pots are brought into line a moment later.
+  await expect(page.getByText('Moved money between 1 pot')).toBeVisible({ timeout: 10_000 });
+  await expect(pots.getByTestId('pot-plan')).toContainText('Your pots match your budget.');
+  await expect(pots.getByTestId('pot-history')).toContainText('Done');
 });
 
 test('signs out', async () => {

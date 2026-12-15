@@ -11,8 +11,18 @@ export function isPending(transaction: MonzoTransaction): boolean {
   return !transaction.decline_reason && !transaction.settled;
 }
 
+/**
+ * Money moving between the account and one of its pots. The app counts pots as
+ * part of the account, so these don't change its balance and aren't imported.
+ */
+export function isPotTransfer(transaction: MonzoTransaction): boolean {
+  return Boolean(transaction.metadata?.pot_id);
+}
+
+/** The payee earlier versions gave pot transfers, when they were still imported. */
+export const POT_TRANSFER_PAYEE = 'Monzo pot';
+
 function payee(transaction: MonzoTransaction): string {
-  if (transaction.metadata?.pot_id) return 'Monzo pot';
   if (typeof transaction.merchant === 'object' && transaction.merchant?.name) return transaction.merchant.name;
   return transaction.counterparty?.name || transaction.description;
 }

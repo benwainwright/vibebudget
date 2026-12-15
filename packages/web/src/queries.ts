@@ -38,6 +38,7 @@ export const queries = {
   bankStatus: () => queryOptions({ queryKey: ['bank-status'], queryFn: () => unwrap(client.bank.status.$get()) }),
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
+  pots: () => queryOptions({ queryKey: ['pots'], queryFn: () => unwrap(client.pots.$get()) }),
   transactions: (filters: TransactionFilters) =>
     infiniteQueryOptions({
       queryKey: ['transactions', normalise(filters)],
@@ -64,6 +65,7 @@ export const useBudget = (month: Month) => useQuery(queries.budget(month));
 export const useBankStatus = () => useQuery(queries.bankStatus());
 export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
+export const usePots = () => useQuery(queries.pots());
 export const useTransactions = (filters: TransactionFilters) => useInfiniteQuery(queries.transactions(filters));
 
 /** What each page shows, so it can be fetched before you get there. */
@@ -77,7 +79,7 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   ],
   '/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
   '/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
-  '/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories())],
+  '/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories()), queryClient.prefetchQuery(queries.pots())],
 };
 
 /** Fetches what every page needs, so moving around the app never waits. Fresh data is left alone. */
@@ -118,11 +120,58 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
       notifyError(error);
     },
     onSettled: () => {
+      if (keys.some(([key]) => key === 'budget')) schedulePotSync(queryClient);
       // Refetching while another write is in flight would briefly undo that write on screen.
       if (queryClient.isMutating() > 1) return;
       for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
     },
   });
+}
+
+/** How long the budget has to stay still before pots are brought into line with it. */
+export const POT_SYNC_DELAY_MS = 3000;
+const potTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
+
+/**
+ * Brings the pots into line with the budget once changes stop for a moment,
+ * so a burst of edits makes one set of transfers. Only when moving money is
+ * switched on: otherwise the pots page shows what would move.
+ */
+export function schedulePotSync(queryClient: QueryClient) {
+  clearTimeout(potTimers.get(queryClient));
+  potTimers.set(
+    queryClient,
+    setTimeout(() => void syncPotsIfOn(queryClient), POT_SYNC_DELAY_MS),
+  );
+}
+
+async function syncPotsIfOn(queryClient: QueryClient) {
+  const status = queryClient.getQueryData(queries.pots().queryKey);
+  if (!status?.settings.enabled) return;
+  // Wait for writes still on their way, such as the rest of an auto budget.
+  if (queryClient.isMutating() > 0) return schedulePotSync(queryClient);
+  await syncPots(queryClient);
+}
+
+/** Moves money between pots now and reports what happened. */
+export async function syncPots(queryClient: QueryClient) {
+  try {
+    const result = await unwrap(client.pots.sync.$post());
+    const failed = result.made.find((made) => made.status === 'failed');
+    const done = result.made.filter((made) => made.status === 'done').length;
+    if (failed) {
+      const name = result.plan?.pots.find((pot) => pot.potId === failed.potId)?.name ?? 'a pot';
+      notifyError(new Error(`Couldn’t move money for ${name}: ${failed.error}`));
+    } else if (done > 0) {
+      notifySuccess(`Moved money between ${done} pot${done === 1 ? '' : 's'}`);
+    }
+    return result;
+  } catch (error) {
+    notifyError(error as Error);
+    return null;
+  } finally {
+    await queryClient.invalidateQueries({ queryKey: queries.pots().queryKey });
+  }
 }
 
 const SYNC_KEY = ['sync-account'];
@@ -141,7 +190,11 @@ export function useSyncAccount() {
     mutationFn: (id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })),
     onSuccess: ({ imported }) => notifySuccess(`Imported ${imported} new transaction${imported === 1 ? '' : 's'}`),
     onError: notifyError,
-    onSettled: () => Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSettled: () => {
+      // New spending changes what each pot should hold.
+      schedulePotSync(queryClient);
+      return Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
   });
 }
 

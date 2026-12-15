@@ -1,0 +1,184 @@
+import { INCOME_CATEGORY_ID } from '@budget/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MonzoError } from '../src/monzo/client.ts';
+import { createTestApp } from './helpers.ts';
+
+type TestApp = Awaited<ReturnType<typeof createTestApp>>;
+let m: TestApp;
+
+beforeEach(async () => {
+  m = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+});
+
+afterEach(async () => {
+  await m.close();
+});
+
+/** Links the mock Monzo account, approving access on the second try as the app asks. */
+async function link(): Promise<string> {
+  const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+  const url = new URL(started.body.link);
+  const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
+  const reference = callback.searchParams.get('state') as string;
+  const code = callback.searchParams.get('code');
+  expect((await m.call('POST', `/bank/links/${reference}/complete`, { code })).status).toBe(409);
+  return (await m.call('POST', `/bank/links/${reference}/complete`, { code })).body.accountIds[0];
+}
+
+async function potBalances() {
+  const response = await m.monzoMock.request('/pots', { headers: { authorization: `Bearer ${await token()}` } });
+  const { pots } = (await response.json()) as { pots: { name: string; balance: number }[] };
+  return Object.fromEntries(pots.map((pot) => [pot.name, pot.balance]));
+}
+
+/** A working access token for reading the mock directly. */
+async function token(): Promise<string> {
+  const { EncryptedTokenStore } = await import('../src/token-store.ts');
+  const [link] = (await m.repository.linkedAccounts()).map((account) => account.bankLinkId);
+  return ((await new EncryptedTokenStore(m.repository, 'auth-secret').load(link as string)) as { accessToken: string }).accessToken;
+}
+
+async function setUpBudget() {
+  const payroll = (await m.call('GET', '/transactions')).body.items.find((transaction: { payee: string }) => transaction.payee === 'ACME Payroll');
+  await m.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
+  const bills = (await m.call('POST', '/groups', { name: 'Bills' })).body;
+  await m.call('PATCH', `/groups/${bills.id}`, { potId: 'pot_mock_bills' });
+  const fun = (await m.call('POST', '/groups', { name: 'Fun' })).body;
+  const rent = (await m.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
+  const holiday = (await m.call('POST', '/categories', { groupId: fun.id, name: 'Holiday' })).body;
+  const games = (await m.call('POST', '/categories', { groupId: fun.id, name: 'Games' })).body;
+  await m.call('PATCH', `/categories/${holiday.id}`, { potId: 'pot_mock_holiday' });
+  for (const [month, category, amount] of [
+    ['2026-12', rent.id, 50000],
+    ['2026-12', holiday.id, 20000],
+    ['2026-12', games.id, 1000],
+    ['2027-01', rent.id, 30000],
+  ] as const) {
+    expect((await m.call('PUT', `/budget/${month}/categories/${category}`, { amount })).status).toBe(200);
+  }
+  return { rent, holiday };
+}
+
+describe('pots', () => {
+  it('shows the transfers it would make, makes them once switched on, and stops at the first failure', async () => {
+    const accountId = await link();
+    const { rent, holiday } = await setUpBudget();
+
+    let status = (await m.call('GET', '/pots')).body;
+    expect(status.settings).toEqual({ accountId, laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false });
+    expect(status.accounts).toEqual([{ id: accountId, name: 'Monzo Current Account ••1234' }]);
+    expect(status.pots.map((pot: { name: string }) => pot.name)).toEqual(['Holiday', 'Bills', 'Later']);
+    expect(status.error).toBeNull();
+    expect(status.plan.transfers).toEqual([
+      { potId: 'pot_mock_holiday', name: 'Holiday', amount: 10000 },
+      { potId: 'pot_mock_bills', name: 'Bills', amount: 50000 },
+    ]);
+
+    expect((await m.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' })).body.laterPotId).toBe('pot_mock_later');
+    expect((await m.call('PATCH', '/pots/settings', { rolloverDays: 99 })).status).toBe(400);
+
+    // Switched off, nothing moves.
+    let run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.live).toBe(false);
+    expect(run.made).toEqual([]);
+    expect(run.plan.transfers.map((transfer: { amount: number }) => transfer.amount)).toEqual([10000, 30000, 50000]);
+    expect(await potBalances()).toEqual({ Holiday: 10000, Bills: 0, Later: 0, 'Old pot': 0 });
+
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.live).toBe(true);
+    expect(run.made.map((made: { amount: number; status: string }) => [made.amount, made.status])).toEqual([
+      [10000, 'done'],
+      [30000, 'done'],
+      [50000, 'done'],
+    ]);
+    expect(run.made[0].dedupeId).toBe('budget:2026-12-14:pot_mock_holiday:10000:20000');
+    expect(await potBalances()).toEqual({ Holiday: 20000, Bills: 50000, Later: 30000, 'Old pot': 0 });
+
+    // The bank records the moves as pot transfers, which aren't imported: the account still counts its pots.
+    expect((await m.call('POST', `/accounts/${accountId}/sync`)).body.imported).toBe(0);
+    expect((await m.call('GET', '/accounts')).body[0].balance).toBe(130790);
+    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+    expect((await m.call('GET', '/pots')).body.recent).toHaveLength(3);
+
+    // Less for rent comes out of Bills first; then Holiday wants more than the account has left.
+    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 40000 });
+    await m.call('PUT', `/budget/2026-12/categories/${holiday.id}`, { amount: 90000 });
+    run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.made.map((made: { amount: number; status: string }) => [made.amount, made.status])).toEqual([
+      [-10000, 'done'],
+      [70000, 'failed'],
+    ]);
+    expect(run.made[1].error).toMatch(/Insufficient funds/);
+    status = (await m.call('GET', '/pots')).body;
+    expect(status.recent[0]).toMatchObject({ amount: 70000, status: 'failed' });
+  });
+
+  it('reports pots it cannot read, and runs from the daily cron', async () => {
+    expect((await m.call('GET', '/pots')).body).toMatchObject({ settings: { accountId: null }, accounts: [], plan: null });
+    await link();
+    const cron = async () => (await (await m.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } })).json()) as { pots: { error?: string } };
+    expect((await cron()).pots).toMatchObject({ live: false, made: [] });
+
+    await m.monzoMock.request('/mock/expire', { method: 'POST' });
+    const status = (await m.call('GET', '/pots')).body;
+    expect(status.plan).toBeNull();
+    expect(status.error).toMatch(/re-approve/);
+    expect((await cron()).pots.error).toMatch(/re-approve/);
+  });
+
+  it('keeps an account chosen for pots, and falls back when it goes', async () => {
+    const accountId = await link();
+    await m.call('PATCH', '/pots/settings', { accountId: 'gone' });
+    expect((await m.call('GET', '/pots')).body.settings.accountId).toBe(accountId);
+    await m.call('PATCH', '/pots/settings', { accountId });
+    expect((await m.call('GET', '/pots')).body.settings.accountId).toBe(accountId);
+  });
+
+  it('refuses pots for an account without them, and passes on what the bank refuses', async () => {
+    const accountId = await link();
+    const manual = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash', balance: 0 })).body;
+    await expect(m.bank.pots(manual.id)).rejects.toThrow('That account has no pots the app can use.');
+    await expect(m.bank.movePot(accountId, 'pot_missing', 100, 'a')).rejects.toBeInstanceOf(MonzoError);
+    await expect(m.bank.movePot(accountId, 'pot_mock_bills', -100, 'b')).rejects.toThrow(/Insufficient funds/);
+    await m.bank.movePot(accountId, 'pot_mock_bills', 100, 'c');
+    await m.bank.movePot(accountId, 'pot_mock_bills', 100, 'c');
+    expect((await potBalances()).Bills).toBe(100);
+  });
+});
+
+describe('Monzo pot transfers from earlier versions', () => {
+  const potTransfer = (importId: string, amount: number) => ({ importId, date: '2026-12-12', amount, payee: 'Monzo pot', memo: '' });
+  const balance = async () => (await m.call('GET', '/accounts')).body[0].balance;
+
+  it('are removed on the next sync, and the starting balance corrected to match the bank', async () => {
+    const accountId = await link();
+    // Earlier versions counted the account without its pots: £100 less.
+    await m.repository.importTransactions(accountId, [potTransfer('old-1', -5000)]);
+    await m.repository.adjustStartingBalance(accountId, -10000, '2026-12-14');
+    expect(await balance()).toBe(115790);
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    expect(await balance()).toBe(130790);
+
+    // Without a starting balance, one is added.
+    const start = (await m.call('GET', '/transactions')).body.items.find((transaction: { payee: string }) => transaction.payee === 'Starting balance');
+    await m.call('DELETE', `/transactions/${start.id}`);
+    await m.repository.importTransactions(accountId, [potTransfer('old-2', -1)]);
+    expect(await balance()).toBe(100789);
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    expect(await balance()).toBe(130790);
+
+    // Nothing changes when the balance already matches.
+    await m.repository.importTransactions(accountId, [potTransfer('old-3', 0)]);
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    expect(await balance()).toBe(130790);
+  });
+
+  it('adds a starting balance on the given day when the account has nothing else', async () => {
+    const manual = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash', balance: 0 })).body;
+    await m.repository.adjustStartingBalance(manual.id, 2500, '2026-12-14');
+    expect((await m.call('GET', `/transactions?accountId=${manual.id}`)).body.items).toMatchObject([
+      { payee: 'Starting balance', date: '2026-12-14', amount: 2500, categoryId: INCOME_CATEGORY_ID },
+    ]);
+  });
+});

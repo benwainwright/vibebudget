@@ -1,0 +1,131 @@
+import {
+  DEFAULT_POT_SETTINGS,
+  planPots,
+  toIsoDate,
+  type Pot,
+  type PotPlan,
+  type PotSettings,
+  type PotSettingsInput,
+} from '@budget/core';
+import type { BankService } from './bank-service.ts';
+import type { PotTransferRecord, Repository } from './repository.ts';
+
+const SETTINGS_KEY = 'pots';
+/** How many past transfers the pots page shows. */
+const RECENT_TRANSFERS = 20;
+
+export interface PotAccount {
+  id: string;
+  name: string;
+}
+
+export interface PotStatus {
+  settings: PotSettings;
+  /** Linked accounts whose bank has pots. */
+  accounts: PotAccount[];
+  pots: Pot[];
+  /** What a sync would do now; null when there is no account or the bank can't be reached. */
+  plan: PotPlan | null;
+  /** Why the pots couldn't be read, if they couldn't. */
+  error: string | null;
+  recent: PotTransferRecord[];
+}
+
+export interface PotSyncResult {
+  /** False when moving money is switched off: nothing was moved. */
+  live: boolean;
+  plan: PotPlan | null;
+  made: PotTransferRecord[];
+}
+
+/**
+ * Keeps the bank's pots in step with the budget. Until it's switched on it
+ * only works out the transfers it would make, so you can check them first.
+ */
+export class PotSync {
+  constructor(
+    private readonly repository: Repository,
+    private readonly bank: BankService,
+    private readonly now: () => Date,
+  ) {}
+
+  /** The saved settings. The account defaults to the first one with pots. */
+  async settings(): Promise<PotSettings> {
+    const saved = (await this.repository.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
+    const settings = { ...DEFAULT_POT_SETTINGS, ...saved };
+    const accounts = await this.bank.potAccountIds();
+    if (settings.accountId === null || !accounts.includes(settings.accountId)) settings.accountId = accounts[0] ?? null;
+    return settings;
+  }
+
+  async updateSettings(changes: PotSettingsInput): Promise<PotSettings> {
+    const saved = (await this.repository.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
+    await this.repository.setSetting(SETTINGS_KEY, { ...saved, ...changes });
+    return this.settings();
+  }
+
+  private async plan(settings: PotSettings): Promise<{ pots: Pot[]; plan: PotPlan }> {
+    const [pots, budget] = await Promise.all([this.bank.pots(settings.accountId as string), this.repository.budgetInput()]);
+    return { pots, plan: planPots({ budget, pots, settings, today: toIsoDate(this.now()) }) };
+  }
+
+  async status(): Promise<PotStatus> {
+    const [settings, accounts, recent] = await Promise.all([
+      this.settings(),
+      this.repository.listAccounts(),
+      this.repository.recentPotTransfers(RECENT_TRANSFERS),
+    ]);
+    const potAccounts = new Set(await this.bank.potAccountIds());
+    const status: PotStatus = {
+      settings,
+      accounts: accounts.filter((account) => potAccounts.has(account.id)).map(({ id, name }) => ({ id, name })),
+      pots: [],
+      plan: null,
+      error: null,
+      recent,
+    };
+    if (settings.accountId === null) return status;
+    try {
+      Object.assign(status, await this.plan(settings));
+    } catch (error) {
+      status.error = (error as Error).message;
+    }
+    return status;
+  }
+
+  /**
+   * Moves money so each pot holds what the budget says. Withdrawals go first
+   * so deposits have the money; the first failure stops the run, so a pot that
+   * couldn't be emptied never leaves the account short.
+   */
+  async run(): Promise<PotSyncResult> {
+    const settings = await this.settings();
+    if (settings.accountId === null) return { live: settings.enabled, plan: null, made: [] };
+    const { plan } = await this.plan(settings);
+    if (!settings.enabled) return { live: false, plan, made: [] };
+
+    const today = toIsoDate(this.now());
+    const made: PotTransferRecord[] = [];
+    for (const transfer of plan.transfers) {
+      const pot = plan.pots.find((candidate) => candidate.potId === transfer.potId) as PotPlan['pots'][number];
+      // The same move from the same starting point on the same day is only made once, even if two syncs overlap.
+      const dedupeId = ['budget', today, transfer.potId, pot.balance, pot.target].join(':');
+      try {
+        await this.bank.movePot(settings.accountId, transfer.potId, transfer.amount, dedupeId);
+        made.push(await this.repository.recordPotTransfer({ potId: transfer.potId, amount: transfer.amount, dedupeId, status: 'done', error: null }));
+      } catch (error) {
+        made.push(
+          await this.repository.recordPotTransfer({
+            potId: transfer.potId,
+            amount: transfer.amount,
+            dedupeId,
+            status: 'failed',
+            error: (error as Error).message,
+          }),
+        );
+        break;
+      }
+    }
+    return { live: true, plan, made };
+  }
+}
