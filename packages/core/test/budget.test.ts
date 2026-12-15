@@ -143,7 +143,18 @@ describe('computeBudget', () => {
     expect(month.activity).toBe(0);
     expect(month.assigned).toBe(0);
     expect(month.uncategorised).toBe(2);
-    expect(month.readyToAssign).toBe(0);
+    // Uncategorised spending has already left the account, so there's that much less to assign.
+    expect(month.readyToAssign).toBe(-5000);
+  });
+
+  it('counts uncategorised money in and out against Ready to Assign until it has a category', () => {
+    const before = computeBudget(input({ transactions: [salary('2026-12-01', 10000), spend('2026-12-02', null, 3000), { date: '2026-12-03', amount: 500, categoryId: null }] }), '2026-12');
+    expect(before.readyToAssign).toBe(7500);
+    expect(before.income).toBe(10000);
+    const after = computeBudget(input({ transactions: [salary('2026-12-01', 10000), spend('2026-12-02', 'games', 3000), salary('2026-12-03', 500)] }), '2026-12');
+    // Categorised, the spending is that category's overspending instead, which comes out of next month.
+    expect(after.readyToAssign).toBe(10500);
+    expect(computeBudget(input({ transactions: [salary('2026-12-01', 10000), spend('2026-12-02', 'games', 3000)] }), '2027-01').readyToAssign).toBe(7000);
   });
 
   it('supports negative assignments (moving money back)', () => {

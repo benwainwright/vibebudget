@@ -47,6 +47,8 @@ function lookup(ledger: Ledger, month: Month, key: string): Minor {
  *   month's Ready to Assign.
  * - Ready to Assign for a month is the income received up to the end of that
  *   month, minus everything assigned up to then, minus earlier overspending.
+ *   Transactions without a category count against it until they get one, so
+ *   it never shows money that has already gone.
  *   It also never shows more than you could assign without making a later
  *   month negative, so money assigned in a future month is accounted for.
  */
@@ -57,6 +59,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
   const assigned: Ledger = new Map();
   const income = new Map<Month, Minor>();
   const uncategorised = new Map<Month, number>();
+  const unassignedMoney = new Map<Month, Minor>();
   const months = new Set<Month>([month]);
 
   for (const transaction of input.transactions) {
@@ -66,6 +69,8 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
       income.set(transactionMonth, (income.get(transactionMonth) ?? 0) + transaction.amount);
     } else if (transaction.categoryId === null) {
       uncategorised.set(transactionMonth, (uncategorised.get(transactionMonth) ?? 0) + (transaction.count ?? 1));
+      // Money in or out without a category yet changes what there is to assign straight away.
+      unassignedMoney.set(transactionMonth, (unassignedMoney.get(transactionMonth) ?? 0) + transaction.amount);
     } else if (categoryIds.has(transaction.categoryId)) {
       addTo(activity, transactionMonth, transaction.categoryId, transaction.amount);
     }
@@ -92,7 +97,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
 
   for (const current of timeline) {
     overspendBefore += previousOverspend;
-    incomeToDate += income.get(current) ?? 0;
+    incomeToDate += (income.get(current) ?? 0) + (unassignedMoney.get(current) ?? 0);
 
     const available = new Map<string, Minor>();
     let overspend = 0;
