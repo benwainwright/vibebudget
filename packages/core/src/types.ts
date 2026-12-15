@@ -6,7 +6,16 @@ export const INCOME_CATEGORY_ID = 'income';
 /** Transactions given this category id are moves between your own accounts. */
 export const TRANSFER_CATEGORY_ID = 'transfer';
 
+/** The category of a transaction split across several categories; its splits say which. */
+export const SPLIT_CATEGORY_ID = 'split';
+
 export const RESERVED_CATEGORY_IDS = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID] as const;
+
+/** One part of a split transaction. */
+export interface Split {
+  categoryId: string;
+  amount: Minor;
+}
 
 export const ACCOUNT_TYPES = ['current', 'savings', 'credit', 'cash'] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -46,12 +55,16 @@ export interface Transaction {
   source: 'manual' | 'bank';
   /** The recurring transaction this one was recognised as, if any. */
   recurringId: string | null;
+  /** The parts of a split transaction (category SPLIT_CATEGORY_ID); empty otherwise. */
+  splits: Split[];
 }
 
 export interface CategoryGroup {
   id: string;
   name: string;
   sortOrder: number;
+  /** The Monzo pot that holds this group's money, unless a category names its own. */
+  potId: string | null;
 }
 
 export interface Category {
@@ -60,6 +73,10 @@ export interface Category {
   name: string;
   sortOrder: number;
   hidden: boolean;
+  /** The amount you want available each month, or null for none. */
+  target: Minor | null;
+  /** The Monzo pot that holds this category's money. */
+  potId: string | null;
 }
 
 export interface Assignment {
@@ -88,6 +105,7 @@ export interface BudgetCategoryLine {
   id: string;
   name: string;
   hidden: boolean;
+  target: Minor | null;
   assigned: Minor;
   activity: Minor;
   available: Minor;

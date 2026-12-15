@@ -1,4 +1,4 @@
-import { toIsoDate, type Account, type Transaction } from '@budget/core';
+import { SPLIT_CATEGORY_ID, toIsoDate, type Account, type Split, type Transaction } from '@budget/core';
 import {
   ActionIcon,
   Alert,
@@ -7,6 +7,8 @@ import {
   Card,
   Group,
   Loader,
+  Menu,
+  Modal,
   SegmentedControl,
   Select,
   Stack,
@@ -16,12 +18,17 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconRepeat, IconTrash } from '@tabler/icons-react';
+import { IconArrowsSplit, IconCalendarRepeat, IconDots, IconFilter, IconRepeat, IconTrash } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { addTransaction, adjustBalance, isUnsaved, tempId, updateTransactions } from '../cache.ts';
 import { CategorySelect, LazyCategorySelect } from '../components/CategorySelect.tsx';
+import { SplitEditor } from '../components/SplitEditor.tsx';
+import { categoryName } from '../conditions.ts';
+import { ruleFrom, scheduleFrom } from '../fromTransaction.ts';
+import { RecurringForm } from './RecurringPage.tsx';
+import { RuleForm } from './RulesPage.tsx';
 import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useAccounts, useCategories, useOptimistic, useRecurring, useTransactions } from '../queries.ts';
@@ -46,7 +53,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
     mutationFn: (input: NewTransaction) => unwrap(client.transactions.$post({ json: input })),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
     update: (queryClient, input) => {
-      addTransaction(queryClient, { id: tempId(), memo: '', source: 'manual', recurringId: null, ...input });
+      addTransaction(queryClient, { id: tempId(), memo: '', source: 'manual', recurringId: null, splits: [], ...input });
       adjustBalance(queryClient, input.accountId, input.amount);
     },
   });
@@ -134,6 +141,8 @@ function NextPage({ transactions }: { transactions: ReturnType<typeof useTransac
   );
 }
 
+const DIALOG_TITLES = { split: 'Split across categories', rule: 'Create a rule', schedule: 'Schedule this' } as const;
+
 export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const accountId = params.get('accountId') ?? undefined;
@@ -153,6 +162,19 @@ export function TransactionsPage() {
     update: (queryClient, { id, categoryId }) =>
       updateTransactions(queryClient, (transaction) => (transaction.id === id ? { ...transaction, categoryId } : transaction)),
   });
+  const split = useOptimistic({
+    mutationFn: (input: { id: string; splits: Split[] }) =>
+      unwrap(client.transactions[':id'].splits.$put({ param: { id: input.id }, json: { splits: input.splits } })),
+    affects: [['transactions'], ['budget']],
+    update: (queryClient, { id, splits }) =>
+      updateTransactions(queryClient, (transaction) =>
+        transaction.id === id ? { ...transaction, splits, categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null } : transaction,
+      ),
+  });
+  const [dialog, setDialog] = useState<{ kind: 'split' | 'rule' | 'schedule'; transaction: Transaction } | null>(null);
+  const categoryList = categories.data?.categories ?? [];
+  const groupList = categories.data?.groups ?? [];
+
   const remove = useOptimistic({
     mutationFn: (transaction: Transaction) =>
       unwrap(client.transactions[':id'].$delete({ param: { id: transaction.id } })),
@@ -246,13 +268,23 @@ export function TransactionsPage() {
                     <Text size="xs" c="dimmed">
                       Saving…
                     </Text>
+                  ) : transaction.categoryId === SPLIT_CATEGORY_ID ? (
+                    <TextInput
+                      aria-label={`Category for ${transaction.payee}`}
+                      value={`Split: ${transaction.splits.map((part) => categoryName(part.categoryId, categoryList)).join(', ')}`}
+                      readOnly
+                      size="xs"
+                      styles={{ input: { cursor: 'pointer' } }}
+                      onFocus={() => setDialog({ kind: 'split', transaction })}
+                    />
                   ) : (
                     <LazyCategorySelect
                       label={`Category for ${transaction.payee}`}
                       value={transaction.categoryId}
-                      groups={categories.data?.groups ?? []}
-                      categories={categories.data?.categories ?? []}
+                      groups={groupList}
+                      categories={categoryList}
                       onChange={(categoryId) => update.mutate({ id: transaction.id, categoryId })}
+                      onSplit={() => setDialog({ kind: 'split', transaction })}
                     />
                   )}
                 </Table.Td>
@@ -262,15 +294,35 @@ export function TransactionsPage() {
                   </Text>
                 </Table.Td>
                 <Table.Td>
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    aria-label={`Delete ${transaction.payee}`}
-                    disabled={unsaved}
-                    onClick={() => remove.mutate(transaction)}
-                  >
-                    <IconTrash size={16} />
-                  </ActionIcon>
+                  <Group gap={2} wrap="nowrap">
+                    <Menu position="bottom-end" withinPortal>
+                      <Menu.Target>
+                        <ActionIcon variant="subtle" color="gray" aria-label={`More for ${transaction.payee}`} disabled={unsaved}>
+                          <IconDots size={16} />
+                        </ActionIcon>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        <Menu.Item leftSection={<IconFilter size={14} />} onClick={() => setDialog({ kind: 'rule', transaction })}>
+                          Create a rule from this
+                        </Menu.Item>
+                        <Menu.Item leftSection={<IconCalendarRepeat size={14} />} onClick={() => setDialog({ kind: 'schedule', transaction })}>
+                          Schedule this
+                        </Menu.Item>
+                        <Menu.Item leftSection={<IconArrowsSplit size={14} />} onClick={() => setDialog({ kind: 'split', transaction })}>
+                          Split across categories
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      aria-label={`Delete ${transaction.payee}`}
+                      disabled={unsaved}
+                      onClick={() => remove.mutate(transaction)}
+                    >
+                      <IconTrash size={16} />
+                    </ActionIcon>
+                  </Group>
                 </Table.Td>
               </Table.Tr>
             );
@@ -284,6 +336,30 @@ export function TransactionsPage() {
       )}
       <NextPage transactions={transactions} />
       {transactions.data && rows.length === 0 && <Text c="dimmed">No transactions.</Text>}
+
+      <Modal
+        opened={dialog !== null}
+        onClose={() => setDialog(null)}
+        title={dialog ? DIALOG_TITLES[dialog.kind] : ''}
+        size={dialog?.kind === 'split' ? 'lg' : 'xl'}
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
+        {dialog?.kind === 'split' && (
+          <SplitEditor
+            transaction={dialog.transaction}
+            groups={groupList}
+            categories={categoryList}
+            onSave={(splits) => {
+              split.mutate({ id: dialog.transaction.id, splits });
+              setDialog(null);
+            }}
+          />
+        )}
+        {dialog?.kind === 'rule' && <RuleForm rule={null} initial={ruleFrom(dialog.transaction)} onDone={() => setDialog(null)} />}
+        {dialog?.kind === 'schedule' && (
+          <RecurringForm series={null} initial={scheduleFrom(dialog.transaction)} onDone={() => setDialog(null)} />
+        )}
+      </Modal>
     </Stack>
   );
 }

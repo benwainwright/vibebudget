@@ -26,11 +26,11 @@ async function chooseCategory(payee: string, category: string) {
   await expect(row).toHaveCount(0);
 }
 
-async function addNamed(dialog: string, name: string) {
-  const popover = page.getByRole('dialog', { name: dialog, exact: true });
-  await popover.getByLabel('Name').fill(name);
-  await popover.getByRole('button', { name: 'Add' }).click();
-  await expect(popover).toBeHidden();
+/** Adds a group or category with one of the Categories page's add forms. */
+async function addNamed(form: string, name: string) {
+  const add = page.getByRole('form', { name: form, exact: true });
+  await add.getByLabel(`${form} name`).fill(name);
+  await add.getByRole('button', { name: 'Add' }).click();
 }
 
 async function assign(category: string, amount: string) {
@@ -52,19 +52,25 @@ test('rejects a wrong password, then signs in', async () => {
 });
 
 test('sets up category groups and categories', async () => {
+  await page.getByRole('link', { name: 'adding some categories' }).click();
   for (const [group, categories] of [
     ['Bills', ['Rent', 'Subscriptions']],
     ['Everyday', ['Groceries']],
   ] as const) {
-    await page.getByRole('button', { name: 'Category group' }).click();
     await addNamed('Category group', group);
     await expect(page.getByTestId(`group-${group}`)).toBeVisible();
     for (const category of categories) {
-      await page.getByTestId(`group-${group}`).getByRole('button', { name: 'Category' }).click();
-      await addNamed('Category', category);
-      await expect(categoryRow(category)).toBeVisible();
+      await addNamed(`Category in ${group}`, category);
+      await expect(page.getByLabel(`Name of ${category}`)).toHaveValue(category);
     }
   }
+  const target = page.getByLabel('Target for Groceries');
+  await target.fill('300');
+  await target.press('Enter');
+
+  await page.getByRole('link', { name: 'Budget' }).first().click();
+  for (const category of ['Rent', 'Subscriptions', 'Groceries']) await expect(categoryRow(category)).toBeVisible();
+  await expect(categoryRow('Groceries')).toContainText('Target £300.00');
 });
 
 test('links a bank through Enable Banking and imports its transactions', async () => {
@@ -229,17 +235,17 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await expect(page.getByTestId('rule-Coffee')).toContainText('Money out up to £10.00');
 
   // A recurring transaction: the gym, between £20 and £50 a month.
-  await page.getByRole('link', { name: 'Recurring' }).click();
-  await page.getByRole('button', { name: 'Add recurring transaction' }).click();
-  dialog = page.getByRole('dialog', { name: 'Add recurring transaction' });
+  await page.getByRole('link', { name: 'Scheduled' }).click();
+  await page.getByRole('button', { name: 'Add scheduled transaction' }).click();
+  dialog = page.getByRole('dialog', { name: 'Add scheduled transaction' });
   await dialog.getByLabel('Name').fill('Gym');
   await dialog.getByTestId('condition-0').getByLabel('Text').fill('gym');
   await dialog.getByRole('button', { name: 'Add condition' }).click();
   await pick(dialog.getByTestId('condition-1'), 'Type', 'Amount');
   await dialog.getByTestId('condition-1').getByLabel('From £').fill('20');
   await dialog.getByTestId('condition-1').getByLabel('To £').fill('50');
-  await pick(dialog, 'Category for matches (optional)', 'Subscriptions');
-  await dialog.getByRole('button', { name: 'Save recurring transaction' }).click();
+  await pick(dialog, 'Category (optional)', 'Subscriptions');
+  await dialog.getByRole('button', { name: 'Save scheduled transaction' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('recurring-Gym')).toContainText('Not seen yet');
 
@@ -251,7 +257,7 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await page.getByTestId('account-Mock Bank Current Account ••4321').getByRole('button', { name: 'Sync' }).click();
   await expect(page.getByText('Imported 2 new transactions')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Recurring' }).click();
+  await page.getByRole('link', { name: 'Scheduled' }).click();
   await expect(page.getByTestId('recurring-Gym')).toContainText('-£35.00');
   await page.getByTestId('recurring-Gym').getByRole('link', { name: '1 match' }).click();
   await expect(page.getByText('Showing transactions linked to Gym.')).toBeVisible();
@@ -260,6 +266,30 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await expect(gym).toContainText('Gym');
   await page.getByRole('button', { name: 'Show all' }).click();
   await expect(page.getByTestId('transaction-Coffee Shop').getByLabel('Category for Coffee Shop')).toHaveValue('Groceries');
+});
+
+test('splits a transaction and schedules another from the transaction list', async () => {
+  const coffee = page.getByTestId('transaction-Coffee Shop');
+  await coffee.getByRole('button', { name: 'More for Coffee Shop' }).click();
+  await page.getByRole('menuitem', { name: 'Split across categories' }).click();
+  const split = page.getByRole('form', { name: 'Split' });
+  await split.getByLabel('Amount 1').fill('3.00');
+  await pick(split.getByTestId('split-1'), 'Category 2', 'Subscriptions');
+  await split.getByLabel('Amount 2').fill('1.20');
+  await expect(split.getByTestId('split-left')).toContainText('All allocated');
+  await split.getByRole('button', { name: 'Save split' }).click();
+  await expect(split).toBeHidden();
+  await expect(coffee.getByLabel('Category for Coffee Shop')).toHaveValue('Split: Groceries, Subscriptions');
+
+  await page.getByTestId('transaction-PureGym Ltd').getByRole('button', { name: 'More for PureGym Ltd' }).click();
+  await page.getByRole('menuitem', { name: 'Schedule this' }).click();
+  const schedule = page.getByRole('form', { name: 'Scheduled transaction' });
+  await expect(schedule.getByLabel('Amount')).toHaveValue('35.00');
+  await schedule.getByLabel('Name').fill('PureGym');
+  await schedule.getByRole('button', { name: 'Save scheduled transaction' }).click();
+  await expect(schedule).toBeHidden();
+  await page.getByRole('link', { name: 'Scheduled' }).click();
+  await expect(page.getByTestId('recurring-PureGym')).toContainText('£35.00');
 });
 
 test('signs out', async () => {

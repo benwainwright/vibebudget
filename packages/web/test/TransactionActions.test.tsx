@@ -1,0 +1,196 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { conditionsFor, ruleFrom, scheduleFrom } from '../src/fromTransaction.ts';
+import { account, choose, mockApi, page, renderApp } from './harness.tsx';
+
+const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1, potId: null }];
+const categories = ['Groceries', 'Household', 'Fun'].map((name, index) => ({
+  id: name.toLowerCase(),
+  groupId: 'g1',
+  name,
+  sortOrder: index,
+  hidden: false,
+  target: null,
+  potId: null,
+}));
+const tx = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  accountId: 'acc-1',
+  date: '2026-12-02',
+  amount: -10000,
+  payee: id,
+  memo: '',
+  categoryId: null,
+  source: 'bank',
+  recurringId: null,
+  splits: [],
+  ...extra,
+});
+
+function setup(transactions: unknown[], extra: Record<string, unknown> = {}) {
+  return mockApi({
+    'GET /api/accounts': [account()],
+    'GET /api/categories': { groups, categories },
+    'GET /api/transactions': page(transactions),
+    ...extra,
+  });
+}
+
+describe('making things from a transaction', () => {
+  it('suggests conditions, a rule and a schedule like the transaction', () => {
+    const shop = tx('LONDIS', { amount: -2599, categoryId: 'groceries' });
+    expect(conditionsFor(shop as never)).toEqual([
+      { type: 'text', field: 'payee', operator: 'fuzzy', value: 'LONDIS' },
+      { type: 'amount', direction: 'outflow', min: 2339, max: 2859 },
+    ]);
+    expect(ruleFrom(tx('', { amount: 500, categoryId: 'split' }) as never)).toEqual({
+      name: 'New rule',
+      conditions: [{ type: 'amount', direction: 'inflow', min: 450, max: 550 }],
+      categoryId: null,
+    });
+    expect(scheduleFrom(tx('ACME', { amount: 300000, categoryId: 'income' }) as never)).toMatchObject({
+      name: 'ACME',
+      frequency: 'monthly',
+      amount: 300000,
+      anchorDate: '2026-12-02',
+      isSalary: true,
+    });
+    expect(scheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({ name: 'New scheduled transaction', isSalary: false });
+  });
+
+  it('creates a rule from a transaction', async () => {
+    const api = setup([tx('LONDIS', { amount: -2599, categoryId: 'groceries' })], { 'POST /api/rules': { status: 201, body: {} } });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'More for LONDIS' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Create a rule from this' }));
+    const form = await screen.findByRole('form', { name: 'Rule' });
+    expect(within(form).getByLabelText('Name')).toHaveValue('LONDIS');
+    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await waitFor(() => expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({ name: 'LONDIS', categoryId: 'groceries' }));
+  });
+
+  it('schedules a transaction', async () => {
+    const api = setup([tx('ACME', { amount: 300000, categoryId: 'income' })], { 'POST /api/recurring': { status: 201, body: {} } });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'More for ACME' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Schedule this' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    expect(within(form).getByLabelText('Amount')).toHaveValue('3000.00');
+    expect(within(form).getByLabelText(/This is my salary/)).toBeChecked();
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ amount: 300000, anchorDate: '2026-12-02', isSalary: true, frequency: 'monthly' }),
+    );
+  });
+});
+
+describe('split transactions', () => {
+  it('splits a transaction from its category picker, and edits or undoes the split', async () => {
+    let saved: Record<string, unknown> = tx('Supermarket', { categoryId: 'groceries' });
+    const api = setup([], {
+      'GET /api/transactions': () => page([saved, tx('Other')]),
+      'PUT /api/transactions/Supermarket/splits': ({ body }: { body: { splits: { categoryId: string; amount: number }[] } }) => {
+        saved = { ...saved, categoryId: body.splits.length ? 'split' : null, splits: body.splits as never };
+        return saved;
+      },
+    });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByLabelText('Category for Supermarket'));
+    await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
+    const form = await screen.findByRole('form', { name: 'Split' });
+    expect(within(form).getByTestId('split-left')).toHaveTextContent('All allocated');
+    expect(within(form).getByRole('button', { name: 'Save split' })).toBeDisabled();
+    expect(within(form).getByRole('button', { name: 'Remove part 1' })).toBeDisabled();
+
+    await user.clear(within(form).getByLabelText('Amount 1'));
+    await user.type(within(form).getByLabelText('Amount 1'), '60');
+    expect(within(form).getByTestId('split-left')).toHaveTextContent('£40.00 left to allocate');
+    await choose(user, within(form).getByTestId('split-1'), 'Category 2', 'Household');
+    await user.type(within(form).getByLabelText('Amount 2'), '50');
+    expect(within(form).getByTestId('split-left')).toHaveTextContent('£10.00 too much');
+    await user.clear(within(form).getByLabelText('Amount 2'));
+    await user.type(within(form).getByLabelText('Amount 2'), 'x');
+    expect(within(form).getByRole('button', { name: 'Save split' })).toBeDisabled();
+    await user.clear(within(form).getByLabelText('Amount 2'));
+    await user.type(within(form).getByLabelText('Amount 2'), '30');
+    await user.click(within(form).getByRole('button', { name: 'Add part' }));
+    expect(within(form).getByLabelText('Amount 3')).toHaveValue('10.00');
+    await choose(user, within(form).getByTestId('split-2'), 'Category 3', 'Fun');
+    await user.click(within(form).getByRole('button', { name: 'Save split' }));
+    await waitFor(() =>
+      expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[0]?.body).toEqual({
+        splits: [
+          { categoryId: 'groceries', amount: -6000 },
+          { categoryId: 'household', amount: -3000 },
+          { categoryId: 'fun', amount: -1000 },
+        ],
+      }),
+    );
+    const field = await screen.findByDisplayValue('Split: Groceries, Household, Fun');
+
+    // Opening it again edits the split; parts can be removed, or the split undone.
+    await user.click(field);
+    const again = await screen.findByRole('form', { name: 'Split' });
+    expect(within(again).getByLabelText('Amount 3')).toHaveValue('10.00');
+    await user.click(within(again).getByRole('button', { name: 'Remove part 3' }));
+    expect(within(again).getByTestId('split-left')).toHaveTextContent('£10.00 left to allocate');
+    await user.click(within(again).getByRole('button', { name: 'Undo split' }));
+    await waitFor(() => expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({ splits: [] }));
+    await waitFor(() => expect(screen.getByLabelText('Category for Supermarket')).toHaveValue(''));
+  }, 30_000);
+
+  it('splits an income from the menu, and closes without saving', async () => {
+    setup([tx('Refund', { amount: 2000 })]);
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'More for Refund' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Split across categories' }));
+    const form = await screen.findByRole('form', { name: 'Split' });
+    expect(within(form).getByLabelText('Amount 1')).toHaveValue('20.00');
+    await user.click(within(form).getByRole('button', { name: 'Add part' }));
+    expect(within(form).getByLabelText('Amount 3')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Split' })).not.toBeInTheDocument());
+  });
+});
+
+describe('scheduled transaction form', () => {
+  it('saves a one-off payment, and checks its date and amount', async () => {
+    const api = mockApi({ 'GET /api/accounts': [], 'GET /api/recurring': [], 'POST /api/recurring': { status: 201, body: {} } });
+    const { user } = renderApp('/scheduled');
+    await user.click(await screen.findByRole('button', { name: 'Add scheduled transaction' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.type(within(form).getByLabelText('Name'), 'Car tax');
+    await user.type(within(within(form).getByTestId('condition-0')).getByLabelText('Text'), 'dvla');
+    await choose(user, form, 'How often', 'One-off');
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    expect(await screen.findByText('Choose the date of a one-off payment')).toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Date'), '2027-03-01');
+    await user.type(within(form).getByLabelText('Amount'), 'lots');
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    expect(await screen.findByText('Enter the amount as a number, like 12.50')).toBeInTheDocument();
+    await user.clear(within(form).getByLabelText('Amount'));
+    await user.type(within(form).getByLabelText('Amount'), '190');
+    // Salary is only for income.
+    await user.click(within(form).getByRole('radio', { name: 'Income' }));
+    await user.click(within(form).getByLabelText(/This is my salary/));
+    await user.click(within(form).getByRole('radio', { name: 'Payment' }));
+    expect(within(form).queryByLabelText(/This is my salary/)).not.toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ frequency: 'once', anchorDate: '2027-03-01', amount: -19000, isSalary: false }),
+    );
+  }, 30_000);
+
+  it('shows salary and amounts in the list', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/recurring': [
+        { id: 's1', name: 'Pay', frequency: 'monthly', categoryId: null, conditions: [], sortOrder: 1, amount: 300000, anchorDate: '2026-12-28', isSalary: true, matched: 0, lastDate: null, lastAmount: null, nextDue: '2026-12-28' },
+      ],
+    });
+    renderApp('/recurring');
+    const row = await screen.findByTestId('recurring-Pay');
+    expect(within(row).getByText('Salary')).toBeInTheDocument();
+    expect(within(row).getByText('£3,000.00')).toBeInTheDocument();
+  });
+});

@@ -1,5 +1,7 @@
 import {
   RESERVED_CATEGORY_IDS,
+  SPLIT_CATEGORY_ID,
+  type Split,
   type BankProviderId,
   INCOME_CATEGORY_ID,
   type Account,
@@ -22,7 +24,7 @@ import {
   type UpdateRuleInput,
   type UpdateTransactionInput,
 } from '@budget/core';
-import { and, asc, desc, eq, isNotNull, isNull, like, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, like, sql, type SQL } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import * as schema from './db/schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
@@ -95,6 +97,7 @@ function toTransaction(row: TransactionRow): Transaction {
     categoryId: row.categoryId,
     source: row.source,
     recurringId: row.recurringId,
+    splits: [],
   };
 }
 
@@ -114,6 +117,13 @@ function decodeCursor(cursor: string): [string, string, string] {
   throw new BadRequestError('That page link is no longer valid');
 }
 
+const TABLE_NAMES = new Map<unknown, string>([
+  [schema.rules, 'Rule'],
+  [schema.recurringTransactions, 'Scheduled transaction'],
+  [schema.categoryGroups, 'Category group'],
+  [schema.categories, 'Category'],
+]);
+
 /** All reads and writes of budget data go through here. */
 const IMPORT_BATCH = 200;
 
@@ -130,7 +140,7 @@ export class Repository {
     const [{ next }] = (await this.db
       .select({ next: sql<number>`coalesce(max(${schema.categoryGroups.sortOrder}), 0) + 1` })
       .from(schema.categoryGroups)) as [{ next: number }];
-    const group = { id: id(), name, sortOrder: Number(next) };
+    const group = { id: id(), name, sortOrder: Number(next), potId: null };
     await this.db.insert(schema.categoryGroups).values(group);
     return group;
   }
@@ -172,7 +182,7 @@ export class Repository {
       .select({ next: sql<number>`coalesce(max(${schema.categories.sortOrder}), 0) + 1` })
       .from(schema.categories)
       .where(eq(schema.categories.groupId, groupId))) as [{ next: number }];
-    const category = { id: id(), groupId, name, sortOrder: Number(next), hidden: false };
+    const category = { id: id(), groupId, name, sortOrder: Number(next), hidden: false, target: null, potId: null };
     await this.db.insert(schema.categories).values(category);
     return category;
   }
@@ -431,7 +441,7 @@ export class Repository {
     const items = rows.slice(0, limit);
     const last = items[items.length - 1];
     return {
-      items: items.map(toTransaction),
+      items: await this.withSplits(items.map(toTransaction)),
       nextCursor: rows.length > limit && last ? encodeCursor([last.date, last.createdAt, last.id]) : null,
     };
   }
@@ -446,8 +456,54 @@ export class Repository {
     return toTransaction(row);
   }
 
+  /** Fills in the parts of split transactions. */
+  private async withSplits(transactions: Transaction[]): Promise<Transaction[]> {
+    const split = transactions.filter((transaction) => transaction.categoryId === SPLIT_CATEGORY_ID).map((t) => t.id);
+    if (split.length === 0) return transactions;
+    const rows = await this.db
+      .select()
+      .from(schema.transactionSplits)
+      .where(inArray(schema.transactionSplits.transactionId, split))
+      .orderBy(asc(schema.transactionSplits.sortOrder));
+    return transactions.map((transaction) => ({
+      ...transaction,
+      splits: rows
+        .filter((row) => row.transactionId === transaction.id)
+        .map(({ categoryId, amount }) => ({ categoryId, amount })),
+    }));
+  }
+
+  /**
+   * Splits a transaction across categories. The parts must add up to its
+   * amount. An empty list undoes a split, leaving it uncategorised.
+   */
+  async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
+    const [existing] = await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
+    if (!existing) throw new NotFoundError('Transaction', transactionId);
+    if (splits.length > 0 && splits.reduce((total, split) => total + split.amount, 0) !== existing.amount) {
+      throw new BadRequestError('The parts of a split must add up to the transaction’s amount');
+    }
+    for (const split of splits) await this.requireCategory(split.categoryId, true);
+    await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+    if (splits.length > 0) {
+      await this.db.insert(schema.transactionSplits).values(
+        splits.map((split, index) => ({ id: id(), transactionId, ...split, sortOrder: index })),
+      );
+    }
+    const [row] = (await this.db
+      .update(schema.transactions)
+      .set({ categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null })
+      .where(eq(schema.transactions.id, transactionId))
+      .returning()) as [TransactionRow];
+    return (await this.withSplits([toTransaction(row)]))[0] as Transaction;
+  }
+
   async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
     await this.requireCategory(changes.categoryId, true);
+    // Giving a split transaction one category undoes the split.
+    if (changes.categoryId !== undefined) {
+      await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+    }
     const [row] = await this.db
       .update(schema.transactions)
       .set(changes)
@@ -470,7 +526,9 @@ export class Repository {
     const rows = await this.db
       .select({ payee: schema.transactions.payee, categoryId: schema.transactions.categoryId })
       .from(schema.transactions)
-      .where(sql`${schema.transactions.categoryId} is not null and ${schema.transactions.payee} <> ''`)
+      .where(
+        sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} <> ${SPLIT_CATEGORY_ID} and ${schema.transactions.payee} <> ''`,
+      )
       .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt));
     const memory = new Map<string, string>();
     for (const row of rows) {
@@ -611,11 +669,25 @@ export class Repository {
     return this.listRecurring();
   }
 
-  private async reorder(table: typeof schema.rules | typeof schema.recurringTransactions, ids: readonly string[]) {
+  async reorderGroups(ids: readonly string[]): Promise<CategoryGroup[]> {
+    await this.reorder(schema.categoryGroups, ids);
+    return this.listGroups();
+  }
+
+  /** Puts categories in the order given. Each group lists its own in this order. */
+  async reorderCategories(ids: readonly string[]): Promise<Category[]> {
+    await this.reorder(schema.categories, ids);
+    return this.listCategories();
+  }
+
+  private async reorder(
+    table: typeof schema.rules | typeof schema.recurringTransactions | typeof schema.categoryGroups | typeof schema.categories,
+    ids: readonly string[],
+  ) {
     const rows = await this.db.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
     const known = new Set(rows.map((row) => row.id));
     const unknown = ids.find((candidate) => !known.has(candidate));
-    if (unknown) throw new NotFoundError(table === schema.rules ? 'Rule' : 'Recurring transaction', unknown);
+    if (unknown) throw new NotFoundError(TABLE_NAMES.get(table) as string, unknown);
     const order = [...new Set(ids)];
     for (const row of rows) if (!order.includes(row.id)) order.push(row.id);
     for (const [index, rowId] of order.entries()) {
@@ -659,7 +731,7 @@ export class Repository {
   // Budget
 
   async budgetInput(): Promise<BudgetInput> {
-    const [groups, categories, assignments, transactions] = await Promise.all([
+    const [groups, categories, assignments, whole, parts] = await Promise.all([
       this.listGroups(),
       this.listCategories(),
       this.listAssignments(),
@@ -673,14 +745,27 @@ export class Repository {
         })
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-        .where(eq(schema.accounts.onBudget, true))
+        .where(and(eq(schema.accounts.onBudget, true), sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`))
         .groupBy(sql`month`, schema.transactions.categoryId),
+      // The parts of split transactions count towards their own categories.
+      this.db
+        .select({
+          month: sql<string>`substr(${schema.transactions.date}, 1, 7)`.as('month'),
+          categoryId: schema.transactionSplits.categoryId,
+          amount: sql<string>`sum(${schema.transactionSplits.amount})`,
+          count: sql<string>`count(*)`,
+        })
+        .from(schema.transactionSplits)
+        .innerJoin(schema.transactions, eq(schema.transactionSplits.transactionId, schema.transactions.id))
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(eq(schema.accounts.onBudget, true))
+        .groupBy(sql`month`, schema.transactionSplits.categoryId),
     ]);
     return {
       groups,
       categories,
       assignments,
-      transactions: transactions.map((row) => ({
+      transactions: [...whole, ...parts].map((row) => ({
         date: `${row.month}-01`,
         categoryId: row.categoryId,
         amount: Number(row.amount),

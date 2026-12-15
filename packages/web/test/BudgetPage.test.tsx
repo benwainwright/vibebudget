@@ -15,10 +15,10 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
       activity: -90000,
       available: 10000,
       categories: [
-        { id: 'rent', name: 'Rent', hidden: false, assigned: 100000, activity: -90000, available: 10000 },
-        { id: 'water', name: 'Water', hidden: true, assigned: 0, activity: 0, available: 0 },
-        { id: 'power', name: 'Power', hidden: false, assigned: 0, activity: -500, available: -500 },
-        { id: 'phone', name: 'Phone', hidden: false, assigned: 0, activity: 0, available: 0 },
+        { id: 'rent', name: 'Rent', hidden: false, target: null, assigned: 100000, activity: -90000, available: 10000 },
+        { id: 'water', name: 'Water', hidden: true, target: null, assigned: 0, activity: 0, available: 0 },
+        { id: 'power', name: 'Power', hidden: false, target: null, assigned: 0, activity: -500, available: -500 },
+        { id: 'phone', name: 'Phone', hidden: false, target: null, assigned: 0, activity: 0, available: 0 },
       ],
     },
   ],
@@ -104,28 +104,20 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('Nope')).toBeInTheDocument();
   });
 
-  it('adds category groups and categories', async () => {
-    const api = setup(emptyBudget(month), {
-      'POST /api/groups': { status: 201, body: { id: 'g2', name: 'Fun', sortOrder: 1 } },
-    });
-    const { user } = renderApp(`/budget/${month}`);
-    expect(await screen.findByText(/Start by adding a category group/)).toBeInTheDocument();
-    expect(screen.getByText('All money assigned')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Category group' }));
-    await user.type(await screen.findByLabelText(/Name/), 'Fun');
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(api.sent('POST', '/api/groups')[0]?.body).toEqual({ name: 'Fun' }));
+  it('shows targets, and links to the categories page', async () => {
+    const [bills] = budget().groups;
+    setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'rent' ? { ...c, target: 5000 } : c.id === 'power' ? { ...c, target: 90000 } : c)) }] }));
+    renderApp(`/budget/${month}`);
+    const rent = await screen.findByTestId('category-Rent');
+    expect(within(rent).getByText('Target £50.00')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Power')).getByText('Target £900.00')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/categories');
   });
 
-  it('adds a category to a group, and reports failures', async () => {
-    const api = setup(budget(), { 'POST /api/categories': { status: 400, body: { error: 'Duplicate' } } });
-    const { user } = renderApp(`/budget/${month}`);
-    const group = await screen.findByTestId('group-Bills');
-    await user.click(within(group).getByRole('button', { name: 'Category' }));
-    await user.type(await screen.findByLabelText(/Name/), 'Internet');
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('Duplicate')).toBeInTheDocument();
-    expect(api.sent('POST', '/api/categories')[0]?.body).toEqual({ groupId: 'g1', name: 'Internet' });
+  it('suggests adding categories when there are none', async () => {
+    setup(emptyBudget(month));
+    renderApp(`/budget/${month}`);
+    expect(await screen.findByRole('link', { name: 'adding some categories' })).toHaveAttribute('href', '/categories');
   });
 
   it('moves between months', async () => {

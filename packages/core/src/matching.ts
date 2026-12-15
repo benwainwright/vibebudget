@@ -159,10 +159,14 @@ export interface Rule {
   categoryId: string;
 }
 
-export const FREQUENCIES = ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
+export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
+export type RepeatingFrequency = Exclude<Frequency, 'once'>;
 
-/** A bill, subscription or wage you expect to see again, with the conditions that recognise it. */
+/**
+ * A scheduled transaction: a one-off or repeating bill, subscription or wage,
+ * with the conditions that recognise it when it arrives.
+ */
 export interface RecurringTransaction {
   id: string;
   name: string;
@@ -171,6 +175,12 @@ export interface RecurringTransaction {
   categoryId: string | null;
   conditions: Condition[];
   sortOrder: number;
+  /** The expected amount, signed like a transaction: negative for a payment. */
+  amount: Minor | null;
+  /** The one-off date, or the date of one payment in the series that the rest follow from. */
+  anchorDate: IsoDate | null;
+  /** Your pay. Pay days divide time into the periods auto budget works through. */
+  isSalary: boolean;
 }
 
 export interface RecurringSummary extends RecurringTransaction {
@@ -181,16 +191,72 @@ export interface RecurringSummary extends RecurringTransaction {
   nextDue: IsoDate | null;
 }
 
-/** The date one period after `date`. Month ends are clamped, so 31 Jan + 1 month is 28 Feb. */
-export function addPeriod(date: IsoDate, frequency: Frequency): IsoDate {
+const MONTHS: Record<'monthly' | 'quarterly' | 'yearly', number> = { monthly: 1, quarterly: 3, yearly: 12 };
+
+/** The date `count` periods after `date`. Month ends are clamped, so 31 Jan + 1 month is 28 Feb. */
+export function stepDate(date: IsoDate, frequency: RepeatingFrequency, count: number): IsoDate {
   const [year, month, day] = date.split('-').map(Number) as [number, number, number];
   if (frequency === 'weekly' || frequency === 'fortnightly') {
-    const next = new Date(Date.UTC(year, month - 1, day + (frequency === 'weekly' ? 7 : 14)));
-    return next.toISOString().slice(0, 10);
+    const days = (frequency === 'weekly' ? 7 : 14) * count;
+    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
   }
-  const months = { monthly: 1, quarterly: 3, yearly: 12 }[frequency];
+  const months = MONTHS[frequency] * count;
   const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
   return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/**
+ * The dates a schedule falls on from `from` to `to`, inclusive. Each date is
+ * counted from the anchor, so a payment on the 31st stays on the 31st (or the
+ * month's last day) rather than drifting earlier.
+ */
+export function occurrences(schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'>, from: IsoDate, to: IsoDate): IsoDate[] {
+  const anchor = schedule.anchorDate;
+  if (anchor === null) return [];
+  if (schedule.frequency === 'once') return anchor >= from && anchor <= to ? [anchor] : [];
+  const frequency = schedule.frequency;
+  // Start a little before `from`, then step forward.
+  // At least as long as a real period, so the estimate never starts past `from`.
+  const approximate = { weekly: 7, fortnightly: 14, monthly: 31, quarterly: 92, yearly: 366 }[frequency];
+  const gap = Math.floor((Date.parse(from) - Date.parse(anchor)) / 86_400_000 / approximate) - 1;
+  const dates: IsoDate[] = [];
+  for (let count = gap; ; count++) {
+    const date = stepDate(anchor, frequency, count);
+    if (date > to) return dates;
+    if (date >= from) dates.push(date);
+  }
+}
+
+/** The date one period after `date`. Month ends are clamped, so 31 Jan + 1 month is 28 Feb. */
+export function addPeriod(date: IsoDate, frequency: RepeatingFrequency): IsoDate {
+  return stepDate(date, frequency, 1);
+}
+
+/** How far a payment can land from its due date and still count as that payment. */
+const TOLERANCE_DAYS: Record<Frequency, number> = { once: 7, weekly: 3, fortnightly: 5, monthly: 7, quarterly: 14, yearly: 14 };
+
+export const addDays = (date: IsoDate, days: number): IsoDate =>
+  new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** True when one of `paid` (dates of matching transactions) settles the payment due on `due`. */
+export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: IsoDate, paid: readonly IsoDate[]): boolean {
+  const tolerance = TOLERANCE_DAYS[schedule.frequency];
+  return paid.some((date) => date >= addDays(due, -tolerance) && date <= addDays(due, tolerance));
+}
+
+/**
+ * When the next payment is due. A series with a known date follows its
+ * calendar from the last payment seen; one without follows on from the last
+ * payment. A one-off is due until it has been paid.
+ */
+export function nextDue(
+  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'>,
+  lastDate: IsoDate | null,
+): IsoDate | null {
+  if (schedule.frequency === 'once') return lastDate === null ? schedule.anchorDate : null;
+  if (schedule.anchorDate === null) return lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
+  const after = lastDate === null ? addDays(schedule.anchorDate, -1) : addDays(lastDate, TOLERANCE_DAYS[schedule.frequency]);
+  return occurrences(schedule, addDays(after, 1), addDays(after, 400))[0] as IsoDate;
 }
 
 export interface Automation {

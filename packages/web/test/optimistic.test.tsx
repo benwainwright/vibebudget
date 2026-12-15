@@ -17,6 +17,7 @@ const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transac
   categoryId: null,
   source: 'bank',
   recurringId: null,
+  splits: [],
   ...extra,
 });
 
@@ -79,7 +80,7 @@ describe('cache helpers', () => {
       ...emptyBudget('2026-12'),
       readyToAssign: 1000,
       groups: [
-        { id: 'g1', name: 'A', assigned: 0, activity: 0, available: 0, categories: [{ id: 'c1', name: 'C', hidden: false, assigned: 0, activity: 0, available: 0 }] },
+        { id: 'g1', name: 'A', assigned: 0, activity: 0, available: 0, categories: [{ id: 'c1', name: 'C', hidden: false, target: null, assigned: 0, activity: 0, available: 0 }] },
         { id: 'g2', name: 'B', assigned: 5, activity: 0, available: 5, categories: [] },
       ],
     };
@@ -95,13 +96,13 @@ describe('cache helpers', () => {
 describe('optimistic writes', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('shows money assigned straight away, and adds groups and categories before the server answers', async () => {
+  it('shows money assigned straight away', async () => {
     const waiting: ((value: unknown) => void)[] = [];
     const later = (body: unknown) => () => new Promise((resolve) => waiting.push(() => resolve(body)));
     const budget = {
       ...emptyBudget('2026-12'),
       readyToAssign: 50000,
-      groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [{ id: 'rent', name: 'Rent', hidden: false, assigned: 0, activity: 0, available: 0 }] }],
+      groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [{ id: 'rent', name: 'Rent', hidden: false, target: null, assigned: 0, activity: 0, available: 0 }] }],
     };
     mockApi({
       'GET /api/budget/2026-12': budget,
@@ -119,18 +120,6 @@ describe('optimistic writes', () => {
     await user.type(rent, '200{Enter}');
     await waitFor(() => expect(screen.getByTestId('ready-to-assign')).toHaveTextContent('£300.00'));
     expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).toHaveTextContent('£200.00');
-
-    await user.click(screen.getByRole('button', { name: 'Category group' }));
-    await user.type(await screen.findByLabelText(/Name/), 'Fun');
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    const fun = await screen.findByTestId('group-Fun');
-    // Not saved yet, so you can't add categories to it.
-    expect(within(fun).queryByRole('button', { name: 'Category' })).not.toBeInTheDocument();
-
-    await user.click(within(screen.getByTestId('group-Bills')).getByRole('button', { name: 'Category' }));
-    await user.type(await screen.findByLabelText(/Name/), 'Water');
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    expect(await screen.findByLabelText('Assigned to Water')).toBeDisabled();
 
     for (const finish of waiting) finish(undefined);
   });

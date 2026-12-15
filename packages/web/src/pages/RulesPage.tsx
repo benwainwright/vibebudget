@@ -19,12 +19,21 @@ interface RuleFields {
   enabled: boolean;
 }
 
-function RuleForm({ rule, onDone }: { rule: Rule | null; onDone: () => void }) {
+/** What a new rule starts with, e.g. when made from a transaction. */
+export interface RuleStart {
+  name: string;
+  conditions: Condition[];
+  categoryId: string | null;
+}
+
+/** Adds or edits a rule. `initial` fills in a new one. */
+export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial?: RuleStart; onDone: () => void }) {
   const accounts = useAccounts();
   const categories = useCategories();
-  const [name, setName] = useState(rule?.name ?? '');
-  const [conditions, setConditions] = useState<Condition[]>(rule?.conditions ?? [blankCondition('text')]);
-  const [categoryId, setCategoryId] = useState<string | null>(rule?.categoryId ?? null);
+  const start = rule ?? initial;
+  const [name, setName] = useState(start?.name ?? '');
+  const [conditions, setConditions] = useState<Condition[]>(start?.conditions ?? [blankCondition('text')]);
+  const [categoryId, setCategoryId] = useState<string | null>(start?.categoryId ?? null);
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const save = useOptimistic({
     mutationFn: (input: RuleFields) =>

@@ -9,16 +9,16 @@ import {
 } from '../src/index.ts';
 
 const groups: CategoryGroup[] = [
-  { id: 'g-bills', name: 'Bills', sortOrder: 1 },
-  { id: 'g-fun', name: 'Fun', sortOrder: 2 },
-  { id: 'g-alpha', name: 'Alpha', sortOrder: 2 },
+  { id: 'g-bills', name: 'Bills', sortOrder: 1, potId: null },
+  { id: 'g-fun', name: 'Fun', sortOrder: 2, potId: null },
+  { id: 'g-alpha', name: 'Alpha', sortOrder: 2, potId: null },
 ];
 
 const categories: Category[] = [
-  { id: 'rent', groupId: 'g-bills', name: 'Rent', sortOrder: 1, hidden: false },
-  { id: 'power', groupId: 'g-bills', name: 'Power', sortOrder: 2, hidden: false },
-  { id: 'water', groupId: 'g-bills', name: 'Water', sortOrder: 2, hidden: true },
-  { id: 'games', groupId: 'g-fun', name: 'Games', sortOrder: 1, hidden: false },
+  { id: 'rent', groupId: 'g-bills', name: 'Rent', sortOrder: 1, hidden: false, target: null, potId: null },
+  { id: 'power', groupId: 'g-bills', name: 'Power', sortOrder: 2, hidden: false, target: null, potId: null },
+  { id: 'water', groupId: 'g-bills', name: 'Water', sortOrder: 2, hidden: true, target: null, potId: null },
+  { id: 'games', groupId: 'g-fun', name: 'Games', sortOrder: 1, hidden: false, target: null, potId: null },
 ];
 
 function input(overrides: Partial<BudgetInput> = {}): BudgetInput {

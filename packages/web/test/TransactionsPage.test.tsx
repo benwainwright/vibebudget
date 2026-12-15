@@ -4,12 +4,12 @@ import { categoryOptions } from '../src/components/CategorySelect.tsx';
 import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const groups = [
-  { id: 'g1', name: 'Bills', sortOrder: 1 },
-  { id: 'g2', name: 'Empty', sortOrder: 2 },
+  { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
+  { id: 'g2', name: 'Empty', sortOrder: 2, potId: null },
 ];
 const categories = [
-  { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false },
-  { id: 'old', groupId: 'g1', name: 'Old', sortOrder: 2, hidden: true },
+  { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, target: null, potId: null },
+  { id: 'old', groupId: 'g1', name: 'Old', sortOrder: 2, hidden: true, target: null, potId: null },
 ];
 const transactions = [
   { id: 't1', accountId: 'acc-1', date: '2026-12-02', amount: -120000, payee: 'Landlord', memo: 'RENT', categoryId: null, source: 'bank' },

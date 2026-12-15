@@ -76,7 +76,8 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
     queryClient.prefetchQuery(queries.recurring()),
   ],
   '/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
-  '/recurring': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
+  '/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
+  '/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories())],
 };
 
 /** Fetches what every page needs, so moving around the app never waits. Fresh data is left alone. */

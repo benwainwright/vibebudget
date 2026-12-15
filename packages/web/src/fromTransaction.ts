@@ -1,0 +1,43 @@
+import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type Condition, type Transaction } from '@budget/core';
+import type { RecurringInput } from './pages/RecurringPage.tsx';
+import type { RuleStart } from './pages/RulesPage.tsx';
+
+/**
+ * Conditions that recognise transactions like this one: the payee, roughly,
+ * and an amount within 10% either side in the same direction.
+ */
+export function conditionsFor(transaction: Transaction): Condition[] {
+  const size = Math.abs(transaction.amount);
+  const conditions: Condition[] = [];
+  if (transaction.payee.trim() !== '') {
+    conditions.push({ type: 'text', field: 'payee', operator: 'fuzzy', value: transaction.payee.trim() });
+  }
+  conditions.push({
+    type: 'amount',
+    direction: transaction.amount < 0 ? 'outflow' : 'inflow',
+    min: Math.floor(size * 0.9),
+    max: Math.ceil(size * 1.1),
+  });
+  return conditions;
+}
+
+/** The transaction's category, if it is one a rule can set. */
+const usableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATEGORY_ID ? null : categoryId);
+
+export function ruleFrom(transaction: Transaction): RuleStart {
+  return { name: transaction.payee || 'New rule', conditions: conditionsFor(transaction), categoryId: usableCategory(transaction.categoryId) };
+}
+
+export function scheduleFrom(transaction: Transaction): RecurringInput {
+  const categoryId = usableCategory(transaction.categoryId);
+  return {
+    name: transaction.payee || 'New scheduled transaction',
+    frequency: 'monthly',
+    categoryId,
+    conditions: conditionsFor(transaction),
+    amount: transaction.amount,
+    anchorDate: transaction.date,
+    isSalary: transaction.amount > 0 && categoryId === INCOME_CATEGORY_ID,
+  };
+}
+

@@ -12,7 +12,13 @@ const name = z.string().trim().min(1).max(100);
 export const loginSchema = z.object({ password: z.string().min(1) });
 
 export const createGroupSchema = z.object({ name });
-export const updateGroupSchema = z.object({ name: name.optional(), sortOrder: z.number().int().optional() });
+const potId = z.string().min(1).nullable();
+
+export const updateGroupSchema = z.object({
+  name: name.optional(),
+  sortOrder: z.number().int().optional(),
+  potId: potId.optional(),
+});
 
 export const createCategorySchema = z.object({ groupId: z.string().min(1), name });
 export const updateCategorySchema = z.object({
@@ -20,6 +26,8 @@ export const updateCategorySchema = z.object({
   groupId: z.string().min(1).optional(),
   sortOrder: z.number().int().optional(),
   hidden: z.boolean().optional(),
+  target: amountSchema.nonnegative().nullable().optional(),
+  potId: potId.optional(),
 });
 
 export const assignSchema = z.object({ amount: amountSchema });
@@ -111,13 +119,29 @@ export const updateRuleSchema = ruleSchema.partial();
 
 export const reorderSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });
 
-export const recurringSchema = z.object({
+const recurringFields = z.object({
   name,
   frequency: z.enum(FREQUENCIES),
   categoryId: z.string().min(1).nullable().default(null),
   conditions,
+  amount: amountSchema.nullable().default(null),
+  anchorDate: isoDateSchema.nullable().default(null),
+  isSalary: z.boolean().default(false),
 });
-export const updateRecurringSchema = recurringSchema.partial();
+const oneOffHasDate = (value: { frequency?: string; anchorDate?: string | null }) =>
+  value.frequency !== 'once' || (value.anchorDate ?? null) !== null;
+const ONE_OFF_DATE = { message: 'Choose the date of a one-off payment', path: ['anchorDate'] };
+
+export const recurringSchema = recurringFields.refine(oneOffHasDate, ONE_OFF_DATE);
+export const updateRecurringSchema = recurringFields.partial().refine(oneOffHasDate, ONE_OFF_DATE);
+
+/** Splits a transaction across categories. An empty list puts it back to a single category (none). */
+export const splitsSchema = z.object({
+  splits: z
+    .array(z.object({ categoryId: z.string().min(1), amount: amountSchema }))
+    .max(20)
+    .refine((splits) => splits.length !== 1, 'Split across at least two categories'),
+});
 
 export const previewMatchSchema = z.object({ conditions });
 

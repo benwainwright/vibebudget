@@ -1,7 +1,7 @@
 import {
-  addPeriod,
   automate,
   matchesAll,
+  nextDue,
   type Condition,
   type RecurringSummary,
   type Transaction,
@@ -91,7 +91,7 @@ export class Automation {
         matched: own.length,
         lastDate: last?.date ?? null,
         lastAmount: last?.amount ?? null,
-        nextDue: last ? addPeriod(last.date, series.frequency) : null,
+        nextDue: nextDue(series, last?.date ?? null),
       };
     });
   }

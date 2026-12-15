@@ -32,6 +32,8 @@ export function categoryOptions(groups: CategoryGroup[], categories: Category[])
   ];
 }
 
+const SPLIT_OPTION = '__split__';
+
 export function CategorySelect({
   label,
   value,
@@ -41,7 +43,9 @@ export function CategorySelect({
   hideLabel = true,
   opened,
   onClose,
-}: Props & { opened?: boolean; onClose?: () => void }) {
+  onSplit,
+}: Props & { opened?: boolean; onClose?: () => void; onSplit?: () => void }) {
+  const options = categoryOptions(groups, categories);
   return (
     <Select
       defaultDropdownOpened={opened}
@@ -50,9 +54,9 @@ export function CategorySelect({
       aria-label={label}
       label={hideLabel ? undefined : label}
       placeholder="Uncategorised"
-      data={categoryOptions(groups, categories)}
+      data={onSplit ? [...options, { group: 'More', items: [{ value: SPLIT_OPTION, label: 'Split across categories…' }] }] : options}
       value={value}
-      onChange={onChange}
+      onChange={(next) => (next === SPLIT_OPTION ? onSplit?.() : onChange(next))}
       searchable
       clearable
       size="xs"
@@ -67,12 +71,19 @@ export function CategorySelect({
  * of transactions has one per row, and full pickers for hundreds of rows
  * make the page slow to draw.
  */
-export function LazyCategorySelect(props: Props) {
+export function LazyCategorySelect(props: Props & { onSplit?: () => void }) {
   const [active, setActive] = useState(false);
   if (active) {
     return (
       <CategorySelect
         {...props}
+        onSplit={
+          props.onSplit &&
+          (() => {
+            setActive(false);
+            props.onSplit?.();
+          })
+        }
         opened
         onClose={() => setActive(false)}
         onChange={(categoryId) => {

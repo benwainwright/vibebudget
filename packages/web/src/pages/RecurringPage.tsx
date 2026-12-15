@@ -1,5 +1,31 @@
-import { FREQUENCIES, recurringSchema, toIsoDate, type Condition, type Frequency, type RecurringSummary } from '@budget/core';
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Modal, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  FREQUENCIES,
+  recurringSchema,
+  toDecimalString,
+  toIsoDate,
+  type Condition,
+  type Frequency,
+  type IsoDate,
+  type Minor,
+  type RecurringSummary,
+} from '@budget/core';
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Modal,
+  SegmentedControl,
+  Select,
+  Stack,
+  Switch,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -9,24 +35,43 @@ import { CategorySelect } from '../components/CategorySelect.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
-import { amountColor, formatDate, money } from '../format.ts';
+import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useAccounts, useCategories, useOptimistic, useRecurring } from '../queries.ts';
 
-interface RecurringInput {
+export interface RecurringInput {
   name: string;
   frequency: Frequency;
   categoryId: string | null;
   conditions: Condition[];
+  amount: Minor | null;
+  anchorDate: IsoDate | null;
+  isSalary: boolean;
 }
 
-function RecurringForm({ series, onDone }: { series: RecurringSummary | null; onDone: () => void }) {
+export const blankSchedule = (): RecurringInput => ({
+  name: '',
+  frequency: 'monthly',
+  categoryId: null,
+  conditions: [blankCondition('text')],
+  amount: null,
+  anchorDate: null,
+  isSalary: false,
+});
+
+/** Adds or edits a scheduled transaction. `initial` fills in a new one, e.g. from a transaction. */
+export function RecurringForm({ series, initial, onDone }: { series: RecurringSummary | null; initial?: RecurringInput; onDone: () => void }) {
   const accounts = useAccounts();
   const categories = useCategories();
-  const [name, setName] = useState(series?.name ?? '');
-  const [frequency, setFrequency] = useState<Frequency>(series?.frequency ?? 'monthly');
-  const [categoryId, setCategoryId] = useState<string | null>(series?.categoryId ?? null);
-  const [conditions, setConditions] = useState<Condition[]>(series?.conditions ?? [blankCondition('text')]);
+  const start = series ?? initial ?? blankSchedule();
+  const [name, setName] = useState(start.name);
+  const [frequency, setFrequency] = useState<Frequency>(start.frequency);
+  const [categoryId, setCategoryId] = useState<string | null>(start.categoryId);
+  const [conditions, setConditions] = useState<Condition[]>(start.conditions);
+  const [anchorDate, setAnchorDate] = useState(start.anchorDate ?? '');
+  const [direction, setDirection] = useState<'outflow' | 'inflow'>(start.amount !== null && start.amount > 0 ? 'inflow' : 'outflow');
+  const [amountText, setAmountText] = useState(start.amount === null ? '' : toDecimalString(Math.abs(start.amount)));
+  const [isSalary, setIsSalary] = useState(start.isSalary);
   const save = useOptimistic({
     mutationFn: (input: RecurringInput) =>
       series
@@ -40,14 +85,29 @@ function RecurringForm({ series, onDone }: { series: RecurringSummary | null; on
           ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
           : [
               ...list,
-              { id: tempId(), sortOrder: Number.MAX_SAFE_INTEGER, matched: 0, lastDate: null, lastAmount: null, nextDue: null, ...input },
+              { id: tempId(), sortOrder: Number.MAX_SAFE_INTEGER, matched: 0, lastDate: null, lastAmount: null, nextDue: input.anchorDate, ...input },
             ],
       ),
   });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const input = { name, frequency, categoryId, conditions };
+    const parsed = amountText.trim() === '' ? null : parseMoneyInput(amountText);
+    if (parsed === null && amountText.trim() !== '') {
+      notifyError(new Error('Enter the amount as a number, like 12.50'));
+      return;
+    }
+    const size = parsed === null ? null : Math.abs(parsed);
+    const amount = size === null ? null : direction === 'outflow' ? -size : size;
+    const input = {
+      name,
+      frequency,
+      categoryId,
+      conditions,
+      amount,
+      anchorDate: anchorDate || null,
+      isSalary: direction === 'inflow' && isSalary,
+    };
     const problem = firstProblem(recurringSchema.safeParse(input));
     if (problem) {
       notifyError(new Error(problem));
@@ -58,9 +118,9 @@ function RecurringForm({ series, onDone }: { series: RecurringSummary | null; on
   };
 
   return (
-    <form onSubmit={submit} aria-label="Recurring transaction">
+    <form onSubmit={submit} aria-label="Scheduled transaction">
       <Stack>
-        <Group grow>
+        <Group grow align="start">
           <TextInput label="Name" placeholder="e.g. Rent" value={name} onChange={(event) => setName(event.currentTarget.value)} />
           <Select
             label="How often"
@@ -69,20 +129,45 @@ function RecurringForm({ series, onDone }: { series: RecurringSummary | null; on
             onChange={(value) => setFrequency(value as Frequency)}
             allowDeselect={false}
           />
+          <TextInput
+            label={frequency === 'once' ? 'Date' : 'Date of one payment'}
+            description={frequency === 'once' ? undefined : 'The rest follow on from it'}
+            type="date"
+            value={anchorDate}
+            onChange={(event) => setAnchorDate(event.currentTarget.value)}
+          />
+        </Group>
+        <Group align="end">
+          <SegmentedControl
+            aria-label="Direction"
+            value={direction}
+            onChange={(value) => setDirection(value as 'outflow' | 'inflow')}
+            data={[
+              { value: 'outflow', label: 'Payment' },
+              { value: 'inflow', label: 'Income' },
+            ]}
+          />
+          <TextInput label="Amount" placeholder="Not set" value={amountText} onChange={(event) => setAmountText(event.currentTarget.value)} w={130} />
+          {direction === 'inflow' && (
+            <Switch
+              label="This is my salary"
+              description="Pay days divide your budget into periods for auto budget"
+              checked={isSalary}
+              onChange={(event) => setIsSalary(event.currentTarget.checked)}
+            />
+          )}
         </Group>
         <ConditionsEditor value={conditions} accounts={accounts.data ?? []} onChange={setConditions} />
         <MatchPreview conditions={conditions} />
         <CategorySelect
-          label="Category for matches (optional)"
+          label="Category (optional)"
           hideLabel={false}
           value={categoryId}
           groups={categories.data?.groups ?? []}
           categories={categories.data?.categories ?? []}
           onChange={setCategoryId}
         />
-        <Button type="submit">
-          Save recurring transaction
-        </Button>
+        <Button type="submit">Save scheduled transaction</Button>
       </Stack>
     </form>
   );
@@ -114,14 +199,15 @@ export function RecurringPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Recurring</Title>
+        <Title order={2}>Scheduled</Title>
         <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
-          Add recurring transaction
+          Add scheduled transaction
         </Button>
       </Group>
       <Text c="dimmed" size="sm">
-        Bills, subscriptions and wages you expect to see again. Transactions that meet the conditions are linked to them,
-        past ones included, and given their category if they have none. If two could match, the higher one wins.
+        Bills, subscriptions, wages and one-off payments you expect. Transactions that meet the conditions are linked to
+        them, past ones included, and given their category if they have none. If two could match, the higher one wins.
+        Auto budget funds the payments due before your next pay day.
       </Text>
       {recurring.error && <Alert color="red">{recurring.error.message}</Alert>}
 
@@ -129,7 +215,7 @@ export function RecurringPage() {
         <Table.Thead>
           <Table.Tr>
             <Table.Th w={80}>Order</Table.Th>
-            <Table.Th>Recurring transaction</Table.Th>
+            <Table.Th>Scheduled transaction</Table.Th>
             <Table.Th>Last seen</Table.Th>
             <Table.Th>Next due</Table.Th>
             <Table.Th />
@@ -166,6 +252,16 @@ export function RecurringPage() {
                   <Badge size="xs" variant="outline">
                     {FREQUENCY_LABELS[series.frequency]}
                   </Badge>
+                  {series.isSalary && (
+                    <Badge size="xs" color="teal">
+                      Salary
+                    </Badge>
+                  )}
+                  {series.amount !== null && (
+                    <Text size="xs" c={amountColor(series.amount)}>
+                      {money(series.amount)}
+                    </Text>
+                  )}
                   {series.categoryId && (
                     <Badge size="xs" variant="light">
                       {categoryName(series.categoryId, categories.data?.categories ?? [])}
@@ -228,12 +324,12 @@ export function RecurringPage() {
           ))}
         </Table.Tbody>
       </Table>
-      {recurring.data?.length === 0 && <Text c="dimmed">No recurring transactions yet.</Text>}
+      {recurring.data?.length === 0 && <Text c="dimmed">No scheduled transactions yet.</Text>}
 
       <Modal
         opened={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing === 'new' ? 'Add recurring transaction' : 'Edit recurring transaction'}
+        title={editing === 'new' ? 'Add scheduled transaction' : 'Edit scheduled transaction'}
         size="xl"
         closeButtonProps={{ 'aria-label': 'Close' }}
       >

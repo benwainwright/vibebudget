@@ -50,6 +50,8 @@ export const categoryGroups = pgTable('category_groups', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
+  /** The Monzo pot that holds this group's money, unless a category names its own. */
+  potId: text('pot_id'),
 });
 
 export const categories = pgTable('categories', {
@@ -60,6 +62,10 @@ export const categories = pgTable('categories', {
   name: text('name').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
   hidden: boolean('hidden').notNull().default(false),
+  /** The amount you want available in this category each month. */
+  target: integer('target'),
+  /** The Monzo pot that holds this category's money. */
+  potId: text('pot_id'),
 });
 
 export const assignments = pgTable(
@@ -89,8 +95,14 @@ export const rules = pgTable('rules', {
 export const recurringTransactions = pgTable('recurring_transactions', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  frequency: text('frequency', { enum: ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] }).notNull(),
+  frequency: text('frequency', { enum: ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] }).notNull(),
   categoryId: text('category_id'),
+  /** The expected amount, signed like a transaction. */
+  amount: integer('amount'),
+  /** The date of the one-off payment, or of one payment in the series that the others follow from. */
+  anchorDate: text('anchor_date'),
+  /** Marks your pay, which divides the year into budgeting periods. */
+  isSalary: boolean('is_salary').notNull().default(false),
   conditions: jsonb('conditions').$type<Condition[]>().notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
 });
@@ -121,3 +133,36 @@ export const transactions = pgTable(
     index('transactions_recurring_idx').on(table.recurringId),
   ],
 );
+
+/** A transaction spread across several categories. The parts add up to the transaction's amount. */
+export const transactionSplits = pgTable(
+  'transaction_splits',
+  {
+    id: text('id').primaryKey(),
+    transactionId: text('transaction_id')
+      .notNull()
+      .references(() => transactions.id, { onDelete: 'cascade' }),
+    categoryId: text('category_id').notNull(),
+    amount: integer('amount').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+  },
+  (table) => [index('transaction_splits_transaction_idx').on(table.transactionId)],
+);
+
+/** App-wide settings, one row per key. */
+export const settings = pgTable('settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+});
+
+/** Every transfer the app made between the account and a pot, for the record. */
+export const potTransfers = pgTable('pot_transfers', {
+  id: text('id').primaryKey(),
+  potId: text('pot_id').notNull(),
+  /** Positive moves money into the pot, negative takes it out. */
+  amount: integer('amount').notNull(),
+  dedupeId: text('dedupe_id').notNull(),
+  status: text('status', { enum: ['done', 'failed'] }).notNull(),
+  error: text('error'),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+});

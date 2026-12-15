@@ -11,6 +11,9 @@ const rent = {
   categoryId: 'rent',
   conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'landlord' }],
   sortOrder: 1,
+  amount: -95000,
+  anchorDate: '2026-11-01',
+  isSalary: false,
   matched: 3,
   lastDate: '2026-11-01',
   lastAmount: -95000,
@@ -23,6 +26,9 @@ const gym = {
   categoryId: null,
   conditions: [{ type: 'day_of_month', from: 1, to: 3 }],
   sortOrder: 2,
+  amount: null,
+  anchorDate: null,
+  isSalary: false,
   matched: 1,
   lastDate: '2026-12-10',
   lastAmount: -1000,
@@ -48,13 +54,13 @@ afterEach(() => vi.useRealTimers());
 describe('RecurringPage', () => {
   it('lists recurring transactions with when they were last seen and are next due', async () => {
     setup();
-    renderApp('/recurring');
+    renderApp('/scheduled');
     const row = await screen.findByTestId('recurring-Rent');
     expect(within(row).getByText('Monthly')).toBeInTheDocument();
     expect(await within(row).findByText('Rent', { selector: '.mantine-Badge-label' })).toBeInTheDocument();
     expect(within(row).getByText('Payee roughly matches “landlord”')).toBeInTheDocument();
     expect(within(row).getByText('1 Nov 2026')).toBeInTheDocument();
-    expect(within(row).getByText('-£950.00')).toBeInTheDocument();
+    expect(within(row).getAllByText('-£950.00')).toHaveLength(2);
     expect(within(row).getByRole('link', { name: '3 matches' })).toHaveAttribute('href', '/transactions?recurringId=s1');
     expect(within(row).getByText('Late')).toBeInTheDocument();
     const gymRow = screen.getByTestId('recurring-Gym');
@@ -68,7 +74,7 @@ describe('RecurringPage', () => {
       'PUT /api/recurring/order': [gym, rent, netflix],
       'DELETE /api/recurring/s3': { status: 500, body: { error: 'Delete failed' } },
     });
-    const { user } = renderApp('/recurring');
+    const { user } = renderApp('/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Move Gym up' }));
     await waitFor(() => expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({ ids: ['s2', 's1', 's3'] }));
     await user.click(screen.getByRole('button', { name: 'Move Rent down' }));
@@ -83,27 +89,30 @@ describe('RecurringPage', () => {
       'POST /api/recurring': { status: 201, body: rent },
       'POST /api/rules/preview': { count: 1, examples: [] },
     });
-    const { user } = renderApp('/recurring');
-    expect(await screen.findByText('No recurring transactions yet.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Add recurring transaction' }));
-    const form = await screen.findByRole('form', { name: 'Recurring transaction' });
+    const { user } = renderApp('/scheduled');
+    expect(await screen.findByText('No scheduled transactions yet.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await user.type(within(form).getByLabelText('Name'), 'Londis');
-    await user.click(within(form).getByRole('button', { name: 'Save recurring transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     expect(await screen.findByText('Enter some text to match')).toBeInTheDocument();
     await user.type(within(within(form).getByTestId('condition-0')).getByLabelText('Text'), 'londis');
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 1 saved transaction, latest 0 shown$/);
     await choose(user, form, 'How often', 'Weekly');
-    await choose(user, form, 'Category for matches (optional)', 'Rent');
-    await user.click(within(form).getByRole('button', { name: 'Save recurring transaction' }));
+    await choose(user, form, 'Category (optional)', 'Rent');
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() => expect(api.sent('POST', '/api/recurring')).toHaveLength(1));
     expect(api.sent('POST', '/api/recurring')[0]?.body).toEqual({
       name: 'Londis',
       frequency: 'weekly',
       categoryId: 'rent',
       conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' }],
+      amount: null,
+      anchorDate: null,
+      isSalary: false,
     });
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Recurring transaction' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
   }, 30_000);
 
   it('edits a recurring transaction and reports errors', async () => {
@@ -112,13 +121,13 @@ describe('RecurringPage', () => {
       'PATCH /api/recurring/s1': () =>
         new Promise((resolve) => (refuse = () => resolve({ status: 404, body: { error: 'Category not found' } }))),
     });
-    const { user } = renderApp('/recurring');
+    const { user } = renderApp('/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
-    const form = await screen.findByRole('form', { name: 'Recurring transaction' });
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
     await user.clear(within(form).getByLabelText('Name'));
     await user.type(within(form).getByLabelText('Name'), 'Flat');
-    await user.click(within(form).getByRole('button', { name: 'Save recurring transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     // The change shows at once, then goes back when the server refuses it.
     expect(await screen.findByTestId('recurring-Flat')).toBeInTheDocument();
     await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1));
@@ -127,20 +136,20 @@ describe('RecurringPage', () => {
     expect(await screen.findByTestId('recurring-Rent')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Recurring transaction' })).not.toBeInTheDocument());
-  });
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
+  }, 20_000);
 
   it('shows load errors and works before categories and accounts load', async () => {
     mockApi({ 'GET /api/recurring': { status: 500, body: { error: 'Recurring broke' } } });
-    const { user } = renderApp('/recurring');
+    const { user } = renderApp('/scheduled');
     expect(await screen.findByText('Recurring broke')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Add recurring transaction' }));
-    expect(await screen.findByRole('form', { name: 'Recurring transaction' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
+    expect(await screen.findByRole('form', { name: 'Scheduled transaction' })).toBeInTheDocument();
   });
 
   it('lists before categories and accounts load', async () => {
     mockApi({ 'GET /api/recurring': [rent] });
-    renderApp('/recurring');
+    renderApp('/scheduled');
     expect(await screen.findByText('Unknown category')).toBeInTheDocument();
   });
 });

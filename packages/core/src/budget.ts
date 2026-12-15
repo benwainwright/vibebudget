@@ -121,6 +121,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
     id: category.id,
     name: category.name,
     hidden: category.hidden,
+    target: category.target,
     assigned: lookup(assigned, month, category.id),
     activity: lookup(activity, month, category.id),
     available: snapshot.get(category.id) as Minor,

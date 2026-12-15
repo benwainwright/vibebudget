@@ -1,0 +1,113 @@
+import { SPLIT_CATEGORY_ID } from '@budget/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createTestApp } from './helpers.ts';
+
+type TestApp = Awaited<ReturnType<typeof createTestApp>>;
+let t: TestApp;
+
+beforeEach(async () => {
+  t = await createTestApp();
+});
+afterEach(async () => {
+  await t.close();
+});
+
+async function seed() {
+  const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
+  const fun = (await t.call('POST', '/groups', { name: 'Fun' })).body;
+  const category = async (groupId: string, name: string) => (await t.call('POST', '/categories', { groupId, name })).body;
+  const rent = await category(bills.id, 'Rent');
+  const power = await category(bills.id, 'Power');
+  const games = await category(fun.id, 'Games');
+  const account = (await t.call('POST', '/accounts', { name: 'Current', type: 'current' })).body;
+  return { bills, fun, rent, power, games, account };
+}
+
+describe('category set-up', () => {
+  it('orders groups and categories, and stores targets and pots', async () => {
+    const { bills, fun, rent, power, games } = await seed();
+    expect(rent).toMatchObject({ target: null, potId: null });
+    expect(bills.potId).toBeNull();
+
+    expect((await t.call('PUT', '/groups/order', { ids: [fun.id, bills.id] })).body.map((g: { name: string }) => g.name)).toEqual(['Fun', 'Bills']);
+    const categories = (await t.call('PUT', '/categories/order', { ids: [power.id, rent.id] })).body;
+    expect(categories.filter((c: { groupId: string }) => c.groupId === bills.id).map((c: { name: string }) => c.name)).toEqual(['Power', 'Rent']);
+    expect((await t.call('PUT', '/categories/order', { ids: ['missing'] })).body).toEqual({ error: 'Category missing not found' });
+    expect((await t.call('PUT', '/groups/order', { ids: ['missing'] })).status).toBe(404);
+
+    expect((await t.call('PATCH', `/categories/${games.id}`, { target: 5000, potId: 'pot_fun' })).body).toMatchObject({ target: 5000, potId: 'pot_fun' });
+    expect((await t.call('PATCH', `/categories/${games.id}`, { target: -1 })).status).toBe(400);
+    expect((await t.call('PATCH', `/groups/${bills.id}`, { potId: 'pot_bills' })).body.potId).toBe('pot_bills');
+
+    const budget = (await t.call('GET', '/budget/2026-12')).body;
+    expect(budget.groups.map((g: { name: string }) => g.name)).toEqual(['Fun', 'Bills']);
+    expect(budget.groups[0].categories[0]).toMatchObject({ name: 'Games', target: 5000 });
+  });
+});
+
+describe('split transactions', () => {
+  it('splits a transaction across categories, counting each part in the budget', async () => {
+    const { rent, power, games, account } = await seed();
+    const shop = (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-02', amount: -10000, payee: 'Supermarket' })).body;
+    expect(shop.splits).toEqual([]);
+
+    const bad = await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: rent.id, amount: -1 }, { categoryId: power.id, amount: -2 }] });
+    expect(bad.body).toEqual({ error: 'The parts of a split must add up to the transaction’s amount' });
+    expect((await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: rent.id, amount: -10000 }] })).status).toBe(400);
+    expect((await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: 'nope', amount: -5000 }, { categoryId: power.id, amount: -5000 }] })).status).toBe(404);
+    expect((await t.call('PUT', '/transactions/missing/splits', { splits: [] })).status).toBe(404);
+
+    const split = await t.call('PUT', `/transactions/${shop.id}/splits`, {
+      splits: [
+        { categoryId: power.id, amount: -6000 },
+        { categoryId: games.id, amount: -4000 },
+      ],
+    });
+    expect(split.body).toMatchObject({ categoryId: SPLIT_CATEGORY_ID, splits: [{ categoryId: power.id, amount: -6000 }, { categoryId: games.id, amount: -4000 }] });
+    const listed = (await t.call('GET', '/transactions')).body.items;
+    expect(listed.find((tx: { id: string }) => tx.id === shop.id).splits).toHaveLength(2);
+
+    const budget = (await t.call('GET', '/budget/2026-12')).body;
+    const activity = Object.fromEntries(budget.groups.flatMap((g: { categories: { name: string; activity: number }[] }) => g.categories.map((c) => [c.name, c.activity])));
+    expect(activity).toMatchObject({ Power: -6000, Games: -4000, Rent: 0 });
+    expect(budget.uncategorised).toBe(0);
+
+    // A split payee isn't remembered as a category for future imports.
+    expect([...(await t.repository.payeeCategories()).keys()]).not.toContain('supermarket');
+
+    // Choosing one category undoes the split.
+    const single = (await t.call('PATCH', `/transactions/${shop.id}`, { categoryId: rent.id })).body;
+    expect(single).toMatchObject({ categoryId: rent.id, splits: [] });
+    await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: power.id, amount: -5000 }, { categoryId: games.id, amount: -5000 }] });
+    const unsplit = (await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [] })).body;
+    expect(unsplit).toMatchObject({ categoryId: null, splits: [] });
+  });
+});
+
+describe('scheduled transactions', () => {
+  it('stores one-offs with a date, amounts and salary, and works out when each is due', async () => {
+    const tax = await t.call('POST', '/recurring', {
+      name: 'Car tax',
+      frequency: 'once',
+      anchorDate: '2027-03-01',
+      amount: -19000,
+      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'DVLA' }],
+    });
+    expect(tax.body).toMatchObject({ frequency: 'once', anchorDate: '2027-03-01', amount: -19000, isSalary: false, nextDue: '2027-03-01' });
+    expect((await t.call('POST', '/recurring', { name: 'x', frequency: 'once', conditions: [{ type: 'account', accountId: 'a' }] })).status).toBe(400);
+
+    const pay = (
+      await t.call('POST', '/recurring', {
+        name: 'Salary',
+        frequency: 'monthly',
+        anchorDate: '2026-11-28',
+        amount: 300000,
+        isSalary: true,
+        conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'ACME' }],
+      })
+    ).body;
+    expect(pay).toMatchObject({ isSalary: true, nextDue: '2026-11-28' });
+    const edited = (await t.call('PATCH', `/recurring/${pay.id}`, { anchorDate: '2026-12-28' })).body;
+    expect(edited.nextDue).toBe('2026-12-28');
+  });
+});

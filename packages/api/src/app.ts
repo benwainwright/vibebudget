@@ -14,6 +14,7 @@ import {
   recurringSchema,
   reorderSchema,
   ruleSchema,
+  splitsSchema,
   startBankLinkSchema,
   toIsoDate,
   transactionQuerySchema,
@@ -138,6 +139,14 @@ export function createApp(deps: AppDependencies) {
       c.json(await repository.createGroup(c.req.valid('json').name), 201),
     )
 
+    .put('/groups/order', zValidator('json', reorderSchema), async (c) =>
+      c.json(await repository.reorderGroups(c.req.valid('json').ids), 200),
+    )
+
+    .put('/categories/order', zValidator('json', reorderSchema), async (c) =>
+      c.json(await repository.reorderCategories(c.req.valid('json').ids), 200),
+    )
+
     .patch('/groups/:id', zValidator('param', idParam), zValidator('json', updateGroupSchema), async (c) =>
       c.json(await repository.updateGroup(c.req.valid('param').id, c.req.valid('json')), 200),
     )
@@ -196,6 +205,10 @@ export function createApp(deps: AppDependencies) {
 
     .patch('/transactions/:id', zValidator('param', idParam), zValidator('json', updateTransactionSchema), async (c) =>
       c.json(await repository.updateTransaction(c.req.valid('param').id, c.req.valid('json')), 200),
+    )
+
+    .put('/transactions/:id/splits', zValidator('param', idParam), zValidator('json', splitsSchema), async (c) =>
+      c.json(await repository.splitTransaction(c.req.valid('param').id, c.req.valid('json').splits), 200),
     )
 
     .delete('/transactions/:id', zValidator('param', idParam), async (c) => {

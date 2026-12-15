@@ -1,6 +1,6 @@
 import { AppShell, Burger, Button, Divider, Group, NavLink as MantineNavLink, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconBuildingBank, IconFilter, IconListDetails, IconLogout, IconMail, IconRepeat } from '@tabler/icons-react';
+import { IconBuildingBank, IconCategory, IconFilter, IconListDetails, IconLogout, IconMail, IconRepeat } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router';
@@ -53,7 +53,8 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           {link('/accounts', 'Accounts', <IconBuildingBank size={18} />)}
           {link('/transactions', 'Transactions', <IconListDetails size={18} />)}
           {link('/rules', 'Rules', <IconFilter size={18} />)}
-          {link('/recurring', 'Recurring', <IconRepeat size={18} />)}
+          {link('/scheduled', 'Scheduled', <IconRepeat size={18} />)}
+          {link('/categories', 'Categories', <IconCategory size={18} />)}
         </nav>
         <Divider my="sm" label="Accounts" labelPosition="left" />
         <Stack gap={4}>

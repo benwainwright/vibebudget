@@ -31,6 +31,7 @@ export const OPERATOR_LABELS: Record<TextOperator, string> = {
 export const DIRECTION_LABELS: Record<Direction, string> = { outflow: 'Money out', inflow: 'Money in', either: 'Any amount' };
 
 export const FREQUENCY_LABELS: Record<Frequency, string> = {
+  once: 'One-off',
   weekly: 'Weekly',
   fortnightly: 'Fortnightly',
   monthly: 'Monthly',

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDays,
   addPeriod,
+  isPaid,
+  nextDue,
+  occurrences,
+  stepDate,
+  updateRecurringSchema,
   automate,
   conditionSchema,
   fuzzyIncludes,
@@ -103,8 +109,53 @@ describe('matchesCondition', () => {
   });
 });
 
+describe('schedules', () => {
+  it('lists the dates a schedule falls on, keeping month ends steady', () => {
+    const monthly = { frequency: 'monthly' as const, anchorDate: '2026-01-31' };
+    expect(occurrences(monthly, '2026-02-01', '2026-05-31')).toEqual(['2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31']);
+    // Long after the anchor, and before it.
+    expect(occurrences(monthly, '2033-06-01', '2033-07-31')).toEqual(['2033-06-30', '2033-07-31']);
+    expect(occurrences(monthly, '2025-11-01', '2025-11-30')).toEqual(['2025-11-30']);
+    expect(occurrences({ frequency: 'weekly', anchorDate: '2026-12-01' }, '2026-12-01', '2026-12-20')).toEqual(['2026-12-01', '2026-12-08', '2026-12-15']);
+    expect(occurrences({ frequency: 'yearly', anchorDate: '2024-02-29' }, '2027-01-01', '2028-12-31')).toEqual(['2027-02-28', '2028-02-29']);
+    expect(occurrences({ frequency: 'once', anchorDate: '2026-12-10' }, '2026-12-01', '2026-12-31')).toEqual(['2026-12-10']);
+    expect(occurrences({ frequency: 'once', anchorDate: '2027-01-10' }, '2026-12-01', '2026-12-31')).toEqual([]);
+    expect(occurrences({ frequency: 'monthly', anchorDate: null }, '2026-12-01', '2026-12-31')).toEqual([]);
+    expect(stepDate('2026-12-31', 'quarterly', -1)).toBe('2026-09-30');
+  });
+
+  it('counts a payment as paid when one lands near its due date', () => {
+    expect(isPaid({ frequency: 'monthly' }, '2026-12-01', ['2026-12-05'])).toBe(true);
+    expect(isPaid({ frequency: 'monthly' }, '2026-12-01', ['2026-11-24'])).toBe(true);
+    expect(isPaid({ frequency: 'monthly' }, '2026-12-01', ['2026-11-01', '2026-12-09'])).toBe(false);
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('works out when the next payment is due', () => {
+    expect(nextDue({ frequency: 'once', anchorDate: '2026-12-10' }, null)).toBe('2026-12-10');
+    expect(nextDue({ frequency: 'once', anchorDate: '2026-12-10' }, '2026-12-11')).toBeNull();
+    expect(nextDue({ frequency: 'monthly', anchorDate: null }, null)).toBeNull();
+    expect(nextDue({ frequency: 'monthly', anchorDate: null }, '2026-12-03')).toBe('2027-01-03');
+    expect(nextDue({ frequency: 'monthly', anchorDate: '2026-10-01' }, null)).toBe('2026-10-01');
+    // Paid a few days late, the series still follows its calendar.
+    expect(nextDue({ frequency: 'monthly', anchorDate: '2026-10-01' }, '2026-12-03')).toBe('2027-01-01');
+  });
+
+  it('needs a date for a one-off', () => {
+    const base = { name: 'Car tax', conditions: [{ type: 'account', accountId: 'a' }] };
+    expect(recurringSchema.safeParse({ ...base, frequency: 'once' }).success).toBe(false);
+    expect(recurringSchema.parse({ ...base, frequency: 'once', anchorDate: '2027-03-01', amount: -19000, isSalary: false })).toMatchObject({
+      anchorDate: '2027-03-01',
+      amount: -19000,
+    });
+    expect(updateRecurringSchema.safeParse({ frequency: 'once' }).success).toBe(false);
+    expect(updateRecurringSchema.safeParse({ name: 'x' }).success).toBe(true);
+  });
+});
+
 describe('addPeriod', () => {
   it('steps by weeks, months, quarters and years, clamping month ends', () => {
+    // (One-offs have no next period; see nextDue.)
     expect(addPeriod('2026-12-28', 'weekly')).toBe('2027-01-04');
     expect(addPeriod('2026-12-28', 'fortnightly')).toBe('2027-01-11');
     expect(addPeriod('2027-01-31', 'monthly')).toBe('2027-02-28');
@@ -132,6 +183,9 @@ describe('automate', () => {
     categoryId,
     conditions,
     sortOrder: 0,
+    amount: null,
+    anchorDate: null,
+    isSalary: false,
   });
 
   it('uses the first enabled rule that matches', () => {
