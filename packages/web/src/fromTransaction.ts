@@ -1,6 +1,7 @@
 import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type Condition, type Transaction } from '@budget/core';
 import type { RecurringInput } from './pages/RecurringPage.tsx';
 import type { RuleStart } from './pages/RulesPage.tsx';
+import { toChoice } from './components/CategorySelect.tsx';
 
 /**
  * Conditions that recognise transactions like this one: the payee, roughly,
@@ -25,7 +26,7 @@ export function conditionsFor(transaction: Transaction): Condition[] {
 const usableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATEGORY_ID ? null : categoryId);
 
 export function ruleFrom(transaction: Transaction): RuleStart {
-  return { name: transaction.payee || 'New rule', conditions: conditionsFor(transaction), categoryId: usableCategory(transaction.categoryId) };
+  return { name: transaction.payee || 'New rule', conditions: conditionsFor(transaction), categoryId: toChoice(usableCategory(transaction.categoryId), transaction.transferAccountId) };
 }
 
 export function scheduleFrom(transaction: Transaction): RecurringInput {

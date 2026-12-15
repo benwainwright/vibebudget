@@ -1,6 +1,8 @@
 import {
   RESERVED_CATEGORY_IDS,
   SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  addDays,
   type Split,
   type BankProviderId,
   INCOME_CATEGORY_ID,
@@ -45,6 +47,8 @@ export interface ImportedTransaction {
   memo: string;
   categoryId?: string | null;
   recurringId?: string | null;
+  /** Makes it a transfer to or from this account once imported. */
+  transferAccountId?: string | null;
 }
 
 export interface TransactionFilter {
@@ -79,7 +83,14 @@ export interface TransactionLinks {
   id: string;
   categoryId: string | null;
   recurringId: string | null;
+  /** Makes it a transfer to or from this account. */
+  transferAccountId?: string | null;
 }
+
+/** How many days apart the two sides of a transfer can be, as banks date them. */
+const TRANSFER_MATCH_DAYS = 5;
+
+const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
 
 export interface LinkedAccount {
   id: string;
@@ -115,6 +126,7 @@ function toTransaction(row: TransactionRow): Transaction {
     source: row.source,
     recurringId: row.recurringId,
     splits: [],
+    transferAccountId: row.transferAccountId,
   };
 }
 
@@ -344,6 +356,7 @@ export class Repository {
       type: row.type,
       onBudget: row.onBudget,
       closed: row.closed,
+      hidden: row.hidden,
       currency: row.currency,
       balance,
       bank: link
@@ -415,6 +428,11 @@ export class Repository {
 
   /** Deletes an account and its transactions, and the bank link if nothing else uses it. */
   async deleteAccount(accountId: string): Promise<void> {
+    // Transfers to the account lose their other side, so they need a category again.
+    await this.db
+      .update(schema.transactions)
+      .set({ categoryId: null, transferAccountId: null, transferId: null })
+      .where(eq(schema.transactions.transferAccountId, accountId));
     const deleted = await this.db
       .delete(schema.accounts)
       .where(eq(schema.accounts.id, accountId))
@@ -512,13 +530,104 @@ export class Repository {
   }
 
   async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
-    await this.getAccount(input.accountId);
-    await this.requireCategory(input.categoryId, true);
+    const { transferAccountId, ...fields } = input;
+    await this.getAccount(fields.accountId);
+    await this.requireCategory(fields.categoryId, true);
     const [row] = (await this.db
       .insert(schema.transactions)
-      .values({ id: id(), ...input, source: 'manual' })
+      .values({ id: id(), ...fields, source: 'manual' })
       .returning()) as [TransactionRow];
-    return toTransaction(row);
+    if (!transferAccountId) return toTransaction(row);
+    await this.makeTransfer(row.id, transferAccountId);
+    return this.getTransaction(row.id);
+  }
+
+  async getTransaction(transactionId: string): Promise<Transaction> {
+    return (await this.withSplits([toTransaction(await this.transactionRow(transactionId))]))[0] as Transaction;
+  }
+
+  private async transactionRow(transactionId: string): Promise<TransactionRow> {
+    const [row] = await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
+    if (!row) throw new NotFoundError('Transaction', transactionId);
+    return row;
+  }
+
+  /**
+   * Makes a transaction a transfer to or from another account. The money's
+   * other side is a transaction there: one already imported from the bank if
+   * there is one for the opposite amount within a few days, otherwise a new one.
+   */
+  async makeTransfer(transactionId: string, toAccountId: string): Promise<void> {
+    const row = await this.transactionRow(transactionId);
+    if (row.transferId !== null && row.transferAccountId === toAccountId) return;
+    if (toAccountId === row.accountId) throw new BadRequestError('A transfer needs two different accounts');
+    await this.getAccount(toAccountId);
+    await this.breakTransfer(row);
+    await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+
+    const candidates = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          eq(schema.transactions.accountId, toAccountId),
+          eq(schema.transactions.amount, -row.amount),
+          isNull(schema.transactions.transferId),
+          sql`(${schema.transactions.categoryId} is null or ${schema.transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
+          gte(schema.transactions.date, addDays(row.date, -TRANSFER_MATCH_DAYS)),
+          sql`${schema.transactions.date} <= ${addDays(row.date, TRANSFER_MATCH_DAYS)}`,
+        ),
+      );
+    const [match] = candidates.sort((a, b) => daysApart(a.date, row.date) - daysApart(b.date, row.date));
+    let otherId: string;
+    if (match) {
+      otherId = match.id;
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: row.accountId, transferId: row.id })
+        .where(eq(schema.transactions.id, match.id));
+    } else {
+      otherId = id();
+      await this.db.insert(schema.transactions).values({
+        id: otherId,
+        accountId: toAccountId,
+        date: row.date,
+        amount: -row.amount,
+        payee: row.payee,
+        memo: row.memo,
+        categoryId: TRANSFER_CATEGORY_ID,
+        source: 'manual',
+        transferAccountId: row.accountId,
+        transferId: row.id,
+        madeForTransfer: true,
+      });
+    }
+    await this.db
+      .update(schema.transactions)
+      .set({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: toAccountId, transferId: otherId })
+      .where(eq(schema.transactions.id, transactionId));
+  }
+
+  /**
+   * Stops a transaction being a transfer. A side this app made up is deleted;
+   * one from the bank stays, needing a category again.
+   */
+  private async breakTransfer(row: TransactionRow): Promise<void> {
+    if (row.transferId === null) return;
+    // Deleting either side clears the other's link, so the other side is always there.
+    const [other] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [TransactionRow];
+    if (other.madeForTransfer) {
+      await this.db.delete(schema.transactions).where(eq(schema.transactions.id, other.id));
+    } else {
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId: null, transferAccountId: null, transferId: null })
+        .where(eq(schema.transactions.id, other.id));
+    }
+    await this.db
+      .update(schema.transactions)
+      .set({ transferAccountId: null, transferId: null })
+      .where(eq(schema.transactions.id, row.id));
   }
 
   /** Fills in the parts of split transactions. */
@@ -534,7 +643,7 @@ export class Repository {
       ...transaction,
       splits: rows
         .filter((row) => row.transactionId === transaction.id)
-        .map(({ categoryId, amount }) => ({ categoryId, amount })),
+        .map(({ categoryId, amount, payee }) => ({ categoryId, amount, payee })),
     }));
   }
 
@@ -543,12 +652,12 @@ export class Repository {
    * amount. An empty list undoes a split, leaving it uncategorised.
    */
   async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
-    const [existing] = await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
-    if (!existing) throw new NotFoundError('Transaction', transactionId);
+    const existing = await this.transactionRow(transactionId);
     if (splits.length > 0 && splits.reduce((total, split) => total + split.amount, 0) !== existing.amount) {
       throw new BadRequestError('The parts of a split must add up to the transaction’s amount');
     }
     for (const split of splits) await this.requireCategory(split.categoryId, true);
+    await this.breakTransfer(existing);
     await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
     if (splits.length > 0) {
       await this.db.insert(schema.transactionSplits).values(
@@ -564,35 +673,38 @@ export class Repository {
   }
 
   async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
-    await this.requireCategory(changes.categoryId, true);
-    if (changes.amount !== undefined && changes.categoryId === undefined) {
-      const [current] = await this.db
-        .select({ amount: schema.transactions.amount, categoryId: schema.transactions.categoryId })
-        .from(schema.transactions)
-        .where(eq(schema.transactions.id, transactionId));
-      if (current?.categoryId === SPLIT_CATEGORY_ID && current.amount !== changes.amount) {
+    const { transferAccountId, ...fields } = changes;
+    await this.requireCategory(fields.categoryId, true);
+    const current = await this.transactionRow(transactionId);
+    if (fields.amount !== undefined && fields.categoryId === undefined && transferAccountId === undefined) {
+      if (current.categoryId === SPLIT_CATEGORY_ID && current.amount !== fields.amount) {
         throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
       }
     }
     // Giving a split transaction one category undoes the split.
-    if (changes.categoryId !== undefined) {
+    if (fields.categoryId !== undefined || transferAccountId !== undefined) {
       await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
     }
-    const [row] = await this.db
-      .update(schema.transactions)
-      .set(changes)
-      .where(eq(schema.transactions.id, transactionId))
-      .returning();
-    if (!row) throw new NotFoundError('Transaction', transactionId);
-    return toTransaction(row);
+    const stopsTransfer = transferAccountId === null || (fields.categoryId !== undefined && fields.categoryId !== TRANSFER_CATEGORY_ID);
+    if (stopsTransfer) await this.breakTransfer(current);
+    if (Object.keys(fields).length > 0) {
+      await this.db.update(schema.transactions).set(fields).where(eq(schema.transactions.id, transactionId));
+    }
+    if (transferAccountId) {
+      await this.makeTransfer(transactionId, transferAccountId);
+    } else if (!stopsTransfer && current.transferId !== null && (fields.amount !== undefined || fields.date !== undefined)) {
+      // A side this app made follows the one it was made for.
+      await this.db
+        .update(schema.transactions)
+        .set({ amount: -(fields.amount ?? current.amount), date: fields.date ?? current.date })
+        .where(and(eq(schema.transactions.id, current.transferId), eq(schema.transactions.madeForTransfer, true)));
+    }
+    return this.getTransaction(transactionId);
   }
 
   async deleteTransaction(transactionId: string): Promise<void> {
-    const deleted = await this.db
-      .delete(schema.transactions)
-      .where(eq(schema.transactions.id, transactionId))
-      .returning({ id: schema.transactions.id });
-    if (deleted.length === 0) throw new NotFoundError('Transaction', transactionId);
+    await this.breakTransfer(await this.transactionRow(transactionId));
+    await this.db.delete(schema.transactions).where(eq(schema.transactions.id, transactionId));
   }
 
   /** The category most recently used for each payee, for auto-categorising imports. */
@@ -601,7 +713,8 @@ export class Repository {
       .select({ payee: schema.transactions.payee, categoryId: schema.transactions.categoryId })
       .from(schema.transactions)
       .where(
-        sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} <> ${SPLIT_CATEGORY_ID} and ${schema.transactions.payee} <> ''`,
+        // A transfer needs its other account, which a payee's last category doesn't say.
+        sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID}) and ${schema.transactions.payee} <> ''`,
       )
       .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt));
     const memory = new Map<string, string>();
@@ -625,12 +738,13 @@ export class Repository {
    * statement overflows Drizzle's query builder.
    */
   async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+    const fresh = await this.claimTransferSides(accountId, imported);
     const added: string[] = [];
-    for (let start = 0; start < imported.length; start += IMPORT_BATCH) {
+    for (let start = 0; start < fresh.length; start += IMPORT_BATCH) {
       const inserted = await this.db
         .insert(schema.transactions)
         .values(
-          imported.slice(start, start + IMPORT_BATCH).map((transaction) => ({
+          fresh.slice(start, start + IMPORT_BATCH).map(({ transferAccountId: _, ...transaction }) => ({
             id: id(),
             accountId,
             source: 'bank' as const,
@@ -640,16 +754,66 @@ export class Repository {
           })),
         )
         .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
-        .returning({ importId: schema.transactions.importId });
+        .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
       added.push(...inserted.map((row) => row.importId as string));
+      const transfers = new Map(fresh.filter((t) => t.transferAccountId).map((t) => [t.importId, t.transferAccountId as string]));
+      for (const row of inserted) {
+        const to = transfers.get(row.importId as string);
+        if (to) await this.makeTransfer(row.id, to);
+      }
     }
     return added;
   }
 
+  /**
+   * When the bank sends a transaction that is the other side of a transfer
+   * this app already made up (cash taken out, say, before the cash account's
+   * bank caught up), the made-up side becomes the bank's. Returns the rest.
+   */
+  private async claimTransferSides(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
+    const waiting = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          eq(schema.transactions.accountId, accountId),
+          eq(schema.transactions.madeForTransfer, true),
+        ),
+      );
+    if (waiting.length === 0) return [...imported];
+    const known = new Set(
+      (
+        await this.db
+          .select({ importId: schema.transactions.importId })
+          .from(schema.transactions)
+          .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, imported.map((t) => t.importId))))
+      ).map((row) => row.importId),
+    );
+    const rest: ImportedTransaction[] = [];
+    for (const transaction of imported) {
+      const side = known.has(transaction.importId)
+        ? undefined
+        : waiting
+            .filter((candidate) => candidate.amount === transaction.amount && daysApart(candidate.date, transaction.date) <= TRANSFER_MATCH_DAYS)
+            .sort((a, b) => daysApart(a.date, transaction.date) - daysApart(b.date, transaction.date))[0];
+      if (!side) {
+        rest.push(transaction);
+        continue;
+      }
+      waiting.splice(waiting.indexOf(side), 1);
+      await this.db
+        .update(schema.transactions)
+        .set({ source: 'bank', madeForTransfer: false, importId: transaction.importId, date: transaction.date, payee: transaction.payee })
+        .where(eq(schema.transactions.id, side.id));
+    }
+    return rest;
+  }
+
   /** Saves new categories and recurring links worked out by the rules. */
   async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
-    for (const { id: transactionId, categoryId, recurringId } of links) {
+    for (const { id: transactionId, categoryId, recurringId, transferAccountId } of links) {
       await this.db.update(schema.transactions).set({ categoryId, recurringId }).where(eq(schema.transactions.id, transactionId));
+      if (transferAccountId) await this.makeTransfer(transactionId, transferAccountId);
     }
   }
 
@@ -676,8 +840,16 @@ export class Repository {
     return this.db.select().from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
   }
 
+  /** Checks a rule's transfer account, which only a transfer rule keeps. */
+  private async ruleTransfer(categoryId: string, transferAccountId: string | null | undefined): Promise<string | null> {
+    if (categoryId !== TRANSFER_CATEGORY_ID || !transferAccountId) return null;
+    await this.getAccount(transferAccountId);
+    return transferAccountId;
+  }
+
   async createRule(input: RuleInput): Promise<Rule> {
     await this.requireCategory(input.categoryId, true);
+    input = { ...input, transferAccountId: await this.ruleTransfer(input.categoryId, input.transferAccountId) };
     const [{ next }] = (await this.db
       .select({ next: sql<number>`coalesce(max(${schema.rules.sortOrder}), 0) + 1` })
       .from(schema.rules)) as [{ next: number }];
@@ -690,6 +862,14 @@ export class Repository {
 
   async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
     await this.requireCategory(changes.categoryId, true);
+    if (changes.categoryId !== undefined || changes.transferAccountId !== undefined) {
+      const [current] = await this.db.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
+      if (!current) throw new NotFoundError('Rule', ruleId);
+      changes = {
+        ...changes,
+        transferAccountId: await this.ruleTransfer(changes.categoryId ?? current.categoryId, changes.transferAccountId !== undefined ? changes.transferAccountId : current.transferAccountId),
+      };
+    }
     const [rule] = await this.db.update(schema.rules).set(changes).where(eq(schema.rules.id, ruleId)).returning();
     if (!rule) throw new NotFoundError('Rule', ruleId);
     return rule;

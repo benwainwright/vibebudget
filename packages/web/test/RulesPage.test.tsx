@@ -163,6 +163,7 @@ describe('RulesPage', () => {
       name: 'Londis',
       enabled: false,
       categoryId: 'groceries',
+      transferAccountId: null,
       conditions: [
         { type: 'text', field: 'either', operator: 'contains', value: 'londis' },
         { type: 'amount', direction: 'either', min: 2000, max: 3050 },

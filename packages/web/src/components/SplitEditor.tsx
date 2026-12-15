@@ -8,6 +8,7 @@ import { CategorySelect } from './CategorySelect.tsx';
 interface Line {
   categoryId: string | null;
   amount: string;
+  payee: string;
 }
 
 interface Props {
@@ -23,13 +24,15 @@ export function SplitEditor({ transaction, groups, categories, onSave }: Props) 
   const sign = transaction.amount < 0 ? -1 : 1;
   const [lines, setLines] = useState<Line[]>(() =>
     transaction.splits.length > 0
-      ? transaction.splits.map((split) => ({ categoryId: split.categoryId, amount: toDecimalString(Math.abs(split.amount)) }))
+      ? transaction.splits.map((split) => ({ categoryId: split.categoryId, amount: toDecimalString(Math.abs(split.amount)), payee: split.payee }))
       : [
           {
-            categoryId: transaction.categoryId,
+            // A transfer can't be one part of a split, so the first part starts without it.
+            categoryId: transaction.transferAccountId ? null : transaction.categoryId,
             amount: toDecimalString(Math.abs(transaction.amount)),
+            payee: '',
           },
-          { categoryId: null, amount: '' },
+          { categoryId: null, amount: '', payee: '' },
         ],
   );
   const parsed = lines.map((line) => (line.amount.trim() === '' ? 0 : parseMoneyInput(line.amount)));
@@ -43,7 +46,13 @@ export function SplitEditor({ transaction, groups, categories, onSave }: Props) 
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSave(lines.map((line, index) => ({ categoryId: line.categoryId as string, amount: sign * Math.abs(parsed[index] as number) })));
+    onSave(
+      lines.map((line, index) => ({
+        categoryId: line.categoryId as string,
+        amount: sign * Math.abs(parsed[index] as number),
+        payee: line.payee.trim(),
+      })),
+    );
   };
 
   return (
@@ -54,6 +63,14 @@ export function SplitEditor({ transaction, groups, categories, onSave }: Props) 
         </Text>
         {lines.map((line, index) => (
           <Group key={index} align="end" gap="xs" data-testid={`split-${index}`}>
+            <TextInput
+              label={`Payee ${index + 1}`}
+              placeholder={transaction.payee}
+              value={line.payee}
+              size="xs"
+              w={140}
+              onChange={(event) => change(index, { payee: event.currentTarget.value })}
+            />
             <CategorySelect
               label={`Category ${index + 1}`}
               hideLabel={false}
@@ -88,7 +105,7 @@ export function SplitEditor({ transaction, groups, categories, onSave }: Props) 
             variant="default"
             size="xs"
             leftSection={<IconPlus size={14} />}
-            onClick={() => setLines([...lines, { categoryId: null, amount: left > 0 ? toDecimalString(left) : '' }])}
+            onClick={() => setLines([...lines, { categoryId: null, amount: left > 0 ? toDecimalString(left) : '', payee: '' }])}
           >
             Add part
           </Button>

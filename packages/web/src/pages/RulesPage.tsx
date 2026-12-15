@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList } from '../cache.ts';
-import { CategorySelect } from '../components/CategorySelect.tsx';
+import { CategorySelect, fromChoice, toChoice } from '../components/CategorySelect.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, moved } from '../conditions.ts';
@@ -16,6 +16,7 @@ interface RuleFields {
   name: string;
   conditions: Condition[];
   categoryId: string;
+  transferAccountId: string | null;
   enabled: boolean;
 }
 
@@ -23,6 +24,7 @@ interface RuleFields {
 export interface RuleStart {
   name: string;
   conditions: Condition[];
+  /** A category, or a transfer's `transfer:<account>` as the category picker has it. */
   categoryId: string | null;
 }
 
@@ -33,7 +35,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const start = rule ?? initial;
   const [name, setName] = useState(start?.name ?? '');
   const [conditions, setConditions] = useState<Condition[]>(start?.conditions ?? [blankCondition('text')]);
-  const [categoryId, setCategoryId] = useState<string | null>(start?.categoryId ?? null);
+  const [choice, setChoice] = useState<string | null>(rule ? toChoice(rule.categoryId, rule.transferAccountId) : (initial?.categoryId ?? null));
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const save = useOptimistic({
     mutationFn: (input: RuleFields) =>
@@ -51,11 +53,12 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    const { categoryId, transferAccountId } = fromChoice(choice);
     if (categoryId === null) {
       notifyError(new Error('Choose the category this rule sets'));
       return;
     }
-    const input = { name, conditions, categoryId, enabled };
+    const input = { name, conditions, categoryId, transferAccountId, enabled };
     const problem = firstProblem(ruleSchema.safeParse(input));
     if (problem) {
       notifyError(new Error(problem));
@@ -74,10 +77,11 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
         <CategorySelect
           label="Set category to"
           hideLabel={false}
-          value={categoryId}
+          value={choice}
           groups={categories.data?.groups ?? []}
           categories={categories.data?.categories ?? []}
-          onChange={setCategoryId}
+          transferAccounts={(accounts.data ?? []).filter((account) => !account.closed)}
+          onChange={setChoice}
         />
         <Switch label="Rule is on" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} />
         <Button type="submit">
@@ -192,7 +196,7 @@ export function RulesPage() {
                 ))}
               </Table.Td>
               <Table.Td>
-                <Badge variant="light">{categoryName(rule.categoryId, categories.data?.categories ?? [])}</Badge>
+                <Badge variant="light">{categoryName(toChoice(rule.categoryId, rule.transferAccountId), categories.data?.categories ?? [], accounts.data)}</Badge>
               </Table.Td>
               <Table.Td>
                 <Switch

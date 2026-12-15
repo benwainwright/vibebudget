@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Category, type CategoryGroup } from '@budget/core';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryGroup } from '@budget/core';
 import { Select, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { categoryName } from '../conditions.ts';
@@ -10,17 +10,44 @@ interface Props {
   categories: Category[];
   onChange: (categoryId: string | null) => void;
   hideLabel?: boolean;
+  /**
+   * Accounts a transfer can go to or come from. Given these, the picker
+   * offers "Transfer: <account>" choices, whose values `fromChoice` reads.
+   */
+  transferAccounts?: Account[];
 }
 
-export function categoryOptions(groups: CategoryGroup[], categories: Category[]) {
+const TRANSFER_PREFIX = `${TRANSFER_CATEGORY_ID}:`;
+
+/** The picker's value for a category, or for a transfer to or from an account. */
+export function toChoice(categoryId: string | null, transferAccountId: string | null): string | null {
+  return transferAccountId ? `${TRANSFER_PREFIX}${transferAccountId}` : categoryId;
+}
+
+/** What a picker's value means: a category, or a transfer and its other account. */
+export function fromChoice(choice: string | null): { categoryId: string | null; transferAccountId: string | null } {
+  return choice?.startsWith(TRANSFER_PREFIX)
+    ? { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: choice.slice(TRANSFER_PREFIX.length) }
+    : { categoryId: choice, transferAccountId: null };
+}
+
+export function categoryOptions(groups: CategoryGroup[], categories: Category[], transferAccounts?: Account[]) {
   return [
     {
       group: 'Income',
       items: [
         { value: INCOME_CATEGORY_ID, label: 'Ready to Assign' },
-        { value: TRANSFER_CATEGORY_ID, label: 'Transfer between accounts' },
+        ...(transferAccounts ? [] : [{ value: TRANSFER_CATEGORY_ID, label: 'Transfer between accounts' }]),
       ],
     },
+    ...(transferAccounts && transferAccounts.length > 0
+      ? [
+          {
+            group: 'Transfer to or from',
+            items: transferAccounts.map((account) => ({ value: `${TRANSFER_PREFIX}${account.id}`, label: `Transfer: ${account.name}` })),
+          },
+        ]
+      : []),
     ...groups
       .map((group) => ({
         group: group.name,
@@ -44,8 +71,9 @@ export function CategorySelect({
   opened,
   onClose,
   onSplit,
+  transferAccounts,
 }: Props & { opened?: boolean; onClose?: () => void; onSplit?: () => void }) {
-  const options = categoryOptions(groups, categories);
+  const options = categoryOptions(groups, categories, transferAccounts);
   return (
     <Select
       defaultDropdownOpened={opened}
@@ -93,7 +121,7 @@ export function LazyCategorySelect(props: Props & { onSplit?: () => void }) {
       />
     );
   }
-  const name = props.value === null ? '' : categoryName(props.value, props.categories);
+  const name = props.value === null ? '' : categoryName(props.value, props.categories, props.transferAccounts);
   return (
     <TextInput
       aria-label={props.label}

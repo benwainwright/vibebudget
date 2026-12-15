@@ -175,6 +175,31 @@ test('records and deletes a manual transaction', async () => {
   await expect(row).toHaveCount(0);
 });
 
+test('keeps cash on hand, filled by transfers from another account', async () => {
+  await page.getByRole('link', { name: 'Accounts' }).first().click();
+  await page.getByRole('button', { name: 'Add cash' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add cash on hand' });
+  await expect(dialog.getByLabel('Account name')).toHaveValue('Cash');
+  await dialog.getByRole('button', { name: 'Add account' }).click();
+  await expect(page.getByTestId('account-Cash')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Transactions' }).click();
+  const form = page.getByRole('form', { name: 'Add transaction' });
+  await form.getByLabel('Payee').fill('Cash machine');
+  await form.getByLabel('Amount').fill('20');
+  await pick(form, 'Category', 'Transfer: Cash');
+  await form.getByRole('button', { name: 'Add' }).click();
+  // Both sides show among all transactions: out of one account, into the cash.
+  await expect(page.getByTestId('transaction-Cash machine')).toHaveCount(2);
+  await expect(page.getByTestId('transaction-Cash machine').filter({ hasText: '-£20.00' })).toBeVisible();
+
+  // The other side is in the cash account.
+  await page.getByRole('link', { name: /^Cash.*£20\.00/ }).click();
+  await expect(page.getByTestId('transaction-Cash machine')).toHaveCount(1);
+  await expect(page.getByTestId('transaction-Cash machine')).toContainText('£20.00');
+  await expect(page.getByTestId('transaction-Cash machine').getByLabel('Category for Cash machine')).toHaveValue(/^Transfer: /);
+});
+
 test('also links a bank through GoCardless', async () => {
   await page.getByRole('link', { name: 'Accounts' }).first().click();
   await page.getByRole('button', { name: 'Link bank account' }).click();
@@ -186,7 +211,8 @@ test('also links a bank through GoCardless', async () => {
   await expect(page.getByText('Linked 1 account')).toBeVisible();
   await page.getByRole('link', { name: 'Go to accounts' }).click();
   await expect(page.getByTestId('account-Mock Bank Current Account ••5678')).toContainText('£1,732.81');
-  await expect(page.getByTestId('account-Mock Bank Current Account ••4321')).toContainText('£1,712.81');
+  // £20 less than the bank says: it went to the cash account.
+  await expect(page.getByTestId('account-Mock Bank Current Account ••4321')).toContainText('£1,692.81');
 });
 
 test('links Monzo, which asks for approval in the Monzo app', async () => {

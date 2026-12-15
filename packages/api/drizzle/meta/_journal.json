@@ -43,6 +43,13 @@
       "when": 1797357552445,
       "tag": "0005_monthly_targets",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797359606353,
+      "tag": "0006_transfers",
+      "breakpoints": true
     }
   ]
 }

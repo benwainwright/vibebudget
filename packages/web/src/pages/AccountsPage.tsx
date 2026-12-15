@@ -1,7 +1,6 @@
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Menu, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import { IconBuildingBank, IconDots, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconBuildingBank, IconCash, IconDots, IconEye, IconEyeOff, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -25,9 +24,9 @@ interface NewAccount {
   onBudget: boolean;
 }
 
-function AddAccountForm({ onDone }: { onDone: () => void }) {
-  const [name, setName] = useState('');
-  const [type, setType] = useState<AccountType>('current');
+function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { name: string; type: AccountType } }) {
+  const [name, setName] = useState(preset?.name ?? '');
+  const [type, setType] = useState<AccountType>(preset?.type ?? 'current');
   const [balance, setBalance] = useState('0.00');
   const [onBudget, setOnBudget] = useState(true);
   const create = useOptimistic({
@@ -36,7 +35,7 @@ function AddAccountForm({ onDone }: { onDone: () => void }) {
     update: (queryClient, { startingBalance, ...input }) =>
       updateList<Account>(queryClient, ['accounts'], (accounts) => [
         ...accounts,
-        { id: tempId(), ...input, closed: false, currency: 'GBP', balance: startingBalance, bank: null },
+        { id: tempId(), ...input, closed: false, hidden: false, currency: 'GBP', balance: startingBalance, bank: null },
       ]),
   });
 
@@ -99,9 +98,15 @@ async function reconnect(bank: NonNullable<Account['bank']>) {
   }
 }
 
-/** Unlinking or deleting an account, each confirmed first. */
+/** Hiding, unlinking or deleting an account; the last two are confirmed first. */
 function AccountActions({ account }: { account: Account }) {
   const [confirming, setConfirming] = useState<'unlink' | 'delete' | null>(null);
+  const hide = useOptimistic({
+    mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
+    affects: [['accounts']],
+    update: (queryClient, hidden) =>
+      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.map((item) => (item.id === account.id ? { ...item, hidden } : item))),
+  });
   const unlink = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].unlink.$post({ param: { id } })),
     affects: [['accounts'], ['pots']],
@@ -128,6 +133,12 @@ function AccountActions({ account }: { account: Account }) {
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
+          <Menu.Item
+            leftSection={account.hidden ? <IconEye size={14} /> : <IconEyeOff size={14} />}
+            onClick={() => hide.mutate(!account.hidden)}
+          >
+            {account.hidden ? 'Show in sidebar' : 'Hide from sidebar'}
+          </Menu.Item>
           {account.bank && (
             <Menu.Item leftSection={<IconPlugConnectedX size={14} />} onClick={() => setConfirming('unlink')}>
               Unlink from {account.bank.institutionName}
@@ -167,7 +178,8 @@ export function AccountsPage() {
   const accounts = useAccounts();
   const bank = useBankStatus();
   const navigate = useNavigate();
-  const [adding, { open, close }] = useDisclosure(false);
+  const [adding, setAdding] = useState<'account' | 'cash' | null>(null);
+  const close = () => setAdding(null);
   const sync = useSyncAccount();
   const syncing = useSyncingAccounts();
   const expired = [
@@ -181,7 +193,10 @@ export function AccountsPage() {
       <Group justify="space-between">
         <Title order={2}>Accounts</Title>
         <Group>
-          <Button variant="default" leftSection={<IconPlus size={16} />} onClick={open}>
+          <Button variant="default" leftSection={<IconCash size={16} />} onClick={() => setAdding('cash')}>
+            Add cash
+          </Button>
+          <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => setAdding('account')}>
             Add account
           </Button>
           <Button
@@ -231,6 +246,7 @@ export function AccountsPage() {
                   </Text>
                   {!account.onBudget && <Badge size="xs" variant="outline">Tracking</Badge>}
                   {account.closed && <Badge size="xs" color="gray">Closed</Badge>}
+                  {account.hidden && <Badge size="xs" color="gray" variant="light">Hidden</Badge>}
                 </Group>
               </Table.Td>
               <Table.Td>
@@ -295,8 +311,14 @@ export function AccountsPage() {
       </Table>
       {accounts.data?.length === 0 && <Text c="dimmed">No accounts yet. Link your bank or add one by hand.</Text>}
 
-      <Modal opened={adding} onClose={close} title="Add account">
-        <AddAccountForm onDone={close} />
+      <Modal opened={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}>
+        {adding === 'cash' && (
+          <Text size="sm" c="dimmed" mb="sm">
+            Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by
+            hand or with a rule.
+          </Text>
+        )}
+        <AddAccountForm onDone={close} preset={adding === 'cash' ? { name: 'Cash', type: 'cash' } : undefined} />
       </Modal>
     </Stack>
   );

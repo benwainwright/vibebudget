@@ -23,7 +23,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { addTransaction, adjustBalance, isUnsaved, tempId, updateTransactions } from '../cache.ts';
-import { CategorySelect, LazyCategorySelect } from '../components/CategorySelect.tsx';
+import { CategorySelect, fromChoice, LazyCategorySelect, toChoice } from '../components/CategorySelect.tsx';
 import { SplitEditor } from '../components/SplitEditor.tsx';
 import { categoryName } from '../conditions.ts';
 import { ruleFrom, scheduleFrom } from '../fromTransaction.ts';
@@ -39,7 +39,12 @@ interface NewTransaction {
   payee: string;
   amount: number;
   categoryId: string | null;
+  transferAccountId: string | null;
 }
+
+/** Accounts a transaction in one account can be a transfer to or from. */
+export const transferTargets = (accounts: Account[] | undefined, accountId: string | null) =>
+  (accounts ?? []).filter((account) => account.id !== accountId && !account.closed);
 
 function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[]; defaultAccountId?: string }) {
   const categories = useCategories();
@@ -48,7 +53,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
   const [payee, setPayee] = useState('');
   const [direction, setDirection] = useState<'outflow' | 'inflow'>('outflow');
   const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
   const create = useOptimistic({
     mutationFn: (input: NewTransaction) => unwrap(client.transactions.$post({ json: input })),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
@@ -66,10 +71,10 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
       return;
     }
     const signed = direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
-    create.mutate({ accountId, date, payee, amount: signed, categoryId });
+    create.mutate({ accountId, date, payee, amount: signed, ...fromChoice(choice) });
     setPayee('');
     setAmount('');
-    setCategoryId(null);
+    setChoice(null);
   };
 
   return (
@@ -99,10 +104,11 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
           <CategorySelect
             label="Category"
             hideLabel={false}
-            value={categoryId}
+            value={choice}
             groups={categories.data?.groups ?? []}
             categories={categories.data?.categories ?? []}
-            onChange={setCategoryId}
+            transferAccounts={transferTargets(accounts, accountId)}
+            onChange={setChoice}
           />
           <Button type="submit">
             Add
@@ -156,11 +162,12 @@ export function TransactionsPage() {
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
 
   const update = useOptimistic({
-    mutationFn: (input: { id: string; categoryId: string | null }) =>
-      unwrap(client.transactions[':id'].$patch({ param: { id: input.id }, json: { categoryId: input.categoryId } })),
-    affects: [['transactions'], ['budget']],
-    update: (queryClient, { id, categoryId }) =>
-      updateTransactions(queryClient, (transaction) => (transaction.id === id ? { ...transaction, categoryId } : transaction)),
+    mutationFn: ({ id, ...changes }: { id: string; categoryId: string | null; transferAccountId: string | null }) =>
+      unwrap(client.transactions[':id'].$patch({ param: { id }, json: changes })),
+    // A transfer adds or takes away its other side, in another account.
+    affects: [['transactions'], ['budget'], ['accounts']],
+    update: (queryClient, { id, ...changes }) =>
+      updateTransactions(queryClient, (transaction) => (transaction.id === id ? { ...transaction, ...changes } : transaction)),
   });
   const split = useOptimistic({
     mutationFn: (input: { id: string; splits: Split[] }) =>
@@ -273,7 +280,9 @@ export function TransactionsPage() {
                     ) : transaction.categoryId === SPLIT_CATEGORY_ID ? (
                       <TextInput
                         aria-label={`Category for ${transaction.payee}`}
-                        value={`Split: ${transaction.splits.map((part) => categoryName(part.categoryId, categoryList)).join(', ')}`}
+                        value={`Split: ${transaction.splits
+                          .map((part) => categoryName(part.categoryId, categoryList) + (part.payee ? ` (${part.payee})` : ''))
+                          .join(', ')}`}
                         readOnly
                         size="xs"
                         styles={{ input: { cursor: 'pointer' } }}
@@ -282,10 +291,11 @@ export function TransactionsPage() {
                     ) : (
                       <LazyCategorySelect
                         label={`Category for ${transaction.payee}`}
-                        value={transaction.categoryId}
+                        value={toChoice(transaction.categoryId, transaction.transferAccountId)}
                         groups={groupList}
                         categories={categoryList}
-                        onChange={(categoryId) => update.mutate({ id: transaction.id, categoryId })}
+                        transferAccounts={transferTargets(accounts.data, transaction.accountId)}
+                        onChange={(choice) => update.mutate({ id: transaction.id, ...fromChoice(choice) })}
                         onSplit={() => setDialog({ kind: 'split', transaction })}
                       />
                     )}

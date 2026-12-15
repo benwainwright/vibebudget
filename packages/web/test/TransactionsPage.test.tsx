@@ -26,6 +26,14 @@ function setup(extra: Record<string, unknown> = {}) {
 }
 
 describe('categoryOptions', () => {
+  it('offers transfers to the accounts given', () => {
+    expect(categoryOptions(groups, categories, [account({ id: 'cash', name: 'Cash' }) as never]).slice(0, 2)).toEqual([
+      { group: 'Income', items: [{ value: 'income', label: 'Ready to Assign' }] },
+      { group: 'Transfer to or from', items: [{ value: 'transfer:cash', label: 'Transfer: Cash' }] },
+    ]);
+    expect(categoryOptions(groups, categories, [])[1]).toEqual({ group: 'Bills', items: [{ value: 'rent', label: 'Rent' }] });
+  });
+
   it('offers Ready to Assign, transfers and visible categories by group', () => {
     expect(categoryOptions(groups, categories)).toEqual([
       {
@@ -63,7 +71,37 @@ describe('TransactionsPage', () => {
     const landlord = await screen.findByTestId('transaction-Landlord');
     await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent', transferAccountId: null }));
+  });
+
+  it('offers no transfers until the accounts load', async () => {
+    setup({ 'GET /api/accounts': { status: 500, body: { error: 'Broken' } } });
+    const { user } = renderApp('/transactions');
+    const landlord = await screen.findByTestId('transaction-Landlord');
+    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    await screen.findByRole('option', { name: 'Rent' });
+    expect(screen.queryByRole('option', { name: /^Transfer/ })).not.toBeInTheDocument();
+  });
+
+  it('makes a transaction a transfer to another account', async () => {
+    let saved = transactions;
+    const api = setup({
+      'GET /api/transactions': () => page(saved),
+      'PATCH /api/transactions/t1': () => {
+        saved = [{ ...transactions[0]!, categoryId: 'transfer', transferAccountId: 'acc-2' } as never, transactions[1]!];
+        return saved[0];
+      },
+    });
+    const { user } = renderApp('/transactions');
+    const landlord = await screen.findByTestId('transaction-Landlord');
+    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    // Only other accounts are offered.
+    expect(screen.queryByRole('option', { name: 'Transfer: Current' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Transfer: Savings' }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'transfer', transferAccountId: 'acc-2' }),
+    );
+    await waitFor(() => expect(within(landlord).getByLabelText('Category for Landlord')).toHaveValue('Transfer: Savings'));
   });
 
   it('reports a failed update and deletes transactions', async () => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  updateRecurringSchema,
+  updateRuleSchema,
   createAccountSchema,
   createTransactionSchema,
   isoDateSchema,
@@ -26,6 +28,11 @@ describe('schemas', () => {
     });
   });
 
+  it('leaves out of changes what was left out', () => {
+    expect(updateRuleSchema.parse({ name: 'Shop' })).toEqual({ name: 'Shop' });
+    expect(updateRecurringSchema.parse({ name: 'Rent' })).toEqual({ name: 'Rent' });
+  });
+
   it('applies transaction defaults', () => {
     expect(createTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 })).toEqual({
       accountId: 'a',
@@ -34,6 +41,7 @@ describe('schemas', () => {
       payee: '',
       memo: '',
       categoryId: null,
+      transferAccountId: null,
     });
     expect(createTransactionSchema.safeParse({ accountId: 'a', date: '2026-12-01', amount: 1.5 }).success).toBe(false);
   });

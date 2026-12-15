@@ -1,5 +1,5 @@
 import type { Condition } from '@budget/core';
-import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const bankLinks = pgTable('bank_links', {
   /** Our reference, sent to the provider and returned on the redirect. */
@@ -38,6 +38,8 @@ export const accounts = pgTable('accounts', {
   type: text('type', { enum: ['current', 'savings', 'credit', 'cash'] }).notNull(),
   onBudget: boolean('on_budget').notNull().default(true),
   closed: boolean('closed').notNull().default(false),
+  /** Left out of the sidebar; still synced and budgeted. */
+  hidden: boolean('hidden').notNull().default(false),
   currency: text('currency').notNull().default('GBP'),
   bankLinkId: text('bank_link_id').references(() => bankLinks.id, { onDelete: 'set null' }),
   /** The provider's account id. */
@@ -100,6 +102,8 @@ export const rules = pgTable('rules', {
   conditions: jsonb('conditions').$type<Condition[]>().notNull(),
   /** A category id or a reserved id ("income", "transfer"). */
   categoryId: text('category_id').notNull(),
+  /** With the transfer category: the account the money goes to or comes from. */
+  transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
 });
 
 /** Bills, subscriptions and wages you expect to repeat, and how to recognise them. */
@@ -136,6 +140,12 @@ export const transactions = pgTable(
     importId: text('import_id'),
     /** The recurring transaction this was recognised as. */
     recurringId: text('recurring_id').references(() => recurringTransactions.id, { onDelete: 'set null' }),
+    /** For a transfer, the other account. */
+    transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    /** For a transfer, the transaction that is its other side, in the other account. */
+    transferId: text('transfer_id').references((): AnyPgColumn => transactions.id, { onDelete: 'set null' }),
+    /** Made up by this app as the other side of a transfer, rather than from the bank or typed in. */
+    madeForTransfer: boolean('made_for_transfer').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   },
   (table) => [
@@ -155,6 +165,7 @@ export const transactionSplits = pgTable(
       .references(() => transactions.id, { onDelete: 'cascade' }),
     categoryId: text('category_id').notNull(),
     amount: integer('amount').notNull(),
+    payee: text('payee').notNull().default(''),
     sortOrder: integer('sort_order').notNull().default(0),
   },
   (table) => [index('transaction_splits_transaction_idx').on(table.transactionId)],

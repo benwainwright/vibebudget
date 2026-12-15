@@ -15,6 +15,8 @@ export const RESERVED_CATEGORY_IDS = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID] 
 export interface Split {
   categoryId: string;
   amount: Minor;
+  /** Who this part was paid to, when it differs from the transaction's payee. */
+  payee: string;
 }
 
 export const ACCOUNT_TYPES = ['current', 'savings', 'credit', 'cash'] as const;
@@ -27,6 +29,8 @@ export interface Account {
   /** Off-budget (tracking) accounts are excluded from the budget maths. */
   onBudget: boolean;
   closed: boolean;
+  /** Hidden accounts are left out of the sidebar, but still sync and count. */
+  hidden: boolean;
   currency: string;
   balance: Minor;
   bank: LinkedBank | null;
@@ -57,6 +61,8 @@ export interface Transaction {
   recurringId: string | null;
   /** The parts of a split transaction (category SPLIT_CATEGORY_ID); empty otherwise. */
   splits: Split[];
+  /** For a transfer, the other account: the money's other side is a transaction there. */
+  transferAccountId: string | null;
 }
 
 export interface CategoryGroup {

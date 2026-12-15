@@ -18,6 +18,7 @@ const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transac
   source: 'bank',
   recurringId: null,
   splits: [],
+  transferAccountId: null,
   ...extra,
 });
 

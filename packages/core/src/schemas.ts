@@ -53,6 +53,7 @@ export const updateAccountSchema = z.object({
   type: z.enum(ACCOUNT_TYPES).optional(),
   onBudget: z.boolean().optional(),
   closed: z.boolean().optional(),
+  hidden: z.boolean().optional(),
 });
 
 export const createTransactionSchema = z.object({
@@ -62,6 +63,8 @@ export const createTransactionSchema = z.object({
   payee: z.string().trim().max(200).default(''),
   memo: z.string().trim().max(500).default(''),
   categoryId: z.string().min(1).nullable().default(null),
+  /** Makes it a transfer to or from this account, with a matching transaction there. */
+  transferAccountId: z.string().min(1).nullable().default(null),
 });
 
 export const updateTransactionSchema = z.object({
@@ -70,6 +73,8 @@ export const updateTransactionSchema = z.object({
   payee: z.string().trim().max(200).optional(),
   memo: z.string().trim().max(500).optional(),
   categoryId: z.string().min(1).nullable().optional(),
+  /** Makes it a transfer to or from this account; null stops it being one. */
+  transferAccountId: z.string().min(1).nullable().optional(),
 });
 
 export const transactionQuerySchema = z.object({
@@ -113,8 +118,17 @@ export const ruleSchema = z.object({
   enabled: z.boolean().default(true),
   conditions,
   categoryId: z.string().min(1),
+  /** With the transfer category: the account the money goes to or comes from. */
+  transferAccountId: z.string().min(1).nullable().default(null),
 });
-export const updateRuleSchema = ruleSchema.partial();
+// Changes name only what changes: no defaults, which would quietly reset what's left out.
+export const updateRuleSchema = z.object({
+  name: name.optional(),
+  enabled: z.boolean().optional(),
+  conditions: conditions.optional(),
+  categoryId: z.string().min(1).optional(),
+  transferAccountId: z.string().min(1).nullable().optional(),
+});
 
 export const reorderSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });
 
@@ -132,12 +146,22 @@ const oneOffHasDate = (value: { frequency?: string; anchorDate?: string | null }
 const ONE_OFF_DATE = { message: 'Choose the date of a one-off payment', path: ['anchorDate'] };
 
 export const recurringSchema = recurringFields.refine(oneOffHasDate, ONE_OFF_DATE);
-export const updateRecurringSchema = recurringFields.partial().refine(oneOffHasDate, ONE_OFF_DATE);
+export const updateRecurringSchema = z
+  .object({
+    name: name.optional(),
+    frequency: z.enum(FREQUENCIES).optional(),
+    categoryId: z.string().min(1).nullable().optional(),
+    conditions: conditions.optional(),
+    amount: amountSchema.nullable().optional(),
+    anchorDate: isoDateSchema.nullable().optional(),
+    isSalary: z.boolean().optional(),
+  })
+  .refine(oneOffHasDate, ONE_OFF_DATE);
 
 /** Splits a transaction across categories. An empty list puts it back to a single category (none). */
 export const splitsSchema = z.object({
   splits: z
-    .array(z.object({ categoryId: z.string().min(1), amount: amountSchema }))
+    .array(z.object({ categoryId: z.string().min(1), amount: amountSchema, payee: z.string().trim().max(200).default('') }))
     .max(20)
     .refine((splits) => splits.length !== 1, 'Split across at least two categories'),
 });

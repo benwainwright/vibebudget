@@ -27,13 +27,21 @@ runs locally with one command and no database to install.
 - Money left in a category rolls over to next month.
 - Overspending doesn't roll over: the category resets to zero next month and the
   overspend is taken out of next month's Ready to Assign.
-- Categorise income as **Ready to Assign**. Moves between your own accounts are
-  **Transfers** and don't affect the budget.
+- Categorise income as **Ready to Assign**.
+- Moves between your own accounts are **transfers**: pick "Transfer: <account>"
+  as the category and the money's other side appears in that account (or is
+  paired with a matching transaction already imported there, within 5 days).
+  Transfers between budget accounts don't change the budget; one to a tracking
+  account takes the money out of Ready to Assign. A rule can make transactions
+  transfers too, for example "payee contains ATM → Transfer: Cash". When the
+  other account's bank later sends its side, that replaces the one the app made.
+- **Cash on hand** is an account like any other: **Add cash** on the Accounts page.
 - Imported transactions are categorised automatically when you've categorised
   the same payee before.
 - Linking a bank imports its full history (as far back as the bank allows), plus
   a **Starting balance** for anything before that, so balances match your bank.
-- Tracking accounts (for example pensions) can be left out of the budget.
+- Tracking accounts (for example pensions) can be left out of the budget, and
+  any account can be hidden from the sidebar.
 - Budgeting starts in the first month you assign anything (this month until
   then). Imported history before that isn't budgeted month by month: it only
   adds up to the money you started with, so years of unbudgeted spending don't
@@ -43,7 +51,8 @@ runs locally with one command and no database to install.
   what you want given to it each month. A target carries on into later months
   until a later month sets a different one (or none), so it can change over the
   year.
-- A transaction can be **split** across several categories.
+- A transaction can be **split** across several categories, each part with its
+  own payee if you like.
 - **Rules** categorise imports; **scheduled transactions** (repeating or
   one-off, with an expected amount) recognise bills and pay. Mark your pay as
   **salary**. Any transaction's menu can start a rule or a schedule from it.

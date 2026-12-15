@@ -157,6 +157,8 @@ export interface Rule {
   enabled: boolean;
   conditions: Condition[];
   categoryId: string;
+  /** With the transfer category: the account the money goes to or comes from. */
+  transferAccountId: string | null;
 }
 
 export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
@@ -262,6 +264,8 @@ export function nextDue(
 export interface Automation {
   categoryId: string | null;
   recurringId: string | null;
+  /** When a rule makes the transaction a transfer, the other account. */
+  transferAccountId: string | null;
 }
 
 /**
@@ -275,7 +279,13 @@ export function automate(
   recurring: readonly RecurringTransaction[],
 ): Automation {
   const series = recurring.find((candidate) => matchesAll(candidate.conditions, transaction));
-  if (series?.categoryId) return { categoryId: series.categoryId, recurringId: series.id };
-  const rule = rules.find((candidate) => candidate.enabled && matchesAll(candidate.conditions, transaction));
-  return { categoryId: rule?.categoryId ?? null, recurringId: series?.id ?? null };
+  if (series?.categoryId) return { categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
+  const rule = rules.find(
+    (candidate) =>
+      candidate.enabled &&
+      // A transfer to the account the transaction is already in would go nowhere.
+      candidate.transferAccountId !== transaction.accountId &&
+      matchesAll(candidate.conditions, transaction),
+  );
+  return { categoryId: rule?.categoryId ?? null, recurringId: series?.id ?? null, transferAccountId: rule?.transferAccountId ?? null };
 }

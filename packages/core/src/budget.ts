@@ -2,6 +2,7 @@ import { sum, type Minor } from './money.ts';
 import { monthOf, monthRange, type Month } from './month.ts';
 import {
   INCOME_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
   type Assignment,
   type BudgetCategoryLine,
   type BudgetGroupLine,
@@ -79,9 +80,13 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
     months.add(transactionMonth);
     if (transaction.categoryId === INCOME_CATEGORY_ID) {
       income.set(transactionMonth, (income.get(transactionMonth) ?? 0) + transaction.amount);
-    } else if (transaction.categoryId === null) {
-      uncategorised.set(transactionMonth, (uncategorised.get(transactionMonth) ?? 0) + (transaction.count ?? 1));
-      // Money in or out without a category yet changes what there is to assign straight away.
+    } else if (transaction.categoryId === null || transaction.categoryId === TRANSFER_CATEGORY_ID) {
+      if (transaction.categoryId === null) {
+        uncategorised.set(transactionMonth, (uncategorised.get(transactionMonth) ?? 0) + (transaction.count ?? 1));
+      }
+      // Money in or out without a category yet changes what there is to assign straight away. So
+      // do transfers: between two budget accounts the two sides cancel out, but money moved to or
+      // from an account outside the budget leaves or joins it.
       unassignedMoney.set(transactionMonth, (unassignedMoney.get(transactionMonth) ?? 0) + transaction.amount);
     } else if (categoryIds.has(transaction.categoryId)) {
       addTo(activity, transactionMonth, transaction.categoryId, transaction.amount);

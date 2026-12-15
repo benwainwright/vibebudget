@@ -76,6 +76,7 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   type: 'current',
   onBudget: true,
   closed: false,
+  hidden: false,
   currency: 'GBP',
   balance: 10000,
   bank: null,

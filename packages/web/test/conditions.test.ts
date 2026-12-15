@@ -39,6 +39,8 @@ describe('conditions', () => {
     const categories = [{ id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
     expect(categoryName(null, categories)).toBe('No category');
     expect(categoryName('income', categories)).toBe('Ready to Assign');
+    expect(categoryName('transfer:cash', categories, [{ id: 'cash', name: 'Cash' } as never])).toBe('Transfer: Cash');
+    expect(categoryName('transfer:gone', categories)).toBe('Transfer: another account');
     expect(categoryName('transfer', categories)).toBe('Transfer between accounts');
     expect(categoryName('rent', categories)).toBe('Rent');
     expect(categoryName('gone', categories)).toBe('Unknown category');

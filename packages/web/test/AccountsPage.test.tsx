@@ -191,6 +191,39 @@ describe('AccountsPage', () => {
     });
   });
 
+  it('adds cash on hand, and hides accounts from the sidebar', async () => {
+    let saved = [account(), account({ id: 'acc-2', name: 'Old savings', hidden: true })];
+    const api = mockApi({
+      'GET /api/accounts': () => saved,
+      'GET /api/bank/status': { enabled: false, providers: [] },
+      'POST /api/accounts': { status: 201, body: account({ id: 'cash', name: 'Cash', type: 'cash' }) },
+      'PATCH /api/accounts/acc-1': ({ body }: { body: { hidden: boolean } }) => {
+        saved = saved.map((item) => (item.id === 'acc-1' ? { ...item, ...body } : item));
+        return saved[0];
+      },
+    });
+    const { user } = renderApp('/accounts');
+    // The sidebar's links show the balance too, unlike the table's.
+    const inSidebar = (name: string) => screen.queryByRole('link', { name: new RegExp(`^${name}.*£`) });
+    await waitFor(() => expect(inSidebar('Current')).toBeInTheDocument());
+    expect(inSidebar('Old savings')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('account-Old savings')).getByText('Hidden')).toBeInTheDocument();
+
+    await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Hide from sidebar' }));
+    await waitFor(() => expect(inSidebar('Current')).not.toBeInTheDocument());
+    expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ hidden: true });
+    await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Show in sidebar' }));
+    await waitFor(() => expect(inSidebar('Current')).toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Add cash' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add cash on hand' });
+    expect(within(dialog).getByLabelText(/Account name/)).toHaveValue('Cash');
+    await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
+    await waitFor(() => expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true }));
+  });
+
   it('shows a new account straight away, and takes it back if saving fails', async () => {
     let refuse = () => undefined as void;
     mockApi({

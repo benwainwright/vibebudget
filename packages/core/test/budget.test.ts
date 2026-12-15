@@ -126,7 +126,7 @@ describe('computeBudget', () => {
     expect(computeBudget(data, '2027-01').readyToAssign).toBe(10000);
   });
 
-  it('ignores transfers and unknown categories, and counts uncategorised transactions', () => {
+  it('ignores unknown categories, and counts uncategorised transactions and transfers', () => {
     const month = computeBudget(
       input({
         transactions: [
@@ -143,8 +143,9 @@ describe('computeBudget', () => {
     expect(month.activity).toBe(0);
     expect(month.assigned).toBe(0);
     expect(month.uncategorised).toBe(2);
-    // Uncategorised spending has already left the account, so there's that much less to assign.
-    expect(month.readyToAssign).toBe(-5000);
+    // Uncategorised spending has already left the account, so there's that much less to assign;
+    // so has a transfer with no other side in the budget, to an account outside it.
+    expect(month.readyToAssign).toBe(-10000);
   });
 
   it('counts uncategorised money in and out against Ready to Assign until it has a category', () => {

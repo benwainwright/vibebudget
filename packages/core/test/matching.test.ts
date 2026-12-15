@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  TRANSFER_CATEGORY_ID,
   addDays,
   addPeriod,
   isPaid,
@@ -175,6 +176,7 @@ describe('automate', () => {
     enabled,
     conditions,
     categoryId,
+    transferAccountId: null,
   });
   const series = (id: string, categoryId: string | null, conditions: Condition[]): RecurringTransaction => ({
     id,
@@ -190,9 +192,9 @@ describe('automate', () => {
 
   it('uses the first enabled rule that matches', () => {
     const rules = [rule('off', 'x', [londis], false), rule('small', 'snacks', [londis, small]), rule('shop', 'groceries', [londis])];
-    expect(automate(tx(), rules, [])).toEqual({ categoryId: 'groceries', recurringId: null });
-    expect(automate(tx({ amount: -500 }), rules, [])).toEqual({ categoryId: 'snacks', recurringId: null });
-    expect(automate(tx({ payee: 'Tesco' }), rules, [])).toEqual({ categoryId: null, recurringId: null });
+    expect(automate(tx(), rules, [])).toEqual({ categoryId: 'groceries', recurringId: null, transferAccountId: null });
+    expect(automate(tx({ amount: -500 }), rules, [])).toEqual({ categoryId: 'snacks', recurringId: null, transferAccountId: null });
+    expect(automate(tx({ payee: 'Tesco' }), rules, [])).toEqual({ categoryId: null, recurringId: null, transferAccountId: null });
   });
 
   it('lets a recurring transaction claim a match, and its category beats the rules', () => {
@@ -200,11 +202,19 @@ describe('automate', () => {
     expect(automate(tx(), rules, [series('weekly-shop', 'bills', [londis])])).toEqual({
       categoryId: 'bills',
       recurringId: 'weekly-shop',
+      transferAccountId: null,
     });
     expect(automate(tx(), rules, [series('weekly-shop', null, [londis])])).toEqual({
       categoryId: 'groceries',
       recurringId: 'weekly-shop',
+      transferAccountId: null,
     });
+  });
+
+  it('turns a match into a transfer, unless it is already in the account it would go to', () => {
+    const cash = { ...rule('atm', TRANSFER_CATEGORY_ID, [londis]), transferAccountId: 'cash' };
+    expect(automate(tx(), [cash], [])).toEqual({ categoryId: TRANSFER_CATEGORY_ID, recurringId: null, transferAccountId: 'cash' });
+    expect(automate(tx({ accountId: 'cash' }), [cash], [])).toEqual({ categoryId: null, recurringId: null, transferAccountId: null });
   });
 });
 

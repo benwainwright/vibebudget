@@ -115,28 +115,40 @@ describe('split transactions', () => {
     await user.click(within(form).getByRole('button', { name: 'Add part' }));
     expect(within(form).getByLabelText('Amount 3')).toHaveValue('10.00');
     await choose(user, within(form).getByTestId('split-2'), 'Category 3', 'Fun');
+    expect(within(form).getByLabelText('Payee 1')).toHaveAttribute('placeholder', 'Supermarket');
+    await user.type(within(form).getByLabelText('Payee 3'), ' Cinema ');
     await user.click(within(form).getByRole('button', { name: 'Save split' }));
     await waitFor(() =>
       expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[0]?.body).toEqual({
         splits: [
-          { categoryId: 'groceries', amount: -6000 },
-          { categoryId: 'household', amount: -3000 },
-          { categoryId: 'fun', amount: -1000 },
+          { categoryId: 'groceries', amount: -6000, payee: '' },
+          { categoryId: 'household', amount: -3000, payee: '' },
+          { categoryId: 'fun', amount: -1000, payee: 'Cinema' },
         ],
       }),
     );
-    const field = await screen.findByDisplayValue('Split: Groceries, Household, Fun');
+    const field = await screen.findByDisplayValue('Split: Groceries, Household, Fun (Cinema)');
 
     // Opening it again edits the split; parts can be removed, or the split undone.
     await user.click(field);
     const again = await screen.findByRole('form', { name: 'Split' });
     expect(within(again).getByLabelText('Amount 3')).toHaveValue('10.00');
+    expect(within(again).getByLabelText('Payee 3')).toHaveValue('Cinema');
     await user.click(within(again).getByRole('button', { name: 'Remove part 3' }));
     expect(within(again).getByTestId('split-left')).toHaveTextContent('£10.00 left to allocate');
     await user.click(within(again).getByRole('button', { name: 'Undo split' }));
     await waitFor(() => expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({ splits: [] }));
     await waitFor(() => expect(screen.getByLabelText('Category for Supermarket')).toHaveValue(''));
   }, 30_000);
+
+  it('starts splitting a transfer with no category, since a part can’t be a transfer', async () => {
+    setup([tx('ATM', { categoryId: 'transfer', transferAccountId: 'cash' })]);
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'More for ATM' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Split across categories' }));
+    const form = await screen.findByRole('form', { name: 'Split' });
+    expect(within(form).getByLabelText('Category 1', { selector: 'input' })).toHaveValue('');
+  });
 
   it('splits an income from the menu, and closes without saving', async () => {
     setup([tx('Refund', { amount: 2000 })]);

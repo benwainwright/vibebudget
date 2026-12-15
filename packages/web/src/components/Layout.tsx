@@ -62,7 +62,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
         <Divider my="sm" label="Accounts" labelPosition="left" />
         <Stack gap={4}>
           {accounts.data
-            ?.filter((account) => !account.closed)
+            ?.filter((account) => !account.closed && !account.hidden)
             .map((account) => (
               <MantineNavLink
                 key={account.id}

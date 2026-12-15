@@ -32,10 +32,12 @@ export class Automation {
     const [rules, recurring] = await Promise.all([this.repository.listRules(), this.repository.listRecurring()]);
     return transactions.map((transaction) => {
       const result = automate({ ...transaction, accountId }, rules, recurring);
+      const fromRules = (transaction.categoryId ?? null) === null && result.categoryId !== null;
       return {
         ...transaction,
         categoryId: transaction.categoryId ?? result.categoryId ?? fallback(transaction),
         recurringId: result.recurringId,
+        transferAccountId: fromRules ? result.transferAccountId : null,
       };
     });
   }
@@ -62,7 +64,8 @@ export class Automation {
       if (categoryId === transaction.categoryId && recurringId === transaction.recurringId) continue;
       if (categoryId !== transaction.categoryId) categorised++;
       if (recurringId !== transaction.recurringId) linked++;
-      changes.push({ id: transaction.id, categoryId, recurringId });
+      const transferAccountId = categoryId !== transaction.categoryId ? result.transferAccountId : null;
+      changes.push({ id: transaction.id, categoryId, recurringId, transferAccountId });
     }
     await this.repository.saveLinks(changes);
     return { categorised, linked };
