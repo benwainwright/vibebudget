@@ -1,4 +1,4 @@
-import { addMonths, currentMonth, formatMonth, type BudgetGroupLine, type BudgetMonth } from '@budget/core';
+import { addMonths, billsShort, currentMonth, formatMonth, type BudgetGroupLine, type BudgetMonth } from '@budget/core';
 import {
   ActionIcon,
   Alert,
@@ -18,6 +18,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { MoneyInput } from '../components/MoneyInput.tsx';
+import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
 import { TargetEditor } from '../components/TargetEditor.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
@@ -63,7 +64,12 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
             available: group.available + delta,
             categories: group.categories.map((category) =>
               category.id === categoryId
-                ? { ...category, assigned: amount, available: category.available + delta }
+                ? {
+                    ...category,
+                    assigned: amount,
+                    available: category.available + delta,
+                    billsShort: billsShort(category.scheduled, category.available + delta),
+                  }
                 : category,
             ),
           }
@@ -144,6 +150,7 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
                 disabled={isUnsaved(category.id)}
                 onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
               />
+              <ScheduledPayments name={category.name} payments={category.scheduled} />
             </Table.Td>
             <Table.Td w={140}>
               <MoneyInput
@@ -155,14 +162,17 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
             </Table.Td>
             <Table.Td ta="right" visibleFrom="sm">{money(category.activity)}</Table.Td>
             <Table.Td ta="right">
-              <Badge
-                variant="light"
-                size="lg"
-                color={category.available < 0 ? 'red' : category.available > 0 ? 'teal' : 'gray'}
-                data-testid="available"
-              >
-                {money(category.available)}
-              </Badge>
+              <Stack gap={4} align="end">
+                <Badge
+                  variant="light"
+                  size="lg"
+                  color={category.available < 0 ? 'red' : category.available > 0 ? 'teal' : 'gray'}
+                  data-testid="available"
+                >
+                  {money(category.available)}
+                </Badge>
+                <BillsShort name={category.name} short={category.billsShort} />
+              </Stack>
             </Table.Td>
           </Table.Tr>
         ))}

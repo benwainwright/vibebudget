@@ -126,6 +126,21 @@ export interface BudgetCategoryLine {
   assigned: Minor;
   activity: Minor;
   available: Minor;
+  /** Scheduled payments into or out of the category that fall in this month, by date. */
+  scheduled: ScheduledPayment[];
+  /** How much more the category needs to cover the payments still to come this month; 0 when it has enough. */
+  billsShort: Minor;
+}
+
+/** One occurrence of a scheduled transaction in a month. */
+export interface ScheduledPayment {
+  recurringId: string;
+  name: string;
+  date: IsoDate;
+  /** Signed like a transaction; null when the schedule has no expected amount. */
+  amount: Minor | null;
+  /** paid: a matching transaction was seen; due: still to come; late: its date has passed without one. */
+  status: 'paid' | 'due' | 'late';
 }
 
 export interface BudgetGroupLine {

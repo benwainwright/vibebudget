@@ -15,10 +15,10 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
       activity: -90000,
       available: 10000,
       categories: [
-        { id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, assigned: 100000, activity: -90000, available: 10000 },
-        { id: 'water', name: 'Water', hidden: true, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 },
-        { id: 'power', name: 'Power', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: -500, available: -500 },
-        { id: 'phone', name: 'Phone', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 },
+        { id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 100000, activity: -90000, available: 10000 },
+        { id: 'water', name: 'Water', hidden: true, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: 0, available: 0 },
+        { id: 'power', name: 'Power', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: -500, available: -500 },
+        { id: 'phone', name: 'Phone', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: 0, available: 0 },
       ],
     },
   ],
@@ -102,6 +102,45 @@ describe('BudgetPage', () => {
     await user.clear(rent);
     await user.type(rent, '1{Enter}');
     expect(await screen.findByText('Nope')).toBeInTheDocument();
+  });
+
+  it('shows the month’s scheduled payments, and warns when bills aren’t covered', async () => {
+    const [bills] = budget().groups;
+    const scheduled = [
+      { recurringId: 'c', name: 'Cleaner', date: '2026-12-02', amount: -3000, status: 'paid' },
+      { recurringId: 'c', name: 'Cleaner', date: '2026-12-09', amount: -3000, status: 'late' },
+      { recurringId: 'w', name: 'Window cleaner', date: '2026-12-20', amount: null, status: 'due' },
+    ];
+    const due = [{ recurringId: 'r', name: 'Rent', date: '2026-12-28', amount: -100000, status: 'due' }];
+    setup(
+      budget({
+        groups: [
+          {
+            ...bills,
+            categories: bills!.categories.map((c) =>
+              c.id === 'power' ? { ...c, scheduled, billsShort: 3500 } : c.id === 'rent' ? { ...c, scheduled: due } : c,
+            ),
+          },
+        ],
+      }),
+    );
+    const { user } = renderApp(`/budget/${month}`);
+    const power = await screen.findByTestId('category-Power');
+    expect(within(power).getByTestId('bills-short')).toHaveTextContent('£35.00 short');
+    expect(within(screen.getByTestId('category-Rent')).queryByTestId('bills-short')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Rent')).getByText('1 scheduled')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Phone')).queryByText(/scheduled/)).not.toBeInTheDocument();
+
+    const summary = within(power).getByRole('button', { name: 'Scheduled payments for Power' });
+    expect(summary).toHaveTextContent('3 scheduled, 2 to come, 1 not seen');
+    await user.click(summary);
+    const rows = await screen.findAllByTestId('scheduled-payment');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Wed 2 Dec' + 'Cleaner' + '-£30.00' + 'Paid',
+      'Wed 9 Dec' + 'Cleaner' + '-£30.00' + 'Not seen',
+      'Sun 20 Dec' + 'Window cleaner' + 'Any amount' + 'Due',
+    ]);
+    expect(screen.getByText(/may be late, or paid in a way/)).toBeInTheDocument();
   });
 
   it('shows targets, and links to the categories page', async () => {

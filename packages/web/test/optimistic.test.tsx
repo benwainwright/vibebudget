@@ -81,14 +81,15 @@ describe('cache helpers', () => {
       ...emptyBudget('2026-12'),
       readyToAssign: 1000,
       groups: [
-        { id: 'g1', name: 'A', assigned: 0, activity: 0, available: 0, categories: [{ id: 'c1', name: 'C', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 }] },
+        { id: 'g1', name: 'A', assigned: 0, activity: 0, available: 0, categories: [{ id: 'c1', name: 'C', hidden: false, target: null, targetSetHere: false, scheduled: [{ recurringId: 'r', name: 'Bill', date: '2026-12-20', amount: -500, status: 'due' as const }], billsShort: 500, assigned: 0, activity: 0, available: 0 }] },
         { id: 'g2', name: 'B', assigned: 5, activity: 0, available: 5, categories: [] },
       ],
     };
     const after = assignInBudget(budget, 'c1', 300);
     expect(after).toMatchObject({ readyToAssign: 700, assigned: 300, available: 300 });
     expect(after.groups[0]).toMatchObject({ assigned: 300, available: 300 });
-    expect(after.groups[0]?.categories[0]).toMatchObject({ assigned: 300, available: 300 });
+    // The bill still to come is short of less once there's more available.
+    expect(after.groups[0]?.categories[0]).toMatchObject({ assigned: 300, available: 300, billsShort: 200 });
     expect(after.groups[1]).toBe(budget.groups[1]);
     expect(assignInBudget(budget, 'missing', 1)).toBe(budget);
   });
@@ -103,7 +104,7 @@ describe('optimistic writes', () => {
     const budget = {
       ...emptyBudget('2026-12'),
       readyToAssign: 50000,
-      groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [{ id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, assigned: 0, activity: 0, available: 0 }] }],
+      groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [{ id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: 0, available: 0 }] }],
     };
     mockApi({
       'GET /api/budget/2026-12': budget,

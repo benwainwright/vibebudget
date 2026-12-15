@@ -32,6 +32,13 @@ describe('auto budget', () => {
     await t.call('POST', '/recurring', { name: 'Rent', frequency: 'monthly', categoryId: rent.id, conditions: contains('landlord'), amount: -100000, anchorDate: '2026-12-20' });
     await t.call('POST', '/recurring', { name: 'Pay', frequency: 'monthly', categoryId: null, conditions: contains('acme'), amount: 250000, anchorDate: '2026-12-28', isSalary: true });
 
+    // The budget shows each category's payments this month: gym seen, rent to come.
+    const before = (await t.call('GET', '/budget/2026-12')).body.groups[0].categories;
+    expect(before.map((line: { name: string; scheduled: unknown[]; billsShort: number }) => [line.name, line.scheduled, line.billsShort])).toEqual([
+      ['Rent', [{ recurringId: expect.any(String), name: 'Rent', date: '2026-12-20', amount: -100000, status: 'due' }], 100000],
+      ['Gym', [{ recurringId: expect.any(String), name: 'Gym', date: '2026-12-03', amount: -3500, status: 'paid' }], 0],
+    ]);
+
     const run = (await t.call('POST', '/budget/auto')).body;
     // £2,000 less November's unbudgeted gym: rent this month, the gym target, then most of January's rent.
     expect(run.assigned).toBe(196500);

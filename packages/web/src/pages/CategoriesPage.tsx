@@ -30,7 +30,7 @@ export function changeBudgets(queryClient: QueryClient, change: (budget: BudgetM
 }
 
 const emptyLine = { assigned: 0, activity: 0, available: 0 };
-const noTarget = { target: null, targetSetHere: false };
+const noTarget = { target: null, targetSetHere: false, scheduled: [], billsShort: 0 };
 
 /** A name that saves when you press Enter or leave the field. An empty name puts the old one back. */
 function NameInput({ label, value, onSave }: { label: string; value: string; onSave: (name: string) => void }) {

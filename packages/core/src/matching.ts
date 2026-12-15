@@ -235,7 +235,8 @@ export function addPeriod(date: IsoDate, frequency: RepeatingFrequency): IsoDate
 }
 
 /** How far a payment can land from its due date and still count as that payment. */
-const TOLERANCE_DAYS: Record<Frequency, number> = { once: 7, weekly: 3, fortnightly: 5, monthly: 7, quarterly: 14, yearly: 14 };
+/** How far either side of its date a payment can arrive and still count. */
+export const TOLERANCE_DAYS: Record<Frequency, number> = { once: 7, weekly: 3, fortnightly: 5, monthly: 7, quarterly: 14, yearly: 14 };
 
 export const addDays = (date: IsoDate, days: number): IsoDate =>
   new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);

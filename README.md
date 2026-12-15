@@ -36,6 +36,11 @@ runs locally with one command and no database to install.
   transfers too, for example "payee contains ATM → Transfer: Cash". When the
   other account's bank later sends its side, that replaces the one the app made.
 - **Cash on hand** is an account like any other: **Add cash** on the Accounts page.
+- Under each category, the budget shows how many **scheduled payments** fall in
+  the month (a weekly cleaner shows 4 or 5); click it to see each one and whether
+  it has been paid, is still due, or hasn't been seen around its date. A red
+  **"£x short"** badge means the category's available money won't cover the
+  payments still to come that month.
 - Imported transactions are categorised automatically when you've categorised
   the same payee before.
 - Linking a bank imports its full history (as far back as the bank allows), plus

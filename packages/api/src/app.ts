@@ -2,6 +2,7 @@ import {
   assignSchema,
   completeBankLinkSchema,
   computeBudget,
+  withScheduled,
   createAccountSchema,
   createCategorySchema,
   createGroupSchema,
@@ -118,8 +119,9 @@ export function createApp(deps: AppDependencies) {
     // Budget
 
     .get('/budget/:month', zValidator('param', monthParam), async (c) => {
-      const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), c.req.valid('param').month);
-      return c.json(budget, 200);
+      const today = toIsoDate(now());
+      const [input, recurring, matches] = await Promise.all([repository.budgetInput(today), repository.listRecurring(), repository.recurringMatches()]);
+      return c.json(withScheduled(computeBudget(input, c.req.valid('param').month), recurring, matches, today), 200);
     })
 
     .put(
