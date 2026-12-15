@@ -1,13 +1,13 @@
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
-import { Alert, Anchor, Badge, Button, Group, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
+import { ActionIcon, Alert, Anchor, Badge, Button, Group, Menu, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconBuildingBank, IconPlugConnected, IconPlus, IconRefresh } from '@tabler/icons-react';
+import { IconBuildingBank, IconDots, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { amountColor, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { tempId, updateList } from '../cache.ts';
+import { isUnsaved, tempId, updateList } from '../cache.ts';
 import { useAccounts, useBankStatus, useOptimistic, useSyncAccount, useSyncingAccounts } from '../queries.ts';
 import { browser } from './LinkBankPage.tsx';
 
@@ -99,6 +99,70 @@ async function reconnect(bank: NonNullable<Account['bank']>) {
   }
 }
 
+/** Unlinking or deleting an account, each confirmed first. */
+function AccountActions({ account }: { account: Account }) {
+  const [confirming, setConfirming] = useState<'unlink' | 'delete' | null>(null);
+  const unlink = useOptimistic({
+    mutationFn: (id: string) => unwrap(client.accounts[':id'].unlink.$post({ param: { id } })),
+    affects: [['accounts'], ['pots']],
+    update: (queryClient, id) =>
+      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.map((item) => (item.id === id ? { ...item, bank: null } : item))),
+  });
+  const remove = useOptimistic({
+    mutationFn: (id: string) => unwrap(client.accounts[':id'].$delete({ param: { id } })),
+    affects: [['accounts'], ['budget'], ['transactions'], ['pots']],
+    update: (queryClient, id) => updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.filter((item) => item.id !== id)),
+  });
+  const confirm = () => {
+    if (confirming === 'unlink') unlink.mutate(account.id);
+    else remove.mutate(account.id);
+    setConfirming(null);
+  };
+
+  return (
+    <>
+      <Menu position="bottom-end">
+        <Menu.Target>
+          <ActionIcon variant="subtle" color="gray" aria-label={`More for ${account.name}`}>
+            <IconDots size={16} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          {account.bank && (
+            <Menu.Item leftSection={<IconPlugConnectedX size={14} />} onClick={() => setConfirming('unlink')}>
+              Unlink from {account.bank.institutionName}
+            </Menu.Item>
+          )}
+          <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => setConfirming('delete')}>
+            Delete account
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <Modal
+        opened={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={confirming === 'unlink' ? `Unlink ${account.name}?` : `Delete ${account.name}?`}
+      >
+        <Stack>
+          <Text size="sm">
+            {confirming === 'unlink'
+              ? 'It stops syncing and the app forgets its bank access. The account and its transactions stay, as a manual account. Linking the same bank account again picks it back up.'
+              : 'The account and all its transactions are deleted, which changes your budget. This can’t be undone.'}
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setConfirming(null)}>
+              Cancel
+            </Button>
+            <Button color={confirming === 'delete' ? 'red' : undefined} onClick={confirm}>
+              {confirming === 'unlink' ? 'Unlink' : 'Delete'}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </>
+  );
+}
+
 export function AccountsPage() {
   const accounts = useAccounts();
   const bank = useBankStatus();
@@ -150,6 +214,7 @@ export function AccountsPage() {
             <Table.Th>Account</Table.Th>
             <Table.Th>Bank</Table.Th>
             <Table.Th ta="right">Balance</Table.Th>
+            <Table.Th />
             <Table.Th />
           </Table.Tr>
         </Table.Thead>
@@ -223,6 +288,7 @@ export function AccountsPage() {
                   </Button>
                 )}
               </Table.Td>
+              <Table.Td w={40}>{!isUnsaved(account.id) && <AccountActions account={account} />}</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

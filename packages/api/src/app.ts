@@ -199,6 +199,11 @@ export function createApp(deps: AppDependencies) {
       return c.json({ ok: true }, 200);
     })
 
+    /** Stops syncing with the bank; the account and its transactions stay. */
+    .post('/accounts/:id/unlink', zValidator('param', idParam), async (c) =>
+      c.json(await repository.unlinkAccount(c.req.valid('param').id), 200),
+    )
+
     .post('/accounts/:id/sync', zValidator('param', idParam), async (c) => {
       const result = await bank.syncAccount(c.req.valid('param').id);
       const autoBudget = await autoBudgeter.afterSync([result]);

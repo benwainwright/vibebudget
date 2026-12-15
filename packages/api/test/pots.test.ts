@@ -182,3 +182,45 @@ describe('Monzo pot transfers from earlier versions', () => {
     ]);
   });
 });
+
+describe('unlinking and deleting accounts', () => {
+  it('unlinks an account, keeping it and its transactions, and forgets the bank access', async () => {
+    const accountId = await link();
+    const [linkId] = (await m.repository.linkedAccounts()).map((account) => account.bankLinkId);
+    const before = (await m.call('GET', '/transactions')).body.items.length;
+
+    const unlinked = (await m.call('POST', `/accounts/${accountId}/unlink`)).body;
+    expect(unlinked).toMatchObject({ id: accountId, bank: null, balance: 130790 });
+    expect((await m.call('GET', '/transactions')).body.items).toHaveLength(before);
+    await expect(m.repository.getBankLink(linkId as string)).rejects.toThrow(/not found/);
+    expect(await m.repository.getBankToken(linkId as string)).toBeNull();
+    expect((await m.call('GET', '/pots')).body.accounts).toEqual([]);
+    expect((await m.call('POST', `/accounts/${accountId}/sync`)).status).toBe(404);
+
+    // Unlinking a manual account changes nothing; a missing one is reported.
+    expect((await m.call('POST', `/accounts/${accountId}/unlink`)).status).toBe(200);
+    expect((await m.call('POST', '/accounts/missing/unlink')).status).toBe(404);
+
+    // Linking the same bank account again picks the account back up.
+    expect(await link()).toBe(accountId);
+    expect((await m.call('GET', '/accounts')).body).toHaveLength(1);
+  });
+
+  it('keeps the bank access while another account still uses it', async () => {
+    const accountId = await link();
+    const [linkId] = (await m.repository.linkedAccounts()).map((account) => account.bankLinkId);
+    await m.repository.createLinkedAccount({ externalId: 'acc_second', name: 'Second', currency: 'GBP', bankLinkId: linkId as string });
+    await m.call('POST', `/accounts/${accountId}/unlink`);
+    expect((await m.repository.getBankLink(linkId as string)).id).toBe(linkId);
+  });
+
+  it('deletes a linked account with its transactions and bank access', async () => {
+    const accountId = await link();
+    const [linkId] = (await m.repository.linkedAccounts()).map((account) => account.bankLinkId);
+    const manual = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
+    expect((await m.call('DELETE', `/accounts/${accountId}`)).status).toBe(200);
+    expect((await m.call('GET', '/accounts')).body.map((account: { id: string }) => account.id)).toEqual([manual.id]);
+    expect((await m.call('GET', '/transactions')).body.items).toEqual([]);
+    await expect(m.repository.getBankLink(linkId as string)).rejects.toThrow(/not found/);
+  });
+});

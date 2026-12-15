@@ -398,12 +398,36 @@ export class Repository {
     return this.getAccount(accountId);
   }
 
+  /** Deletes an account and its transactions, and the bank link if nothing else uses it. */
   async deleteAccount(accountId: string): Promise<void> {
     const deleted = await this.db
       .delete(schema.accounts)
       .where(eq(schema.accounts.id, accountId))
-      .returning({ id: schema.accounts.id });
+      .returning({ id: schema.accounts.id, bankLinkId: schema.accounts.bankLinkId });
     if (deleted.length === 0) throw new NotFoundError('Account', accountId);
+    await this.dropUnusedLink((deleted[0] as { bankLinkId: string | null }).bankLinkId);
+  }
+
+  /**
+   * Stops an account syncing with its bank. It stays, with its transactions,
+   * as a manual account; linking the same bank account again picks it back up.
+   */
+  async unlinkAccount(accountId: string): Promise<Account> {
+    const [account] = await this.db
+      .select({ bankLinkId: schema.accounts.bankLinkId })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, accountId));
+    if (!account) throw new NotFoundError('Account', accountId);
+    await this.db.update(schema.accounts).set({ bankLinkId: null }).where(eq(schema.accounts.id, accountId));
+    await this.dropUnusedLink(account.bankLinkId);
+    return this.getAccount(accountId);
+  }
+
+  /** Forgets a bank link, and its stored access, once no account uses it. */
+  private async dropUnusedLink(linkId: string | null): Promise<void> {
+    if (linkId === null) return;
+    const [used] = await this.db.select({ id: schema.accounts.id }).from(schema.accounts).where(eq(schema.accounts.bankLinkId, linkId)).limit(1);
+    if (!used) await this.db.delete(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
   }
 
   async linkedAccounts(): Promise<LinkedAccount[]> {

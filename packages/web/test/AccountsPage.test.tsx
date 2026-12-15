@@ -222,3 +222,54 @@ describe('AccountsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Link a bank account' })).toBeInTheDocument();
   });
 });
+
+describe('unlinking and deleting accounts', () => {
+  it('unlinks or deletes an account once confirmed', async () => {
+    let saved = [linked, tracking];
+    const api = mockApi({
+      'GET /api/accounts': () => saved,
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
+      'POST /api/accounts/acc-bank/unlink': () => {
+        saved = saved.map((item) => (item.id === 'acc-bank' ? { ...item, bank: null } : item));
+        return saved[0];
+      },
+      'DELETE /api/accounts/acc-pension': () => {
+        saved = saved.filter((item) => item.id !== 'acc-pension');
+        return { ok: true };
+      },
+    });
+    const { user } = renderApp('/accounts');
+    const row = await screen.findByTestId('account-Mock Bank Current');
+
+    // Closing or cancelling changes nothing.
+    await user.click(within(row).getByRole('button', { name: 'More for Mock Bank Current' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Mock Bank' }));
+    await screen.findByRole('dialog', { name: 'Unlink Mock Bank Current?' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Unlink Mock Bank Current?' })).not.toBeInTheDocument());
+    await user.click(within(row).getByRole('button', { name: 'More for Mock Bank Current' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Mock Bank' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Unlink Mock Bank Current?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(api.sent('POST', '/api/accounts/acc-bank/unlink')).toHaveLength(0);
+
+    await user.click(within(row).getByRole('button', { name: 'More for Mock Bank Current' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Mock Bank' }));
+    dialog = await screen.findByRole('dialog', { name: 'Unlink Mock Bank Current?' });
+    expect(dialog).toHaveTextContent('The account and its transactions stay');
+    await user.click(within(dialog).getByRole('button', { name: 'Unlink' }));
+    await waitFor(() => expect(within(row).getByText('Manual')).toBeInTheDocument());
+    expect(api.sent('POST', '/api/accounts/acc-bank/unlink')).toHaveLength(1);
+
+    // A manual account can only be deleted.
+    const pension = screen.getByTestId('account-Pension');
+    await user.click(within(pension).getByRole('button', { name: 'More for Pension' }));
+    expect(screen.queryByRole('menuitem', { name: /Unlink/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete account' }));
+    dialog = await screen.findByRole('dialog', { name: 'Delete Pension?' });
+    expect(dialog).toHaveTextContent('can’t be undone');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByTestId('account-Pension')).not.toBeInTheDocument());
+    expect(api.sent('DELETE', '/api/accounts/acc-pension')).toHaveLength(1);
+  }, 20_000);
+});
