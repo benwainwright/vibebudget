@@ -15,8 +15,11 @@ export interface BudgetInput {
   groups: readonly CategoryGroup[];
   categories: readonly Category[];
   assignments: readonly Assignment[];
-  /** Transactions from on-budget accounts only. */
-  transactions: readonly Pick<Transaction, 'date' | 'amount' | 'categoryId'>[];
+  /**
+   * Transactions from on-budget accounts only. A row may stand for several
+   * transactions in the same month and category, summed, with `count` saying how many.
+   */
+  transactions: readonly (Pick<Transaction, 'date' | 'amount' | 'categoryId'> & { count?: number })[];
 }
 
 type Ledger = Map<Month, Map<string, Minor>>;
@@ -62,7 +65,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
     if (transaction.categoryId === INCOME_CATEGORY_ID) {
       income.set(transactionMonth, (income.get(transactionMonth) ?? 0) + transaction.amount);
     } else if (transaction.categoryId === null) {
-      uncategorised.set(transactionMonth, (uncategorised.get(transactionMonth) ?? 0) + 1);
+      uncategorised.set(transactionMonth, (uncategorised.get(transactionMonth) ?? 0) + (transaction.count ?? 1));
     } else if (categoryIds.has(transaction.categoryId)) {
       addTo(activity, transactionMonth, transaction.categoryId, transaction.amount);
     }

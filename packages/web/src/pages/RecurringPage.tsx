@@ -4,13 +4,14 @@ import { IconArrowDown, IconArrowUp, IconPencil, IconPlus, IconTrash } from '@ta
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../cache.ts';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
 import { amountColor, formatDate, money } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useAction, useCategories, useRecurring } from '../queries.ts';
+import { useAccounts, useCategories, useOptimistic, useRecurring } from '../queries.ts';
 
 interface RecurringInput {
   name: string;
@@ -26,13 +27,25 @@ function RecurringForm({ series, onDone }: { series: RecurringSummary | null; on
   const [frequency, setFrequency] = useState<Frequency>(series?.frequency ?? 'monthly');
   const [categoryId, setCategoryId] = useState<string | null>(series?.categoryId ?? null);
   const [conditions, setConditions] = useState<Condition[]>(series?.conditions ?? [blankCondition('text')]);
-  const save = useAction((input: RecurringInput) =>
-    series
-      ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }))
-      : unwrap(client.recurring.$post({ json: input })),
-  );
+  const save = useOptimistic({
+    mutationFn: (input: RecurringInput) =>
+      series
+        ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }))
+        : unwrap(client.recurring.$post({ json: input })),
+    // Saving relinks transactions, which can change their categories.
+    affects: [['recurring'], ['transactions'], ['budget']],
+    update: (queryClient, input) =>
+      updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
+        series
+          ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
+          : [
+              ...list,
+              { id: tempId(), sortOrder: Number.MAX_SAFE_INTEGER, matched: 0, lastDate: null, lastAmount: null, nextDue: null, ...input },
+            ],
+      ),
+  });
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     const input = { name, frequency, categoryId, conditions };
     const problem = firstProblem(recurringSchema.safeParse(input));
@@ -40,7 +53,8 @@ function RecurringForm({ series, onDone }: { series: RecurringSummary | null; on
       notifyError(new Error(problem));
       return;
     }
-    await save.mutateAsync(input).then(onDone, notifyError);
+    save.mutate(input);
+    onDone();
   };
 
   return (
@@ -66,7 +80,7 @@ function RecurringForm({ series, onDone }: { series: RecurringSummary | null; on
           categories={categories.data?.categories ?? []}
           onChange={setCategoryId}
         />
-        <Button type="submit" loading={save.isPending}>
+        <Button type="submit">
           Save recurring transaction
         </Button>
       </Stack>
@@ -79,8 +93,21 @@ export function RecurringPage() {
   const accounts = useAccounts();
   const categories = useCategories();
   const [editing, setEditing] = useState<RecurringSummary | 'new' | null>(null);
-  const remove = useAction((id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })));
-  const reorder = useAction((ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } })));
+  const remove = useOptimistic({
+    mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
+    affects: [['recurring'], ['transactions']],
+    update: (queryClient, id) => {
+      updateList<RecurringSummary>(queryClient, ['recurring'], (list) => list.filter((series) => series.id !== id));
+      updateTransactions(queryClient, (transaction) =>
+        transaction.recurringId === id ? { ...transaction, recurringId: null } : transaction,
+      );
+    },
+  });
+  const reorder = useOptimistic({
+    mutationFn: (ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } })),
+    affects: [['recurring']],
+    update: (queryClient, ids) => updateList<RecurringSummary>(queryClient, ['recurring'], (list) => inOrder(list, ids)),
+  });
   const list = recurring.data ?? [];
   const today = toIsoDate(new Date());
 
@@ -116,16 +143,16 @@ export function RecurringPage() {
                   <ActionIcon
                     variant="subtle"
                     aria-label={`Move ${series.name} up`}
-                    disabled={index === 0}
-                    onClick={() => reorder.mutate(moved(list, index, -1).map((item) => item.id), { onError: notifyError })}
+                    disabled={index === 0 || isUnsaved(series.id)}
+                    onClick={() => reorder.mutate(moved(list, index, -1).map((item) => item.id))}
                   >
                     <IconArrowUp size={16} />
                   </ActionIcon>
                   <ActionIcon
                     variant="subtle"
                     aria-label={`Move ${series.name} down`}
-                    disabled={index === list.length - 1}
-                    onClick={() => reorder.mutate(moved(list, index, 1).map((item) => item.id), { onError: notifyError })}
+                    disabled={index === list.length - 1 || isUnsaved(series.id)}
+                    onClick={() => reorder.mutate(moved(list, index, 1).map((item) => item.id))}
                   >
                     <IconArrowDown size={16} />
                   </ActionIcon>
@@ -182,14 +209,16 @@ export function RecurringPage() {
               </Table.Td>
               <Table.Td>
                 <Group gap={4} justify="end" wrap="nowrap">
-                  <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${series.name}`} onClick={() => setEditing(series)}>
+                  <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${series.name}`}
+                    disabled={isUnsaved(series.id)} onClick={() => setEditing(series)}>
                     <IconPencil size={16} />
                   </ActionIcon>
                   <ActionIcon
                     variant="subtle"
                     color="gray"
                     aria-label={`Delete ${series.name}`}
-                    onClick={() => remove.mutate(series.id, { onError: notifyError })}
+                    disabled={isUnsaved(series.id)}
+                    onClick={() => remove.mutate(series.id)}
                   >
                     <IconTrash size={16} />
                   </ActionIcon>

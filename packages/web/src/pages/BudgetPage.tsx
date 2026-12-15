@@ -1,4 +1,4 @@
-import { addMonths, currentMonth, formatMonth, type BudgetGroupLine } from '@budget/core';
+import { addMonths, currentMonth, formatMonth, type BudgetGroupLine, type BudgetMonth, type Category, type CategoryGroup } from '@budget/core';
 import {
   ActionIcon,
   Alert,
@@ -15,13 +15,14 @@ import {
   Title,
 } from '@mantine/core';
 import { IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react';
-import { useState, type FormEvent } from 'react';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { MoneyInput } from '../components/MoneyInput.tsx';
 import { money } from '../format.ts';
-import { notifyError } from '../notify.ts';
-import { useAction, useBudget } from '../queries.ts';
+import { isUnsaved, tempId } from '../cache.ts';
+import { queries, useBudget, useOptimistic } from '../queries.ts';
 
 function ReadyToAssign({ amount }: { amount: number }) {
   const color = amount > 0 ? 'teal' : amount < 0 ? 'red' : 'gray';
@@ -42,12 +43,54 @@ function ReadyToAssign({ amount }: { amount: number }) {
   );
 }
 
-function NameForm({ label, onSubmit }: { label: string; onSubmit: (name: string) => Promise<unknown> }) {
+type CategoriesData = { groups: CategoryGroup[]; categories: Category[] };
+
+/**
+ * Shows a new amount assigned to a category straight away: the category, its
+ * group, the month's totals and Ready to Assign all move by the difference.
+ */
+export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: number): BudgetMonth {
+  const old = budget.groups.flatMap((group) => group.categories).find((category) => category.id === categoryId);
+  if (!old) return budget;
+  const delta = amount - old.assigned;
+  return {
+    ...budget,
+    readyToAssign: budget.readyToAssign - delta,
+    assigned: budget.assigned + delta,
+    available: budget.available + delta,
+    groups: budget.groups.map((group) =>
+      group.categories.some((category) => category.id === categoryId)
+        ? {
+            ...group,
+            assigned: group.assigned + delta,
+            available: group.available + delta,
+            categories: group.categories.map((category) =>
+              category.id === categoryId
+                ? { ...category, assigned: amount, available: category.available + delta }
+                : category,
+            ),
+          }
+        : group,
+    ),
+  };
+}
+
+const emptyLine = { assigned: 0, activity: 0, available: 0 };
+
+/** Adds a new group or category to every cached budget month, and to the category list. */
+function addToBudgets(queryClient: QueryClient, change: (budget: BudgetMonth) => BudgetMonth, list: (data: CategoriesData) => CategoriesData) {
+  for (const [queryKey, data] of queryClient.getQueriesData<BudgetMonth>({ queryKey: ['budget'] })) {
+    if (data) queryClient.setQueryData(queryKey, change(data));
+  }
+  queryClient.setQueryData<CategoriesData>(['categories'], (data) => (data ? list(data) : data));
+}
+
+function NameForm({ label, onSubmit }: { label: string; onSubmit: (name: string) => void }) {
   const [opened, setOpened] = useState(false);
   const [name, setName] = useState('');
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    await onSubmit(name);
+    onSubmit(name);
     setName('');
     setOpened(false);
   };
@@ -73,17 +116,36 @@ function NameForm({ label, onSubmit }: { label: string; onSubmit: (name: string)
 }
 
 function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) {
-  const assign = useAction((input: { categoryId: string; amount: number }) =>
-    unwrap(
-      client.budget[':month'].categories[':id'].$put({
-        param: { month, id: input.categoryId },
-        json: { amount: input.amount },
-      }),
-    ),
-  );
-  const addCategory = useAction((name: string) =>
-    unwrap(client.categories.$post({ json: { groupId: group.id, name } })),
-  );
+  const assign = useOptimistic({
+    mutationFn: (input: { categoryId: string; amount: number }) =>
+      unwrap(
+        client.budget[':month'].categories[':id'].$put({
+          param: { month, id: input.categoryId },
+          json: { amount: input.amount },
+        }),
+      ),
+    // Later months carry the change forward, so every month is refreshed.
+    affects: [['budget']],
+    update: (queryClient, { categoryId, amount }) =>
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && assignInBudget(budget, categoryId, amount)),
+  });
+  const addCategory = useOptimistic({
+    mutationFn: (name: string) => unwrap(client.categories.$post({ json: { groupId: group.id, name } })),
+    affects: [['budget'], ['categories']],
+    update: (queryClient, name) => {
+      const category = { id: tempId(), groupId: group.id, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false };
+      addToBudgets(
+        queryClient,
+        (budget) => ({
+          ...budget,
+          groups: budget.groups.map((line) =>
+            line.id === group.id ? { ...line, categories: [...line.categories, { ...category, ...emptyLine }] } : line,
+          ),
+        }),
+        (data) => ({ ...data, categories: [...data.categories, category] }),
+      );
+    },
+  });
 
   return (
     <>
@@ -91,7 +153,7 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
         <Table.Td>
           <Group gap="xs">
             <Text fw={600}>{group.name}</Text>
-            <NameForm label="Category" onSubmit={(name) => addCategory.mutateAsync(name).catch(notifyError)} />
+            {!isUnsaved(group.id) && <NameForm label="Category" onSubmit={(name) => addCategory.mutate(name)} />}
           </Group>
         </Table.Td>
         <Table.Td ta="right" fw={600}>
@@ -113,7 +175,8 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
               <MoneyInput
                 label={`Assigned to ${category.name}`}
                 value={category.assigned}
-                onCommit={(amount) => assign.mutate({ categoryId: category.id, amount }, { onError: notifyError })}
+                disabled={isUnsaved(category.id)}
+                onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
               />
             </Table.Td>
             <Table.Td ta="right">{money(category.activity)}</Table.Td>
@@ -138,7 +201,24 @@ export function BudgetPage() {
   const navigate = useNavigate();
   const month = params.month ?? currentMonth();
   const budget = useBudget(month);
-  const addGroup = useAction((name: string) => unwrap(client.groups.$post({ json: { name } })));
+  const queryClient = useQueryClient();
+  const addGroup = useOptimistic({
+    mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),
+    affects: [['budget'], ['categories']],
+    update: (queryClient, name) => {
+      const group = { id: tempId(), name, sortOrder: Number.MAX_SAFE_INTEGER };
+      addToBudgets(
+        queryClient,
+        (data) => ({ ...data, groups: [...data.groups, { ...group, ...emptyLine, categories: [] }] }),
+        (data) => ({ ...data, groups: [...data.groups, group] }),
+      );
+    },
+  });
+
+  // Have the months either side ready, so stepping between months is instant.
+  useEffect(() => {
+    for (const delta of [-1, 1]) void queryClient.prefetchQuery(queries.budget(addMonths(month, delta)));
+  }, [month, queryClient]);
 
   const go = (delta: number) => navigate(`/budget/${addMonths(month, delta)}`);
 
@@ -195,7 +275,7 @@ export function BudgetPage() {
             <Text c="dimmed">Start by adding a category group, such as “Bills” or “Everyday spending”.</Text>
           )}
           <Group>
-            <NameForm label="Category group" onSubmit={(name) => addGroup.mutateAsync(name).catch(notifyError)} />
+            <NameForm label="Category group" onSubmit={(name) => addGroup.mutate(name)} />
           </Group>
         </>
       )}

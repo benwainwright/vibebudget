@@ -1,8 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { categoryOptions } from '../src/components/CategorySelect.tsx';
-import { PAGE_SIZE } from '../src/pages/TransactionsPage.tsx';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1 },
@@ -21,7 +20,7 @@ function setup(extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
     'GET /api/categories': { groups, categories },
-    'GET /api/transactions': transactions,
+    'GET /api/transactions': page(transactions),
     ...extra,
   });
 }
@@ -85,24 +84,25 @@ describe('TransactionsPage', () => {
     expect(await screen.findByText('Could not delete')).toBeInTheDocument();
   });
 
-  it('shows a long history a page at a time', async () => {
-    const many = Array.from({ length: PAGE_SIZE * 2 + 5 }, (_, n) => ({ ...transactions[0], id: `m${n}`, payee: `Shop ${n}` }));
-    setup({ 'GET /api/transactions': many });
+  it('loads a long history a page at a time', async () => {
+    const shop = (n: number) => ({ ...transactions[0], id: `m${n}`, payee: `Shop ${n}` });
+    const api = setup({
+      'GET /api/transactions': (request: ApiRequest) =>
+        request.query.get('cursor') === 'page-2' ? page([shop(2)]) : page([shop(0), shop(1)], 'page-2'),
+    });
     const { user } = renderApp('/transactions');
-    expect(await screen.findByText('Showing 100 of 205')).toBeInTheDocument();
-    expect(screen.getByTestId('transaction-Shop 99')).toBeInTheDocument();
-    expect(screen.queryByTestId('transaction-Shop 100')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Show 100 more' }));
-    expect(await screen.findByText('Showing 200 of 205')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Show 5 more' }));
-    expect(await screen.findByTestId('transaction-Shop 204')).toBeInTheDocument();
-    expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
-  }, 30_000);
+    expect(await screen.findByTestId('transaction-Shop 1')).toBeInTheDocument();
+    expect(screen.queryByTestId('transaction-Shop 2')).not.toBeInTheDocument();
+    expect(api.sent('GET', '/api/transactions')[0]?.query.get('limit')).toBe('100');
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByTestId('transaction-Shop 2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  });
 
   it('marks recurring transactions and filters by one', async () => {
     const linked = [{ ...transactions[0], recurringId: 's1' }, { ...transactions[1], recurringId: 'gone' }];
     setup({
-      'GET /api/transactions': linked,
+      'GET /api/transactions': page(linked),
       'GET /api/recurring': [{ id: 's1', name: 'Rent' }],
     });
     const { user } = renderApp('/transactions?recurringId=s1');
@@ -136,7 +136,7 @@ describe('TransactionsPage', () => {
   });
 
   it('shows an empty list and load errors', async () => {
-    setup({ 'GET /api/transactions': [] });
+    setup({ 'GET /api/transactions': page([]) });
     renderApp('/transactions');
     expect(await screen.findByText('No transactions.')).toBeInTheDocument();
   });
@@ -191,7 +191,7 @@ describe('TransactionsPage', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/categories': { status: 500, body: { error: 'x' } },
-      'GET /api/transactions': transactions,
+      'GET /api/transactions': page(transactions),
     });
     renderApp('/transactions');
     expect(await screen.findByTestId('transaction-Landlord')).toBeInTheDocument();

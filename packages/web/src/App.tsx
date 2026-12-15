@@ -1,6 +1,8 @@
 import { MantineProvider, createTheme } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider, type PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { SIGNED_OUT_EVENT, tokenStore } from './api.ts';
@@ -20,28 +22,59 @@ interface ProvidersProps {
   children: ReactNode;
   /** "test" turns off Mantine transitions and portals, for unit tests. */
   env?: 'default' | 'test';
+  /** Where to save the cache between visits. Left out, nothing is saved. */
+  persist?: PersistOptions;
 }
 
-export function Providers({ children, env = 'default' }: ProvidersProps) {
-  const [client] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } }),
-  );
+type PersistOptions = Omit<PersistQueryClientOptions, 'queryClient'>;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Data is shown from the cache straight away and refreshed in the background
+ * once it is a minute old. The cache is kept for a day.
+ */
+export function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true, staleTime: 60_000, gcTime: DAY_MS } },
+  });
+}
+
+/** Saves the cache in the browser, so the app opens with your data already on screen. */
+export const browserCache = (storage: Storage, buster: string): PersistOptions => ({
+  persister: createSyncStoragePersister({ storage, key: 'budget.cache', throttleTime: 500 }),
+  maxAge: DAY_MS,
+  buster,
+});
+
+export function Providers({ children, env = 'default', persist }: ProvidersProps) {
+  const [client] = useState(createQueryClient);
   return (
     <MantineProvider theme={theme} env={env}>
       <Notifications position="top-right" />
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      {persist ? (
+        <PersistQueryClientProvider client={client} persistOptions={persist}>
+          {children}
+        </PersistQueryClientProvider>
+      ) : (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      )}
     </MantineProvider>
   );
 }
 
 export function AppRoutes() {
   const [signedIn, setSignedIn] = useState(() => tokenStore.get() !== null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    const signOut = () => setSignedIn(false);
+    const signOut = () => {
+      queryClient.clear();
+      setSignedIn(false);
+    };
     window.addEventListener(SIGNED_OUT_EVENT, signOut);
     return () => window.removeEventListener(SIGNED_OUT_EVENT, signOut);
-  }, []);
+  }, [queryClient]);
 
   if (!signedIn) {
     return <LoginPage onSignedIn={() => setSignedIn(true)} />;
@@ -49,6 +82,8 @@ export function AppRoutes() {
 
   const signOut = () => {
     tokenStore.clear();
+    // Nothing of yours stays in the browser once you sign out.
+    queryClient.clear();
     setSignedIn(false);
   };
 

@@ -107,14 +107,25 @@ describe('RecurringPage', () => {
   }, 30_000);
 
   it('edits a recurring transaction and reports errors', async () => {
-    const api = setup({ 'PATCH /api/recurring/s1': { status: 404, body: { error: 'Category not found' } } });
+    let refuse = () => undefined as void;
+    const api = setup({
+      'PATCH /api/recurring/s1': () =>
+        new Promise((resolve) => (refuse = () => resolve({ status: 404, body: { error: 'Category not found' } }))),
+    });
     const { user } = renderApp('/recurring');
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
     const form = await screen.findByRole('form', { name: 'Recurring transaction' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
+    await user.clear(within(form).getByLabelText('Name'));
+    await user.type(within(form).getByLabelText('Name'), 'Flat');
     await user.click(within(form).getByRole('button', { name: 'Save recurring transaction' }));
+    // The change shows at once, then goes back when the server refuses it.
+    expect(await screen.findByTestId('recurring-Flat')).toBeInTheDocument();
     await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1));
+    refuse();
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
+    expect(await screen.findByTestId('recurring-Rent')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
     await user.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Recurring transaction' })).not.toBeInTheDocument());
   });

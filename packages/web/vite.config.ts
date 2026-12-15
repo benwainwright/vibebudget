@@ -6,6 +6,23 @@ export default defineConfig({
   // `npm run dev:https` serves https://localhost:5173 with a self-signed
   // certificate, for bank providers that only redirect back to https URLs.
   plugins: [react(), ...(process.env.DEV_HTTPS ? [basicSsl()] : [])],
+  // Each build gets its own id, so data cached by an older build is thrown away.
+  define: { __BUILD_ID__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())) },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change far less often than the app, so they go in their own
+        // files and stay in the browser's cache across deploys.
+        advancedChunks: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
+            { name: 'mantine', test: /node_modules[\\/](@mantine|@floating-ui)[\\/]/ },
+            { name: 'vendor', test: /node_modules/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: Number(process.env.WEB_PORT ?? 5173),
     proxy: { '/api': `http://localhost:${process.env.API_PORT ?? 3001}` },

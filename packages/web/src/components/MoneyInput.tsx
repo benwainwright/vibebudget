@@ -7,13 +7,14 @@ interface Props {
   label: string;
   value: Minor;
   onCommit: (value: Minor) => void;
+  disabled?: boolean;
 }
 
 /**
  * An inline money field that saves when you press Enter or leave it.
  * Typing something that isn't a number puts the old value back.
  */
-export function MoneyInput({ label, value, onCommit }: Props) {
+export function MoneyInput({ label, value, onCommit, disabled }: Props) {
   const [text, setText] = useState(toDecimalString(value));
   const [lastValue, setLastValue] = useState(value);
   if (value !== lastValue) {
@@ -36,6 +37,7 @@ export function MoneyInput({ label, value, onCommit }: Props) {
     <TextInput
       aria-label={label}
       value={text}
+      disabled={disabled}
       size="xs"
       inputMode="decimal"
       styles={{ input: { textAlign: 'right' } }}

@@ -1,4 +1,4 @@
-import { toIsoDate, type Account } from '@budget/core';
+import { toIsoDate, type Account, type Transaction } from '@budget/core';
 import {
   ActionIcon,
   Alert,
@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Group,
+  Loader,
   SegmentedControl,
   Select,
   Stack,
@@ -16,16 +17,14 @@ import {
   Title,
 } from '@mantine/core';
 import { IconRepeat, IconTrash } from '@tabler/icons-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { CategorySelect } from '../components/CategorySelect.tsx';
+import { addTransaction, adjustBalance, isUnsaved, tempId, updateTransactions } from '../cache.ts';
+import { CategorySelect, LazyCategorySelect } from '../components/CategorySelect.tsx';
 import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useAction, useCategories, useRecurring, useTransactions } from '../queries.ts';
-
-/** Rows shown at a time. Each row has its own category picker, so thousands at once freeze the page. */
-export const PAGE_SIZE = 100;
+import { useAccounts, useCategories, useOptimistic, useRecurring, useTransactions } from '../queries.ts';
 
 interface NewTransaction {
   accountId: string;
@@ -43,9 +42,16 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
   const [direction, setDirection] = useState<'outflow' | 'inflow'>('outflow');
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
-  const create = useAction((input: NewTransaction) => unwrap(client.transactions.$post({ json: input })));
+  const create = useOptimistic({
+    mutationFn: (input: NewTransaction) => unwrap(client.transactions.$post({ json: input })),
+    affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
+    update: (queryClient, input) => {
+      addTransaction(queryClient, { id: tempId(), memo: '', source: 'manual', recurringId: null, ...input });
+      adjustBalance(queryClient, input.accountId, input.amount);
+    },
+  });
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     const parsed = parseMoneyInput(amount);
     if (!accountId || parsed === null || parsed === 0) {
@@ -53,11 +59,10 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
       return;
     }
     const signed = direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
-    await create.mutateAsync({ accountId, date, payee, amount: signed, categoryId }).then(() => {
-      setPayee('');
-      setAmount('');
-      setCategoryId(null);
-    }, notifyError);
+    create.mutate({ accountId, date, payee, amount: signed, categoryId });
+    setPayee('');
+    setAmount('');
+    setCategoryId(null);
   };
 
   return (
@@ -92,7 +97,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
             categories={categories.data?.categories ?? []}
             onChange={setCategoryId}
           />
-          <Button type="submit" loading={create.isPending}>
+          <Button type="submit">
             Add
           </Button>
         </Group>
@@ -101,30 +106,68 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
   );
 }
 
+function NextPage({ transactions }: { transactions: ReturnType<typeof useTransactions> }) {
+  const sentinel = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = transactions;
+
+  // Load the next page well before you scroll to the end, so it's there when you arrive.
+  useEffect(() => {
+    const element = sentinel.current;
+    if (!element || !hasNextPage || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage();
+      },
+      { rootMargin: '1200px' },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasNextPage, fetchNextPage]);
+
+  if (!hasNextPage) return null;
+  return (
+    <Group justify="center" ref={sentinel}>
+      <Button variant="default" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+        Load more
+      </Button>
+    </Group>
+  );
+}
+
 export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const accountId = params.get('accountId') ?? undefined;
   const uncategorised = params.get('uncategorised') === 'true';
+  const recurringId = params.get('recurringId') ?? undefined;
   const accounts = useAccounts();
   const categories = useCategories();
-  const recurringId = params.get('recurringId') ?? undefined;
   const transactions = useTransactions({ accountId, uncategorised, recurringId });
   const recurring = useRecurring();
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
-  const [shown, setShown] = useState(PAGE_SIZE);
-  const total = transactions.data?.length ?? 0;
+  const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
 
-  const update = useAction((input: { id: string; categoryId: string | null }) =>
-    unwrap(client.transactions[':id'].$patch({ param: { id: input.id }, json: { categoryId: input.categoryId } })),
-  );
-  const remove = useAction((id: string) => unwrap(client.transactions[':id'].$delete({ param: { id } })));
+  const update = useOptimistic({
+    mutationFn: (input: { id: string; categoryId: string | null }) =>
+      unwrap(client.transactions[':id'].$patch({ param: { id: input.id }, json: { categoryId: input.categoryId } })),
+    affects: [['transactions'], ['budget']],
+    update: (queryClient, { id, categoryId }) =>
+      updateTransactions(queryClient, (transaction) => (transaction.id === id ? { ...transaction, categoryId } : transaction)),
+  });
+  const remove = useOptimistic({
+    mutationFn: (transaction: Transaction) =>
+      unwrap(client.transactions[':id'].$delete({ param: { id: transaction.id } })),
+    affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
+    update: (queryClient, removed) => {
+      updateTransactions(queryClient, (transaction) => (transaction.id === removed.id ? null : transaction));
+      adjustBalance(queryClient, removed.accountId, -removed.amount);
+    },
+  });
 
   const setFilter = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next);
-    setShown(PAGE_SIZE);
   };
 
   const accountName = new Map(accounts.data?.map((account) => [account.id, account.name]));
@@ -175,62 +218,72 @@ export function TransactionsPage() {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {transactions.data?.slice(0, shown).map((transaction) => (
-            <Table.Tr key={transaction.id} data-testid={`transaction-${transaction.payee}`}>
-              <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</Table.Td>
-              {!accountId && <Table.Td>{accountName.get(transaction.accountId)}</Table.Td>}
-              <Table.Td>
-                <Text size="sm">{transaction.payee}</Text>
-                {transaction.recurringId && (
-                  <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
-                    {recurringName.get(transaction.recurringId) ?? 'Recurring'}
-                  </Badge>
-                )}
-                {transaction.memo && (
-                  <Text size="xs" c="dimmed">
-                    {transaction.memo}
+          {rows.map((transaction) => {
+            const unsaved = isUnsaved(transaction.id);
+            return (
+              <Table.Tr
+                key={transaction.id}
+                data-testid={`transaction-${transaction.payee}`}
+                style={unsaved ? { opacity: 0.6 } : undefined}
+              >
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</Table.Td>
+                {!accountId && <Table.Td>{accountName.get(transaction.accountId)}</Table.Td>}
+                <Table.Td>
+                  <Text size="sm">{transaction.payee}</Text>
+                  {transaction.recurringId && (
+                    <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
+                      {recurringName.get(transaction.recurringId) ?? 'Recurring'}
+                    </Badge>
+                  )}
+                  {transaction.memo && (
+                    <Text size="xs" c="dimmed">
+                      {transaction.memo}
+                    </Text>
+                  )}
+                </Table.Td>
+                <Table.Td>
+                  {unsaved ? (
+                    <Text size="xs" c="dimmed">
+                      Saving…
+                    </Text>
+                  ) : (
+                    <LazyCategorySelect
+                      label={`Category for ${transaction.payee}`}
+                      value={transaction.categoryId}
+                      groups={categories.data?.groups ?? []}
+                      categories={categories.data?.categories ?? []}
+                      onChange={(categoryId) => update.mutate({ id: transaction.id, categoryId })}
+                    />
+                  )}
+                </Table.Td>
+                <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                  <Text fw={500} c={amountColor(transaction.amount)}>
+                    {money(transaction.amount)}
                   </Text>
-                )}
-              </Table.Td>
-              <Table.Td>
-                <CategorySelect
-                  label={`Category for ${transaction.payee}`}
-                  value={transaction.categoryId}
-                  groups={categories.data?.groups ?? []}
-                  categories={categories.data?.categories ?? []}
-                  onChange={(categoryId) => update.mutate({ id: transaction.id, categoryId }, { onError: notifyError })}
-                />
-              </Table.Td>
-              <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                <Text fw={500} c={amountColor(transaction.amount)}>
-                  {money(transaction.amount)}
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  aria-label={`Delete ${transaction.payee}`}
-                  onClick={() => remove.mutate(transaction.id, { onError: notifyError })}
-                >
-                  <IconTrash size={16} />
-                </ActionIcon>
-              </Table.Td>
-            </Table.Tr>
-          ))}
+                </Table.Td>
+                <Table.Td>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    aria-label={`Delete ${transaction.payee}`}
+                    disabled={unsaved}
+                    onClick={() => remove.mutate(transaction)}
+                  >
+                    <IconTrash size={16} />
+                  </ActionIcon>
+                </Table.Td>
+              </Table.Tr>
+            );
+          })}
         </Table.Tbody>
       </Table>
-      {total > shown && (
+      {transactions.isPending && (
         <Group justify="center">
-          <Text size="sm" c="dimmed">
-            Showing {shown} of {total}
-          </Text>
-          <Button variant="default" onClick={() => setShown(shown + PAGE_SIZE)}>
-            Show {Math.min(PAGE_SIZE, total - shown)} more
-          </Button>
+          <Loader size="sm" />
         </Group>
       )}
-      {total === 0 && transactions.data && <Text c="dimmed">No transactions.</Text>}
+      <NextPage transactions={transactions} />
+      {transactions.data && rows.length === 0 && <Text c="dimmed">No transactions.</Text>}
     </Stack>
   );
 }

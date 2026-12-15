@@ -88,3 +88,6 @@ export async function choose(user: UserEvent, container: HTMLElement, label: str
   await user.click(await screen.findByRole('option', { name: option }));
 }
 
+
+/** A page of transactions, as the API returns them. */
+export const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });

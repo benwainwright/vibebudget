@@ -1,16 +1,36 @@
 import { AppShell, Burger, Button, Divider, Group, NavLink as MantineNavLink, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconBuildingBank, IconFilter, IconListDetails, IconLogout, IconMail, IconRepeat } from '@tabler/icons-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { amountColor, money } from '../format.ts';
-import { useAccounts } from '../queries.ts';
+import { prefetchEverything, queries, ROUTE_DATA, useAccounts } from '../queries.ts';
 
 export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const [opened, { toggle, close }] = useDisclosure();
   const accounts = useAccounts();
+  const queryClient = useQueryClient();
+
+  // Load every page's data up front, so moving around the app never waits on the network.
+  useEffect(() => {
+    void prefetchEverything(queryClient);
+  }, [queryClient]);
+
+  // Pointing at a link refreshes that page's data if it has gone stale.
+  const warm = (to: string) => () => void Promise.all((ROUTE_DATA[to] as (client: typeof queryClient) => Promise<unknown>[])(queryClient));
 
   const link = (to: string, label: string, icon: React.ReactNode) => (
-    <MantineNavLink component={NavLink} to={to} end={to === '/'} label={label} leftSection={icon} onClick={close} />
+    <MantineNavLink
+      component={NavLink}
+      to={to}
+      end={to === '/'}
+      label={label}
+      leftSection={icon}
+      onClick={close}
+      onMouseEnter={warm(to)}
+      onFocus={warm(to)}
+    />
   );
 
   return (
@@ -46,6 +66,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
                 to={`/transactions?accountId=${account.id}`}
                 label={account.name}
                 onClick={close}
+                onMouseEnter={() => void queryClient.prefetchInfiniteQuery(queries.transactions({ accountId: account.id }))}
                 rightSection={
                   <Text size="sm" c={amountColor(account.balance)}>
                     {money(account.balance, account.currency)}

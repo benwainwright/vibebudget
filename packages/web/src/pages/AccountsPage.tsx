@@ -7,7 +7,8 @@ import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { amountColor, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useAction, useBankStatus, useSyncAccount, useSyncingAccounts } from '../queries.ts';
+import { tempId, updateList } from '../cache.ts';
+import { useAccounts, useBankStatus, useOptimistic, useSyncAccount, useSyncingAccounts } from '../queries.ts';
 import { browser } from './LinkBankPage.tsx';
 
 const TYPE_LABELS: Record<AccountType, string> = {
@@ -17,23 +18,37 @@ const TYPE_LABELS: Record<AccountType, string> = {
   cash: 'Cash',
 };
 
+interface NewAccount {
+  name: string;
+  type: AccountType;
+  startingBalance: number;
+  onBudget: boolean;
+}
+
 function AddAccountForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('');
   const [type, setType] = useState<AccountType>('current');
   const [balance, setBalance] = useState('0.00');
   const [onBudget, setOnBudget] = useState(true);
-  const create = useAction((input: { name: string; type: AccountType; startingBalance: number; onBudget: boolean }) =>
-    unwrap(client.accounts.$post({ json: input })),
-  );
+  const create = useOptimistic({
+    mutationFn: (input: NewAccount) => unwrap(client.accounts.$post({ json: input })),
+    affects: [['accounts'], ['budget'], ['transactions']],
+    update: (queryClient, { startingBalance, ...input }) =>
+      updateList<Account>(queryClient, ['accounts'], (accounts) => [
+        ...accounts,
+        { id: tempId(), ...input, closed: false, currency: 'GBP', balance: startingBalance, bank: null },
+      ]),
+  });
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     const startingBalance = parseMoneyInput(balance);
     if (startingBalance === null) {
       notifyError(new Error('Enter the balance as a number, like 1250.00'));
       return;
     }
-    await create.mutateAsync({ name, type, startingBalance, onBudget }).then(onDone, notifyError);
+    create.mutate({ name, type, startingBalance, onBudget });
+    onDone();
   };
 
   return (
@@ -59,7 +74,7 @@ function AddAccountForm({ onDone }: { onDone: () => void }) {
           checked={onBudget}
           onChange={(event) => setOnBudget(event.currentTarget.checked)}
         />
-        <Button type="submit" loading={create.isPending}>
+        <Button type="submit">
           Add account
         </Button>
       </Stack>

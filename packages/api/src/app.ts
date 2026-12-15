@@ -185,11 +185,9 @@ export function createApp(deps: AppDependencies) {
     // Transactions
 
     .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-      const { accountId, month, uncategorised, recurringId } = c.req.valid('query');
-      return c.json(
-        await repository.listTransactions({ accountId, month, uncategorised: uncategorised === 'true', recurringId }),
-        200,
-      );
+      const { accountId, month, uncategorised, recurringId, limit, cursor } = c.req.valid('query');
+      const filter = { accountId, month, uncategorised: uncategorised === 'true', recurringId };
+      return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor), 200);
     })
 
     .post('/transactions', zValidator('json', createTransactionSchema), async (c) =>

@@ -50,7 +50,7 @@ describe('layout', () => {
       [`GET /api/budget/${month}`]: emptyBudget(month),
       'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Old', closed: true })],
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
-      'GET /api/transactions': [],
+      'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/categories': { groups: [], categories: [] },
     });
     const { user } = renderApp('/nowhere');

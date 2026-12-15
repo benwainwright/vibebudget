@@ -195,7 +195,6 @@ describe('RulesPage', () => {
     await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')).toHaveLength(1));
     expect((api.sent('PATCH', '/api/rules/r1')[0]?.body as { conditions: unknown[] }).conditions[0]).toEqual({ type: 'day_of_month', from: 1, to: 31 });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Close' }));
     await user.click(screen.getByRole('button', { name: 'Move Londis down' }));
     expect(await screen.findByText('Reorder failed')).toBeInTheDocument();
   }, 30_000);

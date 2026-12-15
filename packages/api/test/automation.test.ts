@@ -67,7 +67,7 @@ describe('rules', () => {
     expect(preview.body.examples[0].id).toBe(kept.id);
 
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0 });
-    const byId = new Map((await t.call('GET', '/transactions')).body.map((tx: { id: string; categoryId: string }) => [tx.id, tx.categoryId]));
+    const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string; categoryId: string }) => [tx.id, tx.categoryId]));
     expect(byId.get(big.id)).toBe(groceries);
     expect(byId.get(small.id)).toBe(snacks);
     expect(byId.get(other.id)).toBeNull();
@@ -103,7 +103,7 @@ describe('recurring transactions', () => {
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Rent', matched: 3, lastDate: '2026-12-01', lastAmount: -95000, nextDue: '2027-01-01' });
 
-    const linked = (await t.call('GET', `/transactions?recurringId=${created.body.id}`)).body;
+    const linked = (await t.call('GET', `/transactions?recurringId=${created.body.id}`)).body.items;
     expect(linked).toHaveLength(3);
     // Rent fills in missing categories but leaves ones you chose.
     expect(linked.find((tx: { id: string }) => tx.id === existing.id).categoryId).toBe(INCOME_CATEGORY_ID);
@@ -128,7 +128,7 @@ describe('recurring transactions', () => {
     const ordered = (await t.call('PUT', '/recurring/order', { ids: [gym.id, netflix.id] })).body;
     expect(ordered.map((series: { name: string }) => series.name)).toEqual(['Gym', 'Netflix']);
     expect((await t.call('DELETE', `/recurring/${netflix.id}`)).status).toBe(200);
-    expect((await t.call('GET', '/transactions')).body[0]).toMatchObject({ payee: 'Netflix', recurringId: null });
+    expect((await t.call('GET', '/transactions')).body.items[0]).toMatchObject({ payee: 'Netflix', recurringId: null });
     expect((await t.call('DELETE', `/recurring/${netflix.id}`)).status).toBe(404);
     expect((await t.call('PATCH', `/recurring/${netflix.id}`, { name: 'x' })).status).toBe(404);
     expect((await t.call('PUT', '/recurring/order', { ids: ['missing'] })).status).toBe(404);
@@ -153,7 +153,7 @@ describe('bank imports', () => {
     await t.call('POST', `/bank/links/${reference}/complete`, { code });
     const { accountIds } = (await t.call('POST', `/bank/links/${reference}/complete`, { code })).body;
 
-    const imported = (await t.call('GET', `/transactions?accountId=${accountIds[0]}`)).body;
+    const imported = (await t.call('GET', `/transactions?accountId=${accountIds[0]}`)).body.items;
     const find = (payee: string) => imported.find((tx: { payee: string }) => tx.payee === payee);
     expect(find('Grocer & Co')).toMatchObject({ categoryId: groceries, recurringId: null });
     expect(find('Landlord Ltd')).toMatchObject({ categoryId: rent, recurringId: series.id });

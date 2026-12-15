@@ -154,14 +154,14 @@ describe('accounts', () => {
     });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Joint', balance: 12345, bank: null, currency: 'GBP' });
-    const transactions = (await t.call('GET', `/transactions?accountId=${created.body.id}`)).body;
+    const transactions = (await t.call('GET', `/transactions?accountId=${created.body.id}`)).body.items;
     expect(transactions).toEqual([
       expect.objectContaining({ date: '2026-11-30', payee: 'Starting balance', categoryId: INCOME_CATEGORY_ID }),
     ]);
 
     const empty = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
     expect(empty.balance).toBe(0);
-    expect((await t.call('GET', `/transactions?accountId=${empty.id}`)).body).toEqual([]);
+    expect((await t.call('GET', `/transactions?accountId=${empty.id}`)).body.items).toEqual([]);
   });
 
   it('updates and deletes accounts', async () => {
@@ -188,9 +188,9 @@ describe('transactions', () => {
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ categoryId: null, source: 'manual', memo: '' });
 
-    expect((await t.call('GET', '/transactions?month=2026-11')).body).toHaveLength(1);
-    expect((await t.call('GET', '/transactions?uncategorised=true')).body).toHaveLength(1);
-    expect((await t.call('GET', '/transactions?uncategorised=false')).body).toHaveLength(2);
+    expect((await t.call('GET', '/transactions?month=2026-11')).body.items).toHaveLength(1);
+    expect((await t.call('GET', '/transactions?uncategorised=true')).body.items).toHaveLength(1);
+    expect((await t.call('GET', '/transactions?uncategorised=false')).body.items).toHaveLength(2);
 
     const updated = await t.call('PATCH', `/transactions/${created.body.id}`, { categoryId: rent.id, memo: 'note' });
     expect(updated.body).toMatchObject({ categoryId: rent.id, memo: 'note' });
@@ -202,13 +202,37 @@ describe('transactions', () => {
     expect((await t.call('PATCH', `/transactions/${created.body.id}`, { memo: 'x' })).status).toBe(404);
   });
 
+  it('pages through transactions newest first, with stable cursors', async () => {
+    const account = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
+    for (const [date, payee] of [['2026-12-01', 'a'], ['2026-12-03', 'b'], ['2026-12-02', 'c'], ['2026-12-03', 'd'], ['2026-12-02', 'e']]) {
+      await t.call('POST', '/transactions', { accountId: account.id, date, amount: -100, payee });
+    }
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: { items: { payee: string }[]; nextCursor: string | null } = (await t.call('GET', `/transactions?limit=2${cursor ? `&cursor=${cursor}` : ''}`)).body;
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      seen.push(...page.items.map((transaction: { payee: string }) => transaction.payee));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual(['d', 'b', 'e', 'c', 'a']);
+
+    const all = (await t.call('GET', '/transactions')).body;
+    expect(all.nextCursor).toBeNull();
+    expect((await t.call('GET', '/transactions?limit=0')).status).toBe(400);
+    expect((await t.call('GET', '/transactions?limit=x')).status).toBe(400);
+    expect((await t.call('GET', '/transactions?cursor=junk')).body).toEqual({ error: 'That page link is no longer valid' });
+    const notArray = Buffer.from(JSON.stringify({ a: 1 })).toString('base64url');
+    expect((await t.call('GET', `/transactions?cursor=${notArray}`)).status).toBe(400);
+  });
+
   it('makes transactions uncategorised when their category is deleted', async () => {
     const { account, rent } = await seedBudget();
     const created = (
       await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', amount: -1, categoryId: rent.id })
     ).body;
     await t.call('DELETE', `/categories/${rent.id}`);
-    const [transaction] = (await t.call('GET', '/transactions?uncategorised=true')).body;
+    const [transaction] = (await t.call('GET', '/transactions?uncategorised=true')).body.items;
     expect(transaction.id).toBe(created.id);
   });
 
@@ -282,10 +306,10 @@ describe('bank linking', () => {
       });
       expect(account.bank.accessExpiresAt).toMatch(/^2027-0[36]-1\dT12:00:00.000Z$/);
       // Four booked transactions and the starting balance; pending ones wait until they book.
-      expect((await t.call('GET', '/transactions')).body).toHaveLength(5);
+      expect((await t.call('GET', '/transactions')).body.items).toHaveLength(5);
 
       // Categorise the salary as income; future payments from the same payee follow suit.
-      const salary = (await t.call('GET', '/transactions')).body.find(
+      const salary = (await t.call('GET', '/transactions')).body.items.find(
         (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
       );
       await t.call('PATCH', `/transactions/${salary.id}`, { categoryId: INCOME_CATEGORY_ID });
@@ -302,7 +326,7 @@ describe('bank linking', () => {
       const all = await t.call('POST', '/bank/sync');
       expect(all.body.results).toEqual([{ accountId, imported: 0 }]);
 
-      const bonus = (await t.call('GET', '/transactions')).body.find(
+      const bonus = (await t.call('GET', '/transactions')).body.items.find(
         (transaction: { amount: number }) => transaction.amount === 10000,
       );
       expect(bonus.categoryId).toBe(INCOME_CATEGORY_ID);
@@ -463,7 +487,7 @@ describe('Monzo', () => {
         accessExpiresAt: '2027-03-14T12:00:00.000Z',
       },
     });
-    const payees = (await m.call('GET', '/transactions')).body.map((transaction: { payee: string }) => transaction.payee);
+    const payees = (await m.call('GET', '/transactions')).body.items.map((transaction: { payee: string }) => transaction.payee);
     expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Monzo pot', 'Starting balance']);
     expect((await m.repository.getBankLink(reference)).requisitionId).toBe('user_mock');
     const stored = await m.repository.getBankToken(reference);
@@ -508,7 +532,7 @@ describe('Monzo', () => {
     expect(again.accountIds).toEqual(accountIds);
     const [account] = (await m.call('GET', '/accounts')).body;
     expect(account.bank.status).toBe('linked');
-    expect((await m.call('GET', '/transactions')).body).toHaveLength(5);
+    expect((await m.call('GET', '/transactions')).body.items).toHaveLength(5);
   });
 
   it('reports a Monzo sign-in the user refused', async () => {

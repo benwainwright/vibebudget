@@ -1,14 +1,23 @@
 import { ruleSchema, type Condition, type Rule } from '@budget/core';
 import { ActionIcon, Alert, Badge, Button, Group, Modal, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconPencil, IconPlayerPlay, IconPlus, IconTrash } from '@tabler/icons-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
+import { inOrder, isUnsaved, tempId, updateList } from '../cache.ts';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, moved } from '../conditions.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
-import { useAccounts, useAction, useCategories, useRules } from '../queries.ts';
+import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
+
+interface RuleFields {
+  name: string;
+  conditions: Condition[];
+  categoryId: string;
+  enabled: boolean;
+}
 
 function RuleForm({ rule, onDone }: { rule: Rule | null; onDone: () => void }) {
   const accounts = useAccounts();
@@ -17,13 +26,21 @@ function RuleForm({ rule, onDone }: { rule: Rule | null; onDone: () => void }) {
   const [conditions, setConditions] = useState<Condition[]>(rule?.conditions ?? [blankCondition('text')]);
   const [categoryId, setCategoryId] = useState<string | null>(rule?.categoryId ?? null);
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
-  const save = useAction((input: { name: string; conditions: Condition[]; categoryId: string; enabled: boolean }) =>
-    rule
-      ? unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input }))
-      : unwrap(client.rules.$post({ json: input })),
-  );
+  const save = useOptimistic({
+    mutationFn: (input: RuleFields) =>
+      rule
+        ? unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input }))
+        : unwrap(client.rules.$post({ json: input })),
+    affects: [['rules']],
+    update: (queryClient, input) =>
+      updateList<Rule>(queryClient, ['rules'], (rules) =>
+        rule
+          ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...input } : existing))
+          : [...rules, { id: tempId(), sortOrder: Number.MAX_SAFE_INTEGER, ...input }],
+      ),
+  });
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     if (categoryId === null) {
       notifyError(new Error('Choose the category this rule sets'));
@@ -35,7 +52,8 @@ function RuleForm({ rule, onDone }: { rule: Rule | null; onDone: () => void }) {
       notifyError(new Error(problem));
       return;
     }
-    await save.mutateAsync(input).then(onDone, notifyError);
+    save.mutate(input);
+    onDone();
   };
 
   return (
@@ -53,7 +71,7 @@ function RuleForm({ rule, onDone }: { rule: Rule | null; onDone: () => void }) {
           onChange={setCategoryId}
         />
         <Switch label="Rule is on" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} />
-        <Button type="submit" loading={save.isPending}>
+        <Button type="submit">
           Save rule
         </Button>
       </Stack>
@@ -66,12 +84,35 @@ export function RulesPage() {
   const accounts = useAccounts();
   const categories = useCategories();
   const [editing, setEditing] = useState<Rule | 'new' | null>(null);
-  const toggle = useAction((input: { id: string; enabled: boolean }) =>
-    unwrap(client.rules[':id'].$patch({ param: { id: input.id }, json: { enabled: input.enabled } })),
-  );
-  const remove = useAction((id: string) => unwrap(client.rules[':id'].$delete({ param: { id } })));
-  const reorder = useAction((ids: string[]) => unwrap(client.rules.order.$put({ json: { ids } })));
-  const apply = useAction(() => unwrap(client.rules.apply.$post()));
+  const toggle = useOptimistic({
+    mutationFn: (input: { id: string; enabled: boolean }) =>
+      unwrap(client.rules[':id'].$patch({ param: { id: input.id }, json: { enabled: input.enabled } })),
+    affects: [['rules']],
+    update: (queryClient, { id, enabled }) =>
+      updateList<Rule>(queryClient, ['rules'], (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule))),
+  });
+  const remove = useOptimistic({
+    mutationFn: (id: string) => unwrap(client.rules[':id'].$delete({ param: { id } })),
+    affects: [['rules']],
+    update: (queryClient, id) => updateList<Rule>(queryClient, ['rules'], (rules) => rules.filter((rule) => rule.id !== id)),
+  });
+  const reorder = useOptimistic({
+    mutationFn: (ids: string[]) => unwrap(client.rules.order.$put({ json: { ids } })),
+    affects: [['rules']],
+    update: (queryClient, ids) => updateList<Rule>(queryClient, ['rules'], (rules) => inOrder(rules, ids)),
+  });
+  // The server works out what changes, so this one waits for its answer.
+  const queryClient = useQueryClient();
+  const apply = useMutation({
+    mutationFn: () => unwrap(client.rules.apply.$post()),
+    onSuccess: ({ categorised, linked }) =>
+      notifySuccess(
+        `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
+          (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
+      ),
+    onError: notifyError,
+    onSettled: () => Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
   const list = rules.data ?? [];
 
   return (
@@ -83,16 +124,7 @@ export function RulesPage() {
             variant="default"
             leftSection={<IconPlayerPlay size={16} />}
             loading={apply.isPending}
-            onClick={() =>
-              apply.mutate(undefined, {
-                onSuccess: ({ categorised, linked }) =>
-                  notifySuccess(
-                    `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
-                      (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
-                  ),
-                onError: notifyError,
-              })
-            }
+            onClick={() => apply.mutate()}
           >
             Apply to uncategorised
           </Button>
@@ -125,16 +157,16 @@ export function RulesPage() {
                   <ActionIcon
                     variant="subtle"
                     aria-label={`Move ${rule.name} up`}
-                    disabled={index === 0}
-                    onClick={() => reorder.mutate(moved(list, index, -1).map((item) => item.id), { onError: notifyError })}
+                    disabled={index === 0 || isUnsaved(rule.id)}
+                    onClick={() => reorder.mutate(moved(list, index, -1).map((item) => item.id))}
                   >
                     <IconArrowUp size={16} />
                   </ActionIcon>
                   <ActionIcon
                     variant="subtle"
                     aria-label={`Move ${rule.name} down`}
-                    disabled={index === list.length - 1}
-                    onClick={() => reorder.mutate(moved(list, index, 1).map((item) => item.id), { onError: notifyError })}
+                    disabled={index === list.length - 1 || isUnsaved(rule.id)}
+                    onClick={() => reorder.mutate(moved(list, index, 1).map((item) => item.id))}
                   >
                     <IconArrowDown size={16} />
                   </ActionIcon>
@@ -156,20 +188,23 @@ export function RulesPage() {
               <Table.Td>
                 <Switch
                   aria-label={`${rule.name} is on`}
+                  disabled={isUnsaved(rule.id)}
                   checked={rule.enabled}
-                  onChange={(event) => toggle.mutate({ id: rule.id, enabled: event.currentTarget.checked }, { onError: notifyError })}
+                  onChange={(event) => toggle.mutate({ id: rule.id, enabled: event.currentTarget.checked })}
                 />
               </Table.Td>
               <Table.Td>
                 <Group gap={4} justify="end" wrap="nowrap">
-                  <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${rule.name}`} onClick={() => setEditing(rule)}>
+                  <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${rule.name}`}
+                    disabled={isUnsaved(rule.id)} onClick={() => setEditing(rule)}>
                     <IconPencil size={16} />
                   </ActionIcon>
                   <ActionIcon
                     variant="subtle"
                     color="gray"
                     aria-label={`Delete ${rule.name}`}
-                    onClick={() => remove.mutate(rule.id, { onError: notifyError })}
+                    disabled={isUnsaved(rule.id)}
+                    onClick={() => remove.mutate(rule.id)}
                   >
                     <IconTrash size={16} />
                   </ActionIcon>

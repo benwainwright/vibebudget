@@ -70,6 +70,13 @@ export const transactionQuerySchema = z.object({
   month: monthSchema.optional(),
   uncategorised: z.enum(['true', 'false']).optional(),
   recurringId: z.string().min(1).optional(),
+  /** Page size, 1 to 500. Defaults to 100. */
+  limit: z
+    .string()
+    .regex(/^\d+$/, 'Expected a whole number')
+    .refine((value) => Number(value) >= 1 && Number(value) <= 500, 'Expected 1 to 500')
+    .optional(),
+  cursor: z.string().min(1).optional(),
 });
 
 const dayOfMonth = z.number().int().min(1).max(31);

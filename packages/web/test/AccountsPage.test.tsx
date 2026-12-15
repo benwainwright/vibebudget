@@ -124,7 +124,7 @@ describe('AccountsPage', () => {
     mockApi({
       'GET /api/accounts': [linked],
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
-      'GET /api/transactions': [],
+      'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/categories': [],
       'POST /api/accounts/acc-bank/sync': () => new Promise((resolve) => (finish = resolve)),
     });
@@ -186,19 +186,22 @@ describe('AccountsPage', () => {
     });
   });
 
-  it('keeps the form open when adding fails', async () => {
+  it('shows a new account straight away, and takes it back if saving fails', async () => {
+    let refuse = () => undefined as void;
     mockApi({
       'GET /api/accounts': [],
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
-      'POST /api/accounts': { status: 400, body: { error: 'Bad name' } },
+      'POST /api/accounts': () => new Promise((resolve) => (refuse = () => resolve({ status: 400, body: { error: 'Bad name' } }))),
     });
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Add account' }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/Account name/), 'X');
     await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
+    expect(await screen.findByTestId('account-X')).toBeInTheDocument();
+    refuse();
     expect(await screen.findByText('Bad name')).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('account-X')).not.toBeInTheDocument());
   });
 
   it('opens the bank linking page, and shows load errors', async () => {

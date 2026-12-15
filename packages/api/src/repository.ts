@@ -49,6 +49,12 @@ export interface TransactionFilter {
   recurringId?: string;
 }
 
+export interface TransactionPage {
+  items: Transaction[];
+  /** Pass back as `cursor` for the next page; null on the last page. */
+  nextCursor: string | null;
+}
+
 /** What automation decided for one transaction. */
 export interface TransactionLinks {
   id: string;
@@ -90,6 +96,22 @@ function toTransaction(row: TransactionRow): Transaction {
     source: row.source,
     recurringId: row.recurringId,
   };
+}
+
+const NEWEST_FIRST = [desc(schema.transactions.date), desc(schema.transactions.createdAt), desc(schema.transactions.id)];
+
+const encodeCursor = (parts: [string, string, string]) => Buffer.from(JSON.stringify(parts)).toString('base64url');
+
+function decodeCursor(cursor: string): [string, string, string] {
+  try {
+    const parts = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as unknown;
+    if (Array.isArray(parts) && parts.length === 3 && parts.every((part) => typeof part === 'string')) {
+      return parts as [string, string, string];
+    }
+  } catch {
+    // Fall through to the error below.
+  }
+  throw new BadRequestError('That page link is no longer valid');
 }
 
 /** All reads and writes of budget data go through here. */
@@ -369,18 +391,49 @@ export class Repository {
 
   // Transactions
 
-  async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {
+  private transactionConditions(filter: TransactionFilter): SQL[] {
     const conditions: SQL[] = [];
     if (filter.accountId) conditions.push(eq(schema.transactions.accountId, filter.accountId));
     if (filter.month) conditions.push(like(schema.transactions.date, `${filter.month}-%`));
     if (filter.uncategorised) conditions.push(isNull(schema.transactions.categoryId));
     if (filter.recurringId) conditions.push(eq(schema.transactions.recurringId, filter.recurringId));
+    return conditions;
+  }
+
+  async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {
+    const conditions = this.transactionConditions(filter);
     const rows = await this.db
       .select()
       .from(schema.transactions)
       .where(and(...conditions))
-      .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt), asc(schema.transactions.id));
+      .orderBy(...NEWEST_FIRST);
     return rows.map(toTransaction);
+  }
+
+  /**
+   * One page of transactions, newest first. The cursor marks the last row of
+   * the previous page, so pages stay stable while new transactions arrive.
+   */
+  async pageTransactions(filter: TransactionFilter, limit: number, cursor?: string): Promise<TransactionPage> {
+    const conditions = this.transactionConditions(filter);
+    if (cursor) {
+      const [date, createdAt, rowId] = decodeCursor(cursor);
+      conditions.push(
+        sql`(${schema.transactions.date}, ${schema.transactions.createdAt}, ${schema.transactions.id}) < (${date}, ${createdAt}::timestamptz, ${rowId})`,
+      );
+    }
+    const rows = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(and(...conditions))
+      .orderBy(...NEWEST_FIRST)
+      .limit(limit + 1);
+    const items = rows.slice(0, limit);
+    const last = items[items.length - 1];
+    return {
+      items: items.map(toTransaction),
+      nextCursor: rows.length > limit && last ? encodeCursor([last.date, last.createdAt, last.id]) : null,
+    };
   }
 
   async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
@@ -610,16 +663,29 @@ export class Repository {
       this.listGroups(),
       this.listCategories(),
       this.listAssignments(),
+      // Summed per month and category in the database, so the budget never loads every transaction.
       this.db
         .select({
-          date: schema.transactions.date,
-          amount: schema.transactions.amount,
+          month: sql<string>`substr(${schema.transactions.date}, 1, 7)`.as('month'),
           categoryId: schema.transactions.categoryId,
+          amount: sql<string>`sum(${schema.transactions.amount})`,
+          count: sql<string>`count(*)`,
         })
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-        .where(eq(schema.accounts.onBudget, true)),
+        .where(eq(schema.accounts.onBudget, true))
+        .groupBy(sql`month`, schema.transactions.categoryId),
     ]);
-    return { groups, categories, assignments, transactions };
+    return {
+      groups,
+      categories,
+      assignments,
+      transactions: transactions.map((row) => ({
+        date: `${row.month}-01`,
+        categoryId: row.categoryId,
+        amount: Number(row.amount),
+        count: Number(row.count),
+      })),
+    };
   }
 }
