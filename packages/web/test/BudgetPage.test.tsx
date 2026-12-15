@@ -142,3 +142,25 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('Database unavailable')).toBeInTheDocument();
   });
 });
+
+describe('auto budget', () => {
+  it('runs auto budget and says what it did', async () => {
+    const pots = { live: true, plan: null, made: [] };
+    const replies: unknown[] = [
+      { assigned: 50000, left: 0, pots },
+      { assigned: 0, left: 100, pots },
+      { assigned: 0, left: 0, pots: { error: 'Monzo is down' } },
+      { status: 500, body: { error: 'Server fell over' } },
+    ];
+    const api = setup(budget(), { 'POST /api/budget/auto': () => replies.shift() });
+    const { user } = renderApp(`/budget/${month}`);
+    const button = await screen.findByRole('button', { name: 'Auto budget' });
+    for (const message of ['Auto budget assigned £500.00', 'Every payment and target is already funded', 'There’s no money to assign', 'Couldn’t sync pots: Monzo is down', 'Server fell over']) {
+      if (!message.startsWith('Couldn’t')) await user.click(button);
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    }
+    expect(api.sent('POST', '/api/budget/auto')).toHaveLength(4);
+    // The budget is reloaded after each run.
+    await waitFor(() => expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1));
+  }, 20_000);
+});

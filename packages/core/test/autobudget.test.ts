@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import { INCOME_CATEGORY_ID, autoBudget, periodMonth, type BudgetInput, type Category, type RecurringTransaction } from '../src/index.ts';
+
+const category = (id: string, sortOrder: number, target: number | null = null, hidden = false): Category => ({
+  id,
+  groupId: 'g1',
+  name: id,
+  sortOrder,
+  hidden,
+  target,
+  potId: null,
+});
+
+const budget = (overrides: Partial<BudgetInput> = {}): BudgetInput => ({
+  groups: [{ id: 'g1', name: 'Everything', sortOrder: 1, potId: null }],
+  categories: [
+    category('rent', 1),
+    category('subs', 2),
+    category('phone', 3, 3000),
+    category('car', 4),
+    category('groceries', 5, 30000),
+    category('old', 6, 5000, true),
+    category('fun', 7),
+  ],
+  assignments: [{ month: '2026-12', categoryId: 'groceries', amount: 20000 }],
+  transactions: [
+    { date: '2026-12-01', amount: 500000, categoryId: INCOME_CATEGORY_ID },
+    { date: '2026-12-05', amount: -10000, categoryId: 'groceries' },
+  ],
+  ...overrides,
+});
+
+const schedule = (id: string, overrides: Partial<RecurringTransaction>): RecurringTransaction => ({
+  id,
+  name: id,
+  frequency: 'monthly',
+  categoryId: null,
+  conditions: [],
+  sortOrder: 1,
+  amount: null,
+  anchorDate: null,
+  isSalary: false,
+  ...overrides,
+});
+
+const schedules = [
+  schedule('Salary', { amount: 300000, anchorDate: '2026-12-28', isSalary: true, categoryId: INCOME_CATEGORY_ID }),
+  schedule('Rent', { amount: -100000, anchorDate: '2026-12-20', categoryId: 'rent' }),
+  schedule('Netflix', { amount: -1000, anchorDate: '2026-12-16', categoryId: 'subs' }),
+  schedule('Phone', { amount: -2000, anchorDate: '2027-01-05', categoryId: 'phone' }),
+  schedule('Car tax', { frequency: 'once', amount: -15000, anchorDate: '2027-01-10', categoryId: 'car' }),
+  // None of these can be funded: income, no category, no amount, or a category that's gone.
+  schedule('Refund', { amount: 500, anchorDate: '2026-12-20', categoryId: 'fun' }),
+  schedule('Unknown', { amount: -500, anchorDate: '2026-12-20' }),
+  schedule('Unpriced', { anchorDate: '2026-12-20', categoryId: 'fun' }),
+  schedule('Gone', { amount: -500, anchorDate: '2026-12-20', categoryId: 'deleted' }),
+];
+// Netflix went out a day early this month.
+const paid = new Map([['Netflix', ['2026-12-15']]]);
+
+describe('autoBudget', () => {
+  it('funds payments day by day, then targets, one pay period at a time until the money runs out', () => {
+    const result = autoBudget({ budget: budget(), schedules, paid, today: '2026-12-15' });
+    expect(result.periods).toEqual([
+      { start: '2026-12-15', end: '2026-12-27', month: '2026-12' },
+      { start: '2026-12-28', end: '2027-01-27', month: '2027-01' },
+      { start: '2027-01-28', end: '2027-02-27', month: '2027-02' },
+      { start: '2027-02-28', end: '2027-03-27', month: '2027-03' },
+    ]);
+    expect(result.steps.map((step) => [step.month, step.categoryId, step.amount, step.reason.kind === 'payment' ? step.reason.name : 'target'])).toEqual([
+      ['2026-12', 'rent', 100000, 'Rent'],
+      ['2026-12', 'phone', 3000, 'target'],
+      ['2026-12', 'groceries', 10000, 'target'],
+      // The phone bill is covered by December's top-up, which counts towards January's target.
+      ['2027-01', 'car', 15000, 'Car tax'],
+      ['2027-01', 'subs', 1000, 'Netflix'],
+      ['2027-01', 'rent', 100000, 'Rent'],
+      ['2027-01', 'phone', 1000, 'target'],
+      ['2027-01', 'groceries', 30000, 'target'],
+      ['2027-02', 'subs', 1000, 'Netflix'],
+      ['2027-02', 'rent', 100000, 'Rent'],
+      ['2027-02', 'phone', 1000, 'target'],
+      ['2027-02', 'groceries', 30000, 'target'],
+      ['2027-03', 'phone', 1000, 'Phone'],
+      ['2027-03', 'subs', 1000, 'Netflix'],
+      // The money runs out part of the way through March's rent.
+      ['2027-03', 'rent', 86000, 'Rent'],
+    ]);
+    expect(result.assigned).toBe(480000);
+    expect(result.left).toBe(0);
+    expect(result.assignments).toContainEqual({ month: '2027-01', categoryId: 'rent', amount: 100000 });
+    expect(result.steps[0]?.reason).toEqual({ kind: 'payment', name: 'Rent', date: '2026-12-20' });
+  });
+
+  it('counts money already assigned to later months', () => {
+    const result = autoBudget({
+      budget: budget({ assignments: [{ month: '2027-01', categoryId: 'rent', amount: 60000 }] }),
+      schedules: schedules.slice(0, 2),
+      paid,
+      today: '2026-12-15',
+      maxPeriods: 2,
+    });
+    expect(result.assignments).toEqual([
+      { month: '2026-12', categoryId: 'rent', amount: 100000 },
+      { month: '2026-12', categoryId: 'phone', amount: 3000 },
+      { month: '2026-12', categoryId: 'groceries', amount: 30000 },
+      { month: '2027-01', categoryId: 'rent', amount: 40000 },
+      { month: '2027-01', categoryId: 'phone', amount: 3000 },
+      { month: '2027-01', categoryId: 'groceries', amount: 30000 },
+    ]);
+    // December's grocery overspend comes out of what's left.
+    expect(result.left).toBe(500000 - 60000 - 10000 - 206000);
+  });
+
+  it('without a salary, fills one period to the end of the month', () => {
+    const result = autoBudget({ budget: budget(), schedules: [], paid: new Map(), today: '2026-12-15' });
+    expect(result.periods).toEqual([{ start: '2026-12-15', end: '2026-12-31', month: '2026-12' }]);
+    expect(result.assigned).toBe(13000);
+    expect(result.left).toBe(480000 - 13000);
+  });
+
+  it('does nothing without money to assign', () => {
+    const overspent = budget({ assignments: [{ month: '2026-12', categoryId: 'fun', amount: 900000 }] });
+    const result = autoBudget({ budget: overspent, schedules, paid, today: '2026-12-15' });
+    expect(result).toEqual({ assignments: [], steps: [], periods: [], assigned: 0, left: -400000 });
+  });
+
+  it('names the month a period spends most of its days in', () => {
+    expect(periodMonth('2026-12-15', '2027-01-14')).toBe('2026-12');
+    expect(periodMonth('2026-12-28', '2027-01-27')).toBe('2027-01');
+    expect(periodMonth('2027-01-30', '2027-02-02')).toBe('2027-02');
+  });
+});

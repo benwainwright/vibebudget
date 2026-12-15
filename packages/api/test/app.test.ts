@@ -321,7 +321,8 @@ describe('bank linking', () => {
       });
       t.setNow(new Date('2026-12-15T06:00:00Z'));
       const synced = await t.call('POST', `/accounts/${accountId}/sync`);
-      expect(synced.body).toEqual({ accountId, imported: 1 });
+      // The payee is remembered as income, so this counts as new income.
+      expect(synced.body).toEqual({ accountId, imported: 1, income: 1 });
 
       const all = await t.call('POST', '/bank/sync');
       expect(all.body.results).toEqual([{ accountId, imported: 0 }]);

@@ -10,6 +10,8 @@ const OVERLAP_DAYS = 7;
 export interface SyncResult {
   accountId: string;
   imported: number;
+  /** How many of the new transactions are income: categorised as income, or matched to your salary. Left out when none. */
+  income?: number;
   error?: string;
 }
 
@@ -153,10 +155,19 @@ export class BankService {
       }
     }
 
-    const imported = await this.repository.importTransactions(accountId, booked);
+    const added = new Set(await this.repository.importNew(accountId, booked));
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString());
-    return { accountId, imported };
+    // A first sync brings in history, not new income.
+    const salaries = new Set((await this.repository.listRecurring()).filter((schedule) => schedule.isSalary).map((schedule) => schedule.id));
+    const income = firstSync
+      ? 0
+      : booked.filter(
+          (transaction) =>
+            added.has(transaction.importId) &&
+            (transaction.categoryId === INCOME_CATEGORY_ID || salaries.has(transaction.recurringId as string)),
+        ).length;
+    return { accountId, imported: added.size, ...(income > 0 ? { income } : {}) };
   }
 
   /**

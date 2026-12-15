@@ -90,7 +90,10 @@ describe('AccountsPage', () => {
     const api = mockApi({
       'GET /api/accounts': [linked, neverSynced],
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
-      'POST /api/accounts/acc-bank/sync': () => ({ accountId: 'acc-bank', imported: imported-- }),
+      'POST /api/accounts/acc-bank/sync': () =>
+        imported === 1
+          ? { accountId: 'acc-bank', imported: imported--, income: 1, autoBudget: { assigned: 1000, left: 0, pots: { live: false, plan: null, made: [] } } }
+          : { accountId: 'acc-bank', imported: imported-- },
     });
     const { user } = renderApp('/accounts');
     const row = await screen.findByTestId('account-Mock Bank Current');
@@ -98,6 +101,8 @@ describe('AccountsPage', () => {
     expect(await screen.findByText('Imported 2 new transactions')).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: 'Sync' }));
     expect(await screen.findByText('Imported 1 new transaction')).toBeInTheDocument();
+    // New income set auto budget off.
+    expect(await screen.findByText('Auto budget assigned £10.00')).toBeInTheDocument();
     expect(api.sent('POST', '/api/accounts/acc-bank/sync')).toHaveLength(2);
   });
 

@@ -34,8 +34,26 @@ runs locally with one command and no database to install.
 - Linking a bank imports its full history (as far back as the bank allows), plus
   a **Starting balance** for anything before that, so balances match your bank.
 - Tracking accounts (for example pensions) can be left out of the budget.
+- **Categories** (its own page) can be reordered, renamed and deleted, and each
+  can have a **target**: what you want given to it each month.
+- A transaction can be **split** across several categories.
+- **Rules** categorise imports; **scheduled transactions** (repeating or
+  one-off, with an expected amount) recognise bills and pay. Mark your pay as
+  **salary**. Any transaction's menu can start a rule or a schedule from it.
+- **Auto budget** works one pay period at a time, from today: it funds each
+  unpaid scheduled payment up to the day before the next pay day, then tops
+  categories up to their targets from the top of the list down (payments that
+  month count towards a target), then moves on to the next pay period until
+  Ready to Assign runs out. It can run by itself whenever a sync brings in
+  income.
+- **Monzo pots** can follow the budget. Link a pot to a group or a category and
+  it holds what's available there this month; a **later** pot holds what's
+  assigned to future months, and moves into the other pots a chosen number of
+  days before the month starts. Moving money is off until you switch it on;
+  until then the Categories page shows the transfers it would make. Pots count
+  as part of the Monzo account's balance.
 
-The maths lives in [`packages/core/src/budget.ts`](packages/core/src/budget.ts).
+The maths lives in [`packages/core/src`](packages/core/src): `budget.ts`, `autobudget.ts` and `pots.ts`.
 
 ## Repository layout
 
@@ -233,6 +251,4 @@ environment so every deploy waits for your approval.
 ## Not built yet
 
 - Credit-card payment categories (YNAB's special handling of card spending)
-- Reordering, renaming and deleting categories from the UI (the API supports it)
-- Moving money between categories from the UI (the API supports it), targets and goals
-- Splitting a transaction across categories
+- Moving money between categories from the UI (the API supports it)

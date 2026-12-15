@@ -12,7 +12,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight, IconWand } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -20,7 +20,7 @@ import { client, unwrap } from '../api.ts';
 import { MoneyInput } from '../components/MoneyInput.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
-import { queries, useBudget, useOptimistic } from '../queries.ts';
+import { queries, useAutoBudget, useBudget, useOptimistic } from '../queries.ts';
 
 function ReadyToAssign({ amount }: { amount: number }) {
   const color = amount > 0 ? 'teal' : amount < 0 ? 'red' : 'gray';
@@ -150,6 +150,7 @@ export function BudgetPage() {
   }, [month, queryClient]);
 
   const go = (delta: number) => navigate(`/budget/${addMonths(month, delta)}`);
+  const auto = useAutoBudget();
 
   return (
     <Stack>
@@ -165,7 +166,18 @@ export function BudgetPage() {
             <IconChevronRight size={18} />
           </ActionIcon>
         </Group>
-        {budget.data && <ReadyToAssign amount={budget.data.readyToAssign} />}
+        <Group align="center">
+          <Button
+            variant="light"
+            leftSection={<IconWand size={16} />}
+            loading={auto.isPending}
+            onClick={() => auto.mutate()}
+            title="Funds scheduled payments, then targets, one pay period at a time until the money runs out"
+          >
+            Auto budget
+          </Button>
+          {budget.data && <ReadyToAssign amount={budget.data.readyToAssign} />}
+        </Group>
       </Group>
 
       {budget.isPending && <Loader />}

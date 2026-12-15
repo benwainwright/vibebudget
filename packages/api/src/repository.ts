@@ -554,10 +554,18 @@ export class Repository {
 
   /**
    * Inserts bank transactions, skipping any already imported. Returns how many were new.
-   * Rows go in batches: a year of history in one statement overflows Drizzle's query builder.
    */
   async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
-    let count = 0;
+    return (await this.importNew(accountId, imported)).length;
+  }
+
+  /**
+   * Inserts bank transactions, skipping any already imported, and returns the
+   * import ids of the new ones. Rows go in batches: a year of history in one
+   * statement overflows Drizzle's query builder.
+   */
+  async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+    const added: string[] = [];
     for (let start = 0; start < imported.length; start += IMPORT_BATCH) {
       const inserted = await this.db
         .insert(schema.transactions)
@@ -572,10 +580,10 @@ export class Repository {
           })),
         )
         .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
-        .returning({ id: schema.transactions.id });
-      count += inserted.length;
+        .returning({ importId: schema.transactions.importId });
+      added.push(...inserted.map((row) => row.importId as string));
     }
-    return count;
+    return added;
   }
 
   /** Saves new categories and recurring links worked out by the rules. */

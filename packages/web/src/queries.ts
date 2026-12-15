@@ -11,6 +11,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { client, unwrap } from './api.ts';
+import { money } from './format.ts';
 import { notifyError, notifySuccess } from './notify.ts';
 
 /** Rows fetched per page of transactions. */
@@ -153,18 +154,27 @@ async function syncPotsIfOn(queryClient: QueryClient) {
   await syncPots(queryClient);
 }
 
+type PotSyncResult = Awaited<ReturnType<typeof syncPotsRequest>>;
+const syncPotsRequest = () => unwrap(client.pots.sync.$post());
+
+/** Says what a pot sync did: nothing, when nothing needed moving. */
+function reportPotSync(result: PotSyncResult | { error: string }) {
+  if ('error' in result) return notifyError(new Error(`Couldn’t sync pots: ${result.error}`));
+  const failed = result.made.find((made) => made.status === 'failed');
+  const done = result.made.filter((made) => made.status === 'done').length;
+  if (failed) {
+    const name = result.plan?.pots.find((pot) => pot.potId === failed.potId)?.name ?? 'a pot';
+    notifyError(new Error(`Couldn’t move money for ${name}: ${failed.error}`));
+  } else if (done > 0) {
+    notifySuccess(`Moved money between ${done} pot${done === 1 ? '' : 's'}`);
+  }
+}
+
 /** Moves money between pots now and reports what happened. */
 export async function syncPots(queryClient: QueryClient) {
   try {
-    const result = await unwrap(client.pots.sync.$post());
-    const failed = result.made.find((made) => made.status === 'failed');
-    const done = result.made.filter((made) => made.status === 'done').length;
-    if (failed) {
-      const name = result.plan?.pots.find((pot) => pot.potId === failed.potId)?.name ?? 'a pot';
-      notifyError(new Error(`Couldn’t move money for ${name}: ${failed.error}`));
-    } else if (done > 0) {
-      notifySuccess(`Moved money between ${done} pot${done === 1 ? '' : 's'}`);
-    }
+    const result = await syncPotsRequest();
+    reportPotSync(result);
     return result;
   } catch (error) {
     notifyError(error as Error);
@@ -172,6 +182,28 @@ export async function syncPots(queryClient: QueryClient) {
   } finally {
     await queryClient.invalidateQueries({ queryKey: queries.pots().queryKey });
   }
+}
+
+const autoBudgetRequest = () => unwrap(client.budget.auto.$post());
+export type AutoBudgetRun = Awaited<ReturnType<typeof autoBudgetRequest>>;
+
+/** Says what auto budget did, and what the pot sync after it did. */
+export function reportAutoBudget(run: AutoBudgetRun) {
+  if (run.assigned > 0) notifySuccess(`Auto budget assigned ${money(run.assigned)}`);
+  else notifySuccess(run.left > 0 ? 'Every payment and target is already funded' : 'There’s no money to assign');
+  reportPotSync(run.pots);
+}
+
+/** Runs auto budget, then refreshes the budget and pots it changed. */
+export function useAutoBudget() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: autoBudgetRequest,
+    onSuccess: reportAutoBudget,
+    onError: notifyError,
+    onSettled: () =>
+      Promise.all([['budget'], ['pots']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
 }
 
 const SYNC_KEY = ['sync-account'];
@@ -188,7 +220,10 @@ export function useSyncAccount() {
   return useMutation({
     mutationKey: SYNC_KEY,
     mutationFn: (id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })),
-    onSuccess: ({ imported }) => notifySuccess(`Imported ${imported} new transaction${imported === 1 ? '' : 's'}`),
+    onSuccess: (result) => {
+      notifySuccess(`Imported ${result.imported} new transaction${result.imported === 1 ? '' : 's'}`);
+      if ('autoBudget' in result) reportAutoBudget(result.autoBudget as AutoBudgetRun);
+    },
     onError: notifyError,
     onSettled: () => {
       // New spending changes what each pot should hold.

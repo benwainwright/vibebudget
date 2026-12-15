@@ -37,6 +37,7 @@ import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequired
 import { EnableBankingError } from './enablebanking/client.ts';
 import { MonzoError } from './monzo/client.ts';
 import { GoCardlessError } from './gocardless/client.ts';
+import { AutoBudgeter } from './auto-budget.ts';
 import { PotSync } from './pot-sync.ts';
 import type { Repository } from './repository.ts';
 
@@ -61,6 +62,7 @@ export function createApp(deps: AppDependencies) {
   const now = deps.now ?? (() => new Date());
   const automation = new Automation(repository);
   const pots = new PotSync(repository, bank, now);
+  const autoBudgeter = new AutoBudgeter(repository, pots, now);
   const recurringSummary = async (recurringId: string) =>
     (await automation.recurringSummaries()).find((summary) => summary.id === recurringId);
 
@@ -106,9 +108,10 @@ export function createApp(deps: AppDependencies) {
       }
       if (!bank.enabled) return c.json({ results: [] }, 200);
       const results = await bank.syncAll();
-      // Daily, so money moves out of the later pot when a new month is near.
-      const potResult = await pots.run().catch((error: Error) => ({ error: error.message }));
-      return c.json({ results, pots: potResult }, 200);
+      const autoBudget = await autoBudgeter.afterSync(results);
+      // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
+      const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
+      return c.json({ results, pots: potResult, ...(autoBudget ? { autoBudget } : {}) }, 200);
     })
 
     // Budget
@@ -127,6 +130,9 @@ export function createApp(deps: AppDependencies) {
         return c.json(await repository.assign(month, id, c.req.valid('json').amount), 200);
       },
     )
+
+    /** Assigns Ready to Assign to scheduled payments and targets, one pay period at a time. */
+    .post('/budget/auto', async (c) => c.json(await autoBudgeter.run(), 200))
 
     .post('/budget/:month/move', zValidator('param', monthParam), zValidator('json', moveMoneySchema), async (c) => {
       const { fromCategoryId, toCategoryId, amount } = c.req.valid('json');
@@ -193,9 +199,11 @@ export function createApp(deps: AppDependencies) {
       return c.json({ ok: true }, 200);
     })
 
-    .post('/accounts/:id/sync', zValidator('param', idParam), async (c) =>
-      c.json(await bank.syncAccount(c.req.valid('param').id), 200),
-    )
+    .post('/accounts/:id/sync', zValidator('param', idParam), async (c) => {
+      const result = await bank.syncAccount(c.req.valid('param').id);
+      const autoBudget = await autoBudgeter.afterSync([result]);
+      return c.json({ ...result, ...(autoBudget ? { autoBudget } : {}) }, 200);
+    })
 
     // Transactions
 
@@ -309,7 +317,11 @@ export function createApp(deps: AppDependencies) {
       async (c) => c.json(await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code), 200),
     )
 
-    .post('/bank/sync', async (c) => c.json({ results: await bank.syncAll() }, 200));
+    .post('/bank/sync', async (c) => {
+      const results = await bank.syncAll();
+      const autoBudget = await autoBudgeter.afterSync(results);
+      return c.json({ results, ...(autoBudget ? { autoBudget } : {}) }, 200);
+    });
 
   return routes;
 }

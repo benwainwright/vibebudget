@@ -308,6 +308,18 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
   await expect(pots.getByTestId('pot-history')).toContainText('Done');
 });
 
+test('auto budget tops categories up to their targets', async () => {
+  const target = page.getByLabel('Target for Rent');
+  await target.fill('1500');
+  await target.press('Enter');
+  await page.getByRole('link', { name: 'Budget' }).first().click();
+  await expect(categoryRow('Rent')).toContainText('Target £1,500.00');
+  await page.getByRole('button', { name: 'Auto budget' }).click();
+  // £300 tops Rent up to its target; the PureGym payment scheduled earlier gets its £35 too.
+  await expect(page.getByText('Auto budget assigned £335.00')).toBeVisible();
+  await expect(page.getByLabel('Assigned to Rent')).toHaveValue('1500.00');
+});
+
 test('signs out', async () => {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
