@@ -62,6 +62,22 @@ describe('pots on the Categories page', () => {
     expect(screen.queryByLabelText('Pot for Bills')).not.toBeInTheDocument();
   });
 
+  it('says in the pot pickers when pots could not be read, or there are none', async () => {
+    setup(status({ pots: [], plan: null, error: 'Monzo request failed with status 403', recent: [] }));
+    const { unmount } = renderApp('/categories');
+    expect(await screen.findByText('Couldn’t read your pots from Monzo')).toBeInTheDocument();
+    expect(screen.getByText('Monzo request failed with status 403')).toBeInTheDocument();
+    const picker = await screen.findByLabelText('Pot for Bills', { selector: 'input' });
+    expect(picker).toHaveAttribute('placeholder', 'Couldn’t load pots');
+    expect(picker).toBeDisabled();
+    unmount();
+
+    setup(status({ pots: [], plan: null, recent: [], accounts: [{ id: 'acc-9', name: 'Joint' }] }));
+    renderApp('/categories');
+    expect(await screen.findByText('Monzo didn’t return any pots for this account.')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Pot for Rent', { selector: 'input' })).toHaveAttribute('placeholder', 'No pots found');
+  });
+
   it('shows the pot status error', async () => {
     setup({ status: 500, body: { error: 'Database down' } });
     renderApp('/categories');

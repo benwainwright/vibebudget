@@ -34,6 +34,10 @@ runs locally with one command and no database to install.
 - Linking a bank imports its full history (as far back as the bank allows), plus
   a **Starting balance** for anything before that, so balances match your bank.
 - Tracking accounts (for example pensions) can be left out of the budget.
+- Budgeting starts in the first month you assign anything (this month until
+  then). Imported history before that isn't budgeted month by month: it only
+  adds up to the money you started with, so years of unbudgeted spending don't
+  show as overspending.
 - **Categories** (its own page) can be reordered, renamed and deleted, and each
   can have a **target**: what you want given to it each month.
 - A transaction can be **split** across several categories.

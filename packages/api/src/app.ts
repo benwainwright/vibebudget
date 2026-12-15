@@ -117,7 +117,7 @@ export function createApp(deps: AppDependencies) {
     // Budget
 
     .get('/budget/:month', zValidator('param', monthParam), async (c) => {
-      const budget = computeBudget(await repository.budgetInput(), c.req.valid('param').month);
+      const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), c.req.valid('param').month);
       return c.json(budget, 200);
     })
 

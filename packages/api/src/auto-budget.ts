@@ -18,7 +18,7 @@ export class AutoBudgeter {
 
   async run(): Promise<AutoBudgetRun> {
     const [budget, schedules, matches] = await Promise.all([
-      this.repository.budgetInput(),
+      this.repository.budgetInput(toIsoDate(this.now())),
       this.repository.listRecurring(),
       this.repository.recurringMatches(),
     ]);

@@ -7,7 +7,7 @@ import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId } from '../cache.ts';
 import { moved } from '../conditions.ts';
 import { parseMoneyInput } from '../format.ts';
-import { PotSelect, PotsPanel } from '../components/PotsPanel.tsx';
+import { PotSelect, PotsPanel, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
 import { useCategories, useOptimistic, usePots } from '../queries.ts';
 
 export interface CategoriesData {
@@ -164,6 +164,8 @@ export function CategoriesPage() {
   // Pots can be chosen once there is an account that has them.
   const pots = potStatus?.settings.accountId ? potStatus.pots : null;
   const potName = (id: string | null) => pots?.find((pot) => pot.id === id)?.name;
+  // Shown in every pot picker, so an empty list doesn't look like a bug. The pots box says why.
+  const problem = pots ? potProblem(potStatus as PotStatus) : null;
 
   const addGroup = useOptimistic({
     mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),
@@ -279,6 +281,7 @@ export function CategoriesPage() {
                     placeholder="No pot"
                     value={group.potId}
                     pots={pots}
+                    problem={problem}
                     onChange={(potId) => updateGroup.mutate({ id: group.id, potId })}
                   />
                 )}
@@ -342,6 +345,7 @@ export function CategoriesPage() {
                             placeholder={potName(group.potId) ? `${potName(group.potId)} (group’s pot)` : 'No pot'}
                             value={category.potId}
                             pots={pots}
+                            problem={problem}
                             onChange={(potId) => updateCategory.mutate({ id: category.id, potId })}
                           />
                         </Table.Td>

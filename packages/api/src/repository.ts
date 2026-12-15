@@ -12,6 +12,8 @@ import {
   type CreateAccountInput,
   type CreateTransactionInput,
   type Month,
+  type IsoDate,
+  monthOf,
   type RecurringInput,
   type RecurringTransaction,
   type Rule,
@@ -24,7 +26,7 @@ import {
   type UpdateRuleInput,
   type UpdateTransactionInput,
 } from '@budget/core';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, like, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, sql, type SQL } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import * as schema from './db/schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
@@ -838,8 +840,27 @@ export class Repository {
 
   // Budget
 
-  async budgetInput(): Promise<BudgetInput> {
-    const [groups, categories, assignments, whole, parts] = await Promise.all([
+  /**
+   * The month budgeting starts: the first month anything was assigned in, or
+   * this month if nothing has been. Imported history before then isn't
+   * budgeted month by month: it only adds up to what you started with.
+   */
+  async budgetStart(today: IsoDate): Promise<Month> {
+    const [row] = await this.db.select({ month: sql<string | null>`min(${schema.assignments.month})` }).from(schema.assignments);
+    const current = monthOf(today);
+    return row?.month && row.month < current ? row.month : current;
+  }
+
+  /**
+   * Everything the budget maths needs. Spending before the budget starts
+   * would otherwise show as years of overspending, so it is folded, with
+   * everything else before the start, into one opening amount of income.
+   */
+  async budgetInput(today: IsoDate): Promise<BudgetInput> {
+    const start = await this.budgetStart(today);
+    const from = `${start}-01`;
+    const onBudget = eq(schema.accounts.onBudget, true);
+    const [groups, categories, assignments, whole, parts, [before]] = await Promise.all([
       this.listGroups(),
       this.listCategories(),
       this.listAssignments(),
@@ -853,7 +874,9 @@ export class Repository {
         })
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-        .where(and(eq(schema.accounts.onBudget, true), sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`))
+        .where(
+          and(onBudget, gte(schema.transactions.date, from), sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`),
+        )
         .groupBy(sql`month`, schema.transactions.categoryId),
       // The parts of split transactions count towards their own categories.
       this.db
@@ -866,14 +889,22 @@ export class Repository {
         .from(schema.transactionSplits)
         .innerJoin(schema.transactions, eq(schema.transactionSplits.transactionId, schema.transactions.id))
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-        .where(eq(schema.accounts.onBudget, true))
+        .where(and(onBudget, gte(schema.transactions.date, from)))
         .groupBy(sql`month`, schema.transactionSplits.categoryId),
+      this.db
+        .select({ amount: sql<string | null>`sum(${schema.transactions.amount})` })
+        .from(schema.transactions)
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(and(onBudget, lt(schema.transactions.date, from))),
     ]);
+    const opening = Number(before?.amount ?? 0);
+    const rows = [...whole, ...parts];
+    if (opening !== 0) rows.push({ month: start, categoryId: INCOME_CATEGORY_ID, amount: String(opening), count: '1' });
     return {
       groups,
       categories,
       assignments,
-      transactions: [...whole, ...parts].map((row) => ({
+      transactions: rows.map((row) => ({
         date: `${row.month}-01`,
         categoryId: row.categoryId,
         amount: Number(row.amount),

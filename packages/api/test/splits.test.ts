@@ -133,3 +133,32 @@ describe('scheduled transactions', () => {
     expect(edited.nextDue).toBe('2026-12-28');
   });
 });
+
+describe('when budgeting starts', () => {
+  it('folds history before the first budgeted month into what you started with', async () => {
+    const { rent, account } = await seed();
+    // Two years of rent paid before the app was used, and this month's.
+    await t.call('POST', '/transactions', { accountId: account.id, date: '2024-12-01', amount: 5000000, payee: 'Savings', categoryId: 'income' });
+    for (const month of ['2025-01', '2025-06', '2026-11', '2026-12']) {
+      await t.call('POST', '/transactions', { accountId: account.id, date: `${month}-03`, amount: -100000, payee: 'Landlord', categoryId: rent.id });
+    }
+    await t.call('POST', '/transactions', { accountId: account.id, date: '2026-10-03', amount: -2500, payee: 'Old shop' });
+
+    // Nothing assigned yet: budgeting starts this month, with what the account held.
+    let budget = (await t.call('GET', '/budget/2026-12')).body;
+    // This month's overspent rent comes out of next month's Ready to Assign, as usual.
+    expect(budget.readyToAssign).toBe(5000000 - 300000 - 2500);
+    expect(budget.overspentLastMonth).toBe(0);
+    expect(budget.uncategorised).toBe(0);
+    expect(budget.groups[0].categories[0]).toMatchObject({ name: 'Rent', activity: -100000, available: -100000 });
+
+    // Money assigned to a later month doesn't move the start.
+    await t.call('PUT', `/budget/2027-01/categories/${rent.id}`, { amount: 1000 });
+    expect((await t.repository.budgetStart('2026-12-14'))).toBe('2026-12');
+    // Assigning in an earlier month starts the budget there instead.
+    await t.call('PUT', `/budget/2026-11/categories/${rent.id}`, { amount: 100000 });
+    expect((await t.repository.budgetStart('2026-12-14'))).toBe('2026-11');
+    budget = (await t.call('GET', '/budget/2026-11')).body;
+    expect(budget.groups[0].categories[0]).toMatchObject({ name: 'Rent', activity: -100000, available: 0 });
+  });
+});

@@ -8,13 +8,21 @@ import { queries, syncPots, useOptimistic, usePots } from '../queries.ts';
 
 export type PotStatus = NonNullable<ReturnType<typeof usePots>['data']>;
 
+/** Why pots can't be picked right now, if they can't. */
+export function potProblem(status: PotStatus): string | null {
+  if (status.error) return 'Couldn’t load pots';
+  return status.pots.length === 0 ? 'No pots found' : null;
+}
+
 /** A pot picker for a category or group. Empty means no pot. */
-export function PotSelect({ label, value, placeholder, pots, onChange }: { label: string; value: string | null; placeholder: string; pots: PotStatus['pots']; onChange: (potId: string | null) => void }) {
+export function PotSelect({ label, value, placeholder, pots, problem = null, onChange }: { label: string; value: string | null; placeholder: string; pots: PotStatus['pots']; problem?: string | null; onChange: (potId: string | null) => void }) {
   return (
     <Select
       aria-label={label}
       size="xs"
-      placeholder={placeholder}
+      placeholder={problem ?? placeholder}
+      disabled={problem !== null}
+      error={problem === 'Couldn’t load pots'}
       data={pots.map((pot) => ({ value: pot.id, label: pot.name }))}
       value={value}
       onChange={onChange}
@@ -66,7 +74,12 @@ export function PotsPanel() {
               Choose a pot for a group or category below, and the money available in it is kept in that pot. Money you assign to
               later months is kept in the later pot until it’s needed.
             </Text>
-            {data.error && <Alert color="red">{data.error}</Alert>}
+            {data.error && <Alert color="red" title="Couldn’t read your pots from Monzo">{data.error}</Alert>}
+            {!data.error && data.pots.length === 0 && (
+              <Alert color="yellow">
+                Monzo didn’t return any pots for {data.accounts.find((account) => account.id === settings.accountId)?.name ?? 'this account'}.
+              </Alert>
+            )}
             <Group align="end">
               {data.accounts.length > 1 && (
                 <Select
