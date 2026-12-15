@@ -71,20 +71,20 @@ describe('autoBudget', () => {
       ['2026-12', 'rent', 100000, 'Rent'],
       ['2026-12', 'phone', 3000, 'target'],
       ['2026-12', 'groceries', 10000, 'target'],
-      // The phone bill is covered by December's top-up, which counts towards January's target.
+      // January's phone bill is paid from December's top-up. While December is still running,
+      // planning January means funding both months' targets: £60 for the phone, £600 for groceries.
       ['2027-01', 'car', 15000, 'Car tax'],
       ['2027-01', 'subs', 1000, 'Netflix'],
       ['2027-01', 'rent', 100000, 'Rent'],
-      ['2027-01', 'phone', 1000, 'target'],
+      ['2027-01', 'phone', 3000, 'target'],
       ['2027-01', 'groceries', 30000, 'target'],
       ['2027-02', 'subs', 1000, 'Netflix'],
       ['2027-02', 'rent', 100000, 'Rent'],
-      ['2027-02', 'phone', 1000, 'target'],
+      ['2027-02', 'phone', 3000, 'target'],
       ['2027-02', 'groceries', 30000, 'target'],
-      ['2027-03', 'phone', 1000, 'Phone'],
       ['2027-03', 'subs', 1000, 'Netflix'],
       // The money runs out part of the way through March's rent.
-      ['2027-03', 'rent', 86000, 'Rent'],
+      ['2027-03', 'rent', 83000, 'Rent'],
     ]);
     expect(result.assigned).toBe(480000);
     expect(result.left).toBe(0);
@@ -110,6 +110,19 @@ describe('autoBudget', () => {
     ]);
     // December's grocery overspend comes out of what's left.
     expect(result.left).toBe(500000 - 60000 - 10000 - 206000);
+  });
+
+  it('counts money left over from last month towards the target', () => {
+    const result = autoBudget({
+      budget: budget({ assignments: [{ month: '2026-11', categoryId: 'groceries', amount: 25000 }] }),
+      schedules: [],
+      paid: new Map(),
+      today: '2026-12-15',
+    });
+    expect(result.assignments).toEqual([
+      { month: '2026-12', categoryId: 'phone', amount: 3000 },
+      { month: '2026-12', categoryId: 'groceries', amount: 5000 },
+    ]);
   });
 
   it('without a salary, fills one period to the end of the month', () => {

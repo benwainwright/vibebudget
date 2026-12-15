@@ -1,7 +1,7 @@
 import { computeBudget, type BudgetInput } from './budget.ts';
 import { addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
-import { addMonths, monthOf, type IsoDate, type Month } from './month.ts';
+import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 
 export interface AutoBudgetInput {
   budget: BudgetInput;
@@ -60,9 +60,12 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
  * 1. From today until the day before the next pay day, each unpaid scheduled
  *    payment gets enough in its category to cover it, day by day.
  * 2. Then, top to bottom, each category is topped up to its target for the
- *    period's month: what it was assigned that month, or its scheduled
- *    payments that month if they come to more, counts towards the target.
- *    So £10 of payments and a £20 target add another £10.
+ *    period's calendar month. A target is per calendar month, so planning
+ *    next month while this one is still running means funding two targets.
+ *    Money left over from last month and everything assigned in those months
+ *    count towards them together. A month's scheduled payments stand in for
+ *    its target when they come to more: £10 of payments and a £20 target add
+ *    another £10.
  * 3. Then the next pay period, from that pay day, and so on until the money
  *    runs out.
  *
@@ -85,9 +88,15 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
   const due = new Map<string, Minor>();
   const key = (month: Month, categoryId: string) => `${month}|${categoryId}`;
   const add = (map: Map<string, Minor>, at: string, amount: Minor) => map.set(at, (map.get(at) ?? 0) + amount);
+  // Money left over from last month counts towards targets.
+  const before = new Map(
+    computeBudget(budget, addMonths(startMonth, -1)).groups.flatMap((group) => group.categories.map((line) => [line.id, line.available])),
+  );
+  const leftover = new Map<string, Minor>();
   for (const line of ordered) {
     balance.set(line.id, Math.max(line.available, 0));
     given.set(key(startMonth, line.id), line.assigned);
+    leftover.set(line.id, Math.max(before.get(line.id) as Minor, 0));
   }
   const existing = new Map<string, Minor>();
   for (const assignment of budget.assignments) {
@@ -149,8 +158,13 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     for (const line of ordered) {
       const target = targets.get(line.id) as Minor | null;
       if (money <= 0 || target === null || line.hidden) continue;
-      const have = Math.max(given.get(key(period.month, line.id)) as Minor, due.get(key(period.month, line.id)) ?? 0);
-      if (target > have) give(period.month, line.id, target - have, { kind: 'target' });
+      // Each calendar month from this one to the period's has its own target (or its payments, if
+      // they come to more). Last month's leftovers and everything assigned in those months count
+      // towards them all together.
+      const months = monthRange(startMonth, period.month);
+      const need = months.reduce((total, month) => total + Math.max(target, due.get(key(month, line.id)) ?? 0), 0);
+      const have = months.reduce((total, month) => total + (given.get(key(month, line.id)) as Minor), leftover.get(line.id) as Minor);
+      if (need > have) give(period.month, line.id, need - have, { kind: 'target' });
     }
 
     if (!next) break;
