@@ -22,6 +22,19 @@ describe('openDatabase', () => {
     expect(pool.end).toHaveBeenCalled();
   });
 
+  it('says why it couldn’t reach Postgres, and closes the pool', async () => {
+    const { openDatabase, databaseProblem } = await import('../src/db/client.ts');
+    const failed = (cause?: object) => Object.assign(new Error('Failed query: CREATE SCHEMA IF NOT EXISTS "drizzle"'), { cause });
+    migrate.mockRejectedValueOnce(failed({ message: 'password authentication failed for user "budget"' }));
+    await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(
+      'Couldn’t connect to and set up the database (check DATABASE_URL): password authentication failed for user "budget"',
+    );
+    expect(pool.end).toHaveBeenCalled();
+    // A refused connection has a code but no message; with no cause, Drizzle's own message is all there is.
+    expect(databaseProblem(failed({ message: '', code: 'ECONNREFUSED' })).message).toMatch(/: ECONNREFUSED$/);
+    expect(databaseProblem(failed()).message).toMatch(/: Failed query: CREATE SCHEMA/);
+  });
+
   it('stores embedded Postgres on disk when given a directory', async () => {
     const { openDatabase } = await import('../src/db/client.ts');
     const { Repository } = await import('../src/repository.ts');

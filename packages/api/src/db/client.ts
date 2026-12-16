@@ -9,6 +9,17 @@ export interface DatabaseHandle {
 }
 
 /**
+ * Drizzle reports every failure as "Failed query: …" and keeps the database's
+ * own reason (a wrong password, a host it can't reach) in `cause`. This puts
+ * that reason in the message, so the logs say what to fix.
+ */
+export function databaseProblem(error: unknown): Error {
+  const cause = (error as { cause?: { message?: string; code?: string } }).cause;
+  const reason = cause?.message || cause?.code || (error as Error).message;
+  return new Error(`Couldn’t connect to and set up the database (check DATABASE_URL): ${reason}`, { cause: error });
+}
+
+/**
  * Opens the database named by `url`:
  *
  * - `postgres://` or `postgresql://` connects to a real Postgres server, such
@@ -28,7 +39,10 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
     ]);
     const pool = new Pool({ connectionString: url, max: 5 });
     const db = drizzle(pool, { schema });
-    await migrate(db, { migrationsFolder });
+    await migrate(db, { migrationsFolder }).catch(async (error: unknown) => {
+      await pool.end();
+      throw databaseProblem(error);
+    });
     return { db: db as unknown as Database, close: () => pool.end() };
   }
 
