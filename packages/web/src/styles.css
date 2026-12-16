@@ -1,0 +1,81 @@
+/* Tables that are laid out by hand (the budget, transactions and reports), styled to match Ant Design's. */
+.app-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+}
+.app-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.app-table th {
+  background: #fafafa;
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.app-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+.app-table tbody tr:hover > td {
+  background: #fafafa;
+}
+.app-table tr.app-table-group > td {
+  background: #f5f5f5;
+  font-weight: 600;
+}
+.app-table tfoot th,
+.app-table tfoot td {
+  border-top: 1px solid #f0f0f0;
+  border-bottom: none;
+  position: static;
+}
+.app-table tr.app-table-muted > td {
+  opacity: 0.6;
+}
+.app-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.app-table .sticky-left {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 1;
+}
+.app-table th.sticky-left {
+  background: #fafafa;
+  z-index: 2;
+}
+.app-table tr.app-table-group > td.sticky-left {
+  background: #f5f5f5;
+}
+@media (max-width: 575px) {
+  .hide-narrow {
+    display: none;
+  }
+}
+
+/* A button that looks like what it holds, such as an amount you can press. */
+.plain-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.plain-button:disabled {
+  cursor: default;
+}

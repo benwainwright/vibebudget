@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Budget web app: React + Mantine",
+  "description": "Budget web app: React + Ant Design",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,14 +11,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.3.4",
     "@budget/core": "*",
-    "@mantine/core": "^9.9.1",
-    "@mantine/hooks": "^9.9.1",
-    "@mantine/notifications": "^9.9.1",
-    "@tabler/icons-react": "^3.58.0",
     "@tanstack/query-sync-storage-persister": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-persist-client": "^5.108.7",
+    "antd": "^6.7.4",
     "hono": "^4.13.27",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -35,8 +33,6 @@
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
-    "postcss": "^8.5.0",
-    "postcss-preset-mantine": "^1.18.0",
     "vite": "^8.4.3"
   }
 }

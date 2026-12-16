@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -85,11 +85,37 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Picks an option from a Mantine select. */
+/** The option of an open Ant Design select with this text. */
+export function findOption(option: string) {
+  return waitFor(() => {
+    const found = screen.queryAllByTitle(option, { exact: true }).filter((element) => element.classList.contains('ant-select-item-option'));
+    if (found.length === 0) throw new Error(`No option “${option}” is open`);
+    return found[found.length - 1] as HTMLElement;
+  });
+}
+
+/** Picks an option from an Ant Design select. */
 export async function choose(user: UserEvent, container: HTMLElement, label: string, option: string) {
   await user.click(within(container).getByLabelText(label, { selector: 'input' }));
-  await user.click(await screen.findByRole('option', { name: option }));
+  await user.click(await findOption(option));
 }
 
 /** A page of transactions, as the API returns them. */
 export const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
+
+/** The placeholder an Ant Design select shows, given its search input. */
+export const placeholderOf = (input: HTMLElement) => input.closest('.ant-select')?.querySelector('.ant-select-placeholder')?.textContent;
+
+/**
+ * Closes the open dialog with its close button. In jsdom, without animations,
+ * Escape doesn't reach a dialog opened from a dropdown menu, though it does in a browser.
+ */
+export async function closeDialog(user: UserEvent) {
+  const dialogs = screen.getAllByRole('dialog');
+  await user.click(within(dialogs[dialogs.length - 1] as HTMLElement).getByRole('button', { name: 'Close' }));
+}
+
+/** Empties an Ant Design select with its clear button, given its search input. */
+export async function clearSelect(user: UserEvent, input: HTMLElement) {
+  await user.click(input.closest('.ant-select')?.querySelector('.ant-select-clear') as HTMLElement);
+}

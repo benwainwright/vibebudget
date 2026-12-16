@@ -1,11 +1,12 @@
 import type { ScheduledPayment } from '@budget/core';
-import { Badge, Group, Popover, Stack, Table, Text, UnstyledButton } from '@mantine/core';
-import { IconAlertTriangle, IconCalendarEvent } from '@tabler/icons-react';
-import { amountColor, money } from '../format.ts';
+import { CalendarOutlined, WarningOutlined } from '@ant-design/icons';
+import { Flex, Popover, Tag, Typography } from 'antd';
+import { money } from '../format.ts';
+import { Amount, Muted, PlainButton } from '../ui.tsx';
 
 const STATUS = {
-  paid: { label: 'Paid', color: 'teal' },
-  due: { label: 'Due', color: 'gray' },
+  paid: { label: 'Paid', color: 'green' },
+  due: { label: 'Due', color: 'default' },
   late: { label: 'Not seen', color: 'orange' },
 } as const;
 
@@ -23,58 +24,46 @@ export function ScheduledPayments({ name, payments }: { name: string; payments: 
   const late = payments.filter((payment) => payment.status === 'late').length;
   const toCome = payments.filter((payment) => payment.status !== 'paid').length;
   return (
-    <Popover position="bottom-start" withArrow shadow="md">
-      <Popover.Target>
-        <UnstyledButton aria-label={`Scheduled payments for ${name}`}>
-          <Group gap={4} wrap="nowrap">
-            <IconCalendarEvent size={12} color="var(--mantine-color-dimmed)" />
-            <Text size="xs" c={late > 0 ? 'orange' : 'dimmed'} td="underline dotted">
-              {payments.length} scheduled
-              {toCome > 0 && toCome < payments.length ? `, ${toCome} to come` : ''}
-              {late > 0 ? `, ${late} not seen` : ''}
-            </Text>
-          </Group>
-        </UnstyledButton>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <Stack gap="xs">
-          <Text size="sm" fw={500}>
-            Scheduled for {name} this month
-          </Text>
-          <Table withRowBorders={false} verticalSpacing={2} horizontalSpacing="xs" fz="sm">
-            <Table.Tbody>
+    <Popover
+      trigger="click"
+      placement="bottomLeft"
+      content={
+        <Flex vertical gap={8}>
+          <Typography.Text strong>Scheduled for {name} this month</Typography.Text>
+          <table style={{ borderCollapse: 'collapse' }}>
+            <tbody>
               {payments.map((payment) => (
-                <Table.Tr key={`${payment.recurringId}-${payment.date}`} data-testid="scheduled-payment">
-                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{dayOf(payment.date)}</Table.Td>
-                  <Table.Td>{payment.name}</Table.Td>
-                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                    {payment.amount === null ? (
-                      <Text size="sm" c="dimmed">
-                        Any amount
-                      </Text>
-                    ) : (
-                      <Text size="sm" c={amountColor(payment.amount)}>
-                        {money(payment.amount)}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge size="xs" variant="light" color={STATUS[payment.status].color}>
-                      {STATUS[payment.status].label}
-                    </Badge>
-                  </Table.Td>
-                </Table.Tr>
+                <tr key={`${payment.recurringId}-${payment.date}`} data-testid="scheduled-payment">
+                  <td style={{ whiteSpace: 'nowrap', padding: '2px 8px 2px 0' }}>{dayOf(payment.date)}</td>
+                  <td style={{ padding: '2px 8px' }}>{payment.name}</td>
+                  <td style={{ whiteSpace: 'nowrap', textAlign: 'right', padding: '2px 8px' }}>
+                    {payment.amount === null ? <Muted>Any amount</Muted> : <Amount value={payment.amount} />}
+                  </td>
+                  <td style={{ padding: '2px 0 2px 8px' }}>
+                    <Tag color={STATUS[payment.status].color}>{STATUS[payment.status].label}</Tag>
+                  </td>
+                </tr>
               ))}
-            </Table.Tbody>
-          </Table>
+            </tbody>
+          </table>
           {late > 0 && (
-            <Text size="xs" c="dimmed" maw={320}>
-              “Not seen” means no matching transaction arrived around its date. It may be late, or paid in a way the schedule doesn’t
-              recognise.
-            </Text>
+            <div style={{ maxWidth: 320 }}>
+              <Muted small>
+                “Not seen” means no matching transaction arrived around its date. It may be late, or paid in a way the schedule doesn’t
+                recognise.
+              </Muted>
+            </div>
           )}
-        </Stack>
-      </Popover.Dropdown>
+        </Flex>
+      }
+    >
+      <PlainButton aria-label={`Scheduled payments for ${name}`}>
+        <Typography.Text type={late > 0 ? 'warning' : 'secondary'} style={{ fontSize: 12, textDecoration: 'underline dotted' }}>
+          <CalendarOutlined aria-hidden /> {payments.length} scheduled
+          {toCome > 0 && toCome < payments.length ? `, ${toCome} to come` : ''}
+          {late > 0 ? `, ${late} not seen` : ''}
+        </Typography.Text>
+      </PlainButton>
     </Popover>
   );
 }
@@ -83,15 +72,13 @@ export function ScheduledPayments({ name, payments }: { name: string; payments: 
 export function BillsShort({ name, short }: { name: string; short: number }) {
   if (short <= 0) return null;
   return (
-    <Badge
+    <Tag
       color="red"
-      variant="filled"
-      size="sm"
-      leftSection={<IconAlertTriangle size={12} />}
+      icon={<WarningOutlined aria-hidden />}
       title={`${name} needs ${money(short)} more to cover the scheduled payments still to come this month`}
       data-testid="bills-short"
     >
       {money(short)} short
-    </Badge>
+    </Tag>
   );
 }

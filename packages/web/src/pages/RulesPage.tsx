@@ -1,6 +1,6 @@
 import { ruleSchema, type Condition, type Rule } from '@budget/core';
-import { ActionIcon, Alert, Badge, Button, Group, Modal, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconArrowDown, IconArrowUp, IconPencil, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
+import { EditOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Flex, Modal, Switch, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -12,6 +12,7 @@ import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, moved } from '../conditions.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
+import { Muted, MoveButtons, PageHeader, rowTestId, SwitchField, TextField } from '../ui.tsx';
 
 interface RuleFields {
   name: string;
@@ -71,16 +72,11 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
 
   return (
     <form onSubmit={submit} aria-label="Rule">
-      <Stack>
-        <TextInput label="Name" value={name} onChange={(event) => setName(event.currentTarget.value)} />
+      <Flex vertical gap={16}>
+        <TextField label="Name" value={name} onChange={setName} />
         <ConditionsEditor value={conditions} accounts={accounts.data ?? []} onChange={setConditions} />
         <MatchPreview conditions={conditions} />
-        <TextInput
-          label="Change payee to"
-          description="Leave blank to keep the bank’s name"
-          value={payee}
-          onChange={(event) => setPayee(event.currentTarget.value)}
-        />
+        <TextField label="Change payee to" description="Leave blank to keep the bank’s name" value={payee} onChange={setPayee} />
         <CategorySelect
           label="Set category to"
           hideLabel={false}
@@ -90,9 +86,11 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
           transferAccounts={(accounts.data ?? []).filter((account) => !account.closed)}
           onChange={setChoice}
         />
-        <Switch label="Rule is on" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} />
-        <Button type="submit">Save rule</Button>
-      </Stack>
+        <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
+        <Button type="primary" htmlType="submit">
+          Save rule
+        </Button>
+      </Flex>
     </form>
   );
 }
@@ -134,124 +132,123 @@ export function RulesPage() {
   const list = rules.data ?? [];
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Title order={2}>Rules</Title>
-        <Group>
-          <Button variant="default" leftSection={<IconPlayerPlay size={16} />} loading={apply.isPending} onClick={() => apply.mutate()}>
-            Apply to uncategorised
-          </Button>
-          <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
-            Add rule
-          </Button>
-        </Group>
-      </Group>
-      <Text c="dimmed" size="sm">
+    <Flex vertical gap={16}>
+      <PageHeader
+        title="Rules"
+        extra={
+          <>
+            <Button icon={<PlayCircleOutlined aria-hidden />} loading={apply.isPending} onClick={() => apply.mutate()}>
+              Apply to uncategorised
+            </Button>
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing('new')}>
+              Add rule
+            </Button>
+          </>
+        }
+      />
+      <Muted>
         New bank transactions are checked against each rule from the top down. The first rule that matches and renames the payee renames it;
         then the first that matches and sets a category sets it, going by the new name. Rules beat the category you last used for a payee.
         They never change a category you chose yourself.
-      </Text>
-      {rules.error && <Alert color="red">{rules.error.message}</Alert>}
+      </Muted>
+      {rules.error && <Alert type="error" title={rules.error.message} />}
 
-      <Table>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th w={80}>Order</Table.Th>
-            <Table.Th>Rule</Table.Th>
-            <Table.Th>Does</Table.Th>
-            <Table.Th>On</Table.Th>
-            <Table.Th />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {list.map((rule, index) => (
-            <Table.Tr key={rule.id} data-testid={`rule-${rule.name}`}>
-              <Table.Td>
-                <Group gap={2}>
-                  <ActionIcon
-                    variant="subtle"
-                    aria-label={`Move ${rule.name} up`}
-                    disabled={index === 0 || isUnsaved(rule.id)}
-                    onClick={() => reorder.mutate(moved(list, index, -1).map((item) => item.id))}
-                  >
-                    <IconArrowUp size={16} />
-                  </ActionIcon>
-                  <ActionIcon
-                    variant="subtle"
-                    aria-label={`Move ${rule.name} down`}
-                    disabled={index === list.length - 1 || isUnsaved(rule.id)}
-                    onClick={() => reorder.mutate(moved(list, index, 1).map((item) => item.id))}
-                  >
-                    <IconArrowDown size={16} />
-                  </ActionIcon>
-                </Group>
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm" fw={500}>
-                  {rule.name}
-                </Text>
+      <Table<Rule>
+        rowKey="id"
+        dataSource={list}
+        loading={rules.isPending}
+        pagination={false}
+        onRow={rowTestId((rule) => `rule-${rule.name}`)}
+        locale={{ emptyText: rules.data ? 'No rules yet.' : ' ' }}
+        columns={[
+          {
+            title: 'Order',
+            key: 'order',
+            width: 90,
+            render: (_, rule, index) => (
+              <MoveButtons
+                name={rule.name}
+                first={index === 0}
+                last={index === list.length - 1}
+                disabled={isUnsaved(rule.id)}
+                onMove={(by) => reorder.mutate(moved(list, index, by).map((item) => item.id))}
+              />
+            ),
+          },
+          {
+            title: 'Rule',
+            key: 'rule',
+            render: (_, rule) => (
+              <>
+                <Typography.Text strong>{rule.name}</Typography.Text>
                 {rule.conditions.map((condition, position) => (
-                  <Text key={position} size="xs" c="dimmed">
-                    {describeCondition(condition, accounts.data ?? [])}
-                  </Text>
+                  <div key={position}>
+                    <Muted small>{describeCondition(condition, accounts.data ?? [])}</Muted>
+                  </div>
                 ))}
-              </Table.Td>
-              <Table.Td>
-                <Stack gap={4} align="flex-start">
-                  {rule.payee !== null && (
-                    <Badge variant="light" color="grape" style={{ textTransform: 'none' }}>
-                      Renames to {rule.payee}
-                    </Badge>
-                  )}
-                  {rule.categoryId !== null && (
-                    <Badge variant="light">
-                      {categoryName(toChoice(rule.categoryId, rule.transferAccountId), categories.data?.categories ?? [], accounts.data)}
-                    </Badge>
-                  )}
-                </Stack>
-              </Table.Td>
-              <Table.Td>
-                <Switch
-                  aria-label={`${rule.name} is on`}
+              </>
+            ),
+          },
+          {
+            title: 'Does',
+            key: 'does',
+            render: (_, rule) => (
+              <Flex vertical gap={4} align="flex-start">
+                {rule.payee !== null && <Tag color="purple">Renames to {rule.payee}</Tag>}
+                {rule.categoryId !== null && (
+                  <Tag color="blue">
+                    {categoryName(toChoice(rule.categoryId, rule.transferAccountId), categories.data?.categories ?? [], accounts.data)}
+                  </Tag>
+                )}
+              </Flex>
+            ),
+          },
+          {
+            title: 'On',
+            key: 'on',
+            render: (_, rule) => (
+              <Switch
+                aria-label={`${rule.name} is on`}
+                disabled={isUnsaved(rule.id)}
+                checked={rule.enabled}
+                onChange={(checked) => toggle.mutate({ id: rule.id, enabled: checked })}
+              />
+            ),
+          },
+          {
+            key: 'actions',
+            align: 'right',
+            render: (_, rule) => (
+              <Flex gap={4} justify="flex-end">
+                <Button
+                  type="text"
+                  icon={<EditOutlined aria-hidden />}
+                  aria-label={`Edit ${rule.name}`}
                   disabled={isUnsaved(rule.id)}
-                  checked={rule.enabled}
-                  onChange={(event) => toggle.mutate({ id: rule.id, enabled: event.currentTarget.checked })}
+                  onClick={() => setEditing(rule)}
                 />
-              </Table.Td>
-              <Table.Td>
-                <Group gap={4} justify="end" wrap="nowrap">
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    aria-label={`Edit ${rule.name}`}
-                    disabled={isUnsaved(rule.id)}
-                    onClick={() => setEditing(rule)}
-                  >
-                    <IconPencil size={16} />
-                  </ActionIcon>
-                  <DeleteButton
-                    label={`Delete ${rule.name}`}
-                    warning={`Delete the rule ${rule.name}? Transactions it already categorised keep their category.`}
-                    disabled={isUnsaved(rule.id)}
-                    onConfirm={() => remove.mutate(rule.id)}
-                  />
-                </Group>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-      {rules.data?.length === 0 && <Text c="dimmed">No rules yet.</Text>}
+                <DeleteButton
+                  label={`Delete ${rule.name}`}
+                  warning={`Delete the rule ${rule.name}? Transactions it already categorised keep their category.`}
+                  disabled={isUnsaved(rule.id)}
+                  onConfirm={() => remove.mutate(rule.id)}
+                />
+              </Flex>
+            ),
+          },
+        ]}
+      />
 
       <Modal
-        opened={editing !== null}
-        onClose={() => setEditing(null)}
+        open={editing !== null}
+        onCancel={() => setEditing(null)}
         title={editing === 'new' ? 'Add rule' : 'Edit rule'}
-        size="xl"
-        closeButtonProps={{ 'aria-label': 'Close' }}
+        width={900}
+        footer={null}
+        destroyOnHidden
       >
         {editing !== null && <RuleForm rule={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
       </Modal>
-    </Stack>
+    </Flex>
   );
 }

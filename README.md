@@ -11,7 +11,7 @@ runs locally with one command and no database to install.
 
 | Part       | What it uses                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend   | React 19, [Mantine](https://mantine.dev) components, TanStack Query, React Router, Vite                                                 |
+| Frontend   | React 19, [Ant Design](https://ant.design) components, TanStack Query, React Router, Vite                                               |
 | API        | [Hono](https://hono.dev), with a typed RPC client shared with the frontend                                                              |
 | Data       | Postgres through Drizzle ORM: embedded [PGlite](https://pglite.dev) locally, [Neon](https://neon.com) serverless Postgres in production |
 | Hosting    | Vercel: static site, one Node.js function for `/api`, Vercel Cron for a daily bank sync                                                 |

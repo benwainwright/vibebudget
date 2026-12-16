@@ -12,38 +12,18 @@ import {
   type TransactionSort,
 } from '@budget/core';
 import {
-  ActionIcon,
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Menu,
-  Modal,
-  SegmentedControl,
-  Select,
-  Stack,
-  Switch,
-  Table,
-  Text,
-  TextInput,
-  Title,
-  UnstyledButton,
-} from '@mantine/core';
-import {
-  IconArrowsSplit,
-  IconCalendar,
-  IconCalendarRepeat,
-  IconChevronDown,
-  IconChevronUp,
-  IconDots,
-  IconFilter,
-  IconPencil,
-  IconRepeat,
-  IconSelector,
-  IconTag,
-} from '@tabler/icons-react';
+  CalendarOutlined,
+  CaretDownOutlined,
+  CaretUpOutlined,
+  EditOutlined,
+  FilterOutlined,
+  MoreOutlined,
+  RetweetOutlined,
+  ScheduleOutlined,
+  SplitCellsOutlined,
+  TagOutlined,
+} from '@ant-design/icons';
+import { Alert, Button, Card, Dropdown, Flex, Input, Modal, Segmented, Spin, Switch, Tag, Typography } from 'antd';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -56,9 +36,10 @@ import { categoryName } from '../conditions.ts';
 import { ruleFrom, scheduleFrom } from '../fromTransaction.ts';
 import { RecurringForm } from './RecurringPage.tsx';
 import { RuleForm } from './RulesPage.tsx';
-import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
+import { formatDate, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useAccounts, useCategories, useOptimistic, usePending, useRecurring, useTags, useTransactions } from '../queries.ts';
+import { Amount, Muted, PageHeader, PlainButton, SelectField, TextField } from '../ui.tsx';
 
 interface NewTransaction {
   accountId: string;
@@ -121,42 +102,43 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
   };
 
   return (
-    <Card withBorder>
+    <Card size="small">
       <form onSubmit={submit} aria-label="Add transaction">
-        <Group align="end" wrap="wrap">
-          <Select
+        <Flex align="flex-end" gap={12} wrap>
+          <SelectField
             label="Account"
-            data={accounts.map((account) => ({ value: account.id, label: account.name }))}
+            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
             value={accountId}
             onChange={setAccountId}
-            allowDeselect={false}
-            w={200}
+            width={200}
           />
-          <TextInput label="Date" type="date" value={date} onChange={(event) => setDate(event.currentTarget.value)} required />
-          <TextInput label="Payee" value={payee} onChange={(event) => setPayee(event.currentTarget.value)} />
-          <SegmentedControl
+          <TextField label="Date" type="date" value={date} onChange={setDate} required />
+          <TextField label="Payee" value={payee} onChange={setPayee} />
+          <Segmented
             aria-label="Direction"
             value={direction}
             onChange={(value) => setDirection(value as 'outflow' | 'inflow')}
-            data={[
+            options={[
               { value: 'outflow', label: 'Outflow' },
               { value: 'inflow', label: 'Inflow' },
             ]}
           />
-          <TextInput label="Amount" value={amount} onChange={(event) => setAmount(event.currentTarget.value)} w={120} />
-          <CategorySelect
-            label="Category"
-            hideLabel={false}
-            value={choice}
-            groups={categories.data?.groups ?? []}
-            categories={categories.data?.categories ?? []}
-            transferAccounts={transferTargets(accounts, accountId)}
-            onChange={setChoice}
-          />
-          <Button type="submit" loading={create.isPending}>
+          <TextField label="Amount" value={amount} onChange={setAmount} width={120} />
+          <div style={{ minWidth: 200 }}>
+            <CategorySelect
+              label="Category"
+              hideLabel={false}
+              value={choice}
+              groups={categories.data?.groups ?? []}
+              categories={categories.data?.categories ?? []}
+              transferAccounts={transferTargets(accounts, accountId)}
+              onChange={setChoice}
+            />
+          </div>
+          <Button type="primary" htmlType="submit" loading={create.isPending}>
             Add
           </Button>
-        </Group>
+        </Flex>
       </form>
     </Card>
   );
@@ -182,11 +164,11 @@ function NextPage({ transactions }: { transactions: ReturnType<typeof useTransac
 
   if (!hasNextPage) return null;
   return (
-    <Group justify="center" ref={sentinel}>
-      <Button variant="default" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+    <Flex justify="center" ref={sentinel}>
+      <Button loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
         Load more
       </Button>
-    </Group>
+    </Flex>
   );
 }
 
@@ -224,9 +206,8 @@ interface SortableProps {
 /** A column heading that sorts by its column, and the other way when pressed again. */
 function Sortable({ column, label, sort, order, onSort, align }: SortableProps) {
   const active = column === sort;
-  const Icon = active ? (order === 'asc' ? IconChevronUp : IconChevronDown) : IconSelector;
   return (
-    <UnstyledButton
+    <PlainButton
       onClick={() => onSort(column)}
       aria-label={`Sort by ${label.toLowerCase()}`}
       style={{
@@ -234,13 +215,15 @@ function Sortable({ column, label, sort, order, onSort, align }: SortableProps) 
         alignItems: 'center',
         gap: 4,
         fontWeight: 'inherit',
-        fontSize: 'inherit',
         ...(align === 'right' ? { width: '100%', justifyContent: 'flex-end' } : {}),
       }}
     >
       {label}
-      <Icon size={14} stroke={1.5} style={{ opacity: active ? 1 : 0.4 }} />
-    </UnstyledButton>
+      <span style={{ display: 'inline-flex', flexDirection: 'column', fontSize: 10, lineHeight: 0.8 }}>
+        <CaretUpOutlined aria-hidden style={{ opacity: active && order === 'asc' ? 1 : 0.3 }} />
+        <CaretDownOutlined aria-hidden style={{ opacity: active && order === 'desc' ? 1 : 0.3 }} />
+      </span>
+    </PlainButton>
   );
 }
 
@@ -352,113 +335,134 @@ export function TransactionsPage() {
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
 
   return (
-    <Stack>
-      <Title order={2}>{account ? account.name : 'All transactions'}</Title>
+    <Flex vertical gap={16}>
+      <PageHeader title={account ? account.name : 'All transactions'} />
       {month && (
-        <Alert color="blue" icon={<IconCalendar size={16} />}>
-          Showing {formatMonth(month)} only.{' '}
-          <Button variant="subtle" size="compact-sm" onClick={() => setFilter('month', null)}>
-            Show all months
-          </Button>
-        </Alert>
+        <Alert
+          type="info"
+          showIcon
+          icon={<CalendarOutlined aria-hidden />}
+          title={
+            <>
+              Showing {formatMonth(month)} only.{' '}
+              <Button type="link" size="small" onClick={() => setFilter('month', null)}>
+                Show all months
+              </Button>
+            </>
+          }
+        />
       )}
       {tag && (
-        <Alert color="blue" icon={<IconTag size={16} />}>
-          Showing transactions tagged “{tag}”.{' '}
-          <Button variant="subtle" size="compact-sm" onClick={() => setFilter('tag', null)}>
-            Show all tags
-          </Button>
-        </Alert>
+        <Alert
+          type="info"
+          showIcon
+          icon={<TagOutlined aria-hidden />}
+          title={
+            <>
+              Showing transactions tagged “{tag}”.{' '}
+              <Button type="link" size="small" onClick={() => setFilter('tag', null)}>
+                Show all tags
+              </Button>
+            </>
+          }
+        />
       )}
       {recurringId && (
-        <Alert color="blue" icon={<IconRepeat size={16} />}>
-          Showing transactions linked to {recurringName.get(recurringId) ?? 'a recurring transaction'}.{' '}
-          <Button variant="subtle" size="compact-sm" onClick={() => setFilter('recurringId', null)}>
-            Show all
-          </Button>
-        </Alert>
+        <Alert
+          type="info"
+          showIcon
+          icon={<RetweetOutlined aria-hidden />}
+          title={
+            <>
+              Showing transactions linked to {recurringName.get(recurringId) ?? 'a recurring transaction'}.{' '}
+              <Button type="link" size="small" onClick={() => setFilter('recurringId', null)}>
+                Show all
+              </Button>
+            </>
+          }
+        />
       )}
-      <Group align="end">
-        <Select
+      <Flex align="flex-end" gap={12} wrap>
+        <SelectField
           label="Account"
           placeholder="All accounts"
-          data={(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+          options={(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name }))}
           value={accountId ?? null}
           onChange={(value) => setFilter('accountId', value)}
-          clearable
-          w={260}
+          allowClear
+          width={260}
         />
-        <Select
+        <SelectField
           label="Tag"
           placeholder={tags.data?.length ? 'Any tag' : 'No tags yet'}
-          data={(tags.data ?? []).map((item) => ({ value: item.tag, label: `${item.tag} (${item.count})` }))}
+          options={(tags.data ?? []).map((item) => ({ value: item.tag, label: `${item.tag} (${item.count})` }))}
           value={tag ?? null}
           onChange={(value) => setFilter('tag', value)}
-          searchable
-          clearable
-          nothingFoundMessage="No tag like that"
-          w={220}
+          showSearch
+          allowClear
+          width={220}
         />
-        <Switch
-          label="Only uncategorised"
-          checked={uncategorised}
-          onChange={(event) => setFilter('uncategorised', event.currentTarget.checked ? 'true' : null)}
-        />
-      </Group>
+        <Flex gap={8} align="center" style={{ paddingBottom: 6 }}>
+          <Switch
+            id="only-uncategorised"
+            checked={uncategorised}
+            onChange={(checked) => setFilter('uncategorised', checked ? 'true' : null)}
+          />
+          <label htmlFor="only-uncategorised">Only uncategorised</label>
+        </Flex>
+      </Flex>
 
       {accounts.data && accounts.data.length > 0 && (
         <AddTransactionForm key={accountId} accounts={accounts.data} defaultAccountId={accountId} />
       )}
       {showPending && pending.data && pending.data.length > 0 && (
-        <Text size="xs" c="dimmed">
+        <Muted small>
           Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
           category you choose for one is kept for when it settles.
-        </Text>
+        </Muted>
       )}
-      {transactions.error && <Alert color="red">{transactions.error.message}</Alert>}
+      {transactions.error && <Alert type="error" title={transactions.error.message} />}
 
       {/* On a phone the table scrolls sideways by itself, rather than the whole page. */}
-      <Table.ScrollContainer minWidth={560} type="native">
-        <Table striped highlightOnHover>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th aria-sort={ariaSort('date', sort, order)}>{heading('date', 'Date')}</Table.Th>
+      <div className="app-table-wrap">
+        <table className="app-table" style={{ minWidth: 560 }}>
+          <thead>
+            <tr>
+              <th aria-sort={ariaSort('date', sort, order)}>{heading('date', 'Date')}</th>
               {!accountId && (
-                <Table.Th visibleFrom="md" aria-sort={ariaSort('account', sort, order)}>
+                <th className="hide-narrow" aria-sort={ariaSort('account', sort, order)}>
                   {heading('account', 'Account')}
-                </Table.Th>
+                </th>
               )}
-              <Table.Th aria-sort={ariaSort('payee', sort, order)}>{heading('payee', 'Payee')}</Table.Th>
-              <Table.Th miw={150} w={260} aria-sort={ariaSort('category', sort, order)}>
+              <th aria-sort={ariaSort('payee', sort, order)}>{heading('payee', 'Payee')}</th>
+              <th style={{ minWidth: 150, width: 260 }} aria-sort={ariaSort('category', sort, order)}>
                 {heading('category', 'Category')}
-              </Table.Th>
-              <Table.Th ta="right" aria-sort={ariaSort('amount', sort, order)}>
+              </th>
+              <th className="num" aria-sort={ariaSort('amount', sort, order)}>
                 {heading('amount', 'Amount', 'right')}
-              </Table.Th>
-              {showBalance && <Table.Th ta="right">Balance</Table.Th>}
-              <Table.Th />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
+              </th>
+              {showBalance && <th className="num">Balance</th>}
+              <th />
+            </tr>
+          </thead>
+          <tbody>
             {showPending &&
               pending.data?.map((payment, index) => (
-                <Table.Tr key={`pending-${payment.importId}`} data-testid={`pending-${payment.payee}`} style={{ opacity: 0.6 }}>
-                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(payment.date)}</Table.Td>
-                  {!accountId && <Table.Td visibleFrom="md">{accountName.get(payment.accountId)}</Table.Td>}
-                  <Table.Td>
-                    <Text size="sm">{payment.payee}</Text>
-                    <Group gap={4}>
-                      <Badge size="xs" variant="outline" color="gray">
-                        Pending
-                      </Badge>
+                <tr key={`pending-${payment.importId}`} data-testid={`pending-${payment.payee}`} className="app-table-muted">
+                  <td style={{ whiteSpace: 'nowrap' }}>{formatDate(payment.date)}</td>
+                  {!accountId && <td className="hide-narrow">{accountName.get(payment.accountId)}</td>}
+                  <td>
+                    <Typography.Text>{payment.payee}</Typography.Text>
+                    <Flex gap={4} wrap>
+                      <Tag>Pending</Tag>
                       {payment.recurringId && (
-                        <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
+                        <Tag color="purple" icon={<RetweetOutlined aria-hidden />}>
                           {recurringName.get(payment.recurringId) ?? 'Recurring'}
-                        </Badge>
+                        </Tag>
                       )}
-                    </Group>
-                  </Table.Td>
-                  <Table.Td>
+                    </Flex>
+                  </td>
+                  <td>
                     <LazyCategorySelect
                       label={`Category for pending ${payment.payee}`}
                       value={toChoice(payment.categoryId, payment.transferAccountId)}
@@ -467,79 +471,68 @@ export function TransactionsPage() {
                       transferAccounts={transferTargets(accounts.data, payment.accountId)}
                       onChange={(choice) => categorisePending.mutate({ payment, ...fromChoice(choice) })}
                     />
-                  </Table.Td>
-                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                    <Text fw={500} c={amountColor(payment.amount)}>
-                      {money(payment.amount)}
-                    </Text>
-                  </Table.Td>
+                  </td>
+                  <td className="num">
+                    <Amount value={payment.amount} strong />
+                  </td>
                   {showBalance && (
-                    <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }} data-testid="balance">
-                      {pendingBalances[index] !== undefined && (
-                        <Text size="sm" c={amountColor(pendingBalances[index])}>
-                          {money(pendingBalances[index])}
-                        </Text>
-                      )}
-                    </Table.Td>
+                    <td className="num" data-testid="balance">
+                      {pendingBalances[index] !== undefined && <Amount value={pendingBalances[index]} />}
+                    </td>
                   )}
-                  <Table.Td />
-                </Table.Tr>
+                  <td />
+                </tr>
               ))}
             {rows.map((transaction) => {
               const unsaved = isUnsaved(transaction.id);
               return (
-                <Table.Tr
+                <tr
                   key={transaction.id}
                   data-testid={`transaction-${transaction.payee}`}
-                  style={unsaved ? { opacity: 0.6 } : undefined}
+                  className={unsaved ? 'app-table-muted' : undefined}
                 >
-                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</Table.Td>
-                  {!accountId && <Table.Td visibleFrom="md">{accountName.get(transaction.accountId)}</Table.Td>}
-                  <Table.Td>
-                    <Text size="sm">{transaction.payee}</Text>
+                  <td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</td>
+                  {!accountId && <td className="hide-narrow">{accountName.get(transaction.accountId)}</td>}
+                  <td>
+                    <Typography.Text>{transaction.payee}</Typography.Text>
                     {transaction.recurringId && (
-                      <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
-                        {recurringName.get(transaction.recurringId) ?? 'Recurring'}
-                      </Badge>
+                      <div>
+                        <Tag color="purple" icon={<RetweetOutlined aria-hidden />}>
+                          {recurringName.get(transaction.recurringId) ?? 'Recurring'}
+                        </Tag>
+                      </div>
                     )}
                     {transaction.memo && (
-                      <Text size="xs" c="dimmed">
-                        {transaction.memo}
-                      </Text>
+                      <div>
+                        <Muted small>{transaction.memo}</Muted>
+                      </div>
                     )}
                     {transaction.note && (
-                      <Text size="xs" fs="italic" style={{ whiteSpace: 'pre-line' }} data-testid="note">
+                      <Typography.Text italic style={{ display: 'block', fontSize: 12, whiteSpace: 'pre-line' }} data-testid="note">
                         {transaction.note}
-                      </Text>
+                      </Typography.Text>
                     )}
                     {transaction.tags.length > 0 && (
-                      <Group gap={4} mt={2}>
+                      <Flex gap={4} wrap style={{ marginTop: 2 }}>
                         {transaction.tags.map((name) => (
-                          <Badge
-                            key={name}
-                            component="button"
-                            type="button"
-                            size="xs"
-                            variant={name === tag ? 'filled' : 'light'}
-                            color="blue"
-                            leftSection={<IconTag size={10} />}
-                            style={{ cursor: 'pointer', textTransform: 'none' }}
-                            aria-label={`Show transactions tagged ${name}`}
-                            onClick={() => setFilter('tag', name)}
-                          >
-                            {name}
-                          </Badge>
+                          <PlainButton key={name} aria-label={`Show transactions tagged ${name}`} onClick={() => setFilter('tag', name)}>
+                            <Tag
+                              color={name === tag ? 'blue-inverse' : 'blue'}
+                              icon={<TagOutlined aria-hidden />}
+                              style={{ cursor: 'pointer' }}
+                            >
+                              {name}
+                            </Tag>
+                          </PlainButton>
                         ))}
-                      </Group>
+                      </Flex>
                     )}
-                  </Table.Td>
-                  <Table.Td>
+                  </td>
+                  <td>
                     {unsaved ? (
-                      <Text size="xs" c="dimmed">
-                        Saving…
-                      </Text>
+                      <Muted small>Saving…</Muted>
                     ) : transaction.categoryId === SPLIT_CATEGORY_ID ? (
-                      <TextInput
+                      <Input
                         aria-label={`Category for ${transaction.payee}`}
                         value={`Split: ${transaction.splits
                           .map(
@@ -549,8 +542,8 @@ export function TransactionsPage() {
                           )
                           .join(', ')}`}
                         readOnly
-                        size="xs"
-                        styles={{ input: { cursor: 'pointer' } }}
+                        size="small"
+                        style={{ cursor: 'pointer' }}
                         onFocus={() => setDialog({ kind: 'split', transaction })}
                       />
                     ) : (
@@ -564,75 +557,86 @@ export function TransactionsPage() {
                         onSplit={() => setDialog({ kind: 'split', transaction })}
                       />
                     )}
-                  </Table.Td>
-                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                    <Text fw={500} c={amountColor(transaction.amount)}>
-                      {money(transaction.amount)}
-                    </Text>
-                  </Table.Td>
+                  </td>
+                  <td className="num">
+                    <Amount value={transaction.amount} strong />
+                  </td>
                   {showBalance && (
-                    <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }} data-testid="balance">
-                      {transaction.balance !== undefined && (
-                        <Text size="sm" c={amountColor(transaction.balance)}>
-                          {money(transaction.balance)}
-                        </Text>
-                      )}
-                    </Table.Td>
+                    <td className="num" data-testid="balance">
+                      {transaction.balance !== undefined && <Amount value={transaction.balance} />}
+                    </td>
                   )}
-                  <Table.Td>
-                    <Group gap={2} wrap="nowrap">
-                      <Menu position="bottom-end" withinPortal>
-                        <Menu.Target>
-                          <ActionIcon variant="subtle" color="gray" aria-label={`More for ${transaction.payee}`} disabled={unsaved}>
-                            <IconDots size={16} />
-                          </ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                          <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => setDialog({ kind: 'edit', transaction })}>
-                            Edit
-                          </Menu.Item>
-                          <Menu.Item leftSection={<IconFilter size={14} />} onClick={() => setDialog({ kind: 'rule', transaction })}>
-                            Create a rule from this
-                          </Menu.Item>
-                          <Menu.Item
-                            leftSection={<IconCalendarRepeat size={14} />}
-                            onClick={() => setDialog({ kind: 'schedule', transaction })}
-                          >
-                            Schedule this
-                          </Menu.Item>
-                          <Menu.Item leftSection={<IconArrowsSplit size={14} />} onClick={() => setDialog({ kind: 'split', transaction })}>
-                            Split across categories
-                          </Menu.Item>
-                        </Menu.Dropdown>
-                      </Menu>
+                  <td>
+                    <Flex gap={2}>
+                      <Dropdown
+                        trigger={['click']}
+                        placement="bottomRight"
+                        disabled={unsaved}
+                        menu={{
+                          items: [
+                            {
+                              key: 'edit',
+                              icon: <EditOutlined aria-hidden />,
+                              label: 'Edit',
+                              onClick: () => setDialog({ kind: 'edit', transaction }),
+                            },
+                            {
+                              key: 'rule',
+                              icon: <FilterOutlined aria-hidden />,
+                              label: 'Create a rule from this',
+                              onClick: () => setDialog({ kind: 'rule', transaction }),
+                            },
+                            {
+                              key: 'schedule',
+                              icon: <ScheduleOutlined aria-hidden />,
+                              label: 'Schedule this',
+                              onClick: () => setDialog({ kind: 'schedule', transaction }),
+                            },
+                            {
+                              key: 'split',
+                              icon: <SplitCellsOutlined aria-hidden />,
+                              label: 'Split across categories',
+                              onClick: () => setDialog({ kind: 'split', transaction }),
+                            },
+                          ],
+                        }}
+                      >
+                        <Button
+                          type="text"
+                          icon={<MoreOutlined aria-hidden />}
+                          aria-label={`More for ${transaction.payee}`}
+                          disabled={unsaved}
+                        />
+                      </Dropdown>
                       <DeleteButton
                         label={`Delete ${transaction.payee}`}
                         warning={deleteWarning(transaction, accounts.data)}
                         disabled={unsaved}
                         onConfirm={() => remove.mutate(transaction)}
                       />
-                    </Group>
-                  </Table.Td>
-                </Table.Tr>
+                    </Flex>
+                  </td>
+                </tr>
               );
             })}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+          </tbody>
+        </table>
+      </div>
       {transactions.isPending && (
-        <Group justify="center">
-          <Loader size="sm" />
-        </Group>
+        <Flex justify="center">
+          <Spin size="small" />
+        </Flex>
       )}
       <NextPage transactions={transactions} />
-      {transactions.data && rows.length === 0 && <Text c="dimmed">No transactions.</Text>}
+      {transactions.data && rows.length === 0 && <Muted>No transactions.</Muted>}
 
       <Modal
-        opened={dialog !== null}
-        onClose={() => setDialog(null)}
+        open={dialog !== null}
+        onCancel={() => setDialog(null)}
         title={dialog ? DIALOG_TITLES[dialog.kind] : ''}
-        size={dialog?.kind === 'split' ? 'lg' : 'xl'}
-        closeButtonProps={{ 'aria-label': 'Close' }}
+        width={dialog?.kind === 'split' ? 720 : 900}
+        footer={null}
+        destroyOnHidden
       >
         {dialog?.kind === 'split' && (
           <SplitEditor
@@ -654,6 +658,6 @@ export function TransactionsPage() {
           <RecurringForm series={null} initial={scheduleFrom(dialog.transaction)} onDone={() => setDialog(null)} />
         )}
       </Modal>
-    </Stack>
+    </Flex>
   );
 }

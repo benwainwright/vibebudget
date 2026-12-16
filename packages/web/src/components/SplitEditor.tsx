@@ -1,8 +1,9 @@
 import { toDecimalString, type Account, type Category, type CategoryGroup, type Split, type Transaction } from '@budget/core';
-import { ActionIcon, Button, Group, Stack, Text, TextInput } from '@mantine/core';
-import { IconPlus, IconX } from '@tabler/icons-react';
+import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, Flex, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { money, parseMoneyInput } from '../format.ts';
+import { TextField } from '../ui.tsx';
 import { CategorySelect, fromChoice, toChoice } from './CategorySelect.tsx';
 
 interface Line {
@@ -67,74 +68,70 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
 
   return (
     <form onSubmit={submit} aria-label="Split">
-      <Stack>
-        <Text size="sm">
+      <Flex vertical gap={16}>
+        <Typography.Text>
           {transaction.payee}: {money(transaction.amount)}
-        </Text>
+        </Typography.Text>
         {lines.map((line, index) => (
-          <Group key={index} align="end" gap="xs" data-testid={`split-${index}`}>
-            <TextInput
+          <Flex key={index} align="flex-end" gap={8} wrap data-testid={`split-${index}`}>
+            <TextField
               label={`Payee ${index + 1}`}
               placeholder={transaction.payee}
               value={line.payee}
-              size="xs"
-              w={140}
-              onChange={(event) => change(index, { payee: event.currentTarget.value })}
+              width={140}
+              onChange={(payee) => change(index, { payee })}
             />
-            <CategorySelect
-              label={`Category ${index + 1}`}
-              hideLabel={false}
-              value={line.choice}
-              groups={groups}
-              categories={categories}
-              transferAccounts={transferAccounts}
-              onChange={(choice) => change(index, { choice })}
-            />
-            <TextInput
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <CategorySelect
+                label={`Category ${index + 1}`}
+                hideLabel={false}
+                value={line.choice}
+                groups={groups}
+                categories={categories}
+                transferAccounts={transferAccounts}
+                onChange={(choice) => change(index, { choice })}
+              />
+            </div>
+            <TextField
               label={`Amount ${index + 1}`}
               value={line.amount}
               inputMode="decimal"
-              size="xs"
-              w={110}
-              error={parsed[index] === null}
-              onChange={(event) => change(index, { amount: event.currentTarget.value })}
+              width={110}
+              error={parsed[index] === null ? 'Not a number' : undefined}
+              onChange={(amount) => change(index, { amount })}
             />
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              mb={4}
+            <Button
+              type="text"
+              icon={<CloseOutlined aria-hidden />}
               aria-label={`Remove part ${index + 1}`}
               disabled={lines.length <= 2}
               onClick={() => setLines(lines.filter((_, position) => position !== index))}
-            >
-              <IconX size={16} />
-            </ActionIcon>
-          </Group>
+            />
+          </Flex>
         ))}
-        <Group justify="space-between">
+        <Flex justify="space-between" align="center">
           <Button
-            variant="default"
-            size="xs"
-            leftSection={<IconPlus size={14} />}
+            size="small"
+            icon={<PlusOutlined aria-hidden />}
             onClick={() => setLines([...lines, { choice: null, amount: left > 0 ? toDecimalString(left) : '', payee: '' }])}
           >
             Add part
           </Button>
-          <Text size="sm" c={left === 0 ? 'teal' : 'red'} data-testid="split-left">
+          <Typography.Text type={left === 0 ? 'success' : 'danger'} data-testid="split-left">
             {left === 0 ? 'All allocated' : left > 0 ? `${money(left)} left to allocate` : `${money(-left)} too much`}
-          </Text>
-        </Group>
-        <Group justify="end">
+          </Typography.Text>
+        </Flex>
+        <Flex justify="end" gap={8}>
           {transaction.splits.length > 0 && (
-            <Button variant="subtle" color="gray" onClick={() => onSave([])}>
+            <Button type="text" onClick={() => onSave([])}>
               Undo split
             </Button>
           )}
-          <Button type="submit" disabled={!valid}>
+          <Button type="primary" htmlType="submit" disabled={!valid}>
             Save split
           </Button>
-        </Group>
-      </Stack>
+        </Flex>
+      </Flex>
     </form>
   );
 }

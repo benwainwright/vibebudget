@@ -1,11 +1,12 @@
 import { MAX_TAGS, normaliseTag, SPLIT_CATEGORY_ID, toDecimalString, type Account, type Transaction } from '@budget/core';
-import { Button, Group, SegmentedControl, Stack, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
+import { Button, Flex, Input, Segmented, Select } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { adjustBalance, updateTransactions } from '../cache.ts';
 import { parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useOptimistic, useTags } from '../queries.ts';
+import { Field, Muted, TextField } from '../ui.tsx';
 
 export interface TransactionChanges {
   date: string;
@@ -64,59 +65,60 @@ export function EditTransactionForm({
 
   return (
     <form onSubmit={submit} aria-label="Edit transaction">
-      <Stack>
-        <Group grow align="start">
-          <TextInput label="Date" type="date" value={date} onChange={(event) => setDate(event.currentTarget.value)} required />
-          <TextInput label="Payee" value={payee} onChange={(event) => setPayee(event.currentTarget.value)} />
-        </Group>
-        <Group align="end">
-          <SegmentedControl
+      <Flex vertical gap={16}>
+        <Flex gap={12} align="flex-start">
+          <TextField label="Date" type="date" value={date} onChange={setDate} required style={{ flex: 1 }} />
+          <TextField label="Payee" value={payee} onChange={setPayee} style={{ flex: 1 }} />
+        </Flex>
+        <Flex gap={12} align="flex-end">
+          <Segmented
             aria-label="Direction"
             value={direction}
             disabled={split}
             onChange={(value) => setDirection(value as 'outflow' | 'inflow')}
-            data={[
+            options={[
               { value: 'outflow', label: 'Outflow' },
               { value: 'inflow', label: 'Inflow' },
             ]}
           />
-          <TextInput label="Amount" value={amount} disabled={split} onChange={(event) => setAmount(event.currentTarget.value)} w={140} />
-        </Group>
-        {split && (
-          <Text size="xs" c="dimmed">
-            Undo the split to change the amount, so the parts still add up.
-          </Text>
-        )}
-        {other && (
-          <Text size="xs" c="dimmed">
-            A transfer: its other side in {other.name} changes to match, unless it came from the bank.
-          </Text>
-        )}
-        <TextInput label="Memo" value={memo} onChange={(event) => setMemo(event.currentTarget.value)} />
-        <Textarea
-          label="Note"
-          placeholder="Anything you want to remember about this"
-          autosize
-          minRows={2}
-          maxLength={2000}
-          value={note}
-          onChange={(event) => setNote(event.currentTarget.value)}
-        />
-        <TagsInput
-          label="Tags"
-          description="Press Enter or comma after each tag. Find tagged transactions with the Tag filter."
-          placeholder={tags.length ? undefined : 'holiday, work expenses'}
-          data={(known.data ?? []).map((item) => item.tag)}
-          value={tags}
-          onChange={(value) => setTags(tidyTags(value))}
-          maxTags={MAX_TAGS}
-          clearable
-          comboboxProps={{ withinPortal: false }}
-        />
-        <Group justify="end">
-          <Button type="submit">Save</Button>
-        </Group>
-      </Stack>
+          <TextField label="Amount" value={amount} disabled={split} onChange={setAmount} width={140} />
+        </Flex>
+        {split && <Muted small>Undo the split to change the amount, so the parts still add up.</Muted>}
+        {other && <Muted small>A transfer: its other side in {other.name} changes to match, unless it came from the bank.</Muted>}
+        <TextField label="Memo" value={memo} onChange={setMemo} />
+        <Field label="Note">
+          {(id) => (
+            <Input.TextArea
+              id={id}
+              placeholder="Anything you want to remember about this"
+              autoSize={{ minRows: 2 }}
+              maxLength={2000}
+              value={note}
+              onChange={(event) => setNote(event.currentTarget.value)}
+            />
+          )}
+        </Field>
+        <Field label="Tags" description="Press Enter or comma after each tag. Find tagged transactions with the Tag filter.">
+          {(id) => (
+            <Select
+              id={id}
+              mode="tags"
+              tokenSeparators={[',']}
+              placeholder="holiday, work expenses"
+              options={(known.data ?? []).map((item) => ({ value: item.tag, label: item.tag }))}
+              value={tags}
+              onChange={(value: string[]) => setTags(tidyTags(value))}
+              maxCount={MAX_TAGS}
+              allowClear
+            />
+          )}
+        </Field>
+        <Flex justify="end">
+          <Button type="primary" htmlType="submit">
+            Save
+          </Button>
+        </Flex>
+      </Flex>
     </form>
   );
 }

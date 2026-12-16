@@ -10,12 +10,11 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
 import { createElement } from 'react';
 import { client, unwrap } from './api.ts';
 import { PotSyncNotice } from './components/PotSyncNotice.tsx';
 import { money } from './format.ts';
-import { notifyError, notifySuccess } from './notify.ts';
+import { notices, notifyError, notifySuccess } from './notify.ts';
 
 /** Rows fetched per page of transactions. */
 export const TRANSACTION_PAGE_SIZE = 100;
@@ -211,7 +210,7 @@ const potTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
 /** Stops a pot sync that is waiting to start or to be confirmed. */
 function stopWaitingPotSync(queryClient: QueryClient) {
   clearTimeout(potTimers.get(queryClient));
-  notifications.hide(POT_NOTICE_ID);
+  notices.hide(POT_NOTICE_ID);
 }
 
 /**
@@ -246,18 +245,15 @@ async function syncPotsIfOn(queryClient: QueryClient) {
     stopWaitingPotSync(queryClient);
     notifySuccess('Pots left as they are. Use “Sync pots now” on the Categories page when you’re ready.');
   };
-  notifications.show({
-    id: POT_NOTICE_ID,
-    color: 'blue',
+  notices.show({
+    key: POT_NOTICE_ID,
     title: `Moving money between pots in ${POT_CONFIRM_MS / 1000} seconds`,
-    autoClose: false,
-    withCloseButton: false,
-    message: createElement(PotSyncNotice, { moves: describeMoves(status.plan.transfers), onCancel: cancel }),
+    description: createElement(PotSyncNotice, { moves: describeMoves(status.plan.transfers), onCancel: cancel }),
   });
   potTimers.set(
     queryClient,
     setTimeout(() => {
-      notifications.hide(POT_NOTICE_ID);
+      notices.hide(POT_NOTICE_ID);
       void syncPots(queryClient);
     }, POT_CONFIRM_MS),
   );

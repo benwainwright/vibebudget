@@ -1,9 +1,10 @@
 import { type Account } from '@budget/core';
-import { Alert, Anchor, Badge, Card, Group, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core';
-import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
+import { CheckCircleTwoTone, WarningTwoTone } from '@ant-design/icons';
+import { Alert, Card, Col, Flex, Row, Skeleton, Table, Tag, Typography } from 'antd';
 import { Link } from 'react-router';
-import { amountColor, formatDate, money } from '../format.ts';
+import { formatDate, money } from '../format.ts';
 import { useAccounts, useDashboard } from '../queries.ts';
+import { Amount, CardTitle, Muted, PageHeader, tableLabel } from '../ui.tsx';
 
 /** Adds up balances, as long as they're in one currency. */
 function total(accounts: readonly Account[]): string | null {
@@ -17,8 +18,8 @@ function total(accounts: readonly Account[]): string | null {
 
 function Balances() {
   const accounts = useAccounts();
-  if (accounts.error) return <Alert color="red">{accounts.error.message}</Alert>;
-  if (!accounts.data) return <Skeleton h={120} />;
+  if (accounts.error) return <Alert type="error" title={accounts.error.message} />;
+  if (!accounts.data) return <Skeleton active />;
   const open = accounts.data.filter((account) => !account.closed);
   const sections = [
     { title: 'On budget', list: open.filter((account) => account.onBudget) },
@@ -26,154 +27,138 @@ function Balances() {
   ].filter((section) => section.list.length > 0);
   if (sections.length === 0) {
     return (
-      <Text c="dimmed" size="sm">
-        No accounts yet.{' '}
-        <Anchor component={Link} to="/accounts">
-          Add one
-        </Anchor>
-      </Text>
+      <Muted>
+        No accounts yet. <Link to="/accounts">Add one</Link>
+      </Muted>
     );
   }
   return (
-    <Stack gap="md">
+    <Flex vertical gap={16}>
       {sections.map(({ title, list }) => (
-        <Table key={title} aria-label={`${title} accounts`}>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{title}</Table.Th>
-              <Table.Th ta="right">{total(list)}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {list.map((account) => (
-              <Table.Tr key={account.id}>
-                <Table.Td>
-                  <Anchor component={Link} to={`/transactions?accountId=${account.id}`} size="sm">
-                    {account.name}
-                  </Anchor>
-                </Table.Td>
-                <Table.Td ta="right">
-                  <Text size="sm" c={amountColor(account.balance)}>
-                    {money(account.balance, account.currency)}
-                  </Text>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Table<Account>
+          key={title}
+          components={tableLabel(`${title} accounts`)}
+          size="small"
+          pagination={false}
+          rowKey="id"
+          dataSource={list}
+          columns={[
+            {
+              title,
+              key: 'name',
+              render: (_, account) => <Link to={`/transactions?accountId=${account.id}`}>{account.name}</Link>,
+            },
+            {
+              title: total(list),
+              key: 'balance',
+              align: 'right',
+              render: (_, account) => <Amount value={account.balance} currency={account.currency} />,
+            },
+          ]}
+        />
       ))}
-    </Stack>
+    </Flex>
   );
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+function AllGood({ children }: { children: string }) {
+  return (
+    <Flex gap={8} align="center">
+      <CheckCircleTwoTone aria-hidden twoToneColor="#52c41a" />
+      <Typography.Text>{children}</Typography.Text>
+    </Flex>
+  );
+}
 
 export function DashboardPage() {
   const dashboard = useDashboard();
   const data = dashboard.data;
 
   return (
-    <Stack>
-      <Title order={2}>Home</Title>
-      {dashboard.error && <Alert color="red">{dashboard.error.message}</Alert>}
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-        <Card withBorder>
-          <Title order={4} mb="sm">
-            Accounts
-          </Title>
-          <Balances />
-        </Card>
-
-        <Stack>
-          <Card withBorder>
-            <Title order={4} mb="sm">
-              To categorise
-            </Title>
-            {!data ? (
-              <Skeleton h={40} />
-            ) : data.uncategorised === 0 && data.uncategorisedPending === 0 ? (
-              <Group gap="xs">
-                <IconCircleCheck size={18} color="var(--mantine-color-green-6)" />
-                <Text size="sm">Every transaction has a category.</Text>
-              </Group>
-            ) : (
-              <Stack gap={4}>
-                {data.uncategorised > 0 && (
-                  <Text size="sm">
-                    {plural(data.uncategorised, 'transaction needs', 'transactions need')} a category.{' '}
-                    <Anchor component={Link} to="/transactions?uncategorised=true">
-                      Categorise them
-                    </Anchor>
-                  </Text>
-                )}
-                {data.uncategorisedPending > 0 && (
-                  <Text size="sm">
-                    {plural(data.uncategorisedPending, 'pending payment has', 'pending payments have')} no category yet.{' '}
-                    <Anchor component={Link} to="/transactions">
-                      See them
-                    </Anchor>
-                  </Text>
-                )}
-              </Stack>
-            )}
+    <Flex vertical gap={16}>
+      <PageHeader title="Home" />
+      {dashboard.error && <Alert type="error" title={dashboard.error.message} />}
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={12}>
+          <Card title={<CardTitle>Accounts</CardTitle>}>
+            <Balances />
           </Card>
+        </Col>
 
-          <Card withBorder>
-            <Title order={4}>Bills at risk</Title>
-            {data && (
-              <Text size="xs" c="dimmed" mb="sm">
-                {data.period.fromPay ? 'This pay period' : 'This month'}: {formatDate(data.period.from)} to {formatDate(data.period.to)}
-              </Text>
-            )}
-            {!data ? (
-              <Skeleton h={60} />
-            ) : data.billsAtRisk.length === 0 ? (
-              <Group gap="xs">
-                <IconCircleCheck size={18} color="var(--mantine-color-green-6)" />
-                <Text size="sm">Every bill still to pay this period has the money for it.</Text>
-              </Group>
-            ) : (
-              <Stack gap="sm">
-                {data.billsAtRisk.map((risk) => (
-                  <Stack key={risk.categoryId} gap={2} data-testid={`risk-${risk.name}`}>
-                    <Group justify="space-between" wrap="nowrap">
-                      <Group gap={6} wrap="nowrap">
-                        <IconAlertTriangle size={16} color="var(--mantine-color-orange-6)" />
-                        <Text size="sm" fw={500}>
-                          {risk.name}
-                        </Text>
-                      </Group>
-                      <Text size="sm" c="red">
-                        {money(risk.short)} short
-                      </Text>
-                    </Group>
-                    <Text size="xs" c="dimmed">
-                      {risk.available < 0
-                        ? `Overspent by ${money(-risk.available)}, with ${money(risk.needed)} of bills to pay`
-                        : `Has ${money(risk.available)} for ${money(risk.needed)} of bills`}
-                    </Text>
-                    {risk.payments.map((payment) => (
-                      <Group key={`${payment.recurringId}-${payment.date}`} gap={6} pl="lg">
-                        <Text size="xs">
-                          {payment.name}, {money(-(payment.amount as number))} on {formatDate(payment.date)}
-                        </Text>
-                        {payment.status === 'late' && (
-                          <Badge size="xs" color="red" variant="light">
-                            Late
-                          </Badge>
-                        )}
-                      </Group>
-                    ))}
-                  </Stack>
-                ))}
-                <Anchor component={Link} to="/budget" size="sm">
-                  Assign money in the budget
-                </Anchor>
-              </Stack>
-            )}
-          </Card>
-        </Stack>
-      </SimpleGrid>
-    </Stack>
+        <Col xs={24} lg={12}>
+          <Flex vertical gap={16}>
+            <Card title={<CardTitle>To categorise</CardTitle>}>
+              {!data ? (
+                <Skeleton active paragraph={{ rows: 1 }} />
+              ) : data.uncategorised === 0 && data.uncategorisedPending === 0 ? (
+                <AllGood>Every transaction has a category.</AllGood>
+              ) : (
+                <Flex vertical gap={4}>
+                  {data.uncategorised > 0 && (
+                    <Typography.Text>
+                      {plural(data.uncategorised, 'transaction needs', 'transactions need')} a category.{' '}
+                      <Link to="/transactions?uncategorised=true">Categorise them</Link>
+                    </Typography.Text>
+                  )}
+                  {data.uncategorisedPending > 0 && (
+                    <Typography.Text>
+                      {plural(data.uncategorisedPending, 'pending payment has', 'pending payments have')} no category yet.{' '}
+                      <Link to="/transactions">See them</Link>
+                    </Typography.Text>
+                  )}
+                </Flex>
+              )}
+            </Card>
+
+            <Card
+              title={<CardTitle>Bills at risk</CardTitle>}
+              extra={
+                data && (
+                  <Muted small>
+                    {data.period.fromPay ? 'This pay period' : 'This month'}: {formatDate(data.period.from)} to {formatDate(data.period.to)}
+                  </Muted>
+                )
+              }
+            >
+              {!data ? (
+                <Skeleton active paragraph={{ rows: 2 }} />
+              ) : data.billsAtRisk.length === 0 ? (
+                <AllGood>Every bill still to pay this period has the money for it.</AllGood>
+              ) : (
+                <Flex vertical gap={12}>
+                  {data.billsAtRisk.map((risk) => (
+                    <Flex key={risk.categoryId} vertical gap={2} data-testid={`risk-${risk.name}`}>
+                      <Flex justify="space-between" gap={8}>
+                        <Flex gap={6} align="center">
+                          <WarningTwoTone aria-hidden twoToneColor="#fa8c16" />
+                          <Typography.Text strong>{risk.name}</Typography.Text>
+                        </Flex>
+                        <Typography.Text type="danger">{money(risk.short)} short</Typography.Text>
+                      </Flex>
+                      <Muted small>
+                        {risk.available < 0
+                          ? `Overspent by ${money(-risk.available)}, with ${money(risk.needed)} of bills to pay`
+                          : `Has ${money(risk.available)} for ${money(risk.needed)} of bills`}
+                      </Muted>
+                      {risk.payments.map((payment) => (
+                        <Flex key={`${payment.recurringId}-${payment.date}`} gap={6} align="center" style={{ paddingLeft: 22 }}>
+                          <Typography.Text style={{ fontSize: 12 }}>
+                            {payment.name}, {money(-(payment.amount as number))} on {formatDate(payment.date)}
+                          </Typography.Text>
+                          {payment.status === 'late' && <Tag color="red">Late</Tag>}
+                        </Flex>
+                      ))}
+                    </Flex>
+                  ))}
+                  <Link to="/budget">Assign money in the budget</Link>
+                </Flex>
+              )}
+            </Card>
+          </Flex>
+        </Col>
+      </Row>
+    </Flex>
   );
 }

@@ -9,24 +9,8 @@ import {
   type Minor,
   type RecurringSummary,
 } from '@budget/core';
-import {
-  ActionIcon,
-  Alert,
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  Modal,
-  SegmentedControl,
-  Select,
-  Stack,
-  Switch,
-  Table,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
-import { IconArrowDown, IconArrowUp, IconPencil, IconPlus } from '@tabler/icons-react';
+import { EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Flex, Modal, Segmented, Table, Tag, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -36,9 +20,10 @@ import { DeleteButton } from '../components/DeleteButton.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
-import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
+import { formatDate, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useAccounts, useCategories, useOptimistic, useRecurring } from '../queries.ts';
+import { Amount, Muted, MoveButtons, PageHeader, rowTestId, SelectField, SwitchField, TextField } from '../ui.tsx';
 
 export interface RecurringInput {
   name: string;
@@ -136,50 +121,45 @@ export function RecurringForm({
 
   return (
     <form onSubmit={submit} aria-label="Scheduled transaction">
-      <Stack>
-        <Group grow align="start">
-          <TextInput label="Name" placeholder="e.g. Rent" value={name} onChange={(event) => setName(event.currentTarget.value)} />
-          <Select
+      <Flex vertical gap={16}>
+        <Flex gap={12} align="flex-start" wrap>
+          <TextField label="Name" placeholder="e.g. Rent" value={name} onChange={setName} style={{ flex: 1, minWidth: 160 }} />
+          <SelectField
             label="How often"
-            data={FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABELS[value] }))}
+            options={FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABELS[value] }))}
             value={frequency}
             onChange={(value) => setFrequency(value as Frequency)}
-            allowDeselect={false}
+            style={{ flex: 1, minWidth: 160 }}
           />
-          <TextInput
+          <TextField
             label={frequency === 'once' ? 'Date' : 'Date of one payment'}
             description={frequency === 'once' ? undefined : 'The rest follow on from it'}
             type="date"
             value={anchorDate}
-            onChange={(event) => setAnchorDate(event.currentTarget.value)}
+            onChange={setAnchorDate}
+            style={{ flex: 1, minWidth: 160 }}
           />
-        </Group>
-        <Group align="end">
-          <SegmentedControl
+        </Flex>
+        <Flex gap={12} align="flex-end" wrap>
+          <Segmented
             aria-label="Direction"
             value={direction}
             onChange={(value) => setDirection(value as 'outflow' | 'inflow')}
-            data={[
+            options={[
               { value: 'outflow', label: 'Payment' },
               { value: 'inflow', label: 'Income' },
             ]}
           />
-          <TextInput
-            label="Amount"
-            placeholder="Not set"
-            value={amountText}
-            onChange={(event) => setAmountText(event.currentTarget.value)}
-            w={130}
-          />
+          <TextField label="Amount" placeholder="Not set" value={amountText} onChange={setAmountText} width={130} />
           {direction === 'inflow' && (
-            <Switch
+            <SwitchField
               label="This is my salary"
               description="Pay days divide your budget into periods for auto budget"
               checked={isSalary}
-              onChange={(event) => setIsSalary(event.currentTarget.checked)}
+              onChange={setIsSalary}
             />
           )}
-        </Group>
+        </Flex>
         <ConditionsEditor value={conditions} accounts={accounts.data ?? []} onChange={setConditions} />
         <MatchPreview conditions={conditions} />
         <CategorySelect
@@ -190,8 +170,10 @@ export function RecurringForm({
           categories={categories.data?.categories ?? []}
           onChange={setCategoryId}
         />
-        <Button type="submit">Save scheduled transaction</Button>
-      </Stack>
+        <Button type="primary" htmlType="submit">
+          Save scheduled transaction
+        </Button>
+      </Flex>
     </form>
   );
 }
@@ -221,146 +203,125 @@ export function RecurringPage() {
   const today = toIsoDate(new Date());
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Title order={2}>Scheduled</Title>
-        <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
-          Add scheduled transaction
-        </Button>
-      </Group>
-      <Text c="dimmed" size="sm">
+    <Flex vertical gap={16}>
+      <PageHeader
+        title="Scheduled"
+        extra={
+          <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing('new')}>
+            Add scheduled transaction
+          </Button>
+        }
+      />
+      <Muted>
         Bills, subscriptions, wages and one-off payments you expect. Transactions that meet the conditions are linked to them, past ones
         included, and given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due
         before your next pay day.
-      </Text>
-      {recurring.error && <Alert color="red">{recurring.error.message}</Alert>}
+      </Muted>
+      {recurring.error && <Alert type="error" title={recurring.error.message} />}
 
-      <Table>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th w={80}>Order</Table.Th>
-            <Table.Th>Scheduled transaction</Table.Th>
-            <Table.Th>Last seen</Table.Th>
-            <Table.Th>Next due</Table.Th>
-            <Table.Th />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {list.map((series, index) => (
-            <Table.Tr key={series.id} data-testid={`recurring-${series.name}`}>
-              <Table.Td>
-                <Group gap={2}>
-                  <ActionIcon
-                    variant="subtle"
-                    aria-label={`Move ${series.name} up`}
-                    disabled={index === 0 || isUnsaved(series.id)}
-                    onClick={() => reorder.mutate(moved(list, index, -1).map((item) => item.id))}
-                  >
-                    <IconArrowUp size={16} />
-                  </ActionIcon>
-                  <ActionIcon
-                    variant="subtle"
-                    aria-label={`Move ${series.name} down`}
-                    disabled={index === list.length - 1 || isUnsaved(series.id)}
-                    onClick={() => reorder.mutate(moved(list, index, 1).map((item) => item.id))}
-                  >
-                    <IconArrowDown size={16} />
-                  </ActionIcon>
-                </Group>
-              </Table.Td>
-              <Table.Td>
-                <Group gap="xs">
-                  <Text size="sm" fw={500}>
-                    {series.name}
-                  </Text>
-                  <Badge size="xs" variant="outline">
-                    {FREQUENCY_LABELS[series.frequency]}
-                  </Badge>
-                  {series.isSalary && (
-                    <Badge size="xs" color="teal">
-                      Salary
-                    </Badge>
-                  )}
-                  {series.amount !== null && (
-                    <Text size="xs" c={amountColor(series.amount)}>
-                      {money(series.amount)}
-                    </Text>
-                  )}
-                  {series.categoryId && (
-                    <Badge size="xs" variant="light">
-                      {categoryName(series.categoryId, categories.data?.categories ?? [])}
-                    </Badge>
-                  )}
-                </Group>
+      <Table<RecurringSummary>
+        rowKey="id"
+        dataSource={list}
+        loading={recurring.isPending}
+        pagination={false}
+        onRow={rowTestId((series) => `recurring-${series.name}`)}
+        locale={{ emptyText: recurring.data ? 'No scheduled transactions yet.' : ' ' }}
+        columns={[
+          {
+            title: 'Order',
+            key: 'order',
+            width: 90,
+            render: (_, series, index) => (
+              <MoveButtons
+                name={series.name}
+                first={index === 0}
+                last={index === list.length - 1}
+                disabled={isUnsaved(series.id)}
+                onMove={(by) => reorder.mutate(moved(list, index, by).map((item) => item.id))}
+              />
+            ),
+          },
+          {
+            title: 'Scheduled transaction',
+            key: 'name',
+            render: (_, series) => (
+              <>
+                <Flex gap={6} align="center" wrap>
+                  <Typography.Text strong>{series.name}</Typography.Text>
+                  <Tag>{FREQUENCY_LABELS[series.frequency]}</Tag>
+                  {series.isSalary && <Tag color="green">Salary</Tag>}
+                  {series.amount !== null && <Amount value={series.amount} />}
+                  {series.categoryId && <Tag color="blue">{categoryName(series.categoryId, categories.data?.categories ?? [])}</Tag>}
+                </Flex>
                 {series.conditions.map((condition, position) => (
-                  <Text key={position} size="xs" c="dimmed">
-                    {describeCondition(condition, accounts.data ?? [])}
-                  </Text>
+                  <div key={position}>
+                    <Muted small>{describeCondition(condition, accounts.data ?? [])}</Muted>
+                  </div>
                 ))}
-              </Table.Td>
-              <Table.Td>
-                {series.lastDate !== null && series.lastAmount !== null ? (
-                  <Stack gap={0}>
-                    <Text size="sm">{formatDate(series.lastDate)}</Text>
-                    <Text size="xs" c={amountColor(series.lastAmount)}>
-                      {money(series.lastAmount)}
-                    </Text>
-                    <Anchor component={Link} to={`/transactions?recurringId=${series.id}`} size="xs">
-                      {series.matched} match{series.matched === 1 ? '' : 'es'}
-                    </Anchor>
-                  </Stack>
-                ) : (
-                  <Text size="sm" c="dimmed">
-                    Not seen yet
-                  </Text>
-                )}
-              </Table.Td>
-              <Table.Td>
-                {series.nextDue && (
-                  <Group gap="xs">
-                    <Text size="sm">{formatDate(series.nextDue)}</Text>
-                    {series.nextDue < today && (
-                      <Badge size="xs" color="orange">
-                        Late
-                      </Badge>
-                    )}
-                  </Group>
-                )}
-              </Table.Td>
-              <Table.Td>
-                <Group gap={4} justify="end" wrap="nowrap">
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    aria-label={`Edit ${series.name}`}
-                    disabled={isUnsaved(series.id)}
-                    onClick={() => setEditing(series)}
-                  >
-                    <IconPencil size={16} />
-                  </ActionIcon>
-                  <DeleteButton
-                    label={`Delete ${series.name}`}
-                    warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
-                    disabled={isUnsaved(series.id)}
-                    onConfirm={() => remove.mutate(series.id)}
-                  />
-                </Group>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-      {recurring.data?.length === 0 && <Text c="dimmed">No scheduled transactions yet.</Text>}
+              </>
+            ),
+          },
+          {
+            title: 'Last seen',
+            key: 'last',
+            render: (_, series) =>
+              series.lastDate !== null && series.lastAmount !== null ? (
+                <Flex vertical>
+                  <Typography.Text>{formatDate(series.lastDate)}</Typography.Text>
+                  <Amount value={series.lastAmount} />
+                  <Link to={`/transactions?recurringId=${series.id}`} style={{ fontSize: 12 }}>
+                    {series.matched} match{series.matched === 1 ? '' : 'es'}
+                  </Link>
+                </Flex>
+              ) : (
+                <Muted>Not seen yet</Muted>
+              ),
+          },
+          {
+            title: 'Next due',
+            key: 'next',
+            render: (_, series) =>
+              series.nextDue && (
+                <Flex gap={6} align="center">
+                  <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
+                  {series.nextDue < today && <Tag color="orange">Late</Tag>}
+                </Flex>
+              ),
+          },
+          {
+            key: 'actions',
+            align: 'right',
+            render: (_, series) => (
+              <Flex gap={4} justify="flex-end">
+                <Button
+                  type="text"
+                  icon={<EditOutlined aria-hidden />}
+                  aria-label={`Edit ${series.name}`}
+                  disabled={isUnsaved(series.id)}
+                  onClick={() => setEditing(series)}
+                />
+                <DeleteButton
+                  label={`Delete ${series.name}`}
+                  warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
+                  disabled={isUnsaved(series.id)}
+                  onConfirm={() => remove.mutate(series.id)}
+                />
+              </Flex>
+            ),
+          },
+        ]}
+      />
 
       <Modal
-        opened={editing !== null}
-        onClose={() => setEditing(null)}
+        open={editing !== null}
+        onCancel={() => setEditing(null)}
         title={editing === 'new' ? 'Add scheduled transaction' : 'Edit scheduled transaction'}
-        size="xl"
-        closeButtonProps={{ 'aria-label': 'Close' }}
+        width={900}
+        footer={null}
+        destroyOnHidden
       >
         {editing !== null && <RecurringForm series={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
       </Modal>
-    </Stack>
+    </Flex>
   );
 }

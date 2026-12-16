@@ -19,10 +19,11 @@ export function formatDate(isoDate: string): string {
   );
 }
 
-export function amountColor(amount: Minor): string | undefined {
-  if (amount < 0) return 'red';
-  if (amount > 0) return 'teal';
-  return 'dimmed';
+/** How an amount is shown: red when negative, green when positive. */
+export function amountType(amount: Minor): 'danger' | 'success' | 'secondary' {
+  if (amount < 0) return 'danger';
+  if (amount > 0) return 'success';
+  return 'secondary';
 }
 
 const SUM = /^\d*\.?\d+(?:[+\-*/]\d*\.?\d+)*$/;

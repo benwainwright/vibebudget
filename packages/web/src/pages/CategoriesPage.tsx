@@ -1,6 +1,6 @@
 import { type BudgetMonth, type Category, type CategoryGroup } from '@budget/core';
-import { ActionIcon, Alert, Button, Card, Group, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconArrowDown, IconArrowUp, IconPlus } from '@tabler/icons-react';
+import { PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Flex, Input, Select, Switch } from 'antd';
 import type { QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -9,6 +9,7 @@ import { moved } from '../conditions.ts';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { PotSelect, PotsPanel, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
 import { useCategories, useOptimistic, usePots } from '../queries.ts';
+import { Field, Muted, MoveButtons, PageHeader } from '../ui.tsx';
 
 export interface CategoriesData {
   groups: CategoryGroup[];
@@ -44,12 +45,11 @@ function NameInput({ label, value, onSave }: { label: string; value: string; onS
     onSave(name);
   };
   return (
-    <TextInput
+    <Input
       aria-label={label}
       value={text}
-      size="xs"
-      variant="unstyled"
-      fw={500}
+      variant="borderless"
+      style={{ fontWeight: 500 }}
       onChange={(event) => setText(event.currentTarget.value)}
       onBlur={commit}
       onKeyDown={(event) => {
@@ -75,24 +75,29 @@ function MoveToSelect({
 }) {
   const data = groups
     .map((group) => ({
-      group: group.name,
-      items: categories
+      label: group.name,
+      title: group.name,
+      options: categories
         .filter((category) => category.groupId === group.id && !exclude(category) && !isUnsaved(category.id))
         .map((category) => ({ value: category.id, label: category.name })),
     }))
-    .filter((group) => group.items.length > 0);
+    .filter((group) => group.options.length > 0);
   return (
-    <Select
-      label="Move its transactions and money to"
-      placeholder="Nowhere: leave them uncategorised"
-      size="xs"
-      data={data}
-      value={value}
-      onChange={onChange}
-      clearable
-      searchable
-      comboboxProps={{ withinPortal: false }}
-    />
+    <Field label="Move its transactions and money to">
+      {(id) => (
+        <Select
+          id={id}
+          placeholder="Nowhere: leave them uncategorised"
+          size="small"
+          options={data}
+          value={value ?? undefined}
+          onChange={(next: string | undefined) => onChange(next ?? null)}
+          allowClear
+          showSearch={{ optionFilterProp: 'label' }}
+          getPopupContainer={(node) => node.parentElement as HTMLElement}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -132,44 +137,19 @@ function AddForm({ label, onAdd }: { label: string; onAdd: (name: string) => voi
   };
   return (
     <form onSubmit={submit} aria-label={label}>
-      <Group gap="xs">
-        <TextInput
+      <Flex gap={8}>
+        <Input
           aria-label={`${label} name`}
           placeholder={`New ${label.toLowerCase()}`}
-          size="xs"
           value={name}
           onChange={(event) => setName(event.currentTarget.value)}
+          style={{ maxWidth: 280 }}
         />
-        <Button type="submit" size="xs" variant="light" leftSection={<IconPlus size={14} />}>
+        <Button htmlType="submit" icon={<PlusOutlined aria-hidden />}>
           Add
         </Button>
-      </Group>
+      </Flex>
     </form>
-  );
-}
-
-function MoveButtons({
-  name,
-  index,
-  count,
-  disabled,
-  onMove,
-}: {
-  name: string;
-  index: number;
-  count: number;
-  disabled: boolean;
-  onMove: (by: -1 | 1) => void;
-}) {
-  return (
-    <Group gap={2} wrap="nowrap">
-      <ActionIcon variant="subtle" aria-label={`Move ${name} up`} disabled={disabled || index === 0} onClick={() => onMove(-1)}>
-        <IconArrowUp size={16} />
-      </ActionIcon>
-      <ActionIcon variant="subtle" aria-label={`Move ${name} down`} disabled={disabled || index === count - 1} onClick={() => onMove(1)}>
-        <IconArrowDown size={16} />
-      </ActionIcon>
-    </Group>
   );
 }
 
@@ -272,24 +252,24 @@ export function CategoriesPage() {
   });
 
   return (
-    <Stack>
-      <Title order={2}>Categories</Title>
-      <Text c="dimmed" size="sm">
+    <Flex vertical gap={16}>
+      <PageHeader title="Categories" />
+      <Muted>
         The order here is the order of your budget, and the order auto budget fills targets in. Set targets on the budget, month by month.
-      </Text>
-      {categories.error && <Alert color="red">{categories.error.message}</Alert>}
+      </Muted>
+      {categories.error && <Alert type="error" title={categories.error.message} />}
 
       {groups.map((group, groupIndex) => {
         const own = all.filter((category) => category.groupId === group.id);
         const unsavedGroup = isUnsaved(group.id);
         return (
-          <Card key={group.id} withBorder data-testid={`group-${group.name}`}>
-            <Group justify="space-between" mb="xs" wrap="nowrap">
-              <Group gap="xs" wrap="nowrap">
+          <Card key={group.id} size="small" data-testid={`group-${group.name}`}>
+            <Flex justify="space-between" align="center" gap={8} style={{ marginBottom: 8 }}>
+              <Flex gap={8} align="center">
                 <MoveButtons
                   name={group.name}
-                  index={groupIndex}
-                  count={groups.length}
+                  first={groupIndex === 0}
+                  last={groupIndex === groups.length - 1}
                   disabled={unsavedGroup}
                   onMove={(by) => reorderGroups.mutate(moved(groups, groupIndex, by).map((item) => item.id))}
                 />
@@ -299,8 +279,8 @@ export function CategoriesPage() {
                   value={group.name}
                   onSave={(name) => updateGroup.mutate({ id: group.id, name })}
                 />
-              </Group>
-              <Group gap="xs" wrap="nowrap">
+              </Flex>
+              <Flex gap={8} align="center">
                 {pots && !unsavedGroup && (
                   <PotSelect
                     label={`Pot for ${group.name}`}
@@ -320,49 +300,49 @@ export function CategoriesPage() {
                   categories={all}
                   onConfirm={(moveTo) => removeGroup.mutate({ id: group.id, moveTo })}
                 />
-              </Group>
-            </Group>
-            <Table verticalSpacing={4}>
-              <Table.Tbody>
+              </Flex>
+            </Flex>
+            <table className="app-table" style={{ marginBottom: 8 }}>
+              <tbody>
                 {own.map((category, index) => {
                   const unsaved = isUnsaved(category.id);
                   return (
-                    <Table.Tr key={category.id} data-testid={`category-${category.name}`}>
-                      <Table.Td w={70}>
+                    <tr key={category.id} data-testid={`category-${category.name}`}>
+                      <td style={{ width: 70 }}>
                         <MoveButtons
                           name={category.name}
-                          index={index}
-                          count={own.length}
+                          first={index === 0}
+                          last={index === own.length - 1}
                           disabled={unsaved}
                           onMove={(by) => {
                             const order = moved(own, index, by).map((item) => item.id);
                             reorderCategories.mutate(order);
                           }}
                         />
-                      </Table.Td>
-                      <Table.Td>
+                      </td>
+                      <td style={{ minWidth: 160 }}>
                         <NameInput
                           key={category.name}
                           label={`Name of ${category.name}`}
                           value={category.name}
                           onSave={(name) => updateCategory.mutate({ id: category.id, name })}
                         />
-                      </Table.Td>
-                      <Table.Td w={170}>
+                      </td>
+                      <td style={{ width: 170 }}>
                         <Select
                           aria-label={`Group of ${category.name}`}
-                          size="xs"
-                          data={groups
+                          size="small"
+                          options={groups
                             .filter((candidate) => !isUnsaved(candidate.id))
                             .map((candidate) => ({ value: candidate.id, label: candidate.name }))}
                           value={category.groupId}
-                          onChange={(groupId) => updateCategory.mutate({ id: category.id, groupId: groupId as string })}
-                          allowDeselect={false}
+                          onChange={(groupId: string) => updateCategory.mutate({ id: category.id, groupId })}
                           disabled={unsaved}
+                          style={{ width: '100%' }}
                         />
-                      </Table.Td>
+                      </td>
                       {pots && (
-                        <Table.Td w={170}>
+                        <td style={{ width: 170 }}>
                           <PotSelect
                             label={`Pot for ${category.name}`}
                             placeholder={potName(group.potId) ? `${potName(group.potId)} (group’s pot)` : 'No pot'}
@@ -371,19 +351,21 @@ export function CategoriesPage() {
                             problem={problem}
                             onChange={(potId) => updateCategory.mutate({ id: category.id, potId })}
                           />
-                        </Table.Td>
+                        </td>
                       )}
-                      <Table.Td w={90}>
-                        <Switch
-                          size="xs"
-                          label="Hide"
-                          aria-label={`Hide ${category.name}`}
-                          checked={category.hidden}
-                          disabled={unsaved}
-                          onChange={(event) => updateCategory.mutate({ id: category.id, hidden: event.currentTarget.checked })}
-                        />
-                      </Table.Td>
-                      <Table.Td w={40}>
+                      <td style={{ width: 90, whiteSpace: 'nowrap' }}>
+                        <Flex gap={6} align="center">
+                          <Switch
+                            size="small"
+                            aria-label={`Hide ${category.name}`}
+                            checked={category.hidden}
+                            disabled={unsaved}
+                            onChange={(hidden) => updateCategory.mutate({ id: category.id, hidden })}
+                          />
+                          <Muted small>Hide</Muted>
+                        </Flex>
+                      </td>
+                      <td style={{ width: 40 }}>
                         <DeleteWithMove
                           label={`Delete ${category.name}`}
                           warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead.`}
@@ -393,25 +375,23 @@ export function CategoriesPage() {
                           categories={all}
                           onConfirm={(moveTo) => removeCategory.mutate({ id: category.id, moveTo })}
                         />
-                      </Table.Td>
-                    </Table.Tr>
+                      </td>
+                    </tr>
                   );
                 })}
-              </Table.Tbody>
-            </Table>
+              </tbody>
+            </table>
             {!unsavedGroup && (
               <AddForm label={`Category in ${group.name}`} onAdd={(name) => addCategory.mutate({ groupId: group.id, name })} />
             )}
           </Card>
         );
       })}
-      {categories.data?.groups.length === 0 && (
-        <Text c="dimmed">Start by adding a category group, such as “Bills” or “Everyday spending”.</Text>
-      )}
-      <Card withBorder>
+      {categories.data?.groups.length === 0 && <Muted>Start by adding a category group, such as “Bills” or “Everyday spending”.</Muted>}
+      <Card size="small">
         <AddForm label="Category group" onAdd={(name) => addGroup.mutate(name)} />
       </Card>
       <PotsPanel />
-    </Stack>
+    </Flex>
   );
 }

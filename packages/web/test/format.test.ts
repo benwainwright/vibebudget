@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountColor, formatDate, money, parseMoneyInput } from '../src/format.ts';
+import { amountType, formatDate, money, parseMoneyInput } from '../src/format.ts';
 
 describe('format', () => {
   it('formats money and dates', () => {
@@ -15,8 +15,8 @@ describe('format', () => {
   });
 
   it('colours amounts', () => {
-    expect(amountColor(-1)).toBe('red');
-    expect(amountColor(1)).toBe('teal');
-    expect(amountColor(0)).toBe('dimmed');
+    expect(amountType(-1)).toBe('danger');
+    expect(amountType(1)).toBe('success');
+    expect(amountType(0)).toBe('secondary');
   });
 });

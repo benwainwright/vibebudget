@@ -9,6 +9,8 @@ export default defineConfig({
   // Each build gets its own id, so data cached by an older build is thrown away.
   define: { __BUILD_ID__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())) },
   build: {
+    // Ant Design arrives as one chunk of about 270 kB gzipped, cached across deploys.
+    chunkSizeWarningLimit: 1000,
     rolldownOptions: {
       output: {
         // Libraries change far less often than the app, so they go in their own
@@ -16,7 +18,7 @@ export default defineConfig({
         advancedChunks: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
-            { name: 'mantine', test: /node_modules[\\/](@mantine|@floating-ui)[\\/]/ },
+            { name: 'antd', test: /node_modules[\\/](antd|@ant-design|@rc-component|rc-[a-z-]+)[\\/]/ },
             { name: 'vendor', test: /node_modules/ },
           ],
         },

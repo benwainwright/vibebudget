@@ -16,13 +16,15 @@ test.afterAll(async () => {
 });
 
 const readyToAssign = () => page.getByTestId('ready-to-assign');
+/** An option in the open select's list. */
+const option = (name: string) => page.locator(`.ant-select-dropdown:visible .ant-select-item-option[title="${name}"]`);
 const categoryRow = (name: string) => page.getByTestId(`category-${name}`);
 
 /** Categorises a transaction in the "only uncategorised" list, which it then leaves. */
 async function chooseCategory(payee: string, category: string) {
   const row = page.getByTestId(`transaction-${payee}`);
   await row.getByLabel(`Category for ${payee}`).click();
-  await page.getByRole('option', { name: category, exact: true }).click();
+  await option(category).click();
   await expect(row).toHaveCount(0);
 }
 
@@ -172,7 +174,7 @@ test('records and deletes a manual transaction', async () => {
   const row = page.getByTestId('transaction-Corner shop');
   await expect(row).toContainText('-£4.50');
   await row.getByRole('button', { name: 'Delete Corner shop' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(row).toHaveCount(0);
 });
 
@@ -250,9 +252,9 @@ test('reconnects Monzo after its 90-day approval runs out', async ({ request }) 
 });
 
 /** Picks an option from a select. */
-async function pick(dialog: Locator, label: string, option: string) {
+async function pick(dialog: Locator, label: string, name: string) {
   await dialog.getByLabel(label, { exact: true }).click();
-  await page.getByRole('option', { name: option, exact: true }).click();
+  await option(name).click();
 }
 
 test('categorises new bank transactions with rules and recurring transactions', async ({ request }) => {

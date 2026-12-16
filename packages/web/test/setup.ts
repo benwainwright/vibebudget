@@ -2,14 +2,14 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-// Mantine components are slow to render under coverage instrumentation.
+// Ant Design components are slow to render under coverage instrumentation.
 configure({ asyncUtilTimeout: 5000 });
 
-// jsdom lacks a few browser APIs that Mantine uses.
+// jsdom lacks a few browser APIs that Ant Design uses. Screens are wide, as on a laptop.
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string) => ({
-    matches: false,
+    matches: /min-width/.test(query),
     media: query,
     onchange: null,
     addListener: () => undefined,

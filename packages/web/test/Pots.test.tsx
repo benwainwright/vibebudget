@@ -1,12 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
+import { notices } from '../src/notify.ts';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Providers } from '../src/App.tsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, queries, schedulePotSync } from '../src/queries.ts';
-import { choose, mockApi, renderApp } from './harness.tsx';
+import { choose, clearSelect, mockApi, placeholderOf, renderApp } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: 'pot-bills' },
@@ -72,14 +72,14 @@ describe('pots on the Categories page', () => {
     expect(await screen.findByText('Couldn’t read your pots from Monzo')).toBeInTheDocument();
     expect(screen.getByText('Monzo request failed with status 403')).toBeInTheDocument();
     const picker = await screen.findByLabelText('Pot for Bills', { selector: 'input' });
-    expect(picker).toHaveAttribute('placeholder', 'Couldn’t load pots');
+    expect(placeholderOf(picker)).toBe('Couldn’t load pots');
     expect(picker).toBeDisabled();
     unmount();
 
     setup(status({ pots: [], plan: null, recent: [], accounts: [{ id: 'acc-9', name: 'Joint' }] }));
     renderApp('/categories');
     expect(await screen.findByText('Monzo didn’t return any pots for this account.')).toBeInTheDocument();
-    expect(await screen.findByLabelText('Pot for Rent', { selector: 'input' })).toHaveAttribute('placeholder', 'No pots found');
+    expect(placeholderOf(await screen.findByLabelText('Pot for Rent', { selector: 'input' }))).toBe('No pots found');
   });
 
   it('shows the pot status error', async () => {
@@ -108,12 +108,14 @@ describe('pots on the Categories page', () => {
     expect(within(panel).queryByRole('button', { name: 'Sync pots now' })).not.toBeInTheDocument();
 
     // A category without a pot of its own uses its group's.
-    expect(await screen.findByLabelText('Pot for Rent', { selector: 'input' })).toHaveAttribute('placeholder', 'Bills pot (group’s pot)');
-    expect(screen.getByLabelText('Pot for Games', { selector: 'input' })).toHaveAttribute('placeholder', 'No pot');
+    expect(placeholderOf(await screen.findByLabelText('Pot for Rent', { selector: 'input' }))).toBe('Bills pot (group’s pot)');
+    expect(placeholderOf(screen.getByLabelText('Pot for Games', { selector: 'input' }))).toBe('No pot');
     await choose(user, screen.getByTestId('group-Fun'), 'Pot for Fun', 'Later');
     await waitFor(() => expect(api.sent('PATCH', '/api/groups/g2')[0]?.body).toEqual({ potId: 'pot-later' }));
     await choose(user, screen.getByTestId('category-Holiday'), 'Pot for Holiday', 'Bills pot');
     await waitFor(() => expect(api.sent('PATCH', '/api/categories/holiday')[0]?.body).toEqual({ potId: 'pot-bills' }));
+    await clearSelect(user, screen.getByLabelText('Pot for Holiday', { selector: 'input' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/categories/holiday')[1]?.body).toEqual({ potId: null }));
   }, 20_000);
 
   it('saves settings', async () => {
@@ -226,7 +228,7 @@ describe('syncing pots after budget changes', () => {
 
   it('waits for changes to stop, shows the moves, then syncs once, and only when switched on', async () => {
     vi.useFakeTimers();
-    const show = vi.spyOn(notifications, 'show');
+    const show = vi.spyOn(notices, 'show');
     const api = mockApi({
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
       'GET /api/pots': status({ settings: { ...settings, enabled: true } }),
@@ -277,7 +279,7 @@ describe('syncing pots after budget changes', () => {
 
   it('makes no moves when there are none, and lets the moves be stopped', async () => {
     vi.useFakeTimers();
-    const show = vi.spyOn(notifications, 'show');
+    const show = vi.spyOn(notices, 'show');
     let reply = status({ settings: { ...settings, enabled: true }, plan: { ...status().plan, transfers: [] } });
     const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': () => reply });
     const on = enabled(true);
@@ -291,7 +293,7 @@ describe('syncing pots after budget changes', () => {
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
     expect(show).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
-    const message = show.mock.calls[0]![0].message as ReactElement;
+    const message = show.mock.calls[0]![0].description as ReactElement;
     const user = userEvent.setup();
     render(<Providers env="test">{message}</Providers>);
     expect(screen.getByText('£50.00 out of Bills pot, £100.00 into Holiday')).toBeInTheDocument();

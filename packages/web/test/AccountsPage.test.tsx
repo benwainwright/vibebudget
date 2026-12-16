@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { browser } from '../src/pages/LinkBankPage.tsx';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const linked = account({
   id: 'acc-bank',
@@ -300,7 +300,7 @@ describe('unlinking and deleting accounts', () => {
     await user.click(within(row).getByRole('button', { name: 'More for Mock Bank Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Mock Bank' }));
     await screen.findByRole('dialog', { name: 'Unlink Mock Bank Current?' });
-    await user.keyboard('{Escape}');
+    await closeDialog(user);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Unlink Mock Bank Current?' })).not.toBeInTheDocument());
     await user.click(within(row).getByRole('button', { name: 'More for Mock Bank Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Mock Bank' }));

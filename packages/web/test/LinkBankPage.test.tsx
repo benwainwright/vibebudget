@@ -11,7 +11,7 @@ const institutions = (request: { query: URLSearchParams }) =>
     : request.query.get('country') === 'GB'
       ? [
           { id: 'MONZO', name: 'Monzo', logo: '' },
-          { id: 'BARCLAYS', name: 'Barclays', logo: '' },
+          { id: 'BARCLAYS', name: 'Barclays', logo: 'https://example.com/barclays.png' },
         ]
       : [{ id: 'AIB', name: 'AIB', logo: '' }];
 

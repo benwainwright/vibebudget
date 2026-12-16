@@ -1,6 +1,7 @@
-import { Alert, Button, Center, Paper, PasswordInput, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Card, Flex, Input, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, tokenStore, unwrap } from '../api.ts';
+import { Field, Muted } from '../ui.tsx';
 
 export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
   const [password, setPassword] = useState('');
@@ -22,30 +23,28 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <Center mih="100vh" bg="gray.0">
-      <Paper withBorder shadow="sm" p="xl" w={360}>
+    <Flex justify="center" align="center" style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+      <Card style={{ width: 360 }}>
         <form onSubmit={submit}>
-          <Stack>
+          <Flex vertical gap={16}>
             <div>
-              <Title order={2}>Budget</Title>
-              <Text c="dimmed" size="sm">
-                Give every pound a job.
-              </Text>
+              <Typography.Title level={2} style={{ margin: 0 }}>
+                Budget
+              </Typography.Title>
+              <Muted>Give every pound a job.</Muted>
             </div>
-            {error && <Alert color="red">{error}</Alert>}
-            <PasswordInput
-              label="Password"
-              value={password}
-              onChange={(event) => setPassword(event.currentTarget.value)}
-              required
-              autoFocus
-            />
-            <Button type="submit" loading={busy}>
+            {error && <Alert type="error" title={error} />}
+            <Field label="Password" required>
+              {(id) => (
+                <Input.Password id={id} value={password} onChange={(event) => setPassword(event.currentTarget.value)} required autoFocus />
+              )}
+            </Field>
+            <Button type="primary" htmlType="submit" loading={busy}>
               Sign in
             </Button>
-          </Stack>
+          </Flex>
         </form>
-      </Paper>
-    </Center>
+      </Card>
+    </Flex>
   );
 }

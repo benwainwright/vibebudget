@@ -1,10 +1,11 @@
 import type { Category, CategoryGroup, SpendingRow } from '@budget/core';
-import { Alert, Group, Loader, SegmentedControl, Stack, Table, Tabs, Text, Title } from '@mantine/core';
-import { IconTable } from '@tabler/icons-react';
+import { TableOutlined } from '@ant-design/icons';
+import { Alert, Flex, Segmented, Spin, Tabs } from 'antd';
 import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { money } from '../format.ts';
 import { reportMonths, useCategories, useSpending } from '../queries.ts';
+import { Muted, PageHeader } from '../ui.tsx';
 
 /** "Dec 26": short enough for a column a month. */
 export const shortMonth = (month: string) =>
@@ -53,9 +54,9 @@ function SpendingTable() {
   const categories = useCategories();
 
   const cell = (amount: number, strong = false) => (
-    <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }} fw={strong ? 600 : undefined} c={amount === 0 ? 'dimmed' : undefined}>
+    <td className="num" style={{ fontWeight: strong ? 600 : undefined, color: amount === 0 ? 'rgba(0,0,0,0.45)' : undefined }}>
       {amount === 0 ? '–' : money(amount)}
-    </Table.Td>
+    </td>
   );
   const totals = (amounts: number[], strong = false) => {
     const total = amounts.reduce((sum, amount) => sum + amount, 0);
@@ -75,49 +76,45 @@ function SpendingTable() {
   const sections = arrange(data.rows, categories.data?.groups ?? [], categories.data?.categories ?? []);
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Text c="dimmed" size="sm">
-          What went out of each category, after refunds. Income and transfers between accounts aren’t spending.
-        </Text>
-        <SegmentedControl
+    <Flex vertical gap={16}>
+      <Flex justify="space-between" align="center" gap={12} wrap>
+        <Muted>What went out of each category, after refunds. Income and transfers between accounts aren’t spending.</Muted>
+        <Segmented
           aria-label="Months shown"
           value={range}
           onChange={(value) => setRange(value as (typeof RANGES)[number])}
-          data={RANGES.map((value) => ({ value, label: `${value} months` }))}
+          options={RANGES.map((value) => ({ value, label: `${value} months` }))}
         />
-      </Group>
-      {report.error && <Alert color="red">{report.error.message}</Alert>}
+      </Flex>
+      {report.error && <Alert type="error" title={report.error.message} />}
       {report.isPending && (
-        <Group justify="center">
-          <Loader size="sm" />
-        </Group>
+        <Flex justify="center">
+          <Spin size="small" />
+        </Flex>
       )}
-      {report.data && sections.length === 0 && <Text c="dimmed">No spending in these months.</Text>}
+      {report.data && sections.length === 0 && <Muted>No spending in these months.</Muted>}
       {sections.length > 0 && (
-        <Table.ScrollContainer minWidth={600} type="native">
-          <Table striped highlightOnHover withColumnBorders stickyHeader aria-label="Spending by category and month">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th miw={180} style={{ position: 'sticky', left: 0, background: 'var(--mantine-color-body)', zIndex: 1 }}>
+        <div className="app-table-wrap">
+          <table className="app-table" style={{ minWidth: 600 }} aria-label="Spending by category and month">
+            <thead>
+              <tr>
+                <th className="sticky-left" style={{ minWidth: 180 }}>
                   Category
-                </Table.Th>
+                </th>
                 {months.map((month) => (
-                  <Table.Th key={month} ta="right" style={{ whiteSpace: 'nowrap' }}>
+                  <th key={month} className="num">
                     {shortMonth(month)}
-                  </Table.Th>
+                  </th>
                 ))}
-                <Table.Th ta="right">Total</Table.Th>
-                <Table.Th ta="right">Average</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
+                <th className="num">Total</th>
+                <th className="num">Average</th>
+              </tr>
+            </thead>
+            <tbody>
               {sections.map((section) => (
                 <Fragment key={section.name}>
-                  <Table.Tr bg="var(--mantine-color-default-hover)" data-testid={`group-${section.name}`}>
-                    <Table.Td fw={600} style={{ position: 'sticky', left: 0, background: 'inherit' }}>
-                      {section.name}
-                    </Table.Td>
+                  <tr className="app-table-group" data-testid={`group-${section.name}`}>
+                    <td className="sticky-left">{section.name}</td>
                     {totals(
                       add(
                         section.rows.map((item) => item.row),
@@ -125,28 +122,28 @@ function SpendingTable() {
                       ),
                       true,
                     )}
-                  </Table.Tr>
+                  </tr>
                   {section.rows.map((item) => (
-                    <Table.Tr key={String(item.row.categoryId)} data-testid={`row-${item.name}`}>
-                      <Table.Td pl="lg" style={{ position: 'sticky', left: 0, background: 'var(--mantine-color-body)' }}>
+                    <tr key={String(item.row.categoryId)} data-testid={`row-${item.name}`}>
+                      <td className="sticky-left" style={{ paddingLeft: 24 }}>
                         {item.name}
-                      </Table.Td>
+                      </td>
                       {totals(item.row.amounts)}
-                    </Table.Tr>
+                    </tr>
                   ))}
                 </Fragment>
               ))}
-            </Table.Tbody>
-            <Table.Tfoot>
-              <Table.Tr data-testid="row-total">
-                <Table.Th style={{ position: 'sticky', left: 0, background: 'var(--mantine-color-body)' }}>Total spent</Table.Th>
+            </tbody>
+            <tfoot>
+              <tr data-testid="row-total">
+                <th className="sticky-left">Total spent</th>
                 {totals(add(data.rows, months.length), true)}
-              </Table.Tr>
-            </Table.Tfoot>
-          </Table>
-        </Table.ScrollContainer>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       )}
-    </Stack>
+    </Flex>
   );
 }
 
@@ -157,18 +154,21 @@ export function ReportsPage() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((value) => value === params.get('tab')) ?? 'spending';
   return (
-    <Stack>
-      <Title order={2}>Reports</Title>
-      <Tabs value={tab} onChange={(value) => setParams({ tab: value as string })} keepMounted={false}>
-        <Tabs.List>
-          <Tabs.Tab value="spending" leftSection={<IconTable size={16} />}>
-            Spending by category
-          </Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="spending" pt="md">
-          <SpendingTable />
-        </Tabs.Panel>
-      </Tabs>
-    </Stack>
+    <Flex vertical gap={16}>
+      <PageHeader title="Reports" />
+      <Tabs
+        activeKey={tab}
+        onTabClick={(value) => setParams({ tab: value })}
+        destroyOnHidden
+        items={[
+          {
+            key: 'spending',
+            label: 'Spending by category',
+            icon: <TableOutlined aria-hidden />,
+            children: <SpendingTable />,
+          },
+        ]}
+      />
+    </Flex>
   );
 }

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { download, packFile } from '../src/pages/DataPage.tsx';
-import { account, choose, mockApi, renderApp } from './harness.tsx';
+import { account, choose, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const file = { format: 'budget-export', version: 1, exportedAt: '2026-12-16T08:00:00.000Z', tables: { transactions: [{}, {}] } };
 
@@ -151,7 +151,7 @@ describe('combining a new bank link with an older account', () => {
     expect(await screen.findByText('Imported current is linked to Mock Bank')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await open();
-    await user.keyboard('{Escape}');
+    await closeDialog(user);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     dialog = await open();
     await user.click(within(dialog).getByRole('button', { name: 'Combine' }));

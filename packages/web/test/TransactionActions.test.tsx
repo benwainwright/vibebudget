@@ -189,9 +189,9 @@ describe('scheduled transaction form', () => {
     await user.clear(within(form).getByLabelText('Amount'));
     await user.type(within(form).getByLabelText('Amount'), '190');
     // Salary is only for income.
-    await user.click(within(form).getByRole('radio', { name: 'Income' }));
+    await user.click(within(form).getByRole('radio', { name: 'Income' }).closest('label')!);
     await user.click(within(form).getByLabelText(/This is my salary/));
-    await user.click(within(form).getByRole('radio', { name: 'Payment' }));
+    await user.click(within(form).getByRole('radio', { name: 'Payment' }).closest('label')!);
     expect(within(form).queryByLabelText(/This is my salary/)).not.toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() =>

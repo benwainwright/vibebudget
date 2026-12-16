@@ -1,43 +1,28 @@
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
 import {
-  ActionIcon,
-  Alert,
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  Menu,
-  Modal,
-  Select,
-  Stack,
-  Switch,
-  Table,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
-import {
-  IconArrowMerge,
-  IconBuildingBank,
-  IconCash,
-  IconDots,
-  IconEye,
-  IconEyeOff,
-  IconPencil,
-  IconPlugConnected,
-  IconPlugConnectedX,
-  IconPlus,
-  IconRefresh,
-  IconTrash,
-} from '@tabler/icons-react';
+  ApiOutlined,
+  BankOutlined,
+  DeleteOutlined,
+  DisconnectOutlined,
+  EditOutlined,
+  EyeInvisibleOutlined,
+  EyeOutlined,
+  MergeCellsOutlined,
+  MoreOutlined,
+  PlusOutlined,
+  SyncOutlined,
+  WalletOutlined,
+} from '@ant-design/icons';
+import { Alert, Button, Dropdown, Flex, Modal, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { amountColor, money, parseMoneyInput } from '../format.ts';
+import { money, parseMoneyInput } from '../format.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { isUnsaved, tempId, updateList } from '../cache.ts';
 import { useAccounts, useBankStatus, useOptimistic, useSyncAccount, useSyncingAccounts } from '../queries.ts';
+import { Amount, Muted, PageHeader, rowTestId, SelectField, SwitchField, TextField } from '../ui.tsx';
 import { browser } from './LinkBankPage.tsx';
 
 const TYPE_LABELS: Record<AccountType, string> = {
@@ -92,16 +77,15 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
 
   return (
     <form onSubmit={submit}>
-      <Stack>
-        <TextInput label="Account name" value={name} onChange={(event) => setName(event.currentTarget.value)} required />
-        <Select
+      <Flex vertical gap={16}>
+        <TextField label="Account name" value={name} onChange={setName} required />
+        <SelectField
           label="Type"
-          data={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          options={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
           value={type}
           onChange={(value) => setType(value as AccountType)}
-          allowDeselect={false}
         />
-        <TextInput
+        <TextField
           label="Current balance"
           description={
             type === 'credit'
@@ -109,16 +93,18 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
               : 'Money in this account now. It becomes Ready to Assign.'
           }
           value={balance}
-          onChange={(event) => setBalance(event.currentTarget.value)}
+          onChange={setBalance}
         />
-        <Switch
+        <SwitchField
           label="Include in budget"
           description="Turn off for tracking accounts such as pensions or investments."
           checked={onBudget}
-          onChange={(event) => setOnBudget(event.currentTarget.checked)}
+          onChange={setOnBudget}
         />
-        <Button type="submit">Add account</Button>
-      </Stack>
+        <Button type="primary" htmlType="submit">
+          Add account
+        </Button>
+      </Flex>
     </form>
   );
 }
@@ -169,29 +155,30 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
   };
   return (
     <form onSubmit={submit} aria-label="Edit account">
-      <Stack>
-        <TextInput label="Account name" value={name} onChange={(event) => setName(event.currentTarget.value)} required />
-        <Select
+      <Flex vertical gap={16}>
+        <TextField label="Account name" value={name} onChange={setName} required />
+        <SelectField
           label="Type"
-          data={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          options={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
           value={type}
           onChange={(value) => setType(value as AccountType)}
-          allowDeselect={false}
         />
-        <Switch
+        <SwitchField
           label="Include in budget"
           description="Turn off for tracking accounts such as pensions or investments. Its money then leaves Ready to Assign."
           checked={onBudget}
-          onChange={(event) => setOnBudget(event.currentTarget.checked)}
+          onChange={setOnBudget}
         />
-        <Switch
+        <SwitchField
           label="Closed"
           description="A closed account stops syncing and leaves the sidebar. Its transactions stay."
           checked={closed}
-          onChange={(event) => setClosed(event.currentTarget.checked)}
+          onChange={setClosed}
         />
-        <Button type="submit">Save</Button>
-      </Stack>
+        <Button type="primary" htmlType="submit">
+          Save
+        </Button>
+      </Flex>
     </form>
   );
 }
@@ -209,20 +196,19 @@ function BalanceCheck({ account }: { account: Account }) {
   });
   if (account.bankBalance === null || account.bankBalance === account.balance) return null;
   return (
-    <Stack gap={2} align="end" data-testid="balance-check">
-      <Text size="xs" c="orange" title="Transactions may be missing, deleted, or not yet sent by the bank">
+    <Flex vertical gap={2} align="flex-end" data-testid="balance-check">
+      <Typography.Text type="warning" style={{ fontSize: 12 }} title="Transactions may be missing, deleted, or not yet sent by the bank">
         Bank says {money(account.bankBalance, account.currency)}
-      </Text>
+      </Typography.Text>
       <Button
-        size="compact-xs"
-        variant="subtle"
-        color="orange"
+        size="small"
+        type="link"
         title="Adds a balance adjustment today, which goes to or comes out of Ready to Assign"
         onClick={() => reconcile.mutate(account.id)}
       >
         Match bank
       </Button>
-    </Stack>
+    </Flex>
   );
 }
 
@@ -247,28 +233,24 @@ export function CombineForm({ account, older, onDone }: { account: Account; olde
     onError: notifyError,
   });
   return (
-    <Stack>
-      <Text size="sm">
+    <Flex vertical gap={16}>
+      <Typography.Text>
         Use this bank link for an account you already have, such as one you imported. That account keeps its history and syncs on from where
         it left off. {account.name} and the transactions it just brought in are deleted, so nothing is counted twice.
-      </Text>
-      <Select
+      </Typography.Text>
+      <SelectField
         label="Account to keep"
-        data={older.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+        options={older.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
         value={target}
         onChange={setTarget}
-        allowDeselect={false}
-        comboboxProps={{ withinPortal: false }}
       />
-      <Group justify="end">
-        <Button variant="default" onClick={onDone}>
-          Cancel
-        </Button>
-        <Button disabled={target === null} loading={combine.isPending} onClick={() => combine.mutate(target as string)}>
+      <Flex justify="end" gap={8}>
+        <Button onClick={onDone}>Cancel</Button>
+        <Button type="primary" disabled={target === null} loading={combine.isPending} onClick={() => combine.mutate(target as string)}>
           Combine
         </Button>
-      </Group>
-    </Stack>
+      </Flex>
+    </Flex>
   );
 }
 
@@ -304,63 +286,81 @@ function AccountActions({ account, older }: { account: Account; older: Account[]
 
   return (
     <>
-      <Menu position="bottom-end">
-        <Menu.Target>
-          <ActionIcon variant="subtle" color="gray" aria-label={`More for ${account.name}`}>
-            <IconDots size={16} />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => setConfirming('edit')}>
-            Edit account
-          </Menu.Item>
-          {account.bank && older.length > 0 && (
-            <Menu.Item leftSection={<IconArrowMerge size={14} />} onClick={() => setConfirming('combine')}>
-              Combine with an older copy
-            </Menu.Item>
-          )}
-          <Menu.Item
-            leftSection={account.hidden ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-            onClick={() => hide.mutate(!account.hidden)}
-          >
-            {account.hidden ? 'Show in sidebar' : 'Hide from sidebar'}
-          </Menu.Item>
-          {account.bank && (
-            <Menu.Item leftSection={<IconPlugConnectedX size={14} />} onClick={() => setConfirming('unlink')}>
-              Unlink from {account.bank.institutionName}
-            </Menu.Item>
-          )}
-          <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => setConfirming('delete')}>
-            Delete account
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
-      <Modal opened={confirming === 'combine'} onClose={() => setConfirming(null)} title={`Combine ${account.name}`}>
+      <Dropdown
+        trigger={['click']}
+        placement="bottomRight"
+        menu={{
+          items: [
+            { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit account', onClick: () => setConfirming('edit') },
+            ...(account.bank && older.length > 0
+              ? [
+                  {
+                    key: 'combine',
+                    icon: <MergeCellsOutlined aria-hidden />,
+                    label: 'Combine with an older copy',
+                    onClick: () => setConfirming('combine'),
+                  },
+                ]
+              : []),
+            {
+              key: 'hide',
+              icon: account.hidden ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />,
+              label: account.hidden ? 'Show in sidebar' : 'Hide from sidebar',
+              onClick: () => hide.mutate(!account.hidden),
+            },
+            ...(account.bank
+              ? [
+                  {
+                    key: 'unlink',
+                    icon: <DisconnectOutlined aria-hidden />,
+                    label: `Unlink from ${account.bank.institutionName}`,
+                    onClick: () => setConfirming('unlink'),
+                  },
+                ]
+              : []),
+            {
+              key: 'delete',
+              icon: <DeleteOutlined aria-hidden />,
+              danger: true,
+              label: 'Delete account',
+              onClick: () => setConfirming('delete'),
+            },
+          ],
+        }}
+      >
+        <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={`More for ${account.name}`} />
+      </Dropdown>
+      <Modal
+        open={confirming === 'combine'}
+        onCancel={() => setConfirming(null)}
+        title={`Combine ${account.name}`}
+        footer={null}
+        destroyOnHidden
+      >
         <CombineForm account={account} older={older} onDone={() => setConfirming(null)} />
       </Modal>
-      <Modal opened={confirming === 'edit'} onClose={() => setConfirming(null)} title={`Edit ${account.name}`}>
+      <Modal open={confirming === 'edit'} onCancel={() => setConfirming(null)} title={`Edit ${account.name}`} footer={null} destroyOnHidden>
         <EditAccountForm account={account} onDone={() => setConfirming(null)} />
       </Modal>
       <Modal
-        opened={confirming === 'unlink' || confirming === 'delete'}
-        onClose={() => setConfirming(null)}
+        open={confirming === 'unlink' || confirming === 'delete'}
+        onCancel={() => setConfirming(null)}
         title={confirming === 'unlink' ? `Unlink ${account.name}?` : `Delete ${account.name}?`}
+        destroyOnHidden
+        footer={[
+          <Button key="cancel" onClick={() => setConfirming(null)}>
+            Cancel
+          </Button>,
+          <Button key="confirm" type="primary" danger={confirming === 'delete'} onClick={confirm}>
+            {confirming === 'unlink' ? 'Unlink' : 'Delete'}
+          </Button>,
+        ]}
       >
-        <Stack>
-          <Text size="sm">
-            {confirming === 'unlink'
-              ? 'It stops syncing and the app forgets its bank access. The account and its transactions stay, as a manual account. Linking the same bank account again picks it back up.'
-              : 'The account and all its transactions are deleted, which changes your budget. This can’t be undone.'}
-          </Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setConfirming(null)}>
-              Cancel
-            </Button>
-            <Button color={confirming === 'delete' ? 'red' : undefined} onClick={confirm}>
-              {confirming === 'unlink' ? 'Unlink' : 'Delete'}
-            </Button>
-          </Group>
-        </Stack>
+        <Typography.Text>
+          {confirming === 'unlink'
+            ? 'It stops syncing and the app forgets its bank access. The account and its transactions stay, as a manual account. Linking the same bank account again picks it back up.'
+            : 'The account and all its transactions are deleted, which changes your budget. This can’t be undone.'}
+        </Typography.Text>
       </Modal>
     </>
   );
@@ -381,149 +381,156 @@ export function AccountsPage() {
   ];
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Title order={2}>Accounts</Title>
-        <Group>
-          <Button variant="default" leftSection={<IconCash size={16} />} onClick={() => setAdding('cash')}>
-            Add cash
-          </Button>
-          <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => setAdding('account')}>
-            Add account
-          </Button>
-          <Button leftSection={<IconBuildingBank size={16} />} onClick={() => navigate('/accounts/link')} disabled={!bank.data?.enabled}>
-            Link bank account
-          </Button>
-        </Group>
-      </Group>
+    <Flex vertical gap={16}>
+      <PageHeader
+        title="Accounts"
+        extra={
+          <>
+            <Button icon={<WalletOutlined aria-hidden />} onClick={() => setAdding('cash')}>
+              Add cash
+            </Button>
+            <Button icon={<PlusOutlined aria-hidden />} onClick={() => setAdding('account')}>
+              Add account
+            </Button>
+            <Button
+              type="primary"
+              icon={<BankOutlined aria-hidden />}
+              onClick={() => navigate('/accounts/link')}
+              disabled={!bank.data?.enabled}
+            >
+              Link bank account
+            </Button>
+          </>
+        }
+      />
 
       {bank.data && !bank.data.enabled && (
-        <Alert color="gray">
-          Bank syncing is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY)
-          on the server to link banks.
-        </Alert>
+        <Alert
+          type="info"
+          title="Bank syncing is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY) on the server to link banks."
+        />
       )}
       {expired.length > 0 && (
-        <Alert color="orange" title="Bank access has lapsed">
-          {expired.join(' and ')} stopped sharing data, so {expired.length === 1 ? 'it isn’t' : 'they aren’t'} syncing. Press Reconnect next
-          to the account and approve access again.
-        </Alert>
+        <Alert
+          type="warning"
+          title="Bank access has lapsed"
+          description={`${expired.join(' and ')} stopped sharing data, so ${expired.length === 1 ? 'it isn’t' : 'they aren’t'} syncing. Press Reconnect next to the account and approve access again.`}
+        />
       )}
-      {accounts.error && <Alert color="red">{accounts.error.message}</Alert>}
+      {accounts.error && <Alert type="error" title={accounts.error.message} />}
 
-      <Table>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Account</Table.Th>
-            <Table.Th>Bank</Table.Th>
-            <Table.Th ta="right">Balance</Table.Th>
-            <Table.Th />
-            <Table.Th />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {accounts.data?.map((account) => (
-            <Table.Tr key={account.id} data-testid={`account-${account.name}`}>
-              <Table.Td>
-                <Anchor component={Link} to={`/transactions?accountId=${account.id}`}>
-                  {account.name}
-                </Anchor>
-                <Group gap={4}>
-                  <Text size="xs" c="dimmed">
-                    {TYPE_LABELS[account.type]}
-                  </Text>
-                  {!account.onBudget && (
-                    <Badge size="xs" variant="outline">
-                      Tracking
-                    </Badge>
+      <Table<Account>
+        rowKey="id"
+        dataSource={accounts.data ?? []}
+        loading={accounts.isPending}
+        pagination={false}
+        onRow={rowTestId((account) => `account-${account.name}`)}
+        locale={{ emptyText: accounts.data ? 'No accounts yet. Link your bank or add one by hand.' : ' ' }}
+        columns={[
+          {
+            title: 'Account',
+            key: 'account',
+            render: (_, account) => (
+              <>
+                <Link to={`/transactions?accountId=${account.id}`}>{account.name}</Link>
+                <Flex gap={4} align="center" wrap>
+                  <Muted small>{TYPE_LABELS[account.type]}</Muted>
+                  {!account.onBudget && <Tag>Tracking</Tag>}
+                  {account.closed && <Tag>Closed</Tag>}
+                  {account.hidden && <Tag>Hidden</Tag>}
+                </Flex>
+              </>
+            ),
+          },
+          {
+            title: 'Bank',
+            key: 'bank',
+            render: (_, account) =>
+              account.bank ? (
+                <Flex vertical align="flex-start">
+                  <Typography.Text>{account.bank.institutionName}</Typography.Text>
+                  <Muted small>
+                    {account.bank.lastSyncedAt ? `Synced ${new Date(account.bank.lastSyncedAt).toLocaleString('en-GB')}` : 'Not synced yet'}
+                  </Muted>
+                  {account.bank.status === 'expired' ? (
+                    <Tag color="orange">Reconnect needed</Tag>
+                  ) : (
+                    account.bank.accessExpiresAt && <Muted small>Reconnect by {formatDate(account.bank.accessExpiresAt)}</Muted>
                   )}
-                  {account.closed && (
-                    <Badge size="xs" color="gray">
-                      Closed
-                    </Badge>
-                  )}
-                  {account.hidden && (
-                    <Badge size="xs" color="gray" variant="light">
-                      Hidden
-                    </Badge>
-                  )}
-                </Group>
-              </Table.Td>
-              <Table.Td>
-                {account.bank ? (
-                  <Stack gap={0}>
-                    <Text size="sm">{account.bank.institutionName}</Text>
-                    <Text size="xs" c="dimmed">
-                      {account.bank.lastSyncedAt
-                        ? `Synced ${new Date(account.bank.lastSyncedAt).toLocaleString('en-GB')}`
-                        : 'Not synced yet'}
-                    </Text>
-                    {account.bank.status === 'expired' ? (
-                      <Badge size="xs" color="orange" variant="light">
-                        Reconnect needed
-                      </Badge>
-                    ) : (
-                      account.bank.accessExpiresAt && (
-                        <Text size="xs" c="dimmed">
-                          Reconnect by {formatDate(account.bank.accessExpiresAt)}
-                        </Text>
-                      )
-                    )}
-                  </Stack>
-                ) : account.lastSyncedAt ? (
-                  <Text size="xs" c="dimmed" title="Link this bank again to carry on syncing from here">
-                    Not linked · synced to {formatDate(account.lastSyncedAt)}
-                  </Text>
-                ) : (
-                  <Text size="sm" c="dimmed">
-                    Manual
-                  </Text>
-                )}
-              </Table.Td>
-              <Table.Td ta="right">
-                <Text fw={600} c={amountColor(account.balance)}>
-                  {money(account.balance, account.currency)}
-                </Text>
+                </Flex>
+              ) : account.lastSyncedAt ? (
+                <span title="Link this bank again to carry on syncing from here">
+                  <Muted small>Not linked · synced to {formatDate(account.lastSyncedAt)}</Muted>
+                </span>
+              ) : (
+                <Muted>Manual</Muted>
+              ),
+          },
+          {
+            title: 'Balance',
+            key: 'balance',
+            align: 'right',
+            render: (_, account) => (
+              <>
+                <Amount value={account.balance} currency={account.currency} strong />
                 <BalanceCheck account={account} />
-              </Table.Td>
-              <Table.Td ta="right">
+              </>
+            ),
+          },
+          {
+            key: 'sync',
+            align: 'right',
+            render: (_, account) => (
+              <>
                 {account.bank?.status === 'expired' && (
                   <Button
-                    size="xs"
-                    color="orange"
-                    leftSection={<IconPlugConnected size={14} />}
+                    size="small"
+                    type="primary"
+                    icon={<ApiOutlined aria-hidden />}
                     onClick={() => reconnect(account.bank as NonNullable<Account['bank']>)}
                   >
                     Reconnect
                   </Button>
                 )}
                 {account.bank?.status === 'linked' && (
+                  // The icon spins rather than antd's loading state, which would add "loading" to the button's name.
                   <Button
-                    size="xs"
-                    variant="light"
-                    leftSection={<IconRefresh size={14} />}
-                    loading={syncing.includes(account.id)}
+                    size="small"
+                    icon={<SyncOutlined aria-hidden spin={syncing.includes(account.id)} />}
+                    disabled={syncing.includes(account.id)}
+                    data-loading={syncing.includes(account.id) || undefined}
                     onClick={() => sync.mutate(account.id)}
                   >
                     Sync
                   </Button>
                 )}
-              </Table.Td>
-              <Table.Td w={40}>{!isUnsaved(account.id) && <AccountActions account={account} older={older} />}</Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-      {accounts.data?.length === 0 && <Text c="dimmed">No accounts yet. Link your bank or add one by hand.</Text>}
+              </>
+            ),
+          },
+          {
+            key: 'actions',
+            width: 48,
+            render: (_, account) => !isUnsaved(account.id) && <AccountActions account={account} older={older} />,
+          },
+        ]}
+      />
 
-      <Modal opened={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}>
+      <Modal
+        open={adding !== null}
+        onCancel={close}
+        title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}
+        footer={null}
+        destroyOnHidden
+      >
         {adding === 'cash' && (
-          <Text size="sm" c="dimmed" mb="sm">
-            Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by hand or with a rule.
-          </Text>
+          <div style={{ marginBottom: 12 }}>
+            <Muted>
+              Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by hand or with a rule.
+            </Muted>
+          </div>
         )}
         <AddAccountForm onDone={close} preset={adding === 'cash' ? { name: 'Cash', type: 'cash' } : undefined} />
       </Modal>
-    </Stack>
+    </Flex>
   );
 }

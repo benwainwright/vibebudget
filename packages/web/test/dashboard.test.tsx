@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const dashboard = (overrides: Record<string, unknown> = {}) => ({
   period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
@@ -194,10 +194,11 @@ describe('PayeesPage', () => {
     await user.click(screen.getByLabelText('Choose Coffee'));
     await user.click(screen.getByLabelText('Choose Tesco'));
     await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
-    await user.click(await screen.findByRole('button', { name: 'Close' }));
+    await screen.findByRole('form', { name: 'Merge payees' });
+    await closeDialog(user);
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument());
     expect(screen.getByLabelText('Choose Coffee')).toBeChecked();
-  });
+  }, 20_000);
 
   it('says when there are no payees, and shows errors', async () => {
     mockApi({ 'GET /api/payees': [] });

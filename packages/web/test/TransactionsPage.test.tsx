@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { categoryOptions } from '../src/components/CategorySelect.tsx';
-import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
+import { account, choose, clearSelect, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
@@ -50,16 +50,20 @@ function setup(extra: Record<string, unknown> = {}) {
 describe('categoryOptions', () => {
   it('offers transfers to the accounts given', () => {
     expect(categoryOptions(groups, categories, [account({ id: 'cash', name: 'Cash' }) as never]).slice(0, 2)).toEqual([
-      { group: 'Income', items: [{ value: 'income', label: 'Ready to Assign' }] },
-      { group: 'Transfer to or from', items: [{ value: 'transfer:cash', label: 'Transfer: Cash' }] },
+      { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
+      { label: 'Transfer to or from', title: 'Transfer to or from', options: [{ value: 'transfer:cash', label: 'Transfer: Cash' }] },
     ]);
-    expect(categoryOptions(groups, categories, [])[1]).toEqual({ group: 'Bills', items: [{ value: 'rent', label: 'Rent' }] });
+    expect(categoryOptions(groups, categories, [])[1]).toEqual({
+      label: 'Bills',
+      title: 'Bills',
+      options: [{ value: 'rent', label: 'Rent' }],
+    });
   });
 
   it('offers Ready to Assign and visible categories by group, and no transfer without an account', () => {
     expect(categoryOptions(groups, categories)).toEqual([
-      { group: 'Income', items: [{ value: 'income', label: 'Ready to Assign' }] },
-      { group: 'Bills', items: [{ value: 'rent', label: 'Rent' }] },
+      { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
+      { label: 'Bills', title: 'Bills', options: [{ value: 'rent', label: 'Rent' }] },
     ]);
   });
 });
@@ -169,7 +173,9 @@ describe('TransactionsPage', () => {
     });
     const { user } = renderApp('/transactions?recurringId=s1');
     expect(await screen.findByText('Showing transactions linked to Rent.')).toBeInTheDocument();
-    expect(within(screen.getByTestId('transaction-Landlord')).getByText('Rent', { selector: '.mantine-Badge-label' })).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('transaction-Landlord')).getByText('Rent', { selector: '.ant-tag, .ant-tag span' }),
+    ).toBeInTheDocument();
     expect(within(screen.getByTestId('transaction-Employer')).getByText('Recurring')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all' }));
     await waitFor(() => expect(screen.queryByText(/Showing transactions linked/)).not.toBeInTheDocument());
@@ -195,6 +201,9 @@ describe('TransactionsPage', () => {
     await user.click(filter);
     await user.click(await screen.findByRole('option', { name: 'Savings' }));
     expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
+    // Clearing the filter shows every account again.
+    await clearSelect(user, screen.getAllByLabelText('Account', { selector: 'input' })[0] as HTMLElement);
+    expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
   });
 
   it('shows an empty list and load errors', async () => {
@@ -235,9 +244,12 @@ describe('TransactionsPage', () => {
     await user.clear(within(form).getByLabelText(/Date/));
     await user.type(within(form).getByLabelText(/Date/), '2026-12-01');
     await user.type(within(form).getByLabelText('Amount'), '-10');
+    // A category chosen and then cleared leaves it uncategorised.
+    await choose(user, form, 'Category', 'Rent');
+    await clearSelect(user, within(form).getByLabelText('Category', { selector: 'input' }));
     await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(2));
-    expect(api.sent('POST', '/api/transactions')[1]?.body).toMatchObject({ amount: 1000, date: '2026-12-01' });
+    expect(api.sent('POST', '/api/transactions')[1]?.body).toMatchObject({ amount: 1000, date: '2026-12-01', categoryId: null });
   });
 
   it('reports a failed add', async () => {

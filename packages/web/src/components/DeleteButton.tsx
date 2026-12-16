@@ -1,5 +1,5 @@
-import { ActionIcon, Button, Group, Popover, Stack, Text } from '@mantine/core';
-import { IconTrash } from '@tabler/icons-react';
+import { DeleteOutlined } from '@ant-design/icons';
+import { Button, Flex, Popover, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
 
 interface Props {
@@ -15,23 +15,24 @@ interface Props {
 export function DeleteButton({ label, warning, onConfirm, disabled, children }: Props) {
   const [opened, setOpened] = useState(false);
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow trapFocus>
-      <Popover.Target>
-        <ActionIcon variant="subtle" color="gray" aria-label={label} disabled={disabled} onClick={() => setOpened(true)}>
-          <IconTrash size={16} />
-        </ActionIcon>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <Stack gap="xs" maw={280}>
-          <Text size="sm">{warning}</Text>
+    <Popover
+      open={opened}
+      onOpenChange={setOpened}
+      trigger="click"
+      destroyOnHidden
+      placement="bottomRight"
+      content={
+        <Flex vertical gap={8} style={{ maxWidth: 280 }}>
+          <Typography.Text>{warning}</Typography.Text>
           {children}
-          <Group gap="xs" justify="end">
-            <Button size="xs" variant="default" onClick={() => setOpened(false)}>
+          <Flex gap={8} justify="end">
+            <Button size="small" onClick={() => setOpened(false)}>
               Keep
             </Button>
             <Button
-              size="xs"
-              color="red"
+              size="small"
+              danger
+              type="primary"
               onClick={() => {
                 setOpened(false);
                 onConfirm();
@@ -39,9 +40,11 @@ export function DeleteButton({ label, warning, onConfirm, disabled, children }: 
             >
               Delete
             </Button>
-          </Group>
-        </Stack>
-      </Popover.Dropdown>
+          </Flex>
+        </Flex>
+      }
+    >
+      <Button type="text" icon={<DeleteOutlined aria-hidden />} aria-label={label} disabled={disabled} />
     </Popover>
   );
 }

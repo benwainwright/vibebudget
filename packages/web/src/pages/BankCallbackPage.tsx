@@ -1,8 +1,9 @@
-import { Alert, Button, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Flex, Spin, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApiError, client, unwrap } from '../api.ts';
+import { PageHeader } from '../ui.tsx';
 
 type State =
   | { status: 'working' }
@@ -58,40 +59,41 @@ export function BankCallbackPage() {
   }, [reference, error, complete]);
 
   return (
-    <Stack maw={520}>
-      <Title order={2}>Linking your bank</Title>
+    <Flex vertical gap={16} style={{ maxWidth: 520 }}>
+      <PageHeader title="Linking your bank" />
       {state.status === 'working' && (
-        <Group>
-          <Loader size="sm" />
-          <Text>Importing your accounts and transactions…</Text>
-        </Group>
+        <Flex gap={12} align="center">
+          <Spin size="small" />
+          <Typography.Text>Importing your accounts and transactions…</Typography.Text>
+        </Flex>
       )}
       {state.status === 'approve' && (
-        <Alert color="blue" title="Approve access in your banking app">
-          <Stack gap="sm" align="flex-start">
-            <Text size="sm">{state.message}</Text>
-            <Button onClick={() => complete(reference as string)}>Continue</Button>
-          </Stack>
-        </Alert>
+        <Alert
+          type="info"
+          title="Approve access in your banking app"
+          description={
+            <Flex vertical gap={8} align="flex-start">
+              <Typography.Text>{state.message}</Typography.Text>
+              <Button type="primary" onClick={() => complete(reference as string)}>
+                Continue
+              </Button>
+            </Flex>
+          }
+        />
       )}
       {state.status === 'done' && (
-        <Alert color="teal" title="Bank linked">
-          Linked {state.count} account{state.count === 1 ? '' : 's'}. New transactions will sync every day. Give each one a category, and
-          categorise income as “Ready to Assign”.
-        </Alert>
+        <Alert
+          type="success"
+          title="Bank linked"
+          description={`Linked ${state.count} account${state.count === 1 ? '' : 's'}. New transactions will sync every day. Give each one a category, and categorise income as “Ready to Assign”.`}
+        />
       )}
-      {state.status === 'failed' && (
-        <Alert color="red" title="Linking failed">
-          {state.message}
-        </Alert>
-      )}
+      {state.status === 'failed' && <Alert type="error" title="Linking failed" description={state.message} />}
       {(state.status === 'done' || state.status === 'failed') && (
-        <Group>
-          <Button component={Link} to="/accounts">
-            Go to accounts
-          </Button>
-        </Group>
+        <div>
+          <Link to="/accounts">Go to accounts</Link>
+        </div>
       )}
-    </Stack>
+    </Flex>
   );
 }

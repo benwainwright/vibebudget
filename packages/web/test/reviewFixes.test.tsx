@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateMoneyInput } from '../src/format.ts';
 import { assignInBudget, moveInBudget, shown } from '../src/pages/BudgetPage.tsx';
 import { deleteWarning } from '../src/pages/TransactionsPage.tsx';
-import { account, choose, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
+import { account, choose, clearSelect, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
 const line = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -227,11 +227,11 @@ describe('transactions', () => {
     let form = await edit('Split shop');
     expect(within(form).getByLabelText('Amount')).toBeDisabled();
     expect(within(form).getByText(/Undo the split to change the amount/)).toBeInTheDocument();
-    await user.keyboard('{Escape}');
+    await closeDialog(user);
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument());
     form = await edit('ATM');
     expect(within(form).getByText(/its other side in Cash changes to match/)).toBeInTheDocument();
-    await user.keyboard('{Escape}');
+    await closeDialog(user);
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument());
 
     form = await edit('Landlord');
@@ -244,7 +244,7 @@ describe('transactions', () => {
 
     await user.clear(amount);
     await user.type(amount, '1250');
-    await user.click(within(form).getByRole('radio', { name: 'Inflow' }));
+    await user.click(within(form).getByRole('radio', { name: 'Inflow' }).closest('label')!);
     const date = within(form).getByLabelText(/^Date/);
     await user.clear(date);
     await user.type(date, '2026-12-03');
@@ -303,7 +303,7 @@ describe('accounts', () => {
     await user.type(name, '   ');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(api.sent('PATCH', '/api/accounts/acc-1')).toHaveLength(0);
-    await user.keyboard('{Escape}');
+    await closeDialog(user);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'More for Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
@@ -381,6 +381,9 @@ describe('deleting categories', () => {
     // Not to a category in the group going.
     expect(screen.queryByRole('option', { name: 'Films' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
+    // Changing your mind and picking again.
+    await clearSelect(user, screen.getByLabelText('Move its transactions and money to', { selector: 'input' }));
+    await choose(user, document.body, 'Move its transactions and money to', 'Rent');
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(api.sent('DELETE', '/api/groups/g2')[0]?.query.get('moveTo')).toBe('rent'));
   });
@@ -440,7 +443,8 @@ describe('notes and tags', () => {
       'POST /api/transactions': { status: 201, body: tx('Cafe') },
     });
     const { user } = renderApp('/transactions?accountId=acc-1&tag=work');
-    await waitFor(() => expect(screen.getByLabelText('Tag', { selector: 'input' })).toHaveAttribute('placeholder', 'No tags yet'));
+    // The tag being shown stays in the filter, even with no tags to pick.
+    await waitFor(() => expect(screen.getByLabelText('Tag', { selector: 'input' }).closest('.ant-select')).toHaveTextContent('work'));
     const form = await screen.findByRole('form', { name: 'Add transaction' });
     await user.type(within(form).getByLabelText('Payee'), 'Cafe');
     await user.type(within(form).getByLabelText('Amount'), '3');

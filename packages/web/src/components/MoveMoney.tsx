@@ -1,7 +1,8 @@
 import { toDecimalString, type BudgetCategoryLine, type BudgetGroupLine, type Minor } from '@budget/core';
-import { Button, Popover, Select, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Button, Flex, Input, Popover, Select, Typography } from 'antd';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { money, parseMoneyInput } from '../format.ts';
+import { PlainButton } from '../ui.tsx';
 
 interface Props {
   category: BudgetCategoryLine;
@@ -26,12 +27,13 @@ export function MoveMoney({ category, groups, disabled, onMove, children }: Prop
   const [invalid, setInvalid] = useState(false);
   const choices = groups
     .map((group) => ({
-      group: group.name,
-      items: group.categories
+      label: group.name,
+      title: group.name,
+      options: group.categories
         .filter((line) => line.id !== category.id && !line.hidden)
         .map((line) => ({ value: line.id, label: `${line.name} (${money(line.available)})` })),
     }))
-    .filter((group) => group.items.length > 0);
+    .filter((group) => group.options.length > 0);
 
   const open = () => {
     setOther(null);
@@ -52,21 +54,21 @@ export function MoveMoney({ category, groups, disabled, onMove, children }: Prop
   };
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow trapFocus>
-      <Popover.Target>
-        <UnstyledButton aria-label={`Move money for ${category.name}`} disabled={disabled} onClick={open}>
-          {children}
-        </UnstyledButton>
-      </Popover.Target>
-      <Popover.Dropdown>
+    <Popover
+      open={opened}
+      onOpenChange={setOpened}
+      trigger="click"
+      destroyOnHidden
+      placement="bottomRight"
+      content={
         <form onSubmit={submit}>
-          <Stack gap="xs" w={260}>
-            <Text size="sm" fw={500}>
+          <Flex vertical gap={8} style={{ width: 260 }}>
+            <Typography.Text strong>
               {overspent ? `Cover ${category.name}’s overspending` : `Move money from ${category.name}`}
-            </Text>
-            <TextInput
+            </Typography.Text>
+            <Input
               aria-label="Amount to move"
-              size="xs"
+              size="small"
               inputMode="decimal"
               value={text}
               onChange={(event) => {
@@ -77,27 +79,31 @@ export function MoveMoney({ category, groups, disabled, onMove, children }: Prop
             <Select
               aria-label={overspent ? 'Take it from' : 'Move it to'}
               placeholder={overspent ? 'Take it from…' : 'Move it to…'}
-              size="xs"
-              data={choices}
-              value={other}
-              onChange={(value) => {
+              size="small"
+              options={choices}
+              value={other ?? undefined}
+              onChange={(value: string) => {
                 setOther(value);
                 setInvalid(false);
               }}
-              searchable
-              comboboxProps={{ withinPortal: false }}
+              showSearch={{ optionFilterProp: 'label' }}
+              getPopupContainer={(node) => node.parentElement as HTMLElement}
             />
             {invalid && (
-              <Text size="xs" c="red">
+              <Typography.Text type="danger" style={{ fontSize: 12 }}>
                 Enter an amount and choose a category.
-              </Text>
+              </Typography.Text>
             )}
-            <Button size="xs" type="submit">
+            <Button size="small" type="primary" htmlType="submit">
               Move
             </Button>
-          </Stack>
+          </Flex>
         </form>
-      </Popover.Dropdown>
+      }
+    >
+      <PlainButton aria-label={`Move money for ${category.name}`} disabled={disabled} onClick={open}>
+        {children}
+      </PlainButton>
     </Popover>
   );
 }

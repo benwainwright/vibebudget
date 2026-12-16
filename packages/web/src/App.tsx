@@ -1,5 +1,5 @@
-import { MantineProvider, createTheme } from '@mantine/core';
-import { Notifications } from '@mantine/notifications';
+import { App as AntApp, ConfigProvider, type ThemeConfig } from 'antd';
+import enGB from 'antd/locale/en_GB';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider, type PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { SIGNED_OUT_EVENT, tokenStore } from './api.ts';
 import { Layout } from './components/Layout.tsx';
+import { NotificationHolder } from './notify.ts';
 import { AccountsPage } from './pages/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
@@ -22,11 +23,14 @@ import { RecurringPage } from './pages/RecurringPage.tsx';
 import { RulesPage } from './pages/RulesPage.tsx';
 import { TransactionsPage } from './pages/TransactionsPage.tsx';
 
-const theme = createTheme({ primaryColor: 'teal', defaultRadius: 'md', fontFamily: 'Inter, system-ui, sans-serif' });
+const theme: ThemeConfig = { token: { colorPrimary: '#0ca678', fontFamily: 'Inter, system-ui, sans-serif' } };
+/** Unit tests skip animations, so dialogs and menus open and close at once. */
+const testTheme: ThemeConfig = { ...theme, token: { ...theme.token, motion: false } };
+const THEMES = { default: theme, test: testTheme };
 
 interface ProvidersProps {
   children: ReactNode;
-  /** "test" turns off Mantine transitions and portals, for unit tests. */
+  /** "test" turns off animations, for unit tests. */
   env?: 'default' | 'test';
   /** Where to save the cache between visits. Left out, nothing is saved. */
   persist?: PersistOptions;
@@ -56,16 +60,19 @@ export const browserCache = (storage: Storage, buster: string): PersistOptions =
 export function Providers({ children, env = 'default', persist }: ProvidersProps) {
   const [client] = useState(createQueryClient);
   return (
-    <MantineProvider theme={theme} env={env}>
-      <Notifications position="top-right" />
-      {persist ? (
-        <PersistQueryClientProvider client={client} persistOptions={persist}>
-          {children}
-        </PersistQueryClientProvider>
-      ) : (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      )}
-    </MantineProvider>
+    // jsdom has no layout, so lists render whole in tests rather than virtually.
+    <ConfigProvider theme={THEMES[env]} locale={enGB} virtual={env !== 'test'}>
+      <AntApp>
+        <NotificationHolder />
+        {persist ? (
+          <PersistQueryClientProvider client={client} persistOptions={persist}>
+            {children}
+          </PersistQueryClientProvider>
+        ) : (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        )}
+      </AntApp>
+    </ConfigProvider>
   );
 }
 

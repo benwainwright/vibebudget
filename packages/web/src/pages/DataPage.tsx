@@ -1,10 +1,11 @@
-import { Alert, Button, Card, FileInput, Group, List, Modal, Stack, Text, Title } from '@mantine/core';
-import { IconDownload, IconUpload } from '@tabler/icons-react';
+import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Flex, Modal, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
+import { CardTitle, Field, Muted, PageHeader } from '../ui.tsx';
 
 /** Saves `text` as a file in the browser's downloads. */
 export const download = {
@@ -58,96 +59,94 @@ export function DataPage() {
   });
 
   return (
-    <Stack maw={720}>
-      <Title order={2}>Import and export</Title>
-      <Text c="dimmed">
+    <Flex vertical gap={16} style={{ maxWidth: 720 }}>
+      <PageHeader title="Import and export" />
+      <Muted>
         Move everything to another copy of this app, such as from your computer to the web: accounts, transactions with their notes and
         tags, categories, budgets, targets, rules and scheduled transactions.
-      </Text>
+      </Muted>
 
-      <Card withBorder>
-        <Stack gap="sm">
-          <Title order={4}>1. Export from this copy</Title>
-          <Text size="sm">
+      <Card title={<CardTitle>1. Export from this copy</CardTitle>}>
+        <Flex vertical gap={12} align="flex-start">
+          <Typography.Text>
             Saves a file with everything in this copy. Bank links aren’t included: you link your banks again after importing.
-          </Text>
-          <Group>
-            <Button leftSection={<IconDownload size={16} />} loading={exportData.isPending} onClick={() => exportData.mutate()}>
-              Export everything
-            </Button>
-          </Group>
-        </Stack>
+          </Typography.Text>
+          <Button type="primary" icon={<DownloadOutlined aria-hidden />} loading={exportData.isPending} onClick={() => exportData.mutate()}>
+            Export everything
+          </Button>
+        </Flex>
       </Card>
 
-      <Card withBorder>
-        <Stack gap="sm">
-          <Title order={4}>2. Import into the other copy</Title>
-          <Alert color="orange" title="Importing replaces everything">
-            Whatever is in this copy now, including its bank links, is replaced by what’s in the file.
-          </Alert>
-          <FileInput
-            label="Export file"
-            placeholder="Choose a budget-….json file"
-            accept="application/json,.json"
-            value={file}
-            onChange={setFile}
-            clearable
+      <Card title={<CardTitle>2. Import into the other copy</CardTitle>}>
+        <Flex vertical gap={12} align="flex-start">
+          <Alert
+            type="warning"
+            title="Importing replaces everything"
+            description="Whatever is in this copy now, including its bank links, is replaced by what’s in the file."
           />
-          <Group>
-            <Button
-              color="orange"
-              leftSection={<IconUpload size={16} />}
-              disabled={file === null}
-              loading={importData.isPending}
-              onClick={() => setConfirming(true)}
-            >
-              Import
-            </Button>
-          </Group>
-        </Stack>
+          <Field label="Export file" description="Choose a budget-….json file">
+            {(id) => (
+              <input
+                id={id}
+                type="file"
+                accept="application/json,.json"
+                onChange={(event) => setFile((event.currentTarget.files as FileList).item(0))}
+              />
+            )}
+          </Field>
+          <Button
+            danger
+            icon={<UploadOutlined aria-hidden />}
+            disabled={file === null}
+            loading={importData.isPending}
+            onClick={() => setConfirming(true)}
+          >
+            Import
+          </Button>
+        </Flex>
       </Card>
 
-      <Card withBorder>
-        <Stack gap="sm">
-          <Title order={4}>3. Link your banks again</Title>
-          <List size="sm" spacing="xs">
-            <List.Item>
-              On <Link to="/accounts">Accounts</Link>, link each bank again. An account the bank recognises picks up where the export left
-              off, so nothing comes in twice.
-            </List.Item>
-            <List.Item>
-              If a bank shows up as a new account instead, choose <b>Combine with an older copy</b> from that account’s menu and pick the
-              imported one.
-            </List.Item>
-            <List.Item>
-              Moving money between Monzo pots is switched off by the import. Switch it back on in Categories when you’re ready.
-            </List.Item>
-          </List>
-        </Stack>
+      <Card title={<CardTitle>3. Link your banks again</CardTitle>}>
+        <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <li>
+            On <Link to="/accounts">Accounts</Link>, link each bank again. An account the bank recognises picks up where the export left
+            off, so nothing comes in twice.
+          </li>
+          <li>
+            If a bank shows up as a new account instead, choose <b>Combine with an older copy</b> from that account’s menu and pick the
+            imported one.
+          </li>
+          <li>Moving money between Monzo pots is switched off by the import. Switch it back on in Categories when you’re ready.</li>
+        </ul>
       </Card>
 
-      <Modal opened={confirming} onClose={() => setConfirming(false)} title="Replace everything here?">
-        <Stack>
-          <Text size="sm">
-            Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might
-            want it back.
-          </Text>
-          <Group justify="end">
-            <Button variant="default" onClick={() => setConfirming(false)}>
-              Keep what’s here
-            </Button>
-            <Button
-              color="orange"
-              onClick={() => {
-                setConfirming(false);
-                importData.mutate(file as File);
-              }}
-            >
-              Replace everything
-            </Button>
-          </Group>
-        </Stack>
+      <Modal
+        open={confirming}
+        onCancel={() => setConfirming(false)}
+        title="Replace everything here?"
+        destroyOnHidden
+        footer={[
+          <Button key="keep" onClick={() => setConfirming(false)}>
+            Keep what’s here
+          </Button>,
+          <Button
+            key="replace"
+            type="primary"
+            danger
+            onClick={() => {
+              setConfirming(false);
+              importData.mutate(file as File);
+            }}
+          >
+            Replace everything
+          </Button>,
+        ]}
+      >
+        <Typography.Text>
+          Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might want
+          it back.
+        </Typography.Text>
       </Modal>
-    </Stack>
+    </Flex>
   );
 }

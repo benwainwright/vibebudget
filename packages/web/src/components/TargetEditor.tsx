@@ -1,7 +1,8 @@
 import { formatMonth, toDecimalString, type Minor, type Month } from '@budget/core';
-import { Button, Group, Popover, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Button, Flex, Input, Popover, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { money, parseMoneyInput } from '../format.ts';
+import { Muted, PlainButton } from '../ui.tsx';
 
 interface Props {
   name: string;
@@ -49,50 +50,59 @@ export function TargetEditor({ name, month, target, setHere, funded, disabled, o
   };
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-start" withArrow trapFocus>
-      <Popover.Target>
-        <UnstyledButton aria-label={`Target for ${name}`} disabled={disabled} onClick={open}>
-          <Text size="xs" c={target === null ? 'dimmed' : met ? 'teal' : 'dimmed'} td={target === null ? undefined : 'underline dotted'}>
-            {target === null ? 'Set target' : met ? `Target ${money(target)}` : `Target ${money(target)} · ${money(toGo)} to go`}
-          </Text>
-        </UnstyledButton>
-      </Popover.Target>
-      <Popover.Dropdown>
+    <Popover
+      open={opened}
+      onOpenChange={setOpened}
+      trigger="click"
+      placement="bottomLeft"
+      content={
         <form onSubmit={submit}>
-          <Stack gap="xs" maw={260}>
-            <Text size="sm" fw={500}>
-              Target for {name}
-            </Text>
-            <Text size="xs" c="dimmed">
+          <Flex vertical gap={8} style={{ maxWidth: 260 }}>
+            <Typography.Text strong>Target for {name}</Typography.Text>
+            <Muted small>
               {target !== null && !setHere
                 ? `Carried on from an earlier month. A new amount applies from ${formatMonth(month)} on.`
                 : `Applies from ${formatMonth(month)} until a later month sets another.`}
-            </Text>
-            <TextInput
+            </Muted>
+            <Input
               aria-label={`Target amount for ${name}`}
               placeholder="No target"
-              size="xs"
+              size="small"
               inputMode="decimal"
               value={text}
-              error={invalid ? 'Enter an amount, such as 300 or 12.50' : undefined}
+              status={invalid ? 'error' : undefined}
               onChange={(event) => {
                 setText(event.currentTarget.value);
                 setInvalid(false);
               }}
             />
-            <Group gap="xs" justify="end">
+            {invalid && (
+              <Typography.Text type="danger" style={{ fontSize: 12 }}>
+                Enter an amount, such as 300 or 12.50
+              </Typography.Text>
+            )}
+            <Flex gap={8} justify="end">
               {target !== null && (
-                <Button size="xs" variant="default" onClick={() => save(null)}>
+                <Button size="small" onClick={() => save(null)}>
                   No target from here
                 </Button>
               )}
-              <Button size="xs" type="submit">
+              <Button size="small" type="primary" htmlType="submit">
                 Save
               </Button>
-            </Group>
-          </Stack>
+            </Flex>
+          </Flex>
         </form>
-      </Popover.Dropdown>
+      }
+    >
+      <PlainButton aria-label={`Target for ${name}`} disabled={disabled} onClick={open}>
+        <Typography.Text
+          type={met ? 'success' : 'secondary'}
+          style={{ fontSize: 12, textDecoration: target === null ? undefined : 'underline dotted' }}
+        >
+          {target === null ? 'Set target' : met ? `Target ${money(target)}` : `Target ${money(target)} · ${money(toGo)} to go`}
+        </Typography.Text>
+      </PlainButton>
     </Popover>
   );
 }

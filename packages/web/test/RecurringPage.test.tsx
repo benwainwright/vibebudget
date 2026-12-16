@@ -57,7 +57,7 @@ describe('RecurringPage', () => {
     renderApp('/scheduled');
     const row = await screen.findByTestId('recurring-Rent');
     expect(within(row).getByText('Monthly')).toBeInTheDocument();
-    expect(await within(row).findByText('Rent', { selector: '.mantine-Badge-label' })).toBeInTheDocument();
+    expect(await within(row).findByText('Rent', { selector: '.ant-tag, .ant-tag span' })).toBeInTheDocument();
     expect(within(row).getByText('Payee roughly matches “landlord”')).toBeInTheDocument();
     expect(within(row).getByText('1 Nov 2026')).toBeInTheDocument();
     expect(within(row).getAllByText('-£950.00')).toHaveLength(2);
@@ -136,7 +136,7 @@ describe('RecurringPage', () => {
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     expect(await screen.findByTestId('recurring-Rent')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
   }, 20_000);
 

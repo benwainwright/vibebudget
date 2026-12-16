@@ -1,5 +1,5 @@
-import { TextInput } from '@mantine/core';
 import { toDecimalString, type Minor } from '@budget/core';
+import { Input } from 'antd';
 import { useState } from 'react';
 import { evaluateMoneyInput } from '../format.ts';
 
@@ -36,13 +36,13 @@ export function MoneyInput({ label, value, onCommit, disabled }: Props) {
   };
 
   return (
-    <TextInput
+    <Input
       aria-label={label}
       value={text}
       disabled={disabled}
-      size="xs"
+      size="small"
       inputMode="decimal"
-      styles={{ input: { textAlign: 'right' } }}
+      style={{ textAlign: 'right' }}
       onChange={(event) => setText(event.currentTarget.value)}
       onFocus={(event) => event.currentTarget.select()}
       onBlur={commit}

@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { currentMonth } from '@budget/core';
 import { SIGNED_OUT_EVENT, tokenStore } from '../src/api.ts';
 import { account, emptyBudget, mockApi, renderApp, type ApiRequest } from './harness.tsx';
@@ -66,16 +66,46 @@ describe('layout', () => {
     expect(within(nav.parentElement as HTMLElement).getByText('£100.00')).toBeInTheDocument();
     expect(screen.queryByText('Old')).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText('Toggle navigation'));
     await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
     const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
-    expect(sidebar()).not.toHaveAttribute('data-active');
+    expect(sidebar()).not.toHaveAttribute('aria-current');
     await user.click(screen.getAllByRole('link', { name: /^Current/ })[0] as HTMLElement);
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Current' })).toBeInTheDocument());
     // Only the account being shown is highlighted, not every account.
-    expect(sidebar()).toHaveAttribute('data-active');
+    expect(sidebar()).toHaveAttribute('aria-current', 'page');
     await user.click(nav.querySelector('a[href="/transactions"]') as HTMLElement);
-    await waitFor(() => expect(sidebar()).not.toHaveAttribute('data-active'));
+    await waitFor(() => expect(sidebar()).not.toHaveAttribute('aria-current'));
+  });
+
+  it('folds the navigation away on a phone, and closes it after you pick a page', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
+      'GET /api/categories': { groups: [], categories: [] },
+      'GET /api/dashboard': {
+        period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
+        billsAtRisk: [],
+        uncategorised: 0,
+        uncategorisedPending: 0,
+      },
+    });
+    const { user } = renderApp('/');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const sider = nav.closest('.ant-layout-sider') as HTMLElement;
+    expect(sider).toHaveClass('ant-layout-sider-collapsed');
+    await user.click(screen.getByLabelText('Toggle navigation'));
+    expect(sider).not.toHaveClass('ant-layout-sider-collapsed');
+    await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
+    expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
+    expect(sider).toHaveClass('ant-layout-sider-collapsed');
   });
 });

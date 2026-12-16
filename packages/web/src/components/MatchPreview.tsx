@@ -1,9 +1,10 @@
 import type { Condition, Transaction } from '@budget/core';
-import { Button, Group, Stack, Table, Text } from '@mantine/core';
-import { IconSearch } from '@tabler/icons-react';
+import { SearchOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
+import { Button, Flex, Table, Typography } from 'antd';
 import { client, unwrap } from '../api.ts';
-import { amountColor, formatDate, money } from '../format.ts';
+import { formatDate } from '../format.ts';
+import { Amount } from '../ui.tsx';
 
 /** Shows which saved transactions some conditions would match, so you can check them before saving. */
 export function MatchPreview({ conditions }: { conditions: Condition[] }) {
@@ -13,12 +14,11 @@ export function MatchPreview({ conditions }: { conditions: Condition[] }) {
   const result = preview.data as { count: number; examples: Transaction[] } | undefined;
 
   return (
-    <Stack gap="xs">
-      <Group>
+    <Flex vertical gap={8}>
+      <Flex gap={12} align="center" wrap>
         <Button
-          variant="default"
-          size="xs"
-          leftSection={<IconSearch size={14} />}
+          size="small"
+          icon={<SearchOutlined aria-hidden />}
           loading={preview.isPending}
           disabled={conditions.length === 0}
           onClick={() => preview.mutate(conditions)}
@@ -26,32 +26,28 @@ export function MatchPreview({ conditions }: { conditions: Condition[] }) {
           Preview matches
         </Button>
         {result && (
-          <Text size="sm" data-testid="match-count">
+          <Typography.Text data-testid="match-count">
             Matches {result.count} saved transaction{result.count === 1 ? '' : 's'}
             {result.count > result.examples.length ? `, latest ${result.examples.length} shown` : ''}
-          </Text>
+          </Typography.Text>
         )}
-        {preview.error && (
-          <Text size="sm" c="red">
-            {preview.error.message}
-          </Text>
-        )}
-      </Group>
+        {preview.error && <Typography.Text type="danger">{preview.error.message}</Typography.Text>}
+      </Flex>
       {result && result.examples.length > 0 && (
-        <Table fz="xs" withTableBorder>
-          <Table.Tbody>
-            {result.examples.map((transaction) => (
-              <Table.Tr key={transaction.id}>
-                <Table.Td>{formatDate(transaction.date)}</Table.Td>
-                <Table.Td>{transaction.payee}</Table.Td>
-                <Table.Td ta="right" c={amountColor(transaction.amount)}>
-                  {money(transaction.amount)}
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Table<Transaction>
+          size="small"
+          bordered
+          showHeader={false}
+          pagination={false}
+          rowKey="id"
+          dataSource={result.examples}
+          columns={[
+            { key: 'date', render: (_, transaction) => formatDate(transaction.date) },
+            { key: 'payee', dataIndex: 'payee' },
+            { key: 'amount', align: 'right', render: (_, transaction) => <Amount value={transaction.amount} /> },
+          ]}
+        />
       )}
-    </Stack>
+    </Flex>
   );
 }

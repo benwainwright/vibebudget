@@ -1,10 +1,11 @@
 import type { PotSettings } from '@budget/core';
-import { Alert, Badge, Button, Card, Group, NumberInput, Select, Stack, Switch, Table, Text, Title } from '@mantine/core';
+import { Alert, Button, Card, Flex, Select, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
 import { money } from '../format.ts';
 import { queries, syncPots, useOptimistic, usePots } from '../queries.ts';
+import { Muted, NumberField, SelectField, SwitchField } from '../ui.tsx';
 
 export type PotStatus = NonNullable<ReturnType<typeof usePots>['data']>;
 
@@ -33,14 +34,16 @@ export function PotSelect({
   return (
     <Select
       aria-label={label}
-      size="xs"
+      size="small"
       placeholder={problem ?? placeholder}
       disabled={problem !== null}
-      error={problem === 'Couldn’t load pots'}
-      data={pots.map((pot) => ({ value: pot.id, label: pot.name }))}
-      value={value}
-      onChange={onChange}
-      clearable
+      status={problem === 'Couldn’t load pots' ? 'error' : undefined}
+      options={pots.map((pot) => ({ value: pot.id, label: pot.name }))}
+      // A pot that's gone, or couldn't be read, shows as no pot rather than its id.
+      value={pots.some((pot) => pot.id === value) ? (value as string) : undefined}
+      onChange={(potId: string | undefined) => onChange(potId ?? null)}
+      allowClear
+      style={{ minWidth: 160 }}
     />
   );
 }
@@ -65,49 +68,44 @@ export function PotsPanel() {
   });
 
   const data = status.data;
-  if (!data) return status.error ? <Alert color="red">{status.error.message}</Alert> : null;
+  if (!data) return status.error ? <Alert type="error" title={status.error.message} /> : null;
   const { settings, plan } = data;
   const potName = (id: string) => data.pots.find((pot) => pot.id === id)?.name ?? 'a deleted pot';
 
   return (
-    <Card withBorder data-testid="pots">
-      <Stack gap="sm">
-        <Group justify="space-between">
-          <Title order={4}>Monzo pots</Title>
+    <Card data-testid="pots">
+      <Flex vertical gap={12}>
+        <Flex justify="space-between" align="center">
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            Monzo pots
+          </Typography.Title>
           {settings.accountId && (
-            <Badge color={settings.enabled ? 'teal' : 'gray'}>{settings.enabled ? 'Moving money' : 'Preview only'}</Badge>
+            <Tag color={settings.enabled ? 'green' : 'default'}>{settings.enabled ? 'Moving money' : 'Preview only'}</Tag>
           )}
-        </Group>
+        </Flex>
         {settings.accountId === null ? (
-          <Text size="sm" c="dimmed">
-            Link a Monzo account to keep its pots in step with your budget.
-          </Text>
+          <Muted>Link a Monzo account to keep its pots in step with your budget.</Muted>
         ) : (
           <>
-            <Text size="sm" c="dimmed">
+            <Muted>
               Choose a pot for a group or category below, and the money available in it is kept in that pot. Money you assign to later
               months is kept in the later pot until it’s needed.
-            </Text>
-            {data.error && (
-              <Alert color="red" title="Couldn’t read your pots from Monzo">
-                {data.error}
-              </Alert>
-            )}
+            </Muted>
+            {data.error && <Alert type="error" title="Couldn’t read your pots from Monzo" description={data.error} />}
             {!data.error && data.pots.length === 0 && (
-              <Alert color="yellow">
-                Monzo didn’t return any pots for{' '}
-                {data.accounts.find((account) => account.id === settings.accountId)?.name ?? 'this account'}.
-              </Alert>
+              <Alert
+                type="warning"
+                title={`Monzo didn’t return any pots for ${data.accounts.find((account) => account.id === settings.accountId)?.name ?? 'this account'}.`}
+              />
             )}
-            <Group align="end">
+            <Flex align="flex-end" gap={12} wrap>
               {data.accounts.length > 1 && (
-                <Select
+                <SelectField
                   label="Account"
-                  size="xs"
-                  data={data.accounts.map((account) => ({ value: account.id, label: account.name }))}
+                  width={200}
+                  options={data.accounts.map((account) => ({ value: account.id, label: account.name }))}
                   value={settings.accountId}
                   onChange={(accountId) => save.mutate({ accountId })}
-                  allowDeselect={false}
                 />
               )}
               <PotSelect
@@ -117,73 +115,70 @@ export function PotsPanel() {
                 pots={data.pots}
                 onChange={(laterPotId) => save.mutate({ laterPotId })}
               />
-              <NumberInput
+              <NumberField
                 label="Move next month’s money this many days early"
-                size="xs"
-                w={300}
+                width={300}
                 min={0}
                 max={27}
-                allowDecimal={false}
+                precision={0}
                 value={settings.rolloverDays}
-                onChange={(days) => typeof days === 'number' && save.mutate({ rolloverDays: days })}
+                onChange={(days) => save.mutate({ rolloverDays: days })}
               />
-            </Group>
-            <NumberInput
+            </Flex>
+            <NumberField
               label="Always keep this much outside the pots"
               description="For card payments and direct debits. Pots are only topped up while the account keeps this much."
-              size="xs"
-              w={300}
+              width={300}
               min={0}
-              decimalScale={2}
+              precision={2}
               prefix="£"
               value={settings.keepInAccount / 100}
-              onChange={(pounds) => typeof pounds === 'number' && save.mutate({ keepInAccount: Math.round(pounds * 100) })}
+              onChange={(pounds) => save.mutate({ keepInAccount: Math.round(pounds * 100) })}
             />
-            <Switch
+            <SwitchField
               label="Move money between pots"
               description="Off, the app only shows the transfers it would make. On, it makes them after the budget changes, showing them first so you can stop them."
               checked={settings.enabled}
-              onChange={(event) => save.mutate({ enabled: event.currentTarget.checked })}
+              onChange={(enabled) => save.mutate({ enabled })}
             />
-            <Switch
+            <SwitchField
               label="Auto budget when income arrives"
               checked={settings.autoBudgetOnIncome}
-              onChange={(event) => save.mutate({ autoBudgetOnIncome: event.currentTarget.checked })}
+              onChange={(autoBudgetOnIncome) => save.mutate({ autoBudgetOnIncome })}
             />
             {plan && plan.missing.length > 0 && (
-              <Alert color="yellow">
-                {plan.missing.length === 1 ? 'A pot that is' : `${plan.missing.length} pots that are`} chosen here no longer exist in Monzo.
-                Choose another.
-              </Alert>
+              <Alert
+                type="warning"
+                title={`${plan.missing.length === 1 ? 'A pot that is' : `${plan.missing.length} pots that are`} chosen here no longer exist in Monzo. Choose another.`}
+              />
             )}
             {plan && (
-              <Stack gap={4} data-testid="pot-plan">
-                <Text fw={500} size="sm">
+              <Flex vertical gap={4} data-testid="pot-plan">
+                <Typography.Text strong>
                   {plan.transfers.length === 0
                     ? 'Your pots match your budget.'
                     : settings.enabled
                       ? 'Transfers waiting to be made'
                       : 'Transfers the app would make'}
-                </Text>
+                </Typography.Text>
                 {plan.heldBack > 0 && (
-                  <Text size="sm" c="orange">
+                  <Typography.Text type="warning">
                     {money(plan.heldBack)} stays out of the pots, to keep {money(settings.keepInAccount)} in the account.
-                  </Text>
+                  </Typography.Text>
                 )}
                 {plan.transfers.map((transfer) => (
-                  <Text key={transfer.potId} size="sm">
+                  <Typography.Text key={transfer.potId}>
                     {transfer.amount > 0
                       ? `${money(transfer.amount)} into ${transfer.name}`
                       : `${money(-transfer.amount)} out of ${transfer.name}`}
-                  </Text>
+                  </Typography.Text>
                 ))}
-              </Stack>
+              </Flex>
             )}
             {settings.enabled && (
-              <Group>
+              <div>
                 <Button
-                  size="xs"
-                  variant="light"
+                  size="small"
                   loading={syncing}
                   onClick={async () => {
                     setSyncing(true);
@@ -193,35 +188,35 @@ export function PotsPanel() {
                 >
                   Sync pots now
                 </Button>
-              </Group>
+              </div>
             )}
             {data.recent.length > 0 && (
-              <Table verticalSpacing={2} data-testid="pot-history">
-                <Table.Tbody>
+              <table data-testid="pot-history" style={{ borderCollapse: 'collapse' }}>
+                <tbody>
                   {data.recent.slice(0, 5).map((transfer) => (
-                    <Table.Tr key={transfer.id}>
-                      <Table.Td>{new Date(transfer.createdAt).toLocaleString('en-GB')}</Table.Td>
-                      <Table.Td>
+                    <tr key={transfer.id}>
+                      <td style={{ padding: '2px 12px 2px 0' }}>{new Date(transfer.createdAt).toLocaleString('en-GB')}</td>
+                      <td style={{ padding: '2px 12px' }}>
                         {transfer.amount > 0 ? `${money(transfer.amount)} into ` : `${money(-transfer.amount)} out of `}
                         {potName(transfer.potId)}
-                      </Table.Td>
-                      <Table.Td>
+                      </td>
+                      <td style={{ padding: '2px 0' }}>
                         {transfer.status === 'done' ? (
-                          <Badge color="teal">Done</Badge>
+                          <Tag color="green">Done</Tag>
                         ) : (
-                          <Badge color="red" title={transfer.error ?? ''}>
+                          <Tag color="red" title={transfer.error ?? ''}>
                             Failed
-                          </Badge>
+                          </Tag>
                         )}
-                      </Table.Td>
-                    </Table.Tr>
+                      </td>
+                    </tr>
                   ))}
-                </Table.Tbody>
-              </Table>
+                </tbody>
+              </table>
             )}
           </>
         )}
-      </Stack>
+      </Flex>
     </Card>
   );
 }

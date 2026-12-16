@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryGroup } from '@budget/core';
-import { Select, TextInput } from '@mantine/core';
-import { useState } from 'react';
+import { Input, Select } from 'antd';
+import { useId, useState } from 'react';
 import { categoryName } from '../conditions.ts';
 
 interface Props {
@@ -34,23 +34,25 @@ export function fromChoice(choice: string | null): { categoryId: string | null; 
 
 export function categoryOptions(groups: CategoryGroup[], categories: Category[], transferAccounts: Account[] = []) {
   return [
-    { group: 'Income', items: [{ value: INCOME_CATEGORY_ID, label: 'Ready to Assign' }] },
+    { label: 'Income', title: 'Income', options: [{ value: INCOME_CATEGORY_ID, label: 'Ready to Assign' }] },
     ...(transferAccounts.length > 0
       ? [
           {
-            group: 'Transfer to or from',
-            items: transferAccounts.map((account) => ({ value: `${TRANSFER_PREFIX}${account.id}`, label: `Transfer: ${account.name}` })),
+            label: 'Transfer to or from',
+            title: 'Transfer to or from',
+            options: transferAccounts.map((account) => ({ value: `${TRANSFER_PREFIX}${account.id}`, label: `Transfer: ${account.name}` })),
           },
         ]
       : []),
     ...groups
       .map((group) => ({
-        group: group.name,
-        items: categories
+        label: group.name,
+        title: group.name,
+        options: categories
           .filter((category) => category.groupId === group.id && !category.hidden)
           .map((category) => ({ value: category.id, label: category.name })),
       }))
-      .filter((group) => group.items.length > 0),
+      .filter((group) => group.options.length > 0),
   ];
 }
 
@@ -69,23 +71,38 @@ export function CategorySelect({
   transferAccounts,
 }: Props & { opened?: boolean; onClose?: () => void; onSplit?: () => void }) {
   const options = categoryOptions(groups, categories, transferAccounts);
-  return (
+  const id = useId();
+  const select = (
     <Select
-      defaultDropdownOpened={opened}
+      id={id}
+      defaultOpen={opened}
       autoFocus={opened}
-      onDropdownClose={onClose}
-      aria-label={label}
-      label={hideLabel ? undefined : label}
+      onOpenChange={(open) => !open && onClose?.()}
+      aria-label={hideLabel ? label : undefined}
       placeholder="Uncategorised"
-      data={onSplit ? [...options, { group: 'More', items: [{ value: SPLIT_OPTION, label: 'Split across categories…' }] }] : options}
-      value={value}
-      onChange={(next) => (next === SPLIT_OPTION ? onSplit?.() : onChange(next))}
-      searchable
-      clearable
-      size="xs"
-      error={hideLabel && value === null ? true : undefined}
-      comboboxProps={{ withinPortal: true }}
+      options={
+        onSplit
+          ? [...options, { label: 'More', title: 'More', options: [{ value: SPLIT_OPTION, label: 'Split across categories…' }] }]
+          : options
+      }
+      value={value ?? undefined}
+      onChange={(next: string | undefined) => (next === SPLIT_OPTION ? onSplit?.() : onChange(next ?? null))}
+      showSearch={{ optionFilterProp: 'label' }}
+      allowClear
+      size={hideLabel ? 'small' : 'middle'}
+      status={hideLabel && value === null ? 'error' : undefined}
+      style={{ width: '100%', minWidth: 160 }}
+      popupMatchSelectWidth={false}
     />
+  );
+  if (hideLabel) return select;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <label htmlFor={id} style={{ fontWeight: 500, fontSize: 14 }}>
+        {label}
+      </label>
+      {select}
+    </div>
   );
 }
 
@@ -118,15 +135,15 @@ export function LazyCategorySelect(props: Props & { onSplit?: () => void }) {
   }
   const name = props.value === null ? '' : categoryName(props.value, props.categories, props.transferAccounts);
   return (
-    <TextInput
+    <Input
       aria-label={props.label}
       placeholder="Uncategorised"
       value={name}
       readOnly
-      size="xs"
-      error={props.value === null ? true : undefined}
+      size="small"
+      status={props.value === null ? 'error' : undefined}
       onFocus={() => setActive(true)}
-      styles={{ input: { cursor: 'pointer' } }}
+      style={{ cursor: 'pointer', minWidth: 160 }}
     />
   );
 }

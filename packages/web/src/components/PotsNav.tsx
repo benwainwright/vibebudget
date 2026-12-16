@@ -1,9 +1,11 @@
-import { ActionIcon, Checkbox, Divider, Group, Menu, NavLink, Stack, Text } from '@mantine/core';
-import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
-import { Link, useLocation } from 'react-router';
+import { SettingOutlined } from '@ant-design/icons';
+import { Button, Checkbox, Divider, Dropdown } from 'antd';
+import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { amountColor, money } from '../format.ts';
 import { queries, useAccounts, useOptimistic, usePotList } from '../queries.ts';
+import { Amount, Muted } from '../ui.tsx';
+import { SideLink } from './Layout.tsx';
 
 /**
  * The bank's pots, under the accounts in the sidebar. Each can be hidden from
@@ -18,6 +20,7 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
       .map((account) => account.id),
   );
   const location = useLocation();
+  const [choosing, setChoosing] = useState(false);
   const save = useOptimistic({
     mutationFn: (hiddenPotIds: string[]) => unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
     affects: [['pots']],
@@ -34,78 +37,66 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      <Divider
-        my="sm"
-        labelPosition="left"
-        label={
-          <Group gap={4}>
-            Pots
-            <Menu position="bottom-start" closeOnItemClick={false} withinPortal>
-              <Menu.Target>
-                <ActionIcon variant="subtle" color="gray" size="xs" aria-label="Choose which pots show">
-                  <IconAdjustmentsHorizontal size={12} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>Show in the sidebar</Menu.Label>
-                {allPots.map((pot) => (
-                  <Menu.Item key={pot.id} onClick={() => toggle(pot.id)}>
-                    <Checkbox
-                      label={pot.name}
-                      checked={!hidden.has(pot.id)}
-                      readOnly
-                      tabIndex={-1}
-                      styles={{ input: { cursor: 'pointer' } }}
-                    />
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        }
-      />
-      <Stack gap={4} data-testid="pots-nav">
+      <Divider titlePlacement="start" plain style={{ margin: '12px 0 8px' }}>
+        Pots{' '}
+        <Dropdown
+          trigger={['click']}
+          // Stays open while you tick pots on and off.
+          open={choosing}
+          onOpenChange={(open, info) => {
+            if (info.source === 'trigger') setChoosing(open);
+          }}
+          menu={{
+            items: [
+              { type: 'group', label: 'Show in the sidebar' },
+              ...allPots.map((pot) => ({
+                key: pot.id,
+                label: (
+                  <Checkbox checked={!hidden.has(pot.id)} tabIndex={-1}>
+                    {pot.name}
+                  </Checkbox>
+                ),
+              })),
+            ],
+            onClick: ({ key, domEvent }) => {
+              domEvent.preventDefault();
+              toggle(key);
+            },
+          }}
+        >
+          <Button type="text" size="small" icon={<SettingOutlined aria-hidden />} aria-label="Choose which pots show" />
+        </Dropdown>
+      </Divider>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="pots-nav">
         {accounts.map((account) => {
           const shown = account.pots.filter((pot) => !hidden.has(pot.id));
+          const note = (text: string) => (
+            <div style={{ padding: '0 12px' }}>
+              <Muted small>{text}</Muted>
+            </div>
+          );
           return (
-            <Stack key={account.accountId} gap={4}>
-              {accounts.length > 1 && (
-                <Text size="xs" c="dimmed" px="sm">
-                  {account.accountName}
-                </Text>
-              )}
-              {account.error && (
-                <Text size="xs" c="dimmed" px="sm">
-                  Couldn’t read the pots: {account.error}
-                </Text>
-              )}
+            <div key={account.accountId} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {accounts.length > 1 && note(account.accountName)}
+              {account.error && note(`Couldn’t read the pots: ${account.error}`)}
               {shown.map((pot) => {
                 const to = `/pots/${account.accountId}/${pot.id}`;
                 return (
-                  <NavLink
+                  <SideLink
                     key={pot.id}
-                    component={Link}
                     to={to}
                     active={location.pathname === to}
                     onClick={onNavigate}
                     label={pot.name}
-                    rightSection={
-                      <Text size="sm" c={amountColor(pot.balance)} style={{ whiteSpace: 'nowrap' }}>
-                        {money(pot.balance)}
-                      </Text>
-                    }
+                    right={<Amount value={pot.balance} />}
                   />
                 );
               })}
-              {!account.error && shown.length === 0 && (
-                <Text size="xs" c="dimmed" px="sm">
-                  {account.pots.length === 0 ? 'No pots.' : 'All pots hidden.'}
-                </Text>
-              )}
-            </Stack>
+              {!account.error && shown.length === 0 && note(account.pots.length === 0 ? 'No pots.' : 'All pots hidden.')}
+            </div>
           );
         })}
-      </Stack>
+      </div>
     </>
   );
 }

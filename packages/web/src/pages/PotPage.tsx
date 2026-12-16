@@ -1,7 +1,8 @@
-import { Alert, Group, Loader, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Flex, Spin, Table, Typography } from 'antd';
 import { useParams } from 'react-router';
-import { amountColor, formatDate, money } from '../format.ts';
+import { formatDate } from '../format.ts';
 import { useCategories, usePotActivity } from '../queries.ts';
+import { Amount, Muted, PageHeader, tableLabel } from '../ui.tsx';
 
 /** A pot: what's in it, what in the budget it holds money for, and what moved in and out of it lately. */
 export function PotPage() {
@@ -9,12 +10,12 @@ export function PotPage() {
   const activity = usePotActivity(accountId, potId);
   const categories = useCategories();
 
-  if (activity.error) return <Alert color="red">{activity.error.message}</Alert>;
+  if (activity.error) return <Alert type="error" title={activity.error.message} />;
   if (!activity.data) {
     return (
-      <Group justify="center">
-        <Loader size="sm" />
-      </Group>
+      <Flex justify="center">
+        <Spin size="small" />
+      </Flex>
     );
   }
   const { pot, movements } = activity.data;
@@ -24,44 +25,35 @@ export function PotPage() {
   ];
 
   return (
-    <Stack>
-      <Group justify="space-between" align="baseline">
-        <Title order={2}>{pot.name}</Title>
-        <Text size="xl" fw={600} c={amountColor(pot.balance)} data-testid="pot-balance">
-          {money(pot.balance)}
-        </Text>
-      </Group>
-      <Text c="dimmed" size="sm">
+    <Flex vertical gap={16}>
+      <PageHeader
+        title={pot.name}
+        extra={
+          <Typography.Text style={{ fontSize: 20 }} data-testid="pot-balance">
+            <Amount value={pot.balance} strong />
+          </Typography.Text>
+        }
+      />
+      <Muted>
         {holds.length > 0 ? `Holds the money budgeted for ${holds.join(', ')}.` : 'No part of the budget is kept in this pot.'} Money moved
         in and out of a pot doesn’t change the account’s balance here, so these moves aren’t in its transactions. Monzo shares the last 90
         days of them.
-      </Text>
+      </Muted>
       {movements.length === 0 ? (
-        <Text c="dimmed">No money moved in or out in the last 90 days.</Text>
+        <Muted>No money moved in or out in the last 90 days.</Muted>
       ) : (
-        <Table striped aria-label="Money moved in and out">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Date</Table.Th>
-              <Table.Th>Moved</Table.Th>
-              <Table.Th ta="right">Amount</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {movements.map((movement) => (
-              <Table.Tr key={movement.id}>
-                <Table.Td>{formatDate(movement.date)}</Table.Td>
-                <Table.Td>{movement.amount > 0 ? 'Into the pot' : 'Out of the pot'}</Table.Td>
-                <Table.Td ta="right">
-                  <Text fw={500} c={amountColor(movement.amount)}>
-                    {money(movement.amount)}
-                  </Text>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Table
+          components={tableLabel('Money moved in and out')}
+          pagination={false}
+          rowKey="id"
+          dataSource={movements}
+          columns={[
+            { title: 'Date', key: 'date', render: (_, movement) => formatDate(movement.date) },
+            { title: 'Moved', key: 'moved', render: (_, movement) => (movement.amount > 0 ? 'Into the pot' : 'Out of the pot') },
+            { title: 'Amount', key: 'amount', align: 'right', render: (_, movement) => <Amount value={movement.amount} strong /> },
+          ]}
+        />
       )}
-    </Stack>
+    </Flex>
   );
 }

@@ -7,8 +7,8 @@ import {
   type BudgetGroupLine,
   type BudgetMonth,
 } from '@budget/core';
-import { ActionIcon, Alert, Badge, Button, Card, Group, Loader, Stack, Table, Text, Title } from '@mantine/core';
-import { IconChevronLeft, IconChevronRight, IconWand } from '@tabler/icons-react';
+import { LeftOutlined, RightOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Flex, Spin, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -20,21 +20,21 @@ import { TargetEditor } from '../components/TargetEditor.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
 import { queries, useAutoBudget, useBudget, useOptimistic } from '../queries.ts';
+import { Muted } from '../ui.tsx';
 
 function ReadyToAssign({ amount }: { amount: number }) {
-  const color = amount > 0 ? 'teal' : amount < 0 ? 'red' : 'gray';
+  const type = amount > 0 ? 'success' : amount < 0 ? 'danger' : 'secondary';
+  const background = amount > 0 ? '#e6fcf5' : amount < 0 ? '#fff5f5' : '#f5f5f5';
   const caption = amount > 0 ? 'Give these pounds a job' : amount < 0 ? 'You have assigned more than you have' : 'All money assigned';
   return (
-    <Card withBorder bg={`${color}.0`} padding="md" data-testid="ready-to-assign">
-      <Text size="xl" fw={700} c={`${color}.8`}>
+    <Card size="small" style={{ background }} data-testid="ready-to-assign">
+      <Typography.Text type={type} strong style={{ fontSize: 20, display: 'block' }}>
         {money(amount)}
-      </Text>
-      <Text size="sm" fw={500}>
+      </Typography.Text>
+      <Typography.Text strong style={{ display: 'block' }}>
         Ready to Assign
-      </Text>
-      <Text size="xs" c="dimmed">
-        {caption}
-      </Text>
+      </Typography.Text>
+      <Muted small>{caption}</Muted>
     </Card>
   );
 }
@@ -135,74 +135,57 @@ function GroupRows({ month, group, groups }: { month: string; group: BudgetGroup
   });
   return (
     <>
-      <Table.Tr bg="gray.0" data-testid={`group-${group.name}`}>
-        <Table.Td>
-          <Text fw={600}>{group.name}</Text>
-        </Table.Td>
-        <Table.Td ta="right" fw={600}>
-          {money(group.assigned)}
-        </Table.Td>
-        <Table.Td ta="right" fw={600} visibleFrom="sm">
-          {money(group.activity)}
-        </Table.Td>
-        <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
-          {money(group.available)}
-        </Table.Td>
-      </Table.Tr>
+      <tr className="app-table-group" data-testid={`group-${group.name}`}>
+        <td>{group.name}</td>
+        <td className="num">{money(group.assigned)}</td>
+        <td className="num hide-narrow">{money(group.activity)}</td>
+        <td className="num">{money(group.available)}</td>
+      </tr>
       {group.categories.filter(shown).map((category) => (
-        <Table.Tr key={category.id} data-testid={`category-${category.name}`}>
-          <Table.Td pl={{ base: 'xs', sm: 'xl' }}>
-            <Group gap={4}>
-              <Text size="sm" c={category.hidden ? 'dimmed' : undefined}>
-                {category.name}
-              </Text>
-              {category.hidden && (
-                <Badge size="xs" variant="outline" color="gray" title="Hidden, but shown while it holds or uses money">
-                  Hidden
-                </Badge>
-              )}
-            </Group>
-            <TargetEditor
-              key={`${category.target}`}
-              name={category.name}
-              month={month}
-              target={category.target}
-              setHere={category.targetSetHere}
-              funded={category.available - category.activity}
-              disabled={isUnsaved(category.id)}
-              onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
-            />
-            <ScheduledPayments name={category.name} payments={category.scheduled} />
-          </Table.Td>
-          <Table.Td w={{ base: 96, sm: 140 }}>
+        <tr key={category.id} data-testid={`category-${category.name}`}>
+          <td style={{ paddingLeft: 24 }}>
+            <Flex gap={4} align="center">
+              <Typography.Text type={category.hidden ? 'secondary' : undefined}>{category.name}</Typography.Text>
+              {category.hidden && <Tag title="Hidden, but shown while it holds or uses money">Hidden</Tag>}
+            </Flex>
+            <Flex vertical align="flex-start">
+              <TargetEditor
+                key={`${category.target}`}
+                name={category.name}
+                month={month}
+                target={category.target}
+                setHere={category.targetSetHere}
+                funded={category.available - category.activity}
+                disabled={isUnsaved(category.id)}
+                onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
+              />
+              <ScheduledPayments name={category.name} payments={category.scheduled} />
+            </Flex>
+          </td>
+          <td style={{ width: 140 }}>
             <MoneyInput
               label={`Assigned to ${category.name}`}
               value={category.assigned}
               disabled={isUnsaved(category.id)}
               onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
             />
-          </Table.Td>
-          <Table.Td ta="right" visibleFrom="sm">
-            {money(category.activity)}
-          </Table.Td>
-          <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-            <Stack gap={4} align="end">
+          </td>
+          <td className="num hide-narrow">{money(category.activity)}</td>
+          <td className="num">
+            <Flex vertical gap={4} align="flex-end">
               <MoveMoney category={category} groups={groups} disabled={isUnsaved(category.id)} onMove={(input) => move.mutate(input)}>
-                <Badge
-                  variant="light"
-                  size="lg"
-                  color={category.available < 0 ? 'red' : category.available > 0 ? 'teal' : 'gray'}
+                <Tag
+                  color={category.available < 0 ? 'red' : category.available > 0 ? 'green' : 'default'}
                   data-testid="available"
-                  // Never cut short: on a phone this column is narrow, and this is the number that matters.
-                  styles={{ root: { maxWidth: 'none', overflow: 'visible', cursor: 'pointer' }, label: { overflow: 'visible' } }}
+                  style={{ marginInlineEnd: 0, fontSize: 14, padding: '2px 8px', cursor: 'pointer' }}
                 >
                   {money(category.available)}
-                </Badge>
+                </Tag>
               </MoveMoney>
               <BillsShort name={category.name} short={category.billsShort} />
-            </Stack>
-          </Table.Td>
-        </Table.Tr>
+            </Flex>
+          </td>
+        </tr>
       ))}
     </>
   );
@@ -223,23 +206,18 @@ export function BudgetPage() {
   const auto = useAutoBudget();
 
   return (
-    <Stack>
-      <Group justify="space-between" align="start">
-        <Group gap="xs">
-          <ActionIcon variant="default" aria-label="Previous month" onClick={() => go(-1)}>
-            <IconChevronLeft size={18} />
-          </ActionIcon>
-          <Title order={2} miw={220} ta="center">
+    <Flex vertical gap={16}>
+      <Flex justify="space-between" align="flex-start" gap={12} wrap>
+        <Flex gap={8} align="center">
+          <Button icon={<LeftOutlined aria-hidden />} aria-label="Previous month" onClick={() => go(-1)} />
+          <Typography.Title level={2} style={{ margin: 0, minWidth: 220, textAlign: 'center' }}>
             {formatMonth(month)}
-          </Title>
-          <ActionIcon variant="default" aria-label="Next month" onClick={() => go(1)}>
-            <IconChevronRight size={18} />
-          </ActionIcon>
-        </Group>
-        <Group align="center">
+          </Typography.Title>
+          <Button icon={<RightOutlined aria-hidden />} aria-label="Next month" onClick={() => go(1)} />
+        </Flex>
+        <Flex gap={12} align="center">
           <Button
-            variant="light"
-            leftSection={<IconWand size={16} />}
+            icon={<ThunderboltOutlined aria-hidden />}
             loading={auto.isPending}
             onClick={() => auto.mutate()}
             title="Funds scheduled payments, then targets, one pay period at a time until the money runs out"
@@ -247,55 +225,59 @@ export function BudgetPage() {
             Auto budget
           </Button>
           {budget.data && <ReadyToAssign amount={budget.data.readyToAssign} />}
-        </Group>
-      </Group>
+        </Flex>
+      </Flex>
 
-      {budget.isPending && <Loader />}
-      {budget.error && <Alert color="red">{budget.error.message}</Alert>}
+      {budget.isPending && <Spin />}
+      {budget.error && <Alert type="error" title={budget.error.message} />}
 
       {budget.data && (
         <>
           {budget.data.overspentLastMonth > 0 && (
-            <Alert color="orange">
-              You overspent by {money(budget.data.overspentLastMonth)} last month. It has been taken out of Ready to Assign.
-            </Alert>
+            <Alert
+              type="warning"
+              title={`You overspent by ${money(budget.data.overspentLastMonth)} last month. It has been taken out of Ready to Assign.`}
+            />
           )}
           {budget.data.uncategorised > 0 && (
-            <Alert color="blue">
-              {budget.data.uncategorised} transaction{budget.data.uncategorised === 1 ? '' : 's'} this month{' '}
-              {budget.data.uncategorised === 1 ? 'needs' : 'need'} a category.{' '}
-              <Link to={`/transactions?uncategorised=true&month=${month}`}>Categorise them</Link>
-            </Alert>
+            <Alert
+              type="info"
+              title={
+                <>
+                  {budget.data.uncategorised} transaction{budget.data.uncategorised === 1 ? '' : 's'} this month{' '}
+                  {budget.data.uncategorised === 1 ? 'needs' : 'need'} a category.{' '}
+                  <Link to={`/transactions?uncategorised=true&month=${month}`}>Categorise them</Link>
+                </>
+              }
+            />
           )}
-          <Table highlightOnHover verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Category</Table.Th>
-                <Table.Th ta="right">Assigned</Table.Th>
-                <Table.Th ta="right" visibleFrom="sm">
-                  Activity
-                </Table.Th>
-                <Table.Th ta="right">Available</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {budget.data.groups.map((group) => (
-                <GroupRows key={group.id} month={month} group={group} groups={budget.data.groups} />
-              ))}
-            </Table.Tbody>
-          </Table>
+          <div className="app-table-wrap">
+            <table className="app-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th className="num">Assigned</th>
+                  <th className="num hide-narrow">Activity</th>
+                  <th className="num">Available</th>
+                </tr>
+              </thead>
+              <tbody>
+                {budget.data.groups.map((group) => (
+                  <GroupRows key={group.id} month={month} group={group} groups={budget.data.groups} />
+                ))}
+              </tbody>
+            </table>
+          </div>
           {budget.data.groups.length === 0 && (
-            <Text c="dimmed">
+            <Muted>
               Start by <Link to="/categories">adding some categories</Link>, such as “Rent” and “Groceries”.
-            </Text>
+            </Muted>
           )}
-          <Group>
-            <Button component={Link} to="/categories" variant="subtle" size="compact-sm">
-              Edit categories
-            </Button>
-          </Group>
+          <div>
+            <Link to="/categories">Edit categories</Link>
+          </div>
         </>
       )}
-    </Stack>
+    </Flex>
   );
 }

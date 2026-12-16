@@ -1,24 +1,11 @@
 import { BANK_PROVIDER_NAMES, type BankProviderId } from '@budget/core';
-import {
-  Alert,
-  Avatar,
-  Button,
-  Group,
-  Loader,
-  SegmentedControl,
-  Select,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-  UnstyledButton,
-} from '@mantine/core';
+import { Alert, Avatar, Button, Card, Flex, Segmented, Spin, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
 import { notifyError } from '../notify.ts';
 import { useBankStatus } from '../queries.ts';
+import { Muted, PageHeader, SelectField, TextField } from '../ui.tsx';
 
 const COUNTRIES = [
   { value: 'GB', label: 'United Kingdom' },
@@ -46,8 +33,8 @@ export function LinkBankPage() {
   const [chosen, setChosen] = useState<BankProviderId | null>(null);
   const provider = chosen ?? providers[0];
   if (provider) return <ChooseBank providers={providers} provider={provider} onProviderChange={setChosen} />;
-  if (status.data) return <Alert color="gray">Bank syncing is not set up on the server.</Alert>;
-  return <Loader />;
+  if (status.data) return <Alert type="info" title="Bank syncing is not set up on the server." />;
+  return <Spin />;
 }
 
 function ChooseBank({
@@ -81,57 +68,66 @@ function ChooseBank({
   const matches = institutions.data?.filter((institution) => institution.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <Stack>
-      <Title order={2}>Link a bank account</Title>
-      <Text c="dimmed" size="sm">
+    <Flex vertical gap={16}>
+      <PageHeader title="Link a bank account" />
+      <Muted>
         You'll be sent to your bank to approve read-only access through {BANK_PROVIDER_NAMES[provider]}. Banks usually allow 90 to 180 days
         of access before you need to approve again.
-      </Text>
+      </Muted>
       {providers.length > 1 && (
-        <SegmentedControl
-          aria-label="Provider"
-          value={provider}
-          onChange={(value) => onProviderChange(value as BankProviderId)}
-          data={providers.map((value) => ({ value, label: BANK_PROVIDER_NAMES[value] }))}
-          w="fit-content"
-        />
+        <div>
+          <Segmented
+            aria-label="Provider"
+            value={provider}
+            onChange={(value) => onProviderChange(value as BankProviderId)}
+            options={providers.map((value) => ({ value, label: BANK_PROVIDER_NAMES[value] }))}
+          />
+        </div>
       )}
-      <Group grow>
-        <Select
+      <Flex gap={12}>
+        <SelectField
           label="Country"
-          data={COUNTRIES}
+          options={COUNTRIES}
           value={country}
           onChange={(value) => setCountry(value as string)}
-          allowDeselect={false}
-          searchable
+          showSearch
+          style={{ flex: 1 }}
         />
-        <TextInput label="Search banks" value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
-      </Group>
-      {institutions.isPending && <Loader />}
-      {institutions.error && <Alert color="red">{institutions.error.message}</Alert>}
-      {matches?.length === 0 && <Text c="dimmed">No banks match.</Text>}
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
+        <TextField label="Search banks" value={search} onChange={setSearch} style={{ flex: 1 }} />
+      </Flex>
+      {institutions.isPending && <Spin />}
+      {institutions.error && <Alert type="error" title={institutions.error.message} />}
+      {matches?.length === 0 && <Muted>No banks match.</Muted>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
         {matches?.map((institution) => (
-          <UnstyledButton
-            key={institution.id}
-            onClick={() => start(institution.id)}
-            disabled={starting !== null}
-            p="sm"
-            style={{ border: '1px solid var(--mantine-color-gray-3)', borderRadius: 8 }}
-          >
-            <Group>
-              <Avatar src={institution.logo} alt="" radius="sm" />
-              <Text fw={500}>{institution.name}</Text>
-              {starting === institution.id && <Loader size="xs" />}
-            </Group>
-          </UnstyledButton>
+          <Card key={institution.id} size="small" hoverable={starting === null} styles={{ body: { padding: 0 } }}>
+            <button
+              type="button"
+              onClick={() => start(institution.id)}
+              disabled={starting !== null}
+              style={{
+                all: 'unset',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: 12,
+                width: '100%',
+                boxSizing: 'border-box',
+                cursor: 'pointer',
+              }}
+            >
+              <Avatar src={institution.logo || undefined} alt="" shape="square" />
+              <Typography.Text strong>{institution.name}</Typography.Text>
+              {starting === institution.id && <Spin size="small" />}
+            </button>
+          </Card>
         ))}
-      </SimpleGrid>
-      <Group>
-        <Button variant="subtle" component="a" href="/accounts">
+      </div>
+      <div>
+        <Button type="text" href="/accounts">
           Cancel
         </Button>
-      </Group>
-    </Stack>
+      </div>
+    </Flex>
   );
 }

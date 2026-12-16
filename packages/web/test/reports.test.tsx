@@ -308,7 +308,7 @@ describe('spending report', () => {
         .map((cell) => cell.textContent),
     ).toEqual(['£1,000.00', '£1,030.00', '£2,030.00', '£1,015.00']);
 
-    await user.click(screen.getByRole('radio', { name: '6 months' }));
+    await user.click(screen.getByRole('radio', { name: '6 months' }).closest('label')!);
     await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(reportMonths(6).from));
     await user.click(screen.getByRole('tab', { name: 'Spending by category' }));
     expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute('aria-selected', 'true');
@@ -324,7 +324,7 @@ describe('spending report', () => {
     const { user } = renderApp('/reports?tab=spending');
     expect(await screen.findByText('No spending in these months.')).toBeInTheDocument();
     fail = true;
-    await user.click(screen.getByRole('radio', { name: '24 months' }));
+    await user.click(screen.getByRole('radio', { name: '24 months' }).closest('label')!);
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
   });
 });
