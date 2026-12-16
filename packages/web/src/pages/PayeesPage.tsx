@@ -95,6 +95,7 @@ export function PayeesPage() {
         allowClear
       />
       <Table<PayeeSummary>
+        scroll={{ x: 'max-content' }}
         rowKey="name"
         dataSource={shown}
         loading={payees.isPending}

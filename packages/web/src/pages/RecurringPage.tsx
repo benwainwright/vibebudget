@@ -220,6 +220,7 @@ export function RecurringPage() {
       {recurring.error && <Alert type="error" title={recurring.error.message} />}
 
       <Table<RecurringSummary>
+        scroll={{ x: 'max-content' }}
         rowKey="id"
         dataSource={list}
         loading={recurring.isPending}

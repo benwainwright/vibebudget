@@ -162,7 +162,7 @@ function GroupRows({ month, group, groups }: { month: string; group: BudgetGroup
               <ScheduledPayments name={category.name} payments={category.scheduled} />
             </Flex>
           </td>
-          <td style={{ width: 140 }}>
+          <td className="assign-cell">
             <MoneyInput
               label={`Assigned to ${category.name}`}
               value={category.assigned}

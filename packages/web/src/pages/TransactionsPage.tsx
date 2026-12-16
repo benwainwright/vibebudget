@@ -434,33 +434,39 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
 
       {/* On a phone the table scrolls sideways by itself, rather than the whole page. */}
       <div className="app-table-wrap">
-        <table className="app-table" style={{ minWidth: 560 }}>
+        <table className="app-table tx-table" style={{ minWidth: 560 }}>
           <thead>
             <tr>
-              <th aria-sort={ariaSort('date', sort, order)}>{heading('date', 'Date')}</th>
+              <th className="c-date" aria-sort={ariaSort('date', sort, order)}>
+                {heading('date', 'Date')}
+              </th>
               {!accountId && (
                 <th className="hide-narrow" aria-sort={ariaSort('account', sort, order)}>
                   {heading('account', 'Account')}
                 </th>
               )}
-              <th aria-sort={ariaSort('payee', sort, order)}>{heading('payee', 'Payee')}</th>
-              <th style={{ minWidth: 150, width: 260 }} aria-sort={ariaSort('category', sort, order)}>
+              <th className="c-payee" aria-sort={ariaSort('payee', sort, order)}>
+                {heading('payee', 'Payee')}
+              </th>
+              <th className="c-cat" style={{ minWidth: 150, width: 260 }} aria-sort={ariaSort('category', sort, order)}>
                 {heading('category', 'Category')}
               </th>
-              <th className="num" aria-sort={ariaSort('amount', sort, order)}>
+              <th className="num c-amt" aria-sort={ariaSort('amount', sort, order)}>
                 {heading('amount', 'Amount', 'right')}
               </th>
-              {showBalance && <th className="num">Balance</th>}
-              <th />
+              {showBalance && <th className="num c-bal">Balance</th>}
+              <th className="c-act" />
             </tr>
           </thead>
           <tbody>
             {showPending &&
               pending.data?.map((payment, index) => (
                 <tr key={`pending-${payment.importId}`} data-testid={`pending-${payment.payee}`} className="app-table-muted">
-                  <td style={{ whiteSpace: 'nowrap' }}>{formatDate(payment.date)}</td>
+                  <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
+                    {formatDate(payment.date)}
+                  </td>
                   {!accountId && <td className="hide-narrow">{accountName.get(payment.accountId)}</td>}
-                  <td>
+                  <td className="c-payee">
                     <Typography.Text>{payment.payee}</Typography.Text>
                     <Flex gap={4} wrap>
                       <Tag>Pending</Tag>
@@ -471,7 +477,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                       )}
                     </Flex>
                   </td>
-                  <td>
+                  <td className="c-cat">
                     <LazyCategorySelect
                       label={`Category for pending ${payment.payee}`}
                       value={toChoice(payment.categoryId, payment.transferAccountId)}
@@ -481,15 +487,15 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                       onChange={(choice) => categorisePending.mutate({ payment, ...fromChoice(choice) })}
                     />
                   </td>
-                  <td className="num">
+                  <td className="num c-amt">
                     <Amount value={payment.amount} strong />
                   </td>
                   {showBalance && (
-                    <td className="num" data-testid="balance">
+                    <td className="num c-bal" data-testid="balance">
                       {pendingBalances[index] !== undefined && <Amount value={pendingBalances[index]} />}
                     </td>
                   )}
-                  <td />
+                  <td className="c-act" />
                 </tr>
               ))}
             {rows.map((transaction) => {
@@ -500,9 +506,11 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                   data-testid={`transaction-${transaction.payee}`}
                   className={unsaved ? 'app-table-muted' : undefined}
                 >
-                  <td style={{ whiteSpace: 'nowrap' }}>{formatDate(transaction.date)}</td>
+                  <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
+                    {formatDate(transaction.date)}
+                  </td>
                   {!accountId && <td className="hide-narrow">{accountName.get(transaction.accountId)}</td>}
-                  <td>
+                  <td className="c-payee">
                     <Typography.Text>{transaction.payee}</Typography.Text>
                     {transaction.recurringId && (
                       <div>
@@ -537,7 +545,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                       </Flex>
                     )}
                   </td>
-                  <td>
+                  <td className="c-cat">
                     {unsaved ? (
                       <Muted small>Saving…</Muted>
                     ) : transaction.categoryId === SPLIT_CATEGORY_ID ? (
@@ -567,15 +575,15 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                       />
                     )}
                   </td>
-                  <td className="num">
+                  <td className="num c-amt">
                     <Amount value={transaction.amount} strong />
                   </td>
                   {showBalance && (
-                    <td className="num" data-testid="balance">
+                    <td className="num c-bal" data-testid="balance">
                       {transaction.balance !== undefined && <Amount value={transaction.balance} />}
                     </td>
                   )}
-                  <td>
+                  <td className="c-act">
                     <Flex gap={2}>
                       <Dropdown
                         trigger={['click']}

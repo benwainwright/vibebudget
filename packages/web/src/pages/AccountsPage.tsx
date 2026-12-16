@@ -13,7 +13,7 @@ import {
   SyncOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Dropdown, Flex, Modal, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Dropdown, Flex, Grid, Modal, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -366,7 +366,32 @@ function AccountActions({ account, older }: { account: Account; older: Account[]
   );
 }
 
+/** Which bank an account syncs from, and when it last did, or that it's kept by hand. */
+function BankStatus({ account }: { account: Account }) {
+  return account.bank ? (
+    <Flex vertical align="flex-start">
+      <Typography.Text>{account.bank.institutionName}</Typography.Text>
+      <Muted small>
+        {account.bank.lastSyncedAt ? `Synced ${new Date(account.bank.lastSyncedAt).toLocaleString('en-GB')}` : 'Not synced yet'}
+      </Muted>
+      {account.bank.status === 'expired' ? (
+        <Tag color="orange">Reconnect needed</Tag>
+      ) : (
+        account.bank.accessExpiresAt && <Muted small>Reconnect by {formatDate(account.bank.accessExpiresAt)}</Muted>
+      )}
+    </Flex>
+  ) : account.lastSyncedAt ? (
+    <span title="Link this bank again to carry on syncing from here">
+      <Muted small>Not linked · synced to {formatDate(account.lastSyncedAt)}</Muted>
+    </span>
+  ) : (
+    <Muted>Manual</Muted>
+  );
+}
+
 export function AccountsPage() {
+  // On a phone the bank and sync columns fold into the account and balance ones.
+  const narrow = Grid.useBreakpoint().sm === false;
   const accounts = useAccounts();
   const bank = useBankStatus();
   const navigate = useNavigate();
@@ -379,6 +404,32 @@ export function AccountsPage() {
   const expired = [
     ...new Set((accounts.data ?? []).flatMap((account) => (account.bank?.status === 'expired' ? [account.bank.institutionName] : []))),
   ];
+  const syncButtons = (account: Account) => (
+    <>
+      {account.bank?.status === 'expired' && (
+        <Button
+          size="small"
+          type="primary"
+          icon={<ApiOutlined aria-hidden />}
+          onClick={() => reconnect(account.bank as NonNullable<Account['bank']>)}
+        >
+          Reconnect
+        </Button>
+      )}
+      {account.bank?.status === 'linked' && (
+        // The icon spins rather than antd's loading state, which would add "loading" to the button's name.
+        <Button
+          size="small"
+          icon={<SyncOutlined aria-hidden spin={syncing.includes(account.id)} />}
+          disabled={syncing.includes(account.id)}
+          data-loading={syncing.includes(account.id) || undefined}
+          onClick={() => sync.mutate(account.id)}
+        >
+          Sync
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <Flex vertical gap={16}>
@@ -420,6 +471,7 @@ export function AccountsPage() {
       {accounts.error && <Alert type="error" title={accounts.error.message} />}
 
       <Table<Account>
+        scroll={narrow ? undefined : { x: 'max-content' }}
         rowKey="id"
         dataSource={accounts.data ?? []}
         loading={accounts.isPending}
@@ -439,32 +491,19 @@ export function AccountsPage() {
                   {account.closed && <Tag>Closed</Tag>}
                   {account.hidden && <Tag>Hidden</Tag>}
                 </Flex>
+                {narrow && (
+                  <div style={{ marginTop: 4 }}>
+                    <BankStatus account={account} />
+                  </div>
+                )}
               </>
             ),
           },
           {
             title: 'Bank',
             key: 'bank',
-            render: (_, account) =>
-              account.bank ? (
-                <Flex vertical align="flex-start">
-                  <Typography.Text>{account.bank.institutionName}</Typography.Text>
-                  <Muted small>
-                    {account.bank.lastSyncedAt ? `Synced ${new Date(account.bank.lastSyncedAt).toLocaleString('en-GB')}` : 'Not synced yet'}
-                  </Muted>
-                  {account.bank.status === 'expired' ? (
-                    <Tag color="orange">Reconnect needed</Tag>
-                  ) : (
-                    account.bank.accessExpiresAt && <Muted small>Reconnect by {formatDate(account.bank.accessExpiresAt)}</Muted>
-                  )}
-                </Flex>
-              ) : account.lastSyncedAt ? (
-                <span title="Link this bank again to carry on syncing from here">
-                  <Muted small>Not linked · synced to {formatDate(account.lastSyncedAt)}</Muted>
-                </span>
-              ) : (
-                <Muted>Manual</Muted>
-              ),
+            responsive: ['sm'],
+            render: (_, account) => <BankStatus account={account} />,
           },
           {
             title: 'Balance',
@@ -474,38 +513,15 @@ export function AccountsPage() {
               <>
                 <Amount value={account.balance} currency={account.currency} strong />
                 <BalanceCheck account={account} />
+                {narrow && <div style={{ marginTop: 4 }}>{syncButtons(account)}</div>}
               </>
             ),
           },
           {
             key: 'sync',
             align: 'right',
-            render: (_, account) => (
-              <>
-                {account.bank?.status === 'expired' && (
-                  <Button
-                    size="small"
-                    type="primary"
-                    icon={<ApiOutlined aria-hidden />}
-                    onClick={() => reconnect(account.bank as NonNullable<Account['bank']>)}
-                  >
-                    Reconnect
-                  </Button>
-                )}
-                {account.bank?.status === 'linked' && (
-                  // The icon spins rather than antd's loading state, which would add "loading" to the button's name.
-                  <Button
-                    size="small"
-                    icon={<SyncOutlined aria-hidden spin={syncing.includes(account.id)} />}
-                    disabled={syncing.includes(account.id)}
-                    data-loading={syncing.includes(account.id) || undefined}
-                    onClick={() => sync.mutate(account.id)}
-                  >
-                    Sync
-                  </Button>
-                )}
-              </>
-            ),
+            responsive: ['sm'],
+            render: (_, account) => syncButtons(account),
           },
           {
             key: 'actions',

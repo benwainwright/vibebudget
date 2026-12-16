@@ -60,10 +60,24 @@
 .app-table tr.app-table-group > td.sticky-left {
   background: #f5f5f5;
 }
+.assign-cell {
+  width: 140px;
+}
 @media (max-width: 575px) {
+  .assign-cell {
+    width: 96px;
+  }
   .hide-narrow {
     display: none;
   }
+}
+
+/* Behind the menu on a phone; pressing it closes the menu. */
+.nav-backdrop {
+  position: fixed;
+  inset: 64px 0 0 0;
+  z-index: 15;
+  background: rgba(0, 0, 0, 0.25);
 }
 
 /* A button that looks like what it holds, such as an amount you can press. */
@@ -78,4 +92,121 @@
 }
 .plain-button:disabled {
   cursor: default;
+}
+
+/*
+ * On a phone, wide tables become a list: each row a small card, with its
+ * cells placed by name rather than in columns.
+ */
+@media (max-width: 575px) {
+  .app-table th,
+  .app-table td {
+    padding: 8px 6px;
+  }
+  .app-table.tx-table,
+  .app-table.cat-table {
+    min-width: 0 !important;
+  }
+  .cat-table,
+  .cat-table tbody,
+  .tx-table tbody {
+    display: block;
+  }
+  .tx-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 8px 12px;
+    background: #fafafa;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .tx-table thead th {
+    padding: 0;
+    border: none;
+    position: static;
+    background: none;
+  }
+  .tx-table thead th.c-bal,
+  .tx-table thead th.c-act {
+    display: none;
+  }
+  .tx-table tbody tr,
+  .cat-table tbody tr {
+    display: grid;
+    column-gap: 8px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .tx-table tbody td,
+  .cat-table tbody td {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0;
+    border: none;
+    background: none !important;
+  }
+  .tx-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'payee amt'
+      'date bal'
+      'cat act';
+  }
+  .tx-table .c-payee {
+    grid-area: payee;
+  }
+  .tx-table .c-amt {
+    grid-area: amt;
+    align-self: start;
+  }
+  .tx-table tbody .c-date {
+    grid-area: date;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.45);
+  }
+  .tx-table .c-bal {
+    grid-area: bal;
+    font-size: 12px;
+  }
+  .tx-table .c-cat {
+    grid-area: cat;
+  }
+  .tx-table .c-act {
+    grid-area: act;
+  }
+  .cat-table tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'move name name del'
+      'group group pot pot'
+      'hide hide hide hide';
+  }
+  .cat-table .c-move {
+    grid-area: move;
+  }
+  .cat-table .c-name {
+    grid-area: name;
+  }
+  .cat-table .c-del {
+    grid-area: del;
+  }
+  .cat-table .c-group {
+    grid-area: group;
+  }
+  .cat-table .c-pot {
+    grid-area: pot;
+  }
+  .cat-table .c-hide {
+    grid-area: hide;
+  }
+  .cat-table .ant-select {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .tx-table tbody td.hide-narrow {
+    display: none;
+  }
 }

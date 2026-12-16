@@ -127,7 +127,12 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           collapsed={narrow && !opened}
           trigger={null}
           theme="light"
-          style={{ borderRight: `1px solid ${token.colorBorderSecondary}`, overflowY: 'auto' }}
+          style={{
+            borderRight: `1px solid ${token.colorBorderSecondary}`,
+            overflowY: 'auto',
+            // On a phone the menu slides over the page rather than squeezing it.
+            ...(narrow ? { position: 'fixed', top: 64, bottom: 0, left: 0, zIndex: 20 } : {}),
+          }}
         >
           <div style={{ padding: 8 }}>
             <nav aria-label="Main">
@@ -167,7 +172,8 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             <PotsNav onNavigate={close} />
           </div>
         </AntLayout.Sider>
-        <AntLayout.Content style={{ padding: 24, minWidth: 0 }}>
+        {narrow && opened && <div className="nav-backdrop" data-testid="nav-backdrop" onClick={close} />}
+        <AntLayout.Content style={{ padding: narrow ? 12 : 24, minWidth: 0 }}>
           <Outlet />
         </AntLayout.Content>
       </AntLayout>

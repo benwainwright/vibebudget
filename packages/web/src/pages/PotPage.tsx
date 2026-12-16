@@ -55,6 +55,7 @@ export function PotPage() {
         <Muted>No money moved in or out in the last 90 days.</Muted>
       ) : (
         <Table
+          scroll={{ x: 'max-content' }}
           components={tableLabel('Money moved in and out')}
           pagination={false}
           rowKey="id"

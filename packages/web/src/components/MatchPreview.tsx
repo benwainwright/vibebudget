@@ -35,6 +35,7 @@ export function MatchPreview({ conditions }: { conditions: Condition[] }) {
       </Flex>
       {result && result.examples.length > 0 && (
         <Table<Transaction>
+          scroll={{ x: 'max-content' }}
           size="small"
           bordered
           showHeader={false}

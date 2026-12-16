@@ -154,6 +154,7 @@ export function RulesPage() {
       {rules.error && <Alert type="error" title={rules.error.message} />}
 
       <Table<Rule>
+        scroll={{ x: 'max-content' }}
         rowKey="id"
         dataSource={list}
         loading={rules.isPending}

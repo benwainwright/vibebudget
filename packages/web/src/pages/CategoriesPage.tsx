@@ -264,7 +264,7 @@ export function CategoriesPage() {
         const unsavedGroup = isUnsaved(group.id);
         return (
           <Card key={group.id} size="small" data-testid={`group-${group.name}`}>
-            <Flex justify="space-between" align="center" gap={8} style={{ marginBottom: 8 }}>
+            <Flex justify="space-between" align="center" gap={8} wrap style={{ marginBottom: 8 }}>
               <Flex gap={8} align="center">
                 <MoveButtons
                   name={group.name}
@@ -302,13 +302,13 @@ export function CategoriesPage() {
                 />
               </Flex>
             </Flex>
-            <table className="app-table" style={{ marginBottom: 8 }}>
+            <table className="app-table cat-table" style={{ marginBottom: 8 }}>
               <tbody>
                 {own.map((category, index) => {
                   const unsaved = isUnsaved(category.id);
                   return (
                     <tr key={category.id} data-testid={`category-${category.name}`}>
-                      <td style={{ width: 70 }}>
+                      <td className="c-move" style={{ width: 70 }}>
                         <MoveButtons
                           name={category.name}
                           first={index === 0}
@@ -320,7 +320,7 @@ export function CategoriesPage() {
                           }}
                         />
                       </td>
-                      <td style={{ minWidth: 160 }}>
+                      <td className="c-name" style={{ minWidth: 160 }}>
                         <NameInput
                           key={category.name}
                           label={`Name of ${category.name}`}
@@ -328,7 +328,7 @@ export function CategoriesPage() {
                           onSave={(name) => updateCategory.mutate({ id: category.id, name })}
                         />
                       </td>
-                      <td style={{ width: 170 }}>
+                      <td className="c-group" style={{ width: 170 }}>
                         <Select
                           aria-label={`Group of ${category.name}`}
                           size="small"
@@ -342,7 +342,7 @@ export function CategoriesPage() {
                         />
                       </td>
                       {pots && (
-                        <td style={{ width: 170 }}>
+                        <td className="c-pot" style={{ width: 170 }}>
                           <PotSelect
                             label={`Pot for ${category.name}`}
                             placeholder={potName(group.potId) ? `${potName(group.potId)} (group’s pot)` : 'No pot'}
@@ -353,7 +353,7 @@ export function CategoriesPage() {
                           />
                         </td>
                       )}
-                      <td style={{ width: 90, whiteSpace: 'nowrap' }}>
+                      <td className="c-hide" style={{ width: 90, whiteSpace: 'nowrap' }}>
                         <Flex gap={6} align="center">
                           <Switch
                             size="small"
@@ -365,7 +365,7 @@ export function CategoriesPage() {
                           <Muted small>Hide</Muted>
                         </Flex>
                       </td>
-                      <td style={{ width: 40 }}>
+                      <td className="c-del" style={{ width: 40 }}>
                         <DeleteWithMove
                           label={`Delete ${category.name}`}
                           warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead.`}

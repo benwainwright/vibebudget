@@ -88,7 +88,18 @@ describe('layout', () => {
       removeEventListener: () => undefined,
     }));
     mockApi({
-      'GET /api/accounts': [],
+      'GET /api/accounts': [
+        account({
+          bank: {
+            provider: 'enablebanking',
+            status: 'linked',
+            institutionId: 'MOCK',
+            institutionName: 'Mock Bank',
+            lastSyncedAt: null,
+            accessExpiresAt: null,
+          },
+        }),
+      ],
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'GET /api/categories': { groups: [], categories: [] },
       'GET /api/dashboard': {
@@ -104,8 +115,17 @@ describe('layout', () => {
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     await user.click(screen.getByLabelText('Toggle navigation'));
     expect(sider).not.toHaveClass('ant-layout-sider-collapsed');
+    // Pressing the page behind the menu closes it.
+    await user.click(screen.getByTestId('nav-backdrop'));
+    expect(sider).toHaveClass('ant-layout-sider-collapsed');
+    await user.click(screen.getByLabelText('Toggle navigation'));
     await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
+    // The bank and the sync button fold into the account's row.
+    const row = await screen.findByTestId('account-Current');
+    expect(within(row).getByText('Mock Bank')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Sync' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Bank' })).not.toBeInTheDocument();
   });
 });

@@ -35,5 +35,7 @@ export default defineConfig({
     include: ['test/**/*.test.{ts,tsx}'],
     setupFiles: ['test/setup.ts'],
     css: false,
+    // A file's first test also loads Ant Design, which can pass 5s on a busy machine.
+    testTimeout: 15_000,
   },
 });
