@@ -8,6 +8,13 @@ const SETTINGS_KEY = 'pots';
  * withdrawal back, by up to 95 days for a notice account.
  */
 export const WAITING_DAYS = 100;
+const LOCK_KEY = 'potSyncLock';
+/**
+ * Only one sync moves money at a time: two planning from the same balances
+ * would each make their own moves. One that finds another running waits for
+ * it, then plans from what it left. A lock left by a run that died runs out.
+ */
+export const POT_SYNC_LOCK = { holdMs: 120_000, waitMs: 25_000, pollMs: 500 };
 /** How many past transfers the pots page shows. */
 const RECENT_TRANSFERS = 20;
 
@@ -45,6 +52,8 @@ export interface PotList {
 export interface PotSyncResult {
   /** False when moving money is switched off: nothing was moved. */
   live: boolean;
+  /** True when another sync was still moving money, so this one gave up without moving any. */
+  busy?: boolean;
   plan: PotPlan | null;
   made: PotTransferRecord[];
 }
@@ -92,12 +101,22 @@ export class PotSync {
     ]);
     const waiting = new Set<string>();
     const planned = pots.map((pot) => {
-      const latest = moves.find((move) => move.potId === pot.id);
-      if (!latest || latest.balanceBefore === null) return pot;
-      const after = latest.balanceBefore + latest.amount;
-      if (Math.abs(pot.balance - latest.balanceBefore) >= Math.abs(pot.balance - after)) return pot;
-      waiting.add(latest.id);
-      return { ...pot, balance: pot.balance + latest.amount };
+      // Newest first. Deposits land straight away; withdrawals from a pot are taken to land in
+      // the order they were made, so once one has, the ones before it have too. Each move's
+      // starting balance already counts the moves still waiting when it was made.
+      let landedSince = 0;
+      let pending = 0;
+      for (const move of moves.filter((candidate) => candidate.potId === pot.id)) {
+        if (move.amount > 0 || move.balanceBefore === null) {
+          landedSince += move.amount;
+          continue;
+        }
+        const balance = pot.balance - landedSince;
+        if (Math.abs(balance - move.balanceBefore) >= Math.abs(balance - (move.balanceBefore + move.amount))) break;
+        waiting.add(move.id);
+        pending += move.amount;
+      }
+      return { ...pot, balance: pot.balance + pending };
     });
     return { pots, waiting, plan: planPots({ budget, pots: planned, settings, mainBalance, today: toIsoDate(this.now()) }) };
   }
@@ -154,6 +173,30 @@ export class PotSync {
    * couldn't be emptied never leaves the account short.
    */
   async run(): Promise<PotSyncResult> {
+    const token = crypto.randomUUID();
+    const deadline = Date.now() + POT_SYNC_LOCK.waitMs;
+    const claim = () =>
+      this.repository.claimLock(
+        LOCK_KEY,
+        token,
+        this.now().toISOString(),
+        new Date(this.now().getTime() + POT_SYNC_LOCK.holdMs).toISOString(),
+      );
+    while (!(await claim())) {
+      if (Date.now() >= deadline) {
+        const settings = await this.settings();
+        return { live: settings.enabled, busy: true, plan: null, made: [] };
+      }
+      await new Promise((resolve) => setTimeout(resolve, POT_SYNC_LOCK.pollMs));
+    }
+    try {
+      return await this.runLocked();
+    } finally {
+      await this.repository.releaseLock(LOCK_KEY, token);
+    }
+  }
+
+  private async runLocked(): Promise<PotSyncResult> {
     const settings = await this.settings();
     if (settings.accountId === null) return { live: settings.enabled, plan: null, made: [] };
     const { plan } = await this.plan(settings);

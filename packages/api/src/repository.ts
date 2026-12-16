@@ -1563,6 +1563,28 @@ export class Repository {
     await this.db.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
   }
 
+  /**
+   * Takes a lock that lasts until `until`, unless someone else holds one that
+   * hasn't run out. True if it's now ours.
+   */
+  async claimLock(key: string, token: string, now: string, until: string): Promise<boolean> {
+    const claimed = await this.db
+      .insert(schema.settings)
+      .values({ key, value: { token, until } })
+      .onConflictDoUpdate({
+        target: schema.settings.key,
+        set: { value: { token, until } },
+        setWhere: sql`${schema.settings.value}->>'until' < ${now}`,
+      })
+      .returning({ key: schema.settings.key });
+    return claimed.length > 0;
+  }
+
+  /** Lets go of a lock, if it's still ours. */
+  async releaseLock(key: string, token: string): Promise<void> {
+    await this.db.delete(schema.settings).where(and(eq(schema.settings.key, key), sql`${schema.settings.value}->>'token' = ${token}`));
+  }
+
   // Pot transfers
 
   async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {

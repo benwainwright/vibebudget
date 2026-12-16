@@ -166,6 +166,71 @@ describe('pots', () => {
     expect(status.plan.transfers).toEqual([{ potId: 'pot_mock_bills', name: 'Bills', amount: -12 }]);
   });
 
+  it('keeps count of several moves waiting on one pot, as they land in turn', async () => {
+    const accountId = await link();
+    const { rent } = await setUpBudget();
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    await m.call('POST', '/pots/sync');
+    const slow = vi.spyOn(m.bank, 'movePot').mockResolvedValue(undefined as never);
+    // £100 out, then the budget changes again: only the next £50 is asked for, not £150.
+    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 40000 });
+    await m.call('POST', '/pots/sync');
+    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 35000 });
+    expect((await m.call('POST', '/pots/sync')).body.made).toMatchObject([{ amount: -5000, balanceBefore: 40000 }]);
+    // A deposit lands straight away, and doesn't hide the withdrawals still waiting.
+    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 36000 });
+    expect((await m.call('POST', '/pots/sync')).body.made).toMatchObject([{ amount: 1000 }]);
+    slow.mockRestore();
+    await m.bank.movePot(accountId, 'pot_mock_bills', 1000, 'deposit-landed');
+    const waiting = async () => (await m.call('GET', '/pots')).body.recent.filter((move: { waiting: boolean }) => move.waiting).length;
+    expect(await waiting()).toBe(2);
+    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+    // The first withdrawal lands; the second is still waiting.
+    await m.bank.movePot(accountId, 'pot_mock_bills', -10000, 'first-landed');
+    expect(await waiting()).toBe(1);
+    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+    await m.bank.movePot(accountId, 'pot_mock_bills', -5000, 'second-landed');
+    expect(await waiting()).toBe(0);
+    expect(await potBalances()).toMatchObject({ Bills: 36000 });
+    expect((await m.call('GET', '/pots')).body.plan.transfers).toEqual([]);
+  });
+
+  it('runs one sync at a time, so two at once don’t both move the money', async () => {
+    await link();
+    await setUpBudget();
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    const [first, second] = await Promise.all([m.call('POST', '/pots/sync'), m.call('POST', '/pots/sync')]);
+    // One makes the moves; the other waits, then finds nothing left to do.
+    expect([first.body.made.length, second.body.made.length].sort()).toEqual([0, 2]);
+    expect(await potBalances()).toMatchObject({ Holiday: 20000, Bills: 50000 });
+    expect(await m.repository.getSetting('potSyncLock')).toBeNull();
+  });
+
+  it('gives up while another sync holds the lock, but not one left behind by a run that died', async () => {
+    await link();
+    await setUpBudget();
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    const { POT_SYNC_LOCK } = await import('../src/pot-sync.ts');
+    const wait = POT_SYNC_LOCK.waitMs;
+    POT_SYNC_LOCK.waitMs = 0;
+    try {
+      expect(await m.repository.claimLock('potSyncLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z')).toBe(true);
+      expect((await m.call('POST', '/pots/sync')).body).toEqual({ live: true, busy: true, plan: null, made: [] });
+      expect(await potBalances()).toMatchObject({ Bills: 0 });
+      // With time to wait, it waits for the other to finish.
+      POT_SYNC_LOCK.waitMs = wait;
+      const waited = m.call('POST', '/pots/sync');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await m.repository.releaseLock('potSyncLock', 'other');
+      expect((await waited).body.made).toHaveLength(2);
+      await m.repository.setSetting('potSyncLock', { token: 'dead', until: '2000-01-01T00:00:00Z' });
+      expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+      expect(await m.repository.getSetting('potSyncLock')).toBeNull();
+    } finally {
+      POT_SYNC_LOCK.waitMs = wait;
+    }
+  });
+
   it('reports pots it cannot read, and runs from the daily cron', async () => {
     expect((await m.call('GET', '/pots')).body).toMatchObject({ settings: { accountId: null }, accounts: [], plan: null });
     await link();

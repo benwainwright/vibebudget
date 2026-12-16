@@ -207,6 +207,7 @@ describe('pots on the Categories page', () => {
         made: [{ potId: 'pot-holiday', status: 'failed', error: 'Insufficient funds' }],
       },
       { live: true, plan: null, made: [{ potId: 'pot-x', status: 'failed', error: 'Locked' }] },
+      { live: true, busy: true, plan: null, made: [] },
       { live: true, plan: null, made: [] },
       { status: 502, body: { error: 'Monzo is down' } },
     ];
@@ -220,12 +221,13 @@ describe('pots on the Categories page', () => {
       'Moved money between 1 pot',
       'Couldn’t move money for Holiday: Insufficient funds',
       'Couldn’t move money for a pot: Locked',
+      'Another pot sync is still moving money. Try again in a minute.',
     ]) {
       await user.click(button);
       expect(await screen.findByText(message)).toBeInTheDocument();
     }
     await user.click(button);
-    await waitFor(() => expect(api.sent('POST', '/api/pots/sync')).toHaveLength(5));
+    await waitFor(() => expect(api.sent('POST', '/api/pots/sync')).toHaveLength(6));
     await user.click(button);
     expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
   }, 20_000);

@@ -288,6 +288,7 @@ const syncPotsRequest = () => unwrap(client.pots.sync.$post());
 /** Says what a pot sync did: nothing, when nothing needed moving. */
 function reportPotSync(result: PotSyncResult | { error: string }) {
   if ('error' in result) return notifyError(new Error(`Couldn’t sync pots: ${result.error}`));
+  if (result.busy) return notifyError(new Error('Another pot sync is still moving money. Try again in a minute.'));
   const failed = result.made.find((made) => made.status === 'failed');
   const done = result.made.filter((made) => made.status === 'done').length;
   if (failed) {
