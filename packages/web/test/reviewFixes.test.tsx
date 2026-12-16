@@ -144,6 +144,32 @@ describe('the budget', () => {
     await waitFor(() => expect(api.sent('POST', '/api/budget/2026-12/reset')).toHaveLength(1));
   });
 
+  it('refuses to move money that isn’t there, before asking the server', async () => {
+    const api = mockApi({
+      'GET /api/budget/2026-12': budget('2026-12', [
+        line('rent', 'Rent', { available: 0 }),
+        line('power', 'Power', { activity: -500, available: -500 }),
+        line('fun', 'Fun', { assigned: 200, available: 200 }),
+      ]),
+      'GET /api/accounts': [],
+    });
+    const { user } = renderApp('/budget/2026-12');
+    await user.click(await screen.findByRole('button', { name: 'Move money for Rent' }));
+    await user.clear(await screen.findByLabelText('Amount to move'));
+    await user.type(screen.getByLabelText('Amount to move'), '20');
+    await user.click(screen.getByLabelText('Move it to', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: /^Ready to Assign/ }));
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(await screen.findByText('Rent only has £0.00 to move.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Move money for Power' }));
+    await user.click(await screen.findByLabelText('Take it from', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: 'Fun (£2.00)' }));
+    await user.click(screen.getAllByRole('button', { name: 'Move' }).at(-1) as HTMLElement);
+    expect(await screen.findByText('Fun only has £2.00 to move.')).toBeInTheDocument();
+    expect(api.sent('POST', '/api/budget/2026-12/move')).toHaveLength(0);
+  }, 20_000);
+
   it('covers overspending from Ready to Assign, and opens a category’s transactions', async () => {
     let saved = budget('2026-12', [line('power', 'Power', { activity: -500, available: -500 })]);
     const api = mockApi({

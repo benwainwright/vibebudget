@@ -75,7 +75,8 @@ export function BillsShort({ name, short }: { name: string; short: number }) {
     <Tag
       color="red"
       icon={<WarningOutlined aria-hidden />}
-      title={`${name} needs ${money(short)} more to cover the scheduled payments still to come this month`}
+      // In the current month, only payments before the next pay day count, as on the home page.
+      title={`${name} needs ${money(short)} more to cover the scheduled payments still to come`}
       data-testid="bills-short"
     >
       {money(short)} short

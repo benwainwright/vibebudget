@@ -75,6 +75,26 @@ describe('withScheduled', () => {
     expect(rent).toMatchObject({ scheduled: [], billsShort: 0 });
   });
 
+  it('in the current month, counts only the bills before the next pay day, as the home page does', () => {
+    const period = { from: '2026-11-27', to: '2026-12-26', fromPay: true };
+    const run = (today: string) =>
+      withScheduled(
+        budget([line('cleaning', 5712)]),
+        [
+          schedule('Cleaner', 'cleaning', { anchorDate: '2026-12-21', frequency: 'monthly', amount: -5500 }),
+          schedule('Cleaner 2', 'cleaning', { anchorDate: '2026-12-30', frequency: 'once', amount: -5500 }),
+        ],
+        [],
+        today,
+        period,
+      ).groups[0]!.categories[0]!;
+    // £55 before pay day is covered; the one after pay day can come from the next pay.
+    expect(run('2026-12-15').billsShort).toBe(0);
+    expect(run('2026-12-15').scheduled).toHaveLength(2);
+    // Another month counts the whole month.
+    expect(run('2026-11-15').billsShort).toBe(5288);
+  });
+
   it('is not short when the payments to come are covered', () => {
     const result = withScheduled(budget([line('cleaning', 20000)]), [schedule('Cleaner', 'cleaning')], [], '2026-11-01');
     expect(result.groups[0]!.categories[0]!.billsShort).toBe(0);

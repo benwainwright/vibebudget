@@ -157,6 +157,20 @@ describe('budget', () => {
       404,
     );
     expect((await t.call('GET', '/budget/2026-12')).body.groups[0].categories[0].assigned).toBe(3000);
+    // Only money that's there can move.
+    const tooMuch = await t.call('POST', '/budget/2026-12/move', {
+      fromCategoryId: rent.id,
+      toCategoryId: INCOME_CATEGORY_ID,
+      amount: 5000,
+    });
+    expect(tooMuch).toMatchObject({ status: 400, body: { error: 'Rent only has £30.00 to move' } });
+    const more = await t.call('POST', '/budget/2026-12/move', {
+      fromCategoryId: INCOME_CATEGORY_ID,
+      toCategoryId: rent.id,
+      amount: 9_999_999,
+    });
+    expect(more.body.error).toBe('Ready to Assign only has £2,970.00 to move');
+    expect((await t.call('GET', '/budget/2026-12')).body.groups[0].categories[0].assigned).toBe(3000);
   });
 
   it('lists a category’s transactions, split ones included', async () => {

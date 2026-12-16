@@ -1,3 +1,4 @@
+import { billsAtRisk, type PayPeriod } from './dashboard.ts';
 import { addDays, isPaid, occurrences, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
@@ -21,13 +22,16 @@ export function billsShort(scheduled: readonly ScheduledPayment[], available: Mi
 /**
  * Shows each category's scheduled payments for the budget's month, whether
  * each has been seen, and how much the category is short of covering the
- * ones still to come.
+ * ones still to come. In the current month, with a pay `period`, only the
+ * bills before the next pay day count, as the home page counts them: later
+ * ones can come out of the next pay.
  */
 export function withScheduled(
   budget: BudgetMonth,
   recurring: readonly RecurringTransaction[],
   matches: readonly ScheduleMatch[],
   today: IsoDate,
+  period?: PayPeriod,
 ): BudgetMonth {
   const from = `${budget.month}-01`;
   const past = budget.month < monthOf(today);
@@ -43,10 +47,15 @@ export function withScheduled(
       byCategory.set(schedule.categoryId, list);
     }
   }
+  const thisPeriod =
+    period && budget.month === monthOf(today)
+      ? new Map(billsAtRisk(budget, recurring, matches, period, today).map((risk) => [risk.categoryId, risk.short]))
+      : null;
   const line = (category: BudgetCategoryLine): BudgetCategoryLine => {
     const scheduled = (byCategory.get(category.id) ?? []).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
     // A month that's over has nothing still to come, whatever was never seen.
-    return { ...category, scheduled, billsShort: past ? 0 : billsShort(scheduled, category.available) };
+    const short = past ? 0 : thisPeriod ? (thisPeriod.get(category.id) ?? 0) : billsShort(scheduled, category.available);
+    return { ...category, scheduled, billsShort: short };
   };
   return { ...budget, groups: budget.groups.map((group) => ({ ...group, categories: group.categories.map(line) })) };
 }

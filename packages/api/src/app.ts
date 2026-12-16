@@ -1,5 +1,7 @@
 import {
   assignSchema,
+  formatMoney,
+  INCOME_CATEGORY_ID,
   completeBankLinkSchema,
   computeBudget,
   withScheduled,
@@ -218,7 +220,10 @@ export function createApp(deps: AppDependencies) {
         repository.listRecurring(),
         repository.recurringMatches(),
       ]);
-      return c.json(withScheduled(computeBudget(input, c.req.valid('param').month), recurring, matches, today), 200);
+      return c.json(
+        withScheduled(computeBudget(input, c.req.valid('param').month), recurring, matches, today, payPeriod(recurring, today)),
+        200,
+      );
     })
 
     /** The home page: bills this pay period that their categories can't cover, and what's left to categorise. */
@@ -271,7 +276,15 @@ export function createApp(deps: AppDependencies) {
 
     .post('/budget/:month/move', zValidator('param', monthParam), zValidator('json', moveMoneySchema), async (c) => {
       const { fromCategoryId, toCategoryId, amount } = c.req.valid('json');
-      await repository.moveMoney(c.req.valid('param').month, fromCategoryId, toCategoryId, amount);
+      const month = c.req.valid('param').month;
+      // Only money that's there can move: a category's available money, or Ready to Assign.
+      const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), month);
+      const from = budget.groups.flatMap((group) => group.categories).find((line) => line.id === fromCategoryId);
+      const [name, has] = fromCategoryId === INCOME_CATEGORY_ID ? ['Ready to Assign', budget.readyToAssign] : [from?.name, from?.available];
+      if (has !== undefined && amount > has) {
+        throw new BadRequestError(`${name} only has ${formatMoney(Math.max(has, 0))} to move`);
+      }
+      await repository.moveMoney(month, fromCategoryId, toCategoryId, amount);
       return c.json({ ok: true }, 200);
     })
 

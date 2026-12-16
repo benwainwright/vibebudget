@@ -26,7 +26,8 @@ export function MoveMoney({ category, groups, readyToAssign, disabled, onMove, c
   const [opened, setOpened] = useState(false);
   const [other, setOther] = useState<string | null>(null);
   const [text, setText] = useState('');
-  const [invalid, setInvalid] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const lineNamed = (id: string) => groups.flatMap((group) => group.categories).find((line) => line.id === id) as BudgetCategoryLine;
   const choices = [
     {
       label: 'Unassigned',
@@ -45,13 +46,18 @@ export function MoveMoney({ category, groups, readyToAssign, disabled, onMove, c
   const open = () => {
     setOther(null);
     setText(toDecimalString(Math.abs(category.available)));
-    setInvalid(false);
+    setProblem(null);
     setOpened(true);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const amount = parseMoneyInput(text);
-    if (amount === null || amount <= 0 || other === null) return setInvalid(true);
+    if (amount === null || amount <= 0 || other === null) return setProblem('Enter an amount and choose a category.');
+    // Only money that's there can move, which the server checks too.
+    const from = overspent ? other : category.id;
+    const [name, has] =
+      from === INCOME_CATEGORY_ID ? ['Ready to Assign', readyToAssign] : [lineNamed(from).name, lineNamed(from).available];
+    if (amount > has) return setProblem(`${name} only has ${money(Math.max(has, 0))} to move.`);
     setOpened(false);
     onMove(
       overspent
@@ -80,7 +86,7 @@ export function MoveMoney({ category, groups, readyToAssign, disabled, onMove, c
               value={text}
               onChange={(event) => {
                 setText(event.currentTarget.value);
-                setInvalid(false);
+                setProblem(null);
               }}
             />
             <Select
@@ -91,14 +97,14 @@ export function MoveMoney({ category, groups, readyToAssign, disabled, onMove, c
               value={other ?? undefined}
               onChange={(value: string) => {
                 setOther(value);
-                setInvalid(false);
+                setProblem(null);
               }}
               showSearch={{ optionFilterProp: 'label' }}
               getPopupContainer={(node) => node.parentElement as HTMLElement}
             />
-            {invalid && (
+            {problem && (
               <Typography.Text type="danger" style={{ fontSize: 12 }}>
-                Enter an amount and choose a category.
+                {problem}
               </Typography.Text>
             )}
             <Button size="small" type="primary" htmlType="submit">
