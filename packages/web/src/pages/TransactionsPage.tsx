@@ -1,4 +1,4 @@
-import { SPLIT_CATEGORY_ID, toIsoDate, type Account, type Split, type Transaction } from '@budget/core';
+import { SPLIT_CATEGORY_ID, formatMonth, isMonth, toIsoDate, type Account, type Split, type Transaction } from '@budget/core';
 import {
   ActionIcon,
   Alert,
@@ -18,12 +18,14 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconArrowsSplit, IconCalendarRepeat, IconDots, IconFilter, IconRepeat, IconTrash } from '@tabler/icons-react';
+import { IconArrowsSplit, IconCalendar, IconCalendarRepeat, IconDots, IconFilter, IconPencil, IconRepeat } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { addTransaction, adjustBalance, isUnsaved, tempId, updateTransactions } from '../cache.ts';
 import { CategorySelect, fromChoice, LazyCategorySelect, toChoice } from '../components/CategorySelect.tsx';
+import { DeleteButton } from '../components/DeleteButton.tsx';
+import { EditTransactionForm } from '../components/EditTransactionForm.tsx';
 import { SplitEditor } from '../components/SplitEditor.tsx';
 import { categoryName } from '../conditions.ts';
 import { ruleFrom, scheduleFrom } from '../fromTransaction.ts';
@@ -71,10 +73,17 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
       return;
     }
     const signed = direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
-    create.mutate({ accountId, date, payee, amount: signed, ...fromChoice(choice) });
-    setPayee('');
-    setAmount('');
-    setChoice(null);
+    // The form clears once it's saved, so nothing typed is lost if the server refuses it.
+    create.mutate(
+      { accountId, date, payee, amount: signed, ...fromChoice(choice) },
+      {
+        onSuccess: () => {
+          setPayee('');
+          setAmount('');
+          setChoice(null);
+        },
+      },
+    );
   };
 
   return (
@@ -110,7 +119,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
             transferAccounts={transferTargets(accounts, accountId)}
             onChange={setChoice}
           />
-          <Button type="submit">
+          <Button type="submit" loading={create.isPending}>
             Add
           </Button>
         </Group>
@@ -147,16 +156,28 @@ function NextPage({ transactions }: { transactions: ReturnType<typeof useTransac
   );
 }
 
-const DIALOG_TITLES = { split: 'Split across categories', rule: 'Create a rule', schedule: 'Schedule this' } as const;
+const DIALOG_TITLES = { split: 'Split across categories', rule: 'Create a rule', schedule: 'Schedule this', edit: 'Edit transaction' } as const;
+
+/** What deleting a transaction also does, so you know before you confirm. */
+export function deleteWarning(transaction: Transaction, accounts: Account[] | undefined): string {
+  const name = transaction.payee || 'this transaction';
+  const other = accounts?.find((account) => account.id === transaction.transferAccountId)?.name;
+  const parts = [`Delete ${name}?`];
+  if (other) parts.push(`Its other side in ${other} goes too, or needs a category if it came from the bank.`);
+  if (transaction.source === 'bank') parts.push('It won’t be imported again, so this account’s balance will no longer match the bank’s.');
+  return parts.join(' ');
+}
 
 export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const accountId = params.get('accountId') ?? undefined;
   const uncategorised = params.get('uncategorised') === 'true';
   const recurringId = params.get('recurringId') ?? undefined;
+  const monthParam = params.get('month');
+  const month = monthParam && isMonth(monthParam) ? monthParam : undefined;
   const accounts = useAccounts();
   const categories = useCategories();
-  const transactions = useTransactions({ accountId, uncategorised, recurringId });
+  const transactions = useTransactions({ accountId, uncategorised, recurringId, month });
   const recurring = useRecurring();
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
@@ -172,13 +193,14 @@ export function TransactionsPage() {
   const split = useOptimistic({
     mutationFn: (input: { id: string; splits: Split[] }) =>
       unwrap(client.transactions[':id'].splits.$put({ param: { id: input.id }, json: { splits: input.splits } })),
-    affects: [['transactions'], ['budget']],
+    // A part that is a transfer adds a transaction in another account.
+    affects: [['transactions'], ['budget'], ['accounts']],
     update: (queryClient, { id, splits }) =>
       updateTransactions(queryClient, (transaction) =>
         transaction.id === id ? { ...transaction, splits, categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null } : transaction,
       ),
   });
-  const [dialog, setDialog] = useState<{ kind: 'split' | 'rule' | 'schedule'; transaction: Transaction } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'split' | 'rule' | 'schedule' | 'edit'; transaction: Transaction } | null>(null);
   const categoryList = categories.data?.categories ?? [];
   const groupList = categories.data?.groups ?? [];
 
@@ -205,6 +227,14 @@ export function TransactionsPage() {
   return (
     <Stack>
       <Title order={2}>{account ? account.name : 'All transactions'}</Title>
+      {month && (
+        <Alert color="blue" icon={<IconCalendar size={16} />}>
+          Showing {formatMonth(month)} only.{' '}
+          <Button variant="subtle" size="compact-sm" onClick={() => setFilter('month', null)}>
+            Show all months
+          </Button>
+        </Alert>
+      )}
       {recurringId && (
         <Alert color="blue" icon={<IconRepeat size={16} />}>
           Showing transactions linked to {recurringName.get(recurringId) ?? 'a recurring transaction'}.{' '}
@@ -281,7 +311,11 @@ export function TransactionsPage() {
                       <TextInput
                         aria-label={`Category for ${transaction.payee}`}
                         value={`Split: ${transaction.splits
-                          .map((part) => categoryName(part.categoryId, categoryList) + (part.payee ? ` (${part.payee})` : ''))
+                          .map(
+                            (part) =>
+                              categoryName(toChoice(part.categoryId, part.transferAccountId), categoryList, accounts.data) +
+                              (part.payee ? ` (${part.payee})` : ''),
+                          )
                           .join(', ')}`}
                         readOnly
                         size="xs"
@@ -314,6 +348,9 @@ export function TransactionsPage() {
                           </ActionIcon>
                         </Menu.Target>
                         <Menu.Dropdown>
+                          <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => setDialog({ kind: 'edit', transaction })}>
+                            Edit
+                          </Menu.Item>
                           <Menu.Item leftSection={<IconFilter size={14} />} onClick={() => setDialog({ kind: 'rule', transaction })}>
                             Create a rule from this
                           </Menu.Item>
@@ -325,15 +362,12 @@ export function TransactionsPage() {
                           </Menu.Item>
                         </Menu.Dropdown>
                       </Menu>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        aria-label={`Delete ${transaction.payee}`}
+                      <DeleteButton
+                        label={`Delete ${transaction.payee}`}
+                        warning={deleteWarning(transaction, accounts.data)}
                         disabled={unsaved}
-                        onClick={() => remove.mutate(transaction)}
-                      >
-                        <IconTrash size={16} />
-                      </ActionIcon>
+                        onConfirm={() => remove.mutate(transaction)}
+                      />
                     </Group>
                   </Table.Td>
                 </Table.Tr>
@@ -362,11 +396,15 @@ export function TransactionsPage() {
             transaction={dialog.transaction}
             groups={groupList}
             categories={categoryList}
+            transferAccounts={transferTargets(accounts.data, dialog.transaction.accountId)}
             onSave={(splits) => {
               split.mutate({ id: dialog.transaction.id, splits });
               setDialog(null);
             }}
           />
+        )}
+        {dialog?.kind === 'edit' && (
+          <EditTransactionForm transaction={dialog.transaction} accounts={accounts.data ?? []} onDone={() => setDialog(null)} />
         )}
         {dialog?.kind === 'rule' && <RuleForm rule={null} initial={ruleFrom(dialog.transaction)} onDone={() => setDialog(null)} />}
         {dialog?.kind === 'schedule' && (

@@ -49,7 +49,7 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('You have assigned more than you have')).toBeInTheDocument();
     expect(screen.getByText(/overspent by £25.00 last month/)).toBeInTheDocument();
     expect(screen.getByText(/1 transaction this month needs a category/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute('href', '/transactions?uncategorised=true');
+    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute('href', '/transactions?uncategorised=true&month=2026-12');
   });
 
   it('pluralises the uncategorised warning', async () => {
@@ -148,8 +148,9 @@ describe('BudgetPage', () => {
     setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'rent' ? { ...c, target: 5000 } : c.id === 'power' ? { ...c, target: 90000 } : c)) }] }));
     renderApp(`/budget/${month}`);
     const rent = await screen.findByTestId('category-Rent');
+    // Rent's target is met by what was assigned, even though most of it has been spent.
     expect(within(rent).getByText('Target £50.00')).toBeInTheDocument();
-    expect(within(screen.getByTestId('category-Power')).getByText('Target £900.00')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Power')).getByText('Target £900.00 · £900.00 to go')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Phone')).getByText('Set target')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/categories');
   });
@@ -182,7 +183,7 @@ describe('BudgetPage', () => {
     await user.type(screen.getByLabelText('Target amount for Phone'), 'lots{Enter}');
     expect(screen.getByText('Enter an amount, such as 300 or 12.50')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Target amount for Phone'), '{Control>}a{/Control}-30{Enter}');
-    expect(await within(screen.getByTestId('category-Phone')).findByText('Target £30.00')).toBeInTheDocument();
+    expect(await within(screen.getByTestId('category-Phone')).findByText('Target £30.00 · £30.00 to go')).toBeInTheDocument();
     await waitFor(() => expect(sent()).toEqual([{ amount: 3000 }]));
 
     // Saving the same amount again sends nothing; emptying the box ends the target.

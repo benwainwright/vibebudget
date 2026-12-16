@@ -1,7 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor, within } from '@testing-library/react';
+import { notifications } from '@mantine/notifications';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { Providers } from '../src/App.tsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { POT_SYNC_DELAY_MS, queries, schedulePotSync } from '../src/queries.ts';
+import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, queries, schedulePotSync } from '../src/queries.ts';
 import { choose, mockApi, renderApp } from './harness.tsx';
 
 const groups = [
@@ -22,7 +26,7 @@ const pots = [
   { id: 'pot-holiday', name: 'Holiday', balance: 0 },
   { id: 'pot-later', name: 'Later', balance: 0 },
 ];
-const settings = { accountId: 'acc-1', laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false };
+const settings = { accountId: 'acc-1', laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false, keepInAccount: 10000 };
 const status = (overrides: Record<string, unknown> = {}) => ({
   settings,
   accounts: [{ id: 'acc-1', name: 'Monzo Current Account' }],
@@ -35,6 +39,7 @@ const status = (overrides: Record<string, unknown> = {}) => ({
       { potId: 'pot-holiday', name: 'Holiday', amount: 10000 },
     ],
     missing: ['pot-gone'],
+    heldBack: 0,
   },
   error: null,
   recent: [
@@ -157,6 +162,20 @@ describe('pots on the Categories page', () => {
     expect(within(panel).getByTestId('pot-plan')).toHaveTextContent('Your pots match your budget.');
   }, 20_000);
 
+  it('keeps money in the account, and says what stays out of the pots', async () => {
+    const api = setup(status({ plan: { ...status().plan, heldBack: 2500 } }), {
+      'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => ({ ...settings, ...request.body }),
+    });
+    const { user } = renderApp('/categories');
+    const panel = await screen.findByTestId('pots');
+    expect(within(panel).getByText('£25.00 stays out of the pots, to keep £100.00 in the account.')).toBeInTheDocument();
+    const keep = within(panel).getByLabelText('Always keep this much outside the pots');
+    await user.clear(keep);
+    await user.type(keep, '50');
+    await user.tab();
+    await waitFor(() => expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ keepInAccount: 5000 }));
+  }, 20_000);
+
   it('syncs pots on request and reports what happened', async () => {
     const replies: unknown[] = [
       { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }, { potId: 'pot-bills', status: 'done' }] },
@@ -194,12 +213,13 @@ describe('syncing pots after budget changes', () => {
     return queryClient;
   };
 
-  it('waits for changes to stop, then syncs once, and only when switched on', async () => {
+  it('waits for changes to stop, shows the moves, then syncs once, and only when switched on', async () => {
     vi.useFakeTimers();
-    const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': status() });
+    const show = vi.spyOn(notifications, 'show');
+    const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': status({ settings: { ...settings, enabled: true } }) });
     const off = enabled(false);
     schedulePotSync(off);
-    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
 
     const on = enabled(true);
@@ -207,16 +227,58 @@ describe('syncing pots after budget changes', () => {
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
-    expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(0);
 
     // A write still on its way holds the sync back until it finishes.
     let finish = () => {};
     const pending = on.getMutationCache().build(on, { mutationFn: () => new Promise<void>((resolve) => (finish = resolve)) }).execute(undefined);
     await vi.advanceTimersByTimeAsync(1);
-    expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(0);
     finish();
     await pending;
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
+    // Fresh pot status is read and the moves are shown before any money moves.
+    expect(api.sent('GET', '/api/pots')).toHaveLength(1);
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(POT_CONFIRM_MS);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(1);
+    show.mockRestore();
+  });
+
+  it('moves nothing when the pots can’t be read', async () => {
+    vi.useFakeTimers();
+    const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': { status: 500, body: { error: 'Down' } } });
+    schedulePotSync(enabled(true));
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
+    expect(api.sent('GET', '/api/pots').length).toBeGreaterThan(0);
+    expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
+  });
+
+  it('makes no moves when there are none, and lets the moves be stopped', async () => {
+    vi.useFakeTimers();
+    const show = vi.spyOn(notifications, 'show');
+    let reply = status({ settings: { ...settings, enabled: true }, plan: { ...status().plan, transfers: [] } });
+    const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': () => reply });
+    const on = enabled(true);
+    schedulePotSync(on);
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(1);
+    expect(show).not.toHaveBeenCalled();
+
+    reply = status({ settings: { ...settings, enabled: true } });
+    schedulePotSync(on);
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
+    expect(show).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+    const message = show.mock.calls[0]![0].message as ReactElement;
+    const user = userEvent.setup();
+    render(<Providers env="test">{message}</Providers>);
+    expect(screen.getByText('£50.00 out of Bills pot, £100.00 into Holiday')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Don’t move' }));
+    expect(await screen.findByText(/Pots left as they are/)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
+    show.mockRestore();
   });
 });

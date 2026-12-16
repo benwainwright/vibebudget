@@ -13,6 +13,7 @@ interface Props {
   /**
    * Accounts a transfer can go to or come from. Given these, the picker
    * offers "Transfer: <account>" choices, whose values `fromChoice` reads.
+   * Without them it offers no transfer, which would have nowhere to go.
    */
   transferAccounts?: Account[];
 }
@@ -31,16 +32,10 @@ export function fromChoice(choice: string | null): { categoryId: string | null; 
     : { categoryId: choice, transferAccountId: null };
 }
 
-export function categoryOptions(groups: CategoryGroup[], categories: Category[], transferAccounts?: Account[]) {
+export function categoryOptions(groups: CategoryGroup[], categories: Category[], transferAccounts: Account[] = []) {
   return [
-    {
-      group: 'Income',
-      items: [
-        { value: INCOME_CATEGORY_ID, label: 'Ready to Assign' },
-        ...(transferAccounts ? [] : [{ value: TRANSFER_CATEGORY_ID, label: 'Transfer between accounts' }]),
-      ],
-    },
-    ...(transferAccounts && transferAccounts.length > 0
+    { group: 'Income', items: [{ value: INCOME_CATEGORY_ID, label: 'Ready to Assign' }] },
+    ...(transferAccounts.length > 0
       ? [
           {
             group: 'Transfer to or from',

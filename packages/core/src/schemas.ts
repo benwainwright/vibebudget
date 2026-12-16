@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isIsoDate, isMonth } from './month.ts';
 import { DIRECTIONS, FREQUENCIES, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
-import { ACCOUNT_TYPES, BANK_PROVIDERS } from './types.ts';
+import { ACCOUNT_TYPES, BANK_PROVIDERS, TRANSFER_CATEGORY_ID } from './types.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
 export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
@@ -56,16 +56,23 @@ export const updateAccountSchema = z.object({
   hidden: z.boolean().optional(),
 });
 
-export const createTransactionSchema = z.object({
-  accountId: z.string().min(1),
-  date: isoDateSchema,
-  amount: amountSchema,
-  payee: z.string().trim().max(200).default(''),
-  memo: z.string().trim().max(500).default(''),
-  categoryId: z.string().min(1).nullable().default(null),
-  /** Makes it a transfer to or from this account, with a matching transaction there. */
-  transferAccountId: z.string().min(1).nullable().default(null),
-});
+/** A transfer needs the other account: without one the money would go nowhere. */
+export const TRANSFER_NEEDS_ACCOUNT = 'Choose the account a transfer goes to or comes from';
+const transferHasAccount = (value: { categoryId?: string | null; transferAccountId?: string | null }) =>
+  value.categoryId !== TRANSFER_CATEGORY_ID || Boolean(value.transferAccountId);
+
+export const createTransactionSchema = z
+  .object({
+    accountId: z.string().min(1),
+    date: isoDateSchema,
+    amount: amountSchema,
+    payee: z.string().trim().max(200).default(''),
+    memo: z.string().trim().max(500).default(''),
+    categoryId: z.string().min(1).nullable().default(null),
+    /** Makes it a transfer to or from this account, with a matching transaction there. */
+    transferAccountId: z.string().min(1).nullable().default(null),
+  })
+  .refine(transferHasAccount, { message: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] });
 
 export const updateTransactionSchema = z.object({
   date: isoDateSchema.optional(),
@@ -113,14 +120,16 @@ export const conditionSchema = z.discriminatedUnion('type', [
 
 const conditions = z.array(conditionSchema).min(1, 'Add at least one condition').max(20);
 
-export const ruleSchema = z.object({
-  name,
-  enabled: z.boolean().default(true),
-  conditions,
-  categoryId: z.string().min(1),
-  /** With the transfer category: the account the money goes to or comes from. */
-  transferAccountId: z.string().min(1).nullable().default(null),
-});
+export const ruleSchema = z
+  .object({
+    name,
+    enabled: z.boolean().default(true),
+    conditions,
+    categoryId: z.string().min(1),
+    /** With the transfer category: the account the money goes to or comes from. */
+    transferAccountId: z.string().min(1).nullable().default(null),
+  })
+  .refine(transferHasAccount, { message: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] });
 // Changes name only what changes: no defaults, which would quietly reset what's left out.
 export const updateRuleSchema = z.object({
   name: name.optional(),
@@ -132,10 +141,17 @@ export const updateRuleSchema = z.object({
 
 export const reorderSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });
 
+/** A schedule has no other account, so it can't make what it matches a transfer. */
+const scheduleCategory = z
+  .string()
+  .min(1)
+  .refine((id) => id !== TRANSFER_CATEGORY_ID, 'A scheduled transaction can’t be a transfer; use a rule for that')
+  .nullable();
+
 const recurringFields = z.object({
   name,
   frequency: z.enum(FREQUENCIES),
-  categoryId: z.string().min(1).nullable().default(null),
+  categoryId: scheduleCategory.default(null),
   conditions,
   amount: amountSchema.nullable().default(null),
   anchorDate: isoDateSchema.nullable().default(null),
@@ -150,7 +166,7 @@ export const updateRecurringSchema = z
   .object({
     name: name.optional(),
     frequency: z.enum(FREQUENCIES).optional(),
-    categoryId: z.string().min(1).nullable().optional(),
+    categoryId: scheduleCategory.optional(),
     conditions: conditions.optional(),
     amount: amountSchema.nullable().optional(),
     anchorDate: isoDateSchema.nullable().optional(),
@@ -161,7 +177,17 @@ export const updateRecurringSchema = z
 /** Splits a transaction across categories. An empty list puts it back to a single category (none). */
 export const splitsSchema = z.object({
   splits: z
-    .array(z.object({ categoryId: z.string().min(1), amount: amountSchema, payee: z.string().trim().max(200).default('') }))
+    .array(
+      z
+        .object({
+          categoryId: z.string().min(1),
+          amount: amountSchema,
+          payee: z.string().trim().max(200).default(''),
+          /** With the transfer category: the account this part goes to or comes from. */
+          transferAccountId: z.string().min(1).nullable().default(null),
+        })
+        .refine(transferHasAccount, { message: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] }),
+    )
     .max(20)
     .refine((splits) => splits.length !== 1, 'Split across at least two categories'),
 });
@@ -198,6 +224,7 @@ export const potSettingsSchema = z
     enabled: z.boolean(),
     rolloverDays: z.number().int().min(0).max(27),
     autoBudgetOnIncome: z.boolean(),
+    keepInAccount: amountSchema.nonnegative(),
   })
   .partial();
 
@@ -209,3 +236,6 @@ export type RuleInput = z.infer<typeof ruleSchema>;
 export type UpdateRuleInput = z.infer<typeof updateRuleSchema>;
 export type RecurringInput = z.infer<typeof recurringSchema>;
 export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;
+
+/** Deleting a category or group: where its transactions and assigned money go. Left out, they become uncategorised. */
+export const deleteCategorySchema = z.object({ moveTo: z.string().min(1).optional() });

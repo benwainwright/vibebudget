@@ -22,6 +22,11 @@ export interface PotSettings {
   rolloverDays: number;
   /** Run auto budget whenever new income arrives. */
   autoBudgetOnIncome: boolean;
+  /**
+   * What always stays in the account outside the pots, for card payments and
+   * direct debits. Money only goes into pots while the account keeps this much.
+   */
+  keepInAccount: Minor;
 }
 
 export const DEFAULT_POT_SETTINGS: PotSettings = {
@@ -30,6 +35,7 @@ export const DEFAULT_POT_SETTINGS: PotSettings = {
   enabled: false,
   rolloverDays: 0,
   autoBudgetOnIncome: false,
+  keepInAccount: 10000,
 };
 
 export interface PotTarget {
@@ -57,12 +63,16 @@ export interface PotPlan {
   transfers: PotTransfer[];
   /** Pots that categories point at but the bank no longer has. */
   missing: string[];
+  /** Money the pots should get but that stays in the account, to keep `keepInAccount` there. */
+  heldBack: Minor;
 }
 
 export interface PotPlanInput {
   budget: BudgetInput;
   pots: readonly Pot[];
-  settings: Pick<PotSettings, 'laterPotId' | 'rolloverDays'>;
+  settings: Pick<PotSettings, 'laterPotId' | 'rolloverDays' | 'keepInAccount'>;
+  /** What is in the account outside its pots; null if the bank didn't say, and then nothing goes into pots. */
+  mainBalance: Minor | null;
   today: IsoDate;
 }
 
@@ -86,8 +96,10 @@ export function potMonth(today: IsoDate, rolloverDays: number): Month {
  *   those categories have available this month. Overspent categories count as zero.
  * - The later pot holds everything assigned to months after this one.
  * - Pots nothing points at are left alone.
+ * - Money only goes into pots while the account keeps `keepInAccount` outside
+ *   them, so card payments and direct debits still have something to come from.
  */
-export function planPots({ budget, pots, settings, today }: PotPlanInput): PotPlan {
+export function planPots({ budget, pots, settings, mainBalance, today }: PotPlanInput): PotPlan {
   const month = potMonth(today, settings.rolloverDays);
   const lines = new Map(computeBudget(budget, month).groups.flatMap((group) => group.categories.map((line) => [line.id, line])));
 
@@ -121,9 +133,24 @@ export function planPots({ budget, pots, settings, today }: PotPlanInput): PotPl
     targets.push({ potId, name: pot.name, balance: pot.balance, target, sources });
   }
 
-  const transfers = targets
+  const wantedMoves = targets
     .filter((pot) => pot.target !== pot.balance)
     .map((pot) => ({ potId: pot.potId, name: pot.name, amount: pot.target - pot.balance }))
     .sort((a, b) => a.amount - b.amount);
-  return { month, pots: targets, transfers, missing };
+  // Withdrawals come first and add to what the account has; deposits take only what leaves the buffer.
+  let spare = (mainBalance ?? 0) - settings.keepInAccount;
+  let heldBack = 0;
+  const transfers: PotTransfer[] = [];
+  for (const move of wantedMoves) {
+    if (move.amount < 0) {
+      spare -= move.amount;
+      transfers.push(move);
+      continue;
+    }
+    const amount = Math.min(move.amount, Math.max(spare, 0));
+    heldBack += move.amount - amount;
+    spare -= amount;
+    if (amount > 0) transfers.push({ ...move, amount });
+  }
+  return { month, pots: targets, transfers, missing, heldBack };
 }

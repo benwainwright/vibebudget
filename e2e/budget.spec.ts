@@ -172,6 +172,7 @@ test('records and deletes a manual transaction', async () => {
   const row = page.getByTestId('transaction-Corner shop');
   await expect(row).toContainText('-£4.50');
   await row.getByRole('button', { name: 'Delete Corner shop' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(row).toHaveCount(0);
 });
 
@@ -341,8 +342,10 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
   await moveMoney.click();
   await expect(moveMoney).toBeChecked();
   await expect(pots).toContainText('Moving money');
-  // The switch counts as a change, so the pots are brought into line a moment later.
-  await expect(page.getByText('Moved money between 1 pot')).toBeVisible({ timeout: 10_000 });
+  // The switch counts as a change, so the pots are brought into line a moment later,
+  // after the moves have been shown with a chance to stop them.
+  await expect(page.getByText(/Moving money between pots in \d+ seconds/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Moved money between 1 pot')).toBeVisible({ timeout: 25_000 });
   await expect(pots.getByTestId('pot-plan')).toContainText('Your pots match your budget.');
   await expect(pots.getByTestId('pot-history')).toContainText('Done');
 });
@@ -352,8 +355,9 @@ test('auto budget tops categories up to their targets', async () => {
   await setTarget('Rent', '1500');
   await expect(categoryRow('Rent')).toContainText('Target £1,500.00');
   await page.getByRole('button', { name: 'Auto budget' }).click();
-  // £300 tops Rent up to its target; the PureGym payment scheduled earlier gets its £35 too.
-  await expect(page.getByText('Auto budget assigned £335.00')).toBeVisible();
+  // £300 tops Rent up to its target. The PureGym payment scheduled earlier gets its £35 too
+  // when it falls before the next pay day, which depends on today's date.
+  await expect(page.getByText(/^Auto budget assigned £3(00|35)\.00$/)).toBeVisible();
   await expect(page.getByLabel('Assigned to Rent')).toHaveValue('1500.00');
 });
 

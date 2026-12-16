@@ -34,15 +34,9 @@ describe('categoryOptions', () => {
     expect(categoryOptions(groups, categories, [])[1]).toEqual({ group: 'Bills', items: [{ value: 'rent', label: 'Rent' }] });
   });
 
-  it('offers Ready to Assign, transfers and visible categories by group', () => {
+  it('offers Ready to Assign and visible categories by group, and no transfer without an account', () => {
     expect(categoryOptions(groups, categories)).toEqual([
-      {
-        group: 'Income',
-        items: [
-          { value: 'income', label: 'Ready to Assign' },
-          { value: 'transfer', label: 'Transfer between accounts' },
-        ],
-      },
+      { group: 'Income', items: [{ value: 'income', label: 'Ready to Assign' }] },
       { group: 'Bills', items: [{ value: 'rent', label: 'Rent' }] },
     ]);
   });
@@ -117,8 +111,11 @@ describe('TransactionsPage', () => {
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Delete Employer' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(api.sent('DELETE', '/api/transactions/t2')).toHaveLength(1));
     await user.click(screen.getByRole('button', { name: 'Delete Landlord' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Could not delete')).toBeInTheDocument();
   });
 

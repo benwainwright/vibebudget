@@ -194,8 +194,12 @@ describe('transactions', () => {
 
     const updated = await t.call('PATCH', `/transactions/${created.body.id}`, { categoryId: rent.id, memo: 'note' });
     expect(updated.body).toMatchObject({ categoryId: rent.id, memo: 'note' });
+    // A transfer needs the account the money goes to.
     const transfer = await t.call('PATCH', `/transactions/${created.body.id}`, { categoryId: TRANSFER_CATEGORY_ID });
-    expect(transfer.body.categoryId).toBe(TRANSFER_CATEGORY_ID);
+    expect(transfer.status).toBe(400);
+    expect(transfer.body.error).toMatch(/account a transfer goes to/);
+    const noAccount = await t.call('POST', '/transactions', { accountId: account.id, date: '2026-11-03', amount: -1, categoryId: TRANSFER_CATEGORY_ID });
+    expect(noAccount.status).toBe(400);
 
     expect((await t.call('DELETE', `/transactions/${created.body.id}`)).status).toBe(200);
     expect((await t.call('DELETE', `/transactions/${created.body.id}`)).status).toBe(404);

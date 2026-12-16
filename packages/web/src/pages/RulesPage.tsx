@@ -1,11 +1,12 @@
 import { ruleSchema, type Condition, type Rule } from '@budget/core';
 import { ActionIcon, Alert, Badge, Button, Group, Modal, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconArrowDown, IconArrowUp, IconPencil, IconPlayerPlay, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconPencil, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList } from '../cache.ts';
 import { CategorySelect, fromChoice, toChoice } from '../components/CategorySelect.tsx';
+import { DeleteButton } from '../components/DeleteButton.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, moved } from '../conditions.ts';
@@ -212,15 +213,12 @@ export function RulesPage() {
                     disabled={isUnsaved(rule.id)} onClick={() => setEditing(rule)}>
                     <IconPencil size={16} />
                   </ActionIcon>
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    aria-label={`Delete ${rule.name}`}
+                  <DeleteButton
+                    label={`Delete ${rule.name}`}
+                    warning={`Delete the rule ${rule.name}? Transactions it already categorised keep their category.`}
                     disabled={isUnsaved(rule.id)}
-                    onClick={() => remove.mutate(rule.id)}
-                  >
-                    <IconTrash size={16} />
-                  </ActionIcon>
+                    onConfirm={() => remove.mutate(rule.id)}
+                  />
                 </Group>
               </Table.Td>
             </Table.Tr>

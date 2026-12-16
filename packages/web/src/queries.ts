@@ -10,7 +10,10 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
+import { notifications } from '@mantine/notifications';
+import { createElement } from 'react';
 import { client, unwrap } from './api.ts';
+import { PotSyncNotice } from './components/PotSyncNotice.tsx';
 import { money } from './format.ts';
 import { notifyError, notifySuccess } from './notify.ts';
 
@@ -21,13 +24,16 @@ export interface TransactionFilters {
   accountId?: string;
   uncategorised?: boolean;
   recurringId?: string;
+  /** Only transactions dated in this month ("YYYY-MM"). */
+  month?: Month;
 }
 
 /** Drops unset filters, so the same list always has the same cache key. */
-const normalise = ({ accountId, uncategorised, recurringId }: TransactionFilters): TransactionFilters => ({
+const normalise = ({ accountId, uncategorised, recurringId, month }: TransactionFilters): TransactionFilters => ({
   ...(accountId ? { accountId } : {}),
   ...(uncategorised ? { uncategorised } : {}),
   ...(recurringId ? { recurringId } : {}),
+  ...(month ? { month } : {}),
 });
 
 /** The data each page reads, keyed so that pages share it and prefetches land where pages look. */
@@ -52,6 +58,7 @@ export const queries = {
               ...(filters.accountId ? { accountId: filters.accountId } : {}),
               ...(filters.uncategorised ? { uncategorised: 'true' as const } : {}),
               ...(filters.recurringId ? { recurringId: filters.recurringId } : {}),
+              ...(filters.month ? { month: filters.month } : {}),
             },
           }),
         ),
@@ -130,28 +137,63 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
 }
 
 /** How long the budget has to stay still before pots are brought into line with it. */
-export const POT_SYNC_DELAY_MS = 3000;
+export const POT_SYNC_DELAY_MS = 10_000;
+/** How long the planned moves are shown, with a chance to stop them, before they're made. */
+export const POT_CONFIRM_MS = 15_000;
+export const POT_NOTICE_ID = 'pot-sync';
 const potTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
 
+/** Stops a pot sync that is waiting to start or to be confirmed. */
+function stopWaitingPotSync(queryClient: QueryClient) {
+  clearTimeout(potTimers.get(queryClient));
+  notifications.hide(POT_NOTICE_ID);
+}
+
 /**
- * Brings the pots into line with the budget once changes stop for a moment,
+ * Brings the pots into line with the budget once changes stop for a while,
  * so a burst of edits makes one set of transfers. Only when moving money is
- * switched on: otherwise the pots page shows what would move.
+ * switched on: otherwise the pots page shows what would move. Real money
+ * moves, so the moves are shown first with a chance to stop them, in case
+ * an edit was a slip.
  */
 export function schedulePotSync(queryClient: QueryClient) {
-  clearTimeout(potTimers.get(queryClient));
+  stopWaitingPotSync(queryClient);
   potTimers.set(
     queryClient,
     setTimeout(() => void syncPotsIfOn(queryClient), POT_SYNC_DELAY_MS),
   );
 }
 
+/** "£20.00 into Bills, £5.00 out of Fun" */
+export const describeMoves = (transfers: { name: string; amount: number }[]) =>
+  transfers.map((move) => (move.amount > 0 ? `${money(move.amount)} into ${move.name}` : `${money(-move.amount)} out of ${move.name}`)).join(', ');
+
 async function syncPotsIfOn(queryClient: QueryClient) {
-  const status = queryClient.getQueryData(queries.pots().queryKey);
-  if (!status?.settings.enabled) return;
+  const cached = queryClient.getQueryData(queries.pots().queryKey);
+  if (!cached?.settings.enabled) return;
   // Wait for writes still on their way, such as the rest of an auto budget.
   if (queryClient.isMutating() > 0) return schedulePotSync(queryClient);
-  await syncPots(queryClient);
+  const status = await queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 }).catch(() => null);
+  if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;
+  const cancel = () => {
+    stopWaitingPotSync(queryClient);
+    notifySuccess('Pots left as they are. Use “Sync pots now” on the Categories page when you’re ready.');
+  };
+  notifications.show({
+    id: POT_NOTICE_ID,
+    color: 'blue',
+    title: `Moving money between pots in ${POT_CONFIRM_MS / 1000} seconds`,
+    autoClose: false,
+    withCloseButton: false,
+    message: createElement(PotSyncNotice, { moves: describeMoves(status.plan.transfers), onCancel: cancel }),
+  });
+  potTimers.set(
+    queryClient,
+    setTimeout(() => {
+      notifications.hide(POT_NOTICE_ID);
+      void syncPots(queryClient);
+    }, POT_CONFIRM_MS),
+  );
 }
 
 type PotSyncResult = Awaited<ReturnType<typeof syncPotsRequest>>;

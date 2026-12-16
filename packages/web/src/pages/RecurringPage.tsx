@@ -26,12 +26,13 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconArrowDown, IconArrowUp, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconPencil, IconPlus } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../cache.ts';
 import { CategorySelect } from '../components/CategorySelect.tsx';
+import { DeleteButton } from '../components/DeleteButton.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
@@ -180,7 +181,8 @@ export function RecurringPage() {
   const [editing, setEditing] = useState<RecurringSummary | 'new' | null>(null);
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
-    affects: [['recurring'], ['transactions']],
+    // The budget lists each category's scheduled payments.
+    affects: [['recurring'], ['transactions'], ['budget']],
     update: (queryClient, id) => {
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) => list.filter((series) => series.id !== id));
       updateTransactions(queryClient, (transaction) =>
@@ -309,15 +311,12 @@ export function RecurringPage() {
                     disabled={isUnsaved(series.id)} onClick={() => setEditing(series)}>
                     <IconPencil size={16} />
                   </ActionIcon>
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    aria-label={`Delete ${series.name}`}
+                  <DeleteButton
+                    label={`Delete ${series.name}`}
+                    warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
                     disabled={isUnsaved(series.id)}
-                    onClick={() => remove.mutate(series.id)}
-                  >
-                    <IconTrash size={16} />
-                  </ActionIcon>
+                    onConfirm={() => remove.mutate(series.id)}
+                  />
                 </Group>
               </Table.Td>
             </Table.Tr>

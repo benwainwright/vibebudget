@@ -110,6 +110,11 @@ export class MonzoProvider implements BankProvider {
     });
   }
 
+  /** What can be spent now: the balance outside the pots, after pending card payments. */
+  async mainBalance(accountId: string, linkId: string): Promise<number> {
+    return (await this.whileApproved(linkId, (token) => this.client.balance(token, accountId))).balance;
+  }
+
   /** The account's pots, leaving out deleted ones. */
   async pots(accountId: string, linkId: string): Promise<Pot[]> {
     const pots = await this.whileApproved(linkId, (token) => this.client.pots(token, accountId));

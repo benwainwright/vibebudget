@@ -51,6 +51,8 @@ export interface BankProvider {
   readonly retiredPayee?: string;
   /** Savings pots, for banks that have them (Monzo). */
   pots?(accountId: string, linkId: string): Promise<Pot[]>;
+  /** What can be spent from the account now, outside its pots (banks with pots). */
+  mainBalance?(accountId: string, linkId: string): Promise<Minor>;
   /** Moves money into a pot (a positive amount) or out of it (negative). */
   movePot?(accountId: string, linkId: string, potId: string, amount: Minor, dedupeId: string): Promise<void>;
 }

@@ -1,6 +1,6 @@
 import { addDays, isPaid, occurrences, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
-import { addMonths, type IsoDate } from './month.ts';
+import { addMonths, monthOf, type IsoDate } from './month.ts';
 import type { BudgetCategoryLine, BudgetMonth, ScheduledPayment } from './types.ts';
 
 /** A transaction recognised as a payment of a schedule. */
@@ -27,6 +27,7 @@ export function withScheduled(
   today: IsoDate,
 ): BudgetMonth {
   const from = `${budget.month}-01`;
+  const past = budget.month < monthOf(today);
   const to = addDays(`${addMonths(budget.month, 1)}-01`, -1);
   const byCategory = new Map<string, ScheduledPayment[]>();
   for (const schedule of recurring) {
@@ -41,7 +42,8 @@ export function withScheduled(
   }
   const line = (category: BudgetCategoryLine): BudgetCategoryLine => {
     const scheduled = (byCategory.get(category.id) ?? []).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-    return { ...category, scheduled, billsShort: billsShort(scheduled, category.available) };
+    // A month that's over has nothing still to come, whatever was never seen.
+    return { ...category, scheduled, billsShort: past ? 0 : billsShort(scheduled, category.available) };
   };
   return { ...budget, groups: budget.groups.map((group) => ({ ...group, categories: group.categories.map(line) })) };
 }

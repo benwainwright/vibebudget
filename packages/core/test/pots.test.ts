@@ -55,7 +55,7 @@ describe('pots', () => {
   });
 
   it('fills each pot with what its categories have available, and the later pot with future months', () => {
-    const plan = planPots({ budget: budget(), pots, settings: { laterPotId: 'pot-later', rolloverDays: 0 }, today: '2026-12-15' });
+    const plan = planPots({ budget: budget(), pots, settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 0 }, mainBalance: 1_000_000, today: '2026-12-15' });
     expect(plan.month).toBe('2026-12');
     expect(plan.missing).toEqual([]);
     expect(plan.pots).toEqual([
@@ -75,7 +75,8 @@ describe('pots', () => {
     const plan = planPots({
       budget: budget(),
       pots: [...pots.slice(0, 2), { id: 'pot-later', name: 'Later', balance: 105000 }],
-      settings: { laterPotId: 'pot-later', rolloverDays: 3 },
+      settings: { laterPotId: 'pot-later', rolloverDays: 3, keepInAccount: 0 },
+      mainBalance: 1_000_000,
       today: '2026-12-29',
     });
     expect(plan.month).toBe('2027-01');
@@ -90,15 +91,36 @@ describe('pots', () => {
     const plan = planPots({
       budget: budget({ assignments: [{ month: '2027-01', categoryId: 'games', amount: -500 }] }),
       pots: [{ id: 'pot-bills', name: 'Bills', balance: 0 }],
-      settings: { laterPotId: 'pot-later', rolloverDays: 0 },
+      settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 0 },
+      mainBalance: 0,
       today: '2026-12-15',
     });
     expect(plan.missing).toEqual(['pot-holiday', 'pot-later']);
     expect(plan.transfers).toEqual([]);
   });
 
+  it('keeps money in the account for payments, topping pots up only with what is spare', () => {
+    const plan = (mainBalance: number | null) =>
+      planPots({ budget: budget(), pots, settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 10000 }, mainBalance, today: '2026-12-15' });
+    // £600 in the account, £100 kept back, plus the £100 the holiday pot gives up: £600 can go in.
+    expect(plan(60000).transfers).toEqual([
+      { potId: 'pot-holiday', name: 'Holiday', amount: -10000 },
+      { potId: 'pot-bills', name: 'Bills', amount: 50000 },
+      { potId: 'pot-later', name: 'Later', amount: 10000 },
+    ]);
+    expect(plan(60000).heldBack).toBe(95000);
+    // £50 in the account: the holiday pot's £100 brings it to £150, so £50 can go in.
+    expect(plan(5000).transfers).toEqual([
+      { potId: 'pot-holiday', name: 'Holiday', amount: -10000 },
+      { potId: 'pot-bills', name: 'Bills', amount: 5000 },
+    ]);
+    expect(plan(5000).heldBack).toBe(150000);
+    // Without a balance from the bank, nothing goes in.
+    expect(plan(null).transfers).toEqual([{ potId: 'pot-holiday', name: 'Holiday', amount: -10000 }]);
+  });
+
   it('leaves the later pot out when there is none', () => {
-    const plan = planPots({ budget: budget({ categories: [category('ghost', 'none', 'pot-x')] }), pots, settings: { laterPotId: null, rolloverDays: 0 }, today: '2026-12-15' });
+    const plan = planPots({ budget: budget({ categories: [category('ghost', 'none', 'pot-x')] }), pots, settings: { laterPotId: null, rolloverDays: 0, keepInAccount: 0 }, mainBalance: 0, today: '2026-12-15' });
     expect(plan.pots).toEqual([]);
   });
 

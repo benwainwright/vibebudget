@@ -17,6 +17,8 @@ export interface Split {
   amount: Minor;
   /** Who this part was paid to, when it differs from the transaction's payee. */
   payee: string;
+  /** For a part that is a transfer (TRANSFER_CATEGORY_ID): the other account. */
+  transferAccountId: string | null;
 }
 
 export const ACCOUNT_TYPES = ['current', 'savings', 'credit', 'cash'] as const;
@@ -33,6 +35,8 @@ export interface Account {
   hidden: boolean;
   currency: string;
   balance: Minor;
+  /** What the bank said the balance was at the last sync, when it says; compare with `balance`. */
+  bankBalance: Minor | null;
   bank: LinkedBank | null;
 }
 

@@ -221,6 +221,7 @@ describe('more optimistic writes', () => {
     });
     const { user } = renderApp('/recurring');
     await user.click(await screen.findByRole('button', { name: 'Delete Gym' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument());
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
     expect(await screen.findByTestId('transaction-PureGym')).toBeInTheDocument();

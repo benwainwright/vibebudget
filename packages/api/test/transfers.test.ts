@@ -106,8 +106,8 @@ describe('transfers', () => {
       ],
     });
     expect(split.body.splits).toEqual([
-      { categoryId: rent.id, amount: -1500, payee: 'Landlord' },
-      { categoryId: rent.id, amount: -500, payee: '' },
+      { categoryId: rent.id, amount: -1500, payee: 'Landlord', transferAccountId: null },
+      { categoryId: rent.id, amount: -500, payee: '', transferAccountId: null },
     ]);
     expect(await inAccount(cash)).toEqual([]);
   });
@@ -145,7 +145,9 @@ describe('transfer rules', () => {
     expect((await t.call('PATCH', `/rules/${rule.id}`, { transferAccountId: savings })).body.transferAccountId).toBe(savings);
     expect((await t.call('PATCH', `/rules/${rule.id}`, { categoryId: 'income' })).body.transferAccountId).toBeNull();
     expect((await t.call('PATCH', `/rules/${rule.id}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash })).body.transferAccountId).toBe(cash);
-    expect((await t.call('PATCH', `/rules/${rule.id}`, { transferAccountId: null })).body.transferAccountId).toBeNull();
+    // A transfer rule can't lose its account: the money would go nowhere.
+    expect((await t.call('PATCH', `/rules/${rule.id}`, { transferAccountId: null })).status).toBe(400);
+    expect((await t.call('POST', '/rules', atmRule)).status).toBe(400);
     expect((await t.call('PATCH', '/rules/missing', { transferAccountId: cash })).status).toBe(404);
   });
 

@@ -109,9 +109,20 @@ export function PotsPanel() {
                 onChange={(days) => typeof days === 'number' && save.mutate({ rolloverDays: days })}
               />
             </Group>
+            <NumberInput
+              label="Always keep this much outside the pots"
+              description="For card payments and direct debits. Pots are only topped up while the account keeps this much."
+              size="xs"
+              w={300}
+              min={0}
+              decimalScale={2}
+              prefix="£"
+              value={settings.keepInAccount / 100}
+              onChange={(pounds) => typeof pounds === 'number' && save.mutate({ keepInAccount: Math.round(pounds * 100) })}
+            />
             <Switch
               label="Move money between pots"
-              description="Off, the app only shows the transfers it would make. On, it makes them whenever the budget changes."
+              description="Off, the app only shows the transfers it would make. On, it makes them after the budget changes, showing them first so you can stop them."
               checked={settings.enabled}
               onChange={(event) => save.mutate({ enabled: event.currentTarget.checked })}
             />
@@ -135,6 +146,11 @@ export function PotsPanel() {
                       ? 'Transfers waiting to be made'
                       : 'Transfers the app would make'}
                 </Text>
+                {plan.heldBack > 0 && (
+                  <Text size="sm" c="orange">
+                    {money(plan.heldBack)} stays out of the pots, to keep {money(settings.keepInAccount)} in the account.
+                  </Text>
+                )}
                 {plan.transfers.map((transfer) => (
                   <Text key={transfer.potId} size="sm">
                     {transfer.amount > 0 ? `${money(transfer.amount)} into ${transfer.name}` : `${money(-transfer.amount)} out of ${transfer.name}`}

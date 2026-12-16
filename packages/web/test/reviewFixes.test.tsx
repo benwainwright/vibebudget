@@ -1,0 +1,352 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { evaluateMoneyInput } from '../src/format.ts';
+import { assignInBudget, moveInBudget, shown } from '../src/pages/BudgetPage.tsx';
+import { deleteWarning } from '../src/pages/TransactionsPage.tsx';
+import { account, choose, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
+
+const line = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name,
+  hidden: false,
+  target: null,
+  targetSetHere: false,
+  scheduled: [],
+  billsShort: 0,
+  assigned: 0,
+  activity: 0,
+  available: 0,
+  ...extra,
+});
+const budget = (month: string, categories: ReturnType<typeof line>[]) => ({
+  ...emptyBudget(month),
+  readyToAssign: 1000,
+  groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories }],
+});
+
+describe('amounts typed as changes or sums', () => {
+  it('adds, takes away, and works out sums', () => {
+    expect(evaluateMoneyInput('+50', 10000)).toBe(15000);
+    expect(evaluateMoneyInput('-2.50', 10000)).toBe(9750);
+    expect(evaluateMoneyInput('120+35.50', 0)).toBe(15550);
+    expect(evaluateMoneyInput('40*3-10/4', 0)).toBe(11750);
+    expect(evaluateMoneyInput('£1,000', 5)).toBe(100000);
+    expect(evaluateMoneyInput(' ', 5)).toBe(0);
+    expect(evaluateMoneyInput('1/0', 5)).toBeNull();
+    expect(evaluateMoneyInput('abc', 5)).toBeNull();
+    expect(evaluateMoneyInput('1++2', 5)).toBeNull();
+  });
+
+  it('puts the amount back on Escape', async () => {
+    mockApi({ 'GET /api/budget/2026-12': budget('2026-12', [line('rent', 'Rent', { assigned: 5000, available: 5000 })]), 'GET /api/accounts': [] });
+    const { user } = renderApp('/budget/2026-12');
+    const rent = await screen.findByLabelText('Assigned to Rent');
+    await user.click(rent);
+    await user.keyboard('999{Escape}');
+    expect(rent).toHaveValue('50.00');
+  });
+});
+
+describe('the budget', () => {
+  it('moves money between categories in the cached budget', () => {
+    const month = budget('2026-12', [line('rent', 'Rent', { assigned: 100, available: 100 })]) as never;
+    const moved = moveInBudget(month, { fromCategoryId: 'rent', toCategoryId: 'gone', amount: 40 });
+    expect(moved.groups[0]!.categories[0]).toMatchObject({ assigned: 60, available: 60 });
+  });
+
+  it('shows hidden categories while they hold or use money', () => {
+    expect(shown(line('a', 'A', { hidden: true }) as never)).toBe(false);
+    expect(shown(line('a', 'A', { hidden: true, available: 1 }) as never)).toBe(true);
+    expect(shown(line('a', 'A', { hidden: true, activity: -1 }) as never)).toBe(true);
+    expect(shown(line('a', 'A', { hidden: true, assigned: 1 }) as never)).toBe(true);
+  });
+
+  it('marks a hidden category that still has money', async () => {
+    mockApi({ 'GET /api/budget/2026-12': budget('2026-12', [line('water', 'Water', { hidden: true, available: 300 })]), 'GET /api/accounts': [] });
+    renderApp('/budget/2026-12');
+    expect(within(await screen.findByTestId('category-Water')).getByText('Hidden')).toBeInTheDocument();
+  });
+
+  it('doesn’t warn about bills in months that are over', () => {
+    const bill = { name: 'Rent', date: '2025-01-20', amount: -5000, recurringId: 'r1', paid: false };
+    const past = budget('2025-01', [line('rent', 'Rent', { scheduled: [bill] })]);
+    expect(assignInBudget(past as never, 'rent', 100).groups[0]!.categories[0]!.billsShort).toBe(0);
+  });
+
+  it('covers overspending from another category, and moves spare money elsewhere', async () => {
+    let saved = budget('2026-12', [
+      line('rent', 'Rent', { assigned: 10000, available: 10000 }),
+      line('power', 'Power', { activity: -500, available: -500 }),
+      line('old', 'Old', { hidden: true }),
+    ]);
+    const api = mockApi({
+      'GET /api/budget/2026-12': () => saved,
+      'GET /api/accounts': [],
+      'POST /api/budget/2026-12/move': ({ body }: { body: { fromCategoryId: string; toCategoryId: string; amount: number } }) => {
+        saved = moveInBudget(saved as never, body) as never;
+        return { ok: true };
+      },
+    });
+    const { user } = renderApp('/budget/2026-12');
+    await user.click(await screen.findByRole('button', { name: 'Move money for Power' }));
+    expect(await screen.findByText('Cover Power’s overspending')).toBeInTheDocument();
+    expect(screen.getByLabelText('Amount to move')).toHaveValue('5.00');
+    // Without a category to take it from, nothing moves.
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(screen.getByText('Enter an amount and choose a category.')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Take it from', { selector: 'input' }));
+    expect(screen.queryByRole('option', { name: /^Old/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Rent (£100.00)' }));
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 500 }),
+    );
+    await waitFor(() => expect(within(screen.getByTestId('category-Power')).getByTestId('available')).toHaveTextContent('£0.00'));
+
+    await user.click(screen.getByRole('button', { name: 'Move money for Rent' }));
+    expect(await screen.findByText('Move money from Rent')).toBeInTheDocument();
+    const amount = screen.getByLabelText('Amount to move');
+    await user.clear(amount);
+    await user.type(amount, '20');
+    await user.click(screen.getByLabelText('Move it to', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: /^Power/ }));
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 2000 }),
+    );
+  }, 20_000);
+});
+
+const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
+const categories = [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
+const tx = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  accountId: 'acc-1',
+  date: '2026-12-02',
+  amount: -120000,
+  payee: id,
+  memo: '',
+  categoryId: null,
+  transferAccountId: null,
+  source: 'manual',
+  recurringId: null,
+  splits: [],
+  ...extra,
+});
+
+describe('transactions', () => {
+  it('warns what deleting a transaction also does', () => {
+    const accounts = [account({ id: 'acc-2', name: 'Savings' })] as never;
+    expect(deleteWarning(tx('', { transferAccountId: 'acc-2', source: 'bank' }) as never, accounts)).toBe(
+      'Delete this transaction? Its other side in Savings goes too, or needs a category if it came from the bank. It won’t be imported again, so this account’s balance will no longer match the bank’s.',
+    );
+    expect(deleteWarning(tx('Shop') as never, undefined)).toBe('Delete Shop?');
+  });
+
+  it('shows one month’s transactions when asked, and all of them again', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/transactions': page([tx('Landlord')]),
+      'POST /api/transactions': { status: 201, body: tx('Cafe', { date: '2026-11-30' }) },
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1&month=2026-12');
+    expect(await screen.findByText(/Showing December 2026 only/)).toBeInTheDocument();
+    await waitFor(() => expect(api.sent('GET', '/api/transactions')[0]?.query.get('month')).toBe('2026-12'));
+    // One added for another month doesn't show in this one, even before it's saved.
+    const form = await screen.findByRole('form', { name: 'Add transaction' });
+    await user.clear(within(form).getByLabelText(/Date/));
+    await user.type(within(form).getByLabelText(/Date/), '2026-11-30');
+    await user.type(within(form).getByLabelText('Payee'), 'Cafe');
+    await user.type(within(form).getByLabelText('Amount'), '3');
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(1));
+    expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show all months' }));
+    await waitFor(() => expect(screen.queryByText(/Showing December 2026 only/)).not.toBeInTheDocument());
+    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('month')).toBeNull();
+  }, 20_000);
+
+  it('ignores a month that isn’t one', async () => {
+    const api = mockApi({ 'GET /api/accounts': [account()], 'GET /api/categories': { groups, categories }, 'GET /api/transactions': page([]) });
+    renderApp('/transactions?month=soon');
+    await waitFor(() => expect(api.sent('GET', '/api/transactions')).toHaveLength(1));
+    expect(api.sent('GET', '/api/transactions')[0]?.query.get('month')).toBeNull();
+    expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
+  });
+
+  it('edits a transaction’s date, payee, amount and memo', async () => {
+    let saved = [tx('Landlord'), tx('Split shop', { categoryId: 'split', amount: -1000, splits: [{ categoryId: 'rent', amount: -500, payee: '', transferAccountId: null }, { categoryId: 'rent', amount: -500, payee: '', transferAccountId: null }] }), tx('ATM', { categoryId: 'transfer', transferAccountId: 'acc-2', amount: -2000 }), tx('Wages', { amount: 5000, date: '2026-12-01' })];
+    const api = mockApi({
+      'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Cash' })],
+      'GET /api/categories': { groups, categories },
+      'GET /api/transactions': () => page(saved),
+      'PATCH /api/transactions/Landlord': ({ body }: { body: Record<string, unknown> }) => {
+        saved = saved.map((row) => (row.id === 'Landlord' ? { ...row, ...body } : row));
+        return saved[0];
+      },
+      'PATCH /api/transactions/Wages': () => saved[3],
+      'PATCH /api/transactions/ATM': () => saved[2],
+    });
+    const { user } = renderApp('/transactions');
+    const edit = async (name: string) => {
+      await user.click(await screen.findByRole('button', { name: `More for ${name}` }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+      return screen.findByRole('form', { name: 'Edit transaction' });
+    };
+
+    // A split's amount can't change; a transfer's other side follows.
+    let form = await edit('Split shop');
+    expect(within(form).getByLabelText('Amount')).toBeDisabled();
+    expect(within(form).getByText(/Undo the split to change the amount/)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument());
+    form = await edit('ATM');
+    expect(within(form).getByText(/its other side in Cash changes to match/)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument());
+
+    form = await edit('Landlord');
+    const amount = within(form).getByLabelText('Amount');
+    await user.clear(amount);
+    await user.type(amount, 'lots');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Enter an amount, like 12.50')).toBeInTheDocument();
+    expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(0);
+
+    await user.clear(amount);
+    await user.type(amount, '1250');
+    await user.click(within(form).getByRole('radio', { name: 'Inflow' }));
+    const date = within(form).getByLabelText(/^Date/);
+    await user.clear(date);
+    await user.type(date, '2026-12-03');
+    await user.clear(within(form).getByLabelText('Payee'));
+    await user.type(within(form).getByLabelText('Payee'), ' Refund ');
+    await user.type(within(form).getByLabelText('Memo'), ' Deposit back ');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({ date: '2026-12-03', payee: 'Refund', memo: 'Deposit back', amount: 125000 }),
+    );
+    expect(await screen.findByTestId('transaction-Refund')).toBeInTheDocument();
+
+    // Money in stays money in, and money out stays money out, when the amount isn't changed.
+    await edit('Wages');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/Wages')[0]?.body).toMatchObject({ amount: 5000 }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument());
+    await edit('ATM');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/ATM')[0]?.body).toMatchObject({ amount: -2000 }));
+  }, 30_000);
+
+  it('edits a transaction before the accounts load', async () => {
+    mockApi({
+      'GET /api/accounts': { status: 500, body: { error: 'Down' } },
+      'GET /api/categories': { groups, categories },
+      'GET /api/transactions': page([tx('Landlord')]),
+    });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'More for Landlord' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(await screen.findByRole('form', { name: 'Edit transaction' })).toBeInTheDocument();
+  });
+});
+
+describe('accounts', () => {
+  it('edits an account', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
+      'GET /api/bank/status': { enabled: false, providers: [] },
+      'PATCH /api/accounts/acc-1': ({ body }: { body: Record<string, unknown> }) => account(body),
+    });
+    const { user } = renderApp('/accounts');
+    await user.click(await screen.findByRole('button', { name: 'More for Current' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
+    let dialog = await screen.findByRole('dialog');
+    let name = within(dialog).getByLabelText(/Account name/);
+    await user.clear(name);
+    await user.type(name, '   ');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(api.sent('PATCH', '/api/accounts/acc-1')).toHaveLength(0);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'More for Current' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
+    dialog = await screen.findByRole('dialog');
+    name = within(dialog).getByLabelText(/Account name/);
+
+    await user.clear(name);
+    await user.type(name, 'Joint');
+    await choose(user, dialog, 'Type', 'Savings');
+    await user.click(within(dialog).getByLabelText(/Include in budget/));
+    await user.click(within(dialog).getByLabelText(/Closed/));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ name: 'Joint', type: 'savings', onBudget: false, closed: true }),
+    );
+  });
+
+  it('shows when the bank’s balance differs, and matches it', async () => {
+    let saved = [account({ balance: 10000, bankBalance: 12500 }), account({ id: 'acc-2', name: 'Savings' })];
+    const api = mockApi({
+      'GET /api/accounts': () => saved,
+      'GET /api/bank/status': { enabled: false, providers: [] },
+      'POST /api/accounts/acc-1/reconcile': () => {
+        saved = [account({ balance: 12500, bankBalance: 12500 }), saved[1]!];
+        return saved[0];
+      },
+    });
+    const { user } = renderApp('/accounts');
+    const check = await screen.findByTestId('balance-check');
+    expect(check).toHaveTextContent('Bank says £125.00');
+    await user.click(within(check).getByRole('button', { name: 'Match bank' }));
+    await waitFor(() => expect(api.sent('POST', '/api/accounts/acc-1/reconcile')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByTestId('balance-check')).not.toBeInTheDocument());
+  });
+
+  it('asks for a credit card’s balance as a negative amount', async () => {
+    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { enabled: false, providers: [] } });
+    const { user } = renderApp('/accounts');
+    await user.click(await screen.findByRole('button', { name: 'Add account' }));
+    const dialog = await screen.findByRole('dialog');
+    await choose(user, dialog, 'Type', 'Credit card');
+    expect(within(dialog).getByText(/as a negative amount/)).toBeInTheDocument();
+  });
+});
+
+describe('deleting categories', () => {
+  it('moves the money and transactions to the chosen category', async () => {
+    const both = [
+      { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
+      { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },
+    ];
+    const cats = [
+      { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
+      { id: 'games', groupId: 'g2', name: 'Games', sortOrder: 1, hidden: false, potId: null },
+      { id: 'films', groupId: 'g2', name: 'Films', sortOrder: 2, hidden: false, potId: null },
+    ];
+    const api = mockApi({
+      'GET /api/categories': { groups: both, categories: cats },
+      'GET /api/accounts': [],
+      'GET /api/pots': { status: 500, body: { error: 'No pots' } },
+      'DELETE /api/categories/games': { ok: true },
+      'DELETE /api/groups/g2': { ok: true },
+    });
+    const { user } = renderApp('/categories');
+    await user.click(await screen.findByRole('button', { name: 'Delete Games' }));
+    await user.click(await screen.findByLabelText('Move its transactions and money to', { selector: 'input' }));
+    // Not to itself.
+    expect(screen.queryByRole('option', { name: 'Games' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Films' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.sent('DELETE', '/api/categories/games')[0]?.query.get('moveTo')).toBe('films'));
+
+    await user.click(screen.getByRole('button', { name: 'Delete Fun' }));
+    await user.click(await screen.findByLabelText('Move its transactions and money to', { selector: 'input' }));
+    // Not to a category in the group going.
+    expect(screen.queryByRole('option', { name: 'Films' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Rent' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.sent('DELETE', '/api/groups/g2')[0]?.query.get('moveTo')).toBe('rent'));
+  });
+});

@@ -9,8 +9,12 @@ interface Props {
   target: Minor | null;
   /** Whether this month sets the target, rather than carrying on an earlier month's. */
   setHere: boolean;
-  /** Whether the category has that much available, so the target is met. */
-  met: boolean;
+  /**
+   * What the category has been given for the month: last month's leftover
+   * plus what's assigned. Spending doesn't count against it, so a target
+   * stays met once its bill has gone out.
+   */
+  funded: Minor;
   disabled?: boolean;
   onSave: (target: Minor | null) => void;
 }
@@ -20,7 +24,9 @@ interface Props {
  * carries on into later months until a later month sets another, so saving
  * one here changes this month and those after it.
  */
-export function TargetEditor({ name, month, target, setHere, met, disabled, onSave }: Props) {
+export function TargetEditor({ name, month, target, setHere, funded, disabled, onSave }: Props) {
+  const toGo = target === null ? 0 : Math.max(target - funded, 0);
+  const met = target !== null && toGo === 0;
   const [opened, setOpened] = useState(false);
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -47,7 +53,7 @@ export function TargetEditor({ name, month, target, setHere, met, disabled, onSa
       <Popover.Target>
         <UnstyledButton aria-label={`Target for ${name}`} disabled={disabled} onClick={open}>
           <Text size="xs" c={target === null ? 'dimmed' : met ? 'teal' : 'dimmed'} td={target === null ? undefined : 'underline dotted'}>
-            {target === null ? 'Set target' : `Target ${money(target)}`}
+            {target === null ? 'Set target' : met ? `Target ${money(target)}` : `Target ${money(target)} · ${money(toGo)} to go`}
           </Text>
         </UnstyledButton>
       </Popover.Target>

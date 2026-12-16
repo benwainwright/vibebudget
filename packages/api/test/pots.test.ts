@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoError } from '../src/monzo/client.ts';
 import { createTestApp } from './helpers.ts';
 
@@ -65,7 +65,7 @@ describe('pots', () => {
     const { rent, holiday } = await setUpBudget();
 
     let status = (await m.call('GET', '/pots')).body;
-    expect(status.settings).toEqual({ accountId, laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false });
+    expect(status.settings).toEqual({ keepInAccount: 10000, accountId, laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false });
     expect(status.accounts).toEqual([{ id: accountId, name: 'Monzo Current Account ••1234' }]);
     expect(status.pots.map((pot: { name: string }) => pot.name)).toEqual(['Holiday', 'Bills', 'Later']);
     expect(status.error).toBeNull();
@@ -101,17 +101,28 @@ describe('pots', () => {
     expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
     expect((await m.call('GET', '/pots')).body.recent).toHaveLength(3);
 
-    // Less for rent comes out of Bills first; then Holiday wants more than the account has left.
+    // Less for rent comes out of Bills first; then Holiday wants more than the account has left,
+    // so it gets only what leaves £100 in the account.
     await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 40000 });
     await m.call('PUT', `/budget/2026-12/categories/${holiday.id}`, { amount: 90000 });
     run = (await m.call('POST', '/pots/sync')).body;
     expect(run.made.map((made: { amount: number; status: string }) => [made.amount, made.status])).toEqual([
       [-10000, 'done'],
-      [70000, 'failed'],
+      [30440, 'done'],
     ]);
-    expect(run.made[1].error).toMatch(/Insufficient funds/);
+    expect(run.plan.heldBack).toBe(39560);
+    expect(await m.bank.mainBalance(accountId)).toBe(10000);
+
+    // A move the bank refuses stops the run there.
+    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 30000 });
+    await m.call('PUT', `/budget/2026-12/categories/${holiday.id}`, { amount: 100000 });
+    const refuse = vi.spyOn(m.bank, 'movePot').mockRejectedValueOnce(new Error('Monzo is down'));
+    run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.made.map((made: { amount: number; status: string }) => [made.amount, made.status])).toEqual([[-10000, 'failed']]);
+    expect(run.made[0].error).toBe('Monzo is down');
+    refuse.mockRestore();
     status = (await m.call('GET', '/pots')).body;
-    expect(status.recent[0]).toMatchObject({ amount: 70000, status: 'failed' });
+    expect(status.recent[0]).toMatchObject({ amount: -10000, status: 'failed' });
   });
 
   it('reports pots it cannot read, and runs from the daily cron', async () => {

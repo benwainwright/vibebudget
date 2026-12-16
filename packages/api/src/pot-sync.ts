@@ -65,8 +65,13 @@ export class PotSync {
   }
 
   private async plan(settings: PotSettings): Promise<{ pots: Pot[]; plan: PotPlan }> {
-    const [pots, budget] = await Promise.all([this.bank.pots(settings.accountId as string), this.repository.budgetInput(toIsoDate(this.now()))]);
-    return { pots, plan: planPots({ budget, pots, settings, today: toIsoDate(this.now()) }) };
+    const accountId = settings.accountId as string;
+    const [pots, mainBalance, budget] = await Promise.all([
+      this.bank.pots(accountId),
+      this.bank.mainBalance(accountId),
+      this.repository.budgetInput(toIsoDate(this.now())),
+    ]);
+    return { pots, plan: planPots({ budget, pots, settings, mainBalance, today: toIsoDate(this.now()) }) };
   }
 
   async status(): Promise<PotStatus> {

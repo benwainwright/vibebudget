@@ -1,12 +1,13 @@
-import { toDecimalString, type Category, type CategoryGroup, type Split, type Transaction } from '@budget/core';
+import { toDecimalString, type Account, type Category, type CategoryGroup, type Split, type Transaction } from '@budget/core';
 import { ActionIcon, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { money, parseMoneyInput } from '../format.ts';
-import { CategorySelect } from './CategorySelect.tsx';
+import { CategorySelect, fromChoice, toChoice } from './CategorySelect.tsx';
 
 interface Line {
-  categoryId: string | null;
+  /** A category, or "transfer:<account>" for a part that moves money to another account. */
+  choice: string | null;
   amount: string;
   payee: string;
 }
@@ -15,31 +16,36 @@ interface Props {
   transaction: Transaction;
   groups: CategoryGroup[];
   categories: Category[];
+  /** Accounts a part can be a transfer to or from. */
+  transferAccounts: Account[];
   /** Called with the parts, or an empty list to undo the split. */
   onSave: (splits: Split[]) => void;
 }
 
 /** Divides a transaction between categories. Amounts are sizes; they take the transaction's sign. */
-export function SplitEditor({ transaction, groups, categories, onSave }: Props) {
+export function SplitEditor({ transaction, groups, categories, transferAccounts, onSave }: Props) {
   const sign = transaction.amount < 0 ? -1 : 1;
   const [lines, setLines] = useState<Line[]>(() =>
     transaction.splits.length > 0
-      ? transaction.splits.map((split) => ({ categoryId: split.categoryId, amount: toDecimalString(Math.abs(split.amount)), payee: split.payee }))
+      ? transaction.splits.map((split) => ({
+          choice: toChoice(split.categoryId, split.transferAccountId),
+          amount: toDecimalString(Math.abs(split.amount)),
+          payee: split.payee,
+        }))
       : [
           {
-            // A transfer can't be one part of a split, so the first part starts without it.
-            categoryId: transaction.transferAccountId ? null : transaction.categoryId,
+            choice: toChoice(transaction.categoryId, transaction.transferAccountId),
             amount: toDecimalString(Math.abs(transaction.amount)),
             payee: '',
           },
-          { categoryId: null, amount: '', payee: '' },
+          { choice: null, amount: '', payee: '' },
         ],
   );
   const parsed = lines.map((line) => (line.amount.trim() === '' ? 0 : parseMoneyInput(line.amount)));
   const total = parsed.reduce<number>((sum, amount) => sum + Math.abs(amount ?? 0), 0);
   const left = Math.abs(transaction.amount) - total;
   const valid =
-    lines.length >= 2 && left === 0 && lines.every((line, index) => line.categoryId !== null && parsed[index] !== null && parsed[index] !== 0);
+    lines.length >= 2 && left === 0 && lines.every((line, index) => line.choice !== null && parsed[index] !== null && parsed[index] !== 0);
 
   const change = (index: number, patch: Partial<Line>) =>
     setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
@@ -47,11 +53,10 @@ export function SplitEditor({ transaction, groups, categories, onSave }: Props) 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSave(
-      lines.map((line, index) => ({
-        categoryId: line.categoryId as string,
-        amount: sign * Math.abs(parsed[index] as number),
-        payee: line.payee.trim(),
-      })),
+      lines.map((line, index) => {
+        const { categoryId, transferAccountId } = fromChoice(line.choice);
+        return { categoryId: categoryId as string, transferAccountId, amount: sign * Math.abs(parsed[index] as number), payee: line.payee.trim() };
+      }),
     );
   };
 
@@ -74,10 +79,11 @@ export function SplitEditor({ transaction, groups, categories, onSave }: Props) 
             <CategorySelect
               label={`Category ${index + 1}`}
               hideLabel={false}
-              value={line.categoryId}
+              value={line.choice}
               groups={groups}
               categories={categories}
-              onChange={(categoryId) => change(index, { categoryId })}
+              transferAccounts={transferAccounts}
+              onChange={(choice) => change(index, { choice })}
             />
             <TextInput
               label={`Amount ${index + 1}`}
@@ -105,7 +111,7 @@ export function SplitEditor({ transaction, groups, categories, onSave }: Props) 
             variant="default"
             size="xs"
             leftSection={<IconPlus size={14} />}
-            onClick={() => setLines([...lines, { categoryId: null, amount: left > 0 ? toDecimalString(left) : '', payee: '' }])}
+            onClick={() => setLines([...lines, { choice: null, amount: left > 0 ? toDecimalString(left) : '', payee: '' }])}
           >
             Add part
           </Button>

@@ -121,9 +121,9 @@ describe('split transactions', () => {
     await waitFor(() =>
       expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[0]?.body).toEqual({
         splits: [
-          { categoryId: 'groceries', amount: -6000, payee: '' },
-          { categoryId: 'household', amount: -3000, payee: '' },
-          { categoryId: 'fun', amount: -1000, payee: 'Cinema' },
+          { categoryId: 'groceries', amount: -6000, payee: '', transferAccountId: null },
+          { categoryId: 'household', amount: -3000, payee: '', transferAccountId: null },
+          { categoryId: 'fun', amount: -1000, payee: 'Cinema', transferAccountId: null },
         ],
       }),
     );

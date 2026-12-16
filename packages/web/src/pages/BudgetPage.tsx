@@ -1,4 +1,4 @@
-import { addMonths, billsShort, currentMonth, formatMonth, type BudgetGroupLine, type BudgetMonth } from '@budget/core';
+import { addMonths, billsShort, currentMonth, formatMonth, type BudgetCategoryLine, type BudgetGroupLine, type BudgetMonth } from '@budget/core';
 import {
   ActionIcon,
   Alert,
@@ -18,6 +18,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { MoneyInput } from '../components/MoneyInput.tsx';
+import { MoveMoney } from '../components/MoveMoney.tsx';
 import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
 import { TargetEditor } from '../components/TargetEditor.tsx';
 import { money } from '../format.ts';
@@ -68,7 +69,8 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
                     ...category,
                     assigned: amount,
                     available: category.available + delta,
-                    billsShort: billsShort(category.scheduled, category.available + delta),
+                    // A month that's over has no bills still to come.
+                    billsShort: budget.month < currentMonth() ? 0 : billsShort(category.scheduled, category.available + delta),
                   }
                 : category,
             ),
@@ -91,7 +93,18 @@ export function targetInBudget(budget: BudgetMonth, categoryId: string, target: 
   };
 }
 
-function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) {
+/** Shows assigned money moving between two categories straight away. */
+export function moveInBudget(budget: BudgetMonth, move: { fromCategoryId: string; toCategoryId: string; amount: number }): BudgetMonth {
+  const assigned = (id: string) => budget.groups.flatMap((group) => group.categories).find((category) => category.id === id)?.assigned ?? 0;
+  const taken = assignInBudget(budget, move.fromCategoryId, assigned(move.fromCategoryId) - move.amount);
+  return assignInBudget(taken, move.toCategoryId, assigned(move.toCategoryId) + move.amount);
+}
+
+/** Hidden categories stay off the budget unless they still hold or use money, so the group's totals add up. */
+export const shown = (category: BudgetCategoryLine) =>
+  !category.hidden || category.assigned !== 0 || category.activity !== 0 || category.available !== 0;
+
+function GroupRows({ month, group, groups }: { month: string; group: BudgetGroupLine; groups: BudgetGroupLine[] }) {
   const assign = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number }) =>
       unwrap(
@@ -104,6 +117,13 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
     affects: [['budget']],
     update: (queryClient, { categoryId, amount }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && assignInBudget(budget, categoryId, amount)),
+  });
+  const move = useOptimistic({
+    mutationFn: (input: { fromCategoryId: string; toCategoryId: string; amount: number }) =>
+      unwrap(client.budget[':month'].move.$post({ param: { month }, json: input })),
+    affects: [['budget']],
+    update: (queryClient, input) =>
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && moveInBudget(budget, input)),
   });
   const setTarget = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number | null }) =>
@@ -135,24 +155,33 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
         </Table.Td>
       </Table.Tr>
       {group.categories
-        .filter((category) => !category.hidden)
+        .filter(shown)
         .map((category) => (
           <Table.Tr key={category.id} data-testid={`category-${category.name}`}>
-            <Table.Td pl="xl">
-              <Text size="sm">{category.name}</Text>
+            <Table.Td pl={{ base: 'xs', sm: 'xl' }}>
+              <Group gap={4}>
+                <Text size="sm" c={category.hidden ? 'dimmed' : undefined}>
+                  {category.name}
+                </Text>
+                {category.hidden && (
+                  <Badge size="xs" variant="outline" color="gray" title="Hidden, but shown while it holds or uses money">
+                    Hidden
+                  </Badge>
+                )}
+              </Group>
               <TargetEditor
                 key={`${category.target}`}
                 name={category.name}
                 month={month}
                 target={category.target}
                 setHere={category.targetSetHere}
-                met={category.target !== null && category.available >= category.target}
+                funded={category.available - category.activity}
                 disabled={isUnsaved(category.id)}
                 onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
               />
               <ScheduledPayments name={category.name} payments={category.scheduled} />
             </Table.Td>
-            <Table.Td w={140}>
+            <Table.Td w={{ base: 96, sm: 140 }}>
               <MoneyInput
                 label={`Assigned to ${category.name}`}
                 value={category.assigned}
@@ -161,16 +190,25 @@ function GroupRows({ month, group }: { month: string; group: BudgetGroupLine }) 
               />
             </Table.Td>
             <Table.Td ta="right" visibleFrom="sm">{money(category.activity)}</Table.Td>
-            <Table.Td ta="right">
+            <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
               <Stack gap={4} align="end">
-                <Badge
-                  variant="light"
-                  size="lg"
-                  color={category.available < 0 ? 'red' : category.available > 0 ? 'teal' : 'gray'}
-                  data-testid="available"
+                <MoveMoney
+                  category={category}
+                  groups={groups}
+                  disabled={isUnsaved(category.id)}
+                  onMove={(input) => move.mutate(input)}
                 >
-                  {money(category.available)}
-                </Badge>
+                  <Badge
+                    variant="light"
+                    size="lg"
+                    color={category.available < 0 ? 'red' : category.available > 0 ? 'teal' : 'gray'}
+                    data-testid="available"
+                    // Never cut short: on a phone this column is narrow, and this is the number that matters.
+                    styles={{ root: { maxWidth: 'none', overflow: 'visible', cursor: 'pointer' }, label: { overflow: 'visible' } }}
+                  >
+                    {money(category.available)}
+                  </Badge>
+                </MoveMoney>
                 <BillsShort name={category.name} short={category.billsShort} />
               </Stack>
             </Table.Td>
@@ -236,7 +274,7 @@ export function BudgetPage() {
             <Alert color="blue">
               {budget.data.uncategorised} transaction{budget.data.uncategorised === 1 ? '' : 's'} this month{' '}
               {budget.data.uncategorised === 1 ? 'needs' : 'need'} a category.{' '}
-              <Link to="/transactions?uncategorised=true">Categorise them</Link>
+              <Link to={`/transactions?uncategorised=true&month=${month}`}>Categorise them</Link>
             </Alert>
           )}
           <Table highlightOnHover verticalSpacing="xs">
@@ -250,7 +288,7 @@ export function BudgetPage() {
             </Table.Thead>
             <Table.Tbody>
               {budget.data.groups.map((group) => (
-                <GroupRows key={group.id} month={month} group={group} />
+                <GroupRows key={group.id} month={month} group={group} groups={budget.data.groups} />
               ))}
             </Table.Tbody>
           </Table>

@@ -1,6 +1,6 @@
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Menu, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconBuildingBank, IconCash, IconDots, IconEye, IconEyeOff, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconBuildingBank, IconCash, IconDots, IconEye, IconEyeOff, IconPencil, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -35,7 +35,7 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
     update: (queryClient, { startingBalance, ...input }) =>
       updateList<Account>(queryClient, ['accounts'], (accounts) => [
         ...accounts,
-        { id: tempId(), ...input, closed: false, hidden: false, currency: 'GBP', balance: startingBalance, bank: null },
+        { id: tempId(), ...input, closed: false, hidden: false, currency: 'GBP', balance: startingBalance, bankBalance: null, bank: null },
       ]),
   });
 
@@ -63,7 +63,11 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
         />
         <TextInput
           label="Current balance"
-          description="Money in this account now. It becomes Ready to Assign."
+          description={
+            type === 'credit'
+              ? 'What you owe on the card now, as a negative amount such as -250.00.'
+              : 'Money in this account now. It becomes Ready to Assign.'
+          }
           value={balance}
           onChange={(event) => setBalance(event.currentTarget.value)}
         />
@@ -98,9 +102,94 @@ async function reconnect(bank: NonNullable<Account['bank']>) {
   }
 }
 
-/** Hiding, unlinking or deleting an account; the last two are confirmed first. */
+interface AccountChanges {
+  name: string;
+  type: AccountType;
+  onBudget: boolean;
+  closed: boolean;
+}
+
+/** Renames an account, changes its type, or takes it in or out of the budget, or closes it. */
+export function EditAccountForm({ account, onDone }: { account: Account; onDone: () => void }) {
+  const [name, setName] = useState(account.name);
+  const [type, setType] = useState<AccountType>(account.type);
+  const [onBudget, setOnBudget] = useState(account.onBudget);
+  const [closed, setClosed] = useState(account.closed);
+  const save = useOptimistic({
+    mutationFn: (changes: AccountChanges) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: changes })),
+    // Taking an account in or out of the budget changes Ready to Assign.
+    affects: [['accounts'], ['budget']],
+    update: (queryClient, changes) =>
+      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.map((item) => (item.id === account.id ? { ...item, ...changes } : item))),
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (name.trim() === '') return;
+    save.mutate({ name: name.trim(), type, onBudget, closed });
+    onDone();
+  };
+  return (
+    <form onSubmit={submit} aria-label="Edit account">
+      <Stack>
+        <TextInput label="Account name" value={name} onChange={(event) => setName(event.currentTarget.value)} required />
+        <Select
+          label="Type"
+          data={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          value={type}
+          onChange={(value) => setType(value as AccountType)}
+          allowDeselect={false}
+        />
+        <Switch
+          label="Include in budget"
+          description="Turn off for tracking accounts such as pensions or investments. Its money then leaves Ready to Assign."
+          checked={onBudget}
+          onChange={(event) => setOnBudget(event.currentTarget.checked)}
+        />
+        <Switch
+          label="Closed"
+          description="A closed account stops syncing and leaves the sidebar. Its transactions stay."
+          checked={closed}
+          onChange={(event) => setClosed(event.currentTarget.checked)}
+        />
+        <Button type="submit">Save</Button>
+      </Stack>
+    </form>
+  );
+}
+
+/** When the bank's last balance and the app's differ: says by how much, and offers to match the bank. */
+function BalanceCheck({ account }: { account: Account }) {
+  const reconcile = useOptimistic({
+    mutationFn: (id: string) => unwrap(client.accounts[':id'].reconcile.$post({ param: { id } })),
+    affects: [['accounts'], ['budget'], ['transactions']],
+    // Only offered while the bank has given a balance.
+    update: (queryClient, id) =>
+      updateList<Account>(queryClient, ['accounts'], (accounts) =>
+        accounts.map((item) => (item.id === id ? { ...item, balance: account.bankBalance as number } : item)),
+      ),
+  });
+  if (account.bankBalance === null || account.bankBalance === account.balance) return null;
+  return (
+    <Stack gap={2} align="end" data-testid="balance-check">
+      <Text size="xs" c="orange" title="Transactions may be missing, deleted, or not yet sent by the bank">
+        Bank says {money(account.bankBalance, account.currency)}
+      </Text>
+      <Button
+        size="compact-xs"
+        variant="subtle"
+        color="orange"
+        title="Adds a balance adjustment today, which goes to or comes out of Ready to Assign"
+        onClick={() => reconcile.mutate(account.id)}
+      >
+        Match bank
+      </Button>
+    </Stack>
+  );
+}
+
+/** Editing, hiding, unlinking or deleting an account; the last two are confirmed first. */
 function AccountActions({ account }: { account: Account }) {
-  const [confirming, setConfirming] = useState<'unlink' | 'delete' | null>(null);
+  const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | null>(null);
   const hide = useOptimistic({
     mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
     affects: [['accounts']],
@@ -133,6 +222,9 @@ function AccountActions({ account }: { account: Account }) {
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
+          <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => setConfirming('edit')}>
+            Edit account
+          </Menu.Item>
           <Menu.Item
             leftSection={account.hidden ? <IconEye size={14} /> : <IconEyeOff size={14} />}
             onClick={() => hide.mutate(!account.hidden)}
@@ -149,8 +241,11 @@ function AccountActions({ account }: { account: Account }) {
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+      <Modal opened={confirming === 'edit'} onClose={() => setConfirming(null)} title={`Edit ${account.name}`}>
+        <EditAccountForm account={account} onDone={() => setConfirming(null)} />
+      </Modal>
       <Modal
-        opened={confirming !== null}
+        opened={confirming === 'unlink' || confirming === 'delete'}
         onClose={() => setConfirming(null)}
         title={confirming === 'unlink' ? `Unlink ${account.name}?` : `Delete ${account.name}?`}
       >
@@ -280,6 +375,7 @@ export function AccountsPage() {
                 <Text fw={600} c={amountColor(account.balance)}>
                   {money(account.balance, account.currency)}
                 </Text>
+                <BalanceCheck account={account} />
               </Table.Td>
               <Table.Td ta="right">
                 {account.bank?.status === 'expired' && (

@@ -1,12 +1,13 @@
 import { toDecimalString, type BudgetMonth, type Category, type CategoryGroup, type Minor } from '@budget/core';
-import { ActionIcon, Alert, Button, Card, Group, Popover, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
+import { ActionIcon, Alert, Button, Card, Group, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
+import { IconArrowDown, IconArrowUp, IconPlus } from '@tabler/icons-react';
 import type { QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId } from '../cache.ts';
 import { moved } from '../conditions.ts';
 import { parseMoneyInput } from '../format.ts';
+import { DeleteButton } from '../components/DeleteButton.tsx';
 import { PotSelect, PotsPanel, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
 import { useCategories, useOptimistic, usePots } from '../queries.ts';
 
@@ -59,37 +60,38 @@ function NameInput({ label, value, onSave }: { label: string; value: string; onS
   );
 }
 
-/** A delete button that asks first, in place, without a browser dialog. */
-function DeleteButton({ label, warning, onConfirm, disabled }: { label: string; warning: string; onConfirm: () => void; disabled?: boolean }) {
-  const [opened, setOpened] = useState(false);
+/** Where a deleted category's (or group's) transactions and money go: another category, or nowhere. */
+function MoveToSelect({ value, onChange, exclude, groups, categories }: { value: string | null; onChange: (id: string | null) => void; exclude: (category: Category) => boolean; groups: CategoryGroup[]; categories: Category[] }) {
+  const data = groups
+    .map((group) => ({
+      group: group.name,
+      items: categories
+        .filter((category) => category.groupId === group.id && !exclude(category) && !isUnsaved(category.id))
+        .map((category) => ({ value: category.id, label: category.name })),
+    }))
+    .filter((group) => group.items.length > 0);
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow>
-      <Popover.Target>
-        <ActionIcon variant="subtle" color="gray" aria-label={label} disabled={disabled} onClick={() => setOpened(true)}>
-          <IconTrash size={16} />
-        </ActionIcon>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <Stack gap="xs" maw={260}>
-          <Text size="sm">{warning}</Text>
-          <Group gap="xs" justify="end">
-            <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Keep
-            </Button>
-            <Button
-              size="xs"
-              color="red"
-              onClick={() => {
-                setOpened(false);
-                onConfirm();
-              }}
-            >
-              Delete
-            </Button>
-          </Group>
-        </Stack>
-      </Popover.Dropdown>
-    </Popover>
+    <Select
+      label="Move its transactions and money to"
+      placeholder="Nowhere: leave them uncategorised"
+      size="xs"
+      data={data}
+      value={value}
+      onChange={onChange}
+      clearable
+      searchable
+      comboboxProps={{ withinPortal: false }}
+    />
+  );
+}
+
+/** Deletes a category or group, first asking where its transactions and money should go. */
+function DeleteWithMove({ label, warning, disabled, exclude, groups, categories, onConfirm }: { label: string; warning: string; disabled: boolean; exclude: (category: Category) => boolean; groups: CategoryGroup[]; categories: Category[]; onConfirm: (moveTo: string | null) => void }) {
+  const [moveTo, setMoveTo] = useState<string | null>(null);
+  return (
+    <DeleteButton label={label} warning={warning} disabled={disabled} onConfirm={() => onConfirm(moveTo)}>
+      <MoveToSelect value={moveTo} onChange={setMoveTo} exclude={exclude} groups={groups} categories={categories} />
+    </DeleteButton>
   );
 }
 
@@ -157,9 +159,10 @@ export function CategoriesPage() {
       })),
   });
   const removeGroup = useOptimistic({
-    mutationFn: (id: string) => unwrap(client.groups[':id'].$delete({ param: { id } })),
+    mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
+      unwrap(client.groups[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
     affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
-    update: (queryClient, id) =>
+    update: (queryClient, { id }) =>
       changeCategories(queryClient, (data) => ({
         groups: data.groups.filter((group) => group.id !== id),
         categories: data.categories.filter((category) => category.groupId !== id),
@@ -204,9 +207,10 @@ export function CategoriesPage() {
       })),
   });
   const removeCategory = useOptimistic({
-    mutationFn: (id: string) => unwrap(client.categories[':id'].$delete({ param: { id } })),
+    mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
+      unwrap(client.categories[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
     affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
-    update: (queryClient, id) =>
+    update: (queryClient, { id }) =>
       changeCategories(queryClient, (data) => ({ ...data, categories: data.categories.filter((category) => category.id !== id) })),
   });
   const reorderCategories = useOptimistic({
@@ -255,11 +259,14 @@ export function CategoriesPage() {
                     onChange={(potId) => updateGroup.mutate({ id: group.id, potId })}
                   />
                 )}
-                <DeleteButton
+                <DeleteWithMove
                   label={`Delete ${group.name}`}
-                  warning={`Delete ${group.name} and its ${own.length} categor${own.length === 1 ? 'y' : 'ies'}? Their transactions become uncategorised.`}
+                  warning={`Delete ${group.name} and its ${own.length} categor${own.length === 1 ? 'y' : 'ies'}?`}
                   disabled={unsavedGroup}
-                  onConfirm={() => removeGroup.mutate(group.id)}
+                  exclude={(category) => category.groupId === group.id}
+                  groups={groups}
+                  categories={all}
+                  onConfirm={(moveTo) => removeGroup.mutate({ id: group.id, moveTo })}
                 />
               </Group>
             </Group>
@@ -323,11 +330,14 @@ export function CategoriesPage() {
                         />
                       </Table.Td>
                       <Table.Td w={40}>
-                        <DeleteButton
+                        <DeleteWithMove
                           label={`Delete ${category.name}`}
-                          warning={`Delete ${category.name}? Its transactions become uncategorised and its rules are removed.`}
+                          warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead.`}
                           disabled={unsaved}
-                          onConfirm={() => removeCategory.mutate(category.id)}
+                          exclude={(candidate) => candidate.id === category.id}
+                          groups={groups}
+                          categories={all}
+                          onConfirm={(moveTo) => removeCategory.mutate({ id: category.id, moveTo })}
                         />
                       </Table.Td>
                     </Table.Tr>

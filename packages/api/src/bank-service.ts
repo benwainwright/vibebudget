@@ -4,8 +4,13 @@ import { DAY_MS, type BankProvider } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import { STARTING_BALANCE_ID, type LinkedAccount, type Repository } from './repository.ts';
 
-/** Re-fetch a few days before the last sync to catch transactions that booked late. */
-const OVERLAP_DAYS = 7;
+/**
+ * Re-fetch this far before the last sync to catch transactions that booked
+ * late. Banks date a card payment when it was made, but only send it once it
+ * settles, which can take a couple of weeks (hotels, car hire); anything
+ * already imported is skipped, so a long look-back costs nothing but time.
+ */
+export const OVERLAP_DAYS = 35;
 
 export interface SyncResult {
   accountId: string;
@@ -134,12 +139,11 @@ export class BankService {
       (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
     );
 
+    // Kept so the app can show when its balance and the bank's disagree.
+    const balance = await this.whileLinked(account.bankLinkId, () => provider.balance(account.externalId, account.bankLinkId));
     if (firstSync) {
       // Record what was in the account before the imported history began, so
       // the balance matches the bank and that money becomes Ready to Assign.
-      const balance = await this.whileLinked(account.bankLinkId, () =>
-        provider.balance(account.externalId, account.bankLinkId),
-      );
       const opening = balance === null ? 0 : balance - sum(booked.map((transaction) => transaction.amount));
       if (opening !== 0) {
         const earliest = booked.map((transaction) => transaction.date).sort()[0] ?? toIsoDate(this.now());
@@ -157,7 +161,7 @@ export class BankService {
 
     const added = new Set(await this.repository.importNew(accountId, booked));
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
-    await this.repository.markSynced(accountId, this.now().toISOString());
+    await this.repository.markSynced(accountId, this.now().toISOString(), balance);
     // A first sync brings in history, not new income.
     const salaries = new Set((await this.repository.listRecurring()).filter((schedule) => schedule.isSalary).map((schedule) => schedule.id));
     const income = firstSync
@@ -186,8 +190,15 @@ export class BankService {
   private async withPots(accountId: string) {
     const account = (await this.repository.linkedAccounts()).find((candidate) => candidate.id === accountId);
     const provider = account ? this.providers.get(account.provider) : undefined;
-    if (!account || !provider?.pots || !provider.movePot) throw new BadRequestError('That account has no pots the app can use.');
-    return { account, pots: provider.pots.bind(provider), movePot: provider.movePot.bind(provider) };
+    if (!account || !provider?.pots || !provider.movePot || !provider.mainBalance) {
+      throw new BadRequestError('That account has no pots the app can use.');
+    }
+    return {
+      account,
+      pots: provider.pots.bind(provider),
+      movePot: provider.movePot.bind(provider),
+      mainBalance: provider.mainBalance.bind(provider),
+    };
   }
 
   /** Linked accounts whose bank has pots. */
@@ -200,6 +211,12 @@ export class BankService {
   async pots(accountId: string): Promise<Pot[]> {
     const { account, pots } = await this.withPots(accountId);
     return this.whileLinked(account.bankLinkId, () => pots(account.externalId, account.bankLinkId));
+  }
+
+  /** What is in an account with pots outside them, available to spend. */
+  async mainBalance(accountId: string): Promise<Minor> {
+    const { account, mainBalance } = await this.withPots(accountId);
+    return this.whileLinked(account.bankLinkId, () => mainBalance(account.externalId, account.bankLinkId));
   }
 
   /** Moves money into a pot (a positive amount) or out of it (negative). */

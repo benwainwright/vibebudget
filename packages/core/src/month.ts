@@ -23,8 +23,17 @@ export function currentMonth(now: Date = new Date()): Month {
   return toIsoDate(now).slice(0, 7);
 }
 
+/**
+ * The time zone "today" is counted in. The app keeps a UK budget in pounds, so
+ * a day starts at midnight in London, not at midnight UTC (an hour later in summer).
+ */
+export const APP_TIME_ZONE = 'Europe/London';
+
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** The calendar date of a moment, in the app's time zone. */
 export function toIsoDate(date: Date): IsoDate {
-  return date.toISOString().slice(0, 10);
+  return dayFormat.format(date);
 }
 
 function parts(month: Month): [number, number] {

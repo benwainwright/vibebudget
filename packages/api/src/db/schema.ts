@@ -45,6 +45,8 @@ export const accounts = pgTable('accounts', {
   /** The provider's account id. */
   externalId: text('external_id').unique(),
   lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
+  /** The balance the bank reported at the last sync, to check the app's against. Null if the bank doesn't say. */
+  bankBalance: integer('bank_balance'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 });
 
@@ -167,8 +169,24 @@ export const transactionSplits = pgTable(
     amount: integer('amount').notNull(),
     payee: text('payee').notNull().default(''),
     sortOrder: integer('sort_order').notNull().default(0),
+    /** For a part that is a transfer: the other account. */
+    transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    /** For a part that is a transfer: the transaction that is its other side, in the other account. */
+    transferId: text('transfer_id').references(() => transactions.id, { onDelete: 'set null' }),
   },
   (table) => [index('transaction_splits_transaction_idx').on(table.transactionId)],
+);
+
+/** Bank transactions you deleted, so syncing doesn't bring them back. */
+export const deletedImports = pgTable(
+  'deleted_imports',
+  {
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    importId: text('import_id').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.importId] })],
 );
 
 /** App-wide settings, one row per key. */

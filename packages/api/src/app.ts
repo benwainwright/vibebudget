@@ -7,6 +7,7 @@ import {
   createCategorySchema,
   createGroupSchema,
   createTransactionSchema,
+  deleteCategorySchema,
   institutionsQuerySchema,
   loginSchema,
   monthSchema,
@@ -59,12 +60,44 @@ function bearer(header: string | undefined): string {
   return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
 }
 
+/** Wrong passwords allowed from one address in a window before it has to wait. */
+export const SIGN_IN_ATTEMPTS = 10;
+export const SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
+
+/** The caller's address: the first in X-Forwarded-For (set by Vercel), or one shared bucket without it. */
+const clientAddress = (forwarded: string | undefined) => forwarded?.split(',')[0]?.trim() || 'unknown';
+
+/**
+ * Slows down password guessing: after too many wrong passwords from one
+ * address, signing in from it is refused until the window passes. Kept in
+ * memory, so each server instance counts on its own.
+ */
+class SignInLimiter {
+  private readonly failures = new Map<string, number[]>();
+
+  private recent(address: string, at: Date): number[] {
+    const since = at.getTime() - SIGN_IN_WINDOW_MS;
+    const times = (this.failures.get(address) ?? []).filter((time) => time > since);
+    this.failures.set(address, times);
+    return times;
+  }
+
+  blocked(address: string, at: Date): boolean {
+    return this.recent(address, at).length >= SIGN_IN_ATTEMPTS;
+  }
+
+  failed(address: string, at: Date): void {
+    this.recent(address, at).push(at.getTime());
+  }
+}
+
 export function createApp(deps: AppDependencies) {
   const { repository, bank } = deps;
   const now = deps.now ?? (() => new Date());
   const automation = new Automation(repository);
   const pots = new PotSync(repository, bank, now);
   const autoBudgeter = new AutoBudgeter(repository, pots, now);
+  const signIns = new SignInLimiter();
   const recurringSummary = async (recurringId: string) =>
     (await automation.recurringSummaries()).find((summary) => summary.id === recurringId);
 
@@ -97,7 +130,12 @@ export function createApp(deps: AppDependencies) {
     .get('/health', (c) => c.json({ ok: true }))
 
     .post('/auth/login', zValidator('json', loginSchema), async (c) => {
+      const caller = clientAddress(c.req.header('x-forwarded-for'));
+      if (signIns.blocked(caller, now())) {
+        return c.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, 429);
+      }
       if (!secretsMatch(c.req.valid('json').password, deps.appPassword)) {
+        signIns.failed(caller, now());
         return c.json({ error: 'Wrong password' }, 401);
       }
       return c.json({ token: await createSessionToken(deps.authSecret, now()) }, 200);
@@ -177,8 +215,8 @@ export function createApp(deps: AppDependencies) {
       c.json(await repository.updateGroup(c.req.valid('param').id, c.req.valid('json')), 200),
     )
 
-    .delete('/groups/:id', zValidator('param', idParam), async (c) => {
-      await repository.deleteGroup(c.req.valid('param').id);
+    .delete('/groups/:id', zValidator('param', idParam), zValidator('query', deleteCategorySchema), async (c) => {
+      await repository.deleteGroup(c.req.valid('param').id, c.req.valid('query').moveTo);
       return c.json({ ok: true }, 200);
     })
 
@@ -191,8 +229,8 @@ export function createApp(deps: AppDependencies) {
       c.json(await repository.updateCategory(c.req.valid('param').id, c.req.valid('json')), 200),
     )
 
-    .delete('/categories/:id', zValidator('param', idParam), async (c) => {
-      await repository.deleteCategory(c.req.valid('param').id);
+    .delete('/categories/:id', zValidator('param', idParam), zValidator('query', deleteCategorySchema), async (c) => {
+      await repository.deleteCategory(c.req.valid('param').id, c.req.valid('query').moveTo);
       return c.json({ ok: true }, 200);
     })
 
@@ -216,6 +254,11 @@ export function createApp(deps: AppDependencies) {
     /** Stops syncing with the bank; the account and its transactions stay. */
     .post('/accounts/:id/unlink', zValidator('param', idParam), async (c) =>
       c.json(await repository.unlinkAccount(c.req.valid('param').id), 200),
+    )
+
+    /** Adds a balance adjustment so the account matches what its bank last reported. */
+    .post('/accounts/:id/reconcile', zValidator('param', idParam), async (c) =>
+      c.json(await repository.reconcileAccount(c.req.valid('param').id, toIsoDate(now())), 200),
     )
 
     .post('/accounts/:id/sync', zValidator('param', idParam), async (c) => {

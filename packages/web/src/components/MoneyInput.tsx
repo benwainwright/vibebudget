@@ -1,7 +1,7 @@
 import { TextInput } from '@mantine/core';
 import { toDecimalString, type Minor } from '@budget/core';
 import { useState } from 'react';
-import { parseMoneyInput } from '../format.ts';
+import { evaluateMoneyInput } from '../format.ts';
 
 interface Props {
   label: string;
@@ -12,7 +12,9 @@ interface Props {
 
 /**
  * An inline money field that saves when you press Enter or leave it.
- * Typing something that isn't a number puts the old value back.
+ * "+50" or "-20" changes the amount by that much, and sums such as "120+35"
+ * are worked out. Escape, or typing something that isn't a number, puts the
+ * old value back.
  */
 export function MoneyInput({ label, value, onCommit, disabled }: Props) {
   const [text, setText] = useState(toDecimalString(value));
@@ -24,7 +26,7 @@ export function MoneyInput({ label, value, onCommit, disabled }: Props) {
   }
 
   const commit = () => {
-    const parsed = parseMoneyInput(text);
+    const parsed = evaluateMoneyInput(text, value);
     if (parsed === null) {
       setText(toDecimalString(value));
       return;
@@ -46,6 +48,7 @@ export function MoneyInput({ label, value, onCommit, disabled }: Props) {
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape') setText(toDecimalString(value));
       }}
     />
   );

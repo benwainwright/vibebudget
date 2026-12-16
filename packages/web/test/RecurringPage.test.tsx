@@ -80,6 +80,7 @@ describe('RecurringPage', () => {
     await user.click(screen.getByRole('button', { name: 'Move Rent down' }));
     await waitFor(() => expect(api.sent('PUT', '/api/recurring/order')).toHaveLength(2));
     await user.click(screen.getByRole('button', { name: 'Delete Netflix' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Delete failed')).toBeInTheDocument();
   });
 

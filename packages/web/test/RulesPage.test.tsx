@@ -63,6 +63,7 @@ describe('RulesPage', () => {
     await user.click(screen.getByLabelText('Londis is on'));
     await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toEqual({ enabled: false }));
     await user.click(screen.getByRole('button', { name: 'Delete Coffee' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(api.sent('DELETE', '/api/rules/r2')).toHaveLength(1));
   });
 
