@@ -5,6 +5,7 @@ import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
 const dashboard = (overrides: Record<string, unknown> = {}) => ({
   period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
   billsAtRisk: [],
+  upcoming: [],
   uncategorised: 0,
   uncategorisedPending: 0,
   month: '2026-12',
@@ -115,6 +116,26 @@ describe('DashboardPage', () => {
     expect(within(rent).getByText('Late')).toBeInTheDocument();
   });
 
+  it('lists payments coming up in the next week, and overdue ones until they’re seen', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/dashboard': dashboard({
+        upcoming: [
+          { recurringId: 'gym', name: 'Gym', date: '2026-12-10', amount: -3500, status: 'late' },
+          { recurringId: 'pay', name: 'Pay', date: '2026-12-18', amount: 250000, status: 'due' },
+          { recurringId: 'phone', name: 'Phone', date: '2026-12-20', amount: null, status: 'due' },
+        ],
+      }),
+    });
+    renderApp('/');
+    const upcoming = await screen.findByTestId('upcoming');
+    expect(upcoming).toHaveTextContent('10 Dec 2026GymOverdue-£35.00');
+    expect(upcoming).toHaveTextContent('18 Dec 2026Pay£2,500.00');
+    expect(upcoming).toHaveTextContent('20 Dec 2026PhoneAny amount');
+    expect(within(upcoming).getAllByText('Overdue')).toHaveLength(1);
+    expect(within(upcoming).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?recurringId=gym&accountId=all');
+  });
+
   it('says when all is well, and when there are no accounts', async () => {
     mockApi({
       'GET /api/accounts': [],
@@ -123,6 +144,7 @@ describe('DashboardPage', () => {
     renderApp('/');
     expect(await screen.findByText('Every transaction has a category.')).toBeInTheDocument();
     expect(screen.getByText('Every bill still to pay this period has the money for it.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing scheduled in the next 7 days.')).toBeInTheDocument();
     expect(screen.getByText(/This month:/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/accounts');
   });

@@ -85,10 +85,47 @@ export function billsAtRisk(
   );
 }
 
+/** How far ahead the home page lists scheduled payments. */
+export const UPCOMING_DAYS = 7;
+/** How long a payment that never came stays on the home page as overdue. */
+export const OVERDUE_DAYS = 31;
+
+/**
+ * Scheduled payments, in or out, due in the next week and not yet seen, then
+ * ones whose date has passed without a matching transaction (up to a month
+ * back, and not from before a schedule starts or matches from), by date.
+ * A payment leaves the list once a transaction matches it.
+ */
+export function upcomingPayments(
+  recurring: readonly RecurringTransaction[],
+  matches: readonly ScheduleMatch[],
+  today: IsoDate,
+): ScheduledPayment[] {
+  const upcoming: ScheduledPayment[] = [];
+  for (const schedule of recurring) {
+    const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
+    // Nothing before the schedule starts, or before it matches from, or more than a month back.
+    const from = [addDays(today, -OVERDUE_DAYS), schedule.anchorDate ?? '', schedule.matchFrom ?? ''].sort().pop() as IsoDate;
+    for (const date of occurrences(schedule, from, addDays(today, UPCOMING_DAYS))) {
+      if (isPaid(schedule, date, paid)) continue;
+      upcoming.push({
+        recurringId: schedule.id,
+        name: schedule.name,
+        date,
+        amount: schedule.amount,
+        status: date < today ? 'late' : 'due',
+      });
+    }
+  }
+  return upcoming.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+}
+
 /** What the home page shows, besides account balances. */
 export interface Dashboard {
   period: PayPeriod;
   billsAtRisk: BillAtRisk[];
+  /** Scheduled payments due in the next week, and ones that are overdue. */
+  upcoming: ScheduledPayment[];
   /** On-budget transactions this month with no category yet. */
   uncategorised: number;
   /** The month those are in ("YYYY-MM"). */

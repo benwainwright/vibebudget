@@ -7,6 +7,7 @@ import {
   withScheduled,
   payPeriod,
   billsAtRisk,
+  upcomingPayments,
   type Dashboard,
   createAccountSchema,
   createCategorySchema,
@@ -239,6 +240,7 @@ export function createApp(deps: AppDependencies) {
       const dashboard: Dashboard = {
         period,
         billsAtRisk: billsAtRisk(computeBudget(input, monthOf(today)), recurring, matches, period, today),
+        upcoming: upcomingPayments(recurring, matches, today),
         ...counts,
         month: monthOf(today),
       };
@@ -271,6 +273,20 @@ export function createApp(deps: AppDependencies) {
 
     .post('/budget/:month/reset', zValidator('param', monthParam), async (c) => {
       await repository.clearAssignments(c.req.valid('param').month);
+      return c.json({ ok: true }, 200);
+    })
+
+    /**
+     * Takes back what each category hasn't spent, leaving it nothing available:
+     * money already spent stays assigned. Leftovers from earlier months come
+     * back too, so a category can end up with less than nothing assigned.
+     */
+    .post('/budget/:month/reset-available', zValidator('param', monthParam), async (c) => {
+      const month = c.req.valid('param').month;
+      const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), month);
+      for (const line of budget.groups.flatMap((group) => group.categories)) {
+        if (line.available > 0) await repository.assign(month, line.id, line.assigned - line.available);
+      }
       return c.json({ ok: true }, 200);
     })
 

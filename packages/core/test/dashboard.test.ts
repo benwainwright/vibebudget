@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { billsAtRisk, payPeriod, type BudgetMonth, type RecurringTransaction } from '../src/index.ts';
+import { billsAtRisk, payPeriod, upcomingPayments, type BudgetMonth, type RecurringTransaction } from '../src/index.ts';
 
 const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
   name: fields.id,
@@ -85,6 +85,34 @@ describe('billsAtRisk', () => {
       ['fun', ['C', 'A', 'B']],
       ['phone', ['D']],
       ['rent', ['F']],
+    ]);
+  });
+});
+
+describe('upcomingPayments', () => {
+  it('lists the next week’s payments, and ones that never came, until a transaction matches them', () => {
+    const recurring = [
+      schedule({ id: 'Gym', amount: -3500, anchorDate: '2026-10-18' }),
+      schedule({ id: 'Bins', amount: -1000, anchorDate: '2026-11-18', frequency: 'once' }),
+      schedule({ id: 'Rent', amount: -100000, anchorDate: '2026-10-01' }),
+      schedule({ id: 'Phone', anchorDate: '2026-10-21' }),
+      // Starts later, or only matches from later: nothing earlier is overdue.
+      schedule({ id: 'New', amount: -100, anchorDate: '2026-12-12', frequency: 'weekly' }),
+      schedule({ id: 'Moved', amount: -100, anchorDate: '2026-01-10', matchFrom: '2026-12-11' }),
+      schedule({ id: 'Unscheduled', amount: -100 }),
+    ];
+    const matches = [
+      { recurringId: 'Rent', date: '2026-12-01' },
+      { recurringId: 'Phone', date: '2026-11-20' },
+    ];
+    expect(upcomingPayments(recurring, matches, '2026-12-15').map((payment) => [payment.date, payment.name, payment.status])).toEqual([
+      // A month back at most: October's gym payment has dropped off.
+      ['2026-11-18', 'Bins', 'late'],
+      ['2026-11-18', 'Gym', 'late'],
+      ['2026-12-12', 'New', 'late'],
+      ['2026-12-18', 'Gym', 'due'],
+      ['2026-12-19', 'New', 'due'],
+      ['2026-12-21', 'Phone', 'due'],
     ]);
   });
 });

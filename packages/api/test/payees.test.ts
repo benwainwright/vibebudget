@@ -138,6 +138,11 @@ describe('dashboard', () => {
     expect(dashboard).toEqual({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
       billsAtRisk: [expect.objectContaining({ name: 'Food', needed: 5000, short: 5000 })],
+      // Pay was due on the 28th and hasn't been seen; the big shop is due within the week.
+      upcoming: [
+        expect.objectContaining({ name: 'Pay', date: '2026-11-28', amount: 250000, status: 'late' }),
+        expect.objectContaining({ name: 'Big shop', date: '2026-12-20', amount: -5000, status: 'due' }),
+      ],
       uncategorised: 2,
       uncategorisedPending: 0,
       month: '2026-12',

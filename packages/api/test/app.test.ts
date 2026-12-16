@@ -143,6 +143,35 @@ describe('budget', () => {
     expect((await t.call('GET', '/budget/2027-01')).body.assigned).toBe(1000);
   });
 
+  it('puts the money a month hasn’t spent back in Ready to Assign, keeping what was spent assigned', async () => {
+    const { rent, power, account } = await seedBudget();
+    await t.call('PUT', `/budget/2026-11/categories/${power.id}`, { amount: 2000 });
+    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100000 });
+    await t.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
+    await t.call('POST', '/transactions', {
+      accountId: account.id,
+      date: '2026-12-05',
+      amount: -30000,
+      payee: 'Landlord',
+      categoryId: rent.id,
+    });
+    await t.call('POST', '/transactions', {
+      accountId: account.id,
+      date: '2026-12-06',
+      amount: -9000,
+      payee: 'Power Co',
+      categoryId: power.id,
+    });
+    const before = (await t.call('GET', '/budget/2026-12')).body;
+    expect((await t.call('POST', '/budget/2026-12/reset-available')).status).toBe(200);
+    const after = (await t.call('GET', '/budget/2026-12')).body;
+    const lines = after.groups.flatMap((group: { categories: { name: string }[] }) => group.categories);
+    // Rent keeps the £300 it spent. Power was overspent, so it's left alone.
+    expect(lines.find((line: { name: string }) => line.name === 'Rent')).toMatchObject({ assigned: 30000, available: 0 });
+    expect(lines.find((line: { name: string }) => line.name === 'Power')).toMatchObject({ assigned: 5000, available: -2000 });
+    expect(after.readyToAssign).toBe(before.readyToAssign + 70000);
+  });
+
   it('moves money to and from Ready to Assign', async () => {
     const { rent } = await seedBudget();
     await t.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 5000 });

@@ -245,6 +245,21 @@ export function BudgetPage() {
       ),
   });
 
+  const resetAvailable = useOptimistic({
+    mutationFn: () => unwrap(client.budget[':month']['reset-available'].$post({ param: { month } })),
+    affects: [['budget']],
+    update: (queryClient) =>
+      queryClient.setQueryData<BudgetMonth>(
+        ['budget', month],
+        (current) =>
+          current &&
+          current.groups
+            .flatMap((group) => group.categories)
+            .filter((category) => category.available > 0)
+            .reduce((next, category) => assignInBudget(next, category.id, category.assigned - category.available), current),
+      ),
+  });
+
   return (
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="flex-start" gap={12} wrap>
@@ -271,6 +286,15 @@ export function BudgetPage() {
             onConfirm={() => reset.mutate()}
           >
             <Button icon={<UndoOutlined aria-hidden />}>Reset assigned</Button>
+          </Popconfirm>
+          <Popconfirm
+            title={`Put the money not yet spent in ${formatMonth(month)} back in Ready to Assign?`}
+            description="What’s been spent stays assigned. Every category is left with nothing available, apart from overspent ones."
+            okText="Reset"
+            cancelText="Keep"
+            onConfirm={() => resetAvailable.mutate()}
+          >
+            <Button icon={<UndoOutlined aria-hidden />}>Reset available</Button>
           </Popconfirm>
           {budget.data && <ReadyToAssign amount={budget.data.readyToAssign} />}
         </Flex>

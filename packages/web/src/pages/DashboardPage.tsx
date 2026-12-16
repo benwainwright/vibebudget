@@ -132,6 +132,31 @@ export function DashboardPage() {
               )}
             </Card>
 
+            <Card title={<CardTitle>Coming up</CardTitle>} extra={<Muted small>Scheduled for the next 7 days</Muted>}>
+              {!data ? (
+                <Skeleton active paragraph={{ rows: 2 }} />
+              ) : data.upcoming.length === 0 ? (
+                <AllGood>Nothing scheduled in the next 7 days.</AllGood>
+              ) : (
+                <Flex vertical gap={6} data-testid="upcoming">
+                  {data.upcoming.map((payment) => (
+                    <Flex key={`${payment.recurringId}-${payment.date}`} justify="space-between" gap={8} align="center">
+                      <Flex gap={6} align="center" wrap>
+                        <Typography.Text style={{ minWidth: 90 }}>{formatDate(payment.date)}</Typography.Text>
+                        <Link to={`/transactions?recurringId=${payment.recurringId}&accountId=all`}>{payment.name}</Link>
+                        {payment.status === 'late' && (
+                          <Tag color="red" title="Its date has passed and no transaction has matched it yet">
+                            Overdue
+                          </Tag>
+                        )}
+                      </Flex>
+                      {payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
+                    </Flex>
+                  ))}
+                </Flex>
+              )}
+            </Card>
+
             <PossibleSchedules />
 
             <Card

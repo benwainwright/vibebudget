@@ -55,6 +55,7 @@ describe('layout', () => {
       'GET /api/dashboard': {
         period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
         billsAtRisk: [],
+        upcoming: [],
         uncategorised: 0,
         uncategorisedPending: 0,
       },
@@ -108,6 +109,7 @@ describe('layout', () => {
       'GET /api/dashboard': {
         period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
         billsAtRisk: [],
+        upcoming: [],
         uncategorised: 0,
         uncategorisedPending: 0,
       },
