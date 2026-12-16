@@ -5,9 +5,16 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { AppRoutes, browserCache, Providers } from './App.tsx';
 
+/**
+ * Cached data from another build is thrown away, since its shape may have
+ * changed. The dev server keeps one build id while the code changes under it,
+ * so in development the cache only lasts until the page reloads.
+ */
+const CACHE_ID = import.meta.env.DEV ? `dev-${Date.now()}` : __BUILD_ID__;
+
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
-    <Providers persist={browserCache(window.localStorage, __BUILD_ID__)}>
+    <Providers persist={browserCache(window.localStorage, CACHE_ID)}>
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>
