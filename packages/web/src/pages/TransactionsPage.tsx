@@ -270,9 +270,23 @@ const ROWS_AT_ONCE = 25;
  * from or into that pot, without the page's heading and account controls,
  * for the pot's own page.
  */
+/** The account filter's value for every account, as no account shows the first. */
+const ALL_ACCOUNTS = 'all';
+
 export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: string } } = {}) {
   const [params, setParams] = useSearchParams();
-  const accountId = pot?.accountId ?? params.get('accountId') ?? undefined;
+  const accounts = useAccounts();
+  // With nothing else to narrow it, the list opens on the first account in the sidebar.
+  const narrowed = ['accountId', 'uncategorised', 'recurringId', 'categoryId', 'month', 'tag'].some((key) => params.has(key));
+  const firstAccount = pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden)?.id;
+  const chosenAccount = params.get('accountId');
+  const accountId = pot?.accountId ?? (chosenAccount === ALL_ACCOUNTS ? undefined : (chosenAccount ?? firstAccount));
+  useEffect(() => {
+    if (!firstAccount) return;
+    const next = new URLSearchParams(params);
+    next.set('accountId', firstAccount);
+    setParams(next, { replace: true });
+  }, [firstAccount, params, setParams]);
   const potId = pot?.potId;
   const uncategorised = params.get('uncategorised') === 'true';
   const recurringId = params.get('recurringId') ?? undefined;
@@ -284,10 +298,13 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
   const sort: TransactionSort = isSort(sortParam) ? sortParam : 'date';
   const order: SortOrder =
     params.get('order') === 'asc' || params.get('order') === 'desc' ? (params.get('order') as SortOrder) : FIRST_ORDER[sort];
-  const accounts = useAccounts();
   const tags = useTags();
   const categories = useCategories();
-  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag, potId, categoryId, sort, order });
+  const transactions = useTransactions(
+    { accountId, uncategorised, recurringId, month, tag, potId, categoryId, sort, order },
+    // Waits to know the first account rather than fetching every account's first.
+    Boolean(pot || narrowed || !accounts.isPending),
+  );
   const recurring = useRecurring();
   const pending = usePending(accountId);
   // Pending payments go above the rest, so they only show in the usual order, unfiltered.
@@ -459,11 +476,12 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
         {!pot && (
           <SelectField
             label="Account"
-            placeholder="All accounts"
-            options={(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name }))}
-            value={accountId ?? null}
+            options={[
+              { value: ALL_ACCOUNTS, label: 'All accounts' },
+              ...(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name })),
+            ]}
+            value={accountId ?? ALL_ACCOUNTS}
             onChange={(value) => setFilter('accountId', value)}
-            allowClear
             width={260}
           />
         )}

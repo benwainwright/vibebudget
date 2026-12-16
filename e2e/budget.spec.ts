@@ -192,9 +192,9 @@ test('keeps cash on hand, filled by transfers from another account', async () =>
   await form.getByLabel('Amount').fill('20');
   await pick(form, 'Category', 'Transfer: Cash');
   await form.getByRole('button', { name: 'Add' }).click();
-  // Both sides show among all transactions: out of one account, into the cash.
-  await expect(page.getByTestId('transaction-Cash machine')).toHaveCount(2);
-  await expect(page.getByTestId('transaction-Cash machine').filter({ hasText: '-£20.00' })).toBeVisible();
+  // The list opens on the first account, which the money comes out of.
+  await expect(page.getByTestId('transaction-Cash machine')).toHaveCount(1);
+  await expect(page.getByTestId('transaction-Cash machine')).toContainText('-£20.00');
 
   // The other side is in the cash account.
   await page.getByRole('link', { name: /^Cash.*£20\.00/ }).click();

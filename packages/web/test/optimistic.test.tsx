@@ -279,7 +279,7 @@ describe('more optimistic writes', () => {
       nextDue: null,
     };
     mockApi({
-      'GET /api/accounts': [],
+      'GET /api/accounts': [account()],
       'GET /api/recurring': () => (deleted ? [] : [gym]),
       'GET /api/transactions': () => page([tx('PureGym', '2026-12-01', { recurringId: deleted ? null : 's1' }), tx('Shop', '2026-11-01')]),
       'DELETE /api/recurring/s1': () => {

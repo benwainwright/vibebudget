@@ -137,7 +137,8 @@ export const usePotList = () => useQuery(queries.potList());
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
-export const useTransactions = (filters: TransactionFilters) => useInfiniteQuery(queries.transactions(filters));
+export const useTransactions = (filters: TransactionFilters, enabled = true) =>
+  useInfiniteQuery({ ...queries.transactions(filters), enabled });
 
 /** What each page shows, so it can be fetched before you get there. */
 export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
@@ -145,8 +146,7 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   '/budget': (queryClient) => [-1, 0, 1].map((delta) => queryClient.prefetchQuery(queries.budget(addMonths(currentMonth(), delta)))),
   '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
   '/transactions': (queryClient) => [
-    queryClient.prefetchInfiniteQuery(queries.transactions({})),
-    // Each account's own list too, so opening one from the sidebar doesn't wait.
+    // Each account's own list, as the page opens on the first and the sidebar opens the rest.
     queryClient
       .fetchQuery(queries.accounts())
       .then((accounts) =>

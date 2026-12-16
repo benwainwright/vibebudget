@@ -74,8 +74,11 @@ describe('layout', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Current' })).toBeInTheDocument());
     // Only the account being shown is highlighted, not every account.
     expect(sidebar()).toHaveAttribute('aria-current', 'page');
-    await user.click(nav.querySelector('a[href="/transactions"]') as HTMLElement);
+    await user.click(nav.querySelector('a[href="/budget"]') as HTMLElement);
     await waitFor(() => expect(sidebar()).not.toHaveAttribute('aria-current'));
+    // Transactions opens on the first account.
+    await user.click(nav.querySelector('a[href="/transactions"]') as HTMLElement);
+    await waitFor(() => expect(sidebar()).toHaveAttribute('aria-current', 'page'));
   });
 
   it('folds the navigation away on a phone, and closes it after you pick a page', async () => {

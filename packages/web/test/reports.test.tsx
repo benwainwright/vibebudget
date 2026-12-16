@@ -41,7 +41,7 @@ describe('sorting transactions and their running balance', () => {
       'GET /api/tags': [],
       'GET /api/transactions': page([tx('Cafe'), tx('Bakery')]),
     });
-    const { user } = renderApp('/transactions');
+    const { user } = renderApp('/transactions?accountId=all');
     await screen.findByTestId('transaction-Cafe');
     const last = () => api.sent('GET', '/api/transactions').at(-1)?.query as URLSearchParams;
     expect(last().get('sort')).toBeNull();
@@ -382,7 +382,7 @@ describe('pending card payments', () => {
       'GET /api/pending': [pendingPayment],
       'GET /api/transactions': page([tx('Cafe', { balance: 1000 })]),
     });
-    const { user, unmount } = renderApp('/transactions');
+    const { user, unmount } = renderApp('/transactions?accountId=all');
     const row = await screen.findByTestId('pending-Coffee Cart');
     expect(row).toHaveTextContent('Pending');
     expect(row).toHaveTextContent('-£3.50');

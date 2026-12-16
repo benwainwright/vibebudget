@@ -71,7 +71,7 @@ describe('categoryOptions', () => {
 describe('TransactionsPage', () => {
   it('lists transactions with their account, memo and category', async () => {
     setup();
-    renderApp('/transactions');
+    renderApp('/transactions?accountId=all');
     const landlord = await screen.findByTestId('transaction-Landlord');
     expect(within(landlord).getByText('RENT')).toBeInTheDocument();
     expect(within(landlord).getByText('-£1,200.00')).toBeInTheDocument();
@@ -228,7 +228,7 @@ describe('TransactionsPage', () => {
   });
 
   it('filters by account and by uncategorised', async () => {
-    const api = setup();
+    const api = setup({ 'GET /api/tags': [{ tag: 'holiday', count: 1 }] });
     const { user } = renderApp('/transactions?accountId=acc-1');
     expect(await screen.findByRole('heading', { name: 'Current' })).toBeInTheDocument();
     expect(api.requests.some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
@@ -241,8 +241,29 @@ describe('TransactionsPage', () => {
     await user.click(filter);
     await user.click(await screen.findByRole('option', { name: 'Savings' }));
     expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
-    // Clearing the filter shows every account again.
-    await clearSelect(user, screen.getAllByLabelText('Account', { selector: 'input' })[0] as HTMLElement);
+    await choose(user, document.body, 'Tag', 'holiday (1)');
+    await waitFor(() => expect(api.requests.at(-1)?.query.get('tag')).toBe('holiday'));
+    await clearSelect(user, screen.getByLabelText('Tag', { selector: 'input' }));
+    await waitFor(() => expect(screen.getByText('Any tag')).toBeInTheDocument());
+    await user.click(screen.getAllByLabelText('Account', { selector: 'input' })[0] as HTMLElement);
+    await user.click(await findOption('All accounts'));
+    expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
+    expect(api.requests.at(-1)?.query.has('accountId')).toBe(false);
+  });
+
+  it('opens on the first account in the sidebar, unless something else narrows it', async () => {
+    const api = setup({
+      'GET /api/accounts': [
+        account({ id: 'old', name: 'Old', hidden: true }),
+        account({ id: 'acc-2', name: 'Savings' }),
+        account({ id: 'acc-1', name: 'Current' }),
+      ],
+    });
+    const { unmount } = renderApp('/transactions');
+    expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
+    expect(api.requests.some((request) => request.path === '/api/transactions' && !request.query.has('accountId'))).toBe(false);
+    unmount();
+    renderApp('/transactions?uncategorised=true');
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
   });
 
