@@ -70,6 +70,12 @@ export interface MonzoPot {
   deleted: boolean;
 }
 
+export interface MonzoWebhook {
+  id: string;
+  account_id: string;
+  url: string;
+}
+
 export class MonzoError extends Error {
   /** Monzo's error code, e.g. forbidden.insufficient_permissions. */
   readonly code: string | undefined;
@@ -176,6 +182,33 @@ export class MonzoClient {
         accept: 'application/json',
       },
       body: form.toString(),
+    });
+  }
+
+  async webhooks(accessToken: string, accountId: string): Promise<MonzoWebhook[]> {
+    return (await this.get<{ webhooks: MonzoWebhook[] }>(accessToken, '/webhooks', new URLSearchParams({ account_id: accountId })))
+      .webhooks;
+  }
+
+  /** Asks Monzo to POST each new transaction on the account to `url`. */
+  async registerWebhook(accessToken: string, accountId: string, url: string): Promise<MonzoWebhook> {
+    return (
+      await this.send<{ webhook: MonzoWebhook }>('/webhooks', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          'content-type': 'application/x-www-form-urlencoded',
+          accept: 'application/json',
+        },
+        body: new URLSearchParams({ account_id: accountId, url }).toString(),
+      })
+    ).webhook;
+  }
+
+  async deleteWebhook(accessToken: string, webhookId: string): Promise<void> {
+    await this.send(`/webhooks/${encodeURIComponent(webhookId)}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
     });
   }
 

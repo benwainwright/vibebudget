@@ -275,6 +275,35 @@ export class BankService {
     }
   }
 
+  /** Syncs the linked account a bank knows as `externalId`, or does nothing when there's no such account. */
+  async syncExternal(providerId: BankProviderId, externalId: string): Promise<SyncResult | null> {
+    const account = (await this.repository.linkedAccounts()).find(
+      (candidate) => candidate.provider === providerId && candidate.externalId === externalId,
+    );
+    return account ? this.syncAccount(account.id) : null;
+  }
+
+  /**
+   * Asks each bank that can to send new transactions to `url` as they happen.
+   * One account failing doesn't stop the rest; the daily sync catches up.
+   */
+  async ensureWebhooks(url: string): Promise<{ accountId: string; error?: string }[]> {
+    const results: { accountId: string; error?: string }[] = [];
+    for (const account of await this.repository.linkedAccounts()) {
+      const provider = this.providers.get(account.provider);
+      if (!provider?.ensureWebhook) continue;
+      try {
+        await this.whileLinked(account.bankLinkId, () =>
+          (provider.ensureWebhook as NonNullable<typeof provider.ensureWebhook>)(account.externalId, account.bankLinkId, url),
+        );
+        results.push({ accountId: account.id });
+      } catch (error) {
+        results.push({ accountId: account.id, error: (error as Error).message });
+      }
+    }
+    return results;
+  }
+
   /** Syncs every linked account. One failing account does not stop the rest. */
   async syncAll(): Promise<SyncResult[]> {
     const results: SyncResult[] = [];

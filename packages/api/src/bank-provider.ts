@@ -57,6 +57,8 @@ export interface BankProvider {
   mainBalance?(accountId: string, linkId: string): Promise<Minor>;
   /** Money moved into and out of a pot recently, newest first (banks with pots). */
   potActivity?(accountId: string, linkId: string, potId: string): Promise<PotMovement[]>;
+  /** Makes sure the bank tells `url` about new transactions as they happen (Monzo). */
+  ensureWebhook?(accountId: string, linkId: string, url: string): Promise<void>;
   /** Moves money into a pot (a positive amount) or out of it (negative). */
   movePot?(accountId: string, linkId: string, potId: string, amount: Minor, dedupeId: string): Promise<void>;
 }

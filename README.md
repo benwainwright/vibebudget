@@ -157,6 +157,14 @@ Monzo's 90-day re-approval).
 Banks limit how often each account can be fetched (often 4 times a day), so the
 app syncs once a day automatically, plus whenever you press Sync.
 
+Monzo also tells the app about each transaction as it happens. When you link
+Monzo from the deployed app, it registers a webhook at
+`/api/webhooks/monzo/<secret>` (the secret comes from `AUTH_SECRET`, since
+Monzo doesn't sign its webhooks), and each one syncs that account straight
+away. The daily sync re-registers the webhook and picks up anything a lost
+webhook missed. Monzo can't reach `localhost`, so there are no webhooks while
+developing.
+
 Providers live in `packages/api/src/enablebanking` and
 `packages/api/src/gocardless`. Each implements the small `BankProvider`
 interface in [`bank-provider.ts`](packages/api/src/bank-provider.ts), so others
@@ -194,7 +202,7 @@ to build the app, and Vercel does the rest.
   `lhr1`) serving every `/api/*` request; the database migrations are
   included with it and run when it starts.
 - Every other path serves `index.html`, so the app's routes work on reload.
-- Vercel Cron calls `/api/cron/sync` every day at 06:00 UTC.
+- Vercel Cron calls `/api/cron/sync` every day at 18:00 UTC (6pm in winter, 7pm in British Summer Time).
 - Git deploys are turned off (`git.deploymentEnabled`), so production only
   changes when CI has passed or when you deploy by hand.
 

@@ -278,4 +278,20 @@ describe('Monzo mock', () => {
     ).json()) as { transactions: MonzoTransaction[] };
     expect(after.transactions.map((transaction) => transaction.id)).toEqual([all.transactions[5]?.id]);
   });
+
+  it('keeps one webhook at the address given, leaving webhooks it didn’t make alone', async () => {
+    const { client } = mockMonzo();
+    const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), () => NOW.getTime());
+    const listed = vi.spyOn(client, 'webhooks').mockResolvedValueOnce([
+      { id: 'old', account_id: 'acc', url: 'https://old.test/api/webhooks/monzo/abc' },
+      { id: 'theirs', account_id: 'acc', url: 'https://ifttt.test/hook' },
+      { id: 'current', account_id: 'acc', url: 'https://new.test/api/webhooks/monzo/abc' },
+    ]);
+    const removed = vi.spyOn(client, 'deleteWebhook').mockResolvedValue();
+    const added = vi.spyOn(client, 'registerWebhook');
+    await provider.ensureWebhook('acc', 'link', 'https://new.test/api/webhooks/monzo/abc');
+    expect(listed).toHaveBeenCalledWith('access', 'acc');
+    expect(removed.mock.calls).toEqual([['access', 'old']]);
+    expect(added).not.toHaveBeenCalled();
+  });
 });

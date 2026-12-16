@@ -359,7 +359,7 @@ describe('bank linking', () => {
     expect((await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer wrong' } })).status).toBe(403);
     const response = await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } });
     // With no account that has pots, the pot sync has nothing to do.
-    expect(await response.json()).toEqual({ results: [], pots: { live: false, plan: null, made: [] } });
+    expect(await response.json()).toEqual({ results: [], pots: { live: false, plan: null, made: [] }, webhooks: [] });
   });
 
   it('reports a GoCardless link the user did not finish', async () => {

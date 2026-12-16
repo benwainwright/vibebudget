@@ -1,6 +1,6 @@
 import { toIsoDate } from '@budget/core';
 import { Hono } from 'hono';
-import type { MonzoTransaction } from './client.ts';
+import type { MonzoTransaction, MonzoWebhook } from './client.ts';
 
 /**
  * A fake Monzo Developer API for local development and the end-to-end tests.
@@ -15,6 +15,8 @@ import type { MonzoTransaction } from './client.ts';
  *   stop working until you reconnect.
  * - `POST /mock/transactions` adds a transaction.
  * - `POST /mock/settle` settles every pending card payment.
+ * - `/webhooks` keeps the webhooks registered, but never calls them;
+ *   `GET /mock/webhooks` lists them.
  * - It has three pots. Moving money in or out of one adds a pot transaction,
  *   as Monzo does, and a repeated dedupe id does nothing.
  */
@@ -35,6 +37,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     { id: 'pot_mock_old', name: 'Old pot', balance: 0, currency: 'GBP', deleted: true },
   ];
   const dedupeIds = new Set<string>();
+  let webhooks: MonzoWebhook[] = [];
 
   const at = (offset: number) => `${toIsoDate(new Date(today().getTime() + offset * 24 * 60 * 60 * 1000))}T09:00:00.000Z`;
   const transactions: MonzoTransaction[] = [];
@@ -121,6 +124,8 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     return c.json({ ok: true }, 201);
   });
 
+  app.get('/mock/webhooks', (c) => c.json({ webhooks }));
+
   app.post('/mock/settle', (c) => {
     for (const transaction of transactions) {
       if (!transaction.settled && !transaction.decline_reason) transaction.settled = today().toISOString();
@@ -162,6 +167,20 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   );
 
   app.get('/pots', (c) => c.json({ pots }));
+
+  app.get('/webhooks', (c) => c.json({ webhooks: webhooks.filter((webhook) => webhook.account_id === c.req.query('account_id')) }));
+
+  app.post('/webhooks', async (c) => {
+    const form = await c.req.parseBody<Record<string, string>>();
+    const webhook = { id: `webhook_mock_${++counter}`, account_id: form.account_id as string, url: form.url as string };
+    webhooks.push(webhook);
+    return c.json({ webhook });
+  });
+
+  app.delete('/webhooks/:id', (c) => {
+    webhooks = webhooks.filter((webhook) => webhook.id !== c.req.param('id'));
+    return c.json({});
+  });
 
   app.put('/pots/:id/:direction{deposit|withdraw}', async (c) => {
     const pot = pots.find((candidate) => candidate.id === c.req.param('id'));

@@ -6,6 +6,9 @@ import type { OAuthTokens, TokenStore } from '../token-store.ts';
 import { MonzoError, type MonzoClient, type MonzoTokenResponse } from './client.ts';
 import { accountName, isBooked, isPending, isPotTransfer, mapTransaction, POT_TRANSFER_PAYEE } from './mapping.ts';
 
+/** Where Monzo's webhooks arrive in the app, before the secret that proves they're ours. */
+export const WEBHOOK_PATH = '/api/webhooks/monzo/';
+
 export const MONZO_INSTITUTION = { id: 'monzo', name: 'Monzo', logo: '' };
 
 /** Monzo makes you re-approve developer apps in the Monzo app every 90 days. */
@@ -148,6 +151,20 @@ export class MonzoProvider implements BankProvider {
   /** Moves money into a pot (a positive amount) or out of it (negative). */
   async movePot(accountId: string, linkId: string, potId: string, amount: number, dedupeId: string): Promise<void> {
     await this.whileApproved(linkId, (token) => this.client.movePot(token, { potId, accountId, amount, dedupeId }));
+  }
+
+  /**
+   * Makes sure Monzo sends this account's new transactions to `url`, and only
+   * there: webhooks this app made for an older address are removed.
+   */
+  async ensureWebhook(accountId: string, linkId: string, url: string): Promise<void> {
+    await this.whileApproved(linkId, async (token) => {
+      const existing = await this.client.webhooks(token, accountId);
+      for (const webhook of existing.filter((candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH))) {
+        await this.client.deleteWebhook(token, webhook.id);
+      }
+      if (!existing.some((webhook) => webhook.url === url)) await this.client.registerWebhook(token, accountId, url);
+    });
   }
 
   /** Runs a data call, turning Monzo's "no permission" into a request to reconnect. */

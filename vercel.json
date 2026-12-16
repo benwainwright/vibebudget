@@ -21,6 +21,6 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ],
-  "crons": [{ "path": "/api/cron/sync", "schedule": "0 6 * * *" }],
+  "crons": [{ "path": "/api/cron/sync", "schedule": "0 18 * * *" }],
   "git": { "deploymentEnabled": false }
 }

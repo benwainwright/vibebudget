@@ -1,4 +1,4 @@
-import { timingSafeEqual, createHash } from 'node:crypto';
+import { timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { sign, verify } from 'hono/jwt';
 
 const SESSION_DAYS = 30;
@@ -7,6 +7,14 @@ const SESSION_DAYS = 30;
 export function secretsMatch(provided: string, expected: string): boolean {
   const hash = (value: string) => createHash('sha256').update(value).digest();
   return timingSafeEqual(hash(provided), hash(expected));
+}
+
+/**
+ * The secret in the address Monzo sends webhooks to. Monzo doesn't sign its
+ * webhooks, so only a caller who knows the address can make the app sync.
+ */
+export function webhookSecret(authSecret: string): string {
+  return createHmac('sha256', authSecret).update('monzo-webhook').digest('hex').slice(0, 32);
 }
 
 export async function createSessionToken(secret: string, now: Date): Promise<string> {
