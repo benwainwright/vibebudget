@@ -321,9 +321,22 @@ describe('pending card payments', () => {
     unmount();
 
     renderApp('/transactions?accountId=acc-1');
-    expect(await screen.findByTestId('pending-Coffee Cart')).toBeInTheDocument();
+    // The running balance carries on from the newest settled transaction.
+    expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('£6.50');
     await waitFor(() => expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true));
   });
+
+  it('leaves their balance blank until the settled ones have one', async () => {
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/pending': [pendingPayment, { ...pendingPayment, importId: 'p0', date: '2026-12-15', amount: -100, payee: 'Bus' }],
+      'GET /api/transactions': page([]),
+    });
+    renderApp('/transactions?accountId=acc-1');
+    expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('');
+  }, 15_000);
 
   it('says nothing when there are none', async () => {
     mockApi({

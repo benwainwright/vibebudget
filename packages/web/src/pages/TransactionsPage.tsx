@@ -310,6 +310,11 @@ export function TransactionsPage() {
   );
   // A running balance only makes sense for one account, in date order.
   const showBalance = accountId !== undefined && sort === 'date';
+  // Pending payments carry the running balance on from the newest settled one, oldest first.
+  const settled = rows[0]?.balance;
+  const pendingBalances = (pending.data ?? []).map((_, index, list) =>
+    settled === undefined ? undefined : list.slice(index).reduce((total, payment) => total + payment.amount, settled),
+  );
 
   const accountName = new Map(accounts.data?.map((account) => [account.id, account.name]));
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
@@ -403,7 +408,7 @@ export function TransactionsPage() {
           </Table.Thead>
           <Table.Tbody>
             {showPending &&
-              pending.data?.map((payment) => (
+              pending.data?.map((payment, index) => (
                 <Table.Tr key={`pending-${payment.importId}`} data-testid={`pending-${payment.payee}`} style={{ opacity: 0.6 }}>
                   <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(payment.date)}</Table.Td>
                   {!accountId && <Table.Td visibleFrom="md">{accountName.get(payment.accountId)}</Table.Td>}
@@ -423,7 +428,15 @@ export function TransactionsPage() {
                       {money(payment.amount)}
                     </Text>
                   </Table.Td>
-                  {showBalance && <Table.Td />}
+                  {showBalance && (
+                    <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }} data-testid="balance">
+                      {pendingBalances[index] !== undefined && (
+                        <Text size="sm" c={amountColor(pendingBalances[index])}>
+                          {money(pendingBalances[index])}
+                        </Text>
+                      )}
+                    </Table.Td>
+                  )}
                   <Table.Td />
                 </Table.Tr>
               ))}
