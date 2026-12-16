@@ -298,3 +298,43 @@ describe('spending report', () => {
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
   });
 });
+
+describe('pending card payments', () => {
+  const pendingPayment = { accountId: 'acc-1', importId: 'p1', date: '2026-12-16', amount: -350, payee: 'Coffee Cart', memo: '' };
+
+  it('shows them greyed above the rest, only in the usual order and unfiltered', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/pending': [pendingPayment],
+      'GET /api/transactions': page([tx('Cafe', { balance: 1000 })]),
+    });
+    const { user, unmount } = renderApp('/transactions');
+    const row = await screen.findByTestId('pending-Coffee Cart');
+    expect(row).toHaveTextContent('Pending');
+    expect(row).toHaveTextContent('-£3.50');
+    expect(row).toHaveTextContent('Current');
+    expect(screen.getByText(/Pending card payments aren’t in any balance/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
+    await waitFor(() => expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument());
+    unmount();
+
+    renderApp('/transactions?accountId=acc-1');
+    expect(await screen.findByTestId('pending-Coffee Cart')).toBeInTheDocument();
+    await waitFor(() => expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true));
+  });
+
+  it('says nothing when there are none', async () => {
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/pending': [],
+      'GET /api/transactions': page([tx('Cafe')]),
+    });
+    renderApp('/transactions');
+    await screen.findByTestId('transaction-Cafe');
+    expect(screen.queryByText(/Pending card payments/)).not.toBeInTheDocument();
+  });
+});

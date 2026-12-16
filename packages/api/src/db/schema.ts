@@ -197,6 +197,26 @@ export const deletedImports = pgTable(
   (table) => [primaryKey({ columns: [table.accountId, table.importId] })],
 );
 
+/**
+ * Card payments the bank hasn't settled yet. They're shown, but kept apart
+ * from transactions so they count towards nothing until they settle. Each
+ * sync replaces an account's list.
+ */
+export const pendingTransactions = pgTable(
+  'pending_transactions',
+  {
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    importId: text('import_id').notNull(),
+    date: text('date').notNull(),
+    amount: integer('amount').notNull(),
+    payee: text('payee').notNull().default(''),
+    memo: text('memo').notNull().default(''),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.importId] })],
+);
+
 /** App-wide settings, one row per key. */
 export const settings = pgTable('settings', {
   key: text('key').primaryKey(),

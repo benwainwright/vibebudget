@@ -96,6 +96,15 @@ export class MonzoProvider implements BankProvider {
     return transactions.filter((transaction) => isBooked(transaction) && !isPotTransfer(transaction)).map(mapTransaction);
   }
 
+  /** Card payments from the last two weeks that haven't settled yet. */
+  async pending(accountId: string, linkId: string) {
+    const since = new Date(this.now() - PENDING_LOOKBACK_DAYS * DAY_MS).toISOString();
+    const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
+    return transactions
+      .filter((transaction) => isPending(transaction) && transaction.amount !== 0 && !isPotTransfer(transaction))
+      .map(mapTransaction);
+  }
+
   /**
    * The account and its pots together, since pot transfers aren't imported.
    * Monzo's balance already includes pending card payments, which aren't

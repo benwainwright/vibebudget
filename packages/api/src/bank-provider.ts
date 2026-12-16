@@ -42,6 +42,8 @@ export interface BankProvider {
    * reference for the link the account came from.
    */
   transactions(accountId: string, dateFrom: string | undefined, linkId: string): Promise<ImportedTransaction[]>;
+  /** Card payments the bank hasn't settled yet, for banks that share them. */
+  pending?(accountId: string, linkId: string): Promise<ImportedTransaction[]>;
   /** The account's current booked balance, if the bank reports one. */
   balance(accountId: string, linkId: string): Promise<Minor | null>;
   /**

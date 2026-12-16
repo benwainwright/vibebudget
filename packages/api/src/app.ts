@@ -301,6 +301,11 @@ export function createApp(deps: AppDependencies) {
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))
 
+    /** Card payments the bank hasn't settled yet, newest first. */
+    .get('/pending', zValidator('query', z.object({ accountId: z.string().min(1).optional() })), async (c) =>
+      c.json(await repository.listPending(c.req.valid('query').accountId), 200),
+    )
+
     // Moving data between copies of the app
 
     .get('/export', async (c) =>

@@ -222,7 +222,15 @@ describe('unlinking and deleting accounts', () => {
     const [linkId] = (await m.repository.linkedAccounts()).map((account) => account.bankLinkId);
     const before = (await m.call('GET', '/transactions')).body.items.length;
 
+    // A card payment that hasn't settled is listed apart, and counts towards nothing.
+    expect((await m.call('GET', '/pending')).body).toEqual([
+      { accountId, importId: expect.any(String), date: expect.any(String), amount: -350, payee: 'Coffee Cart', memo: '' },
+    ]);
+    expect((await m.call('GET', `/pending?accountId=${accountId}`)).body).toHaveLength(1);
+    expect((await m.call('GET', '/pending?accountId=other')).body).toEqual([]);
+
     const unlinked = (await m.call('POST', `/accounts/${accountId}/unlink`)).body;
+    expect((await m.call('GET', '/pending')).body).toEqual([]);
     expect(unlinked).toMatchObject({ id: accountId, bank: null, balance: 130790 });
     expect((await m.call('GET', '/transactions')).body.items).toHaveLength(before);
     await expect(m.repository.getBankLink(linkId as string)).rejects.toThrow(/not found/);

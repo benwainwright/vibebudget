@@ -23,6 +23,7 @@ import {
   type RecurringTransaction,
   type Rule,
   type RuleInput,
+  type PendingTransaction,
   type SortOrder,
   type SpendingReport,
   type Transaction,
@@ -528,6 +529,8 @@ export class Repository {
       .where(eq(schema.accounts.id, accountId));
     if (!account) throw new NotFoundError('Account', accountId);
     await this.db.update(schema.accounts).set({ bankLinkId: null }).where(eq(schema.accounts.id, accountId));
+    // Without the bank, nothing would ever settle them.
+    await this.replacePending(accountId, []);
     await this.dropUnusedLink(account.bankLinkId);
     return this.getAccount(accountId);
   }
@@ -581,6 +584,25 @@ export class Repository {
   }
 
   /** Records a sync, and the balance the bank reported if it reported one. */
+  /** Replaces an account's pending payments with what the bank says is pending now. */
+  async replacePending(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
+    await this.db.delete(schema.pendingTransactions).where(eq(schema.pendingTransactions.accountId, accountId));
+    if (pending.length === 0) return;
+    await this.db
+      .insert(schema.pendingTransactions)
+      .values(pending.map(({ importId, date, amount, payee, memo }) => ({ accountId, importId, date, amount, payee, memo })))
+      .onConflictDoNothing();
+  }
+
+  /** Pending payments, newest first, in one account or all of them. */
+  async listPending(accountId?: string): Promise<PendingTransaction[]> {
+    return this.db
+      .select()
+      .from(schema.pendingTransactions)
+      .where(accountId ? eq(schema.pendingTransactions.accountId, accountId) : undefined)
+      .orderBy(desc(schema.pendingTransactions.date), asc(schema.pendingTransactions.importId));
+  }
+
   async markSynced(accountId: string, at: string, bankBalance: number | null = null): Promise<void> {
     await this.db
       .update(schema.accounts)

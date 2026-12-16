@@ -89,9 +89,9 @@ describe('schema', () => {
   it('declares foreign keys between tables', async () => {
     const { getTableConfig } = await import('drizzle-orm/pg-core');
     const schema = await import('../src/db/schema.ts');
-    const references = [schema.bankTokens, schema.accounts, schema.categories, schema.assignments, schema.categoryTargets, schema.transactions, schema.transactionSplits, schema.rules, schema.deletedImports].flatMap((table) =>
+    const references = [schema.bankTokens, schema.accounts, schema.categories, schema.assignments, schema.categoryTargets, schema.transactions, schema.transactionSplits, schema.rules, schema.deletedImports, schema.pendingTransactions].flatMap((table) =>
       getTableConfig(table).foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name),
     );
-    expect(references).toEqual(['bank_links', 'bank_links', 'category_groups', 'categories', 'categories', 'accounts', 'recurring_transactions', 'accounts', 'transactions', 'transactions', 'accounts', 'transactions', 'accounts', 'accounts']);
+    expect(references).toEqual(['bank_links', 'bank_links', 'category_groups', 'categories', 'categories', 'accounts', 'recurring_transactions', 'accounts', 'transactions', 'transactions', 'accounts', 'transactions', 'accounts', 'accounts', 'accounts']);
   });
 });

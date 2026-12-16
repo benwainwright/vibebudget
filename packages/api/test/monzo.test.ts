@@ -210,6 +210,19 @@ describe('MonzoProvider', () => {
     expect(await provider.transactions('acc', '2026-12-07', 'link')).toHaveLength(1);
     expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-12-07T00:00:00Z');
   });
+
+  it('lists pending card payments, but not card checks, pot moves or settled ones', async () => {
+    const { client } = mockMonzo();
+    const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
+    const transactions = vi.spyOn(client, 'transactions').mockResolvedValueOnce([
+      tx({ id: 'waiting', settled: '', amount: -500 }),
+      tx({ id: 'check', settled: '', amount: 0 }),
+      tx({ id: 'pot', settled: '', amount: -100, metadata: { pot_id: 'pot_1' } }),
+      tx({ id: 'done', amount: -200 }),
+    ]);
+    expect((await provider.pending('acc', 'link')).map((item) => item.importId)).toEqual(['waiting']);
+    expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-11-30T12:00:00.000Z');
+  });
 });
 
 describe('EncryptedTokenStore', () => {

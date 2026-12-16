@@ -199,3 +199,14 @@ export interface SpendingRow {
   amounts: Minor[];
   total: Minor;
 }
+
+/** A card payment the bank hasn't settled yet. It counts towards nothing until it does. */
+export interface PendingTransaction {
+  accountId: string;
+  /** The bank's id, which the transaction keeps once it settles. */
+  importId: string;
+  date: IsoDate;
+  amount: Minor;
+  payee: string;
+  memo: string;
+}

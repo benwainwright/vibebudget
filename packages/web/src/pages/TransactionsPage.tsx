@@ -57,7 +57,7 @@ import { RecurringForm } from './RecurringPage.tsx';
 import { RuleForm } from './RulesPage.tsx';
 import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useCategories, useOptimistic, useRecurring, useTags, useTransactions } from '../queries.ts';
+import { useAccounts, useCategories, useOptimistic, usePending, useRecurring, useTags, useTransactions } from '../queries.ts';
 
 interface NewTransaction {
   accountId: string;
@@ -248,6 +248,9 @@ export function TransactionsPage() {
   const categories = useCategories();
   const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag, sort, order });
   const recurring = useRecurring();
+  const pending = usePending(accountId);
+  // Pending payments go above the rest, so they only show in the usual order, unfiltered.
+  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag;
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -369,6 +372,11 @@ export function TransactionsPage() {
       {accounts.data && accounts.data.length > 0 && (
         <AddTransactionForm key={accountId} accounts={accounts.data} defaultAccountId={accountId} />
       )}
+      {showPending && pending.data && pending.data.length > 0 && (
+        <Text size="xs" c="dimmed">
+          Pending card payments aren’t in any balance or budget until the bank settles them, usually within a few days.
+        </Text>
+      )}
       {transactions.error && <Alert color="red">{transactions.error.message}</Alert>}
 
       {/* On a phone the table scrolls sideways by itself, rather than the whole page. */}
@@ -394,6 +402,31 @@ export function TransactionsPage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
+            {showPending &&
+              pending.data?.map((payment) => (
+                <Table.Tr key={`pending-${payment.importId}`} data-testid={`pending-${payment.payee}`} style={{ opacity: 0.6 }}>
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(payment.date)}</Table.Td>
+                  {!accountId && <Table.Td visibleFrom="md">{accountName.get(payment.accountId)}</Table.Td>}
+                  <Table.Td>
+                    <Text size="sm">{payment.payee}</Text>
+                    <Badge size="xs" variant="outline" color="gray">
+                      Pending
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="xs" c="dimmed">
+                      Can be categorised once it settles
+                    </Text>
+                  </Table.Td>
+                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                    <Text fw={500} c={amountColor(payment.amount)}>
+                      {money(payment.amount)}
+                    </Text>
+                  </Table.Td>
+                  {showBalance && <Table.Td />}
+                  <Table.Td />
+                </Table.Tr>
+              ))}
             {rows.map((transaction) => {
               const unsaved = isUnsaved(transaction.id);
               return (

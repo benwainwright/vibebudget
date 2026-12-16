@@ -67,6 +67,11 @@ export const queries = {
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
   pots: () => queryOptions({ queryKey: ['pots'], queryFn: () => unwrap(client.pots.$get()) }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
+  pending: (accountId?: string) =>
+    queryOptions({
+      queryKey: ['pending', accountId ?? 'all'],
+      queryFn: () => unwrap(client.pending.$get({ query: accountId ? { accountId } : {} })),
+    }),
   potList: () => queryOptions({ queryKey: ['pots', 'all'], queryFn: () => unwrap(client.pots.all.$get()) }),
   potActivity: (accountId: string, potId: string) =>
     queryOptions({
@@ -112,6 +117,7 @@ export const useRecurring = () => useQuery(queries.recurring());
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
 export const usePotList = () => useQuery(queries.potList());
+export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
 export const useTransactions = (filters: TransactionFilters) => useInfiniteQuery(queries.transactions(filters));
@@ -122,6 +128,7 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
   '/transactions': (queryClient) => [
     queryClient.prefetchInfiniteQuery(queries.transactions({})),
+    queryClient.prefetchQuery(queries.pending()),
     queryClient.prefetchQuery(queries.tags()),
     queryClient.prefetchQuery(queries.categories()),
     queryClient.prefetchQuery(queries.recurring()),
@@ -297,7 +304,7 @@ export function useAutoBudget() {
 const SYNC_KEY = ['sync-account'];
 
 /** Everything a bank sync or a rules run can change. */
-export const IMPORTED_DATA: QueryKey[] = [['transactions'], ['accounts'], ['budget'], ['recurring']];
+export const IMPORTED_DATA: QueryKey[] = [['transactions'], ['accounts'], ['budget'], ['recurring'], ['pending']];
 
 /**
  * Syncs an account with its bank. The outcome is reported from the hook rather

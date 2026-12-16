@@ -160,6 +160,12 @@ export class BankService {
     }
 
     const added = new Set(await this.repository.importNew(accountId, booked));
+    if (provider.pending) {
+      const pending = await this.whileLinked(account.bankLinkId, () =>
+        (provider.pending as NonNullable<typeof provider.pending>)(account.externalId, account.bankLinkId),
+      );
+      await this.repository.replacePending(accountId, pending);
+    }
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString(), balance);
     // A first sync brings in history, not new income.
