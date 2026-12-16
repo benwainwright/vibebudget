@@ -213,12 +213,20 @@ describe('TransactionsPage', () => {
     await waitFor(() => expect(screen.queryByText('Showing Rent only.')).not.toBeInTheDocument());
   });
 
-  it('draws a long list a screenful at a time', async () => {
+  it('draws a long list a screenful at a time, and more only when asked', async () => {
     const many = Array.from({ length: 30 }, (_, index) => ({ ...transactions[0], id: `t${index}`, payee: `Shop ${index}` }));
-    setup({ 'GET /api/transactions': page(many) });
-    renderApp('/transactions');
-    expect(await screen.findByTestId('transaction-Shop 0')).toBeInTheDocument();
+    const api = setup({ 'GET /api/transactions': page(many) });
+    const { user } = renderApp('/transactions?accountId=all');
+    expect(await screen.findByTestId('transaction-Shop 24')).toBeInTheDocument();
+    // It doesn't keep growing by itself.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByTestId('transaction-Shop 25')).not.toBeInTheDocument();
+    const requests = api.sent('GET', '/api/transactions').length;
+    // Rows already loaded come first, without asking the server.
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByTestId('transaction-Shop 29')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(api.sent('GET', '/api/transactions')).toHaveLength(requests);
   });
 
   it('names an unknown recurring transaction in the filter', async () => {

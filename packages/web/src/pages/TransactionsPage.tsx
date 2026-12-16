@@ -148,28 +148,43 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
   );
 }
 
-function NextPage({ transactions }: { transactions: ReturnType<typeof useTransactions> }) {
+/**
+ * Shows more as you near the end of the list: rows already loaded first,
+ * then the next page from the server. The list only grows while its end is
+ * within a screen or so of what you can see, never on its own.
+ */
+function MoreRows({
+  transactions,
+  hiddenRows,
+  onShowMore,
+}: {
+  transactions: ReturnType<typeof useTransactions>;
+  hiddenRows: boolean;
+  onShowMore: () => void;
+}) {
   const sentinel = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = transactions;
+  const more = hiddenRows || hasNextPage;
+  const next = () => (hiddenRows ? onShowMore() : void fetchNextPage());
 
-  // Load the next page well before you scroll to the end, so it's there when you arrive.
+  // Watched afresh after each addition, so it stops once the end is out of reach.
   useEffect(() => {
     const element = sentinel.current;
-    if (!element || !hasNextPage || typeof IntersectionObserver === 'undefined') return;
+    if (!element || !more || isFetchingNextPage || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage();
+        if (entries.some((entry) => entry.isIntersecting)) next();
       },
-      { rootMargin: '1200px' },
+      { rootMargin: '600px' },
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [hasNextPage, fetchNextPage]);
+  });
 
-  if (!hasNextPage) return null;
+  if (!more) return null;
   return (
     <Flex justify="center" ref={sentinel}>
-      <Button loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+      <Button loading={isFetchingNextPage} onClick={next}>
         Load more
       </Button>
     </Flex>
@@ -267,6 +282,18 @@ function RowMenu({ label, disabled, items }: { label: string; disabled: boolean;
 /** How many transactions to draw at a time. */
 const ROWS_AT_ONCE = 25;
 
+/** Column widths in pixels; the payee takes what's left, at least PAYEE_MIN. */
+const COLUMN_WIDTHS = { date: 120, account: 150, category: 260, amount: 120, balance: 120, actions: 56 };
+const PAYEE_MIN = 200;
+const tableWidth = (withAccount: boolean, withBalance: boolean) =>
+  COLUMN_WIDTHS.date +
+  PAYEE_MIN +
+  COLUMN_WIDTHS.category +
+  COLUMN_WIDTHS.amount +
+  COLUMN_WIDTHS.actions +
+  (withAccount ? COLUMN_WIDTHS.account : 0) +
+  (withBalance ? COLUMN_WIDTHS.balance : 0);
+
 /**
  * Every transaction, or one account's. Given a pot, only the payments made
  * from or into that pot, without the page's heading and account controls,
@@ -314,21 +341,11 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
   const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag && !categoryId && !pot;
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
-  // The first screenful shows at once and the rest a few rows at a time, so
-  // opening the page, or leaving it, never waits for every row to be drawn.
+  // A screenful or so is drawn at first, and more as you scroll, so opening
+  // the page, or leaving it, never waits for every row to be drawn.
   const [drawn, setDrawn] = useState(ROWS_AT_ONCE);
-  useEffect(() => {
-    if (drawn >= rows.length) return;
-    // After the next paint, and as a transition so pressing a link meanwhile goes first.
-    let timer: ReturnType<typeof setTimeout>;
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => startTransition(() => setDrawn(drawn + ROWS_AT_ONCE)));
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
-  }, [drawn, rows.length]);
+  // As a transition, so pressing a link meanwhile goes first.
+  const showMore = () => startTransition(() => setDrawn((count) => count + ROWS_AT_ONCE));
 
   const update = useOptimistic({
     mutationFn: ({ id, ...changes }: { id: string; categoryId: string | null; transferAccountId: string | null }) =>
@@ -520,7 +537,17 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
 
       {/* On a phone the table scrolls sideways by itself, rather than the whole page. */}
       <div className="app-table-wrap">
-        <table className="app-table tx-table" style={{ minWidth: 560 }}>
+        {/* Fixed column widths, so loading more rows never moves the columns. */}
+        <table className="app-table tx-table" style={{ minWidth: tableWidth(!accountId, showBalance) }}>
+          <colgroup>
+            <col style={{ width: COLUMN_WIDTHS.date }} />
+            {!accountId && <col style={{ width: COLUMN_WIDTHS.account }} />}
+            <col />
+            <col style={{ width: COLUMN_WIDTHS.category }} />
+            <col style={{ width: COLUMN_WIDTHS.amount }} />
+            {showBalance && <col style={{ width: COLUMN_WIDTHS.balance }} />}
+            <col style={{ width: COLUMN_WIDTHS.actions }} />
+          </colgroup>
           <thead>
             <tr>
               <th className="c-date" aria-sort={ariaSort('date', sort, order)}>
@@ -534,7 +561,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
               <th className="c-payee" aria-sort={ariaSort('payee', sort, order)}>
                 {heading('payee', 'Payee')}
               </th>
-              <th className="c-cat" style={{ minWidth: 150, width: 260 }} aria-sort={ariaSort('category', sort, order)}>
+              <th className="c-cat" aria-sort={ariaSort('category', sort, order)}>
                 {heading('category', 'Category')}
               </th>
               <th className="num c-amt" aria-sort={ariaSort('amount', sort, order)}>
@@ -720,7 +747,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
           <Spin size="small" />
         </Flex>
       )}
-      <NextPage transactions={transactions} />
+      <MoreRows transactions={transactions} hiddenRows={drawn < rows.length} onShowMore={showMore} />
       {transactions.data && rows.length === 0 && (
         <Muted>{pot ? 'Nothing has been paid from or into this pot yet.' : 'No transactions.'}</Muted>
       )}

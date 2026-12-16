@@ -43,6 +43,13 @@
 .app-table tr.app-table-muted > td {
   opacity: 0.6;
 }
+/* Widths come from the table's colgroup, so more rows never move the columns. */
+.app-table.tx-table {
+  table-layout: fixed;
+}
+.tx-table td {
+  overflow-wrap: anywhere;
+}
 .app-table .num {
   text-align: right;
   white-space: nowrap;
@@ -145,6 +152,12 @@
   .app-table.tx-table,
   .app-table.cat-table {
     min-width: 0 !important;
+  }
+  .app-table.tx-table {
+    table-layout: auto;
+  }
+  .tx-table colgroup {
+    display: none;
   }
   .cat-table,
   .cat-table tbody,
