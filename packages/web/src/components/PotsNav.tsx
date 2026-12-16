@@ -30,6 +30,19 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
   });
 
   const accounts = (list.data?.accounts ?? []).filter((account) => shownAccounts.has(account.accountId));
+  // Says why rather than leaving the pots out.
+  if (list.error) {
+    return (
+      <>
+        <Divider titlePlacement="start" plain style={{ margin: '12px 0 8px' }}>
+          Pots
+        </Divider>
+        <div style={{ padding: '0 12px' }}>
+          <Muted small>Couldn’t load the pots: {list.error.message}</Muted>
+        </div>
+      </>
+    );
+  }
   if (accounts.length === 0) return null;
   const hidden = new Set(list.data?.hiddenPotIds);
   const allPots = accounts.flatMap((account) => account.pots);

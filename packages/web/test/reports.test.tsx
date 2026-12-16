@@ -286,6 +286,12 @@ describe('pots in the sidebar', () => {
     await screen.findByText('Current');
     expect(screen.queryByTestId('pots-nav')).not.toBeInTheDocument();
   });
+
+  it('says why the pots couldn’t load, rather than leaving them out', async () => {
+    mockApi({ 'GET /api/accounts': [account()], 'GET /api/pots/all': { status: 500, body: { error: 'Monzo is down' } } });
+    renderApp('/data');
+    expect(await screen.findByText('Couldn’t load the pots: Monzo is down')).toBeInTheDocument();
+  });
 });
 
 describe('spending report', () => {

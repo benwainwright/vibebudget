@@ -1,7 +1,7 @@
 import { RULE_DOES_NOTHING } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { account, choose, mockApi, renderApp } from './harness.tsx';
+import { account, choose, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1 }];
 const categories = [
@@ -220,6 +220,42 @@ describe('RulesPage', () => {
     });
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument());
   }, 60_000);
+
+  it('matches an exact amount, and applies a rule as it’s saved', async () => {
+    const exact = { ...coffee, id: 'r4', name: 'Netflix', conditions: [{ type: 'amount', direction: 'outflow', min: 1099, max: 1099 }] };
+    const api = setup({
+      'GET /api/rules': [exact],
+      'POST /api/rules': { ...exact, id: 'r5' },
+      'POST /api/rules/apply': { categorised: 2, linked: 0 },
+    });
+    const { user } = renderApp('/rules');
+    expect(await screen.findByText('Money out of exactly £10.99')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit Netflix' }));
+    let form = await screen.findByRole('form', { name: 'Rule' });
+    expect(within(within(form).getByTestId('condition-0')).getByLabelText('£')).toHaveValue('10.99');
+    await closeDialog(user);
+
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
+    form = await screen.findByRole('form', { name: 'Rule' });
+    await user.type(within(form).getByLabelText('Name'), 'Spotify');
+    const amount = within(form).getByTestId('condition-0');
+    await choose(user, amount, 'Type', 'Amount');
+    await user.type(within(amount).getByLabelText('From £'), '5');
+    await choose(user, amount, 'Amount is', 'Exactly');
+    expect(within(amount).getByLabelText('£')).toHaveValue('5.00');
+    await user.clear(within(amount).getByLabelText('£'));
+    await user.type(within(amount).getByLabelText('£'), '11.99');
+    await choose(user, amount, 'Amount is', 'Between');
+    expect(within(amount).getByLabelText('To £')).toHaveValue('11.99');
+    await choose(user, amount, 'Amount is', 'Exactly');
+    await choose(user, form, 'Set category to', 'Snacks');
+    await user.click(within(form).getByRole('button', { name: 'Save and apply to uncategorised' }));
+    await waitFor(() => expect(api.sent('POST', '/api/rules/apply')).toHaveLength(1));
+    expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({
+      conditions: [{ type: 'amount', direction: 'outflow', min: 1199, max: 1199 }],
+    });
+    expect(await screen.findByText('Categorised 2 transactions')).toBeInTheDocument();
+  }, 30_000);
 
   it('edits a rule and reports errors', async () => {
     const api = setup({

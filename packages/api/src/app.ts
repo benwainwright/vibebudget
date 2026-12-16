@@ -228,13 +228,14 @@ export function createApp(deps: AppDependencies) {
         repository.budgetInput(today),
         repository.listRecurring(),
         repository.recurringMatches(),
-        repository.uncategorisedCounts(),
+        repository.uncategorisedCounts(monthOf(today)),
       ]);
       const period = payPeriod(recurring, today);
       const dashboard: Dashboard = {
         period,
         billsAtRisk: billsAtRisk(computeBudget(input, monthOf(today)), recurring, matches, period, today),
         ...counts,
+        month: monthOf(today),
       };
       return c.json(dashboard, 200);
     })
@@ -363,8 +364,8 @@ export function createApp(deps: AppDependencies) {
     // Transactions
 
     .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-      const { accountId, month, uncategorised, recurringId, tag, potId, limit, cursor, sort, order } = c.req.valid('query');
-      const filter = { accountId, month, uncategorised: uncategorised === 'true', recurringId, tag, potId };
+      const { accountId, month, uncategorised, recurringId, tag, potId, categoryId, limit, cursor, sort, order } = c.req.valid('query');
+      const filter = { accountId, month, uncategorised: uncategorised === 'true', recurringId, tag, potId, categoryId };
       return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor, { sort, order }), 200);
     })
 

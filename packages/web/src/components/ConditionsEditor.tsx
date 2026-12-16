@@ -38,6 +38,45 @@ function BoundInput({ label, value, onChange }: { label: string; value: Minor | 
   );
 }
 
+type AmountCondition = Extract<Condition, { type: 'amount' }>;
+
+/** An amount of exactly so much, or anywhere in a range. Exactly is a range from and to the same amount. */
+function AmountFields({ condition, onChange }: { condition: AmountCondition; onChange: (condition: Condition) => void }) {
+  const [exact, setExact] = useState(condition.min !== null && condition.min === condition.max);
+  return (
+    <>
+      <SelectField
+        label="Direction"
+        options={options(DIRECTIONS, DIRECTION_LABELS)}
+        value={condition.direction}
+        onChange={(direction) => onChange({ ...condition, direction: direction as typeof condition.direction })}
+        width={140}
+      />
+      <SelectField
+        label="Amount is"
+        options={[
+          { value: 'exact', label: 'Exactly' },
+          { value: 'range', label: 'Between' },
+        ]}
+        value={exact ? 'exact' : 'range'}
+        onChange={(mode) => {
+          setExact(mode === 'exact');
+          if (mode === 'exact') onChange({ ...condition, max: condition.min });
+        }}
+        width={120}
+      />
+      {exact ? (
+        <BoundInput label="£" value={condition.min} onChange={(amount) => onChange({ ...condition, min: amount, max: amount })} />
+      ) : (
+        <>
+          <BoundInput label="From £" value={condition.min} onChange={(min) => onChange({ ...condition, min })} />
+          <BoundInput label="To £" value={condition.max} onChange={(max) => onChange({ ...condition, max })} />
+        </>
+      )}
+    </>
+  );
+}
+
 function ConditionFields({
   condition,
   accounts,
@@ -69,19 +108,7 @@ function ConditionFields({
         </>
       );
     case 'amount':
-      return (
-        <>
-          <SelectField
-            label="Direction"
-            options={options(DIRECTIONS, DIRECTION_LABELS)}
-            value={condition.direction}
-            onChange={(direction) => onChange({ ...condition, direction: direction as typeof condition.direction })}
-            width={140}
-          />
-          <BoundInput label="From £" value={condition.min} onChange={(min) => onChange({ ...condition, min })} />
-          <BoundInput label="To £" value={condition.max} onChange={(max) => onChange({ ...condition, max })} />
-        </>
-      );
+      return <AmountFields condition={condition} onChange={onChange} />;
     case 'date':
       return (
         <>

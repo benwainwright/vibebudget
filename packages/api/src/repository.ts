@@ -54,6 +54,7 @@ import {
   lt,
   lte,
   notInArray,
+  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -89,6 +90,8 @@ export interface TransactionFilter {
   tag?: string;
   /** Only transactions paid from or into this savings pot. */
   potId?: string;
+  /** Only transactions in this category, whole or as part of a split. */
+  categoryId?: string;
 }
 
 /** A tag in use, and how many transactions have it. */
@@ -402,12 +405,20 @@ export class Repository {
     return { month, categoryId, amount };
   }
 
-  /** Moves assigned money from one category to another within a month. */
+  /**
+   * Moves assigned money from one category to another within a month.
+   * INCOME_CATEGORY_ID stands for Ready to Assign, which is whatever isn't
+   * assigned, so that side needs no change.
+   */
   async moveMoney(month: Month, fromCategoryId: string, toCategoryId: string, amount: number): Promise<void> {
-    await this.requireCategory(fromCategoryId, false);
-    await this.requireCategory(toCategoryId, false);
-    await this.assign(month, fromCategoryId, (await this.getAssigned(month, fromCategoryId)) - amount);
-    await this.assign(month, toCategoryId, (await this.getAssigned(month, toCategoryId)) + amount);
+    const sides = (
+      [
+        [fromCategoryId, -amount],
+        [toCategoryId, amount],
+      ] as const
+    ).filter(([categoryId]) => categoryId !== INCOME_CATEGORY_ID);
+    for (const [categoryId] of sides) await this.requireCategory(categoryId, false);
+    for (const [categoryId, change] of sides) await this.assign(month, categoryId, (await this.getAssigned(month, categoryId)) + change);
   }
 
   // Accounts
@@ -718,6 +729,13 @@ export class Repository {
     if (filter.recurringId) conditions.push(eq(schema.transactions.recurringId, filter.recurringId));
     if (filter.tag) conditions.push(arrayContains(schema.transactions.tags, [filter.tag]));
     if (filter.potId) conditions.push(eq(schema.transactions.potId, filter.potId));
+    if (filter.categoryId) {
+      const parts = this.db
+        .select({ id: schema.transactionSplits.transactionId })
+        .from(schema.transactionSplits)
+        .where(eq(schema.transactionSplits.categoryId, filter.categoryId));
+      conditions.push(or(eq(schema.transactions.categoryId, filter.categoryId), inArray(schema.transactions.id, parts)) as SQL);
+    }
     return conditions;
   }
 
@@ -1311,15 +1329,17 @@ export class Repository {
     return this.listRules();
   }
 
-  /** How many on-budget transactions, and pending payments, have no category yet. */
-  async uncategorisedCounts(): Promise<{ uncategorised: number; uncategorisedPending: number }> {
+  /** How many on-budget transactions this month, and pending payments, have no category yet. */
+  async uncategorisedCounts(month: Month): Promise<{ uncategorised: number; uncategorisedPending: number }> {
     const count = sql<number>`count(*)::int`;
     const [[transactions], [pending]] = (await Promise.all([
       this.db
         .select({ count })
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-        .where(and(eq(schema.accounts.onBudget, true), isNull(schema.transactions.categoryId))),
+        .where(
+          and(eq(schema.accounts.onBudget, true), isNull(schema.transactions.categoryId), like(schema.transactions.date, `${month}-%`)),
+        ),
       this.db
         .select({ count })
         .from(schema.pendingTransactions)

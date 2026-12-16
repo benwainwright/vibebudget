@@ -181,6 +181,25 @@ describe('TransactionsPage', () => {
     await waitFor(() => expect(screen.queryByText(/Showing transactions linked/)).not.toBeInTheDocument());
   });
 
+  it('filters by category, such as from the budget', async () => {
+    const api = setup();
+    const { user } = renderApp('/transactions?categoryId=rent&month=2026-12');
+    expect(await screen.findByText('Showing Rent only.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.sent('GET', '/api/transactions').some((request) => request.query.get('categoryId') === 'rent')).toBe(true),
+    );
+    await user.click(screen.getByRole('button', { name: 'Show all categories' }));
+    await waitFor(() => expect(screen.queryByText('Showing Rent only.')).not.toBeInTheDocument());
+  });
+
+  it('draws a long list a screenful at a time', async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({ ...transactions[0], id: `t${index}`, payee: `Shop ${index}` }));
+    setup({ 'GET /api/transactions': page(many) });
+    renderApp('/transactions');
+    expect(await screen.findByTestId('transaction-Shop 0')).toBeInTheDocument();
+    expect(await screen.findByTestId('transaction-Shop 29')).toBeInTheDocument();
+  });
+
   it('names an unknown recurring transaction in the filter', async () => {
     setup();
     renderApp('/transactions?recurringId=gone');

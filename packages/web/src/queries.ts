@@ -29,6 +29,8 @@ export interface TransactionFilters {
   tag?: string;
   /** Only transactions paid from or into this savings pot. */
   potId?: string;
+  /** Only transactions in this category, whole or as part of a split. */
+  categoryId?: string;
   /** Newest first unless given. */
   sort?: TransactionSort;
   order?: SortOrder;
@@ -43,7 +45,7 @@ const sortParams = (filters: TransactionFilters) =>
 
 /** Drops unset filters and the usual order, so the same list always has the same cache key. */
 const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, uncategorised, recurringId, month, tag, potId } = filters;
+  const { accountId, uncategorised, recurringId, month, tag, potId, categoryId } = filters;
   return {
     ...(accountId ? { accountId } : {}),
     ...(uncategorised ? { uncategorised } : {}),
@@ -51,6 +53,7 @@ const normalise = (filters: TransactionFilters): TransactionFilters => {
     ...(month ? { month } : {}),
     ...(tag ? { tag } : {}),
     ...(potId ? { potId } : {}),
+    ...(categoryId ? { categoryId } : {}),
     ...sortParams(filters),
   };
 };
@@ -110,6 +113,7 @@ export const queries = {
               ...(filters.month ? { month: filters.month } : {}),
               ...(filters.tag ? { tag: filters.tag } : {}),
               ...(filters.potId ? { potId: filters.potId } : {}),
+              ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
               ...sortParams(filters),
             },
           }),
@@ -142,6 +146,17 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
   '/transactions': (queryClient) => [
     queryClient.prefetchInfiniteQuery(queries.transactions({})),
+    // Each account's own list too, so opening one from the sidebar doesn't wait.
+    queryClient
+      .fetchQuery(queries.accounts())
+      .then((accounts) =>
+        Promise.all(
+          accounts
+            .filter((account) => !account.closed && !account.hidden)
+            .map((account) => queryClient.prefetchInfiniteQuery(queries.transactions({ accountId: account.id }))),
+        ),
+      )
+      .catch(() => undefined),
     queryClient.prefetchQuery(queries.pending()),
     queryClient.prefetchQuery(queries.tags()),
     queryClient.prefetchQuery(queries.categories()),

@@ -326,7 +326,7 @@ test('splits a transaction and schedules another from the transaction list', asy
   await page.getByTestId('transaction-PureGym Ltd').getByRole('button', { name: 'More for PureGym Ltd' }).click();
   await page.getByRole('menuitem', { name: 'Schedule this' }).click();
   const schedule = page.getByRole('form', { name: 'Scheduled transaction' });
-  await expect(schedule.getByLabel('Amount')).toHaveValue('35.00');
+  await expect(schedule.getByLabel('Amount', { exact: true })).toHaveValue('35.00');
   await schedule.getByLabel('Name').fill('PureGym');
   await schedule.getByRole('button', { name: 'Save scheduled transaction' }).click();
   await expect(schedule).toBeHidden();

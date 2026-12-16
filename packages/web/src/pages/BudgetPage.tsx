@@ -99,7 +99,17 @@ export function moveInBudget(budget: BudgetMonth, move: { fromCategoryId: string
 export const shown = (category: BudgetCategoryLine) =>
   !category.hidden || category.assigned !== 0 || category.activity !== 0 || category.available !== 0;
 
-function GroupRows({ month, group, groups }: { month: string; group: BudgetGroupLine; groups: BudgetGroupLine[] }) {
+function GroupRows({
+  month,
+  group,
+  groups,
+  readyToAssign,
+}: {
+  month: string;
+  group: BudgetGroupLine;
+  groups: BudgetGroupLine[];
+  readyToAssign: number;
+}) {
   const assign = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number }) =>
       unwrap(
@@ -145,7 +155,15 @@ function GroupRows({ month, group, groups }: { month: string; group: BudgetGroup
         <tr key={category.id} data-testid={`category-${category.name}`}>
           <td style={{ paddingLeft: 24 }}>
             <Flex gap={4} align="center">
-              <Typography.Text type={category.hidden ? 'secondary' : undefined}>{category.name}</Typography.Text>
+              {/* Its transactions this month. */}
+              <Link
+                to={`/transactions?categoryId=${category.id}&month=${month}`}
+                aria-label={`Activity in ${category.name}`}
+                className="category-link"
+                style={category.hidden ? { opacity: 0.6 } : undefined}
+              >
+                {category.name}
+              </Link>
               {category.hidden && <Tag title="Hidden, but shown while it holds or uses money">Hidden</Tag>}
             </Flex>
             <Flex vertical align="flex-start">
@@ -173,7 +191,13 @@ function GroupRows({ month, group, groups }: { month: string; group: BudgetGroup
           <td className="num hide-narrow">{money(category.activity)}</td>
           <td className="num">
             <Flex vertical gap={4} align="flex-end">
-              <MoveMoney category={category} groups={groups} disabled={isUnsaved(category.id)} onMove={(input) => move.mutate(input)}>
+              <MoveMoney
+                category={category}
+                groups={groups}
+                readyToAssign={readyToAssign}
+                disabled={isUnsaved(category.id)}
+                onMove={(input) => move.mutate(input)}
+              >
                 <Tag
                   color={category.available < 0 ? 'red' : category.available > 0 ? 'green' : 'default'}
                   data-testid="available"
@@ -263,7 +287,13 @@ export function BudgetPage() {
               </thead>
               <tbody>
                 {budget.data.groups.map((group) => (
-                  <GroupRows key={group.id} month={month} group={group} groups={budget.data.groups} />
+                  <GroupRows
+                    key={group.id}
+                    month={month}
+                    group={group}
+                    groups={budget.data.groups}
+                    readyToAssign={budget.data.readyToAssign}
+                  />
                 ))}
               </tbody>
             </table>

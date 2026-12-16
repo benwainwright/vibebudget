@@ -7,6 +7,7 @@ const dashboard = (overrides: Record<string, unknown> = {}) => ({
   billsAtRisk: [],
   uncategorised: 0,
   uncategorisedPending: 0,
+  month: '2026-12',
   ...overrides,
 });
 
@@ -18,6 +19,7 @@ describe('DashboardPage', () => {
         account({ id: 'acc-2', name: 'Savings', balance: 50000 }),
         account({ id: 'acc-3', name: 'House', onBudget: false, balance: 20000000 }),
         account({ id: 'acc-4', name: 'Old', closed: true }),
+        account({ id: 'acc-5', name: 'Secret', hidden: true }),
       ],
       'GET /api/dashboard': dashboard({
         uncategorised: 3,
@@ -44,8 +46,9 @@ describe('DashboardPage', () => {
     expect(within(screen.getByRole('table', { name: 'Tracking accounts' })).getAllByText('£200,000.00')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
 
-    expect(await screen.findByText(/3 transactions need a category/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute('href', '/transactions?uncategorised=true');
+    expect(await screen.findByText(/3 transactions this month need a category/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute('href', '/transactions?uncategorised=true&month=2026-12');
+    expect(screen.queryByText('Secret')).not.toBeInTheDocument();
     expect(screen.getByText(/1 pending payment has no category yet/)).toBeInTheDocument();
     expect(screen.getByText(/This pay period: 28 Nov 2026 to 27 Dec 2026/)).toBeInTheDocument();
     const rent = screen.getByTestId('risk-Rent');
@@ -85,7 +88,7 @@ describe('DashboardPage', () => {
       }),
     });
     renderApp('/');
-    expect(await screen.findByText(/1 transaction needs a category/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 transaction this month needs a category/)).toBeInTheDocument();
     expect(screen.queryByText(/pending payment/)).not.toBeInTheDocument();
     expect(screen.getByText('Overspent by £950.00, with £150.00 of bills to pay')).toBeInTheDocument();
     const onBudget = screen.getByRole('table', { name: 'On budget accounts' });

@@ -1,7 +1,7 @@
 import { ruleSchema, type Condition, type Rule } from '@budget/core';
 import { EditOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Modal, Switch, Table, Tag, Typography } from 'antd';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList } from '../cache.ts';
@@ -33,6 +33,21 @@ export interface RuleStart {
   payee?: string;
 }
 
+/** Runs every rule over the uncategorised transactions, and says what changed. */
+async function applyRules(queryClient: QueryClient) {
+  try {
+    const { categorised, linked } = await unwrap(client.rules.apply.$post());
+    notifySuccess(
+      `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
+        (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
+    );
+  } catch (error) {
+    notifyError(error as Error);
+  } finally {
+    await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  }
+}
+
 /** Adds or edits a rule. `initial` fills in a new one. */
 export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial?: RuleStart; onDone: () => void }) {
   const accounts = useAccounts();
@@ -45,11 +60,18 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   );
   const [payee, setPayee] = useState(rule?.payee ?? initial?.payee ?? '');
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
+  const queryClient = useQueryClient();
   const save = useOptimistic({
-    mutationFn: (input: RuleFields) =>
-      rule ? unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input })) : unwrap(client.rules.$post({ json: input })),
+    mutationFn: async ({ apply, ...input }: RuleFields & { apply: boolean }) => {
+      const saved = rule
+        ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input }))
+        : await unwrap(client.rules.$post({ json: input }));
+      // Once it's saved, so it's one of the rules applied.
+      if (apply) await applyRules(queryClient);
+      return saved;
+    },
     affects: [['rules']],
-    update: (queryClient, input) =>
+    update: (queryClient, { apply: _, ...input }) =>
       updateList<Rule>(queryClient, ['rules'], (rules) =>
         rule
           ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...input } : existing))
@@ -57,8 +79,10 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       ),
   });
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // "Save and apply" runs the rules over uncategorised transactions straight after.
+    const apply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
     const { categoryId, transferAccountId } = fromChoice(choice);
     const input = { name, conditions, categoryId, transferAccountId, payee: payee.trim() || null, enabled };
     const problem = firstProblem(ruleSchema.safeParse(input));
@@ -66,7 +90,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       notifyError(new Error(problem));
       return;
     }
-    save.mutate(input);
+    save.mutate({ ...input, apply });
     onDone();
   };
 
@@ -87,9 +111,14 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
           onChange={setChoice}
         />
         <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
-        <Button type="primary" htmlType="submit">
-          Save rule
-        </Button>
+        <Flex gap={8} wrap>
+          <Button type="primary" htmlType="submit">
+            Save rule
+          </Button>
+          <Button htmlType="submit" value="apply" icon={<PlayCircleOutlined aria-hidden />}>
+            Save and apply to uncategorised
+          </Button>
+        </Flex>
       </Flex>
     </form>
   );
@@ -119,16 +148,7 @@ export function RulesPage() {
   });
   // The server works out what changes, so this one waits for its answer.
   const queryClient = useQueryClient();
-  const apply = useMutation({
-    mutationFn: () => unwrap(client.rules.apply.$post()),
-    onSuccess: ({ categorised, linked }) =>
-      notifySuccess(
-        `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
-          (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
-      ),
-    onError: notifyError,
-    onSettled: () => Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
-  });
+  const apply = useMutation({ mutationFn: () => applyRules(queryClient) });
   const list = rules.data ?? [];
 
   return (

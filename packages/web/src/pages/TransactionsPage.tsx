@@ -12,6 +12,7 @@ import {
   type TransactionSort,
 } from '@budget/core';
 import {
+  AppstoreOutlined,
   CalendarOutlined,
   CaretDownOutlined,
   CaretUpOutlined,
@@ -23,8 +24,8 @@ import {
   SplitCellsOutlined,
   TagOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Card, Dropdown, Flex, Input, Modal, Segmented, Spin, Switch, Tag, Typography } from 'antd';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Alert, Button, Card, Dropdown, Flex, Input, Modal, Segmented, Spin, Switch, Tag, Typography, type MenuProps } from 'antd';
+import { cloneElement, startTransition, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { addTransaction, adjustBalance, isUnsaved, tempId, updateList, updateTransactions } from '../cache.ts';
@@ -231,6 +232,39 @@ const ariaSort = (column: TransactionSort, sort: TransactionSort, order: SortOrd
   column === sort ? (order === 'asc' ? 'ascending' : 'descending') : undefined;
 
 /**
+ * A row's "more" menu. Lists have one per row, so the menu itself is only
+ * made once you press the button.
+ */
+function RowMenu({ label, disabled, items }: { label: string; disabled: boolean; items: MenuProps['items'] }) {
+  const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
+  const button = <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={label} disabled={disabled} />;
+  if (!used) {
+    return cloneElement(button, {
+      onClick: () => {
+        setUsed(true);
+        setOpen(true);
+      },
+    });
+  }
+  return (
+    <Dropdown
+      trigger={['click']}
+      placement="bottomRight"
+      open={open}
+      onOpenChange={setOpen}
+      disabled={disabled}
+      menu={{ items, onClick: () => setOpen(false) }}
+    >
+      {button}
+    </Dropdown>
+  );
+}
+
+/** How many transactions to draw at a time. */
+const ROWS_AT_ONCE = 25;
+
+/**
  * Every transaction, or one account's. Given a pot, only the payments made
  * from or into that pot, without the page's heading and account controls,
  * for the pot's own page.
@@ -241,6 +275,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
   const potId = pot?.potId;
   const uncategorised = params.get('uncategorised') === 'true';
   const recurringId = params.get('recurringId') ?? undefined;
+  const categoryId = params.get('categoryId') ?? undefined;
   const monthParam = params.get('month');
   const month = monthParam && isMonth(monthParam) ? monthParam : undefined;
   const tag = params.get('tag') ?? undefined;
@@ -251,14 +286,29 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
   const accounts = useAccounts();
   const tags = useTags();
   const categories = useCategories();
-  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag, potId, sort, order });
+  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag, potId, categoryId, sort, order });
   const recurring = useRecurring();
   const pending = usePending(accountId);
   // Pending payments go above the rest, so they only show in the usual order, unfiltered.
   // Pots have no pending payments of their own.
-  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag && !pot;
+  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag && !categoryId && !pot;
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
+  // The first screenful shows at once and the rest a few rows at a time, so
+  // opening the page, or leaving it, never waits for every row to be drawn.
+  const [drawn, setDrawn] = useState(ROWS_AT_ONCE);
+  useEffect(() => {
+    if (drawn >= rows.length) return;
+    // After the next paint, and as a transition so pressing a link meanwhile goes first.
+    let timer: ReturnType<typeof setTimeout>;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => startTransition(() => setDrawn(drawn + ROWS_AT_ONCE)));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [drawn, rows.length]);
 
   const update = useOptimistic({
     mutationFn: ({ id, ...changes }: { id: string; categoryId: string | null; transferAccountId: string | null }) =>
@@ -369,6 +419,21 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
               Showing transactions tagged “{tag}”.{' '}
               <Button type="link" size="small" onClick={() => setFilter('tag', null)}>
                 Show all tags
+              </Button>
+            </>
+          }
+        />
+      )}
+      {categoryId && (
+        <Alert
+          type="info"
+          showIcon
+          icon={<AppstoreOutlined aria-hidden />}
+          title={
+            <>
+              Showing {categoryName(categoryId, categoryList, accounts.data)} only.{' '}
+              <Button type="link" size="small" onClick={() => setFilter('categoryId', null)}>
+                Show all categories
               </Button>
             </>
           }
@@ -498,7 +563,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                   <td className="c-act" />
                 </tr>
               ))}
-            {rows.map((transaction) => {
+            {rows.slice(0, drawn).map((transaction) => {
               const unsaved = isUnsaved(transaction.id);
               return (
                 <tr
@@ -585,46 +650,36 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                   )}
                   <td className="c-act">
                     <Flex gap={2}>
-                      <Dropdown
-                        trigger={['click']}
-                        placement="bottomRight"
+                      <RowMenu
+                        label={`More for ${transaction.payee}`}
                         disabled={unsaved}
-                        menu={{
-                          items: [
-                            {
-                              key: 'edit',
-                              icon: <EditOutlined aria-hidden />,
-                              label: 'Edit',
-                              onClick: () => setDialog({ kind: 'edit', transaction }),
-                            },
-                            {
-                              key: 'rule',
-                              icon: <FilterOutlined aria-hidden />,
-                              label: 'Create a rule from this',
-                              onClick: () => setDialog({ kind: 'rule', transaction }),
-                            },
-                            {
-                              key: 'schedule',
-                              icon: <ScheduleOutlined aria-hidden />,
-                              label: 'Schedule this',
-                              onClick: () => setDialog({ kind: 'schedule', transaction }),
-                            },
-                            {
-                              key: 'split',
-                              icon: <SplitCellsOutlined aria-hidden />,
-                              label: 'Split across categories',
-                              onClick: () => setDialog({ kind: 'split', transaction }),
-                            },
-                          ],
-                        }}
-                      >
-                        <Button
-                          type="text"
-                          icon={<MoreOutlined aria-hidden />}
-                          aria-label={`More for ${transaction.payee}`}
-                          disabled={unsaved}
-                        />
-                      </Dropdown>
+                        items={[
+                          {
+                            key: 'edit',
+                            icon: <EditOutlined aria-hidden />,
+                            label: 'Edit',
+                            onClick: () => setDialog({ kind: 'edit', transaction }),
+                          },
+                          {
+                            key: 'rule',
+                            icon: <FilterOutlined aria-hidden />,
+                            label: 'Create a rule from this',
+                            onClick: () => setDialog({ kind: 'rule', transaction }),
+                          },
+                          {
+                            key: 'schedule',
+                            icon: <ScheduleOutlined aria-hidden />,
+                            label: 'Schedule this',
+                            onClick: () => setDialog({ kind: 'schedule', transaction }),
+                          },
+                          {
+                            key: 'split',
+                            icon: <SplitCellsOutlined aria-hidden />,
+                            label: 'Split across categories',
+                            onClick: () => setDialog({ kind: 'split', transaction }),
+                          },
+                        ]}
+                      />
                       <DeleteButton
                         label={`Delete ${transaction.payee}`}
                         warning={deleteWarning(transaction, accounts.data)}

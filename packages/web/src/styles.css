@@ -72,6 +72,45 @@
   }
 }
 
+/* A plain input that looks like a small Ant Design one, for fields repeated on every row. */
+.cell-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 160px;
+  height: 24px;
+  padding: 0 7px;
+  font: inherit;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.88);
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.cell-field:hover,
+.cell-field:focus {
+  border-color: #4096ff;
+}
+.cell-field::placeholder {
+  color: rgba(0, 0, 0, 0.25);
+}
+.cell-field-error,
+.cell-field-error:hover,
+.cell-field-error:focus {
+  border-color: #ff4d4f;
+}
+
+/* A budget category's name, which opens its transactions. */
+.category-link {
+  color: inherit;
+}
+.category-link:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* Behind the menu on a phone; pressing it closes the menu. */
 .nav-backdrop {
   position: fixed;

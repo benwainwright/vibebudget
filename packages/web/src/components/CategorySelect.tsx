@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryGroup } from '@budget/core';
-import { Input, Select } from 'antd';
+import { Select } from 'antd';
 import { useId, useState } from 'react';
 import { categoryName } from '../conditions.ts';
 
@@ -134,16 +134,15 @@ export function LazyCategorySelect(props: Props & { onSplit?: () => void }) {
     );
   }
   const name = props.value === null ? '' : categoryName(props.value, props.categories, props.transferAccounts);
+  // A plain input, as an Ant Design one costs too much to draw a hundred times.
   return (
-    <Input
+    <input
       aria-label={props.label}
       placeholder="Uncategorised"
       value={name}
       readOnly
-      size="small"
-      status={props.value === null ? 'error' : undefined}
+      className={props.value === null ? 'cell-field cell-field-error' : 'cell-field'}
       onFocus={() => setActive(true)}
-      style={{ cursor: 'pointer', minWidth: 160 }}
     />
   );
 }

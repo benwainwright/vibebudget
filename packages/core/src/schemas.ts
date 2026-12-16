@@ -116,6 +116,8 @@ export const transactionQuerySchema = z.object({
   tag: tagSchema.optional(),
   /** Only transactions paid from or into this savings pot. */
   potId: z.string().min(1).optional(),
+  /** Only transactions in this category, whole or as part of a split. */
+  categoryId: z.string().min(1).optional(),
   /** Page size, 1 to 500. Defaults to 100. */
   limit: z
     .string()

@@ -89,8 +89,10 @@ export function billsAtRisk(
 export interface Dashboard {
   period: PayPeriod;
   billsAtRisk: BillAtRisk[];
-  /** On-budget transactions with no category yet. */
+  /** On-budget transactions this month with no category yet. */
   uncategorised: number;
+  /** The month those are in ("YYYY-MM"). */
+  month: string;
   /** Pending card payments with no category yet. */
   uncategorisedPending: number;
 }

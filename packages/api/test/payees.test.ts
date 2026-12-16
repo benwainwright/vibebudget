@@ -112,6 +112,8 @@ describe('dashboard', () => {
     const { food, spend } = await seed();
     await spend('Unknown');
     await spend('Shop');
+    // Last month's are left for the budget of that month.
+    await spend('Last month', '2026-11-20');
     const tracking = (await m.call('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false })).body;
     await m.call('POST', '/transactions', { accountId: tracking.id, date: '2026-12-01', payee: 'Valuation', amount: 100 });
     const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
@@ -138,6 +140,7 @@ describe('dashboard', () => {
       billsAtRisk: [expect.objectContaining({ name: 'Food', needed: 5000, short: 5000 })],
       uncategorised: 2,
       uncategorisedPending: 0,
+      month: '2026-12',
     });
   });
 });

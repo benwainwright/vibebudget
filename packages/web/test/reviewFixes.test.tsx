@@ -125,6 +125,32 @@ describe('the budget', () => {
       }),
     );
   }, 20_000);
+
+  it('covers overspending from Ready to Assign, and opens a category’s transactions', async () => {
+    let saved = budget('2026-12', [line('power', 'Power', { activity: -500, available: -500 })]);
+    const api = mockApi({
+      'GET /api/budget/2026-12': () => saved,
+      'GET /api/accounts': [],
+      'POST /api/budget/2026-12/move': ({ body }: { body: { fromCategoryId: string; toCategoryId: string; amount: number } }) => {
+        saved = moveInBudget(saved as never, body) as never;
+        return { ok: true };
+      },
+    });
+    const { user } = renderApp('/budget/2026-12');
+    await user.click(await screen.findByRole('button', { name: 'Move money for Power' }));
+    await user.click(await screen.findByLabelText('Take it from', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: 'Ready to Assign (£10.00)' }));
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({
+        fromCategoryId: 'income',
+        toCategoryId: 'power',
+        amount: 500,
+      }),
+    );
+    await waitFor(() => expect(within(screen.getByTestId('category-Power')).getByTestId('available')).toHaveTextContent('£0.00'));
+    expect(screen.getByRole('link', { name: 'Activity in Power' })).toHaveAttribute('href', '/transactions?categoryId=power&month=2026-12');
+  }, 20_000);
 });
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];

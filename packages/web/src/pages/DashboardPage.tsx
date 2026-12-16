@@ -20,7 +20,7 @@ function Balances() {
   const accounts = useAccounts();
   if (accounts.error) return <Alert type="error" title={accounts.error.message} />;
   if (!accounts.data) return <Skeleton active />;
-  const open = accounts.data.filter((account) => !account.closed);
+  const open = accounts.data.filter((account) => !account.closed && !account.hidden);
   const sections = [
     { title: 'On budget', list: open.filter((account) => account.onBudget) },
     { title: 'Tracking', list: open.filter((account) => !account.onBudget) },
@@ -98,8 +98,8 @@ export function DashboardPage() {
                 <Flex vertical gap={4}>
                   {data.uncategorised > 0 && (
                     <Typography.Text>
-                      {plural(data.uncategorised, 'transaction needs', 'transactions need')} a category.{' '}
-                      <Link to="/transactions?uncategorised=true">Categorise them</Link>
+                      {plural(data.uncategorised, 'transaction this month needs', 'transactions this month need')} a category.{' '}
+                      <Link to={`/transactions?uncategorised=true&month=${data.month}`}>Categorise them</Link>
                     </Typography.Text>
                   )}
                   {data.uncategorisedPending > 0 && (

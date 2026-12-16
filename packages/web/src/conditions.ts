@@ -75,6 +75,7 @@ export function describeCondition(condition: Condition, accounts: Account[]): st
     case 'amount': {
       const noun = condition.direction === 'either' ? 'Amount' : DIRECTION_LABELS[condition.direction];
       const format = (value: number | null) => (value === null ? null : money(value));
+      if (condition.min !== null && condition.min === condition.max) return `${noun} of exactly ${money(condition.min)}`;
       return range(format(condition.min), format(condition.max), noun);
     }
     case 'date':

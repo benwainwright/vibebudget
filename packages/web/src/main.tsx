@@ -15,7 +15,8 @@ const CACHE_ID = import.meta.env.DEV ? `dev-${Date.now()}` : __BUILD_ID__;
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <Providers persist={browserCache(window.localStorage, CACHE_ID)}>
-      <BrowserRouter>
+      {/* Pages change at once when a link is pressed, rather than as a transition that waits on other drawing. */}
+      <BrowserRouter useTransitions={false}>
         <AppRoutes />
       </BrowserRouter>
     </Providers>

@@ -132,6 +132,42 @@ describe('budget', () => {
     expect(budget.groups[1].categories[0].assigned).toBe(2500);
   });
 
+  it('moves money to and from Ready to Assign', async () => {
+    const { rent } = await seedBudget();
+    await t.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 5000 });
+    let budget = (await t.call('GET', '/budget/2026-12')).body;
+    expect(budget.groups[0].categories[0].assigned).toBe(5000);
+    expect(budget.readyToAssign).toBe(295000);
+    await t.call('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: INCOME_CATEGORY_ID, amount: 2000 });
+    budget = (await t.call('GET', '/budget/2026-12')).body;
+    expect(budget.readyToAssign).toBe(297000);
+    // Nothing moves when either side doesn't exist.
+    expect((await t.call('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: 'missing', amount: 100 })).status).toBe(
+      404,
+    );
+    expect((await t.call('GET', '/budget/2026-12')).body.groups[0].categories[0].assigned).toBe(3000);
+  });
+
+  it('lists a category’s transactions, split ones included', async () => {
+    const { rent, power, account } = await seedBudget();
+    const spend = async (payee: string, categoryId: string | null) =>
+      (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-05', amount: -3000, payee, categoryId })).body;
+    await spend('Landlord', rent.id);
+    await spend('Power Co', power.id);
+    const shop = await spend('Shop', null);
+    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+      splits: [
+        { categoryId: rent.id, amount: -1000 },
+        { categoryId: power.id, amount: -2000 },
+      ],
+    });
+    const payees = async (categoryId: string) =>
+      (await t.call('GET', `/transactions?categoryId=${categoryId}&month=2026-12`)).body.items.map((item: { payee: string }) => item.payee);
+    expect(await payees(rent.id)).toEqual(expect.arrayContaining(['Landlord', 'Shop']));
+    expect(await payees(rent.id)).toHaveLength(2);
+    expect(await payees(power.id)).toEqual(expect.arrayContaining(['Power Co', 'Shop']));
+  });
+
   it('refuses to assign to reserved or unknown categories', async () => {
     expect((await t.call('PUT', `/budget/2026-12/categories/${INCOME_CATEGORY_ID}`, { amount: 1 })).status).toBe(400);
     expect((await t.call('PUT', '/budget/2026-12/categories/missing', { amount: 1 })).status).toBe(404);
