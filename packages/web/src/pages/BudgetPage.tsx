@@ -270,7 +270,7 @@ export function BudgetPage() {
           </Typography.Title>
           <Button icon={<RightOutlined aria-hidden />} aria-label="Next month" onClick={() => go(1)} />
         </Flex>
-        <Flex gap={12} align="center">
+        <Flex gap={8} align="center" wrap>
           <Button
             icon={<ThunderboltOutlined aria-hidden />}
             loading={auto.isPending}

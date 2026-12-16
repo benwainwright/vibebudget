@@ -4,8 +4,8 @@ import {
   BarChartOutlined,
   FilterOutlined,
   HomeOutlined,
+  EllipsisOutlined,
   LogoutOutlined,
-  MenuOutlined,
   ScheduleOutlined,
   SwapOutlined,
   TeamOutlined,
@@ -72,6 +72,11 @@ const PAGES = [
   { to: '/data', label: 'Import and export', icon: <SwapOutlined aria-hidden /> },
 ];
 
+/** The pages with a tab of their own along the bottom on a phone; the rest are under More. */
+const TABS = ['/', '/budget', '/transactions', '/accounts'];
+/** How tall the phone's tab bar is, above the home indicator. */
+const TAB_BAR_HEIGHT = 56;
+
 export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const screens = Grid.useBreakpoint();
   const narrow = screens.md === false;
@@ -103,19 +108,17 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           background: token.colorBgContainer,
           borderBottom: `1px solid ${token.colorBorderSecondary}`,
           padding: '0 16px',
+          // Clear of the notch when it runs as an app.
+          paddingTop: 'env(safe-area-inset-top)',
+          height: 'calc(64px + env(safe-area-inset-top))',
           position: 'sticky',
           top: 0,
           zIndex: 10,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {narrow && (
-            <Button type="text" icon={<MenuOutlined aria-hidden />} aria-label="Toggle navigation" onClick={() => setOpened(!opened)} />
-          )}
-          <Typography.Title level={3} style={{ margin: 0 }}>
-            Budget
-          </Typography.Title>
-        </div>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          Budget
+        </Typography.Title>
         <Button type="text" icon={<LogoutOutlined aria-hidden />} onClick={onSignOut}>
           Sign out
         </Button>
@@ -130,8 +133,17 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           style={{
             borderRight: `1px solid ${token.colorBorderSecondary}`,
             overflowY: 'auto',
-            // On a phone the menu slides over the page rather than squeezing it.
-            ...(narrow ? { position: 'fixed', top: 64, bottom: 0, left: 0, zIndex: 20 } : {}),
+            // On a phone the menu slides over the page, above the tab bar, rather than squeezing it.
+            ...(narrow
+              ? {
+                  position: 'fixed',
+                  top: 'calc(64px + env(safe-area-inset-top))',
+                  bottom: `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))`,
+                  left: 0,
+                  zIndex: 20,
+                  overscrollBehavior: 'contain',
+                }
+              : {}),
           }}
         >
           <div style={{ padding: 8 }}>
@@ -173,10 +185,43 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           </div>
         </AntLayout.Sider>
         {narrow && opened && <div className="nav-backdrop" data-testid="nav-backdrop" onClick={close} />}
-        <AntLayout.Content style={{ padding: narrow ? 12 : 24, minWidth: 0 }}>
+        <AntLayout.Content
+          style={{
+            padding: narrow ? 12 : 24,
+            // Room for the tab bar, and the home indicator below it.
+            paddingBottom: narrow ? `calc(${TAB_BAR_HEIGHT + 12}px + env(safe-area-inset-bottom))` : 24,
+            minWidth: 0,
+          }}
+        >
           <Outlet />
         </AntLayout.Content>
       </AntLayout>
+      {narrow && (
+        <nav aria-label="Tabs" className="tab-bar" style={{ height: `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))` }}>
+          {PAGES.filter((item) => TABS.includes(item.to)).map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={close}
+              aria-current={!opened && page?.to === item.to ? 'page' : undefined}
+              className="tab-bar-item"
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </Link>
+          ))}
+          <button
+            type="button"
+            className="tab-bar-item"
+            aria-expanded={opened}
+            aria-current={opened || (page !== undefined && !TABS.includes(page.to)) ? 'page' : undefined}
+            onClick={() => setOpened(!opened)}
+          >
+            <EllipsisOutlined aria-hidden />
+            <span>More</span>
+          </button>
+        </nav>
+      )}
     </AntLayout>
   );
 }

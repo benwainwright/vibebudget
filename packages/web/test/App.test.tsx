@@ -118,12 +118,12 @@ describe('layout', () => {
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     const sider = nav.closest('.ant-layout-sider') as HTMLElement;
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
-    await user.click(screen.getByLabelText('Toggle navigation'));
+    await user.click(screen.getByRole('button', { name: 'More' }));
     expect(sider).not.toHaveClass('ant-layout-sider-collapsed');
     // Pressing the page behind the menu closes it.
     await user.click(screen.getByTestId('nav-backdrop'));
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
-    await user.click(screen.getByLabelText('Toggle navigation'));
+    await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
     expect(sider).toHaveClass('ant-layout-sider-collapsed');

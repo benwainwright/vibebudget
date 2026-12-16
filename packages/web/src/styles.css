@@ -1,3 +1,15 @@
+/*
+ * Feel like an app rather than a web page: no rubber-band bounce or
+ * pull-to-refresh when dragging past the top or bottom, no grey flash on
+ * taps, and no double-tap zoom.
+ */
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 /* Tables that are laid out by hand (the budget, transactions and reports), styled to match Ant Design's. */
 .app-table-wrap {
   overflow-x: auto;
@@ -121,7 +133,7 @@
 /* Behind the menu on a phone; pressing it closes the menu. */
 .nav-backdrop {
   position: fixed;
-  inset: 64px 0 0 0;
+  inset: calc(64px + env(safe-area-inset-top)) 0 0 0;
   z-index: 15;
   background: rgba(0, 0, 0, 0.25);
 }
@@ -260,5 +272,63 @@
   }
   .tx-table tbody td.hide-narrow {
     display: none;
+  }
+}
+
+/* The tabs along the bottom on a phone, as in an app. */
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #f0f0f0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tab-bar-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.45);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.tab-bar-item .anticon {
+  font-size: 20px;
+}
+.tab-bar-item[aria-current='page'] {
+  color: #1677ff;
+}
+
+@media (max-width: 575px) {
+  /* Phones zoom in on fields with text smaller than 16px when they're tapped. */
+  input,
+  textarea,
+  .ant-input,
+  .ant-input-number-input,
+  .ant-select-selection-search-input,
+  .ant-select-selection-item,
+  .ant-picker-input > input {
+    font-size: 16px !important;
+  }
+  /* Buttons and the header don't select their text when held, as in an app. */
+  .ant-btn,
+  .ant-layout-header,
+  .ant-menu,
+  .ant-segmented {
+    user-select: none;
+    -webkit-user-select: none;
   }
 }
