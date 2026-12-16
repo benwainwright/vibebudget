@@ -177,6 +177,7 @@ describe('automate', () => {
     conditions,
     categoryId,
     transferAccountId: null,
+    payee: null,
   });
   const series = (id: string, categoryId: string | null, conditions: Condition[]): RecurringTransaction => ({
     id,
@@ -192,19 +193,37 @@ describe('automate', () => {
 
   it('uses the first enabled rule that matches', () => {
     const rules = [rule('off', 'x', [londis], false), rule('small', 'snacks', [londis, small]), rule('shop', 'groceries', [londis])];
-    expect(automate(tx(), rules, [])).toEqual({ categoryId: 'groceries', recurringId: null, transferAccountId: null });
-    expect(automate(tx({ amount: -500 }), rules, [])).toEqual({ categoryId: 'snacks', recurringId: null, transferAccountId: null });
-    expect(automate(tx({ payee: 'Tesco' }), rules, [])).toEqual({ categoryId: null, recurringId: null, transferAccountId: null });
+    expect(automate(tx(), rules, [])).toEqual({ payee: null, categoryId: 'groceries', recurringId: null, transferAccountId: null });
+    expect(automate(tx({ amount: -500 }), rules, [])).toEqual({ payee: null, categoryId: 'snacks', recurringId: null, transferAccountId: null });
+    expect(automate(tx({ payee: 'Tesco' }), rules, [])).toEqual({ payee: null, categoryId: null, recurringId: null, transferAccountId: null });
+  });
+
+  it('renames the payee first, then categorises by the new name', () => {
+    const tesco: Condition = { type: 'text', field: 'payee', operator: 'is', value: 'Tesco' };
+    const rename = { ...rule('rename', 'x', [{ type: 'text', field: 'payee', operator: 'is', value: 'TESCO STORES 123' }]), categoryId: null, payee: 'Tesco' };
+    const off = { ...rename, id: 'off', enabled: false, payee: 'Nope' };
+    const rules = [off, rename, rule('food', 'groceries', [tesco])];
+    expect(automate(tx({ payee: 'TESCO STORES 123' }), rules, [])).toEqual({ payee: 'Tesco', categoryId: 'groceries', recurringId: null, transferAccountId: null });
+    expect(automate(tx({ payee: 'TESCO STORES 123' }), rules, [series('shop', 'bills', [tesco])])).toEqual({
+      payee: 'Tesco',
+      categoryId: 'bills',
+      recurringId: 'shop',
+      transferAccountId: null,
+    });
+    // A rule that only renames never sets a category.
+    expect(automate(tx({ payee: 'TESCO STORES 123' }), [rename], [])).toEqual({ payee: 'Tesco', categoryId: null, recurringId: null, transferAccountId: null });
   });
 
   it('lets a recurring transaction claim a match, and its category beats the rules', () => {
     const rules = [rule('shop', 'groceries', [londis])];
     expect(automate(tx(), rules, [series('weekly-shop', 'bills', [londis])])).toEqual({
+      payee: null,
       categoryId: 'bills',
       recurringId: 'weekly-shop',
       transferAccountId: null,
     });
     expect(automate(tx(), rules, [series('weekly-shop', null, [londis])])).toEqual({
+      payee: null,
       categoryId: 'groceries',
       recurringId: 'weekly-shop',
       transferAccountId: null,
@@ -213,8 +232,8 @@ describe('automate', () => {
 
   it('turns a match into a transfer, unless it is already in the account it would go to', () => {
     const cash = { ...rule('atm', TRANSFER_CATEGORY_ID, [londis]), transferAccountId: 'cash' };
-    expect(automate(tx(), [cash], [])).toEqual({ categoryId: TRANSFER_CATEGORY_ID, recurringId: null, transferAccountId: 'cash' });
-    expect(automate(tx({ accountId: 'cash' }), [cash], [])).toEqual({ categoryId: null, recurringId: null, transferAccountId: null });
+    expect(automate(tx(), [cash], [])).toEqual({ payee: null, categoryId: TRANSFER_CATEGORY_ID, recurringId: null, transferAccountId: 'cash' });
+    expect(automate(tx({ accountId: 'cash' }), [cash], [])).toEqual({ payee: null, categoryId: null, recurringId: null, transferAccountId: null });
   });
 });
 

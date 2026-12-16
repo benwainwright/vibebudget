@@ -1,0 +1,201 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { account, mockApi, renderApp } from './harness.tsx';
+
+const dashboard = (overrides: Record<string, unknown> = {}) => ({
+  period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
+  billsAtRisk: [],
+  uncategorised: 0,
+  uncategorisedPending: 0,
+  ...overrides,
+});
+
+describe('DashboardPage', () => {
+  it('shows balances, what needs a category and bills at risk', async () => {
+    mockApi({
+      'GET /api/accounts': [
+        account(),
+        account({ id: 'acc-2', name: 'Savings', balance: 50000 }),
+        account({ id: 'acc-3', name: 'House', onBudget: false, balance: 20000000 }),
+        account({ id: 'acc-4', name: 'Old', closed: true }),
+      ],
+      'GET /api/dashboard': dashboard({
+        uncategorised: 3,
+        uncategorisedPending: 1,
+        billsAtRisk: [
+          {
+            categoryId: 'rent',
+            name: 'Rent',
+            available: 50000,
+            needed: 100000,
+            short: 50000,
+            payments: [
+              { recurringId: 'r1', name: 'Landlord', date: '2026-12-20', amount: -100000, status: 'due' },
+              { recurringId: 'r2', name: 'Agent fee', date: '2026-12-01', amount: -500, status: 'late' },
+            ],
+          },
+        ],
+      }),
+    });
+    renderApp('/');
+    const onBudget = await screen.findByRole('table', { name: 'On budget accounts' });
+    expect(within(onBudget).getByText('£600.00')).toBeInTheDocument();
+    expect(within(onBudget).getByRole('link', { name: 'Savings' })).toHaveAttribute('href', '/transactions?accountId=acc-2');
+    expect(within(screen.getByRole('table', { name: 'Tracking accounts' })).getAllByText('£200,000.00')).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
+
+    expect(await screen.findByText(/3 transactions need a category/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute('href', '/transactions?uncategorised=true');
+    expect(screen.getByText(/1 pending payment has no category yet/)).toBeInTheDocument();
+    expect(screen.getByText(/This pay period: 28 Nov 2026 to 27 Dec 2026/)).toBeInTheDocument();
+    const rent = screen.getByTestId('risk-Rent');
+    expect(within(rent).getByText('£500.00 short')).toBeInTheDocument();
+    expect(within(rent).getByText('Has £500.00 for £1,000.00 of bills')).toBeInTheDocument();
+    expect(within(rent).getByText('Landlord, £1,000.00 on 20 Dec 2026')).toBeInTheDocument();
+    expect(within(rent).getByText('Late')).toBeInTheDocument();
+  });
+
+  it('says when all is well, and when there are no accounts', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/dashboard': dashboard({ period: { from: '2026-12-01', to: '2026-12-31', fromPay: false } }),
+    });
+    renderApp('/');
+    expect(await screen.findByText('Every transaction has a category.')).toBeInTheDocument();
+    expect(screen.getByText('Every bill still to pay this period has the money for it.')).toBeInTheDocument();
+    expect(screen.getByText(/This month:/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/accounts');
+  });
+
+  it('shows one of each, totals only one currency, and errors', async () => {
+    mockApi({
+      'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Euros', currency: 'EUR' })],
+      'GET /api/dashboard': dashboard({
+        uncategorised: 1,
+        billsAtRisk: [
+          {
+            categoryId: 'tax',
+            name: 'Tax',
+            available: -95000,
+            needed: 15000,
+            short: 15000,
+            payments: [{ recurringId: 'r3', name: 'Council', date: '2026-12-21', amount: -15000, status: 'due' }],
+          },
+        ],
+      }),
+    });
+    renderApp('/');
+    expect(await screen.findByText(/1 transaction needs a category/)).toBeInTheDocument();
+    expect(screen.queryByText(/pending payment/)).not.toBeInTheDocument();
+    expect(screen.getByText('Overspent by £950.00, with £150.00 of bills to pay')).toBeInTheDocument();
+    const onBudget = screen.getByRole('table', { name: 'On budget accounts' });
+    expect(within(onBudget).getAllByText(/£100.00|€100.00/)).toHaveLength(2);
+  });
+
+  it('reports errors', async () => {
+    mockApi({
+      'GET /api/accounts': { status: 500, body: { error: 'Accounts broke' } },
+      'GET /api/dashboard': { status: 500, body: { error: 'Dashboard broke' } },
+    });
+    renderApp('/');
+    expect(await screen.findByText('Dashboard broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Accounts broke', {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it('only counts pending payments when that is all there is', async () => {
+    mockApi({ 'GET /api/accounts': [account()], 'GET /api/dashboard': dashboard({ uncategorisedPending: 2 }) });
+    renderApp('/');
+    expect(await screen.findByText(/2 pending payments have no category yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Categorise them' })).not.toBeInTheDocument();
+  });
+});
+
+describe('PayeesPage', () => {
+  const payees = [
+    { name: 'Tesco', count: 10, lastDate: '2026-12-10', renamedFrom: 2 },
+    { name: 'TESCO STORES 123', count: 3, lastDate: '2026-12-01', renamedFrom: 0 },
+    { name: 'Tesco Express', count: 1, lastDate: '2026-11-01', renamedFrom: 1 },
+    { name: 'Coffee', count: 1, lastDate: '2026-11-01', renamedFrom: 0 },
+  ];
+
+  it('searches, then merges the payees chosen', async () => {
+    const api = mockApi({
+      'GET /api/payees': payees,
+      'POST /api/payees/merge': { renamed: 4, rules: [{ id: 'a' }, { id: 'b' }] },
+    });
+    const { user } = renderApp('/payees');
+    expect(within(await screen.findByTestId('payee-Tesco')).getByText('2 rules rename to this')).toBeInTheDocument();
+    expect(within(screen.getByTestId('payee-Tesco Express')).getByText('1 rule rename to this')).toBeInTheDocument();
+    const merge = screen.getByRole('button', { name: 'Merge payees' });
+    expect(merge).toBeDisabled();
+
+    await user.type(screen.getByLabelText('Search payees'), 'tesco');
+    expect(screen.queryByTestId('payee-Coffee')).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
+    await user.click(screen.getByLabelText('Choose Tesco'));
+    await user.click(screen.getByLabelText('Choose Tesco Express'));
+    await user.click(screen.getByLabelText('Choose Tesco Express'));
+    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    const form = await screen.findByRole('form', { name: 'Merge payees' });
+    // The most used is suggested.
+    expect(within(form).getByLabelText(/Name to keep/, { selector: 'input' })).toHaveValue('Tesco');
+    await user.click(within(form).getByRole('button', { name: 'Merge' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({ payees: ['Tesco', 'TESCO STORES 123'], name: 'Tesco', addRules: true }),
+    );
+    expect(await screen.findByText('Renamed 4 transactions to Tesco and added 2 rules')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Choose Tesco')).not.toBeChecked();
+
+    await user.clear(screen.getByLabelText('Search payees'));
+    await user.type(screen.getByLabelText('Search payees'), 'nothing');
+    expect(screen.getByText('No payees match.')).toBeInTheDocument();
+  });
+
+  it('merges without rules, to a new name, and reports errors', async () => {
+    let reply: unknown = { renamed: 1, rules: [{ id: 'a' }] };
+    const api = mockApi({ 'GET /api/payees': payees, 'POST /api/payees/merge': () => reply });
+    const { user } = renderApp('/payees');
+    await user.click(await screen.findByLabelText('Choose Coffee'));
+    await user.click(screen.getByLabelText('Choose Tesco Express'));
+    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    let form = await screen.findByRole('form', { name: 'Merge payees' });
+    const name = within(form).getByLabelText(/Name to keep/, { selector: 'input' });
+    expect(name).toHaveValue('Tesco Express');
+    await user.clear(name);
+    expect(within(form).getByRole('button', { name: 'Merge' })).toBeDisabled();
+    await user.type(name, 'Costa');
+    await user.click(within(form).getByLabelText(/Add rules/));
+    await user.click(within(form).getByRole('button', { name: 'Merge' }));
+    await waitFor(() => expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({ payees: ['Tesco Express', 'Coffee'], name: 'Costa', addRules: false }));
+    expect(await screen.findByText('Renamed 1 transaction to Costa and added 1 rule')).toBeInTheDocument();
+
+    reply = { status: 400, body: { error: 'Nope' } };
+    await user.click(screen.getByLabelText('Choose Coffee'));
+    await user.click(screen.getByLabelText('Choose Tesco'));
+    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    form = await screen.findByRole('form', { name: 'Merge payees' });
+    await user.click(within(form).getByRole('button', { name: 'Merge' }));
+    expect(await screen.findByText('Nope')).toBeInTheDocument();
+    reply = { renamed: 2, rules: [] };
+    await user.click(within(form).getByRole('button', { name: 'Merge' }));
+    expect(await screen.findByText('Renamed 2 transactions to Tesco')).toBeInTheDocument();
+    // Closing without merging keeps the choice.
+    await user.click(screen.getByLabelText('Choose Coffee'));
+    await user.click(screen.getByLabelText('Choose Tesco'));
+    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    await user.click(await screen.findByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Choose Coffee')).toBeChecked();
+  });
+
+  it('says when there are no payees, and shows errors', async () => {
+    mockApi({ 'GET /api/payees': [] });
+    const { unmount } = renderApp('/payees');
+    expect(await screen.findByText('No payees yet.')).toBeInTheDocument();
+    unmount();
+    mockApi({ 'GET /api/payees': { status: 500, body: { error: 'Payees broke' } } });
+    renderApp('/payees');
+    expect(await screen.findByText('Payees broke', {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+});

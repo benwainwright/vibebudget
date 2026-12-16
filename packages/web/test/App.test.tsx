@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { currentMonth } from '@budget/core';
 import { SIGNED_OUT_EVENT, tokenStore } from '../src/api.ts';
@@ -14,7 +14,7 @@ describe('signing in', () => {
       [`GET /api/budget/${month}`]: emptyBudget(month),
       'GET /api/accounts': [],
     });
-    const { user } = renderApp('/', { signedIn: false });
+    const { user } = renderApp('/budget', { signedIn: false });
 
     await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'wrong');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -29,7 +29,7 @@ describe('signing in', () => {
 
   it('signs out from the header', async () => {
     mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
-    const { user } = renderApp('/');
+    const { user } = renderApp('/budget');
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     expect(tokenStore.get()).toBeNull();
@@ -37,7 +37,7 @@ describe('signing in', () => {
 
   it('shows the sign-in page when the session expires', async () => {
     mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
-    renderApp('/');
+    renderApp('/budget');
     await screen.findByText('All money assigned');
     window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
@@ -52,10 +52,13 @@ describe('layout', () => {
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/categories': { groups: [], categories: [] },
+      'GET /api/dashboard': { period: { from: '2026-12-01', to: '2026-12-31', fromPay: false }, billsAtRisk: [], uncategorised: 0, uncategorisedPending: 0 },
     });
     const { user } = renderApp('/nowhere');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    expect(await screen.findByText('£100.00')).toBeInTheDocument();
+    // Somewhere that isn't a page goes home.
+    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    expect(within(nav.parentElement as HTMLElement).getByText('£100.00')).toBeInTheDocument();
     expect(screen.queryByText('Old')).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText('Toggle navigation'));

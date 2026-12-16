@@ -1,0 +1,117 @@
+import { RULE_DOES_NOTHING } from '@budget/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createTestApp } from './helpers.ts';
+
+type TestApp = Awaited<ReturnType<typeof createTestApp>>;
+let m: TestApp;
+
+beforeEach(async () => {
+  m = await createTestApp({ providers: ['monzo'] });
+});
+afterEach(async () => {
+  await m.close();
+});
+
+const is = (value: string) => ({ type: 'text', field: 'payee', operator: 'is', value });
+
+async function link(): Promise<string> {
+  const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+  const url = new URL(started.body.link);
+  const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
+  const reference = callback.searchParams.get('state') as string;
+  const code = callback.searchParams.get('code');
+  await m.call('POST', `/bank/links/${reference}/complete`, { code });
+  return (await m.call('POST', `/bank/links/${reference}/complete`, { code })).body.accountIds[0];
+}
+
+async function seed() {
+  const group = (await m.call('POST', '/groups', { name: 'Spending' })).body;
+  const food = (await m.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id as string;
+  const account = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
+  const spend = (payee: string, date = '2026-12-01') => m.call('POST', '/transactions', { accountId: account.id, date, payee, amount: -100 });
+  return { food, spend };
+}
+
+describe('payees', () => {
+  it('lists payees in use, most used first', async () => {
+    const { spend } = await seed();
+    await spend('Tesco');
+    await spend('Tesco', '2026-12-05');
+    await spend('TESCO STORES');
+    await spend('');
+    await m.call('POST', '/rules', { name: 'Tesco', conditions: [is('TESCO STORES')], payee: 'Tesco' });
+    expect((await m.call('GET', '/payees')).body).toEqual([
+      { name: 'Tesco', count: 2, lastDate: '2026-12-05', renamedFrom: 1 },
+      { name: 'TESCO STORES', count: 1, lastDate: '2026-12-01', renamedFrom: 0 },
+    ]);
+  });
+
+  it('merges payees into one name, with rules for those to come', async () => {
+    const { spend } = await seed();
+    await spend('TESCO STORES 1');
+    await spend('TESCO STORES 2');
+    await spend('Tesco');
+    const merged = await m.call('POST', '/payees/merge', { payees: ['TESCO STORES 1', 'TESCO STORES 2', 'Tesco', ''], name: ' Tesco ' });
+    expect(merged.status).toBe(200);
+    expect(merged.body.renamed).toBe(2);
+    expect(merged.body.rules.map((rule: { name: string; payee: string; categoryId: null }) => [rule.name, rule.payee, rule.categoryId])).toEqual([
+      ['Rename TESCO STORES 1 to Tesco', 'Tesco', null],
+      ['Rename TESCO STORES 2 to Tesco', 'Tesco', null],
+    ]);
+    expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 2 })]);
+
+    // Without rules, and with nothing to rename.
+    expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: 'Tesco', addRules: false })).body).toEqual({ renamed: 0, rules: [] });
+    expect((await m.call('POST', '/payees/merge', { payees: [], name: 'Tesco' })).status).toBe(400);
+    expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: '  ' })).status).toBe(400);
+  });
+
+  it('renames bank payees as they import, before categorising by the new name', async () => {
+    const { food } = await seed();
+    await m.call('POST', '/rules', { name: 'Grocer', conditions: [is('Grocer & Co')], payee: 'The Grocer' });
+    await m.call('POST', '/rules', { name: 'Food', conditions: [is('The Grocer')], categoryId: food });
+    await m.call('POST', '/rules', { name: 'Coffee', conditions: [is('Coffee Cart')], payee: 'Coffee' });
+    const accountId = await link();
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    const items = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items;
+    expect(items.find((tx: { payee: string }) => tx.payee === 'The Grocer')).toMatchObject({ categoryId: food });
+    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Coffee' })]);
+
+    // Merging renames pending payments too.
+    await m.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop', addRules: false });
+    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Coffee Shop' })]);
+  });
+
+  it('needs a rule to rename or categorise', async () => {
+    const { food } = await seed();
+    expect((await m.call('POST', '/rules', { name: 'Nothing', conditions: [is('x')] })).body.error.message).toContain(RULE_DOES_NOTHING);
+    const rename = (await m.call('POST', '/rules', { name: 'Rename', conditions: [is('x')], payee: 'X', categoryId: food })).body;
+    expect((await m.call('PATCH', `/rules/${rename.id}`, { payee: '' })).body).toMatchObject({ payee: null, categoryId: food });
+    expect((await m.call('PATCH', `/rules/${rename.id}`, { categoryId: null })).status).toBe(400);
+    expect((await m.call('PATCH', '/rules/missing', { payee: 'Y' })).status).toBe(404);
+    // A rule that renames outlives the category it also set.
+    await m.call('PATCH', `/rules/${rename.id}`, { payee: 'X' });
+    await m.call('DELETE', `/categories/${(await m.call('GET', '/categories')).body.categories.find((c: { name: string }) => c.name === 'Food').id}`);
+    expect((await m.call('GET', '/rules')).body).toEqual([expect.objectContaining({ id: rename.id, payee: 'X', categoryId: null, transferAccountId: null })]);
+  });
+});
+
+describe('dashboard', () => {
+  it('shows bills this pay period their categories cannot cover, and what is left to categorise', async () => {
+    const { food, spend } = await seed();
+    await spend('Unknown');
+    await spend('Shop');
+    const tracking = (await m.call('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false })).body;
+    await m.call('POST', '/transactions', { accountId: tracking.id, date: '2026-12-01', payee: 'Valuation', amount: 100 });
+    const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
+    await m.call('POST', '/recurring', { name: 'Pay', frequency: 'monthly', categoryId: null, conditions: contains('acme'), amount: 250000, anchorDate: '2026-11-28', isSalary: true });
+    await m.call('POST', '/recurring', { name: 'Big shop', frequency: 'monthly', categoryId: food, conditions: contains('bigshop'), amount: -5000, anchorDate: '2026-12-20' });
+    const dashboard = (await m.call('GET', '/dashboard')).body;
+    expect(dashboard).toEqual({
+      period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
+      billsAtRisk: [expect.objectContaining({ name: 'Food', needed: 5000, short: 5000 })],
+      uncategorised: 2,
+      uncategorisedPending: 0,
+    });
+  });
+});

@@ -40,7 +40,7 @@ async function assign(category: string, amount: string) {
 }
 
 test('rejects a wrong password, then signs in', async () => {
-  await page.goto('/');
+  await page.goto('/budget');
   await page.getByRole('textbox', { name: 'Password' }).fill('wrong');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByText('Wrong password')).toBeVisible();
@@ -101,7 +101,7 @@ test('links a bank through Enable Banking and imports its transactions', async (
 });
 
 test('categorises imported transactions', async () => {
-  await page.goto('/');
+  await page.goto('/budget');
   await expect(page.getByText('4 transactions this month need a category.')).toBeVisible();
   await page.getByRole('link', { name: 'Categorise them' }).click();
 
@@ -359,6 +359,27 @@ test('auto budget tops categories up to their targets', async () => {
   // when it falls before the next pay day, which depends on today's date.
   await expect(page.getByText(/^Auto budget assigned £3(00|35)\.00$/)).toBeVisible();
   await expect(page.getByLabel('Assigned to Rent')).toHaveValue('1500.00');
+});
+
+test('shows a summary on the home page', async () => {
+  await page.getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'On budget accounts' })).toContainText('Mock Bank Current Account');
+  await expect(page.getByRole('heading', { name: 'Bills at risk' })).toBeVisible();
+});
+
+test('merges payees, with a rule that renames them from then on', async () => {
+  await page.getByRole('link', { name: 'Payees' }).click();
+  await page.getByLabel('Choose Grocer & Co').click();
+  await page.getByLabel('Choose Landlord Ltd').click();
+  await page.getByRole('button', { name: 'Merge 2 payees' }).click();
+  const name = page.getByRole('combobox', { name: 'Name to keep' });
+  await name.fill('Everything');
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  await expect(page.getByText(/^Renamed \d+ transactions? to Everything and added 2 rules$/)).toBeVisible();
+  await expect(page.getByTestId('payee-Everything')).toContainText('2 rules rename to this');
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect(page.getByTestId('rule-Rename Grocer & Co to Everything')).toContainText('Renames to Everything');
 });
 
 test('signs out', async () => {

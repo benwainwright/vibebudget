@@ -156,23 +156,38 @@ export const conditionSchema = z.discriminatedUnion('type', [
 
 const conditions = z.array(conditionSchema).min(1, 'Add at least one condition').max(20);
 
+/** What a rule says when it would neither categorise nor rename. */
+export const RULE_DOES_NOTHING = 'Choose a category for the rule to set, or a name to rename the payee to';
+
+/** A payee name a rule renames to. Blank means it doesn't rename. */
+const rulePayee = z
+  .string()
+  .trim()
+  .max(200)
+  .nullable()
+  .transform((value) => (value ? value : null));
+
 export const ruleSchema = z
   .object({
     name,
     enabled: z.boolean().default(true),
     conditions,
-    categoryId: z.string().min(1),
+    categoryId: z.string().min(1).nullable().default(null),
     /** With the transfer category: the account the money goes to or comes from. */
     transferAccountId: z.string().min(1).nullable().default(null),
+    /** Renames the payee of matching transactions to this. */
+    payee: rulePayee.default(null),
   })
-  .refine(transferHasAccount, { message: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] });
+  .refine(transferHasAccount, { message: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] })
+  .refine((rule) => rule.categoryId !== null || rule.payee !== null, { message: RULE_DOES_NOTHING, path: ['categoryId'] });
 // Changes name only what changes: no defaults, which would quietly reset what's left out.
 export const updateRuleSchema = z.object({
   name: name.optional(),
   enabled: z.boolean().optional(),
   conditions: conditions.optional(),
-  categoryId: z.string().min(1).optional(),
+  categoryId: z.string().min(1).nullable().optional(),
   transferAccountId: z.string().min(1).nullable().optional(),
+  payee: rulePayee.optional(),
 });
 
 export const reorderSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });
@@ -281,3 +296,21 @@ export const deleteCategorySchema = z.object({ moveTo: z.string().min(1).optiona
 export const pendingCategorySchema = z
   .object({ categoryId: z.string().min(1).nullable(), transferAccountId: z.string().min(1).nullable() })
   .refine(({ categoryId, transferAccountId }) => !transferAccountId || categoryId === TRANSFER_CATEGORY_ID, 'A transfer needs the transfer category');
+
+/** Merging payees: every transaction with one of these payees gets the new name. */
+export const mergePayeesSchema = z.object({
+  payees: z.array(z.string().max(200)).min(1).max(500),
+  name: z.string().trim().min(1, 'Give the payee a name').max(200),
+  /** Also adds rules, so future transactions with these payees get the new name. */
+  addRules: z.boolean().default(true),
+});
+export type MergePayeesInput = z.infer<typeof mergePayeesSchema>;
+
+/** A payee in use, and how often. */
+export interface PayeeSummary {
+  name: string;
+  count: number;
+  lastDate: string;
+  /** Rules that rename other payees to this one. */
+  renamedFrom: number;
+}

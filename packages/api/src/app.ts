@@ -3,6 +3,9 @@ import {
   completeBankLinkSchema,
   computeBudget,
   withScheduled,
+  payPeriod,
+  billsAtRisk,
+  type Dashboard,
   createAccountSchema,
   createCategorySchema,
   createGroupSchema,
@@ -21,9 +24,11 @@ import {
   targetSchema,
   startBankLinkSchema,
   toIsoDate,
+  monthOf,
   transactionQuerySchema,
   reportQuerySchema,
   pendingCategorySchema,
+  mergePayeesSchema,
   updateAccountSchema,
   updateCategorySchema,
   updateGroupSchema,
@@ -166,6 +171,24 @@ export function createApp(deps: AppDependencies) {
       return c.json(withScheduled(computeBudget(input, c.req.valid('param').month), recurring, matches, today), 200);
     })
 
+    /** The home page: bills this pay period that their categories can't cover, and what's left to categorise. */
+    .get('/dashboard', async (c) => {
+      const today = toIsoDate(now());
+      const [input, recurring, matches, counts] = await Promise.all([
+        repository.budgetInput(today),
+        repository.listRecurring(),
+        repository.recurringMatches(),
+        repository.uncategorisedCounts(),
+      ]);
+      const period = payPeriod(recurring, today);
+      const dashboard: Dashboard = {
+        period,
+        billsAtRisk: billsAtRisk(computeBudget(input, monthOf(today)), recurring, matches, period, today),
+        ...counts,
+      };
+      return c.json(dashboard, 200);
+    })
+
     .put(
       '/budget/:month/categories/:id',
       zValidator('param', monthParam.extend(idParam.shape)),
@@ -301,6 +324,11 @@ export function createApp(deps: AppDependencies) {
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))
+
+    .get('/payees', async (c) => c.json(await repository.listPayees(), 200))
+
+    /** Gives transactions with any of the payees one name, with rules for the ones to come. */
+    .post('/payees/merge', zValidator('json', mergePayeesSchema), async (c) => c.json(await repository.mergePayees(c.req.valid('json')), 200))
 
     /** Chooses a category for a pending payment, which it keeps when it settles. */
     .put(

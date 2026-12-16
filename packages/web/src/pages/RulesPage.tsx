@@ -16,8 +16,9 @@ import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } fr
 interface RuleFields {
   name: string;
   conditions: Condition[];
-  categoryId: string;
+  categoryId: string | null;
   transferAccountId: string | null;
+  payee: string | null;
   enabled: boolean;
 }
 
@@ -27,6 +28,8 @@ export interface RuleStart {
   conditions: Condition[];
   /** A category, or a transfer's `transfer:<account>` as the category picker has it. */
   categoryId: string | null;
+  /** The name to rename matching payees to. */
+  payee?: string;
 }
 
 /** Adds or edits a rule. `initial` fills in a new one. */
@@ -37,6 +40,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const [name, setName] = useState(start?.name ?? '');
   const [conditions, setConditions] = useState<Condition[]>(start?.conditions ?? [blankCondition('text')]);
   const [choice, setChoice] = useState<string | null>(rule ? toChoice(rule.categoryId, rule.transferAccountId) : (initial?.categoryId ?? null));
+  const [payee, setPayee] = useState(rule?.payee ?? initial?.payee ?? '');
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const save = useOptimistic({
     mutationFn: (input: RuleFields) =>
@@ -55,11 +59,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const { categoryId, transferAccountId } = fromChoice(choice);
-    if (categoryId === null) {
-      notifyError(new Error('Choose the category this rule sets'));
-      return;
-    }
-    const input = { name, conditions, categoryId, transferAccountId, enabled };
+    const input = { name, conditions, categoryId, transferAccountId, payee: payee.trim() || null, enabled };
     const problem = firstProblem(ruleSchema.safeParse(input));
     if (problem) {
       notifyError(new Error(problem));
@@ -75,6 +75,12 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
         <TextInput label="Name" value={name} onChange={(event) => setName(event.currentTarget.value)} />
         <ConditionsEditor value={conditions} accounts={accounts.data ?? []} onChange={setConditions} />
         <MatchPreview conditions={conditions} />
+        <TextInput
+          label="Change payee to"
+          description="Leave blank to keep the bank’s name"
+          value={payee}
+          onChange={(event) => setPayee(event.currentTarget.value)}
+        />
         <CategorySelect
           label="Set category to"
           hideLabel={false}
@@ -148,8 +154,9 @@ export function RulesPage() {
         </Group>
       </Group>
       <Text c="dimmed" size="sm">
-        New bank transactions are checked against each rule from the top down, and the first rule that matches sets the
-        category. Rules beat the category you last used for a payee. They never change a category you chose yourself.
+        New bank transactions are checked against each rule from the top down. The first rule that matches and renames the
+        payee renames it; then the first that matches and sets a category sets it, going by the new name. Rules beat the
+        category you last used for a payee. They never change a category you chose yourself.
       </Text>
       {rules.error && <Alert color="red">{rules.error.message}</Alert>}
 
@@ -158,7 +165,7 @@ export function RulesPage() {
           <Table.Tr>
             <Table.Th w={80}>Order</Table.Th>
             <Table.Th>Rule</Table.Th>
-            <Table.Th>Sets category</Table.Th>
+            <Table.Th>Does</Table.Th>
             <Table.Th>On</Table.Th>
             <Table.Th />
           </Table.Tr>
@@ -197,7 +204,18 @@ export function RulesPage() {
                 ))}
               </Table.Td>
               <Table.Td>
-                <Badge variant="light">{categoryName(toChoice(rule.categoryId, rule.transferAccountId), categories.data?.categories ?? [], accounts.data)}</Badge>
+                <Stack gap={4} align="flex-start">
+                  {rule.payee !== null && (
+                    <Badge variant="light" color="grape" style={{ textTransform: 'none' }}>
+                      Renames to {rule.payee}
+                    </Badge>
+                  )}
+                  {rule.categoryId !== null && (
+                    <Badge variant="light">
+                      {categoryName(toChoice(rule.categoryId, rule.transferAccountId), categories.data?.categories ?? [], accounts.data)}
+                    </Badge>
+                  )}
+                </Stack>
               </Table.Td>
               <Table.Td>
                 <Switch

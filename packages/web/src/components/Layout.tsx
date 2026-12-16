@@ -6,10 +6,12 @@ import {
   IconCategory,
   IconChartBar,
   IconFilter,
+  IconHome,
   IconListDetails,
   IconLogout,
   IconMail,
   IconRepeat,
+  IconUsers,
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -63,10 +65,12 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
 
       <AppShell.Navbar p="sm">
         <nav aria-label="Main">
-          {link('/', 'Budget', <IconMail size={18} />)}
+          {link('/', 'Home', <IconHome size={18} />)}
+          {link('/budget', 'Budget', <IconMail size={18} />)}
           {link('/accounts', 'Accounts', <IconBuildingBank size={18} />)}
           {link('/transactions', 'Transactions', <IconListDetails size={18} />)}
           {link('/rules', 'Rules', <IconFilter size={18} />)}
+          {link('/payees', 'Payees', <IconUsers size={18} />)}
           {link('/scheduled', 'Scheduled', <IconRepeat size={18} />)}
           {link('/categories', 'Categories', <IconCategory size={18} />)}
           {link('/reports', 'Reports', <IconChartBar size={18} />)}

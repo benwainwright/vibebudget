@@ -67,6 +67,14 @@ export const queries = {
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
   pots: () => queryOptions({ queryKey: ['pots'], queryFn: () => unwrap(client.pots.$get()) }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
+  payees: () => queryOptions({ queryKey: ['payees'], queryFn: () => unwrap(client.payees.$get()), staleTime: 0 }),
+  dashboard: () =>
+    queryOptions({
+      queryKey: ['dashboard'],
+      queryFn: () => unwrap(client.dashboard.$get()),
+      // It sums up everything else, so it's checked each time it shows.
+      staleTime: 0,
+    }),
   pending: (accountId?: string) =>
     queryOptions({
       queryKey: ['pending', accountId ?? 'all'],
@@ -116,6 +124,8 @@ export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
+export const usePayees = () => useQuery(queries.payees());
+export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
@@ -124,7 +134,8 @@ export const useTransactions = (filters: TransactionFilters) => useInfiniteQuery
 
 /** What each page shows, so it can be fetched before you get there. */
 export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
-  '/': (queryClient) => [-1, 0, 1].map((delta) => queryClient.prefetchQuery(queries.budget(addMonths(currentMonth(), delta)))),
+  '/': (queryClient) => [queryClient.prefetchQuery(queries.dashboard()), queryClient.prefetchQuery(queries.accounts())],
+  '/budget': (queryClient) => [-1, 0, 1].map((delta) => queryClient.prefetchQuery(queries.budget(addMonths(currentMonth(), delta)))),
   '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
   '/transactions': (queryClient) => [
     queryClient.prefetchInfiniteQuery(queries.transactions({})),
@@ -140,6 +151,7 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
     const { from, to } = reportMonths();
     return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
   },
+  '/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],
   '/data': () => [],
 };
 
@@ -304,7 +316,7 @@ export function useAutoBudget() {
 const SYNC_KEY = ['sync-account'];
 
 /** Everything a bank sync or a rules run can change. */
-export const IMPORTED_DATA: QueryKey[] = [['transactions'], ['accounts'], ['budget'], ['recurring'], ['pending']];
+export const IMPORTED_DATA: QueryKey[] = [['transactions'], ['accounts'], ['budget'], ['recurring'], ['pending'], ['payees'], ['dashboard']];
 
 /**
  * Syncs an account with its bank. The outcome is reported from the hook rather

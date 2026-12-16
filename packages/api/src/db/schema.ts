@@ -103,10 +103,12 @@ export const rules = pgTable('rules', {
   sortOrder: integer('sort_order').notNull().default(0),
   enabled: boolean('enabled').notNull().default(true),
   conditions: jsonb('conditions').$type<Condition[]>().notNull(),
-  /** A category id or a reserved id ("income", "transfer"). */
-  categoryId: text('category_id').notNull(),
+  /** A category id or a reserved id ("income", "transfer"); null when the rule only renames. */
+  categoryId: text('category_id'),
   /** With the transfer category: the account the money goes to or comes from. */
   transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  /** What the rule renames the payee to, if it does. */
+  payee: text('payee'),
 });
 
 /** Bills, subscriptions and wages you expect to repeat, and how to recognise them. */

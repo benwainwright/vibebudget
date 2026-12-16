@@ -1,3 +1,4 @@
+import { RULE_DOES_NOTHING } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { account, choose, mockApi, renderApp } from './harness.tsx';
@@ -17,6 +18,7 @@ const londis = {
     { type: 'amount', direction: 'outflow', min: 2000, max: 3000 },
   ],
   categoryId: 'groceries',
+  payee: null,
 };
 const coffee = {
   id: 'r2',
@@ -25,13 +27,24 @@ const coffee = {
   enabled: false,
   conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'coffee' }],
   categoryId: 'snacks',
+  payee: null,
+};
+const tesco = {
+  id: 'r3',
+  name: 'Tesco',
+  sortOrder: 3,
+  enabled: true,
+  conditions: [{ type: 'text', field: 'payee', operator: 'is', value: 'TESCO STORES 123' }],
+  categoryId: null,
+  transferAccountId: null,
+  payee: 'Tesco',
 };
 
 function setup(extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
     'GET /api/categories': { groups, categories },
-    'GET /api/rules': [londis, coffee],
+    'GET /api/rules': [londis, coffee, tesco],
     ...extra,
   });
 }
@@ -45,19 +58,34 @@ describe('RulesPage', () => {
     expect(within(row).getByText('Money out between £20.00 and £30.00')).toBeInTheDocument();
     expect(await within(row).findByText('Groceries')).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Move Londis up' })).toBeDisabled();
-    expect(within(screen.getByTestId('rule-Coffee')).getByRole('button', { name: 'Move Coffee down' })).toBeDisabled();
+    expect(within(screen.getByTestId('rule-Tesco')).getByRole('button', { name: 'Move Tesco down' })).toBeDisabled();
     expect(within(screen.getByTestId('rule-Coffee')).getByLabelText('Coffee is on')).not.toBeChecked();
+    // A rule can rename the payee instead of categorising.
+    expect(within(screen.getByTestId('rule-Tesco')).getByText('Renames to Tesco')).toBeInTheDocument();
+  });
+
+  it('edits the name a rule renames payees to', async () => {
+    const api = setup({ 'PATCH /api/rules/r3': { ...tesco, payee: 'Tesco Express' } });
+    const { user } = renderApp('/rules');
+    await user.click(await screen.findByRole('button', { name: 'Edit Tesco' }));
+    const form = await screen.findByRole('form', { name: 'Rule' });
+    const rename = within(form).getByLabelText('Change payee to');
+    expect(rename).toHaveValue('Tesco');
+    await user.clear(rename);
+    await user.type(rename, 'Tesco Express');
+    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/rules/r3')[0]?.body).toMatchObject({ payee: 'Tesco Express', categoryId: null }));
   });
 
   it('reorders, switches off and deletes rules', async () => {
     const api = setup({
-      'PUT /api/rules/order': [coffee, londis],
+      'PUT /api/rules/order': [coffee, londis, tesco],
       'PATCH /api/rules/r1': { ...londis, enabled: false },
       'DELETE /api/rules/r2': { ok: true },
     });
     const { user } = renderApp('/rules');
     await user.click(await screen.findByRole('button', { name: 'Move Londis down' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1'] }));
+    await waitFor(() => expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3'] }));
     await user.click(screen.getByRole('button', { name: 'Move Coffee up' }));
     await waitFor(() => expect(api.sent('PUT', '/api/rules/order')).toHaveLength(2));
     await user.click(screen.getByLabelText('Londis is on'));
@@ -94,9 +122,6 @@ describe('RulesPage', () => {
     const form = await screen.findByRole('form', { name: 'Rule' });
 
     // Saving straight away explains what's missing.
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    expect(await screen.findByText('Choose the category this rule sets')).toBeInTheDocument();
-    await choose(user, form, 'Set category to', 'Groceries');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
     expect(await screen.findByText(/Too small|expected string to have >=1/i)).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Name'), 'Londis');
@@ -158,6 +183,10 @@ describe('RulesPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 0 saved transactions$/);
 
+    // A rule has to do something.
+    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    expect(await screen.findByText(RULE_DOES_NOTHING)).toBeInTheDocument();
+    await choose(user, form, 'Set category to', 'Groceries');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
     await waitFor(() => expect(api.sent('POST', '/api/rules')).toHaveLength(1));
     expect(api.sent('POST', '/api/rules')[0]?.body).toEqual({
@@ -165,6 +194,7 @@ describe('RulesPage', () => {
       enabled: false,
       categoryId: 'groceries',
       transferAccountId: null,
+      payee: null,
       conditions: [
         { type: 'text', field: 'either', operator: 'contains', value: 'londis' },
         { type: 'amount', direction: 'either', min: 2000, max: 3050 },

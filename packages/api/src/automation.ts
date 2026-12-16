@@ -30,8 +30,10 @@ export class Automation {
     fallback: (transaction: T) => string | null,
   ): Promise<T[]> {
     const [rules, recurring] = await Promise.all([this.repository.listRules(), this.repository.listRecurring()]);
-    return transactions.map((transaction) => {
-      const result = automate({ ...transaction, accountId }, rules, recurring);
+    return transactions.map((original) => {
+      const result = automate({ ...original, accountId }, rules, recurring);
+      // A rule's new name is used for everything after, the payee's last category included.
+      const transaction = { ...original, payee: result.payee ?? original.payee };
       const fromRules = (transaction.categoryId ?? null) === null && result.categoryId !== null;
       return {
         ...transaction,

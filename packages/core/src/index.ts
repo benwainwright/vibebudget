@@ -7,3 +7,4 @@ export * from './types.ts';
 export * from './pots.ts';
 export * from './autobudget.ts';
 export * from './scheduled.ts';
+export * from './dashboard.ts';

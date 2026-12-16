@@ -92,6 +92,13 @@
       "when": 1797437093190,
       "tag": "0012_pending_automation",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797437331450,
+      "tag": "0013_rule_renames",
+      "breakpoints": true
     }
   ]
 }

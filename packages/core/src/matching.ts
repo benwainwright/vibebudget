@@ -156,9 +156,12 @@ export interface Rule {
   sortOrder: number;
   enabled: boolean;
   conditions: Condition[];
-  categoryId: string;
+  /** The category it sets; null for a rule that only renames the payee. */
+  categoryId: string | null;
   /** With the transfer category: the account the money goes to or comes from. */
   transferAccountId: string | null;
+  /** What it renames the payee to; null for a rule that only sets a category. */
+  payee: string | null;
 }
 
 export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
@@ -263,6 +266,8 @@ export function nextDue(
 }
 
 export interface Automation {
+  /** The payee as a rule renamed it; null when no rule renames it. */
+  payee: string | null;
   categoryId: string | null;
   recurringId: string | null;
   /** When a rule makes the transaction a transfer, the other account. */
@@ -271,22 +276,28 @@ export interface Automation {
 
 /**
  * Works out what the rules and recurring transactions say about a transaction.
- * The first recurring transaction that matches claims it and may give it a
- * category; otherwise the first enabled rule that matches sets the category.
+ * First the first enabled rule that renames a payee and matches renames it.
+ * Then, with the new name, the first recurring transaction that matches
+ * claims it and may give it a category; otherwise the first enabled rule
+ * that matches and sets a category sets it.
  */
 export function automate(
   transaction: Matchable,
   rules: readonly Rule[],
   recurring: readonly RecurringTransaction[],
 ): Automation {
-  const series = recurring.find((candidate) => matchesAll(candidate.conditions, transaction));
-  if (series?.categoryId) return { categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
-  const rule = rules.find(
+  const enabled = rules.filter((candidate) => candidate.enabled);
+  const rename = enabled.find((candidate) => candidate.payee !== null && matchesAll(candidate.conditions, transaction));
+  const payee = rename ? rename.payee : null;
+  const renamed = { ...transaction, payee: payee ?? transaction.payee };
+  const series = recurring.find((candidate) => matchesAll(candidate.conditions, renamed));
+  if (series?.categoryId) return { payee, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
+  const rule = enabled.find(
     (candidate) =>
-      candidate.enabled &&
+      candidate.categoryId !== null &&
       // A transfer to the account the transaction is already in would go nowhere.
       candidate.transferAccountId !== transaction.accountId &&
-      matchesAll(candidate.conditions, transaction),
+      matchesAll(candidate.conditions, renamed),
   );
-  return { categoryId: rule?.categoryId ?? null, recurringId: series?.id ?? null, transferAccountId: rule?.transferAccountId ?? null };
+  return { payee, categoryId: rule?.categoryId ?? null, recurringId: series?.id ?? null, transferAccountId: rule?.transferAccountId ?? null };
 }

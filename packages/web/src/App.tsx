@@ -10,6 +10,8 @@ import { Layout } from './components/Layout.tsx';
 import { AccountsPage } from './pages/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
+import { DashboardPage } from './pages/DashboardPage.tsx';
+import { PayeesPage } from './pages/PayeesPage.tsx';
 import { CategoriesPage } from './pages/CategoriesPage.tsx';
 import { PotPage } from './pages/PotPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
@@ -94,13 +96,15 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout onSignOut={signOut} />}>
-        <Route index element={<BudgetPage />} />
+        <Route index element={<DashboardPage />} />
+        <Route path="budget" element={<BudgetPage />} />
         <Route path="budget/:month" element={<BudgetPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="accounts/link" element={<LinkBankPage />} />
         <Route path="bank/callback" element={<BankCallbackPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="rules" element={<RulesPage />} />
+        <Route path="payees" element={<PayeesPage />} />
         <Route path="scheduled" element={<RecurringPage />} />
         <Route path="recurring" element={<Navigate to="/scheduled" replace />} />
         <Route path="categories" element={<CategoriesPage />} />
