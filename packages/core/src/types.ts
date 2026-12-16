@@ -209,7 +209,11 @@ export interface PendingTransaction {
   amount: Minor;
   payee: string;
   memo: string;
-  /** Chosen while it's pending; the transaction gets it when it settles. */
+  /** From rules or payee memory, or chosen by you; the transaction gets your choice when it settles. */
   categoryId: string | null;
   transferAccountId: string | null;
+  /** True once you've chosen the category yourself. */
+  chosen: boolean;
+  /** The scheduled transaction it was recognised as. */
+  recurringId: string | null;
 }

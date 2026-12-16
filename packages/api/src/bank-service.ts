@@ -170,7 +170,11 @@ export class BankService {
       const pending = await this.whileLinked(account.bankLinkId, () =>
         (provider.pending as NonNullable<typeof provider.pending>)(account.externalId, account.bankLinkId),
       );
-      await this.repository.replacePending(accountId, pending);
+      // Rules, scheduled transactions and payee memory apply to them as they will once they settle.
+      await this.repository.replacePending(
+        accountId,
+        await this.automation.forImport(accountId, pending, (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null),
+      );
     }
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString(), balance);

@@ -586,25 +586,31 @@ export class Repository {
   /** Records a sync, and the balance the bank reported if it reported one. */
   /**
    * Replaces an account's pending payments with what the bank says is pending
-   * now. Ones still pending keep the category chosen for them.
+   * now, categorised by rules and payee memory. One whose category you chose
+   * keeps your choice.
    */
   async replacePending(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
-    const chosen = new Map((await this.listPending(accountId)).map((row) => [row.importId, row]));
+    const chosen = new Map((await this.listPending(accountId)).filter((row) => row.chosen).map((row) => [row.importId, row]));
     await this.db.delete(schema.pendingTransactions).where(eq(schema.pendingTransactions.accountId, accountId));
     if (pending.length === 0) return;
     await this.db
       .insert(schema.pendingTransactions)
       .values(
-        pending.map(({ importId, date, amount, payee, memo }) => ({
-          accountId,
-          importId,
-          date,
-          amount,
-          payee,
-          memo,
-          categoryId: chosen.get(importId)?.categoryId ?? null,
-          transferAccountId: chosen.get(importId)?.transferAccountId ?? null,
-        })),
+        pending.map((payment) => {
+          const mine = chosen.get(payment.importId);
+          return {
+            accountId,
+            importId: payment.importId,
+            date: payment.date,
+            amount: payment.amount,
+            payee: payment.payee,
+            memo: payment.memo,
+            categoryId: mine ? mine.categoryId : (payment.categoryId ?? null),
+            transferAccountId: mine ? mine.transferAccountId : (payment.transferAccountId ?? null),
+            chosen: Boolean(mine),
+            recurringId: payment.recurringId ?? null,
+          };
+        }),
       )
       .onConflictDoNothing();
   }
@@ -621,12 +627,16 @@ export class Repository {
     if (categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('A payment can be split once it settles');
     await this.requireCategory(categoryId, true);
     if (transferAccountId) await this.requireTransferAccount(accountId, transferAccountId);
-    const [updated] = await this.db.update(schema.pendingTransactions).set({ categoryId, transferAccountId }).where(where).returning();
+    const [updated] = await this.db
+      .update(schema.pendingTransactions)
+      .set({ categoryId, transferAccountId, chosen: true })
+      .where(where)
+      .returning();
     return updated as PendingTransaction;
   }
 
   /**
-   * The categories chosen for an account's pending payments, by the bank's id.
+   * The categories you chose for an account's pending payments, by the bank's id.
    * A category deleted since, or a transfer whose other account went, is left out.
    */
   async pendingChoices(accountId: string): Promise<Map<string, { categoryId: string; transferAccountId: string | null }>> {
@@ -634,7 +644,8 @@ export class Repository {
     const choices = new Map<string, { categoryId: string; transferAccountId: string | null }>();
     for (const row of await this.listPending(accountId)) {
       const { categoryId, transferAccountId } = row;
-      if (categoryId === null) continue;
+      // Rules choose again when it settles; only your own choice is carried over.
+      if (!row.chosen || categoryId === null) continue;
       const known = categoryIds.has(categoryId) || (RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
       if (!known || (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId)) continue;
       choices.set(row.importId, { categoryId, transferAccountId });

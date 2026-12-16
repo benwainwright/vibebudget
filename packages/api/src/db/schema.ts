@@ -216,6 +216,10 @@ export const pendingTransactions = pgTable(
     /** Chosen while it was pending, and given to the transaction when it settles. */
     categoryId: text('category_id'),
     transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    /** True once you choose the category; until then rules and payee memory choose it at each sync. */
+    chosen: boolean('chosen').notNull().default(false),
+    /** The scheduled transaction it was recognised as. */
+    recurringId: text('recurring_id').references(() => recurringTransactions.id, { onDelete: 'set null' }),
   },
   (table) => [primaryKey({ columns: [table.accountId, table.importId] })],
 );

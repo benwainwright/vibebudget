@@ -300,7 +300,7 @@ describe('spending report', () => {
 });
 
 describe('pending card payments', () => {
-  const pendingPayment = { accountId: 'acc-1', importId: 'p1', date: '2026-12-16', amount: -350, payee: 'Coffee Cart', memo: '', categoryId: null, transferAccountId: null };
+  const pendingPayment = { accountId: 'acc-1', importId: 'p1', date: '2026-12-16', amount: -350, payee: 'Coffee Cart', memo: '', categoryId: null, transferAccountId: null, chosen: false, recurringId: null };
 
   it('shows them greyed above the rest, only in the usual order and unfiltered', async () => {
     const api = mockApi({
@@ -332,7 +332,8 @@ describe('pending card payments', () => {
       'GET /api/accounts': [account(), account({ id: 'cash', name: 'Cash' })],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
-      'GET /api/pending': () => [saved, { ...pendingPayment, importId: 'p2', payee: 'Bus' }],
+      'GET /api/pending': () => [saved, { ...pendingPayment, importId: 'p2', payee: 'Bus', recurringId: 'bus' }, { ...pendingPayment, importId: 'p3', payee: 'Gym', recurringId: 'gone' }],
+      'GET /api/recurring': [{ id: 'bus', name: 'Bus pass' }],
       'GET /api/transactions': page([]),
       'PUT /api/pending/acc-1/p1': ({ body }: { body: { categoryId: string } }) => {
         saved = { ...saved, ...body };
@@ -341,6 +342,9 @@ describe('pending card payments', () => {
     });
     const { user } = renderApp('/transactions');
     const row = await screen.findByTestId('pending-Coffee Cart');
+    // Scheduled transactions they match are shown, as on settled ones.
+    expect(await within(screen.getByTestId('pending-Bus')).findByText('Bus pass')).toBeInTheDocument();
+    expect(within(screen.getByTestId('pending-Gym')).getByText('Recurring')).toBeInTheDocument();
     await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
     await waitFor(() => expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null }));

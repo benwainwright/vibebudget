@@ -1,0 +1,3 @@
+ALTER TABLE "pending_transactions" ADD COLUMN "chosen" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "pending_transactions" ADD COLUMN "recurring_id" text;--> statement-breakpoint
+ALTER TABLE "pending_transactions" ADD CONSTRAINT "pending_transactions_recurring_id_recurring_transactions_id_fk" FOREIGN KEY ("recurring_id") REFERENCES "public"."recurring_transactions"("id") ON DELETE set null ON UPDATE no action;

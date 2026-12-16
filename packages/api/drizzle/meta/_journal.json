@@ -85,6 +85,13 @@
       "when": 1797436778530,
       "tag": "0011_pending_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797437093190,
+      "tag": "0012_pending_automation",
+      "breakpoints": true
     }
   ]
 }

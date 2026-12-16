@@ -92,6 +92,6 @@ describe('schema', () => {
     const references = [schema.bankTokens, schema.accounts, schema.categories, schema.assignments, schema.categoryTargets, schema.transactions, schema.transactionSplits, schema.rules, schema.deletedImports, schema.pendingTransactions].flatMap((table) =>
       getTableConfig(table).foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name),
     );
-    expect(references).toEqual(['bank_links', 'bank_links', 'category_groups', 'categories', 'categories', 'accounts', 'recurring_transactions', 'accounts', 'transactions', 'transactions', 'accounts', 'transactions', 'accounts', 'accounts', 'accounts', 'accounts']);
+    expect(references).toEqual(['bank_links', 'bank_links', 'category_groups', 'categories', 'categories', 'accounts', 'recurring_transactions', 'accounts', 'transactions', 'transactions', 'accounts', 'transactions', 'accounts', 'accounts', 'accounts', 'accounts', 'recurring_transactions']);
   });
 });

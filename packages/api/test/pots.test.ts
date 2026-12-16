@@ -187,6 +187,30 @@ describe('pots', () => {
     expect(settled).toMatchObject({ amount: -350, categoryId: coffee.id });
   });
 
+  it('categorises pending payments by rules and scheduled transactions, until you choose', async () => {
+    const accountId = await link();
+    const group = (await m.call('POST', '/groups', { name: 'Everyday' })).body;
+    const coffee = (await m.call('POST', '/categories', { groupId: group.id, name: 'Coffee' })).body;
+    const treats = (await m.call('POST', '/categories', { groupId: group.id, name: 'Treats' })).body;
+    const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
+    await m.call('POST', '/rules', { name: 'Coffee', conditions: contains('coffee'), categoryId: coffee.id });
+    const daily = (
+      await m.call('POST', '/recurring', { name: 'Daily coffee', frequency: 'weekly', categoryId: null, conditions: contains('coffee'), amount: -350, anchorDate: '2026-12-01' })
+    ).body;
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    const [pending] = (await m.call('GET', '/pending')).body;
+    expect(pending).toMatchObject({ categoryId: coffee.id, recurringId: daily.id, chosen: false });
+
+    // Your own choice outlasts the rules at the next sync, and goes with it when it settles.
+    await m.call('PUT', `/pending/${accountId}/${pending.importId}`, { categoryId: treats.id, transferAccountId: null });
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ categoryId: treats.id, chosen: true, recurringId: daily.id })]);
+    await m.monzoMock.request('/mock/settle', { method: 'POST' });
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    const settled = (await m.call('GET', '/transactions')).body.items.find((tx: { payee: string }) => tx.payee === 'Coffee Cart');
+    expect(settled).toMatchObject({ categoryId: treats.id, recurringId: daily.id });
+  });
+
   it('makes a pending payment a transfer when it settles, unless the category or account went', async () => {
     const accountId = await link();
     const cash = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash', balance: 0 })).body;
@@ -277,7 +301,7 @@ describe('unlinking and deleting accounts', () => {
 
     // A card payment that hasn't settled is listed apart, and counts towards nothing.
     expect((await m.call('GET', '/pending')).body).toEqual([
-      { accountId, importId: expect.any(String), date: expect.any(String), amount: -350, payee: 'Coffee Cart', memo: '', categoryId: null, transferAccountId: null },
+      { accountId, importId: expect.any(String), date: expect.any(String), amount: -350, payee: 'Coffee Cart', memo: '', categoryId: null, transferAccountId: null, chosen: false, recurringId: null },
     ]);
     expect((await m.call('GET', `/pending?accountId=${accountId}`)).body).toHaveLength(1);
     expect((await m.call('GET', '/pending?accountId=other')).body).toEqual([]);

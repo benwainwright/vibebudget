@@ -427,9 +427,16 @@ export function TransactionsPage() {
                   {!accountId && <Table.Td visibleFrom="md">{accountName.get(payment.accountId)}</Table.Td>}
                   <Table.Td>
                     <Text size="sm">{payment.payee}</Text>
-                    <Badge size="xs" variant="outline" color="gray">
-                      Pending
-                    </Badge>
+                    <Group gap={4}>
+                      <Badge size="xs" variant="outline" color="gray">
+                        Pending
+                      </Badge>
+                      {payment.recurringId && (
+                        <Badge size="xs" variant="light" color="grape" leftSection={<IconRepeat size={10} />}>
+                          {recurringName.get(payment.recurringId) ?? 'Recurring'}
+                        </Badge>
+                      )}
+                    </Group>
                   </Table.Td>
                   <Table.Td>
                     <LazyCategorySelect
