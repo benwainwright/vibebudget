@@ -64,6 +64,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
   const [direction, setDirection] = useState<'outflow' | 'inflow'>('outflow');
   const [amount, setAmount] = useState('');
   const [choice, setChoice] = useState<string | null>(null);
+  const transfer = fromChoice(choice).transferAccountId !== null;
   const create = useOptimistic({
     mutationFn: (input: NewTransaction) => unwrap(client.transactions.$post({ json: input })),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
@@ -92,7 +93,8 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
     const signed = direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
     // The form clears once it's saved, so nothing typed is lost if the server refuses it.
     create.mutate(
-      { accountId, date, payee, amount: signed, ...fromChoice(choice) },
+      // A transfer is named by its other account, so it has no payee of its own.
+      { accountId, date, payee: transfer ? '' : payee, amount: signed, ...fromChoice(choice) },
       {
         onSuccess: () => {
           setPayee('');
@@ -115,7 +117,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
             width={200}
           />
           <TextField label="Date" type="date" value={date} onChange={setDate} required />
-          <PayeeField label="Payee" value={payee} onChange={setPayee} width={200} />
+          {!transfer && <PayeeField label="Payee" value={payee} onChange={setPayee} width={200} />}
           <Segmented
             aria-label="Direction"
             value={direction}

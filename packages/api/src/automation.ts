@@ -63,6 +63,25 @@ export class Automation {
       changes.push({ id: transaction.id, categoryId, recurringId, transferAccountId });
     }
     await this.repository.saveLinks(changes);
+
+    // Pending payments too, so a new rule shows on them before they settle.
+    if (rulesToo) {
+      const pendingChanges = [];
+      for (const payment of await this.repository.listPending()) {
+        if (payment.chosen || payment.categoryId !== null) continue;
+        const result = automate(payment, rules, recurring);
+        if (result.categoryId === null) continue;
+        categorised++;
+        pendingChanges.push({
+          accountId: payment.accountId,
+          importId: payment.importId,
+          categoryId: result.categoryId,
+          recurringId: payment.recurringId ?? result.recurringId,
+          transferAccountId: result.transferAccountId,
+        });
+      }
+      await this.repository.savePendingLinks(pendingChanges);
+    }
     return { categorised, linked };
   }
 

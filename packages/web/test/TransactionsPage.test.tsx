@@ -311,6 +311,15 @@ describe('TransactionsPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(2));
     expect(api.sent('POST', '/api/transactions')[1]?.body).toMatchObject({ amount: 1000, date: '2026-12-01', categoryId: null });
+
+    // A transfer is named by its other account, so it asks for no payee.
+    await user.type(within(form).getByLabelText('Payee'), 'Typed first');
+    await user.type(within(form).getByLabelText('Amount'), '5');
+    await choose(user, form, 'Category', 'Transfer: Savings');
+    expect(within(form).queryByLabelText('Payee')).not.toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(3));
+    expect(api.sent('POST', '/api/transactions')[2]?.body).toMatchObject({ payee: '', transferAccountId: 'acc-2' });
   });
 
   it('reports a failed add', async () => {

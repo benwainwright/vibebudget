@@ -188,19 +188,21 @@ test('keeps cash on hand, filled by transfers from another account', async () =>
 
   await page.getByRole('link', { name: 'Transactions' }).click();
   const form = page.getByRole('form', { name: 'Add transaction' });
-  await form.getByLabel('Payee').fill('Cash machine');
   await form.getByLabel('Amount').fill('20');
   await pick(form, 'Category', 'Transfer: Cash');
+  // A transfer is named by its other account, so there's no payee to fill in.
+  await expect(form.getByLabel('Payee')).toHaveCount(0);
   await form.getByRole('button', { name: 'Add' }).click();
   // The list opens on the first account, which the money comes out of.
-  await expect(page.getByTestId('transaction-Cash machine')).toHaveCount(1);
-  await expect(page.getByTestId('transaction-Cash machine')).toContainText('-£20.00');
+  const transfer = page.getByTestId('transaction-');
+  await expect(transfer).toHaveCount(1);
+  await expect(transfer).toContainText('-£20.00');
 
   // The other side is in the cash account.
   await page.getByRole('link', { name: /^Cash.*£20\.00/ }).click();
-  await expect(page.getByTestId('transaction-Cash machine')).toHaveCount(1);
-  await expect(page.getByTestId('transaction-Cash machine')).toContainText('£20.00');
-  await expect(page.getByTestId('transaction-Cash machine').getByLabel('Category for Cash machine')).toHaveValue(/^Transfer: /);
+  await expect(transfer).toHaveCount(1);
+  await expect(transfer).toContainText('£20.00');
+  await expect(transfer.getByLabel(/^Category for /)).toHaveValue(/^Transfer: /);
 });
 
 test('also links a bank through GoCardless', async () => {

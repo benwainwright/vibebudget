@@ -121,6 +121,12 @@ export interface PotTransferRecord {
 }
 
 /** What automation decided for one transaction. */
+/** Picks out a pending payment. */
+export interface PendingKey {
+  accountId: string;
+  importId: string;
+}
+
 export interface TransactionLinks {
   id: string;
   categoryId: string | null;
@@ -1258,6 +1264,22 @@ export class Repository {
     for (const { id: transactionId, categoryId, recurringId, transferAccountId } of links) {
       await this.db.update(schema.transactions).set({ categoryId, recurringId }).where(eq(schema.transactions.id, transactionId));
       if (transferAccountId) await this.makeTransfer(transactionId, transferAccountId);
+    }
+  }
+
+  /** Fills in what rules chose for pending payments, leaving the ones you chose yourself. */
+  async savePendingLinks(links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[]): Promise<void> {
+    for (const { accountId, importId, categoryId, recurringId, transferAccountId } of links) {
+      await this.db
+        .update(schema.pendingTransactions)
+        .set({ categoryId, recurringId, transferAccountId })
+        .where(
+          and(
+            eq(schema.pendingTransactions.accountId, accountId),
+            eq(schema.pendingTransactions.importId, importId),
+            eq(schema.pendingTransactions.chosen, false),
+          ),
+        );
     }
   }
 

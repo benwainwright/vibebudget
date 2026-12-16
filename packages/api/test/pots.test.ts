@@ -224,6 +224,28 @@ describe('pots', () => {
     expect(settled).toMatchObject({ amount: -350, categoryId: coffee.id });
   });
 
+  it('applies a new rule to pending payments, but not to ones you chose', async () => {
+    const accountId = await link();
+    const group = (await m.call('POST', '/groups', { name: 'Everyday' })).body;
+    const coffee = (await m.call('POST', '/categories', { groupId: group.id, name: 'Coffee' })).body;
+    const [pending] = (await m.call('GET', '/pending')).body;
+    expect(pending.categoryId).toBeNull();
+    // No rule matches it yet.
+    await m.call('POST', '/rules/apply');
+    expect((await m.call('GET', '/pending')).body[0].categoryId).toBeNull();
+    await m.call('POST', '/rules', {
+      name: 'Coffee',
+      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'coffee' }],
+      categoryId: coffee.id,
+    });
+    expect((await m.call('POST', '/rules/apply')).body.categorised).toBeGreaterThanOrEqual(1);
+    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ categoryId: coffee.id, chosen: false })]);
+    // Applying again changes nothing, and your own choice stays.
+    await m.call('PUT', `/pending/${accountId}/${pending.importId}`, { categoryId: null, transferAccountId: null });
+    await m.call('POST', '/rules/apply');
+    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ categoryId: null, chosen: true })]);
+  });
+
   it('categorises pending payments by rules and scheduled transactions, until you choose', async () => {
     const accountId = await link();
     const group = (await m.call('POST', '/groups', { name: 'Everyday' })).body;

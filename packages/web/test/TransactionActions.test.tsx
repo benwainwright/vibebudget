@@ -148,6 +148,32 @@ describe('split transactions', () => {
     await waitFor(() => expect(screen.getByLabelText('Category for Supermarket')).toHaveValue(''));
   }, 30_000);
 
+  it('asks for no payee on a part that is a transfer', async () => {
+    const api = setup([tx('Shop', { categoryId: 'groceries' })], {
+      'GET /api/accounts': [account(), account({ id: 'cash', name: 'Cash' })],
+      'PUT /api/transactions/Shop/splits': { ok: true },
+    });
+    const { user } = renderApp('/transactions?accountId=all');
+    await user.click(await screen.findByLabelText('Category for Shop'));
+    await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
+    const form = await screen.findByRole('form', { name: 'Split' });
+    await user.clear(within(form).getByLabelText('Amount 1'));
+    await user.type(within(form).getByLabelText('Amount 1'), '80');
+    await user.type(within(form).getByLabelText('Payee 2'), 'Typed first');
+    await choose(user, within(form).getByTestId('split-1'), 'Category 2', 'Transfer: Cash');
+    expect(within(form).queryByLabelText('Payee 2')).not.toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Amount 2'), '20');
+    await user.click(within(form).getByRole('button', { name: 'Save split' }));
+    await waitFor(() =>
+      expect(api.sent('PUT', '/api/transactions/Shop/splits')[0]?.body).toEqual({
+        splits: [
+          { categoryId: 'groceries', amount: -8000, payee: '', transferAccountId: null },
+          { categoryId: 'transfer', amount: -2000, payee: '', transferAccountId: 'cash' },
+        ],
+      }),
+    );
+  });
+
   it('starts splitting a transfer with no category, since a part can’t be a transfer', async () => {
     setup([tx('ATM', { categoryId: 'transfer', transferAccountId: 'cash' })]);
     const { user } = renderApp('/transactions');

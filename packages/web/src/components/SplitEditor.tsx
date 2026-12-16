@@ -61,7 +61,8 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
           categoryId: categoryId as string,
           transferAccountId,
           amount: sign * Math.abs(parsed[index] as number),
-          payee: line.payee.trim(),
+          // A transfer is named by its other account, so it has no payee of its own.
+          payee: transferAccountId ? '' : line.payee.trim(),
         };
       }),
     );
@@ -75,13 +76,15 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
         </Typography.Text>
         {lines.map((line, index) => (
           <Flex key={index} align="flex-end" gap={8} wrap data-testid={`split-${index}`}>
-            <PayeeField
-              label={`Payee ${index + 1}`}
-              placeholder={transaction.payee}
-              value={line.payee}
-              width={140}
-              onChange={(payee) => change(index, { payee })}
-            />
+            {fromChoice(line.choice).transferAccountId === null && (
+              <PayeeField
+                label={`Payee ${index + 1}`}
+                placeholder={transaction.payee}
+                value={line.payee}
+                width={140}
+                onChange={(payee) => change(index, { payee })}
+              />
+            )}
             <div style={{ flex: 1, minWidth: 180 }}>
               <CategorySelect
                 label={`Category ${index + 1}`}
