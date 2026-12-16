@@ -1,6 +1,6 @@
 import type { Account, Transaction } from '@budget/core';
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
-import type { TransactionFilters } from './queries.ts';
+import { newestFirst, type TransactionFilters } from './queries.ts';
 
 /**
  * Helpers that change cached data the way a write will change the server's,
@@ -51,10 +51,13 @@ export function updateTransactions(queryClient: QueryClient, change: (transactio
   }));
 }
 
-/** Puts a new transaction into every cached list it belongs in, in date order. */
+/**
+ * Puts a new transaction into every cached list it belongs in that is newest
+ * first. Lists in another order get it when they reload.
+ */
 export function addTransaction(queryClient: QueryClient, transaction: Transaction) {
   eachTransactionList(queryClient, (data, filters) => {
-    if (!fits(transaction, filters)) return data;
+    if (!fits(transaction, filters) || !newestFirst(filters)) return data;
     let placed = false;
     const pages = data.pages.map((page) => {
       if (placed) return page;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { isIsoDate, isMonth } from './month.ts';
+import { isIsoDate, isMonth, monthRange } from './month.ts';
 import { DIRECTIONS, FREQUENCIES, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
-import { ACCOUNT_TYPES, BANK_PROVIDERS, TRANSFER_CATEGORY_ID } from './types.ts';
+import { ACCOUNT_TYPES, BANK_PROVIDERS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
 export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
@@ -121,7 +121,18 @@ export const transactionQuerySchema = z.object({
     .refine((value) => Number(value) >= 1 && Number(value) <= 500, 'Expected 1 to 500')
     .optional(),
   cursor: z.string().min(1).optional(),
+  /** Newest first by date unless given. */
+  sort: z.enum(TRANSACTION_SORTS).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
 });
+
+/** The longest stretch a report covers, so one request can't ask for decades. */
+export const MAX_REPORT_MONTHS = 60;
+
+export const reportQuerySchema = z
+  .object({ from: monthSchema, to: monthSchema })
+  .refine(({ from, to }) => from <= to, 'The first month must come before the last')
+  .refine(({ from, to }) => monthRange(from, to).length <= MAX_REPORT_MONTHS, `A report covers at most ${MAX_REPORT_MONTHS} months`);
 
 const dayOfMonth = z.number().int().min(1).max(31);
 const size = amountSchema.nonnegative().nullable();
@@ -250,6 +261,7 @@ export const potSettingsSchema = z
     rolloverDays: z.number().int().min(0).max(27),
     autoBudgetOnIncome: z.boolean(),
     keepInAccount: amountSchema.nonnegative(),
+    hiddenPotIds: z.array(z.string().min(1)).max(500),
   })
   .partial();
 

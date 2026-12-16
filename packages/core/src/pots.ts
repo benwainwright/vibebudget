@@ -27,6 +27,8 @@ export interface PotSettings {
    * direct debits. Money only goes into pots while the account keeps this much.
    */
   keepInAccount: Minor;
+  /** Pots left out of the sidebar. */
+  hiddenPotIds: string[];
 }
 
 export const DEFAULT_POT_SETTINGS: PotSettings = {
@@ -36,6 +38,7 @@ export const DEFAULT_POT_SETTINGS: PotSettings = {
   rolloverDays: 0,
   autoBudgetOnIncome: false,
   keepInAccount: 10000,
+  hiddenPotIds: [],
 };
 
 export interface PotTarget {

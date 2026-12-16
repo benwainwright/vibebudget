@@ -74,6 +74,8 @@ export interface Transaction {
   splits: Split[];
   /** For a transfer, the other account: the money's other side is a transaction there. */
   transferAccountId: string | null;
+  /** The account's balance once this transaction is counted. Only on transactions listed by the server. */
+  balance?: Minor;
 }
 
 export interface CategoryGroup {
@@ -177,4 +179,23 @@ export interface BudgetMonth {
   /** Number of on-budget transactions in this month without a category. */
   uncategorised: number;
   groups: BudgetGroupLine[];
+}
+
+/** What a transactions list can be sorted by. */
+export const TRANSACTION_SORTS = ['date', 'account', 'payee', 'category', 'amount'] as const;
+export type TransactionSort = (typeof TRANSACTION_SORTS)[number];
+export type SortOrder = 'asc' | 'desc';
+
+/** Money spent in each category, month by month. */
+export interface SpendingReport {
+  months: string[];
+  rows: SpendingRow[];
+}
+
+export interface SpendingRow {
+  /** null for transactions without a category yet. */
+  categoryId: string | null;
+  /** Spent in each of the report's months, in the same order. Positive is money out; a refund takes away. */
+  amounts: Minor[];
+  total: Minor;
 }

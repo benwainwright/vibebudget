@@ -18,11 +18,15 @@ import {
   type Month,
   type IsoDate,
   monthOf,
+  monthRange,
   type RecurringInput,
   type RecurringTransaction,
   type Rule,
   type RuleInput,
+  type SortOrder,
+  type SpendingReport,
   type Transaction,
+  type TransactionSort,
   type UpdateAccountInput,
   type UpdateCategoryInput,
   type UpdateGroupInput,
@@ -31,7 +35,7 @@ import {
   type UpdateTransactionInput,
 } from '@budget/core';
 import { exportData, importData, type ExportFile, type ImportSummary } from './data-transfer.ts';
-import { and, arrayContains, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, sql, type SQL } from 'drizzle-orm';
+import { and, arrayContains, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, like, lt, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import * as schema from './db/schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
@@ -144,18 +148,41 @@ function toTransaction(row: TransactionRow): Transaction {
 
 const NEWEST_FIRST = [desc(schema.transactions.date), desc(schema.transactions.createdAt), desc(schema.transactions.id)];
 
-const encodeCursor = (parts: [string, string, string]) => Buffer.from(JSON.stringify(parts)).toString('base64url');
+/**
+ * A page link. Newest first, it is the last row's position, so pages stay
+ * stable while new transactions arrive. In any other order it is how many
+ * rows came before.
+ */
+type Cursor = [string, string, string] | [number];
 
-function decodeCursor(cursor: string): [string, string, string] {
+const encodeCursor = (parts: Cursor) => Buffer.from(JSON.stringify(parts)).toString('base64url');
+
+function decodeCursor(cursor: string, keyed: boolean): Cursor {
   try {
     const parts = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as unknown;
-    if (Array.isArray(parts) && parts.length === 3 && parts.every((part) => typeof part === 'string')) {
+    if (keyed && Array.isArray(parts) && parts.length === 3 && parts.every((part) => typeof part === 'string')) {
       return parts as [string, string, string];
+    }
+    if (!keyed && Array.isArray(parts) && parts.length === 1 && Number.isSafeInteger(parts[0]) && (parts[0] as number) > 0) {
+      return parts as [number];
     }
   } catch {
     // Fall through to the error below.
   }
   throw new BadRequestError('That page link is no longer valid');
+}
+
+/** Sorting by anything else keeps the newest first among equals, then a fixed order. */
+const SORT_COLUMNS: Record<Exclude<TransactionSort, 'date'>, SQL | typeof schema.transactions.amount> = {
+  amount: schema.transactions.amount,
+  payee: sql`lower(${schema.transactions.payee})`,
+  category: sql`lower(${schema.categories.name})`,
+  account: sql`lower(${schema.accounts.name})`,
+};
+
+export interface TransactionOrder {
+  sort?: TransactionSort;
+  order?: SortOrder;
 }
 
 const TABLE_NAMES = new Map<unknown, string>([
@@ -629,28 +656,118 @@ export class Repository {
   }
 
   /**
-   * One page of transactions, newest first. The cursor marks the last row of
-   * the previous page, so pages stay stable while new transactions arrive.
+   * One page of transactions, newest first unless another order is given.
+   * Each has the balance of its account once it is counted.
    */
-  async pageTransactions(filter: TransactionFilter, limit: number, cursor?: string): Promise<TransactionPage> {
+  async pageTransactions(
+    filter: TransactionFilter,
+    limit: number,
+    cursor?: string,
+    { sort = 'date', order = 'desc' }: TransactionOrder = {},
+  ): Promise<TransactionPage> {
     const conditions = this.transactionConditions(filter);
-    if (cursor) {
-      const [date, createdAt, rowId] = decodeCursor(cursor);
+    // Newest first, a page carries on from the last row; any other way, from a count of rows.
+    const keyed = sort === 'date' && order === 'desc';
+    const position = cursor ? decodeCursor(cursor, keyed) : null;
+    if (position?.length === 3) {
+      const [date, createdAt, rowId] = position;
       conditions.push(
         sql`(${schema.transactions.date}, ${schema.transactions.createdAt}, ${schema.transactions.id}) < (${date}, ${createdAt}::timestamptz, ${rowId})`,
       );
     }
+    const direction = order === 'asc' ? asc : desc;
+    const ordering =
+      sort === 'date'
+        ? [direction(schema.transactions.date), direction(schema.transactions.createdAt), direction(schema.transactions.id)]
+        : [sql`${direction(SORT_COLUMNS[sort])} nulls last`, ...NEWEST_FIRST];
+    const offset = position?.length === 1 ? position[0] : 0;
     const rows = await this.db
-      .select()
+      .select(getTableColumns(schema.transactions))
       .from(schema.transactions)
+      .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+      .leftJoin(schema.categories, eq(schema.transactions.categoryId, schema.categories.id))
       .where(and(...conditions))
-      .orderBy(...NEWEST_FIRST)
-      .limit(limit + 1);
+      .orderBy(...ordering)
+      .limit(limit + 1)
+      .offset(offset);
     const items = rows.slice(0, limit);
     const last = items[items.length - 1];
+    let nextCursor: string | null = null;
+    if (rows.length > limit && last) {
+      nextCursor = encodeCursor(keyed ? [last.date, last.createdAt, last.id] : [offset + limit]);
+    }
+    const balances = await this.runningBalances(items.map((row) => row.id));
     return {
-      items: await this.withSplits(items.map(toTransaction)),
-      nextCursor: rows.length > limit && last ? encodeCursor([last.date, last.createdAt, last.id]) : null,
+      items: (await this.withSplits(items.map(toTransaction))).map((transaction) => ({
+        ...transaction,
+        balance: balances.get(transaction.id) as number,
+      })),
+      nextCursor,
+    };
+  }
+
+  /** Each transaction's account balance once it, and everything in that account before it, is counted. */
+  private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
+    if (transactionIds.length === 0) return new Map();
+    const before = sql`(select coalesce(sum(earlier.amount), 0) from ${schema.transactions} earlier
+      where earlier.account_id = ${schema.transactions.accountId}
+      and (earlier.date, earlier.created_at, earlier.id) <= (${schema.transactions.date}, ${schema.transactions.createdAt}, ${schema.transactions.id}))`;
+    const rows = await this.db
+      .select({ id: schema.transactions.id, balance: sql<string>`${before}` })
+      .from(schema.transactions)
+      .where(inArray(schema.transactions.id, transactionIds));
+    return new Map(rows.map((row) => [row.id, Number(row.balance)]));
+  }
+
+  /**
+   * Money spent in each category from one month to another, in accounts on
+   * the budget. Transfers and income aren't spending. Without a category,
+   * only money going out counts, since money coming in is usually income.
+   */
+  async spendingReport(from: Month, to: Month): Promise<SpendingReport> {
+    const months = monthRange(from, to);
+    const month = sql<string>`substr(${schema.transactions.date}, 1, 7)`;
+    const inRange = and(
+      eq(schema.accounts.onBudget, true),
+      gte(schema.transactions.date, `${from}-01`),
+      lte(schema.transactions.date, `${to}-31`),
+    );
+    const notSpending = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
+    const [whole, parts, uncategorised] = await Promise.all([
+      this.db
+        .select({ month, categoryId: schema.transactions.categoryId, amount: sql<string>`sum(${schema.transactions.amount})` })
+        .from(schema.transactions)
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(and(inRange, isNotNull(schema.transactions.categoryId), notInArray(schema.transactions.categoryId, notSpending)))
+        .groupBy(month, schema.transactions.categoryId),
+      this.db
+        .select({ month, categoryId: schema.transactionSplits.categoryId, amount: sql<string>`sum(${schema.transactionSplits.amount})` })
+        .from(schema.transactionSplits)
+        .innerJoin(schema.transactions, eq(schema.transactionSplits.transactionId, schema.transactions.id))
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(and(inRange, notInArray(schema.transactionSplits.categoryId, notSpending)))
+        .groupBy(month, schema.transactionSplits.categoryId),
+      this.db
+        .select({ month, categoryId: sql<null>`null`, amount: sql<string>`sum(${schema.transactions.amount})` })
+        .from(schema.transactions)
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(and(inRange, isNull(schema.transactions.categoryId), lt(schema.transactions.amount, 0)))
+        .groupBy(month),
+    ]);
+    const byCategory = new Map<string | null, number[]>();
+    for (const row of [...whole, ...parts, ...uncategorised]) {
+      const amounts = byCategory.get(row.categoryId) ?? months.map(() => 0);
+      const at = months.indexOf(row.month);
+      amounts[at] = (amounts[at] as number) - Number(row.amount);
+      byCategory.set(row.categoryId, amounts);
+    }
+    return {
+      months,
+      rows: [...byCategory].map(([categoryId, amounts]) => ({
+        categoryId,
+        amounts,
+        total: amounts.reduce((total, amount) => total + amount, 0),
+      })),
     };
   }
 

@@ -65,7 +65,7 @@ describe('pots', () => {
     const { rent, holiday } = await setUpBudget();
 
     let status = (await m.call('GET', '/pots')).body;
-    expect(status.settings).toEqual({ keepInAccount: 10000, accountId, laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false });
+    expect(status.settings).toEqual({ keepInAccount: 10000, accountId, laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false, hiddenPotIds: [] });
     expect(status.accounts).toEqual([{ id: accountId, name: 'Monzo Current Account ••1234' }]);
     expect(status.pots.map((pot: { name: string }) => pot.name)).toEqual(['Holiday', 'Bills', 'Later']);
     expect(status.error).toBeNull();
@@ -131,7 +131,16 @@ describe('pots', () => {
     const cron = async () => (await (await m.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } })).json()) as { pots: { error?: string } };
     expect((await cron()).pots).toMatchObject({ live: false, made: [] });
 
+    const all = (await m.call('GET', '/pots/all')).body;
+    expect(all.hiddenPotIds).toEqual([]);
+    expect(all.accounts).toEqual([
+      expect.objectContaining({ accountName: expect.any(String), error: null, pots: expect.arrayContaining([expect.objectContaining({ id: 'pot_mock_bills', name: 'Bills' })]) }),
+    ]);
+    await m.call('PATCH', '/pots/settings', { hiddenPotIds: ['pot_mock_bills'] });
+    expect((await m.call('GET', '/pots/all')).body.hiddenPotIds).toEqual(['pot_mock_bills']);
+
     await m.monzoMock.request('/mock/expire', { method: 'POST' });
+    expect((await m.call('GET', '/pots/all')).body.accounts).toEqual([expect.objectContaining({ pots: [], error: expect.stringMatching(/re-approve/) })]);
     const status = (await m.call('GET', '/pots')).body;
     expect(status.plan).toBeNull();
     expect(status.error).toMatch(/re-approve/);

@@ -1,4 +1,15 @@
-import { SPLIT_CATEGORY_ID, formatMonth, isMonth, toIsoDate, type Account, type Split, type Transaction } from '@budget/core';
+import {
+  SPLIT_CATEGORY_ID,
+  TRANSACTION_SORTS,
+  formatMonth,
+  isMonth,
+  toIsoDate,
+  type Account,
+  type SortOrder,
+  type Split,
+  type Transaction,
+  type TransactionSort,
+} from '@budget/core';
 import {
   ActionIcon,
   Alert,
@@ -17,8 +28,21 @@ import {
   Text,
   TextInput,
   Title,
+  UnstyledButton,
 } from '@mantine/core';
-import { IconArrowsSplit, IconCalendar, IconCalendarRepeat, IconDots, IconFilter, IconPencil, IconRepeat, IconTag } from '@tabler/icons-react';
+import {
+  IconArrowsSplit,
+  IconCalendar,
+  IconCalendarRepeat,
+  IconChevronDown,
+  IconChevronUp,
+  IconDots,
+  IconFilter,
+  IconPencil,
+  IconRepeat,
+  IconSelector,
+  IconTag,
+} from '@tabler/icons-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -168,6 +192,46 @@ export function deleteWarning(transaction: Transaction, accounts: Account[] | un
   return parts.join(' ');
 }
 
+/** The way a column sorts when you first choose it: dates newest first, everything else A to Z or smallest first. */
+const FIRST_ORDER: Record<TransactionSort, SortOrder> = { date: 'desc', account: 'asc', payee: 'asc', category: 'asc', amount: 'asc' };
+
+const isSort = (value: string | null): value is TransactionSort => TRANSACTION_SORTS.includes(value as TransactionSort);
+
+interface SortableProps {
+  column: TransactionSort;
+  label: string;
+  sort: TransactionSort;
+  order: SortOrder;
+  onSort: (column: TransactionSort) => void;
+  align?: 'right';
+}
+
+/** A column heading that sorts by its column, and the other way when pressed again. */
+function Sortable({ column, label, sort, order, onSort, align }: SortableProps) {
+  const active = column === sort;
+  const Icon = active ? (order === 'asc' ? IconChevronUp : IconChevronDown) : IconSelector;
+  return (
+    <UnstyledButton
+      onClick={() => onSort(column)}
+      aria-label={`Sort by ${label.toLowerCase()}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        fontWeight: 'inherit',
+        fontSize: 'inherit',
+        ...(align === 'right' ? { width: '100%', justifyContent: 'flex-end' } : {}),
+      }}
+    >
+      {label}
+      <Icon size={14} stroke={1.5} style={{ opacity: active ? 1 : 0.4 }} />
+    </UnstyledButton>
+  );
+}
+
+const ariaSort = (column: TransactionSort, sort: TransactionSort, order: SortOrder) =>
+  column === sort ? (order === 'asc' ? 'ascending' : 'descending') : undefined;
+
 export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const accountId = params.get('accountId') ?? undefined;
@@ -176,10 +240,13 @@ export function TransactionsPage() {
   const monthParam = params.get('month');
   const month = monthParam && isMonth(monthParam) ? monthParam : undefined;
   const tag = params.get('tag') ?? undefined;
+  const sortParam = params.get('sort');
+  const sort: TransactionSort = isSort(sortParam) ? sortParam : 'date';
+  const order: SortOrder = params.get('order') === 'asc' || params.get('order') === 'desc' ? (params.get('order') as SortOrder) : FIRST_ORDER[sort];
   const accounts = useAccounts();
   const tags = useTags();
   const categories = useCategories();
-  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag });
+  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag, sort, order });
   const recurring = useRecurring();
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
@@ -222,6 +289,24 @@ export function TransactionsPage() {
     else next.delete(key);
     setParams(next);
   };
+
+  const sortBy = (column: TransactionSort) => {
+    const next = new URLSearchParams(params);
+    const nextOrder = column === sort ? (order === 'asc' ? 'desc' : 'asc') : FIRST_ORDER[column];
+    if (column === 'date' && nextOrder === 'desc') {
+      next.delete('sort');
+      next.delete('order');
+    } else {
+      next.set('sort', column);
+      next.set('order', nextOrder);
+    }
+    setParams(next);
+  };
+  const heading = (column: TransactionSort, label: string, align?: 'right') => (
+    <Sortable column={column} label={label} sort={sort} order={order} onSort={sortBy} align={align} />
+  );
+  // A running balance only makes sense for one account, in date order.
+  const showBalance = accountId !== undefined && sort === 'date';
 
   const accountName = new Map(accounts.data?.map((account) => [account.id, account.name]));
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
@@ -291,11 +376,20 @@ export function TransactionsPage() {
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Date</Table.Th>
-              {!accountId && <Table.Th visibleFrom="md">Account</Table.Th>}
-              <Table.Th>Payee</Table.Th>
-              <Table.Th miw={150} w={260}>Category</Table.Th>
-              <Table.Th ta="right">Amount</Table.Th>
+              <Table.Th aria-sort={ariaSort('date', sort, order)}>{heading('date', 'Date')}</Table.Th>
+              {!accountId && (
+                <Table.Th visibleFrom="md" aria-sort={ariaSort('account', sort, order)}>
+                  {heading('account', 'Account')}
+                </Table.Th>
+              )}
+              <Table.Th aria-sort={ariaSort('payee', sort, order)}>{heading('payee', 'Payee')}</Table.Th>
+              <Table.Th miw={150} w={260} aria-sort={ariaSort('category', sort, order)}>
+                {heading('category', 'Category')}
+              </Table.Th>
+              <Table.Th ta="right" aria-sort={ariaSort('amount', sort, order)}>
+                {heading('amount', 'Amount', 'right')}
+              </Table.Th>
+              {showBalance && <Table.Th ta="right">Balance</Table.Th>}
               <Table.Th />
             </Table.Tr>
           </Table.Thead>
@@ -385,6 +479,15 @@ export function TransactionsPage() {
                       {money(transaction.amount)}
                     </Text>
                   </Table.Td>
+                  {showBalance && (
+                    <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }} data-testid="balance">
+                      {transaction.balance !== undefined && (
+                        <Text size="sm" c={amountColor(transaction.balance)}>
+                          {money(transaction.balance)}
+                        </Text>
+                      )}
+                    </Table.Td>
+                  )}
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
                       <Menu position="bottom-end" withinPortal>

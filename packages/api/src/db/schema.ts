@@ -158,6 +158,8 @@ export const transactions = pgTable(
   (table) => [
     uniqueIndex('transactions_import_idx').on(table.accountId, table.importId),
     index('transactions_date_idx').on(table.date),
+    // For each transaction's running balance: everything before it in its account.
+    index('transactions_account_order_idx').on(table.accountId, table.date, table.createdAt, table.id),
     index('transactions_recurring_idx').on(table.recurringId),
     index('transactions_tags_idx').using('gin', table.tags),
   ],

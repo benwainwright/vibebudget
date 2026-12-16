@@ -1,4 +1,4 @@
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID as INCOME, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '../src/app.ts';
 import { createTestApp, NOW } from './helpers.ts';
@@ -262,5 +262,94 @@ describe('notes and tags', () => {
       { tag: 'work', count: 2 },
     ]);
     expect((await t.call('PATCH', `/transactions/${train.id}`, { tags: [''] })).status).toBe(400);
+  });
+});
+
+describe('sorting and running balances', () => {
+  const add = (accountId: string, date: string, amount: number, payee: string, extra: Record<string, unknown> = {}) =>
+    t.call('POST', '/transactions', { accountId, date, amount, payee, ...extra });
+  const list = async (query: string) => (await t.call('GET', `/transactions?${query}`)).body;
+
+  it('gives each transaction its account’s balance once it is counted', async () => {
+    await add(current, '2026-12-01', 100000, 'Salary');
+    await add(current, '2026-12-03', -2500, 'Cafe');
+    await add(cash, '2026-12-02', 5000, 'Found');
+    await add(current, '2026-12-02', -10000, 'Rent');
+    const page = await list(`accountId=${current}`);
+    expect(page.items.map((tx: { payee: string; balance: number }) => [tx.payee, tx.balance])).toEqual([
+      ['Cafe', 87500],
+      ['Rent', 90000],
+      ['Salary', 100000],
+    ]);
+    // Filters don't change the balance: it's still the whole account's.
+    expect((await list('tag=none')).items).toEqual([]);
+    expect((await list(`accountId=${current}&month=2026-12&limit=1`)).items[0].balance).toBe(87500);
+  });
+
+  it('sorts by any column, both ways, a page at a time', async () => {
+    const food = await category('Food');
+    const bills = await category('Bills');
+    await add(current, '2026-12-01', -500, 'banana', { categoryId: food.id });
+    await add(cash, '2026-12-02', -9000, 'Apple', { categoryId: bills.id });
+    await add(current, '2026-12-03', 2000, 'cherry');
+    const payees = async (query: string) => (await list(query)).items.map((tx: { payee: string }) => tx.payee);
+    expect(await payees('sort=date&order=asc')).toEqual(['banana', 'Apple', 'cherry']);
+    expect(await payees('sort=date')).toEqual(['cherry', 'Apple', 'banana']);
+    expect(await payees('sort=payee&order=asc')).toEqual(['Apple', 'banana', 'cherry']);
+    expect(await payees('sort=payee&order=desc')).toEqual(['cherry', 'banana', 'Apple']);
+    expect(await payees('sort=amount&order=asc')).toEqual(['Apple', 'banana', 'cherry']);
+    // Without a category comes last either way.
+    expect(await payees('sort=category&order=asc')).toEqual(['Apple', 'banana', 'cherry']);
+    expect(await payees('sort=category&order=desc')).toEqual(['banana', 'Apple', 'cherry']);
+    expect(await payees('sort=account&order=asc')).toEqual(['Apple', 'cherry', 'banana']);
+
+    const first = await list('sort=payee&order=asc&limit=2');
+    expect(first.items.map((tx: { payee: string }) => tx.payee)).toEqual(['Apple', 'banana']);
+    const second = await list(`sort=payee&order=asc&limit=2&cursor=${first.nextCursor}`);
+    expect(second).toMatchObject({ items: [expect.objectContaining({ payee: 'cherry' })], nextCursor: null });
+
+    // A page link only works in the order it was made for.
+    const newest = await list('limit=1');
+    expect((await t.call('GET', `/transactions?sort=payee&cursor=${newest.nextCursor}`)).status).toBe(400);
+    expect((await t.call('GET', `/transactions?cursor=${first.nextCursor}`)).status).toBe(400);
+    expect((await t.call('GET', '/transactions?sort=colour')).status).toBe(400);
+  });
+});
+
+describe('spending report', () => {
+  it('adds up spending by category and month, leaving out income and transfers', async () => {
+    const food = await category('Food');
+    const fun = await category('Fun');
+    const add = (accountId: string, date: string, amount: number, extra: Record<string, unknown> = {}) =>
+      t.call('POST', '/transactions', { accountId, date, amount, payee: 'Shop', ...extra });
+    await add(current, '2026-10-05', -3000, { categoryId: food.id });
+    await add(current, '2026-10-20', 500, { categoryId: food.id }); // a refund
+    await add(current, '2026-12-01', -1000, { categoryId: food.id });
+    await add(current, '2026-12-31', -700); // no category yet
+    await add(current, '2026-12-15', 9000); // money in without a category isn't spending
+    await add(current, '2026-12-02', 200000, { categoryId: INCOME });
+    await add(current, '2026-12-03', -5000, { transferAccountId: cash });
+    await add(savings, '2026-12-04', -8000, { categoryId: fun.id }); // not on the budget
+    await add(current, '2026-09-30', -100, { categoryId: food.id }); // before the report
+    const shared = (await add(current, '2026-11-11', -6000)).body;
+    await split(shared.id, [
+      { categoryId: food.id, amount: -2000 },
+      { categoryId: fun.id, amount: -4000 },
+    ]);
+
+    const report = (await t.call('GET', '/reports/spending?from=2026-10&to=2026-12')).body;
+    expect(report.months).toEqual(['2026-10', '2026-11', '2026-12']);
+    expect(report.rows).toEqual(
+      expect.arrayContaining([
+        { categoryId: food.id, amounts: [2500, 2000, 1000], total: 5500 },
+        { categoryId: fun.id, amounts: [0, 4000, 0], total: 4000 },
+        { categoryId: null, amounts: [0, 0, 700], total: 700 },
+      ]),
+    );
+    expect(report.rows).toHaveLength(3);
+
+    expect((await t.call('GET', '/reports/spending?from=2026-12&to=2026-10')).status).toBe(400);
+    expect((await t.call('GET', '/reports/spending?from=2010-01&to=2026-12')).status).toBe(400);
+    expect((await t.call('GET', '/reports/spending?from=2026-13&to=2026-12')).status).toBe(400);
   });
 });

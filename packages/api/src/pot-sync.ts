@@ -31,6 +31,20 @@ export interface PotStatus {
   recent: PotTransferRecord[];
 }
 
+/** The pots in one account, for the sidebar. */
+export interface PotGroup {
+  accountId: string;
+  accountName: string;
+  pots: Pot[];
+  /** Why the pots couldn't be read, if they couldn't. */
+  error: string | null;
+}
+
+export interface PotList {
+  accounts: PotGroup[];
+  hiddenPotIds: string[];
+}
+
 export interface PotSyncResult {
   /** False when moving money is switched off: nothing was moved. */
   live: boolean;
@@ -96,6 +110,27 @@ export class PotSync {
       status.error = (error as Error).message;
     }
     return status;
+  }
+
+  /** Every pot in every account that has them, whether or not the budget uses them. */
+  async list(): Promise<PotList> {
+    const [settings, accounts, potAccounts] = await Promise.all([
+      this.settings(),
+      this.repository.listAccounts(),
+      this.bank.potAccountIds(),
+    ]);
+    const groups = await Promise.all(
+      accounts
+        .filter((account) => potAccounts.includes(account.id))
+        .map(async (account): Promise<PotGroup> => {
+          try {
+            return { accountId: account.id, accountName: account.name, pots: await this.bank.pots(account.id), error: null };
+          } catch (error) {
+            return { accountId: account.id, accountName: account.name, pots: [], error: (error as Error).message };
+          }
+        }),
+    );
+    return { accounts: groups, hiddenPotIds: settings.hiddenPotIds };
   }
 
   /**

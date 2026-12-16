@@ -1,4 +1,4 @@
-import { currentMonth, addMonths, type Month } from '@budget/core';
+import { currentMonth, addMonths, type Month, type SortOrder, type TransactionSort } from '@budget/core';
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -28,16 +28,33 @@ export interface TransactionFilters {
   month?: Month;
   /** Only transactions with this tag. */
   tag?: string;
+  /** Newest first unless given. */
+  sort?: TransactionSort;
+  order?: SortOrder;
 }
 
-/** Drops unset filters, so the same list always has the same cache key. */
-const normalise = ({ accountId, uncategorised, recurringId, month, tag }: TransactionFilters): TransactionFilters => ({
-  ...(accountId ? { accountId } : {}),
-  ...(uncategorised ? { uncategorised } : {}),
-  ...(recurringId ? { recurringId } : {}),
-  ...(month ? { month } : {}),
-  ...(tag ? { tag } : {}),
-});
+/** True when a list is in the usual order: newest first. */
+export const newestFirst = ({ sort = 'date', order = 'desc' }: TransactionFilters) => sort === 'date' && order === 'desc';
+
+/** How to ask the server for a list's order; nothing for the usual order. */
+const sortParams = (filters: TransactionFilters) =>
+  newestFirst(filters) ? {} : { sort: filters.sort ?? 'date', order: filters.order ?? 'desc' };
+
+/** Drops unset filters and the usual order, so the same list always has the same cache key. */
+const normalise = (filters: TransactionFilters): TransactionFilters => {
+  const { accountId, uncategorised, recurringId, month, tag } = filters;
+  return {
+    ...(accountId ? { accountId } : {}),
+    ...(uncategorised ? { uncategorised } : {}),
+    ...(recurringId ? { recurringId } : {}),
+    ...(month ? { month } : {}),
+    ...(tag ? { tag } : {}),
+    ...sortParams(filters),
+  };
+};
+
+/** The months the spending report covers by default: this one and the eleven before. */
+export const reportMonths = (count = 12) => ({ from: addMonths(currentMonth(), 1 - count), to: currentMonth() });
 
 /** The data each page reads, keyed so that pages share it and prefetches land where pages look. */
 export const queries = {
@@ -50,6 +67,14 @@ export const queries = {
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
   pots: () => queryOptions({ queryKey: ['pots'], queryFn: () => unwrap(client.pots.$get()) }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
+  potList: () => queryOptions({ queryKey: ['pots', 'all'], queryFn: () => unwrap(client.pots.all.$get()) }),
+  spending: (from: Month, to: Month) =>
+    queryOptions({
+      queryKey: ['reports', 'spending', from, to],
+      queryFn: () => unwrap(client.reports.spending.$get({ query: { from, to } })),
+      // Any change to a transaction can change a report, so it's checked each time it shows.
+      staleTime: 0,
+    }),
   transactions: (filters: TransactionFilters) =>
     infiniteQueryOptions({
       queryKey: ['transactions', normalise(filters)],
@@ -64,6 +89,7 @@ export const queries = {
               ...(filters.recurringId ? { recurringId: filters.recurringId } : {}),
               ...(filters.month ? { month: filters.month } : {}),
               ...(filters.tag ? { tag: filters.tag } : {}),
+              ...sortParams(filters),
             },
           }),
         ),
@@ -80,6 +106,8 @@ export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
+export const usePotList = () => useQuery(queries.potList());
+export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
 export const useTransactions = (filters: TransactionFilters) => useInfiniteQuery(queries.transactions(filters));
 
 /** What each page shows, so it can be fetched before you get there. */
@@ -95,6 +123,10 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   '/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
   '/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
   '/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories()), queryClient.prefetchQuery(queries.pots())],
+  '/reports': (queryClient) => {
+    const { from, to } = reportMonths();
+    return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
+  },
   '/data': () => [],
 };
 

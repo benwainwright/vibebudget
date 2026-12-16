@@ -1,11 +1,22 @@
-import { AppShell, Burger, Button, Divider, Group, NavLink as MantineNavLink, Stack, Text, Title } from '@mantine/core';
+import { AppShell, Burger, Button, Divider, Group, NavLink as MantineNavLink, ScrollArea, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconArrowsExchange, IconBuildingBank, IconCategory, IconFilter, IconListDetails, IconLogout, IconMail, IconRepeat } from '@tabler/icons-react';
+import {
+  IconArrowsExchange,
+  IconBuildingBank,
+  IconCategory,
+  IconChartBar,
+  IconFilter,
+  IconListDetails,
+  IconLogout,
+  IconMail,
+  IconRepeat,
+} from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { amountColor, money } from '../format.ts';
 import { prefetchEverything, queries, ROUTE_DATA, useAccounts } from '../queries.ts';
+import { PotsNav } from './PotsNav.tsx';
 
 export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const [opened, { toggle, close }] = useDisclosure();
@@ -58,8 +69,10 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           {link('/rules', 'Rules', <IconFilter size={18} />)}
           {link('/scheduled', 'Scheduled', <IconRepeat size={18} />)}
           {link('/categories', 'Categories', <IconCategory size={18} />)}
+          {link('/reports', 'Reports', <IconChartBar size={18} />)}
           {link('/data', 'Import and export', <IconArrowsExchange size={18} />)}
         </nav>
+        <AppShell.Section grow component={ScrollArea} mx="-sm" px="sm">
         <Divider my="sm" label="Accounts" labelPosition="left" />
         <Stack gap={4}>
           {accounts.data
@@ -81,6 +94,8 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
               />
             ))}
         </Stack>
+        <PotsNav />
+        </AppShell.Section>
       </AppShell.Navbar>
 
       <AppShell.Main>

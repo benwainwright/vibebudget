@@ -22,6 +22,7 @@ import {
   startBankLinkSchema,
   toIsoDate,
   transactionQuerySchema,
+  reportQuerySchema,
   updateAccountSchema,
   updateCategorySchema,
   updateGroupSchema,
@@ -288,9 +289,14 @@ export function createApp(deps: AppDependencies) {
     // Transactions
 
     .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-      const { accountId, month, uncategorised, recurringId, tag, limit, cursor } = c.req.valid('query');
+      const { accountId, month, uncategorised, recurringId, tag, limit, cursor, sort, order } = c.req.valid('query');
       const filter = { accountId, month, uncategorised: uncategorised === 'true', recurringId, tag };
-      return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor), 200);
+      return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor, { sort, order }), 200);
+    })
+
+    .get('/reports/spending', zValidator('query', reportQuerySchema), async (c) => {
+      const { from, to } = c.req.valid('query');
+      return c.json(await repository.spendingReport(from, to), 200);
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))
@@ -390,6 +396,9 @@ export function createApp(deps: AppDependencies) {
     // Pots
 
     .get('/pots', async (c) => c.json(await pots.status(), 200))
+
+    /** Every pot, for the sidebar, and which of them it leaves out. */
+    .get('/pots/all', async (c) => c.json(await pots.list(), 200))
 
     .patch('/pots/settings', zValidator('json', potSettingsSchema), async (c) =>
       c.json(await pots.updateSettings(c.req.valid('json')), 200),

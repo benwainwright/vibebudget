@@ -1,0 +1,248 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { describe, expect, it } from 'vitest';
+import { addTransaction } from '../src/cache.ts';
+import { queries, reportMonths } from '../src/queries.ts';
+import { arrange, shortMonth } from '../src/pages/ReportsPage.tsx';
+import { account, mockApi, page, renderApp } from './harness.tsx';
+
+const groups = [
+  { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },
+  { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
+];
+const categories = [
+  { id: 'games', groupId: 'g2', name: 'Games', sortOrder: 1, hidden: false, potId: null },
+  { id: 'water', groupId: 'g1', name: 'Water', sortOrder: 2, hidden: false, potId: null },
+  { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
+  { id: 'unused', groupId: 'g2', name: 'Unused', sortOrder: 2, hidden: false, potId: null },
+];
+const tx = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  accountId: 'acc-1',
+  date: '2026-12-02',
+  amount: -1000,
+  payee: id,
+  memo: '',
+  note: '',
+  tags: [],
+  categoryId: null,
+  transferAccountId: null,
+  source: 'manual',
+  recurringId: null,
+  splits: [],
+  ...extra,
+});
+
+describe('sorting transactions and their running balance', () => {
+  it('sorts by a column heading, both ways, and back to newest first', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/transactions': page([tx('Cafe'), tx('Bakery')]),
+    });
+    const { user } = renderApp('/transactions');
+    await screen.findByTestId('transaction-Cafe');
+    const last = () => api.sent('GET', '/api/transactions').at(-1)?.query as URLSearchParams;
+    expect(last().get('sort')).toBeNull();
+    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute('aria-sort', 'descending');
+
+    await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
+    await waitFor(() => expect([last().get('sort'), last().get('order')]).toEqual(['payee', 'asc']));
+    expect(screen.getByRole('columnheader', { name: /Payee/ })).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
+    await waitFor(() => expect(last().get('order')).toBe('desc'));
+    await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
+    await waitFor(() => expect([last().get('sort'), last().get('order')]).toEqual(['amount', 'asc']));
+
+    // Dates newest first, which is the usual order, then oldest first.
+    const date = screen.getByRole('columnheader', { name: /Date/ });
+    await user.click(screen.getByRole('button', { name: 'Sort by date' }));
+    await waitFor(() => expect(date).toHaveAttribute('aria-sort', 'descending'));
+    await user.click(screen.getByRole('button', { name: 'Sort by date' }));
+    await waitFor(() => expect([last().get('sort'), last().get('order')]).toEqual(['date', 'asc']));
+    expect(date).toHaveAttribute('aria-sort', 'ascending');
+    // No running balance across all accounts.
+    expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
+  }, 30_000);
+
+  it('shows the running balance for one account in date order, and reads the order from the address', async () => {
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/transactions': ({ query }: { query: URLSearchParams }) =>
+        page(query.get('sort') === 'category' ? [tx('Cafe')] : [tx('Cafe', { balance: 5000 }), tx('Bakery', { balance: -2500 })]),
+      'POST /api/transactions': { status: 201, body: tx('New') },
+    });
+    const { user, unmount } = renderApp('/transactions?accountId=acc-1');
+    expect(within(await screen.findByTestId('transaction-Cafe')).getByTestId('balance')).toHaveTextContent('£50.00');
+    expect(within(screen.getByTestId('transaction-Bakery')).getByTestId('balance')).toHaveTextContent('-£25.00');
+    expect(screen.getByRole('columnheader', { name: 'Balance' })).toBeInTheDocument();
+
+    // A new transaction has no balance until the server has it.
+    await user.type(screen.getByLabelText('Payee'), 'New');
+    await user.type(screen.getByLabelText('Amount'), '5');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    unmount();
+
+    renderApp('/transactions?accountId=acc-1&sort=category&order=desc');
+    await screen.findByTestId('transaction-Cafe');
+    expect(screen.getByRole('columnheader', { name: /Category/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
+  }, 30_000);
+
+  it('uses a column’s first order when the address has none, and ignores a sort it doesn’t know', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/transactions': page([tx('Cafe')]),
+    });
+    const sorts = () => api.sent('GET', '/api/transactions').map((request) => `${request.query.get('sort')} ${request.query.get('order')}`);
+    const { unmount } = renderApp('/transactions?sort=account');
+    await screen.findByTestId('transaction-Cafe');
+    await waitFor(() => expect(sorts()).toContain('account asc'));
+    unmount();
+    renderApp('/transactions?sort=colour&order=asc');
+    await screen.findByTestId('transaction-Cafe');
+    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute('aria-sort', 'ascending');
+    await waitFor(() => expect(sorts()).toContain('date asc'));
+    expect(sorts().some((sort) => sort.startsWith('colour'))).toBe(false);
+  });
+
+  it('only puts a new transaction straight into lists that are newest first', () => {
+    const client = new QueryClient();
+    const sorted = queries.transactions({ sort: 'payee', order: 'asc' }).queryKey;
+    const usual = queries.transactions({ sort: 'date', order: 'desc' }).queryKey;
+    expect(usual).toEqual(['transactions', {}]);
+    expect(queries.transactions({ order: 'asc' }).queryKey).toEqual(['transactions', { sort: 'date', order: 'asc' }]);
+    expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual(['transactions', { sort: 'payee', order: 'desc' }]);
+    const empty = { pages: [{ items: [], nextCursor: null }], pageParams: [null] };
+    client.setQueryData(sorted, empty);
+    client.setQueryData(usual, empty);
+    addTransaction(client, tx('New') as never);
+    expect(client.getQueryData<typeof empty>(sorted)?.pages[0]?.items).toEqual([]);
+    expect(client.getQueryData<typeof empty>(usual)?.pages[0]?.items).toHaveLength(1);
+  });
+});
+
+describe('pots in the sidebar', () => {
+  it('lists every pot, and hides the ones you choose', async () => {
+    let hiddenPotIds: string[] = ['holiday'];
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/pots/all': () => ({
+        accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [{ id: 'bills', name: 'Bills', balance: 12000 }, { id: 'holiday', name: 'Holiday', balance: 50000 }], error: null }],
+        hiddenPotIds,
+      }),
+      'PATCH /api/pots/settings': ({ body }: { body: { hiddenPotIds: string[] } }) => {
+        hiddenPotIds = body.hiddenPotIds;
+        return {};
+      },
+    });
+    const { user } = renderApp('/data');
+    const nav = await screen.findByTestId('pots-nav');
+    expect(await within(nav).findByText('Bills')).toBeInTheDocument();
+    expect(within(nav).getByText('£120.00')).toBeInTheDocument();
+    expect(within(nav).queryByText('Holiday')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Choose which pots show' }));
+    const holiday = await screen.findByRole('checkbox', { name: 'Holiday' });
+    expect(holiday).not.toBeChecked();
+    await user.click(screen.getByRole('menuitem', { name: 'Holiday' }));
+    expect(await within(nav).findByText('Holiday')).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Bills' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Holiday' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ hiddenPotIds: ['bills', 'holiday'] }));
+    expect(await within(nav).findByText('All pots hidden.')).toBeInTheDocument();
+  }, 20_000);
+
+  it('names each account when there are several, and says when pots can’t be read', async () => {
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/pots/all': {
+        accounts: [
+          { accountId: 'a', accountName: 'Joint', pots: [], error: null },
+          { accountId: 'b', accountName: 'Personal', pots: [], error: 'Monzo needs you to re-approve access.' },
+        ],
+        hiddenPotIds: [],
+      },
+    });
+    renderApp('/data');
+    const nav = await screen.findByTestId('pots-nav');
+    expect(within(nav).getByText('Joint')).toBeInTheDocument();
+    expect(within(nav).getByText('No pots.')).toBeInTheDocument();
+    expect(within(nav).getByText(/Couldn’t read the pots: Monzo needs you/)).toBeInTheDocument();
+  });
+
+  it('leaves the heading out without an account that has pots', async () => {
+    mockApi({ 'GET /api/accounts': [account()], 'GET /api/pots/all': { accounts: [], hiddenPotIds: [] } });
+    renderApp('/data');
+    await screen.findByText('Current');
+    expect(screen.queryByTestId('pots-nav')).not.toBeInTheDocument();
+  });
+});
+
+describe('spending report', () => {
+  it('puts categories under their groups in budget order, with what has no group last', () => {
+    const row = (categoryId: string | null) => ({ categoryId, amounts: [1], total: 1 });
+    expect(
+      arrange([row('games'), row(null), row('water'), row('gone'), row('rent')], groups, categories).map((section) => [
+        section.name,
+        section.rows.map((item) => item.name),
+      ]),
+    ).toEqual([
+      ['Bills', ['Rent', 'Water']],
+      ['Fun', ['Games']],
+      ['Other', ['Uncategorised', 'A deleted category']],
+    ]);
+    expect(arrange([], groups, categories)).toEqual([]);
+    expect(shortMonth('2026-12')).toBe('Dec 26');
+  });
+
+  it('shows spending by category and month, with totals and averages, over the months chosen', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [],
+      'GET /api/categories': { groups, categories },
+      'GET /api/reports/spending': ({ query }: { query: URLSearchParams }) => ({
+        months: [query.get('from'), query.get('to')],
+        rows: [
+          { categoryId: 'rent', amounts: [100000, 100000], total: 200000 },
+          { categoryId: 'games', amounts: [0, 3000], total: 3000 },
+        ],
+      }),
+    });
+    const { user } = renderApp('/reports');
+    const table = await screen.findByRole('table', { name: 'Spending by category and month' });
+    const { from, to } = reportMonths();
+    expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(`from=${from}&to=${to}`);
+    const cells = (testId: string) => within(within(table).getByTestId(testId)).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells('group-Bills')).toEqual(['Bills', '£1,000.00', '£1,000.00', '£2,000.00', '£1,000.00']);
+    expect(cells('row-Games')).toEqual(['Games', '–', '£30.00', '£30.00', '£15.00']);
+    expect(within(within(table).getByTestId('row-total')).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      '£1,000.00',
+      '£1,030.00',
+      '£2,030.00',
+      '£1,015.00',
+    ]);
+
+    await user.click(screen.getByRole('radio', { name: '6 months' }));
+    await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(reportMonths(6).from));
+    await user.click(screen.getByRole('tab', { name: 'Spending by category' }));
+    expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('says when nothing was spent, and when the report fails', async () => {
+    let fail = false;
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/spending': () => (fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] }),
+    });
+    const { user } = renderApp('/reports?tab=spending');
+    expect(await screen.findByText('No spending in these months.')).toBeInTheDocument();
+    fail = true;
+    await user.click(screen.getByRole('radio', { name: '24 months' }));
+    expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
+  });
+});
