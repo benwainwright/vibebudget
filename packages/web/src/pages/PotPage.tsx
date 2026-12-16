@@ -1,10 +1,15 @@
 import { Alert, Flex, Spin, Table, Typography } from 'antd';
 import { useParams } from 'react-router';
+import { TransactionsPage } from './TransactionsPage.tsx';
 import { formatDate } from '../format.ts';
 import { useCategories, usePotActivity } from '../queries.ts';
 import { Amount, Muted, PageHeader, tableLabel } from '../ui.tsx';
 
-/** A pot: what's in it, what in the budget it holds money for, and what moved in and out of it lately. */
+/**
+ * A pot: what's in it, what in the budget it holds money for, the payments
+ * made from it (such as bills), to categorise like any others, and the money
+ * moved in and out of it lately.
+ */
 export function PotPage() {
   const { accountId, potId } = useParams() as { accountId: string; potId: string };
   const activity = usePotActivity(accountId, potId);
@@ -35,9 +40,16 @@ export function PotPage() {
         }
       />
       <Muted>
-        {holds.length > 0 ? `Holds the money budgeted for ${holds.join(', ')}.` : 'No part of the budget is kept in this pot.'} Money moved
-        in and out of a pot doesn’t change the account’s balance here, so these moves aren’t in its transactions. Monzo shares the last 90
-        days of them.
+        {holds.length > 0 ? `Holds the money budgeted for ${holds.join(', ')}.` : 'No part of the budget is kept in this pot.'} Payments
+        made from the pot, such as bills, are part of the account’s transactions and show here too.
+      </Muted>
+      <TransactionsPage pot={{ accountId, potId }} />
+      <Typography.Title level={3} style={{ margin: 0, fontSize: 16 }}>
+        Money moved in and out
+      </Typography.Title>
+      <Muted>
+        Moving money between the account and its pots doesn’t change the account’s balance here, so these moves aren’t transactions. Monzo
+        shares the last 90 days of them.
       </Muted>
       {movements.length === 0 ? (
         <Muted>No money moved in or out in the last 90 days.</Muted>

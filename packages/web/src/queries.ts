@@ -27,6 +27,8 @@ export interface TransactionFilters {
   month?: Month;
   /** Only transactions with this tag. */
   tag?: string;
+  /** Only transactions paid from or into this savings pot. */
+  potId?: string;
   /** Newest first unless given. */
   sort?: TransactionSort;
   order?: SortOrder;
@@ -41,13 +43,14 @@ const sortParams = (filters: TransactionFilters) =>
 
 /** Drops unset filters and the usual order, so the same list always has the same cache key. */
 const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, uncategorised, recurringId, month, tag } = filters;
+  const { accountId, uncategorised, recurringId, month, tag, potId } = filters;
   return {
     ...(accountId ? { accountId } : {}),
     ...(uncategorised ? { uncategorised } : {}),
     ...(recurringId ? { recurringId } : {}),
     ...(month ? { month } : {}),
     ...(tag ? { tag } : {}),
+    ...(potId ? { potId } : {}),
     ...sortParams(filters),
   };
 };
@@ -106,6 +109,7 @@ export const queries = {
               ...(filters.recurringId ? { recurringId: filters.recurringId } : {}),
               ...(filters.month ? { month: filters.month } : {}),
               ...(filters.tag ? { tag: filters.tag } : {}),
+              ...(filters.potId ? { potId: filters.potId } : {}),
               ...sortParams(filters),
             },
           }),

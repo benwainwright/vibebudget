@@ -13,7 +13,7 @@ import type { MonzoTransaction, MonzoWebhook } from './client.ts';
  *   itself, so the app's "approve in the Monzo app" step can be tested.
  * - `POST /mock/expire` simulates Monzo's 90-day re-approval: existing tokens
  *   stop working until you reconnect.
- * - `POST /mock/transactions` adds a transaction.
+ * - `POST /mock/transactions` adds a transaction; with `potId`, a bill paid from that pot.
  * - `POST /mock/settle` settles every pending card payment.
  * - `/webhooks` keeps the webhooks registered, but never calls them;
  *   `GET /mock/webhooks` lists them.
@@ -114,12 +114,14 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   });
 
   app.post('/mock/transactions', async (c) => {
-    const body = await c.req.json<{ amount: string; name: string; date?: string }>();
+    const body = await c.req.json<{ amount: string; name: string; date?: string; potId?: string }>();
     add({
       created: body.date ? `${body.date}T12:00:00.000Z` : at(0),
       amount: Math.round(Number(body.amount) * 100),
       description: body.name.toUpperCase(),
       merchant: { name: body.name },
+      // A bill paid from a pot, as a direct debit.
+      ...(body.potId ? { scheme: 'bacs', metadata: { pot_id: body.potId } } : {}),
     });
     return c.json({ ok: true }, 201);
   });
@@ -192,7 +194,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
         return c.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, 400);
       dedupeIds.add(form.dedupe_id as string);
       pot.balance += amount;
-      add({ created: at(0), amount: -amount, description: pot.id, metadata: { pot_id: pot.id } });
+      add({ created: at(0), amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: { pot_id: pot.id } });
     }
     return c.json(pot);
   });

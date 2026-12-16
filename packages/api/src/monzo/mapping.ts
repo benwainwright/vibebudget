@@ -14,9 +14,12 @@ export function isPending(transaction: MonzoTransaction): boolean {
 /**
  * Money moving between the account and one of its pots. The app counts pots as
  * part of the account, so these don't change its balance and aren't imported.
+ * A bill paid from a pot also names the pot, but it's real spending, so it is.
+ * Monzo names the pot as the description of a move.
  */
 export function isPotTransfer(transaction: MonzoTransaction): boolean {
-  return Boolean(transaction.metadata?.pot_id);
+  const potId = transaction.metadata?.pot_id;
+  return Boolean(potId) && (transaction.scheme === 'uk_retail_pot' || transaction.description === potId);
 }
 
 /** The payee earlier versions gave pot transfers, when they were still imported. */
@@ -34,6 +37,7 @@ export function mapTransaction(transaction: MonzoTransaction): ImportedTransacti
     amount: transaction.amount,
     payee: payee(transaction),
     memo: transaction.notes ?? '',
+    ...(transaction.metadata?.pot_id ? { potId: transaction.metadata.pot_id } : {}),
   };
 }
 

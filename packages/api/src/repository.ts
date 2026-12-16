@@ -76,6 +76,8 @@ export interface ImportedTransaction {
   recurringId?: string | null;
   /** Makes it a transfer to or from this account once imported. */
   transferAccountId?: string | null;
+  /** The bank's savings pot it was paid from or into. */
+  potId?: string | null;
 }
 
 export interface TransactionFilter {
@@ -85,6 +87,8 @@ export interface TransactionFilter {
   recurringId?: string;
   /** Only transactions with this tag. */
   tag?: string;
+  /** Only transactions paid from or into this savings pot. */
+  potId?: string;
 }
 
 /** A tag in use, and how many transactions have it. */
@@ -713,6 +717,7 @@ export class Repository {
     if (filter.uncategorised) conditions.push(isNull(schema.transactions.categoryId));
     if (filter.recurringId) conditions.push(eq(schema.transactions.recurringId, filter.recurringId));
     if (filter.tag) conditions.push(arrayContains(schema.transactions.tags, [filter.tag]));
+    if (filter.potId) conditions.push(eq(schema.transactions.potId, filter.potId));
     return conditions;
   }
 

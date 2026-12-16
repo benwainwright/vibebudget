@@ -114,6 +114,8 @@ export const transactionQuerySchema = z.object({
   recurringId: z.string().min(1).optional(),
   /** Only transactions with this tag. */
   tag: tagSchema.optional(),
+  /** Only transactions paid from or into this savings pot. */
+  potId: z.string().min(1).optional(),
   /** Page size, 1 to 500. Defaults to 100. */
   limit: z
     .string()

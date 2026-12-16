@@ -230,9 +230,15 @@ function Sortable({ column, label, sort, order, onSort, align }: SortableProps) 
 const ariaSort = (column: TransactionSort, sort: TransactionSort, order: SortOrder) =>
   column === sort ? (order === 'asc' ? 'ascending' : 'descending') : undefined;
 
-export function TransactionsPage() {
+/**
+ * Every transaction, or one account's. Given a pot, only the payments made
+ * from or into that pot, without the page's heading and account controls,
+ * for the pot's own page.
+ */
+export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: string } } = {}) {
   const [params, setParams] = useSearchParams();
-  const accountId = params.get('accountId') ?? undefined;
+  const accountId = pot?.accountId ?? params.get('accountId') ?? undefined;
+  const potId = pot?.potId;
   const uncategorised = params.get('uncategorised') === 'true';
   const recurringId = params.get('recurringId') ?? undefined;
   const monthParam = params.get('month');
@@ -245,11 +251,12 @@ export function TransactionsPage() {
   const accounts = useAccounts();
   const tags = useTags();
   const categories = useCategories();
-  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag, sort, order });
+  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag, potId, sort, order });
   const recurring = useRecurring();
   const pending = usePending(accountId);
   // Pending payments go above the rest, so they only show in the usual order, unfiltered.
-  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag;
+  // Pots have no pending payments of their own.
+  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag && !pot;
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -324,7 +331,7 @@ export function TransactionsPage() {
     <Sortable column={column} label={label} sort={sort} order={order} onSort={sortBy} align={align} />
   );
   // A running balance only makes sense for one account, in date order.
-  const showBalance = accountId !== undefined && sort === 'date';
+  const showBalance = accountId !== undefined && sort === 'date' && !pot;
   // Pending payments carry the running balance on from the newest settled one, oldest first.
   const settled = rows[0]?.balance;
   const pendingBalances = (pending.data ?? []).map((_, index, list) =>
@@ -336,7 +343,7 @@ export function TransactionsPage() {
 
   return (
     <Flex vertical gap={16}>
-      <PageHeader title={account ? account.name : 'All transactions'} />
+      {!pot && <PageHeader title={account ? account.name : 'All transactions'} />}
       {month && (
         <Alert
           type="info"
@@ -383,15 +390,17 @@ export function TransactionsPage() {
         />
       )}
       <Flex align="flex-end" gap={12} wrap>
-        <SelectField
-          label="Account"
-          placeholder="All accounts"
-          options={(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name }))}
-          value={accountId ?? null}
-          onChange={(value) => setFilter('accountId', value)}
-          allowClear
-          width={260}
-        />
+        {!pot && (
+          <SelectField
+            label="Account"
+            placeholder="All accounts"
+            options={(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+            value={accountId ?? null}
+            onChange={(value) => setFilter('accountId', value)}
+            allowClear
+            width={260}
+          />
+        )}
         <SelectField
           label="Tag"
           placeholder={tags.data?.length ? 'Any tag' : 'No tags yet'}
@@ -412,7 +421,7 @@ export function TransactionsPage() {
         </Flex>
       </Flex>
 
-      {accounts.data && accounts.data.length > 0 && (
+      {!pot && accounts.data && accounts.data.length > 0 && (
         <AddTransactionForm key={accountId} accounts={accounts.data} defaultAccountId={accountId} />
       )}
       {showPending && pending.data && pending.data.length > 0 && (
@@ -628,7 +637,9 @@ export function TransactionsPage() {
         </Flex>
       )}
       <NextPage transactions={transactions} />
-      {transactions.data && rows.length === 0 && <Muted>No transactions.</Muted>}
+      {transactions.data && rows.length === 0 && (
+        <Muted>{pot ? 'Nothing has been paid from or into this pot yet.' : 'No transactions.'}</Muted>
+      )}
 
       <Modal
         open={dialog !== null}

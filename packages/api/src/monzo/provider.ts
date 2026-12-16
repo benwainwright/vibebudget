@@ -143,7 +143,7 @@ export class MonzoProvider implements BankProvider {
     const since = new Date(this.now() - POT_ACTIVITY_DAYS * DAY_MS).toISOString();
     const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
     return transactions
-      .filter((transaction) => transaction.metadata?.pot_id === potId && !transaction.decline_reason)
+      .filter((transaction) => isPotTransfer(transaction) && transaction.metadata?.pot_id === potId && !transaction.decline_reason)
       .map((transaction) => ({ id: transaction.id, date: transaction.created.slice(0, 10), amount: -transaction.amount }))
       .reverse();
   }

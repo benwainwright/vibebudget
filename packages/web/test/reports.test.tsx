@@ -214,7 +214,27 @@ describe('pots in the sidebar', () => {
 
   it('opens a pot, with what it holds and the money moved in and out', async () => {
     const holiday = { id: 'holiday', name: 'Holiday', balance: 50000 };
-    mockApi({
+    const api = mockApi({
+      'GET /api/transactions': {
+        items: [
+          {
+            id: 't1',
+            accountId: 'acc-1',
+            date: '2026-12-09',
+            amount: -1500,
+            payee: 'Water Co',
+            memo: '',
+            note: '',
+            tags: [],
+            categoryId: null,
+            source: 'bank',
+            recurringId: null,
+            splits: [],
+            transferAccountId: null,
+          },
+        ],
+        nextCursor: null,
+      },
       'GET /api/accounts': [account()],
       'GET /api/categories': {
         groups: [{ ...groups[0], potId: 'holiday' }],
@@ -238,6 +258,9 @@ describe('pots in the sidebar', () => {
       .getAllByRole('row')
       .slice(1);
     expect(rows.map((row) => row.textContent)).toEqual(['10 Dec 2026Out of the pot-£25.00', '1 Dec 2026Into the pot£525.00']);
+    // Bills paid from the pot, to categorise like any other transaction.
+    expect(await screen.findByTestId('transaction-Water Co')).toBeInTheDocument();
+    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('potId')).toBe('holiday');
   });
 
   it('says when a pot has no moves, holds nothing in the budget, or can’t be read', async () => {
@@ -245,11 +268,13 @@ describe('pots in the sidebar', () => {
       'GET /api/accounts': [account()],
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
       'GET /api/accounts/acc-1/pots/quiet': { pot: { id: 'quiet', name: 'Quiet', balance: 0 }, movements: [] },
+      'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/accounts/acc-1/pots/gone': { status: 404, body: { error: 'Pot gone not found' } },
     });
     const { unmount } = renderApp('/pots/acc-1/quiet');
     expect(await screen.findByText('No money moved in or out in the last 90 days.')).toBeInTheDocument();
     expect(screen.getByText(/No part of the budget is kept in this pot\./)).toBeInTheDocument();
+    expect(await screen.findByText('Nothing has been paid from or into this pot yet.')).toBeInTheDocument();
     unmount();
     renderApp('/pots/acc-1/gone');
     expect(await screen.findByText('Pot gone not found')).toBeInTheDocument();

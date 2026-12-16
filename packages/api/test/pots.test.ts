@@ -179,6 +179,21 @@ describe('pots', () => {
     expect((await m.call('GET', `/accounts/${manual.id}/pots/pot_mock_holiday`)).status).toBe(400);
   });
 
+  it('imports bills paid from a pot, and lists them by pot', async () => {
+    const accountId = await link();
+    await m.monzoMock.request('/mock/transactions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ amount: '-15.00', name: 'Water Co', potId: 'pot_mock_bills' }),
+    });
+    expect((await m.call('POST', `/accounts/${accountId}/sync`)).body.imported).toBe(1);
+    const fromPot = (await m.call('GET', `/transactions?accountId=${accountId}&potId=pot_mock_bills`)).body.items;
+    expect(fromPot.map((item: { payee: string }) => item.payee)).toEqual(['Water Co']);
+    expect((await m.call('GET', `/transactions?potId=pot_mock_holiday`)).body.items).toEqual([]);
+    // It's spending, not a move between the account and the pot.
+    expect((await m.call('GET', `/accounts/${accountId}/pots/pot_mock_bills`)).body.movements).toEqual([]);
+  });
+
   it('keeps a category chosen for a pending payment, and gives it to the transaction when it settles', async () => {
     const accountId = await link();
     const group = (await m.call('POST', '/groups', { name: 'Everyday' })).body;

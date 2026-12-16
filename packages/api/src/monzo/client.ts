@@ -48,6 +48,8 @@ export interface MonzoTransaction {
   notes?: string | null;
   /** When the transaction settled; empty while it's still pending. */
   settled?: string | null;
+  /** How the money moved, e.g. uk_retail_pot for a move into or out of a pot, bacs for a direct debit. */
+  scheme?: string;
   /** Only set on declined transactions. */
   decline_reason?: string | null;
   metadata?: Record<string, string> | null;

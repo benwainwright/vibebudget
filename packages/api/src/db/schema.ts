@@ -160,6 +160,8 @@ export const transactions = pgTable(
     transferId: text('transfer_id').references((): AnyPgColumn => transactions.id, { onDelete: 'set null' }),
     /** Made up by this app as the other side of a transfer, rather than from the bank or typed in. */
     madeForTransfer: boolean('made_for_transfer').notNull().default(false),
+    /** The bank's savings pot the money came out of or went into, such as a bill paid from a Monzo pot. */
+    potId: text('pot_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   },
   (table) => [
@@ -169,6 +171,7 @@ export const transactions = pgTable(
     index('transactions_account_order_idx').on(table.accountId, table.date, table.createdAt, table.id),
     index('transactions_recurring_idx').on(table.recurringId),
     index('transactions_tags_idx').using('gin', table.tags),
+    index('transactions_pot_idx').on(table.potId),
   ],
 );
 

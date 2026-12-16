@@ -63,8 +63,13 @@ describe('Monzo mapping', () => {
     expect(mapTransaction(tx({ merchant: 'merch_1', counterparty: { name: 'Sam' } })).payee).toBe('Sam');
     expect(mapTransaction(tx({ merchant: { name: null }, counterparty: { name: '' } })).payee).toBe('SHOP 123 LONDON');
     expect(mapTransaction(tx({ merchant: null, counterparty: null, notes: null })).memo).toBe('');
-    expect(isPotTransfer(tx({ metadata: { pot_id: 'pot_1' } }))).toBe(true);
+    expect(isPotTransfer(tx({ scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }))).toBe(true);
+    expect(isPotTransfer(tx({ description: 'pot_1', metadata: { pot_id: 'pot_1' } }))).toBe(true);
     expect(isPotTransfer(tx({ metadata: {} }))).toBe(false);
+    // A bill paid from a pot is spending, and remembers the pot.
+    const bill = tx({ scheme: 'bacs', description: 'WATER CO', metadata: { pot_id: 'pot_1' } });
+    expect(isPotTransfer(bill)).toBe(false);
+    expect(mapTransaction(bill).potId).toBe('pot_1');
   });
 
   it('names accounts by type and the end of the account number', () => {
@@ -216,7 +221,7 @@ describe('MonzoProvider', () => {
       .mockResolvedValueOnce([
         tx({ id: 'waiting', settled: '', amount: -500 }),
         tx({ id: 'check', settled: '', amount: 0 }),
-        tx({ id: 'pot', settled: '', amount: -100, metadata: { pot_id: 'pot_1' } }),
+        tx({ id: 'pot', settled: '', amount: -100, scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }),
         tx({ id: 'done', amount: -200 }),
       ]);
     expect((await provider.pending('acc', 'link')).map((item) => item.importId)).toEqual(['waiting']);
