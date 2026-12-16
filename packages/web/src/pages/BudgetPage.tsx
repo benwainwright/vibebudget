@@ -24,7 +24,7 @@ import { Muted } from '../ui.tsx';
 
 function ReadyToAssign({ amount }: { amount: number }) {
   const type = amount > 0 ? 'success' : amount < 0 ? 'danger' : 'secondary';
-  const background = amount > 0 ? '#e6fcf5' : amount < 0 ? '#fff5f5' : '#f5f5f5';
+  const background = amount > 0 ? '#f6ffed' : amount < 0 ? '#fff5f5' : '#f5f5f5';
   const caption = amount > 0 ? 'Give these pounds a job' : amount < 0 ? 'You have assigned more than you have' : 'All money assigned';
   return (
     <Card size="small" style={{ background }} data-testid="ready-to-assign">

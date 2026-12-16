@@ -23,9 +23,10 @@ import { RecurringPage } from './pages/RecurringPage.tsx';
 import { RulesPage } from './pages/RulesPage.tsx';
 import { TransactionsPage } from './pages/TransactionsPage.tsx';
 
-const theme: ThemeConfig = { token: { colorPrimary: '#0ca678', fontFamily: 'Inter, system-ui, sans-serif' } };
+/** Ant Design's standard theme. */
+const theme: ThemeConfig = {};
 /** Unit tests skip animations, so dialogs and menus open and close at once. */
-const testTheme: ThemeConfig = { ...theme, token: { ...theme.token, motion: false } };
+const testTheme: ThemeConfig = { token: { motion: false } };
 const THEMES = { default: theme, test: testTheme };
 
 interface ProvidersProps {
