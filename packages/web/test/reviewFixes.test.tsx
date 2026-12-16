@@ -139,7 +139,7 @@ describe('the budget', () => {
     const { user } = renderApp('/budget/2026-12');
     await user.click(await screen.findByRole('button', { name: 'Reset assigned' }));
     expect(await screen.findByText('Put everything assigned in December 2026 back in Ready to Assign?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
+    await user.click(screen.getByRole('button', { name: /^Reset$/ }));
     expect(await screen.findByLabelText('Assigned to Rent')).toHaveValue('0.00');
     await waitFor(() => expect(api.sent('POST', '/api/budget/2026-12/reset')).toHaveLength(1));
   });

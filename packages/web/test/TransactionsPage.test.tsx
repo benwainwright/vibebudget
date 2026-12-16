@@ -181,6 +181,19 @@ describe('TransactionsPage', () => {
     await waitFor(() => expect(screen.queryByText(/Showing transactions linked/)).not.toBeInTheDocument());
   });
 
+  it('suggests payees already in use', async () => {
+    setup({
+      'GET /api/payees': [
+        { name: 'Landlord', count: 3, lastDate: '2026-12-02', renamedFrom: 0 },
+        { name: 'Tesco', count: 2, lastDate: '2026-12-01', renamedFrom: 0 },
+      ],
+    });
+    const { user } = renderApp('/transactions');
+    await user.type(await screen.findByLabelText('Payee'), 'lord');
+    expect(await findOption('Landlord')).toBeInTheDocument();
+    expect(screen.queryByTitle('Tesco')).not.toBeInTheDocument();
+  });
+
   it('takes a category off a transaction', async () => {
     const api = setup({ 'PATCH /api/transactions/t2': { ...transactions[1], categoryId: null } });
     const { user } = renderApp('/transactions');

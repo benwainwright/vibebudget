@@ -22,7 +22,7 @@ export function Muted({ children, small }: { children: ReactNode; small?: boolea
   );
 }
 
-interface FieldProps {
+export interface FieldProps {
   label: ReactNode;
   /** Help shown under the field. */
   description?: ReactNode;

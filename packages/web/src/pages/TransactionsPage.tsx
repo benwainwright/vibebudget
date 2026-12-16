@@ -40,6 +40,7 @@ import { RuleForm } from './RulesPage.tsx';
 import { formatDate, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useAccounts, useCategories, useOptimistic, usePending, useRecurring, useTags, useTransactions } from '../queries.ts';
+import { PayeeField } from '../components/PayeeField.tsx';
 import { Amount, Muted, PageHeader, PlainButton, SelectField, TextField } from '../ui.tsx';
 
 interface NewTransaction {
@@ -114,7 +115,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
             width={200}
           />
           <TextField label="Date" type="date" value={date} onChange={setDate} required />
-          <TextField label="Payee" value={payee} onChange={setPayee} />
+          <PayeeField label="Payee" value={payee} onChange={setPayee} width={200} />
           <Segmented
             aria-label="Direction"
             value={direction}

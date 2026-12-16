@@ -4,6 +4,7 @@ import { Button, Flex, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { money, parseMoneyInput } from '../format.ts';
 import { TextField } from '../ui.tsx';
+import { PayeeField } from './PayeeField.tsx';
 import { CategorySelect, fromChoice, toChoice } from './CategorySelect.tsx';
 
 interface Line {
@@ -74,7 +75,7 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
         </Typography.Text>
         {lines.map((line, index) => (
           <Flex key={index} align="flex-end" gap={8} wrap data-testid={`split-${index}`}>
-            <TextField
+            <PayeeField
               label={`Payee ${index + 1}`}
               placeholder={transaction.payee}
               value={line.payee}

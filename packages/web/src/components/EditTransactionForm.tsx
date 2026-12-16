@@ -6,6 +6,7 @@ import { adjustBalance, updateTransactions } from '../cache.ts';
 import { parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useOptimistic, useTags } from '../queries.ts';
+import { PayeeField } from './PayeeField.tsx';
 import { Field, Muted, TextField } from '../ui.tsx';
 
 export interface TransactionChanges {
@@ -68,7 +69,7 @@ export function EditTransactionForm({
       <Flex vertical gap={16}>
         <Flex gap={12} align="flex-start">
           <TextField label="Date" type="date" value={date} onChange={setDate} required style={{ flex: 1 }} />
-          <TextField label="Payee" value={payee} onChange={setPayee} style={{ flex: 1 }} />
+          <PayeeField label="Payee" value={payee} onChange={setPayee} style={{ flex: 1 }} />
         </Flex>
         <Flex gap={12} align="flex-end">
           <Segmented

@@ -12,6 +12,7 @@ import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, moved } from '../conditions.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
+import { PayeeField } from '../components/PayeeField.tsx';
 import { Muted, MoveButtons, PageHeader, rowTestId, SwitchField, TextField } from '../ui.tsx';
 
 interface RuleFields {
@@ -100,7 +101,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
         <TextField label="Name" value={name} onChange={setName} />
         <ConditionsEditor value={conditions} accounts={accounts.data ?? []} onChange={setConditions} />
         <MatchPreview conditions={conditions} />
-        <TextField label="Change payee to" description="Leave blank to keep the bank’s name" value={payee} onChange={setPayee} />
+        <PayeeField label="Change payee to" description="Leave blank to keep the bank’s name" value={payee} onChange={setPayee} />
         <CategorySelect
           label="Set category to"
           hideLabel={false}

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conditionsFor, ruleFrom, scheduleFrom } from '../src/fromTransaction.ts';
-import { account, choose, mockApi, page, renderApp } from './harness.tsx';
+import { account, choose, mockApi, page, placeholderOf, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1, potId: null }];
 const categories = ['Groceries', 'Household', 'Fun'].map((name, index) => ({
@@ -122,7 +122,7 @@ describe('split transactions', () => {
     await user.click(within(form).getByRole('button', { name: 'Add part' }));
     expect(within(form).getByLabelText('Amount 3')).toHaveValue('10.00');
     await choose(user, within(form).getByTestId('split-2'), 'Category 3', 'Fun');
-    expect(within(form).getByLabelText('Payee 1')).toHaveAttribute('placeholder', 'Supermarket');
+    expect(placeholderOf(within(form).getByLabelText('Payee 1'))).toBe('Supermarket');
     await user.type(within(form).getByLabelText('Payee 3'), ' Cinema ');
     await user.click(within(form).getByRole('button', { name: 'Save split' }));
     await waitFor(() =>
