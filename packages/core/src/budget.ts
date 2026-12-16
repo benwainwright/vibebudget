@@ -1,5 +1,6 @@
 import { sum, type Minor } from './money.ts';
 import { monthOf, monthRange, type Month } from './month.ts';
+import { ruleOf, targetMonth } from './targets.ts';
 import {
   INCOME_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
@@ -137,18 +138,33 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
 
   const futureReady = timeline.filter((candidate) => candidate >= month).map((candidate) => readyToAssign.get(candidate) as Minor);
 
-  const line = (category: Category): BudgetCategoryLine => ({
-    id: category.id,
-    name: category.name,
-    hidden: category.hidden,
-    target: targetIn(input.targets, category.id, month)?.amount ?? null,
-    targetSetHere: targetIn(input.targets, category.id, month)?.month === month,
-    assigned: lookup(assigned, month, category.id),
-    activity: lookup(activity, month, category.id),
-    available: snapshot.get(category.id) as Minor,
-    scheduled: [],
-    billsShort: 0,
-  });
+  const line = (category: Category): BudgetCategoryLine => {
+    const set = targetIn(input.targets, category.id, month);
+    const rule = set?.amount != null ? ruleOf({ ...set, amount: set.amount }) : null;
+    const available = snapshot.get(category.id) as Minor;
+    const assignedHere = lookup(assigned, month, category.id);
+    const activityHere = lookup(activity, month, category.id);
+    const need = rule
+      ? targetMonth(rule, (set as CategoryTarget).month, month, {
+          assignedIn: (earlier) => lookup(assigned, earlier, category.id),
+          leftover: available - assignedHere - activityHere,
+        })
+      : null;
+    return {
+      id: category.id,
+      name: category.name,
+      hidden: category.hidden,
+      target: need?.need ?? null,
+      targetFunded: need?.funded ?? 0,
+      targetRule: rule,
+      targetSetHere: set?.month === month,
+      assigned: assignedHere,
+      activity: activityHere,
+      available,
+      scheduled: [],
+      billsShort: 0,
+    };
+  };
 
   const groups: BudgetGroupLine[] = [...input.groups]
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))

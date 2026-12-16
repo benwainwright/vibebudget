@@ -1,4 +1,4 @@
-import type { Condition } from '@budget/core';
+import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, type Condition } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
@@ -85,7 +85,10 @@ export const assignments = pgTable(
   (table) => [primaryKey({ columns: [table.month, table.categoryId] })],
 );
 
-/** Monthly targets: each holds from its month until a later one for the same category. Null ends a target. */
+/**
+ * Targets: each holds from its month until a later one for the same category. Null ends a target.
+ * The defaults are what targets were before they had kinds: monthly, by the last day, refilling.
+ */
 export const categoryTargets = pgTable(
   'category_targets',
   {
@@ -94,6 +97,12 @@ export const categoryTargets = pgTable(
       .references(() => categories.id, { onDelete: 'cascade' }),
     month: text('month').notNull(),
     amount: integer('amount'),
+    kind: text('kind', { enum: TARGET_KINDS }).notNull().default('monthly'),
+    mode: text('mode', { enum: TARGET_MODES }).notNull().default('refill'),
+    dueDate: text('due_date'),
+    repeat: boolean('repeat').notNull().default(true),
+    every: integer('every').notNull().default(1),
+    unit: text('unit', { enum: TARGET_UNITS }).notNull().default('month'),
   },
   (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
 );

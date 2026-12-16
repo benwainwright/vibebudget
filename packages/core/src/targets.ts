@@ -1,0 +1,140 @@
+import { addDays } from './matching.ts';
+import type { Minor } from './money.ts';
+import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
+
+/** How the target is set up on the page. Weekly, monthly and yearly are custom targets with a fixed repeat. */
+export const TARGET_KINDS = ['weekly', 'monthly', 'yearly', 'custom'] as const;
+export type TargetKind = (typeof TARGET_KINDS)[number];
+
+/**
+ * add: set aside another `amount` each time, whatever is left over.
+ * refill: top the category up to `amount` each time, counting what's left over.
+ */
+export const TARGET_MODES = ['add', 'refill'] as const;
+export type TargetMode = (typeof TARGET_MODES)[number];
+
+export const TARGET_UNITS = ['day', 'week', 'month', 'year'] as const;
+export type TargetUnit = (typeof TARGET_UNITS)[number];
+
+/** What a target asks for, without who it's for or from when. */
+export interface TargetRule {
+  kind: TargetKind;
+  mode: TargetMode;
+  amount: Minor;
+  /**
+   * When it's due: the first date of a repeating target (any one of them for
+   * weekly, monthly and yearly), or the only one. Null for a monthly target
+   * due on the last day of the month.
+   */
+  dueDate: IsoDate | null;
+  repeat: boolean;
+  /** Repeats every `every` `unit`s. */
+  every: number;
+  unit: TargetUnit;
+}
+
+/** A monthly target due at the end of the month: what targets were before they had kinds. */
+export const LAST_DAY_ANCHOR: IsoDate = '2000-01-31';
+
+/** A saved target's rule, filling in what targets made before kinds leave out. */
+export function ruleOf(target: Partial<Omit<TargetRule, 'amount'>> & { amount: Minor }): TargetRule {
+  return {
+    kind: target.kind ?? 'monthly',
+    mode: target.mode ?? 'refill',
+    amount: target.amount,
+    dueDate: target.dueDate ?? null,
+    repeat: target.repeat ?? true,
+    every: target.every ?? 1,
+    unit: target.unit ?? 'month',
+  };
+}
+
+/** The dates a target is due on from `from` to `to`, inclusive, counted from its due date. */
+export function targetDates(rule: Pick<TargetRule, 'dueDate' | 'repeat' | 'every' | 'unit'>, from: IsoDate, to: IsoDate): IsoDate[] {
+  const anchor = rule.dueDate ?? LAST_DAY_ANCHOR;
+  if (!rule.repeat) return anchor >= from && anchor <= to ? [anchor] : [];
+  const dates: IsoDate[] = [];
+  if (rule.unit === 'day' || rule.unit === 'week') {
+    const step = rule.every * (rule.unit === 'week' ? 7 : 1);
+    const first = Math.ceil((Date.parse(from) - Date.parse(anchor)) / 86_400_000 / step);
+    for (let count = first; ; count++) {
+      const date = addDays(anchor, count * step);
+      if (date > to) return dates;
+      dates.push(date);
+    }
+  }
+  const step = rule.every * (rule.unit === 'year' ? 12 : 1);
+  const [year, month, day] = anchor.split('-').map(Number) as [number, number, number];
+  const months = (Number(from.slice(0, 4)) - year) * 12 + Number(from.slice(5, 7)) - month;
+  for (let count = Math.floor(months / step) - 1; ; count++) {
+    const shift = count * step;
+    // Month ends are clamped, so the 31st is the last day of shorter months.
+    const lastDay = new Date(Date.UTC(year, month - 1 + shift + 1, 0)).getUTCDate();
+    const date = new Date(Date.UTC(year, month - 1 + shift, Math.min(day, lastDay))).toISOString().slice(0, 10);
+    if (date > to) return dates;
+    if (date >= from) dates.push(date);
+  }
+}
+
+/** Whether a target comes round at least once a month, so each time is funded in the month it falls in. */
+export function isShortTarget(rule: Pick<TargetRule, 'repeat' | 'every' | 'unit'>): boolean {
+  if (!rule.repeat) return false;
+  return rule.unit === 'day' ? rule.every <= 31 : rule.unit === 'week' ? rule.every <= 4 : rule.unit === 'month' && rule.every === 1;
+}
+
+export interface TargetMonth {
+  /** What the target asks for in the month. */
+  need: Minor;
+  /** How much of it the month already has. */
+  funded: Minor;
+  /** When it falls due in the month. */
+  dates: IsoDate[];
+}
+
+export interface TargetFunding {
+  /** What was assigned to the category in a month. */
+  assignedIn: (month: Month) => Minor;
+  /** What the category had left over going into the month, if anything. */
+  leftover: Minor;
+}
+
+/**
+ * What a target asks of a month.
+ *
+ * - A target that comes round at least monthly asks for its amount each time
+ *   it falls due in the month. To set aside, the month's assignments count;
+ *   to refill, last month's leftover counts too.
+ * - A longer one, or one that doesn't repeat, is spread over the months up to
+ *   when it's due, from the month after it was last due (or the month it was
+ *   set). Each month asks for an even share of what's still to find: to set
+ *   aside, after what was assigned earlier in the run; to refill, after what's
+ *   left over. A month that falls behind makes the later ones ask for more.
+ */
+export function targetMonth(rule: TargetRule, setIn: Month, month: Month, funding: TargetFunding): TargetMonth {
+  const assigned = funding.assignedIn(month);
+  const first = `${month}-01`;
+  if (isShortTarget(rule)) {
+    const dates = targetDates(rule, first, addDays(`${addMonths(month, 1)}-01`, -1));
+    return { need: rule.amount * dates.length, funded: assigned + (rule.mode === 'refill' ? funding.leftover : 0), dates };
+  }
+  // The next time it's due, from this month on: within one repeat of the month's start.
+  const span = rule.every * { day: 1, week: 7, month: 31, year: 366 }[rule.unit];
+  const due = rule.repeat ? (targetDates(rule, first, addDays(first, span))[0] as IsoDate) : (rule.dueDate as IsoDate);
+  if (monthOf(due) < month) return { need: 0, funded: assigned, dates: [] };
+  const before = rule.repeat ? stepBack(rule, due) : null;
+  const start = before !== null && addMonths(monthOf(before), 1) > setIn ? addMonths(monthOf(before), 1) : setIn;
+  const left = monthRange(month, monthOf(due)).length;
+  const found =
+    rule.mode === 'refill'
+      ? funding.leftover
+      : monthRange(start, addMonths(month, -1)).reduce((total, earlier) => total + funding.assignedIn(earlier), 0);
+  return { need: Math.ceil(Math.max(rule.amount - found, 0) / left), funded: assigned, dates: monthOf(due) === month ? [due] : [] };
+}
+
+/** The time a repeating target was due before `due`. */
+function stepBack(rule: TargetRule, due: IsoDate): IsoDate {
+  if (rule.unit === 'day' || rule.unit === 'week') return addDays(due, -rule.every * (rule.unit === 'week' ? 7 : 1));
+  const months = rule.every * (rule.unit === 'year' ? 12 : 1);
+  const [found] = targetDates(rule, `${addMonths(monthOf(due), -months)}-01`, addDays(due, -1));
+  return found as IsoDate;
+}

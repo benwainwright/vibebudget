@@ -376,13 +376,14 @@ export class Repository {
   }
 
   /** Sets a category's target from a month on, until a later one; null ends it from that month. */
-  async setTarget(month: Month, categoryId: string, amount: number | null): Promise<CategoryTarget> {
+  async setTarget(month: Month, categoryId: string, target: Omit<CategoryTarget, 'categoryId' | 'month'>): Promise<CategoryTarget> {
     await this.requireCategory(categoryId, false);
-    await this.db
+    const [saved] = await this.db
       .insert(schema.categoryTargets)
-      .values({ categoryId, month, amount })
-      .onConflictDoUpdate({ target: [schema.categoryTargets.categoryId, schema.categoryTargets.month], set: { amount } });
-    return { categoryId, month, amount };
+      .values({ ...target, categoryId, month })
+      .onConflictDoUpdate({ target: [schema.categoryTargets.categoryId, schema.categoryTargets.month], set: target })
+      .returning();
+    return saved as CategoryTarget;
   }
 
   async listAssignments(): Promise<Assignment[]> {

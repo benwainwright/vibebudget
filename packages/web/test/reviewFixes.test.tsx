@@ -11,6 +11,8 @@ const line = (id: string, name: string, extra: Record<string, unknown> = {}) => 
   hidden: false,
   target: null,
   targetSetHere: false,
+  targetFunded: 0,
+  targetRule: null,
   scheduled: [],
   billsShort: 0,
   assigned: 0,

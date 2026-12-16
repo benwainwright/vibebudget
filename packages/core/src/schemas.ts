@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isIsoDate, isMonth, monthRange } from './month.ts';
 import { DIRECTIONS, FREQUENCIES, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
+import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from './targets.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
 export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
@@ -283,8 +284,25 @@ export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
-/** A category's monthly target from a month on; null ends it. */
-export const targetSchema = z.object({ amount: amountSchema.nonnegative().nullable() });
+/**
+ * A category's target from a month on; a null amount ends it. Left out, it's
+ * monthly, due on the last day, and refills, as targets were before kinds.
+ */
+export const targetSchema = z
+  .object({
+    amount: amountSchema.nonnegative().nullable(),
+    kind: z.enum(TARGET_KINDS).default('monthly'),
+    mode: z.enum(TARGET_MODES).default('refill'),
+    dueDate: isoDateSchema.nullable().default(null),
+    repeat: z.boolean().default(true),
+    every: z.number().int().min(1).max(365).default(1),
+    unit: z.enum(TARGET_UNITS).default('month'),
+  })
+  .refine((target) => target.repeat || target.dueDate !== null, {
+    message: 'Choose when a target that doesn’t repeat is due',
+    path: ['dueDate'],
+  });
+export type TargetInput = z.input<typeof targetSchema>;
 
 /** Changes to the pot settings; anything left out stays as it is. */
 export const potSettingsSchema = z

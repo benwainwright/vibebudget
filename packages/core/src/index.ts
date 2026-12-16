@@ -9,3 +9,4 @@ export * from './autobudget.ts';
 export * from './scheduled.ts';
 export * from './dashboard.ts';
 export * from './detect.ts';
+export * from './targets.ts';

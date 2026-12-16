@@ -6,6 +6,7 @@ import {
   type BudgetCategoryLine,
   type BudgetGroupLine,
   type BudgetMonth,
+  type TargetRule,
 } from '@budget/core';
 import { LeftOutlined, RightOutlined, ThunderboltOutlined, UndoOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Popconfirm, Spin, Tag, Typography } from 'antd';
@@ -75,14 +76,17 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
   };
 }
 
-/** Shows a category's new target for the month straight away. */
-export function targetInBudget(budget: BudgetMonth, categoryId: string, target: number | null): BudgetMonth {
+/**
+ * Shows a category's new target straight away. What it asks of the month
+ * comes from the server; until then a monthly one's amount stands in.
+ */
+export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: TargetRule | null): BudgetMonth {
   return {
     ...budget,
     groups: budget.groups.map((group) => ({
       ...group,
       categories: group.categories.map((category) =>
-        category.id === categoryId ? { ...category, target, targetSetHere: true } : category,
+        category.id === categoryId ? { ...category, target: rule?.amount ?? null, targetRule: rule, targetSetHere: true } : category,
       ),
     })),
   };
@@ -131,17 +135,17 @@ function GroupRows({
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && moveInBudget(budget, input)),
   });
   const setTarget = useOptimistic({
-    mutationFn: (input: { categoryId: string; amount: number | null }) =>
+    mutationFn: (input: { categoryId: string; rule: TargetRule | null }) =>
       unwrap(
         client.budget[':month'].categories[':id'].target.$put({
           param: { month, id: input.categoryId },
-          json: { amount: input.amount },
+          json: input.rule ?? { amount: null },
         }),
       ),
     // A target carries on into later months, so every month is refreshed.
     affects: [['budget']],
-    update: (queryClient, { categoryId, amount }) =>
-      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget(budget, categoryId, amount)),
+    update: (queryClient, { categoryId, rule }) =>
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget(budget, categoryId, rule)),
   });
   return (
     <>
@@ -168,14 +172,14 @@ function GroupRows({
             </Flex>
             <Flex vertical align="flex-start">
               <TargetEditor
-                key={`${category.target}`}
                 name={category.name}
                 month={month}
-                target={category.target}
+                rule={category.targetRule}
+                need={category.target}
+                funded={category.targetFunded}
                 setHere={category.targetSetHere}
-                funded={category.available - category.activity}
                 disabled={isUnsaved(category.id)}
-                onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
+                onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
               />
               <ScheduledPayments name={category.name} payments={category.scheduled} />
             </Flex>

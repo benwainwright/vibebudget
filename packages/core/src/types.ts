@@ -1,3 +1,4 @@
+import type { TargetRule } from './targets.ts';
 import type { Minor } from './money.ts';
 import type { IsoDate, Month } from './month.ts';
 
@@ -97,10 +98,12 @@ export interface Category {
 }
 
 /**
- * A category's monthly target from a month on, until a later one replaces it.
- * A null amount ends the target from that month.
+ * A category's target from a month on, until a later one replaces it.
+ * A null amount ends the target from that month. What it asks for is left
+ * out of targets made before targets had kinds: those are monthly, due at
+ * the end of the month, and refill.
  */
-export interface CategoryTarget {
+export interface CategoryTarget extends Partial<Omit<TargetRule, 'amount'>> {
   categoryId: string;
   month: Month;
   amount: Minor | null;
@@ -132,8 +135,12 @@ export interface BudgetCategoryLine {
   id: string;
   name: string;
   hidden: boolean;
-  /** The target for this month: the most recent one set in or before it. */
+  /** What the target asks for this month (the most recent one set in or before it), or null with none. */
   target: Minor | null;
+  /** How much of `target` the month has: what's assigned, plus what was left over for a refill. */
+  targetFunded: Minor;
+  /** The target itself. */
+  targetRule: TargetRule | null;
   /** True when the target was set in this month rather than carried on from an earlier one. */
   targetSetHere: boolean;
   assigned: Minor;

@@ -265,7 +265,7 @@ export function createApp(deps: AppDependencies) {
       zValidator('json', targetSchema),
       async (c) => {
         const { month, id } = c.req.valid('param');
-        return c.json(await repository.setTarget(month, id, c.req.valid('json').amount), 200);
+        return c.json(await repository.setTarget(month, id, c.req.valid('json')), 200);
       },
     )
 

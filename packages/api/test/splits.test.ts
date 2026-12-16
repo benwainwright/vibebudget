@@ -45,8 +45,30 @@ describe('category set-up', () => {
     expect((await t.call('PATCH', `/categories/${games.id}`, { potId: 'pot_fun' })).body).toMatchObject({ potId: 'pot_fun' });
     const target = (month: string, amount: number | null, id = games.id) =>
       t.call('PUT', `/budget/${month}/categories/${id}/target`, { amount });
-    expect((await target('2026-12', 5000)).body).toEqual({ categoryId: games.id, month: '2026-12', amount: 5000 });
+    // Left out, a target is monthly by the last day, and refills, as targets were before kinds.
+    expect((await target('2026-12', 5000)).body).toEqual({
+      categoryId: games.id,
+      month: '2026-12',
+      amount: 5000,
+      kind: 'monthly',
+      mode: 'refill',
+      dueDate: null,
+      repeat: true,
+      every: 1,
+      unit: 'month',
+    });
     expect((await target('2026-12', -1)).status).toBe(400);
+    const once = { amount: 100, kind: 'custom', repeat: false };
+    expect((await t.call('PUT', `/budget/2026-12/categories/${power.id}/target`, once)).body.error.message).toContain(
+      'Choose when a target that doesn’t repeat is due',
+    );
+    const weekly = { amount: 1000, kind: 'weekly', mode: 'add', dueDate: '2026-12-05', unit: 'week' };
+    expect((await t.call('PUT', `/budget/2026-12/categories/${power.id}/target`, weekly)).body).toMatchObject(weekly);
+    const powerLine = (await t.call('GET', '/budget/2026-12')).body.groups
+      .flatMap((group: { categories: { id: string }[] }) => group.categories)
+      .find((line: { id: string }) => line.id === power.id);
+    // Four Saturdays in December 2026.
+    expect(powerLine).toMatchObject({ target: 4000, targetFunded: 0, targetRule: { kind: 'weekly', amount: 1000 } });
     expect((await target('2026-12', 1, 'missing')).status).toBe(404);
     // A target carries on into later months until one of them sets another, or clears it.
     await target('2027-02', 7000);

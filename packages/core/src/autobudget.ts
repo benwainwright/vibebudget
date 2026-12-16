@@ -1,4 +1,5 @@
 import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
+import { isShortTarget, ruleOf, targetMonth, type TargetRule } from './targets.ts';
 import { addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
@@ -17,8 +18,12 @@ export interface AutoBudgetStep {
   month: Month;
   categoryId: string;
   amount: Minor;
-  /** What the money is for: a scheduled payment (with its name and date) or the category's target. */
-  reason: { kind: 'payment'; name: string; date: IsoDate } | { kind: 'target' };
+  /**
+   * What the money is for: a scheduled payment (with its name and date), or
+   * the category's target, with the date it's due for one that comes round
+   * at least monthly.
+   */
+  reason: { kind: 'payment'; name: string; date: IsoDate } | { kind: 'target'; date?: IsoDate };
 }
 
 export interface AutoBudgetPeriod {
@@ -59,13 +64,18 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
  *
  * 1. From today until the day before the next pay day, each unpaid scheduled
  *    payment gets enough in its category to cover it, day by day.
- * 2. Then, top to bottom, each category is topped up to its target for the
- *    period's calendar month (targets can change from month to month). A target is per calendar month, so planning
- *    next month while this one is still running means funding two targets.
- *    Money left over from last month and everything assigned in those months
- *    count towards them together. A month's scheduled payments stand in for
- *    its target when they come to more: £10 of payments and a £20 target add
- *    another £10.
+ * 2. Then the targets of the period's calendar month, and of any month
+ *    before it not yet planned (targets can change from month to month):
+ *    a. From the start of the month, each time a target falls due, in date
+ *       order (and top to bottom on the same day). A weekly target is funded
+ *       a week at a time, so one category doesn't take the whole month's
+ *       share before the others get their first week.
+ *    b. Then, top to bottom, targets that come round less than monthly (or
+ *       don't repeat) get this month's share of what they need.
+ *    Money assigned to a category in the month counts towards its target, so
+ *    a month's scheduled payments stand in for it when they come to more:
+ *    £10 of payments and a £20 target add another £10. A refill target also
+ *    counts what was left over from last month.
  * 3. Then the next pay period, from that pay day, and so on until the money
  *    runs out.
  *
@@ -79,12 +89,17 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
 
   const ordered = now.groups.flatMap((group) => group.categories);
   const known = new Set(ordered.map((line) => line.id));
-  const targetFor = (categoryId: string, month: Month) => targetIn(budget.targets, categoryId, month)?.amount ?? null;
+  const targetFor = (categoryId: string, month: Month): { rule: TargetRule; setIn: Month } | null => {
+    const set = targetIn(budget.targets, categoryId, month);
+    return set?.amount != null ? { rule: ruleOf({ ...set, amount: set.amount }), setIn: set.month } : null;
+  };
 
   // What each category has to spend as the plan walks forward, what it was
   // assigned each month, and its payments each month.
   const balance = new Map<string, Minor>();
   const given = new Map<string, Minor>();
+  // What each category had going into each month, and its scheduled payments each month.
+  const opened = new Map<string, Minor>();
   const due = new Map<string, Minor>();
   const key = (month: Month, categoryId: string) => `${month}|${categoryId}`;
   const add = (map: Map<string, Minor>, at: string, amount: Minor) => map.set(at, (map.get(at) ?? 0) + amount);
@@ -92,16 +107,15 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
   const before = new Map(
     computeBudget(budget, addMonths(startMonth, -1)).groups.flatMap((group) => group.categories.map((line) => [line.id, line.available])),
   );
-  const leftover = new Map<string, Minor>();
   for (const line of ordered) {
     balance.set(line.id, Math.max(line.available, 0));
     given.set(key(startMonth, line.id), line.assigned);
-    leftover.set(line.id, Math.max(before.get(line.id) as Minor, 0));
+    opened.set(key(startMonth, line.id), Math.max(before.get(line.id) as Minor, 0));
   }
   const existing = new Map<string, Minor>();
-  for (const assignment of budget.assignments) {
-    if (assignment.month > startMonth) add(existing, key(assignment.month, assignment.categoryId), assignment.amount);
-  }
+  for (const assignment of budget.assignments) add(existing, key(assignment.month, assignment.categoryId), assignment.amount);
+  const assignedIn = (month: Month, categoryId: string) =>
+    month >= startMonth ? (given.get(key(month, categoryId)) as Minor) : (existing.get(key(month, categoryId)) ?? 0);
 
   const steps: AutoBudgetStep[] = [];
   const give = (month: Month, categoryId: string, want: Minor, reason: AutoBudgetStep['reason']) => {
@@ -127,7 +141,39 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     ...new Set(schedules.filter((schedule) => schedule.isSalary).flatMap((schedule) => occurrences(schedule, addDays(today, 1), horizon))),
   ].sort();
 
+  const funding = (month: Month, categoryId: string) => ({
+    assignedIn: (earlier: Month) => assignedIn(earlier, categoryId),
+    leftover: opened.get(key(month, categoryId)) as Minor,
+  });
+
+  // Funds a month's targets: each time one falls due, by date, then shares of longer ones.
+  const fundTargets = (month: Month) => {
+    const targets = ordered.flatMap((line) => {
+      const found = line.hidden ? null : targetFor(line.id, month);
+      if (!found) return [];
+      return [{ id: line.id, ...found, funding: funding(month, line.id) }];
+    });
+    const times = targets
+      .filter(({ rule }) => isShortTarget(rule))
+      .flatMap((target) =>
+        targetMonth(target.rule, target.setIn, month, target.funding).dates.map((date, index) => ({ target, date, count: index + 1 })),
+      )
+      // A stable sort keeps the budget's order on the same day.
+      .sort((a, b) => a.date.localeCompare(b.date));
+    for (const { target, date, count } of times) {
+      // The first `count` times, less what the month has for them so far.
+      const { funded } = targetMonth(target.rule, target.setIn, month, target.funding);
+      const want = target.rule.amount * count - funded;
+      if (want > 0) give(month, target.id, want, { kind: 'target', date });
+    }
+    for (const target of targets.filter(({ rule }) => !isShortTarget(rule))) {
+      const { need, funded } = targetMonth(target.rule, target.setIn, month, target.funding);
+      if (need > funded) give(month, target.id, need - funded, { kind: 'target' });
+    }
+  };
+
   const periods: AutoBudgetPeriod[] = [];
+  let planned = startMonth;
   let start = today;
   let walked = startMonth;
   while (money > 0 && periods.length < maxPeriods) {
@@ -139,9 +185,19 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     for (let day = start; day <= end && money > 0; day = addDays(day, 1)) {
       const month = monthOf(day);
       if (month !== walked) {
-        // A new month: what's left carries in, plus anything already assigned to it.
+        // A new month. A target's money is taken to be spent when it falls due, as far as
+        // payments and this month's spending so far don't already account for it.
+        for (const line of ordered) {
+          const found = targetFor(line.id, walked);
+          if (!found) continue;
+          const { dates } = targetMonth(found.rule, found.setIn, walked, funding(walked, line.id));
+          const spent = (due.get(key(walked, line.id)) ?? 0) + (walked === startMonth ? Math.max(-line.activity, 0) : 0);
+          add(balance, line.id, -Math.max(found.rule.amount * dates.length - spent, 0));
+        }
+        // What's left carries in, plus anything already assigned to it.
         walked = month;
         for (const id of known) {
+          opened.set(key(month, id), Math.max(balance.get(id) as Minor, 0));
           given.set(key(month, id), existing.get(key(month, id)) ?? 0);
           balance.set(id, Math.max(balance.get(id) as Minor, 0) + (existing.get(key(month, id)) ?? 0));
         }
@@ -155,16 +211,8 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
       }
     }
 
-    for (const line of ordered) {
-      const months = monthRange(startMonth, period.month);
-      if (money <= 0 || line.hidden || months.every((month) => targetFor(line.id, month) === null)) continue;
-      // Each calendar month from this one to the period's has its own target (or its payments, if
-      // they come to more). Last month's leftovers and everything assigned in those months count
-      // towards them all together.
-      const need = months.reduce((total, month) => total + Math.max(targetFor(line.id, month) ?? 0, due.get(key(month, line.id)) ?? 0), 0);
-      const have = months.reduce((total, month) => total + (given.get(key(month, line.id)) as Minor), leftover.get(line.id) as Minor);
-      if (need > have) give(period.month, line.id, need - have, { kind: 'target' });
-    }
+    for (const month of monthRange(planned, period.month)) fundTargets(month);
+    planned = addMonths(period.month, 1);
 
     if (!next) break;
     start = next;

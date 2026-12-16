@@ -85,20 +85,23 @@ describe('autoBudget', () => {
       ['2026-12', 'rent', 100000, 'Rent'],
       ['2026-12', 'phone', 3000, 'target'],
       ['2026-12', 'groceries', 10000, 'target'],
-      // January's phone bill is paid from December's top-up. While December is still running,
-      // planning January means funding both months' targets: £60 for the phone, £600 for groceries.
+      // December's targets are taken to be spent in December, so January starts again: the
+      // phone bill, then the rest of the phone's £30 refill, and groceries' £300.
+      ['2027-01', 'phone', 2000, 'Phone'],
       ['2027-01', 'car', 15000, 'Car tax'],
       ['2027-01', 'subs', 1000, 'Netflix'],
       ['2027-01', 'rent', 100000, 'Rent'],
-      ['2027-01', 'phone', 3000, 'target'],
+      ['2027-01', 'phone', 1000, 'target'],
       ['2027-01', 'groceries', 30000, 'target'],
+      ['2027-02', 'phone', 2000, 'Phone'],
       ['2027-02', 'subs', 1000, 'Netflix'],
       ['2027-02', 'rent', 100000, 'Rent'],
-      ['2027-02', 'phone', 3000, 'target'],
+      ['2027-02', 'phone', 1000, 'target'],
       ['2027-02', 'groceries', 30000, 'target'],
+      ['2027-03', 'phone', 2000, 'Phone'],
       ['2027-03', 'subs', 1000, 'Netflix'],
       // The money runs out part of the way through March's rent.
-      ['2027-03', 'rent', 83000, 'Rent'],
+      ['2027-03', 'rent', 81000, 'Rent'],
     ]);
     expect(result.assigned).toBe(480000);
     expect(result.left).toBe(0);
@@ -120,10 +123,11 @@ describe('autoBudget', () => {
       { month: '2026-12', categoryId: 'groceries', amount: 30000 },
       { month: '2027-01', categoryId: 'rent', amount: 40000 },
       { month: '2027-01', categoryId: 'phone', amount: 3000 },
-      { month: '2027-01', categoryId: 'groceries', amount: 30000 },
+      // December's £300 refill is taken to cover the £100 already spent, so £100 is left for January.
+      { month: '2027-01', categoryId: 'groceries', amount: 20000 },
     ]);
     // December's grocery overspend comes out of what's left.
-    expect(result.left).toBe(500000 - 60000 - 10000 - 206000);
+    expect(result.left).toBe(500000 - 60000 - 10000 - 196000);
   });
 
   it('counts money left over from last month towards the target', () => {

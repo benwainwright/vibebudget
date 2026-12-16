@@ -8,6 +8,8 @@ const line = (id: string, available: number): BudgetCategoryLine => ({
   hidden: false,
   target: null,
   targetSetHere: false,
+  targetFunded: 0,
+  targetRule: null,
   assigned: 0,
   activity: 0,
   available,

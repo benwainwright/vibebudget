@@ -80,9 +80,10 @@ test('sets up category groups and categories', async () => {
 /** Sets a category's target from the month the budget is showing. */
 async function setTarget(category: string, amount: string) {
   await page.getByRole('button', { name: `Target for ${category}` }).click();
-  const input = page.getByLabel(`Target amount for ${category}`);
-  await input.fill(amount);
-  await input.press('Enter');
+  const dialog = page.getByRole('dialog', { name: `Target for ${category}` });
+  await dialog.getByLabel('I need').fill(amount);
+  await dialog.getByRole('button', { name: 'Save target' }).click();
+  await expect(dialog).toBeHidden();
 }
 
 test('links a bank through Enable Banking and imports its transactions', async () => {

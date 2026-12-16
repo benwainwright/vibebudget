@@ -21,6 +21,8 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: false,
           target: null,
           targetSetHere: false,
+          targetFunded: 0,
+          targetRule: null,
           scheduled: [],
           billsShort: 0,
           assigned: 100000,
@@ -33,6 +35,8 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: true,
           target: null,
           targetSetHere: false,
+          targetFunded: 0,
+          targetRule: null,
           scheduled: [],
           billsShort: 0,
           assigned: 0,
@@ -45,6 +49,8 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: false,
           target: null,
           targetSetHere: false,
+          targetFunded: 0,
+          targetRule: null,
           scheduled: [],
           billsShort: 0,
           assigned: 0,
@@ -57,6 +63,8 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: false,
           target: null,
           targetSetHere: false,
+          targetFunded: 0,
+          targetRule: null,
           scheduled: [],
           billsShort: 0,
           assigned: 0,
@@ -187,13 +195,18 @@ describe('BudgetPage', () => {
 
   it('shows targets, and links to the categories page', async () => {
     const [bills] = budget().groups;
+    const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     setup(
       budget({
         groups: [
           {
             ...bills,
             categories: bills!.categories.map((c) =>
-              c.id === 'rent' ? { ...c, target: 5000 } : c.id === 'power' ? { ...c, target: 90000 } : c,
+              c.id === 'rent'
+                ? { ...c, target: 5000, targetFunded: 100000, targetRule: monthly }
+                : c.id === 'power'
+                  ? { ...c, target: 90000, targetRule: { ...monthly, kind: 'weekly', amount: 22500, dueDate: '2026-12-05', unit: 'week' } }
+                  : c,
             ),
           },
         ],
@@ -202,59 +215,129 @@ describe('BudgetPage', () => {
     renderApp(`/budget/${month}`);
     const rent = await screen.findByTestId('category-Rent');
     // Rent's target is met by what was assigned, even though most of it has been spent.
-    expect(within(rent).getByText('Target £50.00')).toBeInTheDocument();
-    expect(within(screen.getByTestId('category-Power')).getByText('Target £900.00 · £900.00 to go')).toBeInTheDocument();
+    expect(within(rent).getByText('Target £50.00 by the last day of each month')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Power')).getByText('Target £225.00 every Saturday · £900.00 to go')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Phone')).getByText('Set target')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/categories');
   });
 
-  it('sets a target from this month on, or ends it', async () => {
+  it('sets weekly, monthly, yearly and custom targets from this month on, or ends them', async () => {
     let current = budget();
     const line = (id: string, changes: Record<string, unknown>) => {
       const [bills] = current.groups;
       current = budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === id ? { ...c, ...changes } : c)) }] });
     };
-    line('rent', { target: 5000, targetSetHere: false });
+    line('rent', {
+      target: 5000,
+      targetSetHere: false,
+      targetRule: { kind: 'monthly', mode: 'refill', amount: 5000, dueDate: '2000-01-12', repeat: true, every: 1, unit: 'month' },
+    });
     const api = setup(() => current, {
       'PUT /api/budget/2026-12/categories/phone/target': ({ body }: { body: { amount: number | null } }) => {
-        line('phone', { target: body.amount, targetSetHere: true });
+        line('phone', { target: body.amount, targetRule: body.amount === null ? null : body, targetSetHere: true });
         return { month, categoryId: 'phone', ...body };
       },
       'PUT /api/budget/2026-12/categories/rent/target': { status: 400, body: { error: 'Nope' } },
     });
     const sent = () => api.sent('PUT', '/api/budget/2026-12/categories/phone/target').map((request) => request.body);
     const { user } = renderApp(`/budget/${month}`);
+    const phone = () => screen.getByTestId('category-Phone');
+    const dialog = () => screen.getByRole('dialog');
+    const choose = async (label: string, option: string | RegExp) => {
+      await user.click(within(dialog()).getByLabelText(label, { selector: 'input' }));
+      await user.click(await screen.findByRole('option', { name: option }));
+    };
+    const save = () => user.click(within(dialog()).getByRole('button', { name: 'Save target' }));
+    const base = { mode: 'add', repeat: true, every: 1 };
 
+    // Monthly, by the last day of the month, setting aside another amount.
     await user.click(await screen.findByRole('button', { name: 'Target for Phone' }));
-    expect(screen.getByText('Applies from December 2026 until a later month sets another.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'No target from here' })).not.toBeInTheDocument();
-    // Saving no target where there is none changes nothing.
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(sent()).toEqual([]);
+    expect(within(dialog()).getByText('Applies from December 2026 until a later month sets another.')).toBeInTheDocument();
+    expect(within(dialog()).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    await save();
+    expect(within(dialog()).getByText('Enter an amount, such as 46 or 12.50')).toBeInTheDocument();
+    await user.type(within(dialog()).getByLabelText('I need'), 'lots');
+    await save();
+    expect(within(dialog()).getByText('Enter an amount, such as 46 or 12.50')).toBeInTheDocument();
+    await user.clear(within(dialog()).getByLabelText('I need'));
+    await user.type(within(dialog()).getByLabelText('I need'), '30');
+    expect(within(dialog()).getByText('Set aside another £30.00')).toBeInTheDocument();
+    await save();
+    await waitFor(() => expect(sent()).toEqual([{ ...base, kind: 'monthly', amount: 3000, dueDate: '2000-01-31', unit: 'month' }]));
+    expect(await within(phone()).findByText('Target £30.00 by the last day of each month · £30.00 to go')).toBeInTheDocument();
 
+    // Monthly by the 2nd; then weekly on Mondays, refilling.
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
-    await user.type(screen.getByLabelText('Target amount for Phone'), 'lots{Enter}');
-    expect(screen.getByText('Enter an amount, such as 300 or 12.50')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Target amount for Phone'), '{Control>}a{/Control}-30{Enter}');
-    expect(await within(screen.getByTestId('category-Phone')).findByText('Target £30.00 · £30.00 to go')).toBeInTheDocument();
-    await waitFor(() => expect(sent()).toEqual([{ amount: 3000 }]));
+    expect(within(dialog()).getByLabelText('I need')).toHaveValue('30.00');
+    await choose('By', 'The 2nd');
+    await save();
+    await waitFor(() => expect(sent()[1]).toMatchObject({ kind: 'monthly', dueDate: '2000-01-02' }));
+    expect(await within(phone()).findByText(/Target £30.00 by the 2nd of each month/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.click(within(dialog()).getByText('Weekly'));
+    await choose('Every', 'Monday');
+    await choose('Next month I want to', /^Refill up to £30.00\/week/);
+    await save();
+    await waitFor(() =>
+      expect(sent()[2]).toEqual({ ...base, mode: 'refill', kind: 'weekly', amount: 3000, dueDate: '2026-12-07', unit: 'week' }),
+    );
+    expect(await within(phone()).findByText(/Target £30.00 every Monday/)).toBeInTheDocument();
 
-    // Saving the same amount again sends nothing; emptying the box ends the target.
+    // Yearly needs a date.
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
-    expect(screen.getByLabelText('Target amount for Phone')).toHaveValue('30.00');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(within(dialog()).getByText('Monday')).toBeInTheDocument();
+    await user.click(within(dialog()).getByText('Yearly'));
+    await save();
+    expect(within(dialog()).getByText('Choose when it’s due')).toBeInTheDocument();
+    fireEvent.change(within(dialog()).getByLabelText('By'), { target: { value: '2027-03-01' } });
+    expect(within(dialog()).getByText('Next year I want to')).toBeInTheDocument();
+    await save();
+    await waitFor(() => expect(sent()[3]).toMatchObject({ kind: 'yearly', dueDate: '2027-03-01', unit: 'year' }));
+    expect(await within(phone()).findByText(/Target £30.00 by 1 Mar each year/)).toBeInTheDocument();
+
+    // Custom: every two weeks, then once.
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
-    await user.clear(screen.getByLabelText('Target amount for Phone'));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(sent()).toEqual([{ amount: 3000 }, { amount: null }]));
-    expect(await within(screen.getByTestId('category-Phone')).findByText('Set target')).toBeInTheDocument();
+    expect(within(dialog()).getByLabelText('By')).toHaveValue('2027-03-01');
+    await user.click(within(dialog()).getByText('Custom'));
+    expect(within(dialog()).getByLabelText('Due on')).toHaveValue('2027-03-01');
+    await choose('I want to', /^Set aside £30.00/);
+    fireEvent.change(within(dialog()).getByLabelText('Every'), { target: { value: '2' } });
+    await choose('Unit', 'Week');
+    await save();
+    await waitFor(() =>
+      expect(sent()[4]).toEqual({ ...base, kind: 'custom', amount: 3000, dueDate: '2027-03-01', every: 2, unit: 'week' }),
+    );
+    expect(await within(phone()).findByText(/Target £30.00 every 2 weeks from 1 Mar 2027/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.click(within(dialog()).getByLabelText('Repeat'));
+    await save();
+    await waitFor(() => expect(sent()[5]).toMatchObject({ kind: 'custom', repeat: false }));
+    expect(await within(phone()).findByText(/Target £30.00 by 1 Mar 2027/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.click(within(dialog()).getByLabelText('Repeat'));
+    fireEvent.change(within(dialog()).getByLabelText('Every'), { target: { value: '1' } });
+    await choose('Unit', 'Month');
+    await save();
+    expect(await within(phone()).findByText(/Target £30.00 every month from 1 Mar 2027/)).toBeInTheDocument();
+
+    // Cancel or closing changes nothing; Delete ends the target.
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.click(within(dialog()).getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.click(within(dialog()).getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
+    await user.click(within(dialog()).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(sent().at(-1)).toEqual({ amount: null }));
+    expect(sent()).toHaveLength(8);
+    expect(await within(phone()).findByText('Set target')).toBeInTheDocument();
 
     // A target from an earlier month can be ended from this one.
+    expect(within(screen.getByTestId('category-Rent')).getByText(/Target £50.00 by the 12th of each month/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Target for Rent' }));
-    expect(screen.getByText(/Carried on from an earlier month/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'No target from here' }));
+    expect(within(dialog()).getByText(/Carried on from an earlier month/)).toBeInTheDocument();
+    await user.click(within(dialog()).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
-  });
+  }, 30_000);
 
   it('suggests adding categories when there are none', async () => {
     setup(emptyBudget(month));
