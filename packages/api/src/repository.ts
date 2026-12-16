@@ -115,9 +115,16 @@ export interface PotTransferRecord {
   /** Positive moved money into the pot, negative took it out. */
   amount: number;
   dedupeId: string;
+  /** The pot's balance just before; null for moves made before it was kept. */
+  balanceBefore: number | null;
   status: 'done' | 'failed';
   error: string | null;
   createdAt: string;
+  /**
+   * The bank took the move but the pot doesn't show it yet, as when a
+   * savings pot takes days to pay out. Worked out when read, not stored.
+   */
+  waiting?: boolean;
 }
 
 /** What automation decided for one transaction. */
@@ -1564,6 +1571,15 @@ export class Repository {
       .values({ id: id(), ...transfer })
       .returning();
     return row as PotTransferRecord;
+  }
+
+  /** Moves the bank took since `since`, newest first. */
+  async potTransfersSince(since: string): Promise<PotTransferRecord[]> {
+    return (await this.db
+      .select()
+      .from(schema.potTransfers)
+      .where(and(eq(schema.potTransfers.status, 'done'), gte(schema.potTransfers.createdAt, since)))
+      .orderBy(desc(schema.potTransfers.createdAt), desc(schema.potTransfers.id))) as PotTransferRecord[];
   }
 
   /** The most recent transfers, newest first. */

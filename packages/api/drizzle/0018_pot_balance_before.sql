@@ -1,0 +1,1 @@
+ALTER TABLE "pot_transfers" ADD COLUMN "balance_before" integer;

@@ -135,6 +135,37 @@ describe('pots', () => {
     expect(status.recent[0]).toMatchObject({ amount: -10000, status: 'failed' });
   });
 
+  it('waits for a move the bank took but hasn’t carried out, instead of making it again', async () => {
+    const accountId = await link();
+    const { rent } = await setUpBudget();
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    await m.call('POST', '/pots/sync');
+    expect(await potBalances()).toMatchObject({ Bills: 50000 });
+
+    // Monzo takes the withdrawal, but the pot pays out days later.
+    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 40000 });
+    const slow = vi.spyOn(m.bank, 'movePot').mockResolvedValueOnce(undefined as never);
+    let run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.made).toMatchObject([{ amount: -10000, status: 'done', balanceBefore: 50000 }]);
+    slow.mockRestore();
+    expect(await potBalances()).toMatchObject({ Bills: 50000 });
+    // Later syncs plan as if it had happened, and the pots page says it's waiting.
+    run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.made).toEqual([]);
+    expect(run.plan.transfers).toEqual([]);
+    let status = (await m.call('GET', '/pots')).body;
+    expect(status.recent[0]).toMatchObject({ amount: -10000, waiting: true });
+    expect(status.recent[1]).toMatchObject({ waiting: false });
+
+    // Interest nudging the balance doesn't count as the move landing; the money arriving does.
+    await m.bank.movePot(accountId, 'pot_mock_bills', 12, 'interest');
+    expect((await m.call('GET', '/pots')).body.recent[0].waiting).toBe(true);
+    await m.bank.movePot(accountId, 'pot_mock_bills', -10000, 'paid-out');
+    status = (await m.call('GET', '/pots')).body;
+    expect(status.recent[0].waiting).toBe(false);
+    expect(status.plan.transfers).toEqual([{ potId: 'pot_mock_bills', name: 'Bills', amount: -12 }]);
+  });
+
   it('reports pots it cannot read, and runs from the daily cron', async () => {
     expect((await m.call('GET', '/pots')).body).toMatchObject({ settings: { accountId: null }, accounts: [], plan: null });
     await link();

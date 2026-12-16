@@ -262,6 +262,8 @@ export const potTransfers = pgTable('pot_transfers', {
   /** Positive moves money into the pot, negative takes it out. */
   amount: integer('amount').notNull(),
   dedupeId: text('dedupe_id').notNull(),
+  /** The pot's balance just before, to tell when the bank has carried a move out. */
+  balanceBefore: integer('balance_before'),
   status: text('status', { enum: ['done', 'failed'] }).notNull(),
   error: text('error'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
