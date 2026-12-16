@@ -57,6 +57,7 @@ export function categoryOptions(groups: CategoryGroup[], categories: Category[],
 }
 
 const SPLIT_OPTION = '__split__';
+const NONE_OPTION = '__none__';
 
 export function CategorySelect({
   label,
@@ -69,8 +70,13 @@ export function CategorySelect({
   onClose,
   onSplit,
   transferAccounts,
-}: Props & { opened?: boolean; onClose?: () => void; onSplit?: () => void }) {
-  const options = categoryOptions(groups, categories, transferAccounts);
+  offerNone,
+}: Props & { opened?: boolean; onClose?: () => void; onSplit?: () => void; offerNone?: boolean }) {
+  const options = [
+    // A way back to no category, as the clear button only shows while pointing at the field.
+    ...(offerNone && value !== null ? [{ label: 'None', title: 'None', options: [{ value: NONE_OPTION, label: 'Uncategorised' }] }] : []),
+    ...categoryOptions(groups, categories, transferAccounts),
+  ];
   const id = useId();
   const select = (
     <Select
@@ -86,7 +92,9 @@ export function CategorySelect({
           : options
       }
       value={value ?? undefined}
-      onChange={(next: string | undefined) => (next === SPLIT_OPTION ? onSplit?.() : onChange(next ?? null))}
+      onChange={(next: string | undefined) =>
+        next === SPLIT_OPTION ? onSplit?.() : onChange(next === undefined || next === NONE_OPTION ? null : next)
+      }
       showSearch={{ optionFilterProp: 'label' }}
       allowClear
       size={hideLabel ? 'small' : 'middle'}
@@ -125,6 +133,7 @@ export function LazyCategorySelect(props: Props & { onSplit?: () => void }) {
           })
         }
         opened
+        offerNone
         onClose={() => setActive(false)}
         onChange={(categoryId) => {
           setActive(false);

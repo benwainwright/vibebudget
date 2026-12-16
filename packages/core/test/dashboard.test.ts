@@ -3,6 +3,8 @@ import { billsAtRisk, payPeriod, type BudgetMonth, type RecurringTransaction } f
 
 const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
   name: fields.id,
+  nextDate: null,
+  matchFrom: null,
   frequency: 'monthly',
   categoryId: null,
   conditions: [],

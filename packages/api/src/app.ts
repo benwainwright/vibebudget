@@ -482,7 +482,7 @@ export function createApp(deps: AppDependencies) {
       const { id } = c.req.valid('param');
       const changes = c.req.valid('json');
       await repository.updateRecurring(id, changes);
-      if (changes.conditions || changes.categoryId) await automation.relink(id);
+      if (changes.conditions || changes.categoryId || changes.matchFrom !== undefined) await automation.relink(id);
       return c.json(await recurringSummary(id), 200);
     })
 

@@ -1,4 +1,5 @@
 import {
+  addPeriod,
   FREQUENCIES,
   recurringSchema,
   toDecimalString,
@@ -32,6 +33,10 @@ export interface RecurringInput {
   conditions: Condition[];
   amount: Minor | null;
   anchorDate: IsoDate | null;
+  /** When the payment after the first is due, if not one period on. */
+  nextDate: IsoDate | null;
+  /** Transactions before this date aren't matched. */
+  matchFrom: IsoDate | null;
   isSalary: boolean;
 }
 
@@ -42,6 +47,8 @@ export const blankSchedule = (): RecurringInput => ({
   conditions: [blankCondition('text')],
   amount: null,
   anchorDate: null,
+  nextDate: null,
+  matchFrom: null,
   isSalary: false,
 });
 
@@ -63,6 +70,11 @@ export function RecurringForm({
   const [categoryId, setCategoryId] = useState<string | null>(start.categoryId);
   const [conditions, setConditions] = useState<Condition[]>(start.conditions);
   const [anchorDate, setAnchorDate] = useState(start.anchorDate ?? '');
+  // Until you change it, the next payment is one period after the first.
+  const [nextText, setNextText] = useState<string | null>(start.nextDate);
+  const [matchFrom, setMatchFrom] = useState(start.matchFrom ?? '');
+  const followsOn = frequency !== 'once' && anchorDate ? addPeriod(anchorDate, frequency) : '';
+  const nextShown = frequency === 'once' ? '' : (nextText ?? followsOn);
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(start.amount !== null && start.amount > 0 ? 'inflow' : 'outflow');
   const [amountText, setAmountText] = useState(start.amount === null ? '' : toDecimalString(Math.abs(start.amount)));
   const [isSalary, setIsSalary] = useState(start.isSalary);
@@ -85,7 +97,7 @@ export function RecurringForm({
                 matched: 0,
                 lastDate: null,
                 lastAmount: null,
-                nextDue: input.anchorDate,
+                nextDue: input.nextDate ?? input.anchorDate,
                 ...input,
               },
             ],
@@ -108,6 +120,8 @@ export function RecurringForm({
       conditions,
       amount,
       anchorDate: anchorDate || null,
+      nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
+      matchFrom: matchFrom || null,
       isSalary: direction === 'inflow' && isSalary,
     };
     const problem = firstProblem(recurringSchema.safeParse(input));
@@ -133,13 +147,31 @@ export function RecurringForm({
           />
           <TextField
             label={frequency === 'once' ? 'Date' : 'Date of one payment'}
-            description={frequency === 'once' ? undefined : 'The rest follow on from it'}
+            description={frequency === 'once' ? undefined : 'Such as the last one'}
             type="date"
             value={anchorDate}
             onChange={setAnchorDate}
             style={{ flex: 1, minWidth: 160 }}
           />
+          {frequency !== 'once' && (
+            <TextField
+              label="Next payment"
+              description="The rest follow on from it. Change it if that payment was late"
+              type="date"
+              value={nextShown}
+              onChange={setNextText}
+              style={{ flex: 1, minWidth: 160 }}
+            />
+          )}
         </Flex>
+        <TextField
+          label="Match transactions from"
+          description="Leave blank to match past transactions too"
+          type="date"
+          value={matchFrom}
+          onChange={setMatchFrom}
+          width={200}
+        />
         <Flex gap={12} align="flex-end" wrap>
           <Segmented
             aria-label="Direction"

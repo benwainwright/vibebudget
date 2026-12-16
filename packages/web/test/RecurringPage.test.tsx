@@ -111,9 +111,41 @@ describe('RecurringPage', () => {
       conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' }],
       amount: null,
       anchorDate: null,
+      nextDate: null,
+      matchFrom: null,
       isSalary: false,
     });
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
+  }, 30_000);
+
+  it('sets the next payment apart from the first, and when to match from', async () => {
+    const api = setup({
+      'GET /api/recurring': [],
+      'POST /api/recurring': { status: 201, body: rent },
+    });
+    const { user } = renderApp('/scheduled');
+    await user.click(await screen.findByRole('button', { name: 'Add scheduled transaction' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.type(within(form).getByLabelText('Name'), 'Rent');
+    await user.type(within(within(form).getByTestId('condition-0')).getByLabelText('Text'), 'landlord');
+    await user.type(within(form).getByLabelText('Date of one payment'), '2026-11-20');
+    // The next one is a month on until you change it.
+    expect(within(form).getByLabelText('Next payment')).toHaveValue('2026-12-20');
+    await user.clear(within(form).getByLabelText('Next payment'));
+    await user.type(within(form).getByLabelText('Next payment'), '2026-12-15');
+    await user.type(within(form).getByLabelText('Match transactions from'), '2026-11-01');
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await waitFor(() => expect(api.sent('POST', '/api/recurring')).toHaveLength(1));
+    expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
+      anchorDate: '2026-11-20',
+      nextDate: '2026-12-15',
+      matchFrom: '2026-11-01',
+    });
+    // A one-off has no next payment.
+    await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
+    const another = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await choose(user, another, 'How often', 'One-off');
+    expect(within(another).queryByLabelText('Next payment')).not.toBeInTheDocument();
   }, 30_000);
 
   it('edits a recurring transaction and reports errors', async () => {

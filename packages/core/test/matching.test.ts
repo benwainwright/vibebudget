@@ -153,6 +153,21 @@ describe('schedules', () => {
     expect(nextDue({ frequency: 'monthly', anchorDate: '2026-10-01' }, '2026-12-03')).toBe('2027-01-01');
   });
 
+  it('follows on from a next payment that isn’t one period after the first', () => {
+    // Paid late on 20 Nov after bouncing; back on the 15th from December.
+    const late = { frequency: 'monthly' as const, anchorDate: '2026-11-20', nextDate: '2026-12-15' };
+    expect(occurrences(late, '2026-11-01', '2027-02-28')).toEqual(['2026-11-20', '2026-12-15', '2027-01-15', '2027-02-15']);
+    expect(occurrences(late, '2027-01-01', '2027-01-31')).toEqual(['2027-01-15']);
+    expect(nextDue(late, '2026-11-20')).toBe('2026-12-15');
+    expect(nextDue(late, null)).toBe('2026-11-20');
+    // A next date that isn't after the first is ignored.
+    expect(occurrences({ ...late, nextDate: '2026-11-01' }, '2026-11-01', '2026-12-31')).toEqual(['2026-11-20', '2026-12-20']);
+    const base = { name: 'Rent', frequency: 'monthly', conditions: [{ type: 'account', accountId: 'a' }] };
+    expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', nextDate: '2026-12-15' }).success).toBe(true);
+    expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', nextDate: '2026-11-10' }).success).toBe(false);
+    expect(recurringSchema.safeParse({ ...base, nextDate: '2026-12-15' }).success).toBe(false);
+  });
+
   it('needs a date for a one-off', () => {
     const base = { name: 'Car tax', conditions: [{ type: 'account', accountId: 'a' }] };
     expect(recurringSchema.safeParse({ ...base, frequency: 'once' }).success).toBe(false);
@@ -193,6 +208,8 @@ describe('automate', () => {
   const series = (id: string, categoryId: string | null, conditions: Condition[]): RecurringTransaction => ({
     id,
     name: id,
+    nextDate: null,
+    matchFrom: null,
     frequency: 'monthly',
     categoryId,
     conditions,
@@ -263,6 +280,12 @@ describe('automate', () => {
       recurringId: 'weekly-shop',
       transferAccountId: null,
     });
+  });
+
+  it('only matches a recurring transaction from its start date', () => {
+    const fromJan = { ...series('rent', 'bills', [londis]), matchFrom: '2027-01-01' };
+    expect(automate(tx(), [], [fromJan]).recurringId).toBeNull();
+    expect(automate(tx({ date: '2027-01-02' }), [], [fromJan]).recurringId).toBe('rent');
   });
 
   it('turns a match into a transfer, unless it is already in the account it would go to', () => {

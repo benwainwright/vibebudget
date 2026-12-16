@@ -30,6 +30,8 @@ const budget = (lines: BudgetCategoryLine[]): BudgetMonth => ({
 const schedule = (id: string, categoryId: string | null, extra: Partial<RecurringTransaction> = {}): RecurringTransaction => ({
   id,
   name: id,
+  nextDate: null,
+  matchFrom: null,
   frequency: 'weekly',
   categoryId,
   conditions: [],

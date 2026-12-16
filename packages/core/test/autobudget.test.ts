@@ -42,6 +42,8 @@ const budget = (overrides: Partial<BudgetInput> = {}): BudgetInput => ({
 const schedule = (id: string, overrides: Partial<RecurringTransaction>): RecurringTransaction => ({
   id,
   name: id,
+  nextDate: null,
+  matchFrom: null,
   frequency: 'monthly',
   categoryId: null,
   conditions: [],

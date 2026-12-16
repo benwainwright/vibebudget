@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { categoryOptions } from '../src/components/CategorySelect.tsx';
-import { account, choose, clearSelect, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
+import { account, choose, clearSelect, findOption, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
@@ -179,6 +179,14 @@ describe('TransactionsPage', () => {
     expect(within(screen.getByTestId('transaction-Employer')).getByText('Recurring')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all' }));
     await waitFor(() => expect(screen.queryByText(/Showing transactions linked/)).not.toBeInTheDocument());
+  });
+
+  it('takes a category off a transaction', async () => {
+    const api = setup({ 'PATCH /api/transactions/t2': { ...transactions[1], categoryId: null } });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByLabelText('Category for Employer'));
+    await user.click(await findOption('Uncategorised'));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t2')[0]?.body).toEqual({ categoryId: null, transferAccountId: null }));
   });
 
   it('filters by category, such as from the budget', async () => {

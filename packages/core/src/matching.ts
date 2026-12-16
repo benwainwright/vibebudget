@@ -178,6 +178,13 @@ export interface RecurringTransaction {
   amount: Minor | null;
   /** The one-off date, or the date of one payment in the series that the rest follow from. */
   anchorDate: IsoDate | null;
+  /**
+   * When the payment after `anchorDate` is due, if not one period on, such as
+   * when that payment was late. The rest of the series follows on from this.
+   */
+  nextDate: IsoDate | null;
+  /** Transactions before this date aren't matched to it. */
+  matchFrom: IsoDate | null;
   /** Your pay. Pay days divide time into the periods auto budget works through. */
   isSalary: boolean;
 }
@@ -209,10 +216,20 @@ export function stepDate(date: IsoDate, frequency: RepeatingFrequency, count: nu
  * counted from the anchor, so a payment on the 31st stays on the 31st (or the
  * month's last day) rather than drifting earlier.
  */
-export function occurrences(schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'>, from: IsoDate, to: IsoDate): IsoDate[] {
+export function occurrences(
+  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null },
+  from: IsoDate,
+  to: IsoDate,
+): IsoDate[] {
   const anchor = schedule.anchorDate;
   if (anchor === null) return [];
   if (schedule.frequency === 'once') return anchor >= from && anchor <= to ? [anchor] : [];
+  const next = schedule.nextDate ?? null;
+  if (next !== null && next > anchor) {
+    // The first payment stands alone; the series runs on from the next one.
+    const first = anchor >= from && anchor <= to ? [anchor] : [];
+    return [...first, ...occurrences({ frequency: schedule.frequency, anchorDate: next }, from > next ? from : next, to)];
+  }
   const frequency = schedule.frequency;
   // Start a little before `from`, then step forward.
   // At least as long as a real period, so the estimate never starts past `from`.
@@ -248,7 +265,10 @@ export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: I
  * calendar from the last payment seen; one without follows on from the last
  * payment. A one-off is due until it has been paid.
  */
-export function nextDue(schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'>, lastDate: IsoDate | null): IsoDate | null {
+export function nextDue(
+  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null },
+  lastDate: IsoDate | null,
+): IsoDate | null {
   if (schedule.frequency === 'once') return lastDate === null ? schedule.anchorDate : null;
   if (schedule.anchorDate === null) return lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
   const after = lastDate === null ? addDays(schedule.anchorDate, -1) : addDays(lastDate, TOLERANCE_DAYS[schedule.frequency]);
@@ -276,7 +296,9 @@ export function automate(transaction: Matchable, rules: readonly Rule[], recurri
   const rename = enabled.find((candidate) => candidate.payee !== null && matchesAll(candidate.conditions, transaction));
   const payee = rename ? rename.payee : null;
   const renamed = { ...transaction, payee: payee ?? transaction.payee };
-  const series = recurring.find((candidate) => matchesAll(candidate.conditions, renamed));
+  const series = recurring.find(
+    (candidate) => (candidate.matchFrom === null || transaction.date >= candidate.matchFrom) && matchesAll(candidate.conditions, renamed),
+  );
   if (series?.categoryId) return { payee, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
   const rule = enabled.find(
     (candidate) =>
