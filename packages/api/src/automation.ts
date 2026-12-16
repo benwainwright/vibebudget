@@ -1,4 +1,14 @@
-import { automate, matchesAll, nextDue, type Condition, type RecurringSummary, type Transaction } from '@budget/core';
+import {
+  automate,
+  findSchedules,
+  matchesAll,
+  nextDue,
+  type Condition,
+  type IsoDate,
+  type RecurringSummary,
+  type ScheduleSuggestion,
+  type Transaction,
+} from '@budget/core';
 import type { ImportedTransaction, Repository, TransactionLinks } from './repository.ts';
 
 export interface ApplyResult {
@@ -9,6 +19,8 @@ export interface ApplyResult {
   /** Transactions whose payee a rule renamed. */
   renamed: number;
 }
+
+const DISMISSED_KEY = 'dismissedScheduleSuggestions';
 
 /** Applies rules and recurring transactions to transactions as they arrive, or on request. */
 export class Automation {
@@ -94,6 +106,21 @@ export class Automation {
   async relink(recurringId: string): Promise<ApplyResult> {
     await this.repository.unlinkRecurring(recurringId);
     return this.apply({ rulesToo: false });
+  }
+
+  /** Payments that look like a schedule nobody has set up, leaving out the ones you dismissed. */
+  async suggestions(today: IsoDate): Promise<ScheduleSuggestion[]> {
+    const [transactions, recurring, dismissed] = await Promise.all([
+      this.repository.listTransactions(),
+      this.repository.listRecurring(),
+      this.repository.getSetting<string[]>(DISMISSED_KEY),
+    ]);
+    return findSchedules(transactions, recurring, today, dismissed ?? []);
+  }
+
+  async dismissSuggestion(key: string): Promise<void> {
+    const dismissed = (await this.repository.getSetting<string[]>(DISMISSED_KEY)) ?? [];
+    if (!dismissed.includes(key)) await this.repository.setSetting(DISMISSED_KEY, [...dismissed, key]);
   }
 
   /** How many saved transactions some conditions match, with the most recent few as examples. */

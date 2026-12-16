@@ -9,9 +9,11 @@ import {
   type IsoDate,
   type Minor,
   type RecurringSummary,
+  type ScheduleSuggestion,
+  INCOME_CATEGORY_ID,
 } from '@budget/core';
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Modal, Segmented, Table, Tag, Typography } from 'antd';
+import { EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { Alert, Button, Flex, Modal, Segmented, Spin, Table, Tag, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -23,7 +25,7 @@ import { MatchPreview } from '../components/MatchPreview.tsx';
 import { blankCondition, categoryName, describeCondition, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
 import { formatDate, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useCategories, useOptimistic, useRecurring } from '../queries.ts';
+import { useAccounts, useCategories, useOptimistic, useRecurring, useScheduleSuggestions } from '../queries.ts';
 import { Amount, Muted, MoveButtons, PageHeader, rowTestId, SelectField, SwitchField, TextField } from '../ui.tsx';
 
 export interface RecurringInput {
@@ -37,6 +39,8 @@ export interface RecurringInput {
   nextDate: IsoDate | null;
   /** Transactions before this date aren't matched. */
   matchFrom: IsoDate | null;
+  /** The last payment, for a series that stops. */
+  endDate: IsoDate | null;
   isSalary: boolean;
 }
 
@@ -49,6 +53,7 @@ export const blankSchedule = (): RecurringInput => ({
   anchorDate: null,
   nextDate: null,
   matchFrom: null,
+  endDate: null,
   isSalary: false,
 });
 
@@ -73,6 +78,7 @@ export function RecurringForm({
   // Until you change it, the next payment is one period after the first.
   const [nextText, setNextText] = useState<string | null>(start.nextDate);
   const [matchFrom, setMatchFrom] = useState(start.matchFrom ?? '');
+  const [endDate, setEndDate] = useState(start.endDate ?? '');
   const followsOn = frequency !== 'once' && anchorDate ? addPeriod(anchorDate, frequency) : '';
   const nextShown = frequency === 'once' ? '' : (nextText ?? followsOn);
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(start.amount !== null && start.amount > 0 ? 'inflow' : 'outflow');
@@ -122,6 +128,7 @@ export function RecurringForm({
       anchorDate: anchorDate || null,
       nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
       matchFrom: matchFrom || null,
+      endDate: frequency === 'once' ? null : endDate || null,
       isSalary: direction === 'inflow' && isSalary,
     };
     const problem = firstProblem(recurringSchema.safeParse(input));
@@ -164,14 +171,26 @@ export function RecurringForm({
             />
           )}
         </Flex>
-        <TextField
-          label="Match transactions from"
-          description="Leave blank to match past transactions too"
-          type="date"
-          value={matchFrom}
-          onChange={setMatchFrom}
-          width={200}
-        />
+        <Flex gap={12} align="flex-start" wrap>
+          <TextField
+            label="Match transactions from"
+            description="Leave blank to match past transactions too"
+            type="date"
+            value={matchFrom}
+            onChange={setMatchFrom}
+            width={220}
+          />
+          {frequency !== 'once' && (
+            <TextField
+              label="Last payment"
+              description="Leave blank if it carries on"
+              type="date"
+              value={endDate}
+              onChange={setEndDate}
+              width={220}
+            />
+          )}
+        </Flex>
         <Flex gap={12} align="flex-end" wrap>
           <Segmented
             aria-label="Direction"
@@ -210,11 +229,100 @@ export function RecurringForm({
   );
 }
 
+/** A schedule to start from a suggestion; its next date follows on from the last payment. */
+export const scheduleFromSuggestion = (suggestion: ScheduleSuggestion): RecurringInput => ({
+  name: suggestion.name,
+  frequency: suggestion.frequency,
+  categoryId: suggestion.categoryId,
+  conditions: suggestion.conditions,
+  amount: suggestion.amount,
+  anchorDate: suggestion.lastDate,
+  nextDate: null,
+  matchFrom: null,
+  endDate: null,
+  isSalary: suggestion.amount > 0 && suggestion.categoryId === INCOME_CATEGORY_ID,
+});
+
+/** Payments that look like they repeat, each with a way to schedule it or stop suggesting it. */
+export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSuggestion[] }) {
+  const [creating, setCreating] = useState<ScheduleSuggestion | null>(null);
+  const dismiss = useOptimistic({
+    mutationFn: (key: string) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } })),
+    affects: [['recurring', 'suggestions']],
+    update: (queryClient, key) =>
+      updateList<ScheduleSuggestion>(queryClient, ['recurring', 'suggestions'], (list) => list.filter((item) => item.key !== key)),
+  });
+  return (
+    <>
+      <Flex vertical gap={12}>
+        {suggestions.map((suggestion) => (
+          <Flex key={suggestion.key} justify="space-between" align="center" gap={8} wrap data-testid={`suggestion-${suggestion.name}`}>
+            <Flex vertical gap={2}>
+              <Flex gap={6} align="center" wrap>
+                <Typography.Text strong>{suggestion.name}</Typography.Text>
+                <Tag>{FREQUENCY_LABELS[suggestion.frequency]}</Tag>
+                <Amount value={suggestion.amount} />
+                {!suggestion.fixedAmount && <Muted small>(varies)</Muted>}
+              </Flex>
+              <Muted small>
+                {suggestion.count} payments since {formatDate(suggestion.firstDate)}, last on {formatDate(suggestion.lastDate)}. Next
+                expected {formatDate(suggestion.nextDate)}.
+              </Muted>
+            </Flex>
+            <Flex gap={4}>
+              <Button size="small" type="primary" onClick={() => setCreating(suggestion)}>
+                Schedule it
+              </Button>
+              <Button size="small" aria-label={`Dismiss ${suggestion.name}`} onClick={() => dismiss.mutate(suggestion.key)}>
+                Not a schedule
+              </Button>
+            </Flex>
+          </Flex>
+        ))}
+      </Flex>
+      <Modal
+        open={creating !== null}
+        onCancel={() => setCreating(null)}
+        title="Add scheduled transaction"
+        width={900}
+        footer={null}
+        destroyOnHidden
+      >
+        {creating && <RecurringForm series={null} initial={scheduleFromSuggestion(creating)} onDone={() => setCreating(null)} />}
+      </Modal>
+    </>
+  );
+}
+
+/** Looks through every transaction for payments that repeat without a schedule. */
+function FindSchedules({ onClose }: { onClose: () => void }) {
+  const suggestions = useScheduleSuggestions();
+  return (
+    <Modal open onCancel={onClose} title="Possible scheduled transactions" width={800} footer={null}>
+      <Flex vertical gap={12}>
+        <Muted>
+          Payments to the same payee, for about the same amount, at a regular gap of a week to a year, at least three times, that haven’t
+          stopped and have no schedule yet.
+        </Muted>
+        {suggestions.error && <Alert type="error" title={suggestions.error.message} />}
+        {suggestions.isPending ? (
+          <Spin />
+        ) : suggestions.data?.length === 0 ? (
+          <Muted>Nothing new found. Every repeating payment has a schedule.</Muted>
+        ) : (
+          suggestions.data && <ScheduleSuggestions suggestions={suggestions.data} />
+        )}
+      </Flex>
+    </Modal>
+  );
+}
+
 export function RecurringPage() {
   const recurring = useRecurring();
   const accounts = useAccounts();
   const categories = useCategories();
   const [editing, setEditing] = useState<RecurringSummary | 'new' | null>(null);
+  const [finding, setFinding] = useState(false);
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
     // The budget lists each category's scheduled payments.
@@ -239,9 +347,14 @@ export function RecurringPage() {
       <PageHeader
         title="Scheduled"
         extra={
-          <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing('new')}>
-            Add scheduled transaction
-          </Button>
+          <>
+            <Button icon={<SearchOutlined aria-hidden />} onClick={() => setFinding(true)}>
+              Find possible schedules
+            </Button>
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing('new')}>
+              Add scheduled transaction
+            </Button>
+          </>
         }
       />
       <Muted>
@@ -355,6 +468,7 @@ export function RecurringPage() {
       >
         {editing !== null && <RecurringForm series={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
       </Modal>
+      {finding && <FindSchedules onClose={() => setFinding(false)} />}
     </Flex>
   );
 }

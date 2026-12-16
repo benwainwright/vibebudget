@@ -5,6 +5,7 @@ const schedule = (fields: Partial<RecurringTransaction> & { id: string }): Recur
   name: fields.id,
   nextDate: null,
   matchFrom: null,
+  endDate: null,
   frequency: 'monthly',
   categoryId: null,
   conditions: [],

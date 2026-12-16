@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const dashboard = (overrides: Record<string, unknown> = {}) => ({
@@ -11,7 +11,64 @@ const dashboard = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+const suggestion = (name: string, lastDate: string, extra: Record<string, unknown> = {}) => ({
+  key: `out:${name.toLowerCase()}:monthly:11`,
+  name,
+  frequency: 'monthly',
+  amount: -1099,
+  fixedAmount: true,
+  conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: name }],
+  categoryId: null,
+  count: 4,
+  firstDate: '2026-09-03',
+  lastDate,
+  nextDate: '2027-01-03',
+  examples: [],
+  ...extra,
+});
+
 describe('DashboardPage', () => {
+  it('suggests schedules for recent payments that repeat, to set up or dismiss', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
+    let suggestions = [
+      suggestion('Netflix', '2026-12-03'),
+      suggestion('Octopus', '2026-12-10', { fixedAmount: false, amount: -5500, key: 'out:octopus:monthly:varies' }),
+      suggestion('Old', '2026-11-01'),
+    ];
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/dashboard': dashboard(),
+      'GET /api/categories': { groups: [], categories: [] },
+      'GET /api/recurring': [],
+      'GET /api/recurring/suggestions': () => suggestions,
+      'POST /api/recurring/suggestions/dismiss': ({ body }: { body: { key: string } }) => {
+        suggestions = suggestions.filter((item) => item.key !== body.key);
+        return { ok: true };
+      },
+      'POST /api/recurring': { status: 201, body: {} },
+    });
+    const { user } = renderApp('/');
+    const netflix = await screen.findByTestId('suggestion-Netflix');
+    expect(netflix).toHaveTextContent(/4 payments since 3 Sept? 2026, last on 3 Dec 2026\. Next expected 3 Jan 2027\./);
+    expect(within(screen.getByTestId('suggestion-Octopus')).getByText('(varies)')).toBeInTheDocument();
+    // Only payments from the last two weeks show here.
+    expect(screen.queryByTestId('suggestion-Old')).not.toBeInTheDocument();
+
+    await user.click(within(screen.getByTestId('suggestion-Octopus')).getByRole('button', { name: 'Dismiss Octopus' }));
+    await waitFor(() => expect(screen.queryByTestId('suggestion-Octopus')).not.toBeInTheDocument());
+    expect(api.sent('POST', '/api/recurring/suggestions/dismiss')[0]?.body).toEqual({ key: 'out:octopus:monthly:varies' });
+
+    await user.click(within(netflix).getByRole('button', { name: 'Schedule it' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    expect(within(form).getByLabelText('Name')).toHaveValue('Netflix');
+    expect(within(form).getByLabelText('Date of one payment')).toHaveValue('2026-12-03');
+    expect(within(form).getByLabelText('Next payment')).toHaveValue('2027-01-03');
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await waitFor(() => expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Netflix', amount: -1099 }));
+    vi.useRealTimers();
+  }, 30_000);
+
   it('shows balances, what needs a category and bills at risk', async () => {
     mockApi({
       'GET /api/accounts': [

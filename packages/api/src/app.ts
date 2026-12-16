@@ -472,6 +472,15 @@ export function createApp(deps: AppDependencies) {
 
     .get('/recurring', async (c) => c.json(await automation.recurringSummaries(), 200))
 
+    /** Payments that repeat but have no schedule yet, newest first. */
+    .get('/recurring/suggestions', async (c) => c.json(await automation.suggestions(toIsoDate(now())), 200))
+
+    /** Stops suggesting a schedule for a pattern. */
+    .post('/recurring/suggestions/dismiss', zValidator('json', z.object({ key: z.string().min(1).max(500) })), async (c) => {
+      await automation.dismissSuggestion(c.req.valid('json').key);
+      return c.json({ ok: true }, 200);
+    })
+
     .post('/recurring', zValidator('json', recurringSchema), async (c) => {
       const created = await repository.createRecurring(c.req.valid('json'));
       await automation.relink(created.id);
@@ -487,7 +496,8 @@ export function createApp(deps: AppDependencies) {
       const { id } = c.req.valid('param');
       const changes = c.req.valid('json');
       await repository.updateRecurring(id, changes);
-      if (changes.conditions || changes.categoryId || changes.matchFrom !== undefined) await automation.relink(id);
+      if (changes.conditions || changes.categoryId || changes.matchFrom !== undefined || changes.endDate !== undefined)
+        await automation.relink(id);
       return c.json(await recurringSummary(id), 200);
     })
 

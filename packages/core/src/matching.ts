@@ -185,6 +185,8 @@ export interface RecurringTransaction {
   nextDate: IsoDate | null;
   /** Transactions before this date aren't matched to it. */
   matchFrom: IsoDate | null;
+  /** The last payment's date, for a series that stops; null for one that carries on. */
+  endDate: IsoDate | null;
   /** Your pay. Pay days divide time into the periods auto budget works through. */
   isSalary: boolean;
 }
@@ -217,10 +219,12 @@ export function stepDate(date: IsoDate, frequency: RepeatingFrequency, count: nu
  * month's last day) rather than drifting earlier.
  */
 export function occurrences(
-  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null },
+  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; endDate?: IsoDate | null },
   from: IsoDate,
   to: IsoDate,
 ): IsoDate[] {
+  const end = schedule.endDate ?? null;
+  if (end !== null && end < to) return occurrences({ ...schedule, endDate: null }, from, end);
   const anchor = schedule.anchorDate;
   if (anchor === null) return [];
   if (schedule.frequency === 'once') return anchor >= from && anchor <= to ? [anchor] : [];
@@ -266,13 +270,17 @@ export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: I
  * payment. A one-off is due until it has been paid.
  */
 export function nextDue(
-  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null },
+  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; endDate?: IsoDate | null },
   lastDate: IsoDate | null,
 ): IsoDate | null {
   if (schedule.frequency === 'once') return lastDate === null ? schedule.anchorDate : null;
-  if (schedule.anchorDate === null) return lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
+  if (schedule.anchorDate === null) {
+    const next = lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
+    return next !== null && schedule.endDate && next > schedule.endDate ? null : next;
+  }
   const after = lastDate === null ? addDays(schedule.anchorDate, -1) : addDays(lastDate, TOLERANCE_DAYS[schedule.frequency]);
-  return occurrences(schedule, addDays(after, 1), addDays(after, 400))[0] as IsoDate;
+  // Nothing more is due once a series has ended.
+  return occurrences(schedule, addDays(after, 1), addDays(after, 400))[0] ?? null;
 }
 
 export interface Automation {
@@ -299,7 +307,11 @@ export function automate(transaction: Matchable, rules: readonly Rule[], recurri
   // By the new name or the bank's, so a rule that renames can still set the category.
   const matches = (conditions: readonly Condition[]) => matchesAll(conditions, renamed) || matchesAll(conditions, transaction);
   const series = recurring.find(
-    (candidate) => (candidate.matchFrom === null || transaction.date >= candidate.matchFrom) && matches(candidate.conditions),
+    (candidate) =>
+      (candidate.matchFrom === null || transaction.date >= candidate.matchFrom) &&
+      // A last payment can land a little late.
+      (candidate.endDate === null || transaction.date <= addDays(candidate.endDate, TOLERANCE_DAYS[candidate.frequency])) &&
+      matches(candidate.conditions),
   );
   if (series?.categoryId) return { payee, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
   const rule = enabled.find(

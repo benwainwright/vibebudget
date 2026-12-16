@@ -210,6 +210,7 @@ describe('automate', () => {
     name: id,
     nextDate: null,
     matchFrom: null,
+    endDate: null,
     frequency: 'monthly',
     categoryId,
     conditions,
@@ -294,6 +295,22 @@ describe('automate', () => {
     const fromJan = { ...series('rent', 'bills', [londis]), matchFrom: '2027-01-01' };
     expect(automate(tx(), [], [fromJan]).recurringId).toBeNull();
     expect(automate(tx({ date: '2027-01-02' }), [], [fromJan]).recurringId).toBe('rent');
+  });
+
+  it('stops matching a little after a schedule’s last payment', () => {
+    const ends = { ...series('loan', 'bills', [londis]), endDate: '2026-12-10' };
+    expect(automate(tx(), [], [ends]).recurringId).toBe('loan');
+    expect(automate(tx({ date: '2026-12-25' }), [], [ends]).recurringId).toBeNull();
+    const monthly = { frequency: 'monthly' as const, anchorDate: '2026-10-10', endDate: '2026-12-10' };
+    expect(occurrences(monthly, '2026-10-01', '2027-03-01')).toEqual(['2026-10-10', '2026-11-10', '2026-12-10']);
+    expect(nextDue(monthly, '2026-11-10')).toBe('2026-12-10');
+    expect(nextDue(monthly, '2026-12-10')).toBeNull();
+    expect(nextDue({ frequency: 'monthly', anchorDate: null, endDate: '2026-12-10' }, '2026-11-10')).toBe('2026-12-10');
+    expect(nextDue({ frequency: 'monthly', anchorDate: null, endDate: '2026-12-01' }, '2026-11-10')).toBeNull();
+    const base = { name: 'Loan', frequency: 'monthly', conditions: [{ type: 'account', accountId: 'a' }] };
+    expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', endDate: '2026-11-01' }).success).toBe(false);
+    expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', endDate: '2027-11-01' }).success).toBe(true);
+    expect(recurringSchema.safeParse({ ...base, endDate: '2027-11-01' }).success).toBe(true);
   });
 
   it('turns a match into a transfer, unless it is already in the account it would go to', () => {

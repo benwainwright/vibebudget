@@ -44,6 +44,7 @@ export function scheduleFrom(transaction: Transaction): RecurringInput {
     anchorDate: transaction.date,
     nextDate: null,
     matchFrom: null,
+    endDate: null,
     isSalary: transaction.amount > 0 && categoryId === INCOME_CATEGORY_ID,
   };
 }

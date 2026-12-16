@@ -32,6 +32,7 @@ const schedule = (id: string, categoryId: string | null, extra: Partial<Recurrin
   name: id,
   nextDate: null,
   matchFrom: null,
+  endDate: null,
   frequency: 'weekly',
   categoryId,
   conditions: [],

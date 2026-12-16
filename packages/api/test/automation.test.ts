@@ -107,6 +107,27 @@ describe('rules', () => {
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
   });
 
+  it('suggests schedules for repeating payments, until one is set up or dismissed', async () => {
+    const { spend } = await seed();
+    for (const date of ['2026-09-05', '2026-10-05', '2026-11-05', '2026-12-05']) await spend('Netflix', -1099, date);
+    for (const date of ['2026-10-01', '2026-11-01', '2026-12-01']) await spend('Gym', -3000, date);
+    const [netflix, gym] = (await t.call('GET', '/recurring/suggestions')).body;
+    expect(netflix).toMatchObject({ name: 'Netflix', frequency: 'monthly', amount: -1099, count: 4, nextDate: '2027-01-05' });
+    expect(gym).toMatchObject({ name: 'Gym' });
+
+    expect((await t.call('POST', '/recurring/suggestions/dismiss', { key: gym.key })).status).toBe(200);
+    await t.call('POST', '/recurring/suggestions/dismiss', { key: gym.key });
+    await t.call('POST', '/recurring', {
+      name: 'Netflix',
+      frequency: 'monthly',
+      conditions: netflix.conditions,
+      amount: netflix.amount,
+      anchorDate: netflix.lastDate,
+    });
+    expect((await t.call('GET', '/recurring/suggestions')).body).toEqual([]);
+    expect((await t.call('POST', '/recurring/suggestions/dismiss', { key: '' })).status).toBe(400);
+  });
+
   it('drops rules for a deleted category', async () => {
     const { groceries } = await seed();
     await t.call('POST', '/rules', { name: 'Londis', conditions: [fuzzy('londis')], categoryId: groceries });

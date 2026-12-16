@@ -127,6 +127,8 @@ export const recurringTransactions = pgTable('recurring_transactions', {
   nextDate: text('next_date'),
   /** Transactions before this date aren't matched. */
   matchFrom: text('match_from'),
+  /** The last payment, for a series that stops. */
+  endDate: text('end_date'),
   /** Marks your pay, which divides the year into budgeting periods. */
   isSalary: boolean('is_salary').notNull().default(false),
   conditions: jsonb('conditions').$type<Condition[]>().notNull(),

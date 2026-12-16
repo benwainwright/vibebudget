@@ -1,9 +1,10 @@
-import { type Account } from '@budget/core';
+import { addDays, toIsoDate, type Account } from '@budget/core';
 import { CheckCircleTwoTone, WarningTwoTone } from '@ant-design/icons';
 import { Alert, Card, Col, Flex, Row, Skeleton, Table, Tag, Typography } from 'antd';
 import { Link } from 'react-router';
 import { formatDate, money } from '../format.ts';
-import { useAccounts, useDashboard } from '../queries.ts';
+import { useAccounts, useDashboard, useScheduleSuggestions } from '../queries.ts';
+import { ScheduleSuggestions } from './RecurringPage.tsx';
 import { Amount, CardTitle, Muted, PageHeader, tableLabel } from '../ui.tsx';
 
 /** Adds up balances, as long as they're in one currency. */
@@ -72,6 +73,25 @@ function AllGood({ children }: { children: string }) {
   );
 }
 
+/** How recent a payment must be for its pattern to show here; the Scheduled page finds older ones. */
+const NEW_DAYS = 14;
+
+/** Repeating payments that a recent transaction suggests need a schedule. Shows nothing when there are none. */
+function PossibleSchedules() {
+  const suggestions = useScheduleSuggestions();
+  const since = addDays(toIsoDate(new Date()), -NEW_DAYS);
+  const recent = (suggestions.data ?? []).filter((suggestion) => suggestion.lastDate >= since);
+  if (recent.length === 0) return null;
+  return (
+    <Card title={<CardTitle>Possible scheduled transactions</CardTitle>} extra={<Link to="/scheduled">Scheduled</Link>}>
+      <Flex vertical gap={12}>
+        <Muted small>These recent payments look like they repeat.</Muted>
+        <ScheduleSuggestions suggestions={recent} />
+      </Flex>
+    </Card>
+  );
+}
+
 export function DashboardPage() {
   const dashboard = useDashboard();
   const data = dashboard.data;
@@ -111,6 +131,8 @@ export function DashboardPage() {
                 </Flex>
               )}
             </Card>
+
+            <PossibleSchedules />
 
             <Card
               title={<CardTitle>Bills at risk</CardTitle>}

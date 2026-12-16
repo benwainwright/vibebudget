@@ -113,10 +113,49 @@ describe('RecurringPage', () => {
       anchorDate: null,
       nextDate: null,
       matchFrom: null,
+      endDate: null,
       isSalary: false,
     });
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
   }, 30_000);
+
+  it('finds possible schedules across every transaction', async () => {
+    let found: unknown[] = [];
+    setup({ 'GET /api/recurring/suggestions': () => found });
+    const { user } = renderApp('/scheduled');
+    await user.click(await screen.findByRole('button', { name: 'Find possible schedules' }));
+    expect(await screen.findByText('Nothing new found. Every repeating payment has a schedule.')).toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    found = [
+      {
+        key: 'in:employer:fortnightly:1500',
+        name: 'Employer',
+        frequency: 'fortnightly',
+        amount: 150000,
+        fixedAmount: true,
+        conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'Employer' }],
+        categoryId: 'income',
+        count: 3,
+        firstDate: '2026-06-01',
+        lastDate: '2026-07-01',
+        nextDate: '2026-07-15',
+        examples: [],
+      },
+    ];
+    await user.click(screen.getByRole('button', { name: 'Find possible schedules' }));
+    const row = await screen.findByTestId('suggestion-Employer');
+    await user.click(within(row).getByRole('button', { name: 'Schedule it' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    expect(within(form).getByRole('switch', { name: 'This is my salary' })).toBeChecked();
+    await user.click(within(screen.getAllByRole('dialog').at(-1) as HTMLElement).getByRole('button', { name: 'Close' }));
+  }, 30_000);
+
+  it('shows when the suggestions can’t be found', async () => {
+    setup({ 'GET /api/recurring/suggestions': { status: 500, body: { error: 'Scan broke' } } });
+    const { user } = renderApp('/scheduled');
+    await user.click(await screen.findByRole('button', { name: 'Find possible schedules' }));
+    expect(await screen.findByText('Scan broke')).toBeInTheDocument();
+  });
 
   it('sets the next payment apart from the first, and when to match from', async () => {
     const api = setup({
@@ -134,18 +173,21 @@ describe('RecurringPage', () => {
     await user.clear(within(form).getByLabelText('Next payment'));
     await user.type(within(form).getByLabelText('Next payment'), '2026-12-15');
     await user.type(within(form).getByLabelText('Match transactions from'), '2026-11-01');
+    await user.type(within(form).getByLabelText('Last payment'), '2027-06-15');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() => expect(api.sent('POST', '/api/recurring')).toHaveLength(1));
     expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
       anchorDate: '2026-11-20',
       nextDate: '2026-12-15',
       matchFrom: '2026-11-01',
+      endDate: '2027-06-15',
     });
     // A one-off has no next payment.
     await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
     const another = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await choose(user, another, 'How often', 'One-off');
     expect(within(another).queryByLabelText('Next payment')).not.toBeInTheDocument();
+    expect(within(another).queryByLabelText('Last payment')).not.toBeInTheDocument();
   }, 30_000);
 
   it('edits a recurring transaction and reports errors', async () => {
