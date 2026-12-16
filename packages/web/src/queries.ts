@@ -254,10 +254,9 @@ export const describeMoves = (transfers: { name: string; amount: number }[]) =>
     .join(', ');
 
 async function syncPotsIfOn(queryClient: QueryClient) {
-  const cached = queryClient.getQueryData(queries.pots().queryKey);
-  if (!cached?.settings.enabled) return;
   // Wait for writes still on their way, such as the rest of an auto budget.
   if (queryClient.isMutating() > 0) return schedulePotSync(queryClient);
+  // Fetched fresh, as the pots page may not have been opened yet.
   const status = await queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 }).catch(() => null);
   if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;
   const cancel = () => {

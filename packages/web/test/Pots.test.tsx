@@ -229,21 +229,24 @@ describe('syncing pots after budget changes', () => {
   it('waits for changes to stop, shows the moves, then syncs once, and only when switched on', async () => {
     vi.useFakeTimers();
     const show = vi.spyOn(notices, 'show');
+    let switchedOn = false;
     const api = mockApi({
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
-      'GET /api/pots': status({ settings: { ...settings, enabled: true } }),
+      'GET /api/pots': () => status({ settings: { ...settings, enabled: switchedOn } }),
     });
-    const off = enabled(false);
-    schedulePotSync(off);
+    // Asks the server, as the pots may not have been read yet.
+    schedulePotSync(new QueryClient());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
 
+    switchedOn = true;
     const on = enabled(true);
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
-    expect(api.sent('GET', '/api/pots')).toHaveLength(0);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(1);
 
     // A write still on its way holds the sync back until it finishes.
     let finish = () => {};
@@ -252,12 +255,12 @@ describe('syncing pots after budget changes', () => {
       .build(on, { mutationFn: () => new Promise<void>((resolve) => (finish = resolve)) })
       .execute(undefined);
     await vi.advanceTimersByTimeAsync(1);
-    expect(api.sent('GET', '/api/pots')).toHaveLength(0);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     finish();
     await pending;
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
     // Fresh pot status is read and the moves are shown before any money moves.
-    expect(api.sent('GET', '/api/pots')).toHaveLength(1);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(2);
     expect(show).toHaveBeenCalledTimes(1);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(POT_CONFIRM_MS);
