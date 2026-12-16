@@ -94,7 +94,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
               />
             ))}
         </Stack>
-        <PotsNav />
+        <PotsNav onNavigate={close} />
         </AppShell.Section>
       </AppShell.Navbar>
 

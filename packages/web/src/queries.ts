@@ -68,6 +68,11 @@ export const queries = {
   pots: () => queryOptions({ queryKey: ['pots'], queryFn: () => unwrap(client.pots.$get()) }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
   potList: () => queryOptions({ queryKey: ['pots', 'all'], queryFn: () => unwrap(client.pots.all.$get()) }),
+  potActivity: (accountId: string, potId: string) =>
+    queryOptions({
+      queryKey: ['pots', 'activity', accountId, potId],
+      queryFn: () => unwrap(client.accounts[':id'].pots[':potId'].$get({ param: { id: accountId, potId } })),
+    }),
   spending: (from: Month, to: Month) =>
     queryOptions({
       queryKey: ['reports', 'spending', from, to],
@@ -107,6 +112,7 @@ export const useRecurring = () => useQuery(queries.recurring());
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
 export const usePotList = () => useQuery(queries.potList());
+export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
 export const useTransactions = (filters: TransactionFilters) => useInfiniteQuery(queries.transactions(filters));
 

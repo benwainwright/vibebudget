@@ -400,6 +400,12 @@ export function createApp(deps: AppDependencies) {
     /** Every pot, for the sidebar, and which of them it leaves out. */
     .get('/pots/all', async (c) => c.json(await pots.list(), 200))
 
+    /** One pot, and the money moved into and out of it recently. */
+    .get('/accounts/:id/pots/:potId', zValidator('param', z.object({ id: z.string().min(1), potId: z.string().min(1) })), async (c) => {
+      const { id, potId } = c.req.valid('param');
+      return c.json(await bank.potActivity(id, potId), 200);
+    })
+
     .patch('/pots/settings', zValidator('json', potSettingsSchema), async (c) =>
       c.json(await pots.updateSettings(c.req.valid('json')), 200),
     )

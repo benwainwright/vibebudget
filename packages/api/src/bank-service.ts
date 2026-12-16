@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, sum, toIsoDate, type BankProviderId, type Institution, type Minor, type Pot } from '@budget/core';
+import { INCOME_CATEGORY_ID, sum, toIsoDate, type BankProviderId, type Institution, type Minor, type Pot, type PotMovement } from '@budget/core';
 import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
@@ -190,12 +190,13 @@ export class BankService {
   private async withPots(accountId: string) {
     const account = (await this.repository.linkedAccounts()).find((candidate) => candidate.id === accountId);
     const provider = account ? this.providers.get(account.provider) : undefined;
-    if (!account || !provider?.pots || !provider.movePot || !provider.mainBalance) {
+    if (!account || !provider?.pots || !provider.movePot || !provider.mainBalance || !provider.potActivity) {
       throw new BadRequestError('That account has no pots the app can use.');
     }
     return {
       account,
       pots: provider.pots.bind(provider),
+      potActivity: provider.potActivity.bind(provider),
       movePot: provider.movePot.bind(provider),
       mainBalance: provider.mainBalance.bind(provider),
     };
@@ -211,6 +212,16 @@ export class BankService {
   async pots(accountId: string): Promise<Pot[]> {
     const { account, pots } = await this.withPots(accountId);
     return this.whileLinked(account.bankLinkId, () => pots(account.externalId, account.bankLinkId));
+  }
+
+  /** A pot, and the money moved into and out of it recently. */
+  async potActivity(accountId: string, potId: string): Promise<{ pot: Pot; movements: PotMovement[] }> {
+    const { account, pots, potActivity } = await this.withPots(accountId);
+    return this.whileLinked(account.bankLinkId, async () => {
+      const pot = (await pots(account.externalId, account.bankLinkId)).find((candidate) => candidate.id === potId);
+      if (!pot) throw new NotFoundError('Pot', potId);
+      return { pot, movements: await potActivity(account.externalId, account.bankLinkId, potId) };
+    });
   }
 
   /** What is in an account with pots outside them, available to spend. */

@@ -160,7 +160,7 @@ describe('pots in the sidebar', () => {
 
   it('names each account when there are several, and says when pots can’t be read', async () => {
     mockApi({
-      'GET /api/accounts': [account()],
+      'GET /api/accounts': [account({ id: 'a', name: 'Joint' }), account({ id: 'b', name: 'Personal' })],
       'GET /api/pots/all': {
         accounts: [
           { accountId: 'a', accountName: 'Joint', pots: [], error: null },
@@ -171,9 +171,61 @@ describe('pots in the sidebar', () => {
     });
     renderApp('/data');
     const nav = await screen.findByTestId('pots-nav');
-    expect(within(nav).getByText('Joint')).toBeInTheDocument();
+    expect(await within(nav).findByText('Joint')).toBeInTheDocument();
     expect(within(nav).getByText('No pots.')).toBeInTheDocument();
     expect(within(nav).getByText(/Couldn’t read the pots: Monzo needs you/)).toBeInTheDocument();
+  });
+
+  it('leaves out the pots of an account that’s hidden or closed', async () => {
+    const pots = (accountId: string, name: string) => ({ accountId, accountName: accountId, pots: [{ id: name, name, balance: 100 }], error: null });
+    mockApi({
+      'GET /api/accounts': [account(), account({ id: 'hidden', name: 'Hidden', hidden: true }), account({ id: 'closed', name: 'Closed', closed: true })],
+      'GET /api/pots/all': { accounts: [pots('acc-1', 'Shown pot'), pots('hidden', 'Hidden pot'), pots('closed', 'Closed pot')], hiddenPotIds: [] },
+    });
+    renderApp('/data');
+    const nav = await screen.findByTestId('pots-nav');
+    expect(await within(nav).findByText('Shown pot')).toBeInTheDocument();
+    expect(within(nav).queryByText('Hidden pot')).not.toBeInTheDocument();
+    expect(within(nav).queryByText('Closed pot')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
+  });
+
+  it('opens a pot, with what it holds and the money moved in and out', async () => {
+    const holiday = { id: 'holiday', name: 'Holiday', balance: 50000 };
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups: [{ ...groups[0], potId: 'holiday' }], categories: [{ ...categories[0], potId: 'holiday' }, categories[1]] },
+      'GET /api/pots/all': { accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [holiday], error: null }], hiddenPotIds: [] },
+      'GET /api/accounts/acc-1/pots/holiday': {
+        pot: holiday,
+        movements: [
+          { id: 'm2', date: '2026-12-10', amount: -2500 },
+          { id: 'm1', date: '2026-12-01', amount: 52500 },
+        ],
+      },
+    });
+    const { user } = renderApp('/data');
+    await user.click(await within(await screen.findByTestId('pots-nav')).findByText('Holiday'));
+    expect(await screen.findByRole('heading', { name: 'Holiday' })).toBeInTheDocument();
+    expect(screen.getByTestId('pot-balance')).toHaveTextContent('£500.00');
+    expect(await screen.findByText(/Holds the money budgeted for Fun, Games\./)).toBeInTheDocument();
+    const rows = within(screen.getByRole('table', { name: 'Money moved in and out' })).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual(['10 Dec 2026Out of the pot-£25.00', '1 Dec 2026Into the pot£525.00']);
+  });
+
+  it('says when a pot has no moves, holds nothing in the budget, or can’t be read', async () => {
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
+      'GET /api/accounts/acc-1/pots/quiet': { pot: { id: 'quiet', name: 'Quiet', balance: 0 }, movements: [] },
+      'GET /api/accounts/acc-1/pots/gone': { status: 404, body: { error: 'Pot gone not found' } },
+    });
+    const { unmount } = renderApp('/pots/acc-1/quiet');
+    expect(await screen.findByText('No money moved in or out in the last 90 days.')).toBeInTheDocument();
+    expect(screen.getByText(/No part of the budget is kept in this pot\./)).toBeInTheDocument();
+    unmount();
+    renderApp('/pots/acc-1/gone');
+    expect(await screen.findByText('Pot gone not found')).toBeInTheDocument();
   });
 
   it('leaves the heading out without an account that has pots', async () => {

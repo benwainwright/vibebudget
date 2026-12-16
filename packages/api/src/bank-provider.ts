@@ -1,4 +1,4 @@
-import type { BankProviderId, Institution, Minor, Pot } from '@budget/core';
+import type { BankProviderId, Institution, Minor, Pot, PotMovement } from '@budget/core';
 import type { ImportedTransaction } from './repository.ts';
 
 export interface StartedLink {
@@ -53,6 +53,8 @@ export interface BankProvider {
   pots?(accountId: string, linkId: string): Promise<Pot[]>;
   /** What can be spent from the account now, outside its pots (banks with pots). */
   mainBalance?(accountId: string, linkId: string): Promise<Minor>;
+  /** Money moved into and out of a pot recently, newest first (banks with pots). */
+  potActivity?(accountId: string, linkId: string, potId: string): Promise<PotMovement[]>;
   /** Moves money into a pot (a positive amount) or out of it (negative). */
   movePot?(accountId: string, linkId: string, potId: string, amount: Minor, dedupeId: string): Promise<void>;
 }

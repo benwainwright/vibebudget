@@ -147,6 +147,19 @@ describe('pots', () => {
     expect((await cron()).pots.error).toMatch(/re-approve/);
   });
 
+  it('shows the money moved into and out of a pot, newest first', async () => {
+    const accountId = await link();
+    await m.bank.movePot(accountId, 'pot_mock_holiday', -2500, 'out');
+    const activity = (await m.call('GET', `/accounts/${accountId}/pots/pot_mock_holiday`)).body;
+    expect(activity.pot).toMatchObject({ id: 'pot_mock_holiday', name: 'Holiday', balance: 7500 });
+    expect(activity.movements.map((movement: { amount: number }) => movement.amount)).toEqual([-2500, 10000]);
+    expect(activity.movements[0]).toEqual({ id: expect.any(String), date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), amount: -2500 });
+    expect((await m.call('GET', `/accounts/${accountId}/pots/pot_mock_bills`)).body.movements).toEqual([]);
+    expect((await m.call('GET', `/accounts/${accountId}/pots/pot_missing`)).status).toBe(404);
+    const manual = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash', balance: 0 })).body;
+    expect((await m.call('GET', `/accounts/${manual.id}/pots/pot_mock_holiday`)).status).toBe(400);
+  });
+
   it('keeps an account chosen for pots, and falls back when it goes', async () => {
     const accountId = await link();
     await m.call('PATCH', '/pots/settings', { accountId: 'gone' });

@@ -11,6 +11,14 @@ export interface Pot {
   balance: Minor;
 }
 
+/** Money moved into or out of a pot. */
+export interface PotMovement {
+  id: string;
+  date: IsoDate;
+  /** Positive went into the pot, negative came out. */
+  amount: Minor;
+}
+
 export interface PotSettings {
   /** The app's id for the account whose pots are used. */
   accountId: string | null;

@@ -1,4 +1,4 @@
-import { sum, type Pot } from '@budget/core';
+import { sum, type Pot, type PotMovement } from '@budget/core';
 import type { BankProvider } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
@@ -12,6 +12,8 @@ export const MONZO_INSTITUTION = { id: 'monzo', name: 'Monzo', logo: '' };
 const ACCESS_DAYS = 90;
 /** Monzo's first transactions date from 2015, so this fetches everything. */
 const BEGINNING = '2015-01-01T00:00:00Z';
+/** After the first five minutes, Monzo only shares the last 90 days. */
+const POT_ACTIVITY_DAYS = 89;
 /** Refresh access tokens a minute before they expire. */
 const EXPIRY_MARGIN_MS = 60_000;
 /** Card payments usually settle within a few days; look back far enough to find every pending one. */
@@ -119,6 +121,19 @@ export class MonzoProvider implements BankProvider {
   async pots(accountId: string, linkId: string): Promise<Pot[]> {
     const pots = await this.whileApproved(linkId, (token) => this.client.pots(token, accountId));
     return pots.filter((pot) => !pot.deleted).map(({ id, name, balance }) => ({ id, name, balance }));
+  }
+
+  /**
+   * Money moved into and out of a pot in the last 90 days, newest first. Monzo
+   * only shares a pot's history as the moves in the account's own feed.
+   */
+  async potActivity(accountId: string, linkId: string, potId: string): Promise<PotMovement[]> {
+    const since = new Date(this.now() - POT_ACTIVITY_DAYS * DAY_MS).toISOString();
+    const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
+    return transactions
+      .filter((transaction) => transaction.metadata?.pot_id === potId && !transaction.decline_reason)
+      .map((transaction) => ({ id: transaction.id, date: transaction.created.slice(0, 10), amount: -transaction.amount }))
+      .reverse();
   }
 
   /** Moves money into a pot (a positive amount) or out of it (negative). */

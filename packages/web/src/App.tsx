@@ -11,6 +11,7 @@ import { AccountsPage } from './pages/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
 import { CategoriesPage } from './pages/CategoriesPage.tsx';
+import { PotPage } from './pages/PotPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { DataPage } from './pages/DataPage.tsx';
 import { LinkBankPage } from './pages/LinkBankPage.tsx';
@@ -104,6 +105,7 @@ export function AppRoutes() {
         <Route path="recurring" element={<Navigate to="/scheduled" replace />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="pots/:accountId/:potId" element={<PotPage />} />
         <Route path="data" element={<DataPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
