@@ -296,8 +296,10 @@ export function automate(transaction: Matchable, rules: readonly Rule[], recurri
   const rename = enabled.find((candidate) => candidate.payee !== null && matchesAll(candidate.conditions, transaction));
   const payee = rename ? rename.payee : null;
   const renamed = { ...transaction, payee: payee ?? transaction.payee };
+  // By the new name or the bank's, so a rule that renames can still set the category.
+  const matches = (conditions: readonly Condition[]) => matchesAll(conditions, renamed) || matchesAll(conditions, transaction);
   const series = recurring.find(
-    (candidate) => (candidate.matchFrom === null || transaction.date >= candidate.matchFrom) && matchesAll(candidate.conditions, renamed),
+    (candidate) => (candidate.matchFrom === null || transaction.date >= candidate.matchFrom) && matches(candidate.conditions),
   );
   if (series?.categoryId) return { payee, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
   const rule = enabled.find(
@@ -305,7 +307,7 @@ export function automate(transaction: Matchable, rules: readonly Rule[], recurri
       candidate.categoryId !== null &&
       // A transfer to the account the transaction is already in would go nowhere.
       candidate.transferAccountId !== transaction.accountId &&
-      matchesAll(candidate.conditions, renamed),
+      matches(candidate.conditions),
   );
   return {
     payee,

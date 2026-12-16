@@ -34,12 +34,13 @@ export interface RuleStart {
   payee?: string;
 }
 
-/** Runs every rule over the uncategorised transactions, and says what changed. */
+/** Runs every rule over saved transactions, and says what changed. */
 async function applyRules(queryClient: QueryClient) {
   try {
-    const { categorised, linked } = await unwrap(client.rules.apply.$post());
+    const { categorised, linked, renamed } = await unwrap(client.rules.apply.$post());
     notifySuccess(
       `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
+        (renamed > 0 ? `, renamed ${renamed}` : '') +
         (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
     );
   } catch (error) {
@@ -117,7 +118,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
             Save rule
           </Button>
           <Button htmlType="submit" value="apply" icon={<PlayCircleOutlined aria-hidden />}>
-            Save and apply to uncategorised
+            Save and apply
           </Button>
         </Flex>
       </Flex>
@@ -158,8 +159,13 @@ export function RulesPage() {
         title="Rules"
         extra={
           <>
-            <Button icon={<PlayCircleOutlined aria-hidden />} loading={apply.isPending} onClick={() => apply.mutate()}>
-              Apply to uncategorised
+            <Button
+              icon={<PlayCircleOutlined aria-hidden />}
+              loading={apply.isPending}
+              onClick={() => apply.mutate()}
+              title="Renames payees, and sets categories on transactions that don’t have one"
+            >
+              Apply rules
             </Button>
             <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing('new')}>
               Add rule

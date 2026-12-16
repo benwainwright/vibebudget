@@ -133,6 +133,8 @@ export interface TransactionLinks {
   recurringId: string | null;
   /** Makes it a transfer to or from this account. */
   transferAccountId?: string | null;
+  /** Renames the payee. */
+  payee?: string;
 }
 
 /** How many days apart the two sides of a transfer can be, as banks date them. */
@@ -1261,8 +1263,11 @@ export class Repository {
 
   /** Saves new categories and recurring links worked out by the rules. */
   async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
-    for (const { id: transactionId, categoryId, recurringId, transferAccountId } of links) {
-      await this.db.update(schema.transactions).set({ categoryId, recurringId }).where(eq(schema.transactions.id, transactionId));
+    for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee } of links) {
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId, recurringId, ...(payee === undefined ? {} : { payee }) })
+        .where(eq(schema.transactions.id, transactionId));
       if (transferAccountId) await this.makeTransfer(transactionId, transferAccountId);
     }
   }

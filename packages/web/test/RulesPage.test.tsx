@@ -95,15 +95,15 @@ describe('RulesPage', () => {
     await waitFor(() => expect(api.sent('DELETE', '/api/rules/r2')).toHaveLength(1));
   });
 
-  it('applies rules to uncategorised transactions', async () => {
-    let result = { categorised: 3, linked: 1 };
+  it('applies rules to saved transactions', async () => {
+    let result = { categorised: 3, linked: 1, renamed: 0 };
     const api = setup({ 'POST /api/rules/apply': () => result });
     const { user } = renderApp('/rules');
-    await user.click(await screen.findByRole('button', { name: 'Apply to uncategorised' }));
+    await user.click(await screen.findByRole('button', { name: 'Apply rules' }));
     expect(await screen.findByText('Categorised 3 transactions and linked 1 to recurring transactions')).toBeInTheDocument();
-    result = { categorised: 1, linked: 0 };
-    await user.click(screen.getByRole('button', { name: 'Apply to uncategorised' }));
-    expect(await screen.findByText('Categorised 1 transaction')).toBeInTheDocument();
+    result = { categorised: 1, linked: 0, renamed: 2 };
+    await user.click(screen.getByRole('button', { name: 'Apply rules' }));
+    expect(await screen.findByText('Categorised 1 transaction, renamed 2')).toBeInTheDocument();
     expect(api.sent('POST', '/api/rules/apply')).toHaveLength(2);
   });
 
@@ -226,7 +226,7 @@ describe('RulesPage', () => {
     const api = setup({
       'GET /api/rules': [exact],
       'POST /api/rules': { ...exact, id: 'r5' },
-      'POST /api/rules/apply': { categorised: 2, linked: 0 },
+      'POST /api/rules/apply': { categorised: 2, linked: 0, renamed: 0 },
     });
     const { user } = renderApp('/rules');
     expect(await screen.findByText('Money out of exactly £10.99')).toBeInTheDocument();
@@ -249,7 +249,7 @@ describe('RulesPage', () => {
     expect(within(amount).getByLabelText('To £')).toHaveValue('11.99');
     await choose(user, amount, 'Amount is', 'Exactly');
     await choose(user, form, 'Set category to', 'Snacks');
-    await user.click(within(form).getByRole('button', { name: 'Save and apply to uncategorised' }));
+    await user.click(within(form).getByRole('button', { name: 'Save and apply' }));
     await waitFor(() => expect(api.sent('POST', '/api/rules/apply')).toHaveLength(1));
     expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({
       conditions: [{ type: 'amount', direction: 'outflow', min: 1199, max: 1199 }],
@@ -293,7 +293,7 @@ describe('RulesPage', () => {
     });
     const { user } = renderApp('/rules');
     expect(await screen.findByText('Rules broke')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Apply to uncategorised' }));
+    await user.click(screen.getByRole('button', { name: 'Apply rules' }));
     expect(await screen.findByText('Apply broke')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });

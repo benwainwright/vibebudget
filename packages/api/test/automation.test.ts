@@ -74,7 +74,7 @@ describe('rules', () => {
     expect(preview.body.count).toBe(3);
     expect(preview.body.examples[0].id).toBe(kept.id);
 
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0, renamed: 0 });
     const byId = new Map(
       (await t.call('GET', '/transactions')).body.items.map((tx: { id: string; categoryId: string }) => [tx.id, tx.categoryId]),
     );
@@ -83,7 +83,28 @@ describe('rules', () => {
     expect(byId.get(other.id)).toBeNull();
     expect(byId.get(kept.id)).toBe(groceries);
     // Nothing left to do the second time.
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
+  });
+
+  it('renames and categorises with one rule, renaming ones that already have a category', async () => {
+    const { groceries, snacks, account, spend } = await seed();
+    const plain = await spend('Abm Catering LTD - Zen', -265);
+    const kept = (
+      await t.call('POST', '/transactions', {
+        accountId: account.id,
+        date: '2026-12-01',
+        payee: 'Abm Catering LTD - Zen',
+        amount: -115,
+        categoryId: groceries,
+      })
+    ).body;
+    await t.call('POST', '/rules', { name: 'Eats', conditions: [fuzzy('Abm Catering LTD - Zen')], categoryId: snacks, payee: 'Eats' });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 1, linked: 0, renamed: 2 });
+    const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string }) => [tx.id, tx]));
+    expect(byId.get(plain.id)).toMatchObject({ payee: 'Eats', categoryId: snacks });
+    // Its own category stays.
+    expect(byId.get(kept.id)).toMatchObject({ payee: 'Eats', categoryId: groceries });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
   });
 
   it('drops rules for a deleted category', async () => {
@@ -137,7 +158,7 @@ describe('recurring transactions', () => {
     const renamed = await t.call('PATCH', `/recurring/${created.body.id}`, { name: 'Flat', frequency: 'quarterly' });
     expect(renamed.body).toMatchObject({ name: 'Flat', matched: 2, nextDue: '2027-03-01' });
     // Everything is already linked or categorised, so applying changes nothing.
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
   });
 
   it('lists, reorders and deletes recurring transactions, keeping the transactions', async () => {

@@ -266,6 +266,14 @@ describe('automate', () => {
     });
   });
 
+  it('sets the category of a rule that also renames, by the bank’s name', () => {
+    const both = {
+      ...rule('eats', 'junk', [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'Abm Catering LTD - Zen' }]),
+      payee: 'Eats (Bet365)',
+    };
+    expect(automate(tx({ payee: 'Abm Catering LTD - Zen' }), [both], [])).toMatchObject({ payee: 'Eats (Bet365)', categoryId: 'junk' });
+  });
+
   it('lets a recurring transaction claim a match, and its category beats the rules', () => {
     const rules = [rule('shop', 'groceries', [londis])];
     expect(automate(tx(), rules, [series('weekly-shop', 'bills', [londis])])).toEqual({

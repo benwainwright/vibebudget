@@ -6,6 +6,8 @@ export interface ApplyResult {
   categorised: number;
   /** Transactions that were linked to a recurring transaction. */
   linked: number;
+  /** Transactions whose payee a rule renamed. */
+  renamed: number;
 }
 
 /** Applies rules and recurring transactions to transactions as they arrive, or on request. */
@@ -38,9 +40,10 @@ export class Automation {
   }
 
   /**
-   * Runs the rules over transactions already saved. Only fills gaps: a
-   * transaction keeps a category or recurring link it already has.
-   * With `rulesToo` off, only recurring transactions are matched.
+   * Runs the rules over transactions already saved. Renames payees, and
+   * otherwise only fills gaps: a transaction keeps a category or recurring
+   * link it already has. With `rulesToo` off, only recurring transactions
+   * are matched.
    */
   async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
     const [rules, recurring, transactions] = await Promise.all([
@@ -51,16 +54,18 @@ export class Automation {
     const changes: TransactionLinks[] = [];
     let categorised = 0;
     let linked = 0;
+    let renamed = 0;
     for (const transaction of transactions) {
-      if (transaction.categoryId !== null && transaction.recurringId !== null) continue;
       const result = automate(transaction, rules, recurring);
       const categoryId = transaction.categoryId ?? result.categoryId;
       const recurringId = transaction.recurringId ?? result.recurringId;
-      if (categoryId === transaction.categoryId && recurringId === transaction.recurringId) continue;
+      const payee = result.payee !== null && result.payee !== transaction.payee ? result.payee : undefined;
+      if (categoryId === transaction.categoryId && recurringId === transaction.recurringId && payee === undefined) continue;
       if (categoryId !== transaction.categoryId) categorised++;
       if (recurringId !== transaction.recurringId) linked++;
+      if (payee !== undefined) renamed++;
       const transferAccountId = categoryId !== transaction.categoryId ? result.transferAccountId : null;
-      changes.push({ id: transaction.id, categoryId, recurringId, transferAccountId });
+      changes.push({ id: transaction.id, categoryId, recurringId, transferAccountId, payee });
     }
     await this.repository.saveLinks(changes);
 
@@ -82,7 +87,7 @@ export class Automation {
       }
       await this.repository.savePendingLinks(pendingChanges);
     }
-    return { categorised, linked };
+    return { categorised, linked, renamed };
   }
 
   /** Links past transactions to a recurring transaction after it is created or its conditions change. */
