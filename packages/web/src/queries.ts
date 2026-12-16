@@ -62,6 +62,14 @@ const normalise = (filters: TransactionFilters): TransactionFilters => {
 export const reportMonths = (count = 12) => ({ from: addMonths(currentMonth(), 1 - count), to: currentMonth() });
 
 /** The data each page reads, keyed so that pages share it and prefetches land where pages look. */
+/**
+ * Pots change only when money moves, and reading them asks the bank, which
+ * can be slow or fail. So they're kept for a long time, not looked at again
+ * just because the window gets focus, and refreshed after a pot sync or a
+ * change to which pots categories use.
+ */
+const POTS_CACHE = { staleTime: 30 * 60_000, refetchOnWindowFocus: false } as const;
+
 export const queries = {
   accounts: () => queryOptions({ queryKey: ['accounts'], queryFn: () => unwrap(client.accounts.$get()) }),
   categories: () => queryOptions({ queryKey: ['categories'], queryFn: () => unwrap(client.categories.$get()) }),
@@ -74,7 +82,17 @@ export const queries = {
   scheduleSuggestions: () =>
     // Looked for afresh each time, as a scan should see the latest transactions.
     queryOptions({ queryKey: ['recurring', 'suggestions'], queryFn: () => unwrap(client.recurring.suggestions.$get()), staleTime: 0 }),
-  pots: () => queryOptions({ queryKey: ['pots'], queryFn: () => unwrap(client.pots.$get()) }),
+  pots: () =>
+    queryOptions({
+      queryKey: ['pots'],
+      queryFn: async ({ client: cache }) => {
+        const next = await unwrap(client.pots.$get());
+        // When the bank can't be reached, keep the pots from last time rather than showing none.
+        const previous = cache.getQueryData<typeof next>(['pots']);
+        return next.error && next.pots.length === 0 && previous?.pots.length ? { ...next, pots: previous.pots } : next;
+      },
+      ...POTS_CACHE,
+    }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
   payees: () => queryOptions({ queryKey: ['payees'], queryFn: () => unwrap(client.payees.$get()), staleTime: 0 }),
   dashboard: () =>
@@ -89,7 +107,21 @@ export const queries = {
       queryKey: ['pending', accountId ?? 'all'],
       queryFn: () => unwrap(client.pending.$get({ query: accountId ? { accountId } : {} })),
     }),
-  potList: () => queryOptions({ queryKey: ['pots', 'all'], queryFn: () => unwrap(client.pots.all.$get()) }),
+  potList: () =>
+    queryOptions({
+      queryKey: ['pots', 'all'],
+      queryFn: async ({ client: cache }) => {
+        const next = await unwrap(client.pots.all.$get());
+        // An account whose pots couldn't be read keeps the ones from last time.
+        const previous = cache.getQueryData<typeof next>(['pots', 'all']);
+        const accounts = next.accounts.map((group) => {
+          const before = previous?.accounts.find((candidate) => candidate.accountId === group.accountId);
+          return group.error && group.pots.length === 0 && before?.pots.length ? { ...group, pots: before.pots } : group;
+        });
+        return { ...next, accounts };
+      },
+      ...POTS_CACHE,
+    }),
   potActivity: (accountId: string, potId: string) =>
     queryOptions({
       queryKey: ['pots', 'activity', accountId, potId],

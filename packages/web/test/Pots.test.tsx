@@ -68,6 +68,48 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('keeping pots when the bank can’t be reached', () => {
+  it('keeps the pots from last time instead of showing none', async () => {
+    const replies = [
+      status(),
+      status({ pots: [], plan: null, error: 'Monzo timed out' }),
+      status({ pots: [], plan: null, error: 'Still down' }),
+    ];
+    const groupsReplies = [
+      {
+        accounts: [
+          { accountId: 'acc-1', accountName: 'Monzo', pots, error: null },
+          { accountId: 'acc-2', accountName: 'Joint', pots: [], error: null },
+        ],
+        hiddenPotIds: [],
+      },
+      {
+        accounts: [
+          { accountId: 'acc-1', accountName: 'Monzo', pots: [], error: 'Monzo timed out' },
+          { accountId: 'acc-2', accountName: 'Joint', pots: [], error: 'Down' },
+        ],
+        hiddenPotIds: [],
+      },
+    ];
+    mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => groupsReplies.shift() });
+    const queryClient = new QueryClient();
+    const fresh = () => queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 });
+    expect((await fresh()).pots).toEqual(pots);
+    const kept = await fresh();
+    expect(kept).toMatchObject({ pots, error: 'Monzo timed out' });
+    expect((await fresh()).pots).toEqual(pots);
+    // Not looked at again just because the window gets focus.
+    expect(queries.pots()).toMatchObject({ refetchOnWindowFocus: false });
+
+    const list = () => queryClient.fetchQuery({ ...queries.potList(), staleTime: 0 });
+    await list();
+    expect((await list()).accounts.map((group) => [group.pots.length, group.error])).toEqual([
+      [3, 'Monzo timed out'],
+      [0, 'Down'],
+    ]);
+  });
+});
+
 describe('pots on the Categories page', () => {
   it('asks for a Monzo account when there is none', async () => {
     setup(status({ settings: { ...settings, accountId: null }, accounts: [], pots: [], plan: null, recent: [] }));
