@@ -389,6 +389,11 @@ export class Repository {
     return row?.amount ?? 0;
   }
 
+  /** Takes back everything assigned in a month, so it's all Ready to Assign again. */
+  async clearAssignments(month: Month): Promise<void> {
+    await this.db.delete(schema.assignments).where(eq(schema.assignments.month, month));
+  }
+
   /** Sets how much is assigned to a category in a month. */
   async assign(month: Month, categoryId: string, amount: number): Promise<Assignment> {
     await this.requireCategory(categoryId, false);

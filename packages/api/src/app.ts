@@ -264,6 +264,11 @@ export function createApp(deps: AppDependencies) {
       },
     )
 
+    .post('/budget/:month/reset', zValidator('param', monthParam), async (c) => {
+      await repository.clearAssignments(c.req.valid('param').month);
+      return c.json({ ok: true }, 200);
+    })
+
     .post('/budget/:month/move', zValidator('param', monthParam), zValidator('json', moveMoneySchema), async (c) => {
       const { fromCategoryId, toCategoryId, amount } = c.req.valid('json');
       await repository.moveMoney(c.req.valid('param').month, fromCategoryId, toCategoryId, amount);

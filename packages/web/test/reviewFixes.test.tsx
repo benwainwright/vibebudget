@@ -126,6 +126,24 @@ describe('the budget', () => {
     );
   }, 20_000);
 
+  it('puts everything assigned in a month back in Ready to Assign', async () => {
+    let saved = budget('2026-12', [line('rent', 'Rent', { assigned: 5000, available: 5000 })]);
+    const api = mockApi({
+      'GET /api/budget/2026-12': () => saved,
+      'GET /api/accounts': [],
+      'POST /api/budget/2026-12/reset': () => {
+        saved = assignInBudget(saved as never, 'rent', 0) as never;
+        return { ok: true };
+      },
+    });
+    const { user } = renderApp('/budget/2026-12');
+    await user.click(await screen.findByRole('button', { name: 'Reset assigned' }));
+    expect(await screen.findByText('Put everything assigned in December 2026 back in Ready to Assign?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reset', exact: true }));
+    expect(await screen.findByLabelText('Assigned to Rent')).toHaveValue('0.00');
+    await waitFor(() => expect(api.sent('POST', '/api/budget/2026-12/reset')).toHaveLength(1));
+  });
+
   it('covers overspending from Ready to Assign, and opens a category’s transactions', async () => {
     let saved = budget('2026-12', [line('power', 'Power', { activity: -500, available: -500 })]);
     const api = mockApi({

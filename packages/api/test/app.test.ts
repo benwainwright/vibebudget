@@ -132,6 +132,17 @@ describe('budget', () => {
     expect(budget.groups[1].categories[0].assigned).toBe(2500);
   });
 
+  it('puts a month’s assigned money back in Ready to Assign', async () => {
+    const { rent, power } = await seedBudget();
+    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100000 });
+    await t.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
+    await t.call('PUT', `/budget/2027-01/categories/${rent.id}`, { amount: 1000 });
+    expect((await t.call('POST', '/budget/2026-12/reset')).status).toBe(200);
+    expect((await t.call('GET', '/budget/2026-12')).body.assigned).toBe(0);
+    // Other months keep theirs.
+    expect((await t.call('GET', '/budget/2027-01')).body.assigned).toBe(1000);
+  });
+
   it('moves money to and from Ready to Assign', async () => {
     const { rent } = await seedBudget();
     await t.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 5000 });

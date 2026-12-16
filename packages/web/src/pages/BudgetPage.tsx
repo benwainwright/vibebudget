@@ -7,8 +7,8 @@ import {
   type BudgetGroupLine,
   type BudgetMonth,
 } from '@budget/core';
-import { LeftOutlined, RightOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Flex, Spin, Tag, Typography } from 'antd';
+import { LeftOutlined, RightOutlined, ThunderboltOutlined, UndoOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Flex, Popconfirm, Spin, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -228,6 +228,18 @@ export function BudgetPage() {
 
   const go = (delta: number) => navigate(`/budget/${addMonths(month, delta)}`);
   const auto = useAutoBudget();
+  const reset = useOptimistic({
+    mutationFn: () => unwrap(client.budget[':month'].reset.$post({ param: { month } })),
+    // Later months carry the change forward.
+    affects: [['budget']],
+    update: (queryClient) =>
+      queryClient.setQueryData<BudgetMonth>(
+        ['budget', month],
+        (current) =>
+          current &&
+          current.groups.flatMap((group) => group.categories).reduce((next, category) => assignInBudget(next, category.id, 0), current),
+      ),
+  });
 
   return (
     <Flex vertical gap={16}>
@@ -248,6 +260,14 @@ export function BudgetPage() {
           >
             Auto budget
           </Button>
+          <Popconfirm
+            title={`Put everything assigned in ${formatMonth(month)} back in Ready to Assign?`}
+            okText="Reset"
+            cancelText="Keep"
+            onConfirm={() => reset.mutate()}
+          >
+            <Button icon={<UndoOutlined aria-hidden />}>Reset assigned</Button>
+          </Popconfirm>
           {budget.data && <ReadyToAssign amount={budget.data.readyToAssign} />}
         </Flex>
       </Flex>
