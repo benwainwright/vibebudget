@@ -286,7 +286,10 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('recurring-Gym')).toContainText('Not seen yet');
 
-  for (const [amount, name] of [['-4.20', 'Coffee Shop'], ['-35.00', 'PureGym Ltd']]) {
+  for (const [amount, name] of [
+    ['-4.20', 'Coffee Shop'],
+    ['-35.00', 'PureGym Ltd'],
+  ]) {
     const created = await request.post(`${MOCK_BANK_URL}/enablebanking/mock/transactions`, { data: { amount, name } });
     expect(created.ok()).toBe(true);
   }

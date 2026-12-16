@@ -24,13 +24,13 @@ function setup(extra: Record<string, unknown> = {}) {
 describe('CategoriesPage', () => {
   it('lists groups and categories in order', async () => {
     setup();
-    const { user } = renderApp('/categories');
+    renderApp('/categories');
     const bills = await screen.findByTestId('group-Bills');
-    expect(within(bills).getAllByRole('textbox', { name: /^Name of / }).map((input) => (input as HTMLInputElement).value)).toEqual([
-      'Bills',
-      'Rent',
-      'Power',
-    ]);
+    expect(
+      within(bills)
+        .getAllByRole('textbox', { name: /^Name of / })
+        .map((input) => (input as HTMLInputElement).value),
+    ).toEqual(['Bills', 'Rent', 'Power']);
     expect(screen.queryByLabelText('Target for Rent')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Move Bills up' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Fun down' })).toBeDisabled();
@@ -40,7 +40,10 @@ describe('CategoriesPage', () => {
     // The server keeps the changes, so refetches show them.
     const saved = categories.map((category) => ({ ...category }));
     let savedGroups = [...groups];
-    const patch = (id: string) => ({ body }: { body: Record<string, unknown> }) => Object.assign(saved.find((c) => c.id === id) as object, body);
+    const patch =
+      (id: string) =>
+      ({ body }: { body: Record<string, unknown> }) =>
+        Object.assign(saved.find((c) => c.id === id) as object, body);
     const api = setup({
       'GET /api/categories': () => ({ groups: savedGroups, categories: saved }),
       'PATCH /api/categories/rent': patch('rent'),
@@ -87,7 +90,9 @@ describe('CategoriesPage', () => {
 
     await user.click(screen.getByLabelText('Group of Power', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Fun' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/categories/power').map((request) => request.body)).toContainEqual({ groupId: 'g2' }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/categories/power').map((request) => request.body)).toContainEqual({ groupId: 'g2' }),
+    );
 
     await user.click(screen.getByLabelText('Hide Games'));
     await waitFor(() => expect(api.sent('PATCH', '/api/categories/games')).toHaveLength(1));
@@ -119,7 +124,17 @@ describe('CategoriesPage', () => {
   it('shows the budget straight away with new groups and categories', async () => {
     const waiting: (() => void)[] = [];
     setup({
-      'GET /api/budget/2026-12': { month: '2026-12', readyToAssign: 0, income: 0, assigned: 0, activity: 0, available: 0, overspentLastMonth: 0, uncategorised: 0, groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [] }] },
+      'GET /api/budget/2026-12': {
+        month: '2026-12',
+        readyToAssign: 0,
+        income: 0,
+        assigned: 0,
+        activity: 0,
+        available: 0,
+        overspentLastMonth: 0,
+        uncategorised: 0,
+        groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [] }],
+      },
       'GET /api/budget/2026-11': { status: 500, body: { error: 'No' } },
       'POST /api/groups': () => new Promise((resolve) => waiting.push(() => resolve({ id: 'g3', name: 'New', sortOrder: 3, potId: null }))),
       'POST /api/categories': () => new Promise((resolve) => waiting.push(() => resolve(cat('c', 'g1', 'Water', 3)))),

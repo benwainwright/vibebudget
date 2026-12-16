@@ -26,10 +26,7 @@ describe('BankCallbackPage', () => {
     expect(screen.queryByRole('link', { name: 'Go to accounts' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
-    expect(api.sent('POST', '/api/bank/links/ref-3/complete').map((request) => request.body)).toEqual([
-      { code: 'xyz' },
-      { code: 'xyz' },
-    ]);
+    expect(api.sent('POST', '/api/bank/links/ref-3/complete').map((request) => request.body)).toEqual([{ code: 'xyz' }, { code: 'xyz' }]);
   });
 
   it('uses the singular for one account', async () => {
@@ -47,7 +44,7 @@ describe('BankCallbackPage', () => {
     expect(await screen.findByText(/status RJ/)).toBeInTheDocument();
   });
 
-  it('sends Enable Banking\'s authorisation code back to the server', async () => {
+  it("sends Enable Banking's authorisation code back to the server", async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-2/complete': { accountIds: ['a'] } });
     renderApp('/bank/callback?state=ref-2&code=abc');
     expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();

@@ -1,11 +1,4 @@
-import {
-  automate,
-  matchesAll,
-  nextDue,
-  type Condition,
-  type RecurringSummary,
-  type Transaction,
-} from '@budget/core';
+import { automate, matchesAll, nextDue, type Condition, type RecurringSummary, type Transaction } from '@budget/core';
 import type { ImportedTransaction, Repository, TransactionLinks } from './repository.ts';
 
 export interface ApplyResult {

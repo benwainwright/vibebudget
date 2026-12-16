@@ -167,7 +167,11 @@ export function createApp(deps: AppDependencies) {
 
     .get('/budget/:month', zValidator('param', monthParam), async (c) => {
       const today = toIsoDate(now());
-      const [input, recurring, matches] = await Promise.all([repository.budgetInput(today), repository.listRecurring(), repository.recurringMatches()]);
+      const [input, recurring, matches] = await Promise.all([
+        repository.budgetInput(today),
+        repository.listRecurring(),
+        repository.recurringMatches(),
+      ]);
       return c.json(withScheduled(computeBudget(input, c.req.valid('param').month), recurring, matches, today), 200);
     })
 
@@ -328,7 +332,9 @@ export function createApp(deps: AppDependencies) {
     .get('/payees', async (c) => c.json(await repository.listPayees(), 200))
 
     /** Gives transactions with any of the payees one name, with rules for the ones to come. */
-    .post('/payees/merge', zValidator('json', mergePayeesSchema), async (c) => c.json(await repository.mergePayees(c.req.valid('json')), 200))
+    .post('/payees/merge', zValidator('json', mergePayeesSchema), async (c) =>
+      c.json(await repository.mergePayees(c.req.valid('json')), 200),
+    )
 
     /** Chooses a category for a pending payment, which it keeps when it settles. */
     .put(
@@ -472,11 +478,8 @@ export function createApp(deps: AppDependencies) {
       return c.json(await bank.startLink(institutionId, redirectOrigin, provider), 201);
     })
 
-    .post(
-      '/bank/links/:id/complete',
-      zValidator('param', idParam),
-      zValidator('json', completeBankLinkSchema),
-      async (c) => c.json(await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code), 200),
+    .post('/bank/links/:id/complete', zValidator('param', idParam), zValidator('json', completeBankLinkSchema), async (c) =>
+      c.json(await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code), 200),
     )
 
     .post('/bank/sync', async (c) => {

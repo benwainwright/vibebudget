@@ -32,8 +32,8 @@ export function PotPage() {
         </Text>
       </Group>
       <Text c="dimmed" size="sm">
-        {holds.length > 0 ? `Holds the money budgeted for ${holds.join(', ')}.` : 'No part of the budget is kept in this pot.'} Money moved in
-        and out of a pot doesn’t change the account’s balance here, so these moves aren’t in its transactions. Monzo shares the last 90
+        {holds.length > 0 ? `Holds the money budgeted for ${holds.join(', ')}.` : 'No part of the budget is kept in this pot.'} Money moved
+        in and out of a pot doesn’t change the account’s balance here, so these moves aren’t in its transactions. Monzo shares the last 90
         days of them.
       </Text>
       {movements.length === 0 ? (

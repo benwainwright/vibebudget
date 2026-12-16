@@ -39,14 +39,14 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const start = rule ?? initial;
   const [name, setName] = useState(start?.name ?? '');
   const [conditions, setConditions] = useState<Condition[]>(start?.conditions ?? [blankCondition('text')]);
-  const [choice, setChoice] = useState<string | null>(rule ? toChoice(rule.categoryId, rule.transferAccountId) : (initial?.categoryId ?? null));
+  const [choice, setChoice] = useState<string | null>(
+    rule ? toChoice(rule.categoryId, rule.transferAccountId) : (initial?.categoryId ?? null),
+  );
   const [payee, setPayee] = useState(rule?.payee ?? initial?.payee ?? '');
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const save = useOptimistic({
     mutationFn: (input: RuleFields) =>
-      rule
-        ? unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input }))
-        : unwrap(client.rules.$post({ json: input })),
+      rule ? unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input })) : unwrap(client.rules.$post({ json: input })),
     affects: [['rules']],
     update: (queryClient, input) =>
       updateList<Rule>(queryClient, ['rules'], (rules) =>
@@ -91,9 +91,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
           onChange={setChoice}
         />
         <Switch label="Rule is on" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} />
-        <Button type="submit">
-          Save rule
-        </Button>
+        <Button type="submit">Save rule</Button>
       </Stack>
     </form>
   );
@@ -140,12 +138,7 @@ export function RulesPage() {
       <Group justify="space-between">
         <Title order={2}>Rules</Title>
         <Group>
-          <Button
-            variant="default"
-            leftSection={<IconPlayerPlay size={16} />}
-            loading={apply.isPending}
-            onClick={() => apply.mutate()}
-          >
+          <Button variant="default" leftSection={<IconPlayerPlay size={16} />} loading={apply.isPending} onClick={() => apply.mutate()}>
             Apply to uncategorised
           </Button>
           <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
@@ -154,9 +147,9 @@ export function RulesPage() {
         </Group>
       </Group>
       <Text c="dimmed" size="sm">
-        New bank transactions are checked against each rule from the top down. The first rule that matches and renames the
-        payee renames it; then the first that matches and sets a category sets it, going by the new name. Rules beat the
-        category you last used for a payee. They never change a category you chose yourself.
+        New bank transactions are checked against each rule from the top down. The first rule that matches and renames the payee renames it;
+        then the first that matches and sets a category sets it, going by the new name. Rules beat the category you last used for a payee.
+        They never change a category you chose yourself.
       </Text>
       {rules.error && <Alert color="red">{rules.error.message}</Alert>}
 
@@ -227,8 +220,13 @@ export function RulesPage() {
               </Table.Td>
               <Table.Td>
                 <Group gap={4} justify="end" wrap="nowrap">
-                  <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${rule.name}`}
-                    disabled={isUnsaved(rule.id)} onClick={() => setEditing(rule)}>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    aria-label={`Edit ${rule.name}`}
+                    disabled={isUnsaved(rule.id)}
+                    onClick={() => setEditing(rule)}
+                  >
                     <IconPencil size={16} />
                   </ActionIcon>
                   <DeleteButton
@@ -245,7 +243,10 @@ export function RulesPage() {
       </Table>
       {rules.data?.length === 0 && <Text c="dimmed">No rules yet.</Text>}
 
-      <Modal opened={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add rule' : 'Edit rule'}
+      <Modal
+        opened={editing !== null}
+        onClose={() => setEditing(null)}
+        title={editing === 'new' ? 'Add rule' : 'Edit rule'}
         size="xl"
         closeButtonProps={{ 'aria-label': 'Close' }}
       >

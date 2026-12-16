@@ -19,7 +19,9 @@ const assigned = async (month: string) =>
 describe('auto budget', () => {
   it('funds scheduled payments and targets with what there is to assign, and saves it', async () => {
     t = await createTestApp();
-    const account = (await t.call('POST', '/accounts', { name: 'Current', type: 'current', startingBalance: 200000, startingDate: '2026-12-01' })).body;
+    const account = (
+      await t.call('POST', '/accounts', { name: 'Current', type: 'current', startingBalance: 200000, startingDate: '2026-12-01' })
+    ).body;
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
     const gym = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Gym' })).body;
@@ -28,13 +30,37 @@ describe('auto budget', () => {
       await t.call('POST', '/transactions', { accountId: account.id, date, amount: -3500, payee: 'PureGym', categoryId: gym.id });
     }
     const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
-    await t.call('POST', '/recurring', { name: 'Gym', frequency: 'monthly', categoryId: gym.id, conditions: contains('gym'), amount: -3500, anchorDate: '2026-12-03' });
-    await t.call('POST', '/recurring', { name: 'Rent', frequency: 'monthly', categoryId: rent.id, conditions: contains('landlord'), amount: -100000, anchorDate: '2026-12-20' });
-    await t.call('POST', '/recurring', { name: 'Pay', frequency: 'monthly', categoryId: null, conditions: contains('acme'), amount: 250000, anchorDate: '2026-12-28', isSalary: true });
+    await t.call('POST', '/recurring', {
+      name: 'Gym',
+      frequency: 'monthly',
+      categoryId: gym.id,
+      conditions: contains('gym'),
+      amount: -3500,
+      anchorDate: '2026-12-03',
+    });
+    await t.call('POST', '/recurring', {
+      name: 'Rent',
+      frequency: 'monthly',
+      categoryId: rent.id,
+      conditions: contains('landlord'),
+      amount: -100000,
+      anchorDate: '2026-12-20',
+    });
+    await t.call('POST', '/recurring', {
+      name: 'Pay',
+      frequency: 'monthly',
+      categoryId: null,
+      conditions: contains('acme'),
+      amount: 250000,
+      anchorDate: '2026-12-28',
+      isSalary: true,
+    });
 
     // The budget shows each category's payments this month: gym seen, rent to come.
     const before = (await t.call('GET', '/budget/2026-12')).body.groups[0].categories;
-    expect(before.map((line: { name: string; scheduled: unknown[]; billsShort: number }) => [line.name, line.scheduled, line.billsShort])).toEqual([
+    expect(
+      before.map((line: { name: string; scheduled: unknown[]; billsShort: number }) => [line.name, line.scheduled, line.billsShort]),
+    ).toEqual([
       ['Rent', [{ recurringId: expect.any(String), name: 'Rent', date: '2026-12-20', amount: -100000, status: 'due' }], 100000],
       ['Gym', [{ recurringId: expect.any(String), name: 'Gym', date: '2026-12-03', amount: -3500, status: 'paid' }], 0],
     ]);
@@ -70,7 +96,9 @@ describe('auto budget when income arrives', () => {
   it('runs after a sync brings in income, when switched on', async () => {
     t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
     const accountId = await link();
-    const payroll = (await t.call('GET', '/transactions')).body.items.find((transaction: { payee: string }) => transaction.payee === 'ACME Payroll');
+    const payroll = (await t.call('GET', '/transactions')).body.items.find(
+      (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
+    );
     await t.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;

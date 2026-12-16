@@ -27,12 +27,32 @@ export function createEnableBankingMock(options: { publicUrl: string; today?: ()
     transactions.unshift({ entry_reference: `eb-tx-${++counter}`, status, ...transaction });
   const gbp = (amount: string) => ({ currency: 'GBP', amount });
 
-  add({ booking_date: day(-3), transaction_amount: gbp('2500.00'), credit_debit_indicator: 'CRDT', debtor: { name: 'ACME Payroll' }, remittance_information: ['SALARY'] });
-  add({ booking_date: day(-2), transaction_amount: gbp('1200.00'), credit_debit_indicator: 'DBIT', creditor: { name: 'Landlord Ltd' }, remittance_information: ['RENT'] });
+  add({
+    booking_date: day(-3),
+    transaction_amount: gbp('2500.00'),
+    credit_debit_indicator: 'CRDT',
+    debtor: { name: 'ACME Payroll' },
+    remittance_information: ['SALARY'],
+  });
+  add({
+    booking_date: day(-2),
+    transaction_amount: gbp('1200.00'),
+    credit_debit_indicator: 'DBIT',
+    creditor: { name: 'Landlord Ltd' },
+    remittance_information: ['RENT'],
+  });
   add({ booking_date: day(-1), transaction_amount: gbp('54.20'), credit_debit_indicator: 'DBIT', creditor: { name: 'Grocer & Co' } });
-  add({ booking_date: day(0), transaction_amount: gbp('12.99'), credit_debit_indicator: 'DBIT', remittance_information: ['STREAMING SUBSCRIPTION'] });
+  add({
+    booking_date: day(0),
+    transaction_amount: gbp('12.99'),
+    credit_debit_indicator: 'DBIT',
+    remittance_information: ['STREAMING SUBSCRIPTION'],
+  });
   // Pending card payments are not imported until they book.
-  add({ transaction_date: day(0), transaction_amount: gbp('5.00'), credit_debit_indicator: 'DBIT', creditor: { name: 'Coffee Cart' } }, 'PDNG');
+  add(
+    { transaction_date: day(0), transaction_amount: gbp('5.00'), credit_debit_indicator: 'DBIT', creditor: { name: 'Coffee Cart' } },
+    'PDNG',
+  );
 
   const app = new Hono();
 

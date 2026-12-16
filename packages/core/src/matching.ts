@@ -118,8 +118,7 @@ function matchesText(text: string, operator: TextOperator, value: string): boole
 export function matchesCondition(condition: Condition, transaction: Matchable): boolean {
   switch (condition.type) {
     case 'text': {
-      const fields =
-        condition.field === 'either' ? [transaction.payee, transaction.memo] : [transaction[condition.field]];
+      const fields = condition.field === 'either' ? [transaction.payee, transaction.memo] : [transaction[condition.field]];
       return fields.some((text) => matchesText(text, condition.operator, condition.value));
     }
     case 'amount': {
@@ -129,15 +128,10 @@ export function matchesCondition(condition: Condition, transaction: Matchable): 
       return (condition.min === null || size >= condition.min) && (condition.max === null || size <= condition.max);
     }
     case 'date':
-      return (
-        (condition.from === null || transaction.date >= condition.from) &&
-        (condition.to === null || transaction.date <= condition.to)
-      );
+      return (condition.from === null || transaction.date >= condition.from) && (condition.to === null || transaction.date <= condition.to);
     case 'day_of_month': {
       const day = Number(transaction.date.slice(8, 10));
-      return condition.from <= condition.to
-        ? day >= condition.from && day <= condition.to
-        : day >= condition.from || day <= condition.to;
+      return condition.from <= condition.to ? day >= condition.from && day <= condition.to : day >= condition.from || day <= condition.to;
     }
     case 'account':
       return transaction.accountId === condition.accountId;
@@ -241,8 +235,7 @@ export function addPeriod(date: IsoDate, frequency: RepeatingFrequency): IsoDate
 /** How far either side of its date a payment can arrive and still count. */
 export const TOLERANCE_DAYS: Record<Frequency, number> = { once: 7, weekly: 3, fortnightly: 5, monthly: 7, quarterly: 14, yearly: 14 };
 
-export const addDays = (date: IsoDate, days: number): IsoDate =>
-  new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+export const addDays = (date: IsoDate, days: number): IsoDate => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** True when one of `paid` (dates of matching transactions) settles the payment due on `due`. */
 export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: IsoDate, paid: readonly IsoDate[]): boolean {
@@ -255,10 +248,7 @@ export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: I
  * calendar from the last payment seen; one without follows on from the last
  * payment. A one-off is due until it has been paid.
  */
-export function nextDue(
-  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'>,
-  lastDate: IsoDate | null,
-): IsoDate | null {
+export function nextDue(schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'>, lastDate: IsoDate | null): IsoDate | null {
   if (schedule.frequency === 'once') return lastDate === null ? schedule.anchorDate : null;
   if (schedule.anchorDate === null) return lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
   const after = lastDate === null ? addDays(schedule.anchorDate, -1) : addDays(lastDate, TOLERANCE_DAYS[schedule.frequency]);
@@ -281,11 +271,7 @@ export interface Automation {
  * claims it and may give it a category; otherwise the first enabled rule
  * that matches and sets a category sets it.
  */
-export function automate(
-  transaction: Matchable,
-  rules: readonly Rule[],
-  recurring: readonly RecurringTransaction[],
-): Automation {
+export function automate(transaction: Matchable, rules: readonly Rule[], recurring: readonly RecurringTransaction[]): Automation {
   const enabled = rules.filter((candidate) => candidate.enabled);
   const rename = enabled.find((candidate) => candidate.payee !== null && matchesAll(candidate.conditions, transaction));
   const payee = rename ? rename.payee : null;
@@ -299,5 +285,10 @@ export function automate(
       candidate.transferAccountId !== transaction.accountId &&
       matchesAll(candidate.conditions, renamed),
   );
-  return { payee, categoryId: rule?.categoryId ?? null, recurringId: series?.id ?? null, transferAccountId: rule?.transferAccountId ?? null };
+  return {
+    payee,
+    categoryId: rule?.categoryId ?? null,
+    recurringId: series?.id ?? null,
+    transferAccountId: rule?.transferAccountId ?? null,
+  };
 }

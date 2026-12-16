@@ -11,7 +11,10 @@ export interface ScheduleMatch {
 
 /** How much more than `available` the payments still to come need; 0 when it's enough. */
 export function billsShort(scheduled: readonly ScheduledPayment[], available: Minor): Minor {
-  const toPay = scheduled.reduce((sum, payment) => (payment.status !== 'paid' && (payment.amount ?? 0) < 0 ? sum - (payment.amount as Minor) : sum), 0);
+  const toPay = scheduled.reduce(
+    (sum, payment) => (payment.status !== 'paid' && (payment.amount ?? 0) < 0 ? sum - (payment.amount as Minor) : sum),
+    0,
+  );
   return toPay > 0 ? Math.max(0, toPay - available) : 0;
 }
 

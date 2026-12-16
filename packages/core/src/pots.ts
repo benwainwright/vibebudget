@@ -128,7 +128,9 @@ export function planPots({ budget, pots, settings, mainBalance, today }: PotPlan
     if (potId && line) want(potId, Math.max(line.available, 0), category.name);
   }
   if (settings.laterPotId) {
-    const later = budget.assignments.filter((assignment) => assignment.month > month).reduce((total, assignment) => total + assignment.amount, 0);
+    const later = budget.assignments
+      .filter((assignment) => assignment.month > month)
+      .reduce((total, assignment) => total + assignment.amount, 0);
     want(settings.laterPotId, Math.max(later, 0), LATER_SOURCE);
   }
 

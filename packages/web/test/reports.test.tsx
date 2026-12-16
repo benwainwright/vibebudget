@@ -133,7 +133,17 @@ describe('pots in the sidebar', () => {
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/pots/all': () => ({
-        accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [{ id: 'bills', name: 'Bills', balance: 12000 }, { id: 'holiday', name: 'Holiday', balance: 50000 }], error: null }],
+        accounts: [
+          {
+            accountId: 'acc-1',
+            accountName: 'Current',
+            pots: [
+              { id: 'bills', name: 'Bills', balance: 12000 },
+              { id: 'holiday', name: 'Holiday', balance: 50000 },
+            ],
+            error: null,
+          },
+        ],
         hiddenPotIds,
       }),
       'PATCH /api/pots/settings': ({ body }: { body: { hiddenPotIds: string[] } }) => {
@@ -177,10 +187,22 @@ describe('pots in the sidebar', () => {
   });
 
   it('leaves out the pots of an account that’s hidden or closed', async () => {
-    const pots = (accountId: string, name: string) => ({ accountId, accountName: accountId, pots: [{ id: name, name, balance: 100 }], error: null });
+    const pots = (accountId: string, name: string) => ({
+      accountId,
+      accountName: accountId,
+      pots: [{ id: name, name, balance: 100 }],
+      error: null,
+    });
     mockApi({
-      'GET /api/accounts': [account(), account({ id: 'hidden', name: 'Hidden', hidden: true }), account({ id: 'closed', name: 'Closed', closed: true })],
-      'GET /api/pots/all': { accounts: [pots('acc-1', 'Shown pot'), pots('hidden', 'Hidden pot'), pots('closed', 'Closed pot')], hiddenPotIds: [] },
+      'GET /api/accounts': [
+        account(),
+        account({ id: 'hidden', name: 'Hidden', hidden: true }),
+        account({ id: 'closed', name: 'Closed', closed: true }),
+      ],
+      'GET /api/pots/all': {
+        accounts: [pots('acc-1', 'Shown pot'), pots('hidden', 'Hidden pot'), pots('closed', 'Closed pot')],
+        hiddenPotIds: [],
+      },
     });
     renderApp('/data');
     const nav = await screen.findByTestId('pots-nav');
@@ -194,7 +216,10 @@ describe('pots in the sidebar', () => {
     const holiday = { id: 'holiday', name: 'Holiday', balance: 50000 };
     mockApi({
       'GET /api/accounts': [account()],
-      'GET /api/categories': { groups: [{ ...groups[0], potId: 'holiday' }], categories: [{ ...categories[0], potId: 'holiday' }, categories[1]] },
+      'GET /api/categories': {
+        groups: [{ ...groups[0], potId: 'holiday' }],
+        categories: [{ ...categories[0], potId: 'holiday' }, categories[1]],
+      },
       'GET /api/pots/all': { accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [holiday], error: null }], hiddenPotIds: [] },
       'GET /api/accounts/acc-1/pots/holiday': {
         pot: holiday,
@@ -209,7 +234,9 @@ describe('pots in the sidebar', () => {
     expect(await screen.findByRole('heading', { name: 'Holiday' })).toBeInTheDocument();
     expect(screen.getByTestId('pot-balance')).toHaveTextContent('£500.00');
     expect(await screen.findByText(/Holds the money budgeted for Fun, Games\./)).toBeInTheDocument();
-    const rows = within(screen.getByRole('table', { name: 'Money moved in and out' })).getAllByRole('row').slice(1);
+    const rows = within(screen.getByRole('table', { name: 'Money moved in and out' }))
+      .getAllByRole('row')
+      .slice(1);
     expect(rows.map((row) => row.textContent)).toEqual(['10 Dec 2026Out of the pot-£25.00', '1 Dec 2026Into the pot£525.00']);
   });
 
@@ -269,15 +296,17 @@ describe('spending report', () => {
     const table = await screen.findByRole('table', { name: 'Spending by category and month' });
     const { from, to } = reportMonths();
     expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(`from=${from}&to=${to}`);
-    const cells = (testId: string) => within(within(table).getByTestId(testId)).getAllByRole('cell').map((cell) => cell.textContent);
+    const cells = (testId: string) =>
+      within(within(table).getByTestId(testId))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent);
     expect(cells('group-Bills')).toEqual(['Bills', '£1,000.00', '£1,000.00', '£2,000.00', '£1,000.00']);
     expect(cells('row-Games')).toEqual(['Games', '–', '£30.00', '£30.00', '£15.00']);
-    expect(within(within(table).getByTestId('row-total')).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
-      '£1,000.00',
-      '£1,030.00',
-      '£2,030.00',
-      '£1,015.00',
-    ]);
+    expect(
+      within(within(table).getByTestId('row-total'))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['£1,000.00', '£1,030.00', '£2,030.00', '£1,015.00']);
 
     await user.click(screen.getByRole('radio', { name: '6 months' }));
     await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(reportMonths(6).from));
@@ -289,7 +318,8 @@ describe('spending report', () => {
     let fail = false;
     mockApi({
       'GET /api/accounts': [],
-      'GET /api/reports/spending': () => (fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] }),
+      'GET /api/reports/spending': () =>
+        fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] },
     });
     const { user } = renderApp('/reports?tab=spending');
     expect(await screen.findByText('No spending in these months.')).toBeInTheDocument();
@@ -300,7 +330,18 @@ describe('spending report', () => {
 });
 
 describe('pending card payments', () => {
-  const pendingPayment = { accountId: 'acc-1', importId: 'p1', date: '2026-12-16', amount: -350, payee: 'Coffee Cart', memo: '', categoryId: null, transferAccountId: null, chosen: false, recurringId: null };
+  const pendingPayment = {
+    accountId: 'acc-1',
+    importId: 'p1',
+    date: '2026-12-16',
+    amount: -350,
+    payee: 'Coffee Cart',
+    memo: '',
+    categoryId: null,
+    transferAccountId: null,
+    chosen: false,
+    recurringId: null,
+  };
 
   it('shows them greyed above the rest, only in the usual order and unfiltered', async () => {
     const api = mockApi({
@@ -332,7 +373,11 @@ describe('pending card payments', () => {
       'GET /api/accounts': [account(), account({ id: 'cash', name: 'Cash' })],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
-      'GET /api/pending': () => [saved, { ...pendingPayment, importId: 'p2', payee: 'Bus', recurringId: 'bus' }, { ...pendingPayment, importId: 'p3', payee: 'Gym', recurringId: 'gone' }],
+      'GET /api/pending': () => [
+        saved,
+        { ...pendingPayment, importId: 'p2', payee: 'Bus', recurringId: 'bus' },
+        { ...pendingPayment, importId: 'p3', payee: 'Gym', recurringId: 'gone' },
+      ],
       'GET /api/recurring': [{ id: 'bus', name: 'Bus pass' }],
       'GET /api/transactions': page([]),
       'PUT /api/pending/acc-1/p1': ({ body }: { body: { categoryId: string } }) => {
@@ -347,7 +392,9 @@ describe('pending card payments', () => {
     expect(within(screen.getByTestId('pending-Gym')).getByText('Recurring')).toBeInTheDocument();
     await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null }));
+    await waitFor(() =>
+      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null }),
+    );
     await waitFor(() => expect(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' })).toHaveValue('Games'));
     // There's no splitting until it settles.
     await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));

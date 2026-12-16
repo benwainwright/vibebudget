@@ -31,7 +31,9 @@ export function arrange(rows: SpendingRow[], groups: CategoryGroup[], categories
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((category) => ({ name: category.name, row: byCategory.get(category.id) as SpendingRow })),
     }));
-  const known = new Set(categories.filter((category) => groups.some((group) => group.id === category.groupId)).map((category) => category.id));
+  const known = new Set(
+    categories.filter((category) => groups.some((group) => group.id === category.groupId)).map((category) => category.id),
+  );
   const other = rows
     .filter((row) => row.categoryId === null || !known.has(row.categoryId))
     .map((row) => ({ name: row.categoryId === null ? 'Uncategorised' : 'A deleted category', row }));

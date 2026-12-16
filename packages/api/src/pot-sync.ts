@@ -1,12 +1,4 @@
-import {
-  DEFAULT_POT_SETTINGS,
-  planPots,
-  toIsoDate,
-  type Pot,
-  type PotPlan,
-  type PotSettings,
-  type PotSettingsInput,
-} from '@budget/core';
+import { DEFAULT_POT_SETTINGS, planPots, toIsoDate, type Pot, type PotPlan, type PotSettings, type PotSettingsInput } from '@budget/core';
 import type { BankService } from './bank-service.ts';
 import type { PotTransferRecord, Repository } from './repository.ts';
 
@@ -152,7 +144,15 @@ export class PotSync {
       const dedupeId = ['budget', today, transfer.potId, pot.balance, pot.target].join(':');
       try {
         await this.bank.movePot(settings.accountId, transfer.potId, transfer.amount, dedupeId);
-        made.push(await this.repository.recordPotTransfer({ potId: transfer.potId, amount: transfer.amount, dedupeId, status: 'done', error: null }));
+        made.push(
+          await this.repository.recordPotTransfer({
+            potId: transfer.potId,
+            amount: transfer.amount,
+            dedupeId,
+            status: 'done',
+            error: null,
+          }),
+        );
       } catch (error) {
         made.push(
           await this.repository.recordPotTransfer({

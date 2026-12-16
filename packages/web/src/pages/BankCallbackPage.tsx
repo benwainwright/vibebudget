@@ -76,8 +76,8 @@ export function BankCallbackPage() {
       )}
       {state.status === 'done' && (
         <Alert color="teal" title="Bank linked">
-          Linked {state.count} account{state.count === 1 ? '' : 's'}. New transactions will sync every day. Give each one
-          a category, and categorise income as “Ready to Assign”.
+          Linked {state.count} account{state.count === 1 ? '' : 's'}. New transactions will sync every day. Give each one a category, and
+          categorise income as “Ready to Assign”.
         </Alert>
       )}
       {state.status === 'failed' && (

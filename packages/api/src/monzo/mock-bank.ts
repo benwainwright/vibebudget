@@ -48,7 +48,13 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   add({ created: at(-2), amount: -4210, description: 'GROCER & CO LONDON', merchant: { name: 'Grocer & Co' } });
   add({ created: at(-1), amount: -10000, description: 'pot_mock_holiday', metadata: { pot_id: 'pot_mock_holiday' } });
   // Neither of these is imported: one was declined, the other hasn't settled yet.
-  add({ created: at(-1), amount: -2500, description: 'GADGET SHOP', merchant: { name: 'Gadget Shop' }, decline_reason: 'INSUFFICIENT_FUNDS' });
+  add({
+    created: at(-1),
+    amount: -2500,
+    description: 'GADGET SHOP',
+    merchant: { name: 'Gadget Shop' },
+    decline_reason: 'INSUFFICIENT_FUNDS',
+  });
   add({ created: at(0), amount: -350, description: 'COFFEE CART', merchant: { name: 'Coffee Cart' }, settled: '' });
 
   const issue = (approved: boolean) => {
@@ -56,7 +62,14 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     const refresh = `refresh_${counter}`;
     tokens.set(access, { approved, expired: false });
     refreshTokens.set(refresh, access);
-    return { access_token: access, refresh_token: refresh, expires_in: 21600, token_type: 'Bearer', user_id: 'user_mock', client_id: 'mock' };
+    return {
+      access_token: access,
+      refresh_token: refresh,
+      expires_in: 21600,
+      token_type: 'Bearer',
+      user_id: 'user_mock',
+      client_id: 'mock',
+    };
   };
 
   const app = new Hono();
@@ -130,7 +143,15 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   app.get('/accounts', (c) =>
     c.json({
       accounts: [
-        { id: accountId, description: 'user_mock', created: at(-400), closed: false, type: 'uk_retail', currency: 'GBP', account_number: '55551234' },
+        {
+          id: accountId,
+          description: 'user_mock',
+          created: at(-400),
+          closed: false,
+          type: 'uk_retail',
+          currency: 'GBP',
+          account_number: '55551234',
+        },
         { id: 'acc_mock_closed', description: 'user_mock', created: at(-900), closed: true, type: 'uk_retail', currency: 'GBP' },
       ],
     }),
@@ -148,7 +169,8 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     const form = await c.req.parseBody<Record<string, string>>();
     const amount = Number(form.amount) * (c.req.param('direction') === 'deposit' ? 1 : -1);
     if (!dedupeIds.has(form.dedupe_id as string)) {
-      if (balance - amount < 0 || pot.balance + amount < 0) return c.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, 400);
+      if (balance - amount < 0 || pot.balance + amount < 0)
+        return c.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, 400);
       dedupeIds.add(form.dedupe_id as string);
       pot.balance += amount;
       add({ created: at(0), amount: -amount, description: pot.id, metadata: { pot_id: pot.id } });
@@ -161,8 +183,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     const before = c.req.query('before') ?? '9999';
     const limit = Number(c.req.query('limit') ?? 30);
     const position = transactions.findIndex((transaction) => transaction.id === since);
-    const after =
-      position >= 0 ? transactions.slice(position + 1) : transactions.filter((transaction) => transaction.created > since);
+    const after = position >= 0 ? transactions.slice(position + 1) : transactions.filter((transaction) => transaction.created > since);
     return c.json({ transactions: after.filter((transaction) => transaction.created < before).slice(0, limit) });
   });
 

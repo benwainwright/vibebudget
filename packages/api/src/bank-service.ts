@@ -1,4 +1,13 @@
-import { INCOME_CATEGORY_ID, sum, toIsoDate, type BankProviderId, type Institution, type Minor, type Pot, type PotMovement } from '@budget/core';
+import {
+  INCOME_CATEGORY_ID,
+  sum,
+  toIsoDate,
+  type BankProviderId,
+  type Institution,
+  type Minor,
+  type Pot,
+  type PotMovement,
+} from '@budget/core';
 import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
@@ -179,7 +188,9 @@ export class BankService {
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString(), balance);
     // A first sync brings in history, not new income.
-    const salaries = new Set((await this.repository.listRecurring()).filter((schedule) => schedule.isSalary).map((schedule) => schedule.id));
+    const salaries = new Set(
+      (await this.repository.listRecurring()).filter((schedule) => schedule.isSalary).map((schedule) => schedule.id),
+    );
     const income = firstSync
       ? 0
       : booked.filter(
@@ -198,7 +209,9 @@ export class BankService {
     if ((await this.repository.deleteImportedByPayee(account.id, payee)) === 0) return;
     const { balance } = await this.repository.getAccount(account.id);
     // Banks with retired payees (Monzo) always report a balance.
-    const bankBalance = (await this.whileLinked(account.bankLinkId, () => provider.balance(account.externalId, account.bankLinkId))) as Minor;
+    const bankBalance = (await this.whileLinked(account.bankLinkId, () =>
+      provider.balance(account.externalId, account.bankLinkId),
+    )) as Minor;
     if (bankBalance !== balance) await this.repository.adjustStartingBalance(account.id, bankBalance - balance, toIsoDate(this.now()));
   }
 

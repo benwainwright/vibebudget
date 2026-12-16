@@ -20,7 +20,15 @@ export interface TransactionChanges {
 export const tidyTags = (tags: string[]) => [...new Set(tags.map(normaliseTag).filter(Boolean))];
 
 /** Changes a transaction's date, payee, amount, memo, note and tags. Its category is changed in the list. */
-export function EditTransactionForm({ transaction, accounts, onDone }: { transaction: Transaction; accounts: Account[]; onDone: () => void }) {
+export function EditTransactionForm({
+  transaction,
+  accounts,
+  onDone,
+}: {
+  transaction: Transaction;
+  accounts: Account[];
+  onDone: () => void;
+}) {
   const [date, setDate] = useState(transaction.date);
   const [payee, setPayee] = useState(transaction.payee);
   const [memo, setMemo] = useState(transaction.memo);

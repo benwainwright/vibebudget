@@ -295,7 +295,10 @@ export const deleteCategorySchema = z.object({ moveTo: z.string().min(1).optiona
 /** Categorising a pending payment, ready for when it settles. */
 export const pendingCategorySchema = z
   .object({ categoryId: z.string().min(1).nullable(), transferAccountId: z.string().min(1).nullable() })
-  .refine(({ categoryId, transferAccountId }) => !transferAccountId || categoryId === TRANSFER_CATEGORY_ID, 'A transfer needs the transfer category');
+  .refine(
+    ({ categoryId, transferAccountId }) => !transferAccountId || categoryId === TRANSFER_CATEGORY_ID,
+    'A transfer needs the transfer category',
+  );
 
 /** Merging payees: every transaction with one of these payees gets the new name. */
 export const mergePayeesSchema = z.object({

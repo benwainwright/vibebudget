@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { INCOME_CATEGORY_ID, LATER_SOURCE, planPots, potMonth, potOf, potSettingsSchema, type BudgetInput, type Category, type CategoryGroup } from '../src/index.ts';
+import {
+  INCOME_CATEGORY_ID,
+  LATER_SOURCE,
+  planPots,
+  potMonth,
+  potOf,
+  potSettingsSchema,
+  type BudgetInput,
+  type Category,
+  type CategoryGroup,
+} from '../src/index.ts';
 
 const groups: CategoryGroup[] = [
   { id: 'bills', name: 'Bills', sortOrder: 1, potId: 'pot-bills' },
@@ -13,7 +23,12 @@ const category = (id: string, groupId: string, potId: string | null = null): Cat
   hidden: false,
   potId,
 });
-const categories = [category('rent', 'bills'), category('power', 'bills'), category('holiday', 'fun', 'pot-holiday'), category('games', 'fun')];
+const categories = [
+  category('rent', 'bills'),
+  category('power', 'bills'),
+  category('holiday', 'fun', 'pot-holiday'),
+  category('games', 'fun'),
+];
 
 const budget = (overrides: Partial<BudgetInput> = {}): BudgetInput => ({
   groups,
@@ -55,7 +70,13 @@ describe('pots', () => {
   });
 
   it('fills each pot with what its categories have available, and the later pot with future months', () => {
-    const plan = planPots({ budget: budget(), pots, settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 0 }, mainBalance: 1_000_000, today: '2026-12-15' });
+    const plan = planPots({
+      budget: budget(),
+      pots,
+      settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 0 },
+      mainBalance: 1_000_000,
+      today: '2026-12-15',
+    });
     expect(plan.month).toBe('2026-12');
     expect(plan.missing).toEqual([]);
     expect(plan.pots).toEqual([
@@ -101,7 +122,13 @@ describe('pots', () => {
 
   it('keeps money in the account for payments, topping pots up only with what is spare', () => {
     const plan = (mainBalance: number | null) =>
-      planPots({ budget: budget(), pots, settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 10000 }, mainBalance, today: '2026-12-15' });
+      planPots({
+        budget: budget(),
+        pots,
+        settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 10000 },
+        mainBalance,
+        today: '2026-12-15',
+      });
     // £600 in the account, £100 kept back, plus the £100 the holiday pot gives up: £600 can go in.
     expect(plan(60000).transfers).toEqual([
       { potId: 'pot-holiday', name: 'Holiday', amount: -10000 },
@@ -120,7 +147,13 @@ describe('pots', () => {
   });
 
   it('leaves the later pot out when there is none', () => {
-    const plan = planPots({ budget: budget({ categories: [category('ghost', 'none', 'pot-x')] }), pots, settings: { laterPotId: null, rolloverDays: 0, keepInAccount: 0 }, mainBalance: 0, today: '2026-12-15' });
+    const plan = planPots({
+      budget: budget({ categories: [category('ghost', 'none', 'pot-x')] }),
+      pots,
+      settings: { laterPotId: null, rolloverDays: 0, keepInAccount: 0 },
+      mainBalance: 0,
+      today: '2026-12-15',
+    });
     expect(plan.pots).toEqual([]);
   });
 

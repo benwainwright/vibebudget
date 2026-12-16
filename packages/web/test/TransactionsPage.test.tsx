@@ -12,8 +12,30 @@ const categories = [
   { id: 'old', groupId: 'g1', name: 'Old', sortOrder: 2, hidden: true, potId: null },
 ];
 const transactions = [
-  { id: 't1', accountId: 'acc-1', date: '2026-12-02', amount: -120000, payee: 'Landlord', memo: 'RENT', note: '', tags: [], categoryId: null, source: 'bank' },
-  { id: 't2', accountId: 'acc-1', date: '2026-12-01', amount: 250000, payee: 'Employer', memo: '', note: '', tags: [], categoryId: 'income', source: 'bank' },
+  {
+    id: 't1',
+    accountId: 'acc-1',
+    date: '2026-12-02',
+    amount: -120000,
+    payee: 'Landlord',
+    memo: 'RENT',
+    note: '',
+    tags: [],
+    categoryId: null,
+    source: 'bank',
+  },
+  {
+    id: 't2',
+    accountId: 'acc-1',
+    date: '2026-12-01',
+    amount: 250000,
+    payee: 'Employer',
+    memo: '',
+    note: '',
+    tags: [],
+    categoryId: 'income',
+    source: 'bank',
+  },
 ];
 
 function setup(extra: Record<string, unknown> = {}) {
@@ -65,7 +87,9 @@ describe('TransactionsPage', () => {
     const landlord = await screen.findByTestId('transaction-Landlord');
     await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent', transferAccountId: null }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent', transferAccountId: null }),
+    );
   });
 
   it('offers no transfers until the accounts load', async () => {
@@ -135,7 +159,10 @@ describe('TransactionsPage', () => {
   });
 
   it('marks recurring transactions and filters by one', async () => {
-    const linked = [{ ...transactions[0], recurringId: 's1' }, { ...transactions[1], recurringId: 'gone' }];
+    const linked = [
+      { ...transactions[0], recurringId: 's1' },
+      { ...transactions[1], recurringId: 'gone' },
+    ];
     setup({
       'GET /api/transactions': page(linked),
       'GET /api/recurring': [{ id: 's1', name: 'Rent' }],

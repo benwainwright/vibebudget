@@ -34,7 +34,10 @@ describe('cache helpers', () => {
     client.setQueryData(['transactions', {}], pages({ items: [tx('a', '2026-12-02'), tx('b', '2026-12-01')], nextCursor: null }));
     client.setQueryData(['transactions', { uncategorised: true }], pages({ items: [tx('a', '2026-12-02')], nextCursor: null }));
     client.setQueryData(['transactions', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
-    client.setQueryData(['transactions', { recurringId: 's1' }], pages({ items: [tx('b', '2026-12-01', { recurringId: 's1' })], nextCursor: null }));
+    client.setQueryData(
+      ['transactions', { recurringId: 's1' }],
+      pages({ items: [tx('b', '2026-12-01', { recurringId: 's1' })], nextCursor: null }),
+    );
     // A list that hasn't loaded is left alone.
     client.setQueryData(['transactions', { accountId: 'never' }], undefined);
 
@@ -48,7 +51,10 @@ describe('cache helpers', () => {
     const client = new QueryClient();
     client.setQueryData(
       ['transactions', {}],
-      pages({ items: [tx('d3', '2026-12-03'), tx('d2', '2026-12-02')], nextCursor: 'next' }, { items: [tx('d1', '2026-12-01')], nextCursor: null }),
+      pages(
+        { items: [tx('d3', '2026-12-03'), tx('d2', '2026-12-02')], nextCursor: 'next' },
+        { items: [tx('d1', '2026-12-01')], nextCursor: null },
+      ),
     );
     client.setQueryData(['transactions', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
     client.setQueryData(['transactions', { recurringId: 's1' }], pages({ items: [tx('x', '2026-12-05')], nextCursor: 'more' }));
@@ -57,7 +63,10 @@ describe('cache helpers', () => {
     expect(ids(client, {})).toEqual([['d3', 'new', 'd2'], ['d1']]);
     // Older than the last loaded page: it goes at the end.
     addTransaction(client, tx('old', '2026-11-01'));
-    expect(ids(client, {})).toEqual([['d3', 'new', 'd2'], ['d1', 'old']]);
+    expect(ids(client, {})).toEqual([
+      ['d3', 'new', 'd2'],
+      ['d1', 'old'],
+    ]);
     expect(ids(client, { accountId: 'acc-2' })).toEqual([[]]);
     // Older than everything loaded, with more to come: it arrives with a later page.
     addTransaction(client, tx('later', '2026-11-01', { recurringId: 's1' }));
@@ -83,7 +92,27 @@ describe('cache helpers', () => {
       ...emptyBudget('2026-12'),
       readyToAssign: 1000,
       groups: [
-        { id: 'g1', name: 'A', assigned: 0, activity: 0, available: 0, categories: [{ id: 'c1', name: 'C', hidden: false, target: null, targetSetHere: false, scheduled: [{ recurringId: 'r', name: 'Bill', date: '2026-12-20', amount: -500, status: 'due' as const }], billsShort: 500, assigned: 0, activity: 0, available: 0 }] },
+        {
+          id: 'g1',
+          name: 'A',
+          assigned: 0,
+          activity: 0,
+          available: 0,
+          categories: [
+            {
+              id: 'c1',
+              name: 'C',
+              hidden: false,
+              target: null,
+              targetSetHere: false,
+              scheduled: [{ recurringId: 'r', name: 'Bill', date: '2026-12-20', amount: -500, status: 'due' as const }],
+              billsShort: 500,
+              assigned: 0,
+              activity: 0,
+              available: 0,
+            },
+          ],
+        },
         { id: 'g2', name: 'B', assigned: 5, activity: 0, available: 5, categories: [] },
       ],
     };
@@ -106,7 +135,29 @@ describe('optimistic writes', () => {
     const budget = {
       ...emptyBudget('2026-12'),
       readyToAssign: 50000,
-      groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: [{ id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: 0, available: 0 }] }],
+      groups: [
+        {
+          id: 'g1',
+          name: 'Bills',
+          assigned: 0,
+          activity: 0,
+          available: 0,
+          categories: [
+            {
+              id: 'rent',
+              name: 'Rent',
+              hidden: false,
+              target: null,
+              targetSetHere: false,
+              scheduled: [],
+              billsShort: 0,
+              assigned: 0,
+              activity: 0,
+              available: 0,
+            },
+          ],
+        },
+      ],
     };
     mockApi({
       'GET /api/budget/2026-12': budget,
@@ -132,7 +183,10 @@ describe('optimistic writes', () => {
     const finishers: (() => void)[] = [];
     const api = mockApi({
       'GET /api/accounts': [account()],
-      'GET /api/categories': { groups: [{ id: 'g1', name: 'Bills', sortOrder: 1 }], categories: [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false }] },
+      'GET /api/categories': {
+        groups: [{ id: 'g1', name: 'Bills', sortOrder: 1 }],
+        categories: [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false }],
+      },
       'GET /api/transactions': page([tx('Landlord', '2026-12-02'), tx('Shop', '2026-12-01')]),
       'PATCH /api/transactions/Landlord': () => new Promise((resolve) => finishers.push(() => resolve(tx('Landlord', '2026-12-02')))),
       'PATCH /api/transactions/Shop': () => new Promise((resolve) => finishers.push(() => resolve(tx('Shop', '2026-12-01')))),
@@ -196,7 +250,8 @@ describe('more optimistic writes', () => {
       'GET /api/accounts': [account()],
       'GET /api/categories': { groups: [], categories: [] },
       'GET /api/transactions': page([]),
-      'POST /api/transactions': () => new Promise((resolve) => (save = () => resolve({ status: 201, body: tx('Corner shop', '2026-12-01') }))),
+      'POST /api/transactions': () =>
+        new Promise((resolve) => (save = () => resolve({ status: 201, body: tx('Corner shop', '2026-12-01') }))),
     });
     const { user } = renderApp('/transactions');
     const form = await screen.findByRole('form', { name: 'Add transaction' });
@@ -211,7 +266,18 @@ describe('more optimistic writes', () => {
 
   it('unlinks transactions from a deleted recurring transaction straight away', async () => {
     let deleted = false;
-    const gym = { id: 's1', name: 'Gym', frequency: 'monthly', categoryId: null, conditions: [], sortOrder: 1, matched: 1, lastDate: null, lastAmount: null, nextDue: null };
+    const gym = {
+      id: 's1',
+      name: 'Gym',
+      frequency: 'monthly',
+      categoryId: null,
+      conditions: [],
+      sortOrder: 1,
+      matched: 1,
+      lastDate: null,
+      lastAmount: null,
+      nextDue: null,
+    };
     mockApi({
       'GET /api/accounts': [],
       'GET /api/recurring': () => (deleted ? [] : [gym]),

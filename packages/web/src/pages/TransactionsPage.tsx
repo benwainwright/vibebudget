@@ -85,7 +85,16 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
     mutationFn: (input: NewTransaction) => unwrap(client.transactions.$post({ json: input })),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
     update: (queryClient, input) => {
-      addTransaction(queryClient, { id: tempId(), memo: '', note: '', tags: [], source: 'manual', recurringId: null, splits: [], ...input });
+      addTransaction(queryClient, {
+        id: tempId(),
+        memo: '',
+        note: '',
+        tags: [],
+        source: 'manual',
+        recurringId: null,
+        splits: [],
+        ...input,
+      });
       adjustBalance(queryClient, input.accountId, input.amount);
     },
   });
@@ -181,7 +190,12 @@ function NextPage({ transactions }: { transactions: ReturnType<typeof useTransac
   );
 }
 
-const DIALOG_TITLES = { split: 'Split across categories', rule: 'Create a rule', schedule: 'Schedule this', edit: 'Edit transaction' } as const;
+const DIALOG_TITLES = {
+  split: 'Split across categories',
+  rule: 'Create a rule',
+  schedule: 'Schedule this',
+  edit: 'Edit transaction',
+} as const;
 
 /** What deleting a transaction also does, so you know before you confirm. */
 export function deleteWarning(transaction: Transaction, accounts: Account[] | undefined): string {
@@ -243,7 +257,8 @@ export function TransactionsPage() {
   const tag = params.get('tag') ?? undefined;
   const sortParam = params.get('sort');
   const sort: TransactionSort = isSort(sortParam) ? sortParam : 'date';
-  const order: SortOrder = params.get('order') === 'asc' || params.get('order') === 'desc' ? (params.get('order') as SortOrder) : FIRST_ORDER[sort];
+  const order: SortOrder =
+    params.get('order') === 'asc' || params.get('order') === 'desc' ? (params.get('order') as SortOrder) : FIRST_ORDER[sort];
   const accounts = useAccounts();
   const tags = useTags();
   const categories = useCategories();
@@ -275,7 +290,12 @@ export function TransactionsPage() {
   });
   const categorisePending = useOptimistic({
     mutationFn: ({ payment, ...choice }: { payment: PendingTransaction; categoryId: string | null; transferAccountId: string | null }) =>
-      unwrap(client.pending[':accountId'][':importId'].$put({ param: { accountId: payment.accountId, importId: payment.importId }, json: choice })),
+      unwrap(
+        client.pending[':accountId'][':importId'].$put({
+          param: { accountId: payment.accountId, importId: payment.importId },
+          json: choice,
+        }),
+      ),
     affects: [['pending']],
     update: (queryClient, { payment, ...choice }) => {
       for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
@@ -290,8 +310,7 @@ export function TransactionsPage() {
   const groupList = categories.data?.groups ?? [];
 
   const remove = useOptimistic({
-    mutationFn: (transaction: Transaction) =>
-      unwrap(client.transactions[':id'].$delete({ param: { id: transaction.id } })),
+    mutationFn: (transaction: Transaction) => unwrap(client.transactions[':id'].$delete({ param: { id: transaction.id } })),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags']],
     update: (queryClient, removed) => {
       updateTransactions(queryClient, (transaction) => (transaction.id === removed.id ? null : transaction));
@@ -392,7 +411,8 @@ export function TransactionsPage() {
       )}
       {showPending && pending.data && pending.data.length > 0 && (
         <Text size="xs" c="dimmed">
-          Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A category you choose for one is kept for when it settles.
+          Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
+          category you choose for one is kept for when it settles.
         </Text>
       )}
       {transactions.error && <Alert color="red">{transactions.error.message}</Alert>}
@@ -574,7 +594,10 @@ export function TransactionsPage() {
                           <Menu.Item leftSection={<IconFilter size={14} />} onClick={() => setDialog({ kind: 'rule', transaction })}>
                             Create a rule from this
                           </Menu.Item>
-                          <Menu.Item leftSection={<IconCalendarRepeat size={14} />} onClick={() => setDialog({ kind: 'schedule', transaction })}>
+                          <Menu.Item
+                            leftSection={<IconCalendarRepeat size={14} />}
+                            onClick={() => setDialog({ kind: 'schedule', transaction })}
+                          >
                             Schedule this
                           </Menu.Item>
                           <Menu.Item leftSection={<IconArrowsSplit size={14} />} onClick={() => setDialog({ kind: 'split', transaction })}>

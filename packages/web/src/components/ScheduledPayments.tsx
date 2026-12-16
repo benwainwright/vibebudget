@@ -10,7 +10,9 @@ const STATUS = {
 } as const;
 
 const dayOf = (date: string) =>
-  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
 
 /**
  * Under a category on the budget: how many scheduled payments fall in the
@@ -67,8 +69,8 @@ export function ScheduledPayments({ name, payments }: { name: string; payments: 
           </Table>
           {late > 0 && (
             <Text size="xs" c="dimmed" maw={320}>
-              “Not seen” means no matching transaction arrived around its date. It may be late, or paid in a way the
-              schedule doesn’t recognise.
+              “Not seen” means no matching transaction arrived around its date. It may be late, or paid in a way the schedule doesn’t
+              recognise.
             </Text>
           )}
         </Stack>

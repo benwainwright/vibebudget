@@ -35,7 +35,10 @@ describe('api client', () => {
     tokenStore.set('abc');
     await expect(unwrap(client.groups.$post({ json: { name: '' } }))).rejects.toThrow(/check what you entered/);
 
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('not json', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('not json', { status: 500 })),
+    );
     const error = await unwrap(client.accounts.$get()).catch((caught: ApiError) => caught);
     expect(error).toMatchObject({ status: 500 });
   });

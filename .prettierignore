@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+.vercel
+.data
+playwright-report
+test-results
+package-lock.json
+packages/api/drizzle/meta

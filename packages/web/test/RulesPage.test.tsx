@@ -112,7 +112,22 @@ describe('RulesPage', () => {
       'GET /api/rules': [],
       'POST /api/rules/preview': (request: { body: { conditions: unknown[] } }) =>
         request.body.conditions.length === 1
-          ? { count: 12, examples: [{ id: 't1', accountId: 'acc-1', date: '2026-12-01', amount: -2599, payee: 'LONDIS 1234', memo: '', categoryId: null, source: 'bank', recurringId: null }] }
+          ? {
+              count: 12,
+              examples: [
+                {
+                  id: 't1',
+                  accountId: 'acc-1',
+                  date: '2026-12-01',
+                  amount: -2599,
+                  payee: 'LONDIS 1234',
+                  memo: '',
+                  categoryId: null,
+                  source: 'bank',
+                  recurringId: null,
+                },
+              ],
+            }
           : { count: 0, examples: [] },
       'POST /api/rules': { status: 201, body: londis },
     });
@@ -225,14 +240,21 @@ describe('RulesPage', () => {
     await user.clear(within(first).getByLabelText('From day'));
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
     await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')).toHaveLength(1));
-    expect((api.sent('PATCH', '/api/rules/r1')[0]?.body as { conditions: unknown[] }).conditions[0]).toEqual({ type: 'day_of_month', from: 1, to: 31 });
+    expect((api.sent('PATCH', '/api/rules/r1')[0]?.body as { conditions: unknown[] }).conditions[0]).toEqual({
+      type: 'day_of_month',
+      from: 1,
+      to: 31,
+    });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Move Londis down' }));
     expect(await screen.findByText('Reorder failed')).toBeInTheDocument();
   }, 30_000);
 
   it('shows load errors and works before other data loads', async () => {
-    mockApi({ 'GET /api/rules': { status: 500, body: { error: 'Rules broke' } }, 'POST /api/rules/apply': { status: 500, body: { error: 'Apply broke' } } });
+    mockApi({
+      'GET /api/rules': { status: 500, body: { error: 'Rules broke' } },
+      'POST /api/rules/apply': { status: 500, body: { error: 'Apply broke' } },
+    });
     const { user } = renderApp('/rules');
     expect(await screen.findByText('Rules broke')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Apply to uncategorised' }));

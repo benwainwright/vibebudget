@@ -16,9 +16,15 @@ describe('conditions', () => {
   });
 
   it('describes conditions in plain English', () => {
-    expect(describeCondition({ type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' }, [])).toBe('Payee roughly matches “londis”');
-    expect(describeCondition({ type: 'text', field: 'either', operator: 'starts_with', value: 'x' }, [])).toBe('Payee or memo starts with “x”');
-    expect(describeCondition({ type: 'amount', direction: 'outflow', min: 2000, max: 3000 }, [])).toBe('Money out between £20.00 and £30.00');
+    expect(describeCondition({ type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' }, [])).toBe(
+      'Payee roughly matches “londis”',
+    );
+    expect(describeCondition({ type: 'text', field: 'either', operator: 'starts_with', value: 'x' }, [])).toBe(
+      'Payee or memo starts with “x”',
+    );
+    expect(describeCondition({ type: 'amount', direction: 'outflow', min: 2000, max: 3000 }, [])).toBe(
+      'Money out between £20.00 and £30.00',
+    );
     expect(describeCondition({ type: 'amount', direction: 'inflow', min: 2000, max: null }, [])).toBe('Money in from £20.00');
     expect(describeCondition({ type: 'amount', direction: 'either', min: null, max: 500 }, [])).toBe('Amount up to £5.00');
     expect(describeCondition({ type: 'amount', direction: 'either', min: null, max: null }, [])).toBe('Amount of any size');
@@ -50,6 +56,8 @@ describe('conditions', () => {
     expect(moved(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
     expect(moved(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b']);
     expect(firstProblem(ruleSchema.safeParse({ name: 'x', conditions: [], categoryId: 'c' }))).toBe('Add at least one condition');
-    expect(firstProblem(ruleSchema.safeParse({ name: 'x', conditions: [{ type: 'account', accountId: 'a' }], categoryId: 'c' }))).toBeNull();
+    expect(
+      firstProblem(ruleSchema.safeParse({ name: 'x', conditions: [{ type: 'account', accountId: 'a' }], categoryId: 'c' })),
+    ).toBeNull();
   });
 });

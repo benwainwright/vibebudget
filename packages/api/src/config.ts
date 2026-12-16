@@ -38,10 +38,7 @@ const DEV_DEFAULTS = {
  * missing values fall back to safe local defaults so `npm run dev` works with
  * no setup; deployed environments must set them explicitly.
  */
-export function loadConfig(
-  env: Env,
-  { development = false, readFile = (path: string) => readFileSync(path, 'utf8') } = {},
-): Config {
+export function loadConfig(env: Env, { development = false, readFile = (path: string) => readFileSync(path, 'utf8') } = {}): Config {
   const source: Env = development ? { ...DEV_DEFAULTS, ...env } : env;
   const required = (name: string): string => {
     const value = source[name];
@@ -68,10 +65,7 @@ export function loadConfig(
             authUrl: source.MONZO_AUTH_URL || undefined,
           }
         : null,
-    enableBanking:
-      applicationId && privateKey
-        ? { applicationId, privateKey, baseUrl: source.ENABLE_BANKING_BASE_URL || undefined }
-        : null,
+    enableBanking: applicationId && privateKey ? { applicationId, privateKey, baseUrl: source.ENABLE_BANKING_BASE_URL || undefined } : null,
     gocardless: secretId && secretKey ? { secretId, secretKey, baseUrl: source.GOCARDLESS_BASE_URL || undefined } : null,
   };
 }

@@ -15,10 +15,54 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
       activity: -90000,
       available: 10000,
       categories: [
-        { id: 'rent', name: 'Rent', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 100000, activity: -90000, available: 10000 },
-        { id: 'water', name: 'Water', hidden: true, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: 0, available: 0 },
-        { id: 'power', name: 'Power', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: -500, available: -500 },
-        { id: 'phone', name: 'Phone', hidden: false, target: null, targetSetHere: false, scheduled: [], billsShort: 0, assigned: 0, activity: 0, available: 0 },
+        {
+          id: 'rent',
+          name: 'Rent',
+          hidden: false,
+          target: null,
+          targetSetHere: false,
+          scheduled: [],
+          billsShort: 0,
+          assigned: 100000,
+          activity: -90000,
+          available: 10000,
+        },
+        {
+          id: 'water',
+          name: 'Water',
+          hidden: true,
+          target: null,
+          targetSetHere: false,
+          scheduled: [],
+          billsShort: 0,
+          assigned: 0,
+          activity: 0,
+          available: 0,
+        },
+        {
+          id: 'power',
+          name: 'Power',
+          hidden: false,
+          target: null,
+          targetSetHere: false,
+          scheduled: [],
+          billsShort: 0,
+          assigned: 0,
+          activity: -500,
+          available: -500,
+        },
+        {
+          id: 'phone',
+          name: 'Phone',
+          hidden: false,
+          target: null,
+          targetSetHere: false,
+          scheduled: [],
+          billsShort: 0,
+          assigned: 0,
+          activity: 0,
+          available: 0,
+        },
       ],
     },
   ],
@@ -65,9 +109,7 @@ describe('BudgetPage', () => {
         // The saved amount comes back slightly different, as if another device changed it.
         const [bills] = current.groups;
         current = budget({
-          groups: [
-            { ...bills, categories: bills!.categories.map((c) => (c.id === 'rent' ? { ...c, assigned: 125000 } : c)) },
-          ],
+          groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'rent' ? { ...c, assigned: 125000 } : c)) }],
         });
         return { month, categoryId: 'rent', ...body };
       },
@@ -145,7 +187,18 @@ describe('BudgetPage', () => {
 
   it('shows targets, and links to the categories page', async () => {
     const [bills] = budget().groups;
-    setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'rent' ? { ...c, target: 5000 } : c.id === 'power' ? { ...c, target: 90000 } : c)) }] }));
+    setup(
+      budget({
+        groups: [
+          {
+            ...bills,
+            categories: bills!.categories.map((c) =>
+              c.id === 'rent' ? { ...c, target: 5000 } : c.id === 'power' ? { ...c, target: 90000 } : c,
+            ),
+          },
+        ],
+      }),
+    );
     renderApp(`/budget/${month}`);
     const rent = await screen.findByTestId('category-Rent');
     // Rent's target is met by what was assigned, even though most of it has been spent.
@@ -244,7 +297,13 @@ describe('auto budget', () => {
     const api = setup(budget(), { 'POST /api/budget/auto': () => replies.shift() });
     const { user } = renderApp(`/budget/${month}`);
     const button = await screen.findByRole('button', { name: 'Auto budget' });
-    for (const message of ['Auto budget assigned £500.00', 'Every payment and target is already funded', 'There’s no money to assign', 'Couldn’t sync pots: Monzo is down', 'Server fell over']) {
+    for (const message of [
+      'Auto budget assigned £500.00',
+      'Every payment and target is already funded',
+      'There’s no money to assign',
+      'Couldn’t sync pots: Monzo is down',
+      'Server fell over',
+    ]) {
       if (!message.startsWith('Couldn’t')) await user.click(button);
       expect(await screen.findByText(message)).toBeInTheDocument();
     }

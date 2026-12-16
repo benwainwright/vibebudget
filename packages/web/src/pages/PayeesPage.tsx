@@ -34,16 +34,8 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
   return (
     <form onSubmit={submit} aria-label="Merge payees">
       <Stack>
-        <Text size="sm">
-          Merging {payees.map((payee) => payee.name).join(', ')}.
-        </Text>
-        <Autocomplete
-          label="Name to keep"
-          data={payees.map((payee) => payee.name)}
-          value={name}
-          onChange={setName}
-          required
-        />
+        <Text size="sm">Merging {payees.map((payee) => payee.name).join(', ')}.</Text>
+        <Autocomplete label="Name to keep" data={payees.map((payee) => payee.name)} value={name} onChange={setName} required />
         <Checkbox
           label="Add rules so future transactions with these payees get this name"
           checked={addRules}
@@ -65,7 +57,8 @@ export function PayeesPage() {
   const all = payees.data ?? [];
   const shown = all.filter((payee) => payee.name.toLowerCase().includes(search.trim().toLowerCase()));
   const chosen = all.filter((payee) => selected.includes(payee.name));
-  const toggle = (name: string, on: boolean) => setSelected((current) => (on ? [...current, name] : current.filter((other) => other !== name)));
+  const toggle = (name: string, on: boolean) =>
+    setSelected((current) => (on ? [...current, name] : current.filter((other) => other !== name)));
 
   return (
     <Stack>
@@ -76,8 +69,8 @@ export function PayeesPage() {
         </Button>
       </Group>
       <Text c="dimmed" size="sm">
-        Choose payees that are really the same one and merge them. Their transactions get one name, and rules rename
-        future ones as they arrive. You can change those rules on the Rules page.
+        Choose payees that are really the same one and merge them. Their transactions get one name, and rules rename future ones as they
+        arrive. You can change those rules on the Rules page.
       </Text>
       {payees.error && <Alert color="red">{payees.error.message}</Alert>}
       <TextInput

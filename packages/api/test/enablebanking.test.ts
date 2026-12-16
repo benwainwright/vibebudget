@@ -121,9 +121,7 @@ describe('mapTransaction', () => {
   });
 
   it('rejects transactions without a date', () => {
-    expect(() =>
-      mapTransaction({ status: 'BOOK', transaction_amount: amount('1'), credit_debit_indicator: 'CRDT' }),
-    ).toThrow(/no date/);
+    expect(() => mapTransaction({ status: 'BOOK', transaction_amount: amount('1'), credit_debit_indicator: 'CRDT' })).toThrow(/no date/);
   });
 
   it('only treats booked transactions as booked', () => {
@@ -134,7 +132,11 @@ describe('mapTransaction', () => {
 });
 
 describe('pickBalance and accountName', () => {
-  const balance = (balance_type: string, value: string) => ({ name: balance_type, balance_type, balance_amount: { currency: 'GBP', amount: value } });
+  const balance = (balance_type: string, value: string) => ({
+    name: balance_type,
+    balance_type,
+    balance_amount: { currency: 'GBP', amount: value },
+  });
 
   it('prefers booked balances', () => {
     expect(pickBalance({ balances: [balance('ITAV', '1'), balance('CLBD', '2')] })).toBe(200);
@@ -144,9 +146,9 @@ describe('pickBalance and accountName', () => {
 
   it('builds a readable account name', () => {
     expect(accountName('Bank', { uid: 'u', currency: 'GBP', name: 'Joint', account_id: { iban: 'GB1234' } })).toBe('Bank Joint ••1234');
-    expect(accountName('Bank', { uid: 'u', currency: 'GBP', product: 'Saver', account_id: { other: { identification: '99887766' } } })).toBe(
-      'Bank Saver ••7766',
-    );
+    expect(
+      accountName('Bank', { uid: 'u', currency: 'GBP', product: 'Saver', account_id: { other: { identification: '99887766' } } }),
+    ).toBe('Bank Saver ••7766');
     expect(accountName('Bank', { uid: 'u', currency: 'GBP', details: 'Card', account_id: null })).toBe('Bank Card');
     expect(accountName('Bank', { uid: 'u', currency: 'GBP' })).toBe('Bank Account');
   });

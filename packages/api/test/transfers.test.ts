@@ -33,7 +33,14 @@ describe('transfers', () => {
     const made = (await patch(atm.id, { transferAccountId: cash })).body;
     expect(made).toMatchObject({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
     const [other] = await inAccount(cash);
-    expect(other).toMatchObject({ amount: 2000, date: '2026-12-10', payee: 'ATM', categoryId: TRANSFER_CATEGORY_ID, transferAccountId: current, source: 'manual' });
+    expect(other).toMatchObject({
+      amount: 2000,
+      date: '2026-12-10',
+      payee: 'ATM',
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: current,
+      source: 'manual',
+    });
     expect((await t.call('GET', '/accounts')).body.find((a: { id: string }) => a.id === cash).balance).toBe(2000);
     // Saving it again changes nothing.
     await patch(atm.id, { transferAccountId: cash });
@@ -68,7 +75,11 @@ describe('transfers', () => {
       { importId: 'near', date: '2026-12-12', amount: 50000, payee: 'From current', memo: '' },
       { importId: 'other', date: '2026-12-10', amount: 40000, payee: 'Something else', memo: '' },
     ]);
-    const imported = async (importId: string) => (await inAccount(savings)).find((tx: { importId?: string; payee: string; date: string }) => tx.payee === 'From current' && tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'));
+    const imported = async (importId: string) =>
+      (await inAccount(savings)).find(
+        (tx: { importId?: string; payee: string; date: string }) =>
+          tx.payee === 'From current' && tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'),
+      );
     await patch(out.id, { transferAccountId: savings });
     const near = await imported('near');
     expect(near).toMatchObject({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: current });
@@ -79,7 +90,10 @@ describe('transfers', () => {
     await patch(out.id, { amount: -50001 });
     expect((await inAccount(savings)).find((tx: { id: string }) => tx.id === near.id).amount).toBe(50000);
     await patch(out.id, { transferAccountId: null });
-    expect((await inAccount(savings)).find((tx: { id: string }) => tx.id === near.id)).toMatchObject({ categoryId: null, transferAccountId: null });
+    expect((await inAccount(savings)).find((tx: { id: string }) => tx.id === near.id)).toMatchObject({
+      categoryId: null,
+      transferAccountId: null,
+    });
   });
 
   it('is undone by deleting or splitting either side', async () => {
@@ -133,18 +147,26 @@ describe('transfers', () => {
 });
 
 describe('transfer rules', () => {
-  const atmRule = { name: 'Cash', conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'atm' }], categoryId: TRANSFER_CATEGORY_ID };
+  const atmRule = {
+    name: 'Cash',
+    conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'atm' }],
+    categoryId: TRANSFER_CATEGORY_ID,
+  };
 
   it('keep an account only for transfers, and check it exists', async () => {
     const rule = (await t.call('POST', '/rules', { ...atmRule, transferAccountId: cash })).body;
     expect(rule.transferAccountId).toBe(cash);
     expect((await t.call('POST', '/rules', { ...atmRule, transferAccountId: 'missing' })).status).toBe(404);
-    expect((await t.call('POST', '/rules', { ...atmRule, categoryId: 'income', transferAccountId: cash })).body.transferAccountId).toBeNull();
+    expect(
+      (await t.call('POST', '/rules', { ...atmRule, categoryId: 'income', transferAccountId: cash })).body.transferAccountId,
+    ).toBeNull();
 
     expect((await t.call('PATCH', `/rules/${rule.id}`, { name: 'ATM' })).body.transferAccountId).toBe(cash);
     expect((await t.call('PATCH', `/rules/${rule.id}`, { transferAccountId: savings })).body.transferAccountId).toBe(savings);
     expect((await t.call('PATCH', `/rules/${rule.id}`, { categoryId: 'income' })).body.transferAccountId).toBeNull();
-    expect((await t.call('PATCH', `/rules/${rule.id}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash })).body.transferAccountId).toBe(cash);
+    expect(
+      (await t.call('PATCH', `/rules/${rule.id}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash })).body.transferAccountId,
+    ).toBe(cash);
     // A transfer rule can't lose its account: the money would go nowhere.
     expect((await t.call('PATCH', `/rules/${rule.id}`, { transferAccountId: null })).status).toBe(400);
     expect((await t.call('POST', '/rules', atmRule)).status).toBe(400);
@@ -187,13 +209,17 @@ describe('transfer rules', () => {
     expect(claimed).toMatchObject({ source: 'bank', date: '2026-12-12', transferAccountId: current });
     expect((await inAccount(current)).find((tx: { id: string }) => tx.id === atm.id).transferAccountId).toBe(cash);
     // Importing it again changes nothing.
-    expect(await t.repository.importTransactions(cash, [{ importId: 'c1', date: '2026-12-12', amount: 2000, payee: 'Deposit', memo: '' }])).toBe(0);
+    expect(
+      await t.repository.importTransactions(cash, [{ importId: 'c1', date: '2026-12-12', amount: 2000, payee: 'Deposit', memo: '' }]),
+    ).toBe(0);
     // Now from the bank, it stays when the transfer goes.
     await patch(atm.id, { categoryId: null });
     expect((await inAccount(cash)).find((tx: { id: string }) => tx.id === claimed.id)).toMatchObject({ categoryId: null });
 
     // Another account with sides waiting, but none that fit.
     await spend(current, -700, { transferAccountId: savings });
-    expect(await t.repository.importTransactions(savings, [{ importId: 's1', date: '2026-12-30', amount: 700, payee: 'Late', memo: '' }])).toBe(1);
+    expect(
+      await t.repository.importTransactions(savings, [{ importId: 's1', date: '2026-12-30', amount: 700, payee: 'Late', memo: '' }]),
+    ).toBe(1);
   });
 });

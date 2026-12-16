@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { INCOME_CATEGORY_ID, autoBudget, computeBudget, periodMonth, type BudgetInput, type Category, type RecurringTransaction } from '../src/index.ts';
+import {
+  INCOME_CATEGORY_ID,
+  autoBudget,
+  computeBudget,
+  periodMonth,
+  type BudgetInput,
+  type Category,
+  type RecurringTransaction,
+} from '../src/index.ts';
 
 const category = (id: string, sortOrder: number, hidden = false): Category => ({
   id,
@@ -68,7 +76,9 @@ describe('autoBudget', () => {
       { start: '2027-01-28', end: '2027-02-27', month: '2027-02' },
       { start: '2027-02-28', end: '2027-03-27', month: '2027-03' },
     ]);
-    expect(result.steps.map((step) => [step.month, step.categoryId, step.amount, step.reason.kind === 'payment' ? step.reason.name : 'target'])).toEqual([
+    expect(
+      result.steps.map((step) => [step.month, step.categoryId, step.amount, step.reason.kind === 'payment' ? step.reason.name : 'target']),
+    ).toEqual([
       ['2026-12', 'rent', 100000, 'Rent'],
       ['2026-12', 'phone', 3000, 'target'],
       ['2026-12', 'groceries', 10000, 'target'],
@@ -127,7 +137,12 @@ describe('autoBudget', () => {
   });
 
   it('follows targets that change from month to month', () => {
-    const targets = [target('phone', 3000), target('groceries', 30000), target('groceries', 10000, '2027-01'), target('groceries', null, '2027-02')];
+    const targets = [
+      target('phone', 3000),
+      target('groceries', 30000),
+      target('groceries', 10000, '2027-01'),
+      target('groceries', null, '2027-02'),
+    ];
     const result = autoBudget({ budget: budget({ targets }), schedules: schedules.slice(0, 1), paid, today: '2026-12-15', maxPeriods: 3 });
     expect(result.assignments.filter((entry) => entry.categoryId === 'groceries')).toEqual([
       { month: '2026-12', categoryId: 'groceries', amount: 10000 },
@@ -140,7 +155,10 @@ describe('autoBudget', () => {
     expect(month('2026-12')).toMatchObject({ target: 30000, targetSetHere: false });
     expect(month('2027-01')).toMatchObject({ target: 10000, targetSetHere: true });
     expect(month('2027-03')).toMatchObject({ target: null, targetSetHere: false });
-    expect(computeBudget(budget({ targets: [] }), '2026-12').groups[0]?.categories[0]).toMatchObject({ target: null, targetSetHere: false });
+    expect(computeBudget(budget({ targets: [] }), '2026-12').groups[0]?.categories[0]).toMatchObject({
+      target: null,
+      targetSetHere: false,
+    });
   });
 
   it('without a salary, fills one period to the end of the month', () => {

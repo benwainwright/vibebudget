@@ -24,14 +24,30 @@ export function createMockBank(options: { publicUrl: string; today?: () => Date 
   const add = (transaction: Omit<GcTransaction, 'transactionId'>) =>
     transactions.unshift({ transactionId: `mock-tx-${++counter}`, ...transaction });
 
-  add({ bookingDate: day(-3), transactionAmount: { amount: '2500.00', currency: 'GBP' }, debtorName: 'ACME Payroll', remittanceInformationUnstructured: 'SALARY' });
-  add({ bookingDate: day(-2), transactionAmount: { amount: '-1200.00', currency: 'GBP' }, creditorName: 'Landlord Ltd', remittanceInformationUnstructured: 'RENT' });
+  add({
+    bookingDate: day(-3),
+    transactionAmount: { amount: '2500.00', currency: 'GBP' },
+    debtorName: 'ACME Payroll',
+    remittanceInformationUnstructured: 'SALARY',
+  });
+  add({
+    bookingDate: day(-2),
+    transactionAmount: { amount: '-1200.00', currency: 'GBP' },
+    creditorName: 'Landlord Ltd',
+    remittanceInformationUnstructured: 'RENT',
+  });
   add({ bookingDate: day(-1), transactionAmount: { amount: '-54.20', currency: 'GBP' }, creditorName: 'Grocer & Co' });
-  add({ bookingDate: day(0), transactionAmount: { amount: '-12.99', currency: 'GBP' }, remittanceInformationUnstructured: 'STREAMING SUBSCRIPTION' });
+  add({
+    bookingDate: day(0),
+    transactionAmount: { amount: '-12.99', currency: 'GBP' },
+    remittanceInformationUnstructured: 'STREAMING SUBSCRIPTION',
+  });
 
   const app = new Hono();
 
-  app.post('/api/v2/token/new/', (c) => c.json({ access: 'mock-access', access_expires: 86400, refresh: 'mock-refresh', refresh_expires: 2592000 }));
+  app.post('/api/v2/token/new/', (c) =>
+    c.json({ access: 'mock-access', access_expires: 86400, refresh: 'mock-refresh', refresh_expires: 2592000 }),
+  );
 
   // Registered after the token route, so it guards every other API route.
   app.use('/api/v2/*', async (c, next) => {

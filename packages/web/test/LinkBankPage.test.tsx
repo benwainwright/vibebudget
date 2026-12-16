@@ -9,11 +9,11 @@ const institutions = (request: { query: URLSearchParams }) =>
   request.query.get('provider') === 'gocardless'
     ? [{ id: 'GC_BANK', name: 'GoCardless Bank', logo: '' }]
     : request.query.get('country') === 'GB'
-    ? [
-        { id: 'MONZO', name: 'Monzo', logo: '' },
-        { id: 'BARCLAYS', name: 'Barclays', logo: '' },
-      ]
-    : [{ id: 'AIB', name: 'AIB', logo: '' }];
+      ? [
+          { id: 'MONZO', name: 'Monzo', logo: '' },
+          { id: 'BARCLAYS', name: 'Barclays', logo: '' },
+        ]
+      : [{ id: 'AIB', name: 'AIB', logo: '' }];
 
 describe('LinkBankPage', () => {
   it('searches banks and sends you to the chosen bank to approve access', async () => {
@@ -42,8 +42,7 @@ describe('LinkBankPage', () => {
   });
 
   it('changes country', async () => {
-    mockApi({ 'GET /api/accounts': [],
-      'GET /api/bank/status': status, 'GET /api/bank/institutions': institutions });
+    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': status, 'GET /api/bank/institutions': institutions });
     const { user } = renderApp('/accounts/link');
     await screen.findByText('Monzo');
     await user.click(screen.getByLabelText('Country', { selector: 'input' }));
@@ -65,8 +64,11 @@ describe('LinkBankPage', () => {
   });
 
   it('shows when banks cannot be listed', async () => {
-    mockApi({ 'GET /api/accounts': [],
-      'GET /api/bank/status': status, 'GET /api/bank/institutions': { status: 400, body: { error: 'Not set up' } } });
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/bank/status': status,
+      'GET /api/bank/institutions': { status: 400, body: { error: 'Not set up' } },
+    });
     renderApp('/accounts/link');
     expect(await screen.findByText('Not set up')).toBeInTheDocument();
   });

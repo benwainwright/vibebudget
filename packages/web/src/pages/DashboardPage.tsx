@@ -27,7 +27,10 @@ function Balances() {
   if (sections.length === 0) {
     return (
       <Text c="dimmed" size="sm">
-        No accounts yet. <Anchor component={Link} to="/accounts">Add one</Anchor>
+        No accounts yet.{' '}
+        <Anchor component={Link} to="/accounts">
+          Add one
+        </Anchor>
       </Text>
     );
   }

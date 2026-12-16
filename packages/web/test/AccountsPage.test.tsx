@@ -7,13 +7,27 @@ const linked = account({
   id: 'acc-bank',
   name: 'Mock Bank Current',
   balance: -2500,
-  bank: { provider: 'enablebanking', status: 'linked', institutionId: 'MOCK', institutionName: 'Mock Bank', lastSyncedAt: '2026-12-14T12:00:00.000Z', accessExpiresAt: null },
+  bank: {
+    provider: 'enablebanking',
+    status: 'linked',
+    institutionId: 'MOCK',
+    institutionName: 'Mock Bank',
+    lastSyncedAt: '2026-12-14T12:00:00.000Z',
+    accessExpiresAt: null,
+  },
 });
 const neverSynced = account({
   id: 'acc-new',
   name: 'New Saver',
   type: 'savings',
-  bank: { provider: 'enablebanking', status: 'linked', institutionId: 'MOCK', institutionName: 'Mock Bank', lastSyncedAt: null, accessExpiresAt: null },
+  bank: {
+    provider: 'enablebanking',
+    status: 'linked',
+    institutionId: 'MOCK',
+    institutionName: 'Mock Bank',
+    lastSyncedAt: null,
+    accessExpiresAt: null,
+  },
 });
 const tracking = account({ id: 'acc-pension', name: 'Pension', onBudget: false, closed: true, type: 'cash' });
 
@@ -72,7 +86,10 @@ describe('AccountsPage', () => {
   });
 
   it('lists accounts with their bank, balance and status', async () => {
-    mockApi({ 'GET /api/accounts': [linked, neverSynced, tracking], 'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] } });
+    mockApi({
+      'GET /api/accounts': [linked, neverSynced, tracking],
+      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
+    });
     renderApp('/accounts');
     const bankRow = await screen.findByTestId('account-Mock Bank Current');
     expect(within(bankRow).getByText('-£25.00')).toBeInTheDocument();
@@ -92,7 +109,12 @@ describe('AccountsPage', () => {
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'POST /api/accounts/acc-bank/sync': () =>
         imported === 1
-          ? { accountId: 'acc-bank', imported: imported--, income: 1, autoBudget: { assigned: 1000, left: 0, pots: { live: false, plan: null, made: [] } } }
+          ? {
+              accountId: 'acc-bank',
+              imported: imported--,
+              income: 1,
+              autoBudget: { assigned: 1000, left: 0, pots: { live: false, plan: null, made: [] } },
+            }
           : { accountId: 'acc-bank', imported: imported-- },
     });
     const { user } = renderApp('/accounts');
@@ -117,9 +139,7 @@ describe('AccountsPage', () => {
     const row = await screen.findByTestId('account-Mock Bank Current');
     await user.click(within(row).getByRole('button', { name: 'Sync' }));
     await waitFor(() => expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true'));
-    expect(within(screen.getByTestId('account-New Saver')).getByRole('button', { name: 'Sync' })).not.toHaveAttribute(
-      'data-loading',
-    );
+    expect(within(screen.getByTestId('account-New Saver')).getByRole('button', { name: 'Sync' })).not.toHaveAttribute('data-loading');
     finish({ accountId: 'acc-bank', imported: 0 });
     expect(await screen.findByText('Imported 0 new transactions')).toBeInTheDocument();
   });
@@ -221,7 +241,9 @@ describe('AccountsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Add cash on hand' });
     expect(within(dialog).getByLabelText(/Account name/)).toHaveValue('Cash');
     await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
-    await waitFor(() => expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true }),
+    );
   });
 
   it('shows a new account straight away, and takes it back if saving fails', async () => {

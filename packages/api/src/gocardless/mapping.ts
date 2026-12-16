@@ -34,9 +34,7 @@ const BALANCE_PREFERENCE = ['interimBooked', 'closingBooked', 'expected', 'inter
 
 /** Picks the most trustworthy booked balance a bank reports. */
 export function pickBalance(balances: GcBalances): Minor | null {
-  const ranked = [...balances.balances].sort(
-    (a, b) => rank(a.balanceType) - rank(b.balanceType),
-  );
+  const ranked = [...balances.balances].sort((a, b) => rank(a.balanceType) - rank(b.balanceType));
   const best = ranked[0];
   return best ? parseMoney(best.balanceAmount.amount) : null;
 }

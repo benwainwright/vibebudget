@@ -28,7 +28,8 @@ async function seed() {
   const group = (await m.call('POST', '/groups', { name: 'Spending' })).body;
   const food = (await m.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id as string;
   const account = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
-  const spend = (payee: string, date = '2026-12-01') => m.call('POST', '/transactions', { accountId: account.id, date, payee, amount: -100 });
+  const spend = (payee: string, date = '2026-12-01') =>
+    m.call('POST', '/transactions', { accountId: account.id, date, payee, amount: -100 });
   return { food, spend };
 }
 
@@ -54,14 +55,19 @@ describe('payees', () => {
     const merged = await m.call('POST', '/payees/merge', { payees: ['TESCO STORES 1', 'TESCO STORES 2', 'Tesco', ''], name: ' Tesco ' });
     expect(merged.status).toBe(200);
     expect(merged.body.renamed).toBe(2);
-    expect(merged.body.rules.map((rule: { name: string; payee: string; categoryId: null }) => [rule.name, rule.payee, rule.categoryId])).toEqual([
+    expect(
+      merged.body.rules.map((rule: { name: string; payee: string; categoryId: null }) => [rule.name, rule.payee, rule.categoryId]),
+    ).toEqual([
       ['Rename TESCO STORES 1 to Tesco', 'Tesco', null],
       ['Rename TESCO STORES 2 to Tesco', 'Tesco', null],
     ]);
     expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 2 })]);
 
     // Without rules, and with nothing to rename.
-    expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: 'Tesco', addRules: false })).body).toEqual({ renamed: 0, rules: [] });
+    expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: 'Tesco', addRules: false })).body).toEqual({
+      renamed: 0,
+      rules: [],
+    });
     expect((await m.call('POST', '/payees/merge', { payees: [], name: 'Tesco' })).status).toBe(400);
     expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: '  ' })).status).toBe(400);
   });
@@ -91,8 +97,13 @@ describe('payees', () => {
     expect((await m.call('PATCH', '/rules/missing', { payee: 'Y' })).status).toBe(404);
     // A rule that renames outlives the category it also set.
     await m.call('PATCH', `/rules/${rename.id}`, { payee: 'X' });
-    await m.call('DELETE', `/categories/${(await m.call('GET', '/categories')).body.categories.find((c: { name: string }) => c.name === 'Food').id}`);
-    expect((await m.call('GET', '/rules')).body).toEqual([expect.objectContaining({ id: rename.id, payee: 'X', categoryId: null, transferAccountId: null })]);
+    await m.call(
+      'DELETE',
+      `/categories/${(await m.call('GET', '/categories')).body.categories.find((c: { name: string }) => c.name === 'Food').id}`,
+    );
+    expect((await m.call('GET', '/rules')).body).toEqual([
+      expect.objectContaining({ id: rename.id, payee: 'X', categoryId: null, transferAccountId: null }),
+    ]);
   });
 });
 
@@ -104,8 +115,23 @@ describe('dashboard', () => {
     const tracking = (await m.call('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false })).body;
     await m.call('POST', '/transactions', { accountId: tracking.id, date: '2026-12-01', payee: 'Valuation', amount: 100 });
     const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
-    await m.call('POST', '/recurring', { name: 'Pay', frequency: 'monthly', categoryId: null, conditions: contains('acme'), amount: 250000, anchorDate: '2026-11-28', isSalary: true });
-    await m.call('POST', '/recurring', { name: 'Big shop', frequency: 'monthly', categoryId: food, conditions: contains('bigshop'), amount: -5000, anchorDate: '2026-12-20' });
+    await m.call('POST', '/recurring', {
+      name: 'Pay',
+      frequency: 'monthly',
+      categoryId: null,
+      conditions: contains('acme'),
+      amount: 250000,
+      anchorDate: '2026-11-28',
+      isSalary: true,
+    });
+    await m.call('POST', '/recurring', {
+      name: 'Big shop',
+      frequency: 'monthly',
+      categoryId: food,
+      conditions: contains('bigshop'),
+      amount: -5000,
+      anchorDate: '2026-12-20',
+    });
     const dashboard = (await m.call('GET', '/dashboard')).body;
     expect(dashboard).toEqual({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },

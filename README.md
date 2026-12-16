@@ -9,14 +9,14 @@ categories. Transactions come straight from your bank through
 It is TypeScript end to end (TypeScript 7), fully serverless when deployed, and
 runs locally with one command and no database to install.
 
-| Part | What it uses |
-| --- | --- |
-| Frontend | React 19, [Mantine](https://mantine.dev) components, TanStack Query, React Router, Vite |
-| API | [Hono](https://hono.dev), with a typed RPC client shared with the frontend |
-| Data | Postgres through Drizzle ORM: embedded [PGlite](https://pglite.dev) locally, [Neon](https://neon.com) serverless Postgres in production |
-| Hosting | Vercel: static site, one Node.js function for `/api`, Vercel Cron for a daily bank sync |
-| Deployment | [`vercel.json`](vercel.json) and the Vercel CLI, from GitHub Actions once the tests pass |
-| Tests | Vitest (100% line, branch and function coverage, enforced) and Playwright end to end |
+| Part       | What it uses                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend   | React 19, [Mantine](https://mantine.dev) components, TanStack Query, React Router, Vite                                                 |
+| API        | [Hono](https://hono.dev), with a typed RPC client shared with the frontend                                                              |
+| Data       | Postgres through Drizzle ORM: embedded [PGlite](https://pglite.dev) locally, [Neon](https://neon.com) serverless Postgres in production |
+| Hosting    | Vercel: static site, one Node.js function for `/api`, Vercel Cron for a daily bank sync                                                 |
+| Deployment | [`vercel.json`](vercel.json) and the Vercel CLI, from GitHub Actions once the tests pass                                                |
+| Tests      | Vitest (100% line, branch and function coverage, enforced) and Playwright end to end                                                    |
 
 ## How the budget works
 
@@ -127,6 +127,7 @@ and each linked account remembers which one it came through:
 
   The access tokens are stored in the database, encrypted with a key derived
   from `AUTH_SECRET` (changing it means reconnecting).
+
 - **Enable Banking** (recommended). Its free "restricted production" mode gives
   real data for accounts you link yourself, across about 2,500 European banks.
   Consents last up to 180 days.
@@ -211,16 +212,17 @@ to build the app, and Vercel does the rest.
 3. Add the app's settings (Settings, Environment Variables, or
    `npx vercel env add NAME production`), marked sensitive:
 
-   | Variable | Value |
-   | --- | --- |
-   | `APP_PASSWORD` | The password you'll sign in with |
-   | `AUTH_SECRET` | A long random string, e.g. `openssl rand -hex 32` |
-   | `CRON_SECRET` | Another long random string; Vercel sends it with cron requests |
-   | `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | Your Monzo client, for Monzo |
+   | Variable                                 | Value                                                          |
+   | ---------------------------------------- | -------------------------------------------------------------- |
+   | `APP_PASSWORD`                           | The password you'll sign in with                               |
+   | `AUTH_SECRET`                            | A long random string, e.g. `openssl rand -hex 32`              |
+   | `CRON_SECRET`                            | Another long random string; Vercel sends it with cron requests |
+   | `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | Your Monzo client, for Monzo                                   |
 
    Add `ENABLE_BANKING_APPLICATION_ID` and `ENABLE_BANKING_PRIVATE_KEY` (the
    `.pem` file's contents), or `GOCARDLESS_SECRET_ID` and
    `GOCARDLESS_SECRET_KEY`, for other banks.
+
 4. After the first deploy, add `https://<your-app>.vercel.app/bank/callback`
    to your Monzo client's (or Enable Banking application's) redirect URLs.
 
@@ -259,18 +261,18 @@ environment so every deploy waits for your approval.
 
 ## Configuration reference
 
-| Variable | Where | Purpose |
-| --- | --- | --- |
-| `APP_PASSWORD` | API | Password you sign in with |
-| `AUTH_SECRET` | API | Signs session tokens (30-day sessions) |
-| `DATABASE_URL` | API | `postgres://…`, a folder for embedded Postgres, or `memory://` |
-| `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | API | Monzo Developer API client |
-| `MONZO_API_URL`, `MONZO_AUTH_URL` | API | Override Monzo's URLs (used for the mock bank) |
-| `ENABLE_BANKING_APPLICATION_ID` | API | Enable Banking application id |
-| `ENABLE_BANKING_PRIVATE_KEY` or `ENABLE_BANKING_PRIVATE_KEY_FILE` | API | The application's private key (PEM text, `\n` escapes allowed) or a path to the `.pem` file |
-| `GOCARDLESS_SECRET_ID`, `GOCARDLESS_SECRET_KEY` | API | GoCardless credentials |
-| `ENABLE_BANKING_BASE_URL`, `GOCARDLESS_BASE_URL` | API | Override the providers' API URLs (used for the mock banks) |
-| `CRON_SECRET` | API | Vercel sends it with cron requests |
+| Variable                                                          | Where | Purpose                                                                                     |
+| ----------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------- |
+| `APP_PASSWORD`                                                    | API   | Password you sign in with                                                                   |
+| `AUTH_SECRET`                                                     | API   | Signs session tokens (30-day sessions)                                                      |
+| `DATABASE_URL`                                                    | API   | `postgres://…`, a folder for embedded Postgres, or `memory://`                              |
+| `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET`                          | API   | Monzo Developer API client                                                                  |
+| `MONZO_API_URL`, `MONZO_AUTH_URL`                                 | API   | Override Monzo's URLs (used for the mock bank)                                              |
+| `ENABLE_BANKING_APPLICATION_ID`                                   | API   | Enable Banking application id                                                               |
+| `ENABLE_BANKING_PRIVATE_KEY` or `ENABLE_BANKING_PRIVATE_KEY_FILE` | API   | The application's private key (PEM text, `\n` escapes allowed) or a path to the `.pem` file |
+| `GOCARDLESS_SECRET_ID`, `GOCARDLESS_SECRET_KEY`                   | API   | GoCardless credentials                                                                      |
+| `ENABLE_BANKING_BASE_URL`, `GOCARDLESS_BASE_URL`                  | API   | Override the providers' API URLs (used for the mock banks)                                  |
+| `CRON_SECRET`                                                     | API   | Vercel sends it with cron requests                                                          |
 
 ## Not built yet
 

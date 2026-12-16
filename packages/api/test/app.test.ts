@@ -198,7 +198,12 @@ describe('transactions', () => {
     const transfer = await t.call('PATCH', `/transactions/${created.body.id}`, { categoryId: TRANSFER_CATEGORY_ID });
     expect(transfer.status).toBe(400);
     expect(transfer.body.error).toMatch(/account a transfer goes to/);
-    const noAccount = await t.call('POST', '/transactions', { accountId: account.id, date: '2026-11-03', amount: -1, categoryId: TRANSFER_CATEGORY_ID });
+    const noAccount = await t.call('POST', '/transactions', {
+      accountId: account.id,
+      date: '2026-11-03',
+      amount: -1,
+      categoryId: TRANSFER_CATEGORY_ID,
+    });
     expect(noAccount.status).toBe(400);
 
     expect((await t.call('DELETE', `/transactions/${created.body.id}`)).status).toBe(200);
@@ -208,13 +213,21 @@ describe('transactions', () => {
 
   it('pages through transactions newest first, with stable cursors', async () => {
     const account = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
-    for (const [date, payee] of [['2026-12-01', 'a'], ['2026-12-03', 'b'], ['2026-12-02', 'c'], ['2026-12-03', 'd'], ['2026-12-02', 'e']]) {
+    for (const [date, payee] of [
+      ['2026-12-01', 'a'],
+      ['2026-12-03', 'b'],
+      ['2026-12-02', 'c'],
+      ['2026-12-03', 'd'],
+      ['2026-12-02', 'e'],
+    ]) {
       await t.call('POST', '/transactions', { accountId: account.id, date, amount: -100, payee });
     }
     const seen: string[] = [];
     let cursor: string | null = null;
     do {
-      const page: { items: { payee: string }[]; nextCursor: string | null } = (await t.call('GET', `/transactions?limit=2${cursor ? `&cursor=${cursor}` : ''}`)).body;
+      const page: { items: { payee: string }[]; nextCursor: string | null } = (
+        await t.call('GET', `/transactions?limit=2${cursor ? `&cursor=${cursor}` : ''}`)
+      ).body;
       expect(page.items.length).toBeLessThanOrEqual(2);
       seen.push(...page.items.map((transaction: { payee: string }) => transaction.payee));
       cursor = page.nextCursor;
@@ -232,9 +245,8 @@ describe('transactions', () => {
 
   it('makes transactions uncategorised when their category is deleted', async () => {
     const { account, rent } = await seedBudget();
-    const created = (
-      await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', amount: -1, categoryId: rent.id })
-    ).body;
+    const created = (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', amount: -1, categoryId: rent.id }))
+      .body;
     await t.call('DELETE', `/categories/${rent.id}`);
     const [transaction] = (await t.call('GET', '/transactions?uncategorised=true')).body.items;
     expect(transaction.id).toBe(created.id);
@@ -242,13 +254,10 @@ describe('transactions', () => {
 
   it('rejects unknown accounts and categories', async () => {
     const { account } = await seedBudget();
-    expect((await t.call('POST', '/transactions', { accountId: 'missing', date: '2026-12-01', amount: 1 })).status).toBe(
+    expect((await t.call('POST', '/transactions', { accountId: 'missing', date: '2026-12-01', amount: 1 })).status).toBe(404);
+    expect((await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', amount: 1, categoryId: 'x' })).status).toBe(
       404,
     );
-    expect(
-      (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', amount: 1, categoryId: 'x' }))
-        .status,
-    ).toBe(404);
   });
 });
 

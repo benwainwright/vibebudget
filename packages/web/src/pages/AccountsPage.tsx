@@ -1,6 +1,35 @@
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Menu, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconArrowMerge, IconBuildingBank, IconCash, IconDots, IconEye, IconEyeOff, IconPencil, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Menu,
+  Modal,
+  Select,
+  Stack,
+  Switch,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import {
+  IconArrowMerge,
+  IconBuildingBank,
+  IconCash,
+  IconDots,
+  IconEye,
+  IconEyeOff,
+  IconPencil,
+  IconPlugConnected,
+  IconPlugConnectedX,
+  IconPlus,
+  IconRefresh,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -36,7 +65,17 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
     update: (queryClient, { startingBalance, ...input }) =>
       updateList<Account>(queryClient, ['accounts'], (accounts) => [
         ...accounts,
-        { id: tempId(), ...input, closed: false, hidden: false, currency: 'GBP', balance: startingBalance, bankBalance: null, lastSyncedAt: null, bank: null },
+        {
+          id: tempId(),
+          ...input,
+          closed: false,
+          hidden: false,
+          currency: 'GBP',
+          balance: startingBalance,
+          bankBalance: null,
+          lastSyncedAt: null,
+          bank: null,
+        },
       ]),
   });
 
@@ -78,16 +117,13 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
           checked={onBudget}
           onChange={(event) => setOnBudget(event.currentTarget.checked)}
         />
-        <Button type="submit">
-          Add account
-        </Button>
+        <Button type="submit">Add account</Button>
       </Stack>
     </form>
   );
 }
 
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Sends you back through the bank's approval to renew access for a linked account. */
 async function reconnect(bank: NonNullable<Account['bank']>) {
@@ -121,7 +157,9 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
     // Taking an account in or out of the budget changes Ready to Assign.
     affects: [['accounts'], ['budget']],
     update: (queryClient, changes) =>
-      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.map((item) => (item.id === account.id ? { ...item, ...changes } : item))),
+      updateList<Account>(queryClient, ['accounts'], (accounts) =>
+        accounts.map((item) => (item.id === account.id ? { ...item, ...changes } : item)),
+      ),
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -241,13 +279,17 @@ function AccountActions({ account, older }: { account: Account; older: Account[]
     mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
     affects: [['accounts']],
     update: (queryClient, hidden) =>
-      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.map((item) => (item.id === account.id ? { ...item, hidden } : item))),
+      updateList<Account>(queryClient, ['accounts'], (accounts) =>
+        accounts.map((item) => (item.id === account.id ? { ...item, hidden } : item)),
+      ),
   });
   const unlink = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].unlink.$post({ param: { id } })),
     affects: [['accounts'], ['pots']],
     update: (queryClient, id) =>
-      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.map((item) => (item.id === id ? { ...item, bank: null } : item))),
+      updateList<Account>(queryClient, ['accounts'], (accounts) =>
+        accounts.map((item) => (item.id === id ? { ...item, bank: null } : item)),
+      ),
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].$delete({ param: { id } })),
@@ -335,9 +377,7 @@ export function AccountsPage() {
   // Accounts that synced before but aren't linked now, such as imported ones.
   const older = (accounts.data ?? []).filter((account) => account.bank === null && account.lastSyncedAt !== null);
   const expired = [
-    ...new Set(
-      (accounts.data ?? []).flatMap((account) => (account.bank?.status === 'expired' ? [account.bank.institutionName] : [])),
-    ),
+    ...new Set((accounts.data ?? []).flatMap((account) => (account.bank?.status === 'expired' ? [account.bank.institutionName] : []))),
   ];
 
   return (
@@ -351,11 +391,7 @@ export function AccountsPage() {
           <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => setAdding('account')}>
             Add account
           </Button>
-          <Button
-            leftSection={<IconBuildingBank size={16} />}
-            onClick={() => navigate('/accounts/link')}
-            disabled={!bank.data?.enabled}
-          >
+          <Button leftSection={<IconBuildingBank size={16} />} onClick={() => navigate('/accounts/link')} disabled={!bank.data?.enabled}>
             Link bank account
           </Button>
         </Group>
@@ -363,14 +399,14 @@ export function AccountsPage() {
 
       {bank.data && !bank.data.enabled && (
         <Alert color="gray">
-          Bank syncing is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or ENABLE_BANKING_APPLICATION_ID and
-          ENABLE_BANKING_PRIVATE_KEY) on the server to link banks.
+          Bank syncing is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY)
+          on the server to link banks.
         </Alert>
       )}
       {expired.length > 0 && (
         <Alert color="orange" title="Bank access has lapsed">
-          {expired.join(' and ')} stopped sharing data, so {expired.length === 1 ? 'it isn’t' : 'they aren’t'} syncing.
-          Press Reconnect next to the account and approve access again.
+          {expired.join(' and ')} stopped sharing data, so {expired.length === 1 ? 'it isn’t' : 'they aren’t'} syncing. Press Reconnect next
+          to the account and approve access again.
         </Alert>
       )}
       {accounts.error && <Alert color="red">{accounts.error.message}</Alert>}
@@ -396,9 +432,21 @@ export function AccountsPage() {
                   <Text size="xs" c="dimmed">
                     {TYPE_LABELS[account.type]}
                   </Text>
-                  {!account.onBudget && <Badge size="xs" variant="outline">Tracking</Badge>}
-                  {account.closed && <Badge size="xs" color="gray">Closed</Badge>}
-                  {account.hidden && <Badge size="xs" color="gray" variant="light">Hidden</Badge>}
+                  {!account.onBudget && (
+                    <Badge size="xs" variant="outline">
+                      Tracking
+                    </Badge>
+                  )}
+                  {account.closed && (
+                    <Badge size="xs" color="gray">
+                      Closed
+                    </Badge>
+                  )}
+                  {account.hidden && (
+                    <Badge size="xs" color="gray" variant="light">
+                      Hidden
+                    </Badge>
+                  )}
                 </Group>
               </Table.Td>
               <Table.Td>
@@ -471,8 +519,7 @@ export function AccountsPage() {
       <Modal opened={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}>
         {adding === 'cash' && (
           <Text size="sm" c="dimmed" mb="sm">
-            Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by
-            hand or with a rule.
+            Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by hand or with a rule.
           </Text>
         )}
         <AddAccountForm onDone={close} preset={adding === 'cash' ? { name: 'Cash', type: 'cash' } : undefined} />

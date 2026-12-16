@@ -55,7 +55,12 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
     onSave(
       lines.map((line, index) => {
         const { categoryId, transferAccountId } = fromChoice(line.choice);
-        return { categoryId: categoryId as string, transferAccountId, amount: sign * Math.abs(parsed[index] as number), payee: line.payee.trim() };
+        return {
+          categoryId: categoryId as string,
+          transferAccountId,
+          amount: sign * Math.abs(parsed[index] as number),
+          payee: line.payee.trim(),
+        };
       }),
     );
   };

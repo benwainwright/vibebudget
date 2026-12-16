@@ -71,7 +71,11 @@ describe('import and export', () => {
 
   it('says why an import failed', async () => {
     vi.stubGlobal('CompressionStream', undefined);
-    mockApi({ 'GET /api/accounts': [], 'POST /api/import': { status: 400, body: { error: 'This isn’t a Budget export file' } }, 'GET /api/export': { status: 500, body: { error: 'Down' } } });
+    mockApi({
+      'GET /api/accounts': [],
+      'POST /api/import': { status: 400, body: { error: 'This isn’t a Budget export file' } },
+      'GET /api/export': { status: 500, body: { error: 'Down' } },
+    });
     const { user } = renderApp('/data');
     await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['{}'], 'other.json'));
     await user.click(await screen.findByRole('button', { name: 'Import' }));
@@ -83,17 +87,28 @@ describe('import and export', () => {
 });
 
 describe('combining a new bank link with an older account', () => {
-  const bank = { provider: 'enablebanking', status: 'linked', institutionId: 'MOCK', institutionName: 'Mock Bank', lastSyncedAt: '2026-12-16T08:00:00.000Z', accessExpiresAt: null };
+  const bank = {
+    provider: 'enablebanking',
+    status: 'linked',
+    institutionId: 'MOCK',
+    institutionName: 'Mock Bank',
+    lastSyncedAt: '2026-12-16T08:00:00.000Z',
+    accessExpiresAt: null,
+  };
   const imported = (id: string, name: string) => account({ id, name, lastSyncedAt: '2026-12-01T08:00:00.000Z' });
 
   it('moves the link to the account picked, and says what came in', async () => {
     const api = mockApi({
-      'GET /api/accounts': [account({ id: 'new', name: 'New link', bank }), imported('old-1', 'Imported current'), imported('old-2', 'Imported savings')],
+      'GET /api/accounts': [
+        account({ id: 'new', name: 'New link', bank }),
+        imported('old-1', 'Imported current'),
+        imported('old-2', 'Imported savings'),
+      ],
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'POST /api/accounts/new/move-link': { account: imported('old-2', 'Imported savings'), imported: 1 },
     });
     const { user } = renderApp('/accounts');
-    expect((await screen.findAllByText('Not linked · synced to 1 Dec 2026'))).toHaveLength(2);
+    expect(await screen.findAllByText('Not linked · synced to 1 Dec 2026')).toHaveLength(2);
     // Only a linked account offers it.
     await user.click(screen.getByRole('button', { name: 'More for Imported current' }));
     expect(screen.queryByRole('menuitem', { name: 'Combine with an older copy' })).not.toBeInTheDocument();
@@ -135,7 +150,7 @@ describe('combining a new bank link with an older account', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Combine' }));
     expect(await screen.findByText('Imported current is linked to Mock Bank')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    dialog = await open();
+    await open();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     dialog = await open();

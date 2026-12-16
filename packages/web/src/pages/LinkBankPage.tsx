@@ -70,9 +70,7 @@ function ChooseBank({
   const start = async (institutionId: string) => {
     setStarting(institutionId);
     try {
-      const { link } = await unwrap(
-        client.bank.links.$post({ json: { institutionId, redirectOrigin: window.location.origin, provider } }),
-      );
+      const { link } = await unwrap(client.bank.links.$post({ json: { institutionId, redirectOrigin: window.location.origin, provider } }));
       browser.go(link);
     } catch (error) {
       notifyError(error as Error);
@@ -80,16 +78,14 @@ function ChooseBank({
     }
   };
 
-  const matches = institutions.data?.filter((institution) =>
-    institution.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const matches = institutions.data?.filter((institution) => institution.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <Stack>
       <Title order={2}>Link a bank account</Title>
       <Text c="dimmed" size="sm">
-        You'll be sent to your bank to approve read-only access through {BANK_PROVIDER_NAMES[provider]}. Banks
-        usually allow 90 to 180 days of access before you need to approve again.
+        You'll be sent to your bank to approve read-only access through {BANK_PROVIDER_NAMES[provider]}. Banks usually allow 90 to 180 days
+        of access before you need to approve again.
       </Text>
       {providers.length > 1 && (
         <SegmentedControl

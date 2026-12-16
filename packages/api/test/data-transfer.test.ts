@@ -17,11 +17,17 @@ afterEach(async () => {
 
 /** Links the Enable Banking mock bank, returning the new account's id. */
 async function linkBank() {
-  const started = await t.call('POST', '/bank/links', { institutionId: 'GB:Mock Bank', redirectOrigin: 'http://localhost:5173', provider: 'enablebanking' });
+  const started = await t.call('POST', '/bank/links', {
+    institutionId: 'GB:Mock Bank',
+    redirectOrigin: 'http://localhost:5173',
+    provider: 'enablebanking',
+  });
   const url = new URL(started.body.link);
   const consent = await t.enableBankingMock.request(url.pathname);
   const callback = new URL(consent.headers.get('location') as string);
-  const completed = await t.call('POST', `/bank/links/${callback.searchParams.get('state')}/complete`, { code: callback.searchParams.get('code') });
+  const completed = await t.call('POST', `/bank/links/${callback.searchParams.get('state')}/complete`, {
+    code: callback.searchParams.get('code'),
+  });
   return completed.body.accountIds[0] as string;
 }
 
@@ -31,7 +37,11 @@ let token = '';
 const tokenOf = () => token;
 
 async function signIn() {
-  const login = await t.app.request('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret' }) });
+  const login = await t.app.request('/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'secret' }),
+  });
   token = ((await login.json()) as { token: string }).token;
 }
 
@@ -46,16 +56,38 @@ describe('exporting and importing', () => {
     await t.call('PUT', `/budget/2026-12/categories/${rent.id}/target`, { amount: 60000 });
     const conditions = [{ type: 'text', field: 'payee', operator: 'contains', value: 'landlord' }];
     await t.call('POST', '/rules', { name: 'Rent', conditions, categoryId: rent.id });
-    await t.call('POST', '/recurring', { name: 'Rent', frequency: 'monthly', categoryId: rent.id, conditions, amount: -50000, anchorDate: '2026-12-01' });
-    const atm = (await t.call('POST', '/transactions', { accountId: bankAccount, date: '2026-12-10', amount: -2000, payee: 'ATM', note: 'Float', tags: ['cash'] })).body;
+    await t.call('POST', '/recurring', {
+      name: 'Rent',
+      frequency: 'monthly',
+      categoryId: rent.id,
+      conditions,
+      amount: -50000,
+      anchorDate: '2026-12-01',
+    });
+    const atm = (
+      await t.call('POST', '/transactions', {
+        accountId: bankAccount,
+        date: '2026-12-10',
+        amount: -2000,
+        payee: 'ATM',
+        note: 'Float',
+        tags: ['cash'],
+      })
+    ).body;
     await t.call('PATCH', `/transactions/${atm.id}`, { transferAccountId: cash });
-    const [first] = (await t.call('GET', `/transactions?accountId=${bankAccount}`)).body.items.filter((tx: { payee: string }) => tx.payee !== 'ATM');
+    const [first] = (await t.call('GET', `/transactions?accountId=${bankAccount}`)).body.items.filter(
+      (tx: { payee: string }) => tx.payee !== 'ATM',
+    );
     await t.call('DELETE', `/transactions/${first.id}`);
     await t.call('PATCH', '/pots/settings', { enabled: true });
 
     const response = await t.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
     expect(response.headers.get('content-disposition')).toBe('attachment; filename="budget-2026-12-14.json"');
-    const file = (await response.json()) as { format: string; version: number; tables: Record<string, unknown[]> & { accounts: unknown[] } };
+    const file = (await response.json()) as {
+      format: string;
+      version: number;
+      tables: Record<string, unknown[]> & { accounts: unknown[] };
+    };
     expect(file).toMatchObject({ format: EXPORT_FORMAT, version: EXPORT_VERSION });
     expect(file.tables.accounts).toHaveLength(2);
     expect(file.tables.accounts.every((account) => (account as { bankLinkId: unknown }).bankLinkId === null)).toBe(true);
@@ -72,7 +104,10 @@ describe('exporting and importing', () => {
     // Something already here is replaced.
     await t.call('POST', '/groups', { name: 'Leftover' });
     // Other settings come back as they were.
-    const withOther = { ...file, tables: { ...file.tables, settings: [...(file.tables.settings ?? []), { key: 'other', value: { kept: true } }] } };
+    const withOther = {
+      ...file,
+      tables: { ...file.tables, settings: [...(file.tables.settings ?? []), { key: 'other', value: { kept: true } }] },
+    };
     const imported = await send(gzipSync(JSON.stringify(withOther)), 'application/gzip');
     expect(imported.status).toBe(200);
     expect(await imported.json()).toMatchObject({ accounts: 2, transactions: before.transactions.length, deletedImports: 1, rules: 1 });
@@ -80,7 +115,10 @@ describe('exporting and importing', () => {
     const accounts = (await t.call('GET', '/accounts')).body;
     expect(accounts.map(({ bank: _bank, ...account }: Record<string, unknown>) => account)).toEqual(before.accounts);
     // The bank isn't linked here yet, but the account remembers syncing.
-    expect(accounts.find((account: { id: string }) => account.id === bankAccount)).toMatchObject({ bank: null, lastSyncedAt: '2026-12-14T12:00:00.000Z' });
+    expect(accounts.find((account: { id: string }) => account.id === bankAccount)).toMatchObject({
+      bank: null,
+      lastSyncedAt: '2026-12-14T12:00:00.000Z',
+    });
     expect((await t.call('GET', '/transactions')).body.items).toEqual(before.transactions);
     expect((await t.call('GET', '/budget/2026-12')).body).toEqual(before.budget);
     expect((await t.call('GET', '/rules')).body).toEqual(before.rules);
@@ -88,7 +126,11 @@ describe('exporting and importing', () => {
     expect((await t.call('GET', '/tags')).body).toEqual(before.tags);
     expect((await t.call('GET', '/categories')).body.groups.map((g: { name: string }) => g.name)).toEqual(['Bills']);
     // The transfer still has both sides.
-    expect((await t.call('GET', `/transactions?accountId=${cash}`)).body.items[0]).toMatchObject({ amount: 2000, transferAccountId: bankAccount, categoryId: TRANSFER_CATEGORY_ID });
+    expect((await t.call('GET', `/transactions?accountId=${cash}`)).body.items[0]).toMatchObject({
+      amount: 2000,
+      transferAccountId: bankAccount,
+      categoryId: TRANSFER_CATEGORY_ID,
+    });
     // Pots don't move money from two copies at once.
     expect((await t.call('GET', '/pots')).body.settings.enabled).toBe(false);
     expect(await t.repository.getSetting('other')).toEqual({ kept: true });
@@ -111,7 +153,9 @@ describe('exporting and importing', () => {
     };
     expect(await error('not json')).toBe('This file isn’t valid JSON. Choose the file the export made.');
     expect(await error(JSON.stringify({ ...empty, format: 'other' }))).toBe('This isn’t a Budget export file');
-    expect(await error(JSON.stringify({ ...empty, version: EXPORT_VERSION + 1 }))).toBe('This file is from a newer version of the app. Update this copy first.');
+    expect(await error(JSON.stringify({ ...empty, version: EXPORT_VERSION + 1 }))).toBe(
+      'This file is from a newer version of the app. Update this copy first.',
+    );
     expect(await error('plain text', 'application/gzip')).toBe('The file couldn’t be unpacked. Choose the file the export made.');
     // A row that doesn't fit changes nothing.
     await t.call('POST', '/groups', { name: 'Keep me' });

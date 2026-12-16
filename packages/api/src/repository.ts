@@ -39,7 +39,24 @@ import {
   type UpdateTransactionInput,
 } from '@budget/core';
 import { exportData, importData, type ExportFile, type ImportSummary } from './data-transfer.ts';
-import { and, arrayContains, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, like, lt, lte, notInArray, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  lte,
+  notInArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import * as schema from './db/schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
@@ -218,11 +235,7 @@ export class Repository {
   }
 
   async updateGroup(groupId: string, changes: UpdateGroupInput): Promise<CategoryGroup> {
-    const [group] = await this.db
-      .update(schema.categoryGroups)
-      .set(changes)
-      .where(eq(schema.categoryGroups.id, groupId))
-      .returning();
+    const [group] = await this.db.update(schema.categoryGroups).set(changes).where(eq(schema.categoryGroups.id, groupId)).returning();
     if (!group) throw new NotFoundError('Category group', groupId);
     return group;
   }
@@ -265,11 +278,7 @@ export class Repository {
 
   async updateCategory(categoryId: string, changes: UpdateCategoryInput): Promise<Category> {
     if (changes.groupId) await this.requireGroup(changes.groupId);
-    const [category] = await this.db
-      .update(schema.categories)
-      .set(changes)
-      .where(eq(schema.categories.id, categoryId))
-      .returning();
+    const [category] = await this.db.update(schema.categories).set(changes).where(eq(schema.categories.id, categoryId)).returning();
     if (!category) throw new NotFoundError('Category', categoryId);
     return category;
   }
@@ -308,10 +317,7 @@ export class Repository {
         .from(schema.transactionSplits)
         .where(eq(schema.transactionSplits.categoryId, categoryId));
       for (const row of split) await this.undoSplit(row.id);
-      await this.db
-        .update(schema.transactions)
-        .set({ categoryId: null })
-        .where(eq(schema.transactions.categoryId, categoryId));
+      await this.db.update(schema.transactions).set({ categoryId: null }).where(eq(schema.transactions.categoryId, categoryId));
       // A rule that also renames the payee keeps doing that.
       await this.db.delete(schema.rules).where(and(eq(schema.rules.categoryId, categoryId), isNull(schema.rules.payee)));
       await this.db.update(schema.rules).set({ categoryId: null, transferAccountId: null }).where(eq(schema.rules.categoryId, categoryId));
@@ -479,10 +485,7 @@ export class Repository {
       .from(schema.accounts)
       .where(eq(schema.accounts.externalId, input.externalId));
     if (existing) {
-      await this.db
-        .update(schema.accounts)
-        .set({ bankLinkId: input.bankLinkId, closed: false })
-        .where(eq(schema.accounts.id, existing.id));
+      await this.db.update(schema.accounts).set({ bankLinkId: input.bankLinkId, closed: false }).where(eq(schema.accounts.id, existing.id));
       return existing.id;
     }
     const accountId = id();
@@ -569,7 +572,11 @@ export class Repository {
   /** Forgets a bank link, and its stored access, once no account uses it. */
   private async dropUnusedLink(linkId: string | null): Promise<void> {
     if (linkId === null) return;
-    const [used] = await this.db.select({ id: schema.accounts.id }).from(schema.accounts).where(eq(schema.accounts.bankLinkId, linkId)).limit(1);
+    const [used] = await this.db
+      .select({ id: schema.accounts.id })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.bankLinkId, linkId))
+      .limit(1);
     if (!used) await this.db.delete(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
   }
 
@@ -970,11 +977,10 @@ export class Repository {
   private async breakTransfer(row: TransactionRow): Promise<void> {
     if (row.transferId === null) return;
     // Deleting either side clears the other's link, so the other side is always there.
-    const [other] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [TransactionRow];
-    await this.db
-      .update(schema.transactions)
-      .set({ transferAccountId: null, transferId: null })
-      .where(eq(schema.transactions.id, row.id));
+    const [other] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
+      TransactionRow,
+    ];
+    await this.db.update(schema.transactions).set({ transferAccountId: null, transferId: null }).where(eq(schema.transactions.id, row.id));
     if (other.categoryId === SPLIT_CATEGORY_ID) await this.undoSplit(other.id, row.id);
     else await this.dropSide(other.id);
   }
@@ -1026,7 +1032,8 @@ export class Repository {
     }
     for (const split of splits) {
       await this.requireCategory(split.categoryId, true);
-      if (split.categoryId === TRANSFER_CATEGORY_ID) await this.requireTransferAccount(existing.accountId, split.transferAccountId as string);
+      if (split.categoryId === TRANSFER_CATEGORY_ID)
+        await this.requireTransferAccount(existing.accountId, split.transferAccountId as string);
     }
     await this.breakTransfer(existing);
     await this.breakSplitTransfers(transactionId);
@@ -1178,19 +1185,22 @@ export class Repository {
     const waiting = await this.db
       .select()
       .from(schema.transactions)
-      .where(
-        and(
-          eq(schema.transactions.accountId, accountId),
-          eq(schema.transactions.madeForTransfer, true),
-        ),
-      );
+      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.madeForTransfer, true)));
     if (waiting.length === 0) return [...imported];
     const known = new Set(
       (
         await this.db
           .select({ importId: schema.transactions.importId })
           .from(schema.transactions)
-          .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, imported.map((t) => t.importId))))
+          .where(
+            and(
+              eq(schema.transactions.accountId, accountId),
+              inArray(
+                schema.transactions.importId,
+                imported.map((t) => t.importId),
+              ),
+            ),
+          )
       ).map((row) => row.importId),
     );
     const rest: ImportedTransaction[] = [];
@@ -1198,7 +1208,9 @@ export class Repository {
       const side = known.has(transaction.importId)
         ? undefined
         : waiting
-            .filter((candidate) => candidate.amount === transaction.amount && daysApart(candidate.date, transaction.date) <= TRANSFER_MATCH_DAYS)
+            .filter(
+              (candidate) => candidate.amount === transaction.amount && daysApart(candidate.date, transaction.date) <= TRANSFER_MATCH_DAYS,
+            )
             .sort((a, b) => daysApart(a.date, transaction.date) - daysApart(b.date, transaction.date))[0];
       if (!side) {
         rest.push(transaction);
@@ -1222,10 +1234,7 @@ export class Repository {
   }
 
   async unlinkRecurring(recurringId: string): Promise<void> {
-    await this.db
-      .update(schema.transactions)
-      .set({ recurringId: null })
-      .where(eq(schema.transactions.recurringId, recurringId));
+    await this.db.update(schema.transactions).set({ recurringId: null }).where(eq(schema.transactions.recurringId, recurringId));
   }
 
   /** Every transaction linked to a recurring transaction, newest first. */
@@ -1272,7 +1281,10 @@ export class Repository {
       if (!current) throw new NotFoundError('Rule', ruleId);
       changes = {
         ...changes,
-        transferAccountId: await this.ruleTransfer(changes.categoryId ?? current.categoryId, changes.transferAccountId !== undefined ? changes.transferAccountId : current.transferAccountId),
+        transferAccountId: await this.ruleTransfer(
+          changes.categoryId ?? current.categoryId,
+          changes.transferAccountId !== undefined ? changes.transferAccountId : current.transferAccountId,
+        ),
       };
     }
     const [current] = await this.db.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
@@ -1435,7 +1447,10 @@ export class Repository {
     const order = [...new Set(ids)];
     for (const row of rows) if (!order.includes(row.id)) order.push(row.id);
     for (const [index, rowId] of order.entries()) {
-      await this.db.update(table).set({ sortOrder: index + 1 }).where(eq(table.id, rowId));
+      await this.db
+        .update(table)
+        .set({ sortOrder: index + 1 })
+        .where(eq(table.id, rowId));
     }
   }
 
@@ -1508,7 +1523,9 @@ export class Repository {
   async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
     const deleted = await this.db
       .delete(schema.transactions)
-      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.source, 'bank'), eq(schema.transactions.payee, payee)))
+      .where(
+        and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.source, 'bank'), eq(schema.transactions.payee, payee)),
+      )
       .returning({ id: schema.transactions.id });
     return deleted.length;
   }
@@ -1518,7 +1535,10 @@ export class Repository {
     const where = and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, STARTING_BALANCE_ID));
     const [existing] = await this.db.select().from(schema.transactions).where(where);
     if (existing) {
-      await this.db.update(schema.transactions).set({ amount: existing.amount + by }).where(where);
+      await this.db
+        .update(schema.transactions)
+        .set({ amount: existing.amount + by })
+        .where(where);
       return;
     }
     const [earliest] = await this.db

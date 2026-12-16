@@ -142,11 +142,7 @@ export class GoCardlessClient {
     return this.send('GET', `/institutions/${encodeURIComponent(institutionId)}/`);
   }
 
-  createAgreement(input: {
-    institutionId: string;
-    maxHistoricalDays: number;
-    accessValidForDays: number;
-  }): Promise<GcAgreement> {
+  createAgreement(input: { institutionId: string; maxHistoricalDays: number; accessValidForDays: number }): Promise<GcAgreement> {
     return this.send('POST', '/agreements/enduser/', {
       institution_id: input.institutionId,
       max_historical_days: input.maxHistoricalDays,
@@ -155,12 +151,7 @@ export class GoCardlessClient {
     });
   }
 
-  createRequisition(input: {
-    institutionId: string;
-    redirect: string;
-    reference: string;
-    agreementId: string;
-  }): Promise<GcRequisition> {
+  createRequisition(input: { institutionId: string; redirect: string; reference: string; agreementId: string }): Promise<GcRequisition> {
     return this.send('POST', '/requisitions/', {
       institution_id: input.institutionId,
       redirect: input.redirect,

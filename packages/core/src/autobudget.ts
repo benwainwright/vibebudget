@@ -161,10 +161,7 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
       // Each calendar month from this one to the period's has its own target (or its payments, if
       // they come to more). Last month's leftovers and everything assigned in those months count
       // towards them all together.
-      const need = months.reduce(
-        (total, month) => total + Math.max(targetFor(line.id, month) ?? 0, due.get(key(month, line.id)) ?? 0),
-        0,
-      );
+      const need = months.reduce((total, month) => total + Math.max(targetFor(line.id, month) ?? 0, due.get(key(month, line.id)) ?? 0), 0);
       const have = months.reduce((total, month) => total + (given.get(key(month, line.id)) as Minor), leftover.get(line.id) as Minor);
       if (need > have) give(period.month, line.id, need - have, { kind: 'target' });
     }

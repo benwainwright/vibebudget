@@ -31,7 +31,9 @@ describe('payPeriod', () => {
 
 describe('billsAtRisk', () => {
   const line = (id: string, available: number) => ({ id, name: id, available }) as BudgetMonth['groups'][number]['categories'][number];
-  const budget = { groups: [{ categories: [line('rent', 50000), line('gym', 5000), line('phone', -1000), line('fun', 0)] }] } as unknown as BudgetMonth;
+  const budget = {
+    groups: [{ categories: [line('rent', 50000), line('gym', 5000), line('phone', -1000), line('fun', 0)] }],
+  } as unknown as BudgetMonth;
   const period = { from: '2026-11-25', to: '2026-12-24', fromPay: true };
 
   it('lists categories that cannot cover the bills still to pay this period', () => {

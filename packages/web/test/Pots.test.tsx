@@ -178,9 +178,20 @@ describe('pots on the Categories page', () => {
 
   it('syncs pots on request and reports what happened', async () => {
     const replies: unknown[] = [
-      { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }, { potId: 'pot-bills', status: 'done' }] },
+      {
+        live: true,
+        plan: null,
+        made: [
+          { potId: 'pot-holiday', status: 'done' },
+          { potId: 'pot-bills', status: 'done' },
+        ],
+      },
       { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }] },
-      { live: true, plan: { ...status().plan, pots: [{ potId: 'pot-holiday', name: 'Holiday', balance: 0, target: 10000, sources: [] }] }, made: [{ potId: 'pot-holiday', status: 'failed', error: 'Insufficient funds' }] },
+      {
+        live: true,
+        plan: { ...status().plan, pots: [{ potId: 'pot-holiday', name: 'Holiday', balance: 0, target: 10000, sources: [] }] },
+        made: [{ potId: 'pot-holiday', status: 'failed', error: 'Insufficient funds' }],
+      },
       { live: true, plan: null, made: [{ potId: 'pot-x', status: 'failed', error: 'Locked' }] },
       { live: true, plan: null, made: [] },
       { status: 502, body: { error: 'Monzo is down' } },
@@ -216,7 +227,10 @@ describe('syncing pots after budget changes', () => {
   it('waits for changes to stop, shows the moves, then syncs once, and only when switched on', async () => {
     vi.useFakeTimers();
     const show = vi.spyOn(notifications, 'show');
-    const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': status({ settings: { ...settings, enabled: true } }) });
+    const api = mockApi({
+      'POST /api/pots/sync': { live: true, plan: null, made: [] },
+      'GET /api/pots': status({ settings: { ...settings, enabled: true } }),
+    });
     const off = enabled(false);
     schedulePotSync(off);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
@@ -231,7 +245,10 @@ describe('syncing pots after budget changes', () => {
 
     // A write still on its way holds the sync back until it finishes.
     let finish = () => {};
-    const pending = on.getMutationCache().build(on, { mutationFn: () => new Promise<void>((resolve) => (finish = resolve)) }).execute(undefined);
+    const pending = on
+      .getMutationCache()
+      .build(on, { mutationFn: () => new Promise<void>((resolve) => (finish = resolve)) })
+      .execute(undefined);
     await vi.advanceTimersByTimeAsync(1);
     expect(api.sent('GET', '/api/pots')).toHaveLength(0);
     finish();
@@ -248,7 +265,10 @@ describe('syncing pots after budget changes', () => {
 
   it('moves nothing when the pots can’t be read', async () => {
     vi.useFakeTimers();
-    const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': { status: 500, body: { error: 'Down' } } });
+    const api = mockApi({
+      'POST /api/pots/sync': { live: true, plan: null, made: [] },
+      'GET /api/pots': { status: 500, body: { error: 'Down' } },
+    });
     schedulePotSync(enabled(true));
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots').length).toBeGreaterThan(0);

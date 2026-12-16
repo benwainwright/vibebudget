@@ -107,8 +107,7 @@ describe('MonzoClient', () => {
   });
 
   it('follows pages of 100 transactions', async () => {
-    const page = (start: number, count: number) =>
-      Array.from({ length: count }, (_, index) => tx({ id: `tx_${start + index}` }));
+    const page = (start: number, count: number) => Array.from({ length: count }, (_, index) => tx({ id: `tx_${start + index}` }));
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(json({ transactions: page(0, 100) }))
@@ -186,9 +185,7 @@ describe('MonzoProvider', () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
     vi.spyOn(client, 'accounts').mockRejectedValueOnce(new MonzoError(500, 'down'));
-    await expect(provider.completeLink({ reference: 'link', externalId: 'x', code: undefined })).rejects.toBeInstanceOf(
-      MonzoError,
-    );
+    await expect(provider.completeLink({ reference: 'link', externalId: 'x', code: undefined })).rejects.toBeInstanceOf(MonzoError);
     vi.spyOn(client, 'transactions').mockRejectedValueOnce(new MonzoError(500, 'down'));
     await expect(provider.transactions('acc', '2026-12-01', 'link')).rejects.toBeInstanceOf(MonzoError);
     vi.spyOn(client, 'accounts').mockRejectedValueOnce(new MonzoError(403, '{}'));
@@ -214,12 +211,14 @@ describe('MonzoProvider', () => {
   it('lists pending card payments, but not card checks, pot moves or settled ones', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
-    const transactions = vi.spyOn(client, 'transactions').mockResolvedValueOnce([
-      tx({ id: 'waiting', settled: '', amount: -500 }),
-      tx({ id: 'check', settled: '', amount: 0 }),
-      tx({ id: 'pot', settled: '', amount: -100, metadata: { pot_id: 'pot_1' } }),
-      tx({ id: 'done', amount: -200 }),
-    ]);
+    const transactions = vi
+      .spyOn(client, 'transactions')
+      .mockResolvedValueOnce([
+        tx({ id: 'waiting', settled: '', amount: -500 }),
+        tx({ id: 'check', settled: '', amount: 0 }),
+        tx({ id: 'pot', settled: '', amount: -100, metadata: { pot_id: 'pot_1' } }),
+        tx({ id: 'done', amount: -200 }),
+      ]);
     expect((await provider.pending('acc', 'link')).map((item) => item.importId)).toEqual(['waiting']);
     expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-11-30T12:00:00.000Z');
   });

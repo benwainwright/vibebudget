@@ -29,7 +29,12 @@ describe('GoCardlessClient', () => {
     const fetch = vi.fn(async (url: string | URL | Request) =>
       String(url).endsWith('/token/new/') ? json({ access: 't', access_expires: 1000 }) : json({ transactions: { booked: [] } }),
     );
-    const client = new GoCardlessClient({ secretId: 'a', secretKey: 'b', baseUrl: 'http://x.test', fetch: fetch as typeof globalThis.fetch });
+    const client = new GoCardlessClient({
+      secretId: 'a',
+      secretKey: 'b',
+      baseUrl: 'http://x.test',
+      fetch: fetch as typeof globalThis.fetch,
+    });
     await client.getTransactions('acc', '2026-12-01');
     await client.getTransactions('acc');
     expect(fetch.mock.calls[1]?.[0]).toBe('http://x.test/api/v2/accounts/acc/transactions/?date_from=2026-12-01');
@@ -89,9 +94,7 @@ describe('mapTransaction', () => {
       mapTransaction({ bookingDate: '2026-12-03', transactionAmount: { amount: '1', currency: 'GBP' }, additionalInformation: 'INTEREST' })
         .payee,
     ).toBe('INTEREST');
-    expect(mapTransaction({ bookingDate: '2026-12-03', transactionAmount: { amount: '1', currency: 'GBP' } }).payee).toBe(
-      'Unknown',
-    );
+    expect(mapTransaction({ bookingDate: '2026-12-03', transactionAmount: { amount: '1', currency: 'GBP' } }).payee).toBe('Unknown');
   });
 
   it('rejects transactions without a date', () => {

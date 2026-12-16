@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createTransactionSchema, MAX_TAGS, normaliseTag, tagSchema, tagsSchema, transactionQuerySchema, updateTransactionSchema } from '../src/index.ts';
+import {
+  createTransactionSchema,
+  MAX_TAGS,
+  normaliseTag,
+  tagSchema,
+  tagsSchema,
+  transactionQuerySchema,
+  updateTransactionSchema,
+} from '../src/index.ts';
 
 describe('tags', () => {
   it('tidies tags so the same tag is always written the same way', () => {
@@ -17,7 +25,10 @@ describe('tags', () => {
   it('gives new transactions an empty note and no tags, and lets them be changed', () => {
     const created = createTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 });
     expect(created).toMatchObject({ note: '', tags: [] });
-    expect(updateTransactionSchema.parse({ note: '  Paid back by Sam ', tags: ['Shared'] })).toEqual({ note: 'Paid back by Sam', tags: ['shared'] });
+    expect(updateTransactionSchema.parse({ note: '  Paid back by Sam ', tags: ['Shared'] })).toEqual({
+      note: 'Paid back by Sam',
+      tags: ['shared'],
+    });
     expect(updateTransactionSchema.safeParse({ note: 'x'.repeat(2001) }).success).toBe(false);
     expect(transactionQuerySchema.parse({ tag: '#Shared' })).toEqual({ tag: 'shared' });
   });

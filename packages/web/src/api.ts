@@ -49,8 +49,7 @@ export async function unwrap<T extends ClientResponse<unknown>>(request: Promise
   const response = await request;
   const body = (await response.json().catch(() => ({}))) as { error?: unknown; code?: unknown };
   if (!response.ok) {
-    const message =
-      typeof body.error === 'string' ? body.error : 'That didn’t work. Please check what you entered and try again.';
+    const message = typeof body.error === 'string' ? body.error : 'That didn’t work. Please check what you entered and try again.';
     throw new ApiError(response.status, message, typeof body.code === 'string' ? body.code : undefined);
   }
   return body as Success<T>;

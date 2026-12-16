@@ -1,17 +1,13 @@
-import { addMonths, billsShort, currentMonth, formatMonth, type BudgetCategoryLine, type BudgetGroupLine, type BudgetMonth } from '@budget/core';
 import {
-  ActionIcon,
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
+  addMonths,
+  billsShort,
+  currentMonth,
+  formatMonth,
+  type BudgetCategoryLine,
+  type BudgetGroupLine,
+  type BudgetMonth,
+} from '@budget/core';
+import { ActionIcon, Alert, Badge, Button, Card, Group, Loader, Stack, Table, Text, Title } from '@mantine/core';
 import { IconChevronLeft, IconChevronRight, IconWand } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -27,8 +23,7 @@ import { queries, useAutoBudget, useBudget, useOptimistic } from '../queries.ts'
 
 function ReadyToAssign({ amount }: { amount: number }) {
   const color = amount > 0 ? 'teal' : amount < 0 ? 'red' : 'gray';
-  const caption =
-    amount > 0 ? 'Give these pounds a job' : amount < 0 ? 'You have assigned more than you have' : 'All money assigned';
+  const caption = amount > 0 ? 'Give these pounds a job' : amount < 0 ? 'You have assigned more than you have' : 'All money assigned';
   return (
     <Card withBorder bg={`${color}.0`} padding="md" data-testid="ready-to-assign">
       <Text size="xl" fw={700} c={`${color}.8`}>
@@ -154,66 +149,61 @@ function GroupRows({ month, group, groups }: { month: string; group: BudgetGroup
           {money(group.available)}
         </Table.Td>
       </Table.Tr>
-      {group.categories
-        .filter(shown)
-        .map((category) => (
-          <Table.Tr key={category.id} data-testid={`category-${category.name}`}>
-            <Table.Td pl={{ base: 'xs', sm: 'xl' }}>
-              <Group gap={4}>
-                <Text size="sm" c={category.hidden ? 'dimmed' : undefined}>
-                  {category.name}
-                </Text>
-                {category.hidden && (
-                  <Badge size="xs" variant="outline" color="gray" title="Hidden, but shown while it holds or uses money">
-                    Hidden
-                  </Badge>
-                )}
-              </Group>
-              <TargetEditor
-                key={`${category.target}`}
-                name={category.name}
-                month={month}
-                target={category.target}
-                setHere={category.targetSetHere}
-                funded={category.available - category.activity}
-                disabled={isUnsaved(category.id)}
-                onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
-              />
-              <ScheduledPayments name={category.name} payments={category.scheduled} />
-            </Table.Td>
-            <Table.Td w={{ base: 96, sm: 140 }}>
-              <MoneyInput
-                label={`Assigned to ${category.name}`}
-                value={category.assigned}
-                disabled={isUnsaved(category.id)}
-                onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
-              />
-            </Table.Td>
-            <Table.Td ta="right" visibleFrom="sm">{money(category.activity)}</Table.Td>
-            <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-              <Stack gap={4} align="end">
-                <MoveMoney
-                  category={category}
-                  groups={groups}
-                  disabled={isUnsaved(category.id)}
-                  onMove={(input) => move.mutate(input)}
+      {group.categories.filter(shown).map((category) => (
+        <Table.Tr key={category.id} data-testid={`category-${category.name}`}>
+          <Table.Td pl={{ base: 'xs', sm: 'xl' }}>
+            <Group gap={4}>
+              <Text size="sm" c={category.hidden ? 'dimmed' : undefined}>
+                {category.name}
+              </Text>
+              {category.hidden && (
+                <Badge size="xs" variant="outline" color="gray" title="Hidden, but shown while it holds or uses money">
+                  Hidden
+                </Badge>
+              )}
+            </Group>
+            <TargetEditor
+              key={`${category.target}`}
+              name={category.name}
+              month={month}
+              target={category.target}
+              setHere={category.targetSetHere}
+              funded={category.available - category.activity}
+              disabled={isUnsaved(category.id)}
+              onSave={(amount) => setTarget.mutate({ categoryId: category.id, amount })}
+            />
+            <ScheduledPayments name={category.name} payments={category.scheduled} />
+          </Table.Td>
+          <Table.Td w={{ base: 96, sm: 140 }}>
+            <MoneyInput
+              label={`Assigned to ${category.name}`}
+              value={category.assigned}
+              disabled={isUnsaved(category.id)}
+              onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
+            />
+          </Table.Td>
+          <Table.Td ta="right" visibleFrom="sm">
+            {money(category.activity)}
+          </Table.Td>
+          <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+            <Stack gap={4} align="end">
+              <MoveMoney category={category} groups={groups} disabled={isUnsaved(category.id)} onMove={(input) => move.mutate(input)}>
+                <Badge
+                  variant="light"
+                  size="lg"
+                  color={category.available < 0 ? 'red' : category.available > 0 ? 'teal' : 'gray'}
+                  data-testid="available"
+                  // Never cut short: on a phone this column is narrow, and this is the number that matters.
+                  styles={{ root: { maxWidth: 'none', overflow: 'visible', cursor: 'pointer' }, label: { overflow: 'visible' } }}
                 >
-                  <Badge
-                    variant="light"
-                    size="lg"
-                    color={category.available < 0 ? 'red' : category.available > 0 ? 'teal' : 'gray'}
-                    data-testid="available"
-                    // Never cut short: on a phone this column is narrow, and this is the number that matters.
-                    styles={{ root: { maxWidth: 'none', overflow: 'visible', cursor: 'pointer' }, label: { overflow: 'visible' } }}
-                  >
-                    {money(category.available)}
-                  </Badge>
-                </MoveMoney>
-                <BillsShort name={category.name} short={category.billsShort} />
-              </Stack>
-            </Table.Td>
-          </Table.Tr>
-        ))}
+                  {money(category.available)}
+                </Badge>
+              </MoveMoney>
+              <BillsShort name={category.name} short={category.billsShort} />
+            </Stack>
+          </Table.Td>
+        </Table.Tr>
+      ))}
     </>
   );
 }
@@ -282,7 +272,9 @@ export function BudgetPage() {
               <Table.Tr>
                 <Table.Th>Category</Table.Th>
                 <Table.Th ta="right">Assigned</Table.Th>
-                <Table.Th ta="right" visibleFrom="sm">Activity</Table.Th>
+                <Table.Th ta="right" visibleFrom="sm">
+                  Activity
+                </Table.Th>
                 <Table.Th ta="right">Available</Table.Th>
               </Table.Tr>
             </Table.Thead>

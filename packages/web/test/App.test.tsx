@@ -52,7 +52,12 @@ describe('layout', () => {
       'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
       'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/categories': { groups: [], categories: [] },
-      'GET /api/dashboard': { period: { from: '2026-12-01', to: '2026-12-31', fromPay: false }, billsAtRisk: [], uncategorised: 0, uncategorisedPending: 0 },
+      'GET /api/dashboard': {
+        period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
+        billsAtRisk: [],
+        uncategorised: 0,
+        uncategorisedPending: 0,
+      },
     });
     const { user } = renderApp('/nowhere');
     const nav = await screen.findByRole('navigation', { name: 'Main' });

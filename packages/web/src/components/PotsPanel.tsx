@@ -15,7 +15,21 @@ export function potProblem(status: PotStatus): string | null {
 }
 
 /** A pot picker for a category or group. Empty means no pot. */
-export function PotSelect({ label, value, placeholder, pots, problem = null, onChange }: { label: string; value: string | null; placeholder: string; pots: PotStatus['pots']; problem?: string | null; onChange: (potId: string | null) => void }) {
+export function PotSelect({
+  label,
+  value,
+  placeholder,
+  pots,
+  problem = null,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  placeholder: string;
+  pots: PotStatus['pots'];
+  problem?: string | null;
+  onChange: (potId: string | null) => void;
+}) {
   return (
     <Select
       aria-label={label}
@@ -71,13 +85,18 @@ export function PotsPanel() {
         ) : (
           <>
             <Text size="sm" c="dimmed">
-              Choose a pot for a group or category below, and the money available in it is kept in that pot. Money you assign to
-              later months is kept in the later pot until it’s needed.
+              Choose a pot for a group or category below, and the money available in it is kept in that pot. Money you assign to later
+              months is kept in the later pot until it’s needed.
             </Text>
-            {data.error && <Alert color="red" title="Couldn’t read your pots from Monzo">{data.error}</Alert>}
+            {data.error && (
+              <Alert color="red" title="Couldn’t read your pots from Monzo">
+                {data.error}
+              </Alert>
+            )}
             {!data.error && data.pots.length === 0 && (
               <Alert color="yellow">
-                Monzo didn’t return any pots for {data.accounts.find((account) => account.id === settings.accountId)?.name ?? 'this account'}.
+                Monzo didn’t return any pots for{' '}
+                {data.accounts.find((account) => account.id === settings.accountId)?.name ?? 'this account'}.
               </Alert>
             )}
             <Group align="end">
@@ -133,8 +152,8 @@ export function PotsPanel() {
             />
             {plan && plan.missing.length > 0 && (
               <Alert color="yellow">
-                {plan.missing.length === 1 ? 'A pot that is' : `${plan.missing.length} pots that are`} chosen here no longer
-                exist in Monzo. Choose another.
+                {plan.missing.length === 1 ? 'A pot that is' : `${plan.missing.length} pots that are`} chosen here no longer exist in Monzo.
+                Choose another.
               </Alert>
             )}
             {plan && (
@@ -153,7 +172,9 @@ export function PotsPanel() {
                 )}
                 {plan.transfers.map((transfer) => (
                   <Text key={transfer.potId} size="sm">
-                    {transfer.amount > 0 ? `${money(transfer.amount)} into ${transfer.name}` : `${money(-transfer.amount)} out of ${transfer.name}`}
+                    {transfer.amount > 0
+                      ? `${money(transfer.amount)} into ${transfer.name}`
+                      : `${money(-transfer.amount)} out of ${transfer.name}`}
                   </Text>
                 ))}
               </Stack>
@@ -185,7 +206,13 @@ export function PotsPanel() {
                         {potName(transfer.potId)}
                       </Table.Td>
                       <Table.Td>
-                        {transfer.status === 'done' ? <Badge color="teal">Done</Badge> : <Badge color="red" title={transfer.error ?? ''}>Failed</Badge>}
+                        {transfer.status === 'done' ? (
+                          <Badge color="teal">Done</Badge>
+                        ) : (
+                          <Badge color="red" title={transfer.error ?? ''}>
+                            Failed
+                          </Badge>
+                        )}
                       </Table.Td>
                     </Table.Tr>
                   ))}

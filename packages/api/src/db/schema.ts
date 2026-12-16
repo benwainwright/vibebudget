@@ -5,7 +5,9 @@ import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, 
 export const bankLinks = pgTable('bank_links', {
   /** Our reference, sent to the provider and returned on the redirect. */
   id: text('id').primaryKey(),
-  provider: text('provider', { enum: ['monzo', 'enablebanking', 'gocardless'] }).notNull().default('gocardless'),
+  provider: text('provider', { enum: ['monzo', 'enablebanking', 'gocardless'] })
+    .notNull()
+    .default('gocardless'),
   /**
    * The provider's id for this consent: a GoCardless requisition, an Enable
    * Banking session or a Monzo user id. While a Monzo link is pending it holds
@@ -141,7 +143,10 @@ export const transactions = pgTable(
     /** Your own note about the transaction. */
     note: text('note').notNull().default(''),
     /** Lower-case labels for finding transactions again. */
-    tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+    tags: text('tags')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     /** A category id, or one of the reserved ids ("income", "transfer"), or null. */
     categoryId: text('category_id'),
     source: text('source', { enum: ['manual', 'bank'] }).notNull(),

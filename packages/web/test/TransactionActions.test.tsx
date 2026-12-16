@@ -80,7 +80,12 @@ describe('making things from a transaction', () => {
     expect(within(form).getByLabelText(/This is my salary/)).toBeChecked();
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() =>
-      expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ amount: 300000, anchorDate: '2026-12-02', isSalary: true, frequency: 'monthly' }),
+      expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
+        amount: 300000,
+        anchorDate: '2026-12-02',
+        isSalary: true,
+        frequency: 'monthly',
+      }),
     );
   });
 });
@@ -190,7 +195,12 @@ describe('scheduled transaction form', () => {
     expect(within(form).queryByLabelText(/This is my salary/)).not.toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() =>
-      expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ frequency: 'once', anchorDate: '2027-03-01', amount: -19000, isSalary: false }),
+      expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
+        frequency: 'once',
+        anchorDate: '2027-03-01',
+        amount: -19000,
+        isSalary: false,
+      }),
     );
   }, 30_000);
 
@@ -198,7 +208,21 @@ describe('scheduled transaction form', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/recurring': [
-        { id: 's1', name: 'Pay', frequency: 'monthly', categoryId: null, conditions: [], sortOrder: 1, amount: 300000, anchorDate: '2026-12-28', isSalary: true, matched: 0, lastDate: null, lastAmount: null, nextDue: '2026-12-28' },
+        {
+          id: 's1',
+          name: 'Pay',
+          frequency: 'monthly',
+          categoryId: null,
+          conditions: [],
+          sortOrder: 1,
+          amount: 300000,
+          anchorDate: '2026-12-28',
+          isSalary: true,
+          matched: 0,
+          lastDate: null,
+          lastAmount: null,
+          nextDue: '2026-12-28',
+        },
       ],
     });
     renderApp('/recurring');

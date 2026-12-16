@@ -78,11 +78,7 @@ export class MonzoError extends Error {
     readonly status: number,
     readonly body: string,
   ) {
-    super(
-      status === 429
-        ? 'Monzo rate limit reached. Try again in a few minutes.'
-        : `Monzo request failed with status ${status}: ${body}`,
-    );
+    super(status === 429 ? 'Monzo rate limit reached. Try again in a few minutes.' : `Monzo request failed with status ${status}: ${body}`);
     this.name = 'MonzoError';
     try {
       this.code = (JSON.parse(body) as { code?: string }).code;
@@ -197,8 +193,7 @@ export class MonzoClient {
       for (;;) {
         const query = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
         query.append('expand[]', 'merchant');
-        const page = (await this.get<{ transactions: MonzoTransaction[] }>(accessToken, '/transactions', query))
-          .transactions;
+        const page = (await this.get<{ transactions: MonzoTransaction[] }>(accessToken, '/transactions', query)).transactions;
         transactions.push(...page);
         const last = page.at(-1);
         if (page.length < PAGE_SIZE || !last) break;

@@ -76,7 +76,10 @@ describe('loadConfig', () => {
     );
     expect(config.enableBanking).toEqual({ applicationId: 'app', privateKey: 'key from /keys/app.pem', baseUrl: undefined });
     expect(() =>
-      loadConfig({ ENABLE_BANKING_APPLICATION_ID: 'app', ENABLE_BANKING_PRIVATE_KEY_FILE: '/definitely/missing.pem' }, { development: true }),
+      loadConfig(
+        { ENABLE_BANKING_APPLICATION_ID: 'app', ENABLE_BANKING_PRIVATE_KEY_FILE: '/definitely/missing.pem' },
+        { development: true },
+      ),
     ).toThrow(/ENOENT/);
     expect(loadConfig({ ENABLE_BANKING_APPLICATION_ID: 'app' }, { development: true }).enableBanking).toBeNull();
   });

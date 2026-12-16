@@ -48,20 +48,21 @@ export function evaluateMoneyInput(value: string, current: Minor): Minor | null 
 
 /** Adds up a sum of plain numbers with + - * /, multiplying and dividing first. */
 function evaluateSum(text: string): number {
-  return text
-    .split(/(?=[+-])|(?<=[+-])/)
-    .reduce<{ total: number; sign: number }>(
-      (state, part) => {
-        if (part === '+') return { ...state, sign: 1 };
-        if (part === '-') return { ...state, sign: -1 };
-        const product = part
-          .split(/([*/])/)
-          .reduce<{ value: number; op: string }>(
-            (acc, piece) => (piece === '*' || piece === '/' ? { ...acc, op: piece } : { value: acc.op === '*' ? acc.value * Number(piece) : acc.value / Number(piece), op: '*' }),
-            { value: 1, op: '*' },
-          ).value;
-        return { total: state.total + state.sign * product, sign: 1 };
-      },
-      { total: 0, sign: 1 },
-    ).total;
+  return text.split(/(?=[+-])|(?<=[+-])/).reduce<{ total: number; sign: number }>(
+    (state, part) => {
+      if (part === '+') return { ...state, sign: 1 };
+      if (part === '-') return { ...state, sign: -1 };
+      const product = part
+        .split(/([*/])/)
+        .reduce<{ value: number; op: string }>(
+          (acc, piece) =>
+            piece === '*' || piece === '/'
+              ? { ...acc, op: piece }
+              : { value: acc.op === '*' ? acc.value * Number(piece) : acc.value / Number(piece), op: '*' },
+          { value: 1, op: '*' },
+        ).value;
+      return { total: state.total + state.sign * product, sign: 1 };
+    },
+    { total: 0, sign: 1 },
+  ).total;
 }

@@ -44,7 +44,11 @@ export function MoveMoney({ category, groups, disabled, onMove, children }: Prop
     const amount = parseMoneyInput(text);
     if (amount === null || amount <= 0 || other === null) return setInvalid(true);
     setOpened(false);
-    onMove(overspent ? { fromCategoryId: other, toCategoryId: category.id, amount } : { fromCategoryId: category.id, toCategoryId: other, amount });
+    onMove(
+      overspent
+        ? { fromCategoryId: other, toCategoryId: category.id, amount }
+        : { fromCategoryId: category.id, toCategoryId: other, amount },
+    );
   };
 
   return (

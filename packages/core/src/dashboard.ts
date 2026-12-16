@@ -79,7 +79,10 @@ export function billsAtRisk(
     payments.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
     risks.push({ categoryId, name: line.name, available: line.available, needed, short, payments });
   }
-  return risks.sort((a, b) => (a.payments[0] as ScheduledPayment).date.localeCompare((b.payments[0] as ScheduledPayment).date) || a.name.localeCompare(b.name));
+  return risks.sort(
+    (a, b) =>
+      (a.payments[0] as ScheduledPayment).date.localeCompare((b.payments[0] as ScheduledPayment).date) || a.name.localeCompare(b.name),
+  );
 }
 
 /** What the home page shows, besides account balances. */

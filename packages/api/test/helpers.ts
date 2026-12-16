@@ -79,13 +79,14 @@ export function mockMonzo(today: () => Date = () => NOW, now: () => number = () 
   return { bank, client };
 }
 
-export async function createTestApp(
-  options: { providers?: ('monzo' | 'enablebanking' | 'gocardless')[]; cronSecret?: string } = {},
-) {
+export async function createTestApp(options: { providers?: ('monzo' | 'enablebanking' | 'gocardless')[]; cronSecret?: string } = {}) {
   const { repository, close } = await createRepository();
   const mock = mockGoCardless();
   const eb = mockEnableBanking();
-  const monzo = mockMonzo(() => NOW, () => now.getTime());
+  const monzo = mockMonzo(
+    () => NOW,
+    () => now.getTime(),
+  );
   let now = NOW;
   const available: Record<string, BankProvider> = {
     monzo: new MonzoProvider(monzo.client, new EncryptedTokenStore(repository, 'auth-secret'), () => now.getTime()),

@@ -22,7 +22,9 @@ export const download = {
 export async function packFile(file: Blob): Promise<{ body: Blob; type: string }> {
   if (typeof CompressionStream === 'undefined') return { body: file, type: 'application/json' };
   const stream = new Response(await file.arrayBuffer()).body as ReadableStream<Uint8Array>;
-  const zipped = await new Response(stream.pipeThrough(new CompressionStream('gzip') as unknown as TransformStream<Uint8Array, Uint8Array>)).blob();
+  const zipped = await new Response(
+    stream.pipeThrough(new CompressionStream('gzip') as unknown as TransformStream<Uint8Array, Uint8Array>),
+  ).blob();
   return { body: zipped, type: 'application/gzip' };
 }
 
@@ -59,14 +61,16 @@ export function DataPage() {
     <Stack maw={720}>
       <Title order={2}>Import and export</Title>
       <Text c="dimmed">
-        Move everything to another copy of this app, such as from your computer to the web: accounts, transactions with their notes
-        and tags, categories, budgets, targets, rules and scheduled transactions.
+        Move everything to another copy of this app, such as from your computer to the web: accounts, transactions with their notes and
+        tags, categories, budgets, targets, rules and scheduled transactions.
       </Text>
 
       <Card withBorder>
         <Stack gap="sm">
           <Title order={4}>1. Export from this copy</Title>
-          <Text size="sm">Saves a file with everything in this copy. Bank links aren’t included: you link your banks again after importing.</Text>
+          <Text size="sm">
+            Saves a file with everything in this copy. Bank links aren’t included: you link your banks again after importing.
+          </Text>
           <Group>
             <Button leftSection={<IconDownload size={16} />} loading={exportData.isPending} onClick={() => exportData.mutate()}>
               Export everything
@@ -108,14 +112,16 @@ export function DataPage() {
           <Title order={4}>3. Link your banks again</Title>
           <List size="sm" spacing="xs">
             <List.Item>
-              On <Link to="/accounts">Accounts</Link>, link each bank again. An account the bank recognises picks up where the export
-              left off, so nothing comes in twice.
+              On <Link to="/accounts">Accounts</Link>, link each bank again. An account the bank recognises picks up where the export left
+              off, so nothing comes in twice.
             </List.Item>
             <List.Item>
-              If a bank shows up as a new account instead, choose <b>Combine with an older copy</b> from that account’s menu and pick
-              the imported one.
+              If a bank shows up as a new account instead, choose <b>Combine with an older copy</b> from that account’s menu and pick the
+              imported one.
             </List.Item>
-            <List.Item>Moving money between Monzo pots is switched off by the import. Switch it back on in Categories when you’re ready.</List.Item>
+            <List.Item>
+              Moving money between Monzo pots is switched off by the import. Switch it back on in Categories when you’re ready.
+            </List.Item>
           </List>
         </Stack>
       </Card>
@@ -123,8 +129,8 @@ export function DataPage() {
       <Modal opened={confirming} onClose={() => setConfirming(false)} title="Replace everything here?">
         <Stack>
           <Text size="sm">
-            Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might want
-            it back.
+            Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might
+            want it back.
           </Text>
           <Group justify="end">
             <Button variant="default" onClick={() => setConfirming(false)}>

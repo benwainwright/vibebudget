@@ -12,7 +12,11 @@ import { queries, useAccounts, useOptimistic, usePotList } from '../queries.ts';
  */
 export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
   const list = usePotList();
-  const shownAccounts = new Set(useAccounts().data?.filter((account) => !account.closed && !account.hidden).map((account) => account.id));
+  const shownAccounts = new Set(
+    useAccounts()
+      .data?.filter((account) => !account.closed && !account.hidden)
+      .map((account) => account.id),
+  );
   const location = useLocation();
   const save = useOptimistic({
     mutationFn: (hiddenPotIds: string[]) => unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
@@ -26,8 +30,7 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
   if (accounts.length === 0) return null;
   const hidden = new Set(list.data?.hiddenPotIds);
   const allPots = accounts.flatMap((account) => account.pots);
-  const toggle = (potId: string) =>
-    save.mutate(hidden.has(potId) ? [...hidden].filter((id) => id !== potId) : [...hidden, potId]);
+  const toggle = (potId: string) => save.mutate(hidden.has(potId) ? [...hidden].filter((id) => id !== potId) : [...hidden, potId]);
 
   return (
     <>
@@ -47,7 +50,13 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
                 <Menu.Label>Show in the sidebar</Menu.Label>
                 {allPots.map((pot) => (
                   <Menu.Item key={pot.id} onClick={() => toggle(pot.id)}>
-                    <Checkbox label={pot.name} checked={!hidden.has(pot.id)} readOnly tabIndex={-1} styles={{ input: { cursor: 'pointer' } }} />
+                    <Checkbox
+                      label={pot.name}
+                      checked={!hidden.has(pot.id)}
+                      readOnly
+                      tabIndex={-1}
+                      styles={{ input: { cursor: 'pointer' } }}
+                    />
                   </Menu.Item>
                 ))}
               </Menu.Dropdown>

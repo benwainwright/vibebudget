@@ -50,7 +50,12 @@ const exportFileSchema = z.object({
   format: z.literal(EXPORT_FORMAT, { message: 'This isn’t a Budget export file' }),
   version: z.number().int().max(EXPORT_VERSION, 'This file is from a newer version of the app. Update this copy first.'),
   exportedAt: z.string(),
-  tables: z.object(Object.fromEntries(Object.keys(TABLES).map((name) => [name, z.array(row).default([])])) as Record<TableName, z.ZodDefault<z.ZodArray<typeof row>>>),
+  tables: z.object(
+    Object.fromEntries(Object.keys(TABLES).map((name) => [name, z.array(row).default([])])) as Record<
+      TableName,
+      z.ZodDefault<z.ZodArray<typeof row>>
+    >,
+  ),
 });
 
 /** Reads an export file, or says what's wrong with it. */
@@ -86,36 +91,46 @@ export async function exportData(db: Database, now: Date): Promise<ExportFile> {
  */
 export async function importData(db: Database, file: ExportFile): Promise<ImportSummary> {
   const { tables } = file;
-  await db.transaction(async (tx) => {
-    for (const table of [...Object.values(TABLES)].reverse()) await tx.delete(table);
-    await tx.delete(schema.bankLinks);
+  await db
+    .transaction(async (tx) => {
+      for (const table of [...Object.values(TABLES)].reverse()) await tx.delete(table);
+      await tx.delete(schema.bankLinks);
 
-    const insert = async (table: PgTable, rows: Record<string, unknown>[]) => {
-      for (let start = 0; start < rows.length; start += BATCH) {
-        await tx.insert(table).values(rows.slice(start, start + BATCH) as InferInsertModel<typeof table>[]);
+      const insert = async (table: PgTable, rows: Record<string, unknown>[]) => {
+        for (let start = 0; start < rows.length; start += BATCH) {
+          await tx.insert(table).values(rows.slice(start, start + BATCH) as InferInsertModel<typeof table>[]);
+        }
+      };
+      for (const [name, table] of Object.entries(TABLES) as [TableName, PgTable][]) {
+        const rows = tables[name];
+        if (name === 'accounts')
+          await insert(
+            table,
+            rows.map((account) => ({ ...account, bankLinkId: null })),
+          );
+        // A transfer points at its other side, which may come later in the file: links go in afterwards.
+        else if (name === 'transactions')
+          await insert(
+            table,
+            rows.map((transaction) => ({ ...transaction, transferId: null })),
+          );
+        else if (name === 'settings') {
+          await insert(
+            table,
+            rows.map((setting) =>
+              setting.key === POT_SETTINGS_KEY ? { ...setting, value: { ...(setting.value as object), enabled: false } } : setting,
+            ),
+          );
+        } else await insert(table, rows);
       }
-    };
-    for (const [name, table] of Object.entries(TABLES) as [TableName, PgTable][]) {
-      const rows = tables[name];
-      if (name === 'accounts') await insert(table, rows.map((account) => ({ ...account, bankLinkId: null })));
-      // A transfer points at its other side, which may come later in the file: links go in afterwards.
-      else if (name === 'transactions') await insert(table, rows.map((transaction) => ({ ...transaction, transferId: null })));
-      else if (name === 'settings') {
-        await insert(
-          table,
-          rows.map((setting) =>
-            setting.key === POT_SETTINGS_KEY ? { ...setting, value: { ...(setting.value as object), enabled: false } } : setting,
-          ),
+      for (const transaction of tables.transactions.filter((candidate) => typeof candidate.transferId === 'string')) {
+        await tx.execute(
+          sql`update ${schema.transactions} set transfer_id = ${transaction.transferId as string} where id = ${transaction.id as string}`,
         );
-      } else await insert(table, rows);
-    }
-    for (const transaction of tables.transactions.filter((candidate) => typeof candidate.transferId === 'string')) {
-      await tx.execute(
-        sql`update ${schema.transactions} set transfer_id = ${transaction.transferId as string} where id = ${transaction.id as string}`,
-      );
-    }
-  }).catch((error: unknown) => {
-    throw new BadRequestError(`The file couldn’t be imported, so nothing was changed: ${(error as Error).message.split('\n')[0]}`);
-  });
+      }
+    })
+    .catch((error: unknown) => {
+      throw new BadRequestError(`The file couldn’t be imported, so nothing was changed: ${(error as Error).message.split('\n')[0]}`);
+    });
   return Object.fromEntries(Object.keys(TABLES).map((name) => [name, tables[name as TableName].length])) as ImportSummary;
 }

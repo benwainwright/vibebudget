@@ -39,7 +39,9 @@ async function token(): Promise<string> {
 }
 
 async function setUpBudget() {
-  const payroll = (await m.call('GET', '/transactions')).body.items.find((transaction: { payee: string }) => transaction.payee === 'ACME Payroll');
+  const payroll = (await m.call('GET', '/transactions')).body.items.find(
+    (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
+  );
   await m.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
   const bills = (await m.call('POST', '/groups', { name: 'Bills' })).body;
   await m.call('PATCH', `/groups/${bills.id}`, { potId: 'pot_mock_bills' });
@@ -65,7 +67,15 @@ describe('pots', () => {
     const { rent, holiday } = await setUpBudget();
 
     let status = (await m.call('GET', '/pots')).body;
-    expect(status.settings).toEqual({ keepInAccount: 10000, accountId, laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false, hiddenPotIds: [] });
+    expect(status.settings).toEqual({
+      keepInAccount: 10000,
+      accountId,
+      laterPotId: null,
+      enabled: false,
+      rolloverDays: 0,
+      autoBudgetOnIncome: false,
+      hiddenPotIds: [],
+    });
     expect(status.accounts).toEqual([{ id: accountId, name: 'Monzo Current Account ••1234' }]);
     expect(status.pots.map((pot: { name: string }) => pot.name)).toEqual(['Holiday', 'Bills', 'Later']);
     expect(status.error).toBeNull();
@@ -128,19 +138,28 @@ describe('pots', () => {
   it('reports pots it cannot read, and runs from the daily cron', async () => {
     expect((await m.call('GET', '/pots')).body).toMatchObject({ settings: { accountId: null }, accounts: [], plan: null });
     await link();
-    const cron = async () => (await (await m.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } })).json()) as { pots: { error?: string } };
+    const cron = async () =>
+      (await (await m.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } })).json()) as {
+        pots: { error?: string };
+      };
     expect((await cron()).pots).toMatchObject({ live: false, made: [] });
 
     const all = (await m.call('GET', '/pots/all')).body;
     expect(all.hiddenPotIds).toEqual([]);
     expect(all.accounts).toEqual([
-      expect.objectContaining({ accountName: expect.any(String), error: null, pots: expect.arrayContaining([expect.objectContaining({ id: 'pot_mock_bills', name: 'Bills' })]) }),
+      expect.objectContaining({
+        accountName: expect.any(String),
+        error: null,
+        pots: expect.arrayContaining([expect.objectContaining({ id: 'pot_mock_bills', name: 'Bills' })]),
+      }),
     ]);
     await m.call('PATCH', '/pots/settings', { hiddenPotIds: ['pot_mock_bills'] });
     expect((await m.call('GET', '/pots/all')).body.hiddenPotIds).toEqual(['pot_mock_bills']);
 
     await m.monzoMock.request('/mock/expire', { method: 'POST' });
-    expect((await m.call('GET', '/pots/all')).body.accounts).toEqual([expect.objectContaining({ pots: [], error: expect.stringMatching(/re-approve/) })]);
+    expect((await m.call('GET', '/pots/all')).body.accounts).toEqual([
+      expect.objectContaining({ pots: [], error: expect.stringMatching(/re-approve/) }),
+    ]);
     const status = (await m.call('GET', '/pots')).body;
     expect(status.plan).toBeNull();
     expect(status.error).toMatch(/re-approve/);
@@ -167,7 +186,10 @@ describe('pots', () => {
     const [pending] = (await m.call('GET', '/pending')).body;
     const path = `/pending/${accountId}/${pending.importId}`;
     const choose = (body: Record<string, unknown>) => m.call('PUT', path, body);
-    expect((await choose({ categoryId: coffee.id, transferAccountId: null })).body).toMatchObject({ categoryId: coffee.id, transferAccountId: null });
+    expect((await choose({ categoryId: coffee.id, transferAccountId: null })).body).toMatchObject({
+      categoryId: coffee.id,
+      transferAccountId: null,
+    });
 
     // Refused: a split, a missing category, a transfer without its category or to the same account, a missing payment.
     expect((await choose({ categoryId: 'split', transferAccountId: null })).status).toBe(400);
@@ -195,7 +217,14 @@ describe('pots', () => {
     const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
     await m.call('POST', '/rules', { name: 'Coffee', conditions: contains('coffee'), categoryId: coffee.id });
     const daily = (
-      await m.call('POST', '/recurring', { name: 'Daily coffee', frequency: 'weekly', categoryId: null, conditions: contains('coffee'), amount: -350, anchorDate: '2026-12-01' })
+      await m.call('POST', '/recurring', {
+        name: 'Daily coffee',
+        frequency: 'weekly',
+        categoryId: null,
+        conditions: contains('coffee'),
+        amount: -350,
+        anchorDate: '2026-12-01',
+      })
     ).body;
     await m.call('POST', `/accounts/${accountId}/sync`);
     const [pending] = (await m.call('GET', '/pending')).body;
@@ -204,7 +233,9 @@ describe('pots', () => {
     // Your own choice outlasts the rules at the next sync, and goes with it when it settles.
     await m.call('PUT', `/pending/${accountId}/${pending.importId}`, { categoryId: treats.id, transferAccountId: null });
     await m.call('POST', `/accounts/${accountId}/sync`);
-    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ categoryId: treats.id, chosen: true, recurringId: daily.id })]);
+    expect((await m.call('GET', '/pending')).body).toEqual([
+      expect.objectContaining({ categoryId: treats.id, chosen: true, recurringId: daily.id }),
+    ]);
     await m.monzoMock.request('/mock/settle', { method: 'POST' });
     await m.call('POST', `/accounts/${accountId}/sync`);
     const settled = (await m.call('GET', '/transactions')).body.items.find((tx: { payee: string }) => tx.payee === 'Coffee Cart');
@@ -271,7 +302,9 @@ describe('Monzo pot transfers from earlier versions', () => {
     expect(await balance()).toBe(130790);
 
     // Without a starting balance, one is added.
-    const start = (await m.call('GET', '/transactions')).body.items.find((transaction: { payee: string }) => transaction.payee === 'Starting balance');
+    const start = (await m.call('GET', '/transactions')).body.items.find(
+      (transaction: { payee: string }) => transaction.payee === 'Starting balance',
+    );
     await m.call('DELETE', `/transactions/${start.id}`);
     await m.repository.importTransactions(accountId, [potTransfer('old-2', -1)]);
     expect(await balance()).toBe(100789);
@@ -301,7 +334,18 @@ describe('unlinking and deleting accounts', () => {
 
     // A card payment that hasn't settled is listed apart, and counts towards nothing.
     expect((await m.call('GET', '/pending')).body).toEqual([
-      { accountId, importId: expect.any(String), date: expect.any(String), amount: -350, payee: 'Coffee Cart', memo: '', categoryId: null, transferAccountId: null, chosen: false, recurringId: null },
+      {
+        accountId,
+        importId: expect.any(String),
+        date: expect.any(String),
+        amount: -350,
+        payee: 'Coffee Cart',
+        memo: '',
+        categoryId: null,
+        transferAccountId: null,
+        chosen: false,
+        recurringId: null,
+      },
     ]);
     expect((await m.call('GET', `/pending?accountId=${accountId}`)).body).toHaveLength(1);
     expect((await m.call('GET', '/pending?accountId=other')).body).toEqual([]);

@@ -85,7 +85,22 @@ describe('BankService', () => {
       },
     });
     const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => NOW);
-    const accountId = await repository.createLinkedAccount({ name: 'X', currency: 'GBP', bankLinkId: (await repository.createBankLink({ id: 'l', provider: 'gocardless', requisitionId: 'r', institutionId: 'A', institutionName: 'A', status: 'linked', historyDays: 90 })).id, externalId: 'ext' });
+    const accountId = await repository.createLinkedAccount({
+      name: 'X',
+      currency: 'GBP',
+      bankLinkId: (
+        await repository.createBankLink({
+          id: 'l',
+          provider: 'gocardless',
+          requisitionId: 'r',
+          institutionId: 'A',
+          institutionName: 'A',
+          status: 'linked',
+          historyDays: 90,
+        })
+      ).id,
+      externalId: 'ext',
+    });
     expect(await service.syncAll()).toEqual([{ accountId, imported: 0, error: 'bank down' }]);
   });
 });

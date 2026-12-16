@@ -77,28 +77,28 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           {link('/data', 'Import and export', <IconArrowsExchange size={18} />)}
         </nav>
         <AppShell.Section grow component={ScrollArea} mx="-sm" px="sm">
-        <Divider my="sm" label="Accounts" labelPosition="left" />
-        <Stack gap={4}>
-          {accounts.data
-            ?.filter((account) => !account.closed && !account.hidden)
-            .map((account) => (
-              <MantineNavLink
-                key={account.id}
-                component={Link}
-                active={account.id === shownAccount}
-                to={`/transactions?accountId=${account.id}`}
-                label={account.name}
-                onClick={close}
-                onMouseEnter={() => void queryClient.prefetchInfiniteQuery(queries.transactions({ accountId: account.id }))}
-                rightSection={
-                  <Text size="sm" c={amountColor(account.balance)}>
-                    {money(account.balance, account.currency)}
-                  </Text>
-                }
-              />
-            ))}
-        </Stack>
-        <PotsNav onNavigate={close} />
+          <Divider my="sm" label="Accounts" labelPosition="left" />
+          <Stack gap={4}>
+            {accounts.data
+              ?.filter((account) => !account.closed && !account.hidden)
+              .map((account) => (
+                <MantineNavLink
+                  key={account.id}
+                  component={Link}
+                  active={account.id === shownAccount}
+                  to={`/transactions?accountId=${account.id}`}
+                  label={account.name}
+                  onClick={close}
+                  onMouseEnter={() => void queryClient.prefetchInfiniteQuery(queries.transactions({ accountId: account.id }))}
+                  rightSection={
+                    <Text size="sm" c={amountColor(account.balance)}>
+                      {money(account.balance, account.currency)}
+                    </Text>
+                  }
+                />
+              ))}
+          </Stack>
+          <PotsNav onNavigate={close} />
         </AppShell.Section>
       </AppShell.Navbar>
 

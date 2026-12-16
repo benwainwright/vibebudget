@@ -24,7 +24,8 @@ afterEach(async () => {
 const spend = async (accountId: string, amount: number, extra: Record<string, unknown> = {}) =>
   (await t.call('POST', '/transactions', { accountId, date: '2026-12-10', amount, payee: 'Supermarket', ...extra })).body;
 const inAccount = async (accountId: string) => (await t.call('GET', `/transactions?accountId=${accountId}`)).body.items;
-const split = (transactionId: string, splits: Record<string, unknown>[]) => t.call('PUT', `/transactions/${transactionId}/splits`, { splits });
+const split = (transactionId: string, splits: Record<string, unknown>[]) =>
+  t.call('PUT', `/transactions/${transactionId}/splits`, { splits });
 
 async function category(name: string) {
   const group = (await t.call('POST', '/groups', { name: `${name} group` })).body;
@@ -59,7 +60,11 @@ describe('split parts that are transfers', () => {
     expect(await inAccount(cash)).toEqual([expect.objectContaining({ amount: 5000, payee: 'Supermarket' })]);
 
     // A part can't move money to the account it's already in, or to one that isn't there.
-    const transferPart = (transfer: Record<string, unknown>) => split(shop.id, [{ categoryId: food.id, amount: -5000 }, { categoryId: TRANSFER_CATEGORY_ID, amount: -5000, ...transfer }]);
+    const transferPart = (transfer: Record<string, unknown>) =>
+      split(shop.id, [
+        { categoryId: food.id, amount: -5000 },
+        { categoryId: TRANSFER_CATEGORY_ID, amount: -5000, ...transfer },
+      ]);
     expect((await transferPart({ transferAccountId: current })).status).toBe(400);
     expect((await transferPart({ transferAccountId: 'missing' })).status).toBe(404);
     expect((await transferPart({})).body.error.message).toContain('Choose the account');
@@ -140,7 +145,14 @@ describe('deleting categories', () => {
     ]);
     const conditions = [{ type: 'text', field: 'payee', operator: 'contains', value: 'cake' }];
     await t.call('POST', '/rules', { name: 'Cake', conditions, categoryId: treats.id });
-    await t.call('POST', '/recurring', { name: 'Cake box', frequency: 'monthly', categoryId: treats.id, conditions, amount: -999, anchorDate: '2026-12-03' });
+    await t.call('POST', '/recurring', {
+      name: 'Cake box',
+      frequency: 'monthly',
+      categoryId: treats.id,
+      conditions,
+      amount: -999,
+      anchorDate: '2026-12-03',
+    });
 
     expect((await t.call('DELETE', `/categories/${treats.id}?moveTo=${treats.id}`)).status).toBe(400);
     expect((await t.call('DELETE', `/categories/${treats.id}?moveTo=missing`)).status).toBe(404);
@@ -153,7 +165,11 @@ describe('deleting categories', () => {
     expect((await t.call('GET', '/budget/2026-11')).body.groups.flatMap((g: { categories: unknown[] }) => g.categories)).toContainEqual(
       expect.objectContaining({ id: food.id, assigned: 1000 }),
     );
-    expect((await inAccount(current)).find((tx: { id: string }) => tx.id === shop.id).splits.map((part: { categoryId: string }) => part.categoryId)).toEqual([food.id, food.id]);
+    expect(
+      (await inAccount(current))
+        .find((tx: { id: string }) => tx.id === shop.id)
+        .splits.map((part: { categoryId: string }) => part.categoryId),
+    ).toEqual([food.id, food.id]);
     expect((await t.call('GET', '/rules')).body[0]).toMatchObject({ categoryId: food.id });
     expect((await t.call('GET', '/recurring')).body[0]).toMatchObject({ categoryId: food.id });
   });
@@ -245,14 +261,24 @@ describe('signing in', () => {
 
 describe('notes and tags', () => {
   it('saves a note and tags, finds transactions by tag, and lists the tags in use', async () => {
-    const lunch = (await t.call('POST', '/transactions', { accountId: current, date: '2026-12-10', amount: -1200, payee: 'Cafe', note: 'With Sam', tags: ['Work', 'lunch'] })).body;
+    const lunch = (
+      await t.call('POST', '/transactions', {
+        accountId: current,
+        date: '2026-12-10',
+        amount: -1200,
+        payee: 'Cafe',
+        note: 'With Sam',
+        tags: ['Work', 'lunch'],
+      })
+    ).body;
     expect(lunch).toMatchObject({ note: 'With Sam', tags: ['work', 'lunch'] });
     const train = await spend(current, -3000);
     expect(train).toMatchObject({ note: '', tags: [] });
     const patched = (await t.call('PATCH', `/transactions/${train.id}`, { note: 'Client visit', tags: ['#Work', 'travel', 'work'] })).body;
     expect(patched).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
 
-    const tagged = async (tag: string) => (await t.call('GET', `/transactions?tag=${encodeURIComponent(tag)}`)).body.items.map((tx: { payee: string }) => tx.payee);
+    const tagged = async (tag: string) =>
+      (await t.call('GET', `/transactions?tag=${encodeURIComponent(tag)}`)).body.items.map((tx: { payee: string }) => tx.payee);
     expect(await tagged('WORK')).toEqual(['Supermarket', 'Cafe']);
     expect(await tagged('travel')).toEqual(['Supermarket']);
     expect(await tagged('nothing')).toEqual([]);

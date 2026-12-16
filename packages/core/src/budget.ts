@@ -135,9 +135,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
     carry = available;
   }
 
-  const futureReady = timeline
-    .filter((candidate) => candidate >= month)
-    .map((candidate) => readyToAssign.get(candidate) as Minor);
+  const futureReady = timeline.filter((candidate) => candidate >= month).map((candidate) => readyToAssign.get(candidate) as Minor);
 
   const line = (category: Category): BudgetCategoryLine => ({
     id: category.id,

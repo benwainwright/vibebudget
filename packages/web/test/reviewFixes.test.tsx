@@ -38,7 +38,10 @@ describe('amounts typed as changes or sums', () => {
   });
 
   it('puts the amount back on Escape', async () => {
-    mockApi({ 'GET /api/budget/2026-12': budget('2026-12', [line('rent', 'Rent', { assigned: 5000, available: 5000 })]), 'GET /api/accounts': [] });
+    mockApi({
+      'GET /api/budget/2026-12': budget('2026-12', [line('rent', 'Rent', { assigned: 5000, available: 5000 })]),
+      'GET /api/accounts': [],
+    });
     const { user } = renderApp('/budget/2026-12');
     const rent = await screen.findByLabelText('Assigned to Rent');
     await user.click(rent);
@@ -62,7 +65,10 @@ describe('the budget', () => {
   });
 
   it('marks a hidden category that still has money', async () => {
-    mockApi({ 'GET /api/budget/2026-12': budget('2026-12', [line('water', 'Water', { hidden: true, available: 300 })]), 'GET /api/accounts': [] });
+    mockApi({
+      'GET /api/budget/2026-12': budget('2026-12', [line('water', 'Water', { hidden: true, available: 300 })]),
+      'GET /api/accounts': [],
+    });
     renderApp('/budget/2026-12');
     expect(within(await screen.findByTestId('category-Water')).getByText('Hidden')).toBeInTheDocument();
   });
@@ -112,7 +118,11 @@ describe('the budget', () => {
     await user.click(await screen.findByRole('option', { name: /^Power/ }));
     await user.click(screen.getByRole('button', { name: 'Move' }));
     await waitFor(() =>
-      expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 2000 }),
+      expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({
+        fromCategoryId: 'rent',
+        toCategoryId: 'power',
+        amount: 2000,
+      }),
     );
   }, 20_000);
 });
@@ -170,7 +180,11 @@ describe('transactions', () => {
   }, 20_000);
 
   it('ignores a month that isn’t one', async () => {
-    const api = mockApi({ 'GET /api/accounts': [account()], 'GET /api/categories': { groups, categories }, 'GET /api/transactions': page([]) });
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/transactions': page([]),
+    });
     renderApp('/transactions?month=soon');
     await waitFor(() => expect(api.sent('GET', '/api/transactions')).toHaveLength(1));
     expect(api.sent('GET', '/api/transactions')[0]?.query.get('month')).toBeNull();
@@ -178,7 +192,19 @@ describe('transactions', () => {
   });
 
   it('edits a transaction’s date, payee, amount and memo', async () => {
-    let saved = [tx('Landlord'), tx('Split shop', { categoryId: 'split', amount: -1000, splits: [{ categoryId: 'rent', amount: -500, payee: '', transferAccountId: null }, { categoryId: 'rent', amount: -500, payee: '', transferAccountId: null }] }), tx('ATM', { categoryId: 'transfer', transferAccountId: 'acc-2', amount: -2000 }), tx('Wages', { amount: 5000, date: '2026-12-01' })];
+    let saved = [
+      tx('Landlord'),
+      tx('Split shop', {
+        categoryId: 'split',
+        amount: -1000,
+        splits: [
+          { categoryId: 'rent', amount: -500, payee: '', transferAccountId: null },
+          { categoryId: 'rent', amount: -500, payee: '', transferAccountId: null },
+        ],
+      }),
+      tx('ATM', { categoryId: 'transfer', transferAccountId: 'acc-2', amount: -2000 }),
+      tx('Wages', { amount: 5000, date: '2026-12-01' }),
+    ];
     const api = mockApi({
       'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Cash' })],
       'GET /api/categories': { groups, categories },
@@ -227,7 +253,14 @@ describe('transactions', () => {
     await user.type(within(form).getByLabelText('Memo'), ' Deposit back ');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
-      expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({ date: '2026-12-03', payee: 'Refund', memo: 'Deposit back', note: '', tags: [], amount: 125000 }),
+      expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({
+        date: '2026-12-03',
+        payee: 'Refund',
+        memo: 'Deposit back',
+        note: '',
+        tags: [],
+        amount: 125000,
+      }),
     );
     expect(await screen.findByTestId('transaction-Refund')).toBeInTheDocument();
 
@@ -380,7 +413,9 @@ describe('notes and tags', () => {
     await user.click(await screen.findByRole('option', { name: 'work' }));
     await user.type(tags, '#Travel,TRAVEL,');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] }),
+    );
 
     // Pressing a tag shows only transactions with it.
     const train = await screen.findByTestId('transaction-Train');

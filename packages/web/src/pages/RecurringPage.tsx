@@ -61,7 +61,15 @@ export const blankSchedule = (): RecurringInput => ({
 });
 
 /** Adds or edits a scheduled transaction. `initial` fills in a new one, e.g. from a transaction. */
-export function RecurringForm({ series, initial, onDone }: { series: RecurringSummary | null; initial?: RecurringInput; onDone: () => void }) {
+export function RecurringForm({
+  series,
+  initial,
+  onDone,
+}: {
+  series: RecurringSummary | null;
+  initial?: RecurringInput;
+  onDone: () => void;
+}) {
   const accounts = useAccounts();
   const categories = useCategories();
   const start = series ?? initial ?? blankSchedule();
@@ -86,7 +94,15 @@ export function RecurringForm({ series, initial, onDone }: { series: RecurringSu
           ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
           : [
               ...list,
-              { id: tempId(), sortOrder: Number.MAX_SAFE_INTEGER, matched: 0, lastDate: null, lastAmount: null, nextDue: input.anchorDate, ...input },
+              {
+                id: tempId(),
+                sortOrder: Number.MAX_SAFE_INTEGER,
+                matched: 0,
+                lastDate: null,
+                lastAmount: null,
+                nextDue: input.anchorDate,
+                ...input,
+              },
             ],
       ),
   });
@@ -148,7 +164,13 @@ export function RecurringForm({ series, initial, onDone }: { series: RecurringSu
               { value: 'inflow', label: 'Income' },
             ]}
           />
-          <TextInput label="Amount" placeholder="Not set" value={amountText} onChange={(event) => setAmountText(event.currentTarget.value)} w={130} />
+          <TextInput
+            label="Amount"
+            placeholder="Not set"
+            value={amountText}
+            onChange={(event) => setAmountText(event.currentTarget.value)}
+            w={130}
+          />
           {direction === 'inflow' && (
             <Switch
               label="This is my salary"
@@ -207,9 +229,9 @@ export function RecurringPage() {
         </Button>
       </Group>
       <Text c="dimmed" size="sm">
-        Bills, subscriptions, wages and one-off payments you expect. Transactions that meet the conditions are linked to
-        them, past ones included, and given their category if they have none. If two could match, the higher one wins.
-        Auto budget funds the payments due before your next pay day.
+        Bills, subscriptions, wages and one-off payments you expect. Transactions that meet the conditions are linked to them, past ones
+        included, and given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due
+        before your next pay day.
       </Text>
       {recurring.error && <Alert color="red">{recurring.error.message}</Alert>}
 
@@ -307,8 +329,13 @@ export function RecurringPage() {
               </Table.Td>
               <Table.Td>
                 <Group gap={4} justify="end" wrap="nowrap">
-                  <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${series.name}`}
-                    disabled={isUnsaved(series.id)} onClick={() => setEditing(series)}>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    aria-label={`Edit ${series.name}`}
+                    disabled={isUnsaved(series.id)}
+                    onClick={() => setEditing(series)}
+                  >
                     <IconPencil size={16} />
                   </ActionIcon>
                   <DeleteButton

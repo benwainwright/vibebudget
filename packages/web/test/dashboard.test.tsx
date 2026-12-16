@@ -141,7 +141,11 @@ describe('PayeesPage', () => {
     expect(within(form).getByLabelText(/Name to keep/, { selector: 'input' })).toHaveValue('Tesco');
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     await waitFor(() =>
-      expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({ payees: ['Tesco', 'TESCO STORES 123'], name: 'Tesco', addRules: true }),
+      expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
+        payees: ['Tesco', 'TESCO STORES 123'],
+        name: 'Tesco',
+        addRules: true,
+      }),
     );
     expect(await screen.findByText('Renamed 4 transactions to Tesco and added 2 rules')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument());
@@ -167,7 +171,13 @@ describe('PayeesPage', () => {
     await user.type(name, 'Costa');
     await user.click(within(form).getByLabelText(/Add rules/));
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
-    await waitFor(() => expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({ payees: ['Tesco Express', 'Coffee'], name: 'Costa', addRules: false }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
+        payees: ['Tesco Express', 'Coffee'],
+        name: 'Costa',
+        addRules: false,
+      }),
+    );
     expect(await screen.findByText('Renamed 1 transaction to Costa and added 1 rule')).toBeInTheDocument();
 
     reply = { status: 400, body: { error: 'Nope' } };

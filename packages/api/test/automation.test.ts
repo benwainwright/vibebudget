@@ -60,14 +60,24 @@ describe('rules', () => {
     const big = await spend('LONDIS 1234', -2599);
     const small = await spend('LONDS LDN', -350);
     const other = await spend('Tesco', -2000);
-    const kept = (await t.call('POST', '/transactions', { accountId: big.accountId, date: '2026-12-02', payee: 'Londis', amount: -100, categoryId: groceries })).body;
+    const kept = (
+      await t.call('POST', '/transactions', {
+        accountId: big.accountId,
+        date: '2026-12-02',
+        payee: 'Londis',
+        amount: -100,
+        categoryId: groceries,
+      })
+    ).body;
 
     const preview = await t.call('POST', '/rules/preview', { conditions: [fuzzy('londis')] });
     expect(preview.body.count).toBe(3);
     expect(preview.body.examples[0].id).toBe(kept.id);
 
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0 });
-    const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string; categoryId: string }) => [tx.id, tx.categoryId]));
+    const byId = new Map(
+      (await t.call('GET', '/transactions')).body.items.map((tx: { id: string; categoryId: string }) => [tx.id, tx.categoryId]),
+    );
     expect(byId.get(big.id)).toBe(groceries);
     expect(byId.get(small.id)).toBe(snacks);
     expect(byId.get(other.id)).toBeNull();
@@ -79,7 +89,9 @@ describe('rules', () => {
   it('drops rules for a deleted category', async () => {
     const { groceries } = await seed();
     await t.call('POST', '/rules', { name: 'Londis', conditions: [fuzzy('londis')], categoryId: groceries });
-    const series = (await t.call('POST', '/recurring', { name: 'Shop', frequency: 'weekly', categoryId: groceries, conditions: [fuzzy('londis')] })).body;
+    const series = (
+      await t.call('POST', '/recurring', { name: 'Shop', frequency: 'weekly', categoryId: groceries, conditions: [fuzzy('londis')] })
+    ).body;
     await t.call('DELETE', `/categories/${groceries}`);
     expect((await t.call('GET', '/rules')).body).toEqual([]);
     expect((await t.call('GET', '/recurring')).body[0]).toMatchObject({ id: series.id, categoryId: null });
@@ -91,7 +103,15 @@ describe('recurring transactions', () => {
     const { rent, spend } = await seed();
     await spend('Landlord Ltd', -95000, '2026-10-01');
     await spend('LANDLORD LTD', -95000, '2026-11-01');
-    const existing = (await t.call('POST', '/transactions', { accountId: (await t.call('GET', '/accounts')).body[0].id, date: '2026-12-01', payee: 'Landlord', amount: -95000, categoryId: INCOME_CATEGORY_ID })).body;
+    const existing = (
+      await t.call('POST', '/transactions', {
+        accountId: (await t.call('GET', '/accounts')).body[0].id,
+        date: '2026-12-01',
+        payee: 'Landlord',
+        amount: -95000,
+        categoryId: INCOME_CATEGORY_ID,
+      })
+    ).body;
     await spend('Landlord Ltd', -500, '2026-11-15');
 
     const created = await t.call('POST', '/recurring', {
@@ -110,7 +130,9 @@ describe('recurring transactions', () => {
     expect(linked.filter((tx: { categoryId: string }) => tx.categoryId === rent)).toHaveLength(2);
 
     // Narrowing the conditions relinks.
-    const narrowed = await t.call('PATCH', `/recurring/${created.body.id}`, { conditions: [fuzzy('landlord'), { type: 'date', from: '2026-11-01', to: null }, between(90000, null)] });
+    const narrowed = await t.call('PATCH', `/recurring/${created.body.id}`, {
+      conditions: [fuzzy('landlord'), { type: 'date', from: '2026-11-01', to: null }, between(90000, null)],
+    });
     expect(narrowed.body).toMatchObject({ matched: 2, nextDue: '2027-01-01' });
     const renamed = await t.call('PATCH', `/recurring/${created.body.id}`, { name: 'Flat', frequency: 'quarterly' });
     expect(renamed.body).toMatchObject({ name: 'Flat', matched: 2, nextDue: '2027-03-01' });
@@ -139,7 +161,9 @@ describe('bank imports', () => {
   it('categorises and links imported transactions, with rules ahead of payee history', async () => {
     const { groceries, rent } = await seed();
     await t.call('POST', '/rules', { name: 'Grocer', conditions: [fuzzy('grocer')], categoryId: groceries });
-    const series = (await t.call('POST', '/recurring', { name: 'Rent', frequency: 'monthly', categoryId: rent, conditions: [fuzzy('landlord')] })).body;
+    const series = (
+      await t.call('POST', '/recurring', { name: 'Rent', frequency: 'monthly', categoryId: rent, conditions: [fuzzy('landlord')] })
+    ).body;
     const salary = (await t.call('POST', '/recurring', { name: 'Salary', frequency: 'monthly', conditions: [fuzzy('acme payroll')] })).body;
     // History would put the grocer under Rent, but the rule wins.
     const cash = (await t.call('GET', '/accounts')).body[0];

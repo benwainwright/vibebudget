@@ -231,7 +231,9 @@ export function schedulePotSync(queryClient: QueryClient) {
 
 /** "£20.00 into Bills, £5.00 out of Fun" */
 export const describeMoves = (transfers: { name: string; amount: number }[]) =>
-  transfers.map((move) => (move.amount > 0 ? `${money(move.amount)} into ${move.name}` : `${money(-move.amount)} out of ${move.name}`)).join(', ');
+  transfers
+    .map((move) => (move.amount > 0 ? `${money(move.amount)} into ${move.name}` : `${money(-move.amount)} out of ${move.name}`))
+    .join(', ');
 
 async function syncPotsIfOn(queryClient: QueryClient) {
   const cached = queryClient.getQueryData(queries.pots().queryKey);
@@ -308,15 +310,22 @@ export function useAutoBudget() {
     mutationFn: autoBudgetRequest,
     onSuccess: reportAutoBudget,
     onError: notifyError,
-    onSettled: () =>
-      Promise.all([['budget'], ['pots']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSettled: () => Promise.all([['budget'], ['pots']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }
 
 const SYNC_KEY = ['sync-account'];
 
 /** Everything a bank sync or a rules run can change. */
-export const IMPORTED_DATA: QueryKey[] = [['transactions'], ['accounts'], ['budget'], ['recurring'], ['pending'], ['payees'], ['dashboard']];
+export const IMPORTED_DATA: QueryKey[] = [
+  ['transactions'],
+  ['accounts'],
+  ['budget'],
+  ['recurring'],
+  ['pending'],
+  ['payees'],
+  ['dashboard'],
+];
 
 /**
  * Syncs an account with its bank. The outcome is reported from the hook rather
