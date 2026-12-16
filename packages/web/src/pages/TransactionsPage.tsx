@@ -5,6 +5,7 @@ import {
   isMonth,
   toIsoDate,
   type Account,
+  type PendingTransaction,
   type SortOrder,
   type Split,
   type Transaction,
@@ -46,7 +47,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { addTransaction, adjustBalance, isUnsaved, tempId, updateTransactions } from '../cache.ts';
+import { addTransaction, adjustBalance, isUnsaved, tempId, updateList, updateTransactions } from '../cache.ts';
 import { CategorySelect, fromChoice, LazyCategorySelect, toChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { EditTransactionForm } from '../components/EditTransactionForm.tsx';
@@ -272,6 +273,18 @@ export function TransactionsPage() {
         transaction.id === id ? { ...transaction, splits, categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null } : transaction,
       ),
   });
+  const categorisePending = useOptimistic({
+    mutationFn: ({ payment, ...choice }: { payment: PendingTransaction; categoryId: string | null; transferAccountId: string | null }) =>
+      unwrap(client.pending[':accountId'][':importId'].$put({ param: { accountId: payment.accountId, importId: payment.importId }, json: choice })),
+    affects: [['pending']],
+    update: (queryClient, { payment, ...choice }) => {
+      for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
+        updateList<PendingTransaction>(queryClient, queryKey, (list) =>
+          list.map((item) => (item.accountId === payment.accountId && item.importId === payment.importId ? { ...item, ...choice } : item)),
+        );
+      }
+    },
+  });
   const [dialog, setDialog] = useState<{ kind: 'split' | 'rule' | 'schedule' | 'edit'; transaction: Transaction } | null>(null);
   const categoryList = categories.data?.categories ?? [];
   const groupList = categories.data?.groups ?? [];
@@ -379,7 +392,7 @@ export function TransactionsPage() {
       )}
       {showPending && pending.data && pending.data.length > 0 && (
         <Text size="xs" c="dimmed">
-          Pending card payments aren’t in any balance or budget until the bank settles them, usually within a few days.
+          Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A category you choose for one is kept for when it settles.
         </Text>
       )}
       {transactions.error && <Alert color="red">{transactions.error.message}</Alert>}
@@ -419,9 +432,14 @@ export function TransactionsPage() {
                     </Badge>
                   </Table.Td>
                   <Table.Td>
-                    <Text size="xs" c="dimmed">
-                      Can be categorised once it settles
-                    </Text>
+                    <LazyCategorySelect
+                      label={`Category for pending ${payment.payee}`}
+                      value={toChoice(payment.categoryId, payment.transferAccountId)}
+                      groups={groupList}
+                      categories={categoryList}
+                      transferAccounts={transferTargets(accounts.data, payment.accountId)}
+                      onChange={(choice) => categorisePending.mutate({ payment, ...fromChoice(choice) })}
+                    />
                   </Table.Td>
                   <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                     <Text fw={500} c={amountColor(payment.amount)}>

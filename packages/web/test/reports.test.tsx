@@ -300,7 +300,7 @@ describe('spending report', () => {
 });
 
 describe('pending card payments', () => {
-  const pendingPayment = { accountId: 'acc-1', importId: 'p1', date: '2026-12-16', amount: -350, payee: 'Coffee Cart', memo: '' };
+  const pendingPayment = { accountId: 'acc-1', importId: 'p1', date: '2026-12-16', amount: -350, payee: 'Coffee Cart', memo: '', categoryId: null, transferAccountId: null };
 
   it('shows them greyed above the rest, only in the usual order and unfiltered', async () => {
     const api = mockApi({
@@ -315,7 +315,7 @@ describe('pending card payments', () => {
     expect(row).toHaveTextContent('Pending');
     expect(row).toHaveTextContent('-£3.50');
     expect(row).toHaveTextContent('Current');
-    expect(screen.getByText(/Pending card payments aren’t in any balance/)).toBeInTheDocument();
+    expect(screen.getByText(/Pending card payments aren’t in the account’s balance/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
     await waitFor(() => expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument());
     unmount();
@@ -325,6 +325,30 @@ describe('pending card payments', () => {
     expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('£6.50');
     await waitFor(() => expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true));
   });
+
+  it('categorises one, keeping the choice for when it settles', async () => {
+    let saved: Record<string, unknown> = pendingPayment;
+    const api = mockApi({
+      'GET /api/accounts': [account(), account({ id: 'cash', name: 'Cash' })],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/pending': () => [saved, { ...pendingPayment, importId: 'p2', payee: 'Bus' }],
+      'GET /api/transactions': page([]),
+      'PUT /api/pending/acc-1/p1': ({ body }: { body: { categoryId: string } }) => {
+        saved = { ...saved, ...body };
+        return saved;
+      },
+    });
+    const { user } = renderApp('/transactions');
+    const row = await screen.findByTestId('pending-Coffee Cart');
+    await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: 'Games' }));
+    await waitFor(() => expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null }));
+    await waitFor(() => expect(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' })).toHaveValue('Games'));
+    // There's no splitting until it settles.
+    await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
+    expect(screen.queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();
+  }, 20_000);
 
   it('leaves their balance blank until the settled ones have one', async () => {
     mockApi({

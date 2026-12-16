@@ -1,0 +1,3 @@
+ALTER TABLE "pending_transactions" ADD COLUMN "category_id" text;--> statement-breakpoint
+ALTER TABLE "pending_transactions" ADD COLUMN "transfer_account_id" text;--> statement-breakpoint
+ALTER TABLE "pending_transactions" ADD CONSTRAINT "pending_transactions_transfer_account_id_accounts_id_fk" FOREIGN KEY ("transfer_account_id") REFERENCES "public"."accounts"("id") ON DELETE set null ON UPDATE no action;

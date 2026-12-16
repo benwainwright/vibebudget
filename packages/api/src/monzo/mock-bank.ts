@@ -14,6 +14,7 @@ import type { MonzoTransaction } from './client.ts';
  * - `POST /mock/expire` simulates Monzo's 90-day re-approval: existing tokens
  *   stop working until you reconnect.
  * - `POST /mock/transactions` adds a transaction.
+ * - `POST /mock/settle` settles every pending card payment.
  * - It has three pots. Moving money in or out of one adds a pot transaction,
  *   as Monzo does, and a repeated dedupe id does nothing.
  */
@@ -105,6 +106,13 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
       merchant: { name: body.name },
     });
     return c.json({ ok: true }, 201);
+  });
+
+  app.post('/mock/settle', (c) => {
+    for (const transaction of transactions) {
+      if (!transaction.settled && !transaction.decline_reason) transaction.settled = today().toISOString();
+    }
+    return c.json({ ok: true });
   });
 
   // Data endpoints need an approved, unexpired access token.

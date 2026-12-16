@@ -276,3 +276,8 @@ export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;
 
 /** Deleting a category or group: where its transactions and assigned money go. Left out, they become uncategorised. */
 export const deleteCategorySchema = z.object({ moveTo: z.string().min(1).optional() });
+
+/** Categorising a pending payment, ready for when it settles. */
+export const pendingCategorySchema = z
+  .object({ categoryId: z.string().min(1).nullable(), transferAccountId: z.string().min(1).nullable() })
+  .refine(({ categoryId, transferAccountId }) => !transferAccountId || categoryId === TRANSFER_CATEGORY_ID, 'A transfer needs the transfer category');

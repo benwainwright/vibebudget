@@ -209,4 +209,7 @@ export interface PendingTransaction {
   amount: Minor;
   payee: string;
   memo: string;
+  /** Chosen while it's pending; the transaction gets it when it settles. */
+  categoryId: string | null;
+  transferAccountId: string | null;
 }

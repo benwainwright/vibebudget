@@ -23,6 +23,7 @@ import {
   toIsoDate,
   transactionQuerySchema,
   reportQuerySchema,
+  pendingCategorySchema,
   updateAccountSchema,
   updateCategorySchema,
   updateGroupSchema,
@@ -300,6 +301,17 @@ export function createApp(deps: AppDependencies) {
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))
+
+    /** Chooses a category for a pending payment, which it keeps when it settles. */
+    .put(
+      '/pending/:accountId/:importId',
+      zValidator('param', z.object({ accountId: z.string().min(1), importId: z.string().min(1) })),
+      zValidator('json', pendingCategorySchema),
+      async (c) => {
+        const { accountId, importId } = c.req.valid('param');
+        return c.json(await repository.categorisePending(accountId, importId, c.req.valid('json')), 200);
+      },
+    )
 
     /** Card payments the bank hasn't settled yet, newest first. */
     .get('/pending', zValidator('query', z.object({ accountId: z.string().min(1).optional() })), async (c) =>

@@ -213,6 +213,9 @@ export const pendingTransactions = pgTable(
     amount: integer('amount').notNull(),
     payee: text('payee').notNull().default(''),
     memo: text('memo').notNull().default(''),
+    /** Chosen while it was pending, and given to the transaction when it settles. */
+    categoryId: text('category_id'),
+    transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
   },
   (table) => [primaryKey({ columns: [table.accountId, table.importId] })],
 );

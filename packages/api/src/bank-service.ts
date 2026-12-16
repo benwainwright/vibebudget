@@ -159,6 +159,12 @@ export class BankService {
       }
     }
 
+    // A category chosen while a payment was pending goes with it when it settles.
+    const chosen = await this.repository.pendingChoices(accountId);
+    for (const [index, transaction] of booked.entries()) {
+      const choice = chosen.get(transaction.importId);
+      if (choice) booked[index] = { ...transaction, ...choice };
+    }
     const added = new Set(await this.repository.importNew(accountId, booked));
     if (provider.pending) {
       const pending = await this.whileLinked(account.bankLinkId, () =>
