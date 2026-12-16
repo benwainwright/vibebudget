@@ -12,8 +12,8 @@ const categories = [
   { id: 'old', groupId: 'g1', name: 'Old', sortOrder: 2, hidden: true, potId: null },
 ];
 const transactions = [
-  { id: 't1', accountId: 'acc-1', date: '2026-12-02', amount: -120000, payee: 'Landlord', memo: 'RENT', categoryId: null, source: 'bank' },
-  { id: 't2', accountId: 'acc-1', date: '2026-12-01', amount: 250000, payee: 'Employer', memo: '', categoryId: 'income', source: 'bank' },
+  { id: 't1', accountId: 'acc-1', date: '2026-12-02', amount: -120000, payee: 'Landlord', memo: 'RENT', note: '', tags: [], categoryId: null, source: 'bank' },
+  { id: 't2', accountId: 'acc-1', date: '2026-12-01', amount: 250000, payee: 'Employer', memo: '', note: '', tags: [], categoryId: 'income', source: 'bank' },
 ];
 
 function setup(extra: Record<string, unknown> = {}) {

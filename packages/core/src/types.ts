@@ -37,6 +37,8 @@ export interface Account {
   balance: Minor;
   /** What the bank said the balance was at the last sync, when it says; compare with `balance`. */
   bankBalance: Minor | null;
+  /** When it last synced with a bank, even if it isn't linked now (such as an imported account). */
+  lastSyncedAt: string | null;
   bank: LinkedBank | null;
 }
 
@@ -57,7 +59,12 @@ export interface Transaction {
   date: IsoDate;
   amount: Minor;
   payee: string;
+  /** Text from the bank, or typed in when adding it. */
   memo: string;
+  /** Your own note about it. */
+  note: string;
+  /** Labels for finding it again, lower case and without duplicates. */
+  tags: string[];
   /** A category id, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, or null when not yet categorised. */
   categoryId: string | null;
   source: 'manual' | 'bank';

@@ -26,7 +26,8 @@ function fits(transaction: Transaction, filters: TransactionFilters): boolean {
     (!filters.accountId || transaction.accountId === filters.accountId) &&
     (!filters.uncategorised || transaction.categoryId === null) &&
     (!filters.recurringId || transaction.recurringId === filters.recurringId) &&
-    (!filters.month || transaction.date.startsWith(`${filters.month}-`))
+    (!filters.month || transaction.date.startsWith(`${filters.month}-`)) &&
+    (!filters.tag || transaction.tags.includes(filters.tag))
   );
 }
 

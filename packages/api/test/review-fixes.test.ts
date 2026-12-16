@@ -242,3 +242,25 @@ describe('signing in', () => {
     expect((await login('secret', '1.2.3.4')).status).toBe(200);
   });
 });
+
+describe('notes and tags', () => {
+  it('saves a note and tags, finds transactions by tag, and lists the tags in use', async () => {
+    const lunch = (await t.call('POST', '/transactions', { accountId: current, date: '2026-12-10', amount: -1200, payee: 'Cafe', note: 'With Sam', tags: ['Work', 'lunch'] })).body;
+    expect(lunch).toMatchObject({ note: 'With Sam', tags: ['work', 'lunch'] });
+    const train = await spend(current, -3000);
+    expect(train).toMatchObject({ note: '', tags: [] });
+    const patched = (await t.call('PATCH', `/transactions/${train.id}`, { note: 'Client visit', tags: ['#Work', 'travel', 'work'] })).body;
+    expect(patched).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
+
+    const tagged = async (tag: string) => (await t.call('GET', `/transactions?tag=${encodeURIComponent(tag)}`)).body.items.map((tx: { payee: string }) => tx.payee);
+    expect(await tagged('WORK')).toEqual(['Supermarket', 'Cafe']);
+    expect(await tagged('travel')).toEqual(['Supermarket']);
+    expect(await tagged('nothing')).toEqual([]);
+    expect((await t.call('GET', '/tags')).body).toEqual([
+      { tag: 'lunch', count: 1 },
+      { tag: 'travel', count: 1 },
+      { tag: 'work', count: 2 },
+    ]);
+    expect((await t.call('PATCH', `/transactions/${train.id}`, { tags: [''] })).status).toBe(400);
+  });
+});

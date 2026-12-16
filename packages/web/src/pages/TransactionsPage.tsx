@@ -18,7 +18,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconArrowsSplit, IconCalendar, IconCalendarRepeat, IconDots, IconFilter, IconPencil, IconRepeat } from '@tabler/icons-react';
+import { IconArrowsSplit, IconCalendar, IconCalendarRepeat, IconDots, IconFilter, IconPencil, IconRepeat, IconTag } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -33,7 +33,7 @@ import { RecurringForm } from './RecurringPage.tsx';
 import { RuleForm } from './RulesPage.tsx';
 import { amountColor, formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useCategories, useOptimistic, useRecurring, useTransactions } from '../queries.ts';
+import { useAccounts, useCategories, useOptimistic, useRecurring, useTags, useTransactions } from '../queries.ts';
 
 interface NewTransaction {
   accountId: string;
@@ -60,7 +60,7 @@ function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[
     mutationFn: (input: NewTransaction) => unwrap(client.transactions.$post({ json: input })),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
     update: (queryClient, input) => {
-      addTransaction(queryClient, { id: tempId(), memo: '', source: 'manual', recurringId: null, splits: [], ...input });
+      addTransaction(queryClient, { id: tempId(), memo: '', note: '', tags: [], source: 'manual', recurringId: null, splits: [], ...input });
       adjustBalance(queryClient, input.accountId, input.amount);
     },
   });
@@ -175,9 +175,11 @@ export function TransactionsPage() {
   const recurringId = params.get('recurringId') ?? undefined;
   const monthParam = params.get('month');
   const month = monthParam && isMonth(monthParam) ? monthParam : undefined;
+  const tag = params.get('tag') ?? undefined;
   const accounts = useAccounts();
+  const tags = useTags();
   const categories = useCategories();
-  const transactions = useTransactions({ accountId, uncategorised, recurringId, month });
+  const transactions = useTransactions({ accountId, uncategorised, recurringId, month, tag });
   const recurring = useRecurring();
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
@@ -207,7 +209,7 @@ export function TransactionsPage() {
   const remove = useOptimistic({
     mutationFn: (transaction: Transaction) =>
       unwrap(client.transactions[':id'].$delete({ param: { id: transaction.id } })),
-    affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
+    affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags']],
     update: (queryClient, removed) => {
       updateTransactions(queryClient, (transaction) => (transaction.id === removed.id ? null : transaction));
       adjustBalance(queryClient, removed.accountId, -removed.amount);
@@ -235,6 +237,14 @@ export function TransactionsPage() {
           </Button>
         </Alert>
       )}
+      {tag && (
+        <Alert color="blue" icon={<IconTag size={16} />}>
+          Showing transactions tagged “{tag}”.{' '}
+          <Button variant="subtle" size="compact-sm" onClick={() => setFilter('tag', null)}>
+            Show all tags
+          </Button>
+        </Alert>
+      )}
       {recurringId && (
         <Alert color="blue" icon={<IconRepeat size={16} />}>
           Showing transactions linked to {recurringName.get(recurringId) ?? 'a recurring transaction'}.{' '}
@@ -252,6 +262,17 @@ export function TransactionsPage() {
           onChange={(value) => setFilter('accountId', value)}
           clearable
           w={260}
+        />
+        <Select
+          label="Tag"
+          placeholder={tags.data?.length ? 'Any tag' : 'No tags yet'}
+          data={(tags.data ?? []).map((item) => ({ value: item.tag, label: `${item.tag} (${item.count})` }))}
+          value={tag ?? null}
+          onChange={(value) => setFilter('tag', value)}
+          searchable
+          clearable
+          nothingFoundMessage="No tag like that"
+          w={220}
         />
         <Switch
           label="Only uncategorised"
@@ -300,6 +321,31 @@ export function TransactionsPage() {
                       <Text size="xs" c="dimmed">
                         {transaction.memo}
                       </Text>
+                    )}
+                    {transaction.note && (
+                      <Text size="xs" fs="italic" style={{ whiteSpace: 'pre-line' }} data-testid="note">
+                        {transaction.note}
+                      </Text>
+                    )}
+                    {transaction.tags.length > 0 && (
+                      <Group gap={4} mt={2}>
+                        {transaction.tags.map((name) => (
+                          <Badge
+                            key={name}
+                            component="button"
+                            type="button"
+                            size="xs"
+                            variant={name === tag ? 'filled' : 'light'}
+                            color="blue"
+                            leftSection={<IconTag size={10} />}
+                            style={{ cursor: 'pointer', textTransform: 'none' }}
+                            aria-label={`Show transactions tagged ${name}`}
+                            onClick={() => setFilter('tag', name)}
+                          >
+                            {name}
+                          </Badge>
+                        ))}
+                      </Group>
                     )}
                   </Table.Td>
                   <Table.Td>

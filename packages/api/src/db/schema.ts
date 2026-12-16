@@ -1,4 +1,5 @@
 import type { Condition } from '@budget/core';
+import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const bankLinks = pgTable('bank_links', {
@@ -135,6 +136,10 @@ export const transactions = pgTable(
     amount: integer('amount').notNull(),
     payee: text('payee').notNull().default(''),
     memo: text('memo').notNull().default(''),
+    /** Your own note about the transaction. */
+    note: text('note').notNull().default(''),
+    /** Lower-case labels for finding transactions again. */
+    tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
     /** A category id, or one of the reserved ids ("income", "transfer"), or null. */
     categoryId: text('category_id'),
     source: text('source', { enum: ['manual', 'bank'] }).notNull(),
@@ -154,6 +159,7 @@ export const transactions = pgTable(
     uniqueIndex('transactions_import_idx').on(table.accountId, table.importId),
     index('transactions_date_idx').on(table.date),
     index('transactions_recurring_idx').on(table.recurringId),
+    index('transactions_tags_idx').using('gin', table.tags),
   ],
 );
 

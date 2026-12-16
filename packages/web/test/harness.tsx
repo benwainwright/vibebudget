@@ -80,6 +80,7 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   currency: 'GBP',
   balance: 10000,
   bankBalance: null,
+  lastSyncedAt: null,
   bank: null,
   ...overrides,
 });

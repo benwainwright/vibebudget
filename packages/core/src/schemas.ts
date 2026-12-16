@@ -61,6 +61,25 @@ export const TRANSFER_NEEDS_ACCOUNT = 'Choose the account a transfer goes to or 
 const transferHasAccount = (value: { categoryId?: string | null; transferAccountId?: string | null }) =>
   value.categoryId !== TRANSFER_CATEGORY_ID || Boolean(value.transferAccountId);
 
+/** Most tags one transaction can have. */
+export const MAX_TAGS = 20;
+
+/** A tag as it's stored: trimmed, lower case, single-spaced, without a leading #. */
+export const normaliseTag = (tag: string) => tag.trim().replace(/^#+/, '').replace(/\s+/g, ' ').toLowerCase();
+
+export const tagSchema = z
+  .string()
+  .transform(normaliseTag)
+  .pipe(z.string().min(1, 'A tag can’t be empty').max(40, 'Keep tags to 40 characters'));
+
+/** Tags on a transaction, with repeats dropped. */
+export const tagsSchema = z
+  .array(tagSchema)
+  .transform((tags) => [...new Set(tags)])
+  .pipe(z.array(z.string()).max(MAX_TAGS, `A transaction can have up to ${MAX_TAGS} tags`));
+
+const noteSchema = z.string().trim().max(2000);
+
 export const createTransactionSchema = z
   .object({
     accountId: z.string().min(1),
@@ -68,6 +87,8 @@ export const createTransactionSchema = z
     amount: amountSchema,
     payee: z.string().trim().max(200).default(''),
     memo: z.string().trim().max(500).default(''),
+    note: noteSchema.default(''),
+    tags: tagsSchema.default([]),
     categoryId: z.string().min(1).nullable().default(null),
     /** Makes it a transfer to or from this account, with a matching transaction there. */
     transferAccountId: z.string().min(1).nullable().default(null),
@@ -79,6 +100,8 @@ export const updateTransactionSchema = z.object({
   amount: amountSchema.optional(),
   payee: z.string().trim().max(200).optional(),
   memo: z.string().trim().max(500).optional(),
+  note: noteSchema.optional(),
+  tags: tagsSchema.optional(),
   categoryId: z.string().min(1).nullable().optional(),
   /** Makes it a transfer to or from this account; null stops it being one. */
   transferAccountId: z.string().min(1).nullable().optional(),
@@ -89,6 +112,8 @@ export const transactionQuerySchema = z.object({
   month: monthSchema.optional(),
   uncategorised: z.enum(['true', 'false']).optional(),
   recurringId: z.string().min(1).optional(),
+  /** Only transactions with this tag. */
+  tag: tagSchema.optional(),
   /** Page size, 1 to 500. Defaults to 100. */
   limit: z
     .string()

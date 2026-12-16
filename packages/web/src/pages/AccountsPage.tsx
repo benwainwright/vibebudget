@@ -1,11 +1,12 @@
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Menu, Modal, Select, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconBuildingBank, IconCash, IconDots, IconEye, IconEyeOff, IconPencil, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconArrowMerge, IconBuildingBank, IconCash, IconDots, IconEye, IconEyeOff, IconPencil, IconPlugConnected, IconPlugConnectedX, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { amountColor, money, parseMoneyInput } from '../format.ts';
-import { notifyError } from '../notify.ts';
+import { notifyError, notifySuccess } from '../notify.ts';
 import { isUnsaved, tempId, updateList } from '../cache.ts';
 import { useAccounts, useBankStatus, useOptimistic, useSyncAccount, useSyncingAccounts } from '../queries.ts';
 import { browser } from './LinkBankPage.tsx';
@@ -35,7 +36,7 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
     update: (queryClient, { startingBalance, ...input }) =>
       updateList<Account>(queryClient, ['accounts'], (accounts) => [
         ...accounts,
-        { id: tempId(), ...input, closed: false, hidden: false, currency: 'GBP', balance: startingBalance, bankBalance: null, bank: null },
+        { id: tempId(), ...input, closed: false, hidden: false, currency: 'GBP', balance: startingBalance, bankBalance: null, lastSyncedAt: null, bank: null },
       ]),
   });
 
@@ -187,9 +188,55 @@ function BalanceCheck({ account }: { account: Account }) {
   );
 }
 
+/**
+ * Gives a newly linked account's bank link to an older copy of the account,
+ * such as an imported one, for banks that don't recognise it as the same.
+ */
+export function CombineForm({ account, older, onDone }: { account: Account; older: Account[]; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const [target, setTarget] = useState<string | null>(older.length === 1 ? (older[0] as Account).id : null);
+  const combine = useMutation({
+    mutationFn: (toAccountId: string) =>
+      unwrap(client.accounts[':id']['move-link'].$post({ param: { id: account.id }, json: { toAccountId } })),
+    onSuccess: async (result) => {
+      notifySuccess(
+        `${result.account.name} is linked to ${(account.bank as NonNullable<Account['bank']>).institutionName}` +
+          (result.imported > 0 ? `, with ${result.imported} new transaction${result.imported === 1 ? '' : 's'}` : ''),
+      );
+      onDone();
+      await queryClient.invalidateQueries();
+    },
+    onError: notifyError,
+  });
+  return (
+    <Stack>
+      <Text size="sm">
+        Use this bank link for an account you already have, such as one you imported. That account keeps its history and syncs on from where
+        it left off. {account.name} and the transactions it just brought in are deleted, so nothing is counted twice.
+      </Text>
+      <Select
+        label="Account to keep"
+        data={older.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+        value={target}
+        onChange={setTarget}
+        allowDeselect={false}
+        comboboxProps={{ withinPortal: false }}
+      />
+      <Group justify="end">
+        <Button variant="default" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button disabled={target === null} loading={combine.isPending} onClick={() => combine.mutate(target as string)}>
+          Combine
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
 /** Editing, hiding, unlinking or deleting an account; the last two are confirmed first. */
-function AccountActions({ account }: { account: Account }) {
-  const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | null>(null);
+function AccountActions({ account, older }: { account: Account; older: Account[] }) {
+  const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | 'combine' | null>(null);
   const hide = useOptimistic({
     mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
     affects: [['accounts']],
@@ -225,6 +272,11 @@ function AccountActions({ account }: { account: Account }) {
           <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => setConfirming('edit')}>
             Edit account
           </Menu.Item>
+          {account.bank && older.length > 0 && (
+            <Menu.Item leftSection={<IconArrowMerge size={14} />} onClick={() => setConfirming('combine')}>
+              Combine with an older copy
+            </Menu.Item>
+          )}
           <Menu.Item
             leftSection={account.hidden ? <IconEye size={14} /> : <IconEyeOff size={14} />}
             onClick={() => hide.mutate(!account.hidden)}
@@ -241,6 +293,9 @@ function AccountActions({ account }: { account: Account }) {
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+      <Modal opened={confirming === 'combine'} onClose={() => setConfirming(null)} title={`Combine ${account.name}`}>
+        <CombineForm account={account} older={older} onDone={() => setConfirming(null)} />
+      </Modal>
       <Modal opened={confirming === 'edit'} onClose={() => setConfirming(null)} title={`Edit ${account.name}`}>
         <EditAccountForm account={account} onDone={() => setConfirming(null)} />
       </Modal>
@@ -277,6 +332,8 @@ export function AccountsPage() {
   const close = () => setAdding(null);
   const sync = useSyncAccount();
   const syncing = useSyncingAccounts();
+  // Accounts that synced before but aren't linked now, such as imported ones.
+  const older = (accounts.data ?? []).filter((account) => account.bank === null && account.lastSyncedAt !== null);
   const expired = [
     ...new Set(
       (accounts.data ?? []).flatMap((account) => (account.bank?.status === 'expired' ? [account.bank.institutionName] : [])),
@@ -365,6 +422,10 @@ export function AccountsPage() {
                       )
                     )}
                   </Stack>
+                ) : account.lastSyncedAt ? (
+                  <Text size="xs" c="dimmed" title="Link this bank again to carry on syncing from here">
+                    Not linked · synced to {formatDate(account.lastSyncedAt)}
+                  </Text>
                 ) : (
                   <Text size="sm" c="dimmed">
                     Manual
@@ -400,7 +461,7 @@ export function AccountsPage() {
                   </Button>
                 )}
               </Table.Td>
-              <Table.Td w={40}>{!isUnsaved(account.id) && <AccountActions account={account} />}</Table.Td>
+              <Table.Td w={40}>{!isUnsaved(account.id) && <AccountActions account={account} older={older} />}</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

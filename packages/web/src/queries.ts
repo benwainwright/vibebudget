@@ -26,14 +26,17 @@ export interface TransactionFilters {
   recurringId?: string;
   /** Only transactions dated in this month ("YYYY-MM"). */
   month?: Month;
+  /** Only transactions with this tag. */
+  tag?: string;
 }
 
 /** Drops unset filters, so the same list always has the same cache key. */
-const normalise = ({ accountId, uncategorised, recurringId, month }: TransactionFilters): TransactionFilters => ({
+const normalise = ({ accountId, uncategorised, recurringId, month, tag }: TransactionFilters): TransactionFilters => ({
   ...(accountId ? { accountId } : {}),
   ...(uncategorised ? { uncategorised } : {}),
   ...(recurringId ? { recurringId } : {}),
   ...(month ? { month } : {}),
+  ...(tag ? { tag } : {}),
 });
 
 /** The data each page reads, keyed so that pages share it and prefetches land where pages look. */
@@ -46,6 +49,7 @@ export const queries = {
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
   pots: () => queryOptions({ queryKey: ['pots'], queryFn: () => unwrap(client.pots.$get()) }),
+  tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
   transactions: (filters: TransactionFilters) =>
     infiniteQueryOptions({
       queryKey: ['transactions', normalise(filters)],
@@ -59,6 +63,7 @@ export const queries = {
               ...(filters.uncategorised ? { uncategorised: 'true' as const } : {}),
               ...(filters.recurringId ? { recurringId: filters.recurringId } : {}),
               ...(filters.month ? { month: filters.month } : {}),
+              ...(filters.tag ? { tag: filters.tag } : {}),
             },
           }),
         ),
@@ -74,6 +79,7 @@ export const useBankStatus = () => useQuery(queries.bankStatus());
 export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
 export const usePots = () => useQuery(queries.pots());
+export const useTags = () => useQuery(queries.tags());
 export const useTransactions = (filters: TransactionFilters) => useInfiniteQuery(queries.transactions(filters));
 
 /** What each page shows, so it can be fetched before you get there. */
@@ -82,12 +88,14 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
   '/transactions': (queryClient) => [
     queryClient.prefetchInfiniteQuery(queries.transactions({})),
+    queryClient.prefetchQuery(queries.tags()),
     queryClient.prefetchQuery(queries.categories()),
     queryClient.prefetchQuery(queries.recurring()),
   ],
   '/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
   '/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
   '/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories()), queryClient.prefetchQuery(queries.pots())],
+  '/data': () => [],
 };
 
 /** Fetches what every page needs, so moving around the app never waits. Fresh data is left alone. */

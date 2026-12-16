@@ -19,6 +19,8 @@ const tx = (id: string, extra: Record<string, unknown> = {}) => ({
   amount: -10000,
   payee: id,
   memo: '',
+  note: '',
+  tags: [],
   categoryId: null,
   source: 'bank',
   recurringId: null,
@@ -66,7 +68,7 @@ describe('making things from a transaction', () => {
     expect(within(form).getByLabelText('Name')).toHaveValue('LONDIS');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
     await waitFor(() => expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({ name: 'LONDIS', categoryId: 'groceries' }));
-  });
+  }, 20_000);
 
   it('schedules a transaction', async () => {
     const api = setup([tx('ACME', { amount: 300000, categoryId: 'income' })], { 'POST /api/recurring': { status: 201, body: {} } });

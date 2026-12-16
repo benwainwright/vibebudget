@@ -30,7 +30,8 @@ import {
   type UpdateRuleInput,
   type UpdateTransactionInput,
 } from '@budget/core';
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, sql, type SQL } from 'drizzle-orm';
+import { exportData, importData, type ExportFile, type ImportSummary } from './data-transfer.ts';
+import { and, arrayContains, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, sql, type SQL } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import * as schema from './db/schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
@@ -57,6 +58,14 @@ export interface TransactionFilter {
   month?: Month;
   uncategorised?: boolean;
   recurringId?: string;
+  /** Only transactions with this tag. */
+  tag?: string;
+}
+
+/** A tag in use, and how many transactions have it. */
+export interface TagCount {
+  tag: string;
+  count: number;
 }
 
 export interface TransactionPage {
@@ -123,6 +132,8 @@ function toTransaction(row: TransactionRow): Transaction {
     amount: row.amount,
     payee: row.payee,
     memo: row.memo,
+    note: row.note,
+    tags: row.tags,
     categoryId: row.categoryId,
     source: row.source,
     recurringId: row.recurringId,
@@ -388,6 +399,7 @@ export class Repository {
       currency: row.currency,
       balance,
       bankBalance: row.bankBalance,
+      lastSyncedAt: toIso(row.lastSyncedAt),
       bank: link
         ? {
             provider: link.provider,
@@ -493,6 +505,32 @@ export class Repository {
     return this.getAccount(accountId);
   }
 
+  /**
+   * Moves a newly linked bank account's link onto an account that synced
+   * before, such as one from an import, and deletes the new one with what it
+   * imported. The older account keeps its history and syncs on from its last
+   * sync, so nothing comes in twice. For banks that give an account a new id
+   * each time it's linked.
+   */
+  async moveBankLink(fromAccountId: string, toAccountId: string): Promise<void> {
+    if (fromAccountId === toAccountId) throw new BadRequestError('Choose another account');
+    const [from] = await this.db.select().from(schema.accounts).where(eq(schema.accounts.id, fromAccountId));
+    const [to] = await this.db.select().from(schema.accounts).where(eq(schema.accounts.id, toAccountId));
+    if (!from) throw new NotFoundError('Account', fromAccountId);
+    if (!to) throw new NotFoundError('Account', toAccountId);
+    if (from.bankLinkId === null) throw new BadRequestError('Only an account linked to a bank can be combined with another');
+    if (to.bankLinkId !== null || to.lastSyncedAt === null) {
+      throw new BadRequestError('Combine it with an account that synced with a bank before and isn’t linked now');
+    }
+    // The bank's account id is unique, so it comes off the new account first.
+    await this.db.update(schema.accounts).set({ externalId: null }).where(eq(schema.accounts.id, from.id));
+    await this.db
+      .update(schema.accounts)
+      .set({ bankLinkId: from.bankLinkId, externalId: from.externalId, closed: false })
+      .where(eq(schema.accounts.id, to.id));
+    await this.deleteAccount(from.id);
+  }
+
   /** Forgets a bank link, and its stored access, once no account uses it. */
   private async dropUnusedLink(linkId: string | null): Promise<void> {
     if (linkId === null) return;
@@ -554,7 +592,30 @@ export class Repository {
     if (filter.month) conditions.push(like(schema.transactions.date, `${filter.month}-%`));
     if (filter.uncategorised) conditions.push(isNull(schema.transactions.categoryId));
     if (filter.recurringId) conditions.push(eq(schema.transactions.recurringId, filter.recurringId));
+    if (filter.tag) conditions.push(arrayContains(schema.transactions.tags, [filter.tag]));
     return conditions;
+  }
+
+  /** Every tag in use, alphabetically, with how many transactions have it. */
+  /** Everything in the app, for moving it to another copy. */
+  exportAll(now: Date): Promise<ExportFile> {
+    return exportData(this.db, now);
+  }
+
+  /** Replaces everything in the app with an export. */
+  importAll(file: ExportFile): Promise<ImportSummary> {
+    return importData(this.db, file);
+  }
+
+  async listTags(): Promise<TagCount[]> {
+    const tag = sql<string>`unnest(${schema.transactions.tags})`.as('tag');
+    const tagged = this.db.select({ tag }).from(schema.transactions).as('tagged');
+    const rows = await this.db
+      .select({ tag: tagged.tag, count: sql<number>`count(*)::int` })
+      .from(tagged)
+      .groupBy(tagged.tag)
+      .orderBy(asc(tagged.tag));
+    return rows;
   }
 
   async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {

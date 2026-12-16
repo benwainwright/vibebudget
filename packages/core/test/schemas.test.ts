@@ -40,6 +40,8 @@ describe('schemas', () => {
       amount: -100,
       payee: '',
       memo: '',
+      note: '',
+      tags: [],
       categoryId: null,
       transferAccountId: null,
     });

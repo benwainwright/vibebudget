@@ -1,24 +1,32 @@
-import { SPLIT_CATEGORY_ID, toDecimalString, type Account, type Transaction } from '@budget/core';
-import { Button, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { MAX_TAGS, normaliseTag, SPLIT_CATEGORY_ID, toDecimalString, type Account, type Transaction } from '@budget/core';
+import { Button, Group, SegmentedControl, Stack, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { adjustBalance, updateTransactions } from '../cache.ts';
 import { parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useOptimistic } from '../queries.ts';
+import { useOptimistic, useTags } from '../queries.ts';
 
 export interface TransactionChanges {
   date: string;
   payee: string;
   memo: string;
+  note: string;
+  tags: string[];
   amount: number;
 }
 
-/** Changes a transaction's date, payee, amount and memo. Its category is changed in the list. */
+/** Tags as they're saved: tidied, without blanks or repeats. */
+export const tidyTags = (tags: string[]) => [...new Set(tags.map(normaliseTag).filter(Boolean))];
+
+/** Changes a transaction's date, payee, amount, memo, note and tags. Its category is changed in the list. */
 export function EditTransactionForm({ transaction, accounts, onDone }: { transaction: Transaction; accounts: Account[]; onDone: () => void }) {
   const [date, setDate] = useState(transaction.date);
   const [payee, setPayee] = useState(transaction.payee);
   const [memo, setMemo] = useState(transaction.memo);
+  const [note, setNote] = useState(transaction.note);
+  const [tags, setTags] = useState(transaction.tags);
+  const known = useTags();
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(transaction.amount < 0 ? 'outflow' : 'inflow');
   const [amount, setAmount] = useState(toDecimalString(Math.abs(transaction.amount)));
   const split = transaction.categoryId === SPLIT_CATEGORY_ID;
@@ -27,7 +35,7 @@ export function EditTransactionForm({ transaction, accounts, onDone }: { transac
     mutationFn: (changes: TransactionChanges) =>
       unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes })),
     // A transfer's other side follows, in another account.
-    affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
+    affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags']],
     update: (queryClient, changes) => {
       updateTransactions(queryClient, (row) => (row.id === transaction.id ? { ...row, ...changes } : row));
       adjustBalance(queryClient, transaction.accountId, changes.amount - transaction.amount);
@@ -42,7 +50,7 @@ export function EditTransactionForm({ transaction, accounts, onDone }: { transac
       return;
     }
     const signed = direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
-    save.mutate({ date, payee: payee.trim(), memo: memo.trim(), amount: signed });
+    save.mutate({ date, payee: payee.trim(), memo: memo.trim(), note: note.trim(), tags: tidyTags(tags), amount: signed });
     onDone();
   };
 
@@ -77,6 +85,26 @@ export function EditTransactionForm({ transaction, accounts, onDone }: { transac
           </Text>
         )}
         <TextInput label="Memo" value={memo} onChange={(event) => setMemo(event.currentTarget.value)} />
+        <Textarea
+          label="Note"
+          placeholder="Anything you want to remember about this"
+          autosize
+          minRows={2}
+          maxLength={2000}
+          value={note}
+          onChange={(event) => setNote(event.currentTarget.value)}
+        />
+        <TagsInput
+          label="Tags"
+          description="Press Enter or comma after each tag. Find tagged transactions with the Tag filter."
+          placeholder={tags.length ? undefined : 'holiday, work expenses'}
+          data={(known.data ?? []).map((item) => item.tag)}
+          value={tags}
+          onChange={(value) => setTags(tidyTags(value))}
+          maxTags={MAX_TAGS}
+          clearable
+          comboboxProps={{ withinPortal: false }}
+        />
         <Group justify="end">
           <Button type="submit">Save</Button>
         </Group>

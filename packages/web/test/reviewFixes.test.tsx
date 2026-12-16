@@ -126,6 +126,8 @@ const tx = (id: string, extra: Record<string, unknown> = {}) => ({
   amount: -120000,
   payee: id,
   memo: '',
+  note: '',
+  tags: [],
   categoryId: null,
   transferAccountId: null,
   source: 'manual',
@@ -225,7 +227,7 @@ describe('transactions', () => {
     await user.type(within(form).getByLabelText('Memo'), ' Deposit back ');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
-      expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({ date: '2026-12-03', payee: 'Refund', memo: 'Deposit back', amount: 125000 }),
+      expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({ date: '2026-12-03', payee: 'Refund', memo: 'Deposit back', note: '', tags: [], amount: 125000 }),
     );
     expect(await screen.findByTestId('transaction-Refund')).toBeInTheDocument();
 
@@ -349,4 +351,66 @@ describe('deleting categories', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(api.sent('DELETE', '/api/groups/g2')[0]?.query.get('moveTo')).toBe('rent'));
   });
+});
+
+describe('notes and tags', () => {
+  it('adds a note and tags, shows them, and filters by tag', async () => {
+    let saved = [tx('Cafe', { note: 'With Sam\nPaid back', tags: ['work'] }), tx('Train')];
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [{ tag: 'work', count: 1 }],
+      'GET /api/transactions': ({ query }: { query: URLSearchParams }) =>
+        page(saved.filter((row) => !query.get('tag') || (row.tags as string[]).includes(query.get('tag') as string))),
+      'PATCH /api/transactions/Train': ({ body }: { body: Record<string, unknown> }) => {
+        saved = saved.map((row) => (row.id === 'Train' ? { ...row, ...body } : row)) as typeof saved;
+        return saved[1];
+      },
+    });
+    const { user } = renderApp('/transactions');
+    const cafe = await screen.findByTestId('transaction-Cafe');
+    expect(within(cafe).getByTestId('note')).toHaveTextContent('With Sam Paid back');
+
+    await user.click(await screen.findByRole('button', { name: 'More for Train' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const form = await screen.findByRole('form', { name: 'Edit transaction' });
+    await user.type(within(form).getByLabelText('Note'), ' Client visit ');
+    const tags = within(form).getByLabelText('Tags', { selector: 'input' });
+    await user.type(tags, 'wo');
+    await user.click(await screen.findByRole('option', { name: 'work' }));
+    await user.type(tags, '#Travel,TRAVEL,');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] }));
+
+    // Pressing a tag shows only transactions with it.
+    const train = await screen.findByTestId('transaction-Train');
+    await user.click(await within(train).findByRole('button', { name: 'Show transactions tagged travel' }));
+    expect(await screen.findByText(/Showing transactions tagged “travel”/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument());
+    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('travel');
+    await user.click(screen.getByRole('button', { name: 'Show all tags' }));
+    expect(await screen.findByTestId('transaction-Cafe')).toBeInTheDocument();
+
+    // Or pick one from the Tag filter.
+    await choose(user, document.body, 'Tag', 'work (1)');
+    await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('work'));
+  }, 30_000);
+
+  it('says when there are no tags yet, and keeps an untagged new transaction out of a tag’s list', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/transactions': page([]),
+      'POST /api/transactions': { status: 201, body: tx('Cafe') },
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1&tag=work');
+    await waitFor(() => expect(screen.getByLabelText('Tag', { selector: 'input' })).toHaveAttribute('placeholder', 'No tags yet'));
+    const form = await screen.findByRole('form', { name: 'Add transaction' });
+    await user.type(within(form).getByLabelText('Payee'), 'Cafe');
+    await user.type(within(form).getByLabelText('Amount'), '3');
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(1));
+    expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument();
+  }, 20_000);
 });

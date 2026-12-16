@@ -33,7 +33,9 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import { gunzipSync } from 'node:zlib';
 import { Automation } from './automation.ts';
+import { parseExport } from './data-transfer.ts';
 import { createSessionToken, isValidSessionToken, secretsMatch } from './auth.ts';
 import type { BankService } from './bank-service.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
@@ -256,6 +258,22 @@ export function createApp(deps: AppDependencies) {
       c.json(await repository.unlinkAccount(c.req.valid('param').id), 200),
     )
 
+    /**
+     * Gives a newly linked bank account's link to an older copy of it, such as
+     * an imported account, so it syncs on from there without duplicates.
+     */
+    .post(
+      '/accounts/:id/move-link',
+      zValidator('param', idParam),
+      zValidator('json', z.object({ toAccountId: z.string().min(1) })),
+      async (c) => {
+        const { toAccountId } = c.req.valid('json');
+        await repository.moveBankLink(c.req.valid('param').id, toAccountId);
+        const { imported } = await bank.syncAccount(toAccountId);
+        return c.json({ account: await repository.getAccount(toAccountId), imported }, 200);
+      },
+    )
+
     /** Adds a balance adjustment so the account matches what its bank last reported. */
     .post('/accounts/:id/reconcile', zValidator('param', idParam), async (c) =>
       c.json(await repository.reconcileAccount(c.req.valid('param').id, toIsoDate(now())), 200),
@@ -270,9 +288,31 @@ export function createApp(deps: AppDependencies) {
     // Transactions
 
     .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-      const { accountId, month, uncategorised, recurringId, limit, cursor } = c.req.valid('query');
-      const filter = { accountId, month, uncategorised: uncategorised === 'true', recurringId };
+      const { accountId, month, uncategorised, recurringId, tag, limit, cursor } = c.req.valid('query');
+      const filter = { accountId, month, uncategorised: uncategorised === 'true', recurringId, tag };
       return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor), 200);
+    })
+
+    .get('/tags', async (c) => c.json(await repository.listTags(), 200))
+
+    // Moving data between copies of the app
+
+    .get('/export', async (c) =>
+      c.json(await repository.exportAll(now()), 200, {
+        'content-disposition': `attachment; filename="budget-${toIsoDate(now())}.json"`,
+      }),
+    )
+
+    /** Replaces everything with an export file, sent as JSON or gzipped JSON. */
+    .post('/import', async (c) => {
+      const raw = Buffer.from(await c.req.arrayBuffer());
+      let text: string;
+      try {
+        text = c.req.header('content-type') === 'application/gzip' ? gunzipSync(raw).toString('utf8') : raw.toString('utf8');
+      } catch {
+        throw new BadRequestError('The file couldn’t be unpacked. Choose the file the export made.');
+      }
+      return c.json(await repository.importAll(parseExport(text)), 200);
     })
 
     .post('/transactions', zValidator('json', createTransactionSchema), async (c) =>
