@@ -19,6 +19,25 @@ export function databaseProblem(error: unknown): Error {
   return new Error(`Couldn’t connect to and set up the database (check DATABASE_URL): ${reason}`, { cause: error });
 }
 
+/** Codes for a connection that dropped or wasn't ready, which trying again can fix. */
+const PASSING_PROBLEMS = new Set(['ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ECONNREFUSED', 'EAI_AGAIN', '57P01', '57P03', '08006', '08001']);
+
+/** Whether a failure is the connection dropping rather than something wrong with the database. */
+export function isPassingProblem(error: unknown): boolean {
+  for (
+    let current = error as { code?: string; message?: string; cause?: unknown } | undefined;
+    current;
+    current = current.cause as typeof current
+  ) {
+    if (current.code && PASSING_PROBLEMS.has(current.code)) return true;
+    if (/Connection terminated|timeout exceeded when trying to connect/i.test(current.message ?? '')) return true;
+  }
+  return false;
+}
+
+/** How long to wait before each further try at setting up the database. */
+export const SETUP_RETRY_MS = [250, 1000, 3000];
+
 /**
  * Opens the database named by `url`:
  *
@@ -29,6 +48,8 @@ export function databaseProblem(error: unknown): Error {
  *   which is what local development uses, so there is no database to install.
  *
  * Pending migrations from `migrationsFolder` are applied before it returns.
+ * A connection that drops while doing so (as Neon's can when it's waking up)
+ * is tried again a few times before giving up.
  */
 export async function openDatabase(url: string | undefined, migrationsFolder: string): Promise<DatabaseHandle> {
   if (url && /^postgres(ql)?:\/\//.test(url)) {
@@ -37,12 +58,26 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
       import('drizzle-orm/node-postgres'),
       import('drizzle-orm/node-postgres/migrator'),
     ]);
-    const pool = new Pool({ connectionString: url, max: 5 });
+    // Idle connections close well before Neon's proxy would cut them, so a function that sat
+    // frozen between requests doesn't pick up one that's gone. One that drops while idle is
+    // logged rather than crashing the process; the pool opens another when it's next needed.
+    const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000 });
+    pool.on('error', (error) => console.error('A database connection dropped while idle:', error.message));
     const db = drizzle(pool, { schema });
-    await migrate(db, { migrationsFolder }).catch(async (error: unknown) => {
-      await pool.end();
-      throw databaseProblem(error);
-    });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await migrate(db, { migrationsFolder });
+        break;
+      } catch (error) {
+        const wait = SETUP_RETRY_MS[attempt];
+        if (wait === undefined || !isPassingProblem(error)) {
+          await pool.end();
+          throw databaseProblem(error);
+        }
+        console.warn(`Setting up the database failed (${(error as Error).message}); trying again in ${wait}ms`);
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    }
     return { db: db as unknown as Database, close: () => pool.end() };
   }
 

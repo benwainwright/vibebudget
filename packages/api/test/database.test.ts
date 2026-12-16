@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { migrationsFolder } from './helpers.ts';
 
-const pool = { end: vi.fn(async () => undefined) };
+const pool = { end: vi.fn(async () => undefined), on: vi.fn() };
 const migrate = vi.fn(async () => undefined);
 vi.mock('pg', () => ({
   Pool: vi.fn(function Pool() {
@@ -20,7 +20,12 @@ describe('openDatabase', () => {
     const { openDatabase } = await import('../src/db/client.ts');
     const { Pool } = await import('pg');
     const handle = await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
-    expect(Pool).toHaveBeenCalledWith({ connectionString: 'postgresql://user:pass@host/db', max: 5 });
+    expect(Pool).toHaveBeenCalledWith({ connectionString: 'postgresql://user:pass@host/db', max: 5, idleTimeoutMillis: 10_000 });
+    // A connection dropping while idle is logged, not thrown.
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    (pool.on.mock.calls[0] as unknown as [string, (error: Error) => void])[1](new Error('Connection terminated unexpectedly'));
+    expect(logged).toHaveBeenCalledWith('A database connection dropped while idle:', 'Connection terminated unexpectedly');
+    logged.mockRestore();
     expect(migrate).toHaveBeenCalledWith(expect.anything(), { migrationsFolder });
     await handle.close();
     expect(pool.end).toHaveBeenCalled();
@@ -37,6 +42,31 @@ describe('openDatabase', () => {
     // A refused connection has a code but no message; with no cause, Drizzle's own message is all there is.
     expect(databaseProblem(failed({ message: '', code: 'ECONNREFUSED' })).message).toMatch(/: ECONNREFUSED$/);
     expect(databaseProblem(failed()).message).toMatch(/: Failed query: CREATE SCHEMA/);
+  });
+
+  it('tries again when the connection drops while setting up, a few times at most', async () => {
+    const { openDatabase, SETUP_RETRY_MS, isPassingProblem } = await import('../src/db/client.ts');
+    SETUP_RETRY_MS.splice(0, 3, 1, 1, 1);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const reset = () =>
+      Object.assign(new Error('Failed query: CREATE SCHEMA IF NOT EXISTS "drizzle"'), {
+        cause: { message: 'read ECONNRESET', code: 'ECONNRESET' },
+      });
+    migrate.mockRejectedValueOnce(reset()).mockRejectedValueOnce(reset());
+    await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
+    expect(migrate).toHaveBeenCalledTimes(3);
+    expect(pool.end).not.toHaveBeenCalled();
+    migrate.mockClear();
+    migrate.mockRejectedValue(reset());
+    await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(': read ECONNRESET');
+    expect(migrate).toHaveBeenCalledTimes(4);
+    expect(pool.end).toHaveBeenCalled();
+    migrate.mockReset();
+    warn.mockRestore();
+    expect(isPassingProblem(new Error('Connection terminated unexpectedly'))).toBe(true);
+    expect(isPassingProblem({ cause: { code: '57P01' } })).toBe(true);
+    expect(isPassingProblem(new Error('password authentication failed'))).toBe(false);
+    expect(isPassingProblem(undefined)).toBe(false);
   });
 
   it('stores embedded Postgres on disk when given a directory', async () => {
