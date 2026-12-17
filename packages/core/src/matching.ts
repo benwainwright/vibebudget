@@ -3,7 +3,8 @@ import type { IsoDate } from './month.ts';
 
 /**
  * Conditions that pick out transactions. Rules and recurring transactions both
- * use them: a transaction matches when it meets every condition in the list.
+ * use them. Each condition after the first joins the one before with AND or
+ * OR, AND binding tighter, and any condition can be turned around with NOT.
  */
 
 export const TEXT_FIELDS = ['payee', 'memo', 'either'] as const;
@@ -15,7 +16,18 @@ export type TextOperator = (typeof TEXT_OPERATORS)[number];
 export const DIRECTIONS = ['outflow', 'inflow', 'either'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-export interface TextCondition {
+export const JOINS = ['and', 'or'] as const;
+export type Join = (typeof JOINS)[number];
+
+/** What every condition can have. */
+interface ConditionBase {
+  /** Matches when the condition doesn't. */
+  not?: boolean;
+  /** How it joins the condition before: AND unless it says OR. The first's is ignored. */
+  join?: Join;
+}
+
+export interface TextCondition extends ConditionBase {
   type: 'text';
   field: TextField;
   operator: TextOperator;
@@ -23,7 +35,7 @@ export interface TextCondition {
 }
 
 /** Compares the size of the amount, ignoring its sign. Either bound may be left open. */
-export interface AmountCondition {
+export interface AmountCondition extends ConditionBase {
   type: 'amount';
   direction: Direction;
   min: Minor | null;
@@ -31,20 +43,20 @@ export interface AmountCondition {
 }
 
 /** Inclusive dates. Either bound may be left open. */
-export interface DateCondition {
+export interface DateCondition extends ConditionBase {
   type: 'date';
   from: IsoDate | null;
   to: IsoDate | null;
 }
 
 /** Inclusive days of the month. A range such as 28 to 3 wraps over the month end. */
-export interface DayOfMonthCondition {
+export interface DayOfMonthCondition extends ConditionBase {
   type: 'day_of_month';
   from: number;
   to: number;
 }
 
-export interface AccountCondition {
+export interface AccountCondition extends ConditionBase {
   type: 'account';
   accountId: string;
 }
@@ -115,7 +127,12 @@ function matchesText(text: string, operator: TextOperator, value: string): boole
   }
 }
 
+/** Whether the transaction meets the condition, NOT included. */
 export function matchesCondition(condition: Condition, transaction: Matchable): boolean {
+  return meets(condition, transaction) !== (condition.not === true);
+}
+
+function meets(condition: Condition, transaction: Matchable): boolean {
   switch (condition.type) {
     case 'text': {
       const fields = condition.field === 'either' ? [transaction.payee, transaction.memo] : [transaction[condition.field]];
@@ -138,9 +155,22 @@ export function matchesCondition(condition: Condition, transaction: Matchable): 
   }
 }
 
-/** True when the transaction meets every condition. An empty list matches nothing. */
+/**
+ * The conditions split at each OR, so that a transaction matches when it
+ * meets every condition in any one group.
+ */
+export function conditionGroups<T extends Condition>(conditions: readonly T[]): T[][] {
+  const groups: T[][] = [];
+  conditions.forEach((condition, index) => {
+    if (index === 0 || condition.join === 'or') groups.push([condition]);
+    else (groups.at(-1) as T[]).push(condition);
+  });
+  return groups;
+}
+
+/** True when the transaction meets the conditions, as joined. An empty list matches nothing. */
 export function matchesAll(conditions: readonly Condition[], transaction: Matchable): boolean {
-  return conditions.length > 0 && conditions.every((condition) => matchesCondition(condition, transaction));
+  return conditionGroups(conditions).some((group) => group.every((condition) => matchesCondition(condition, transaction)));
 }
 
 /** A cascading categorisation rule. Rules are tried in order and the first match wins. */

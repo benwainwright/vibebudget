@@ -658,6 +658,9 @@ export function createApp(deps: AppDependencies) {
     /** Runs the rules and recurring transactions over transactions that have no category or link yet. */
     .post('/rules/apply', async (c) => c.json(await automation.apply(), 200))
 
+    /** Gives every transaction a rule matches its category, replacing any other it has. */
+    .post('/rules/:id/recategorise', async (c) => c.json({ recategorised: await automation.recategorise(c.req.param('id')) }, 200))
+
     /** Shows which saved transactions some conditions would match. */
     .post('/rules/preview', zValidator('json', previewMatchSchema), async (c) =>
       c.json(await automation.preview(c.req.valid('json').conditions), 200),

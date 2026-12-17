@@ -107,6 +107,45 @@ describe('rules', () => {
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
   });
 
+  it('changes the category of everything a rule matches, when asked, but not splits or transfers', async () => {
+    const { groceries, snacks, rent, account, spend } = await seed();
+    const categorised = async (payee: string, categoryId: string) =>
+      (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-02', payee, amount: -1200, categoryId })).body;
+    const wrong = await categorised('Bee Barbers', groceries);
+    const right = await categorised('Bee Barbers', snacks);
+    const other = await categorised('Bee Network', groceries);
+    const split = await spend('Bee Barbers', -3000);
+    await t.call('PUT', `/transactions/${split.id}/splits`, {
+      splits: [
+        { categoryId: rent, amount: -1000 },
+        { categoryId: groceries, amount: -2000 },
+      ],
+    });
+    const savings = (await t.call('POST', '/accounts', { name: 'Savings', type: 'savings' })).body;
+    const moved = await spend('Bee Barbers', -500);
+    await t.call('PATCH', `/transactions/${moved.id}`, { transferAccountId: savings.id });
+    const rule = (
+      await t.call('POST', '/rules', {
+        name: 'Barbers',
+        conditions: [{ ...fuzzy('bee network'), not: true }, { ...fuzzy('bee barbers') }],
+        categoryId: snacks,
+      })
+    ).body;
+
+    expect((await t.call('POST', `/rules/${rule.id}/recategorise`)).body).toEqual({ recategorised: 1 });
+    const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string }) => [tx.id, tx]));
+    expect(byId.get(wrong.id)).toMatchObject({ categoryId: snacks });
+    expect(byId.get(right.id)).toMatchObject({ categoryId: snacks });
+    expect(byId.get(other.id)).toMatchObject({ categoryId: groceries });
+    expect(byId.get(split.id)).toMatchObject({ categoryId: 'split' });
+    expect(byId.get(moved.id)).toMatchObject({ transferAccountId: savings.id });
+
+    // A rule that only renames, or none at all, changes nothing.
+    const rename = (await t.call('POST', '/rules', { name: 'Name', conditions: [fuzzy('bee')], payee: 'Bee' })).body;
+    expect((await t.call('POST', `/rules/${rename.id}/recategorise`)).body).toEqual({ recategorised: 0 });
+    expect((await t.call('POST', '/rules/missing/recategorise')).body).toEqual({ recategorised: 0 });
+  });
+
   it('suggests schedules for repeating payments, until one is set up or dismissed', async () => {
     const { spend } = await seed();
     for (const date of ['2026-09-05', '2026-10-05', '2026-11-05', '2026-12-05']) await spend('Netflix', -1099, date);

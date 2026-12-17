@@ -227,6 +227,7 @@ describe('RulesPage', () => {
       'GET /api/rules': [exact],
       'POST /api/rules': { ...exact, id: 'r5' },
       'POST /api/rules/apply': { categorised: 2, linked: 0, renamed: 0 },
+      'POST /api/rules/r5/recategorise': { recategorised: 3 },
     });
     const { user } = renderApp('/rules');
     expect(await screen.findByText('Money out of exactly £10.99')).toBeInTheDocument();
@@ -248,13 +249,27 @@ describe('RulesPage', () => {
     await choose(user, amount, 'Amount is', 'Between');
     expect(within(amount).getByLabelText('To £')).toHaveValue('11.99');
     await choose(user, amount, 'Amount is', 'Exactly');
+    // Not this amount, or not paid with the payee Tesco.
+    await user.click(within(amount).getByRole('checkbox', { name: 'Not' }));
+    await user.click(within(form).getByRole('button', { name: 'Add condition' }));
+    const second = within(form).getByTestId('condition-1');
+    await choose(user, second, 'Join', 'Or');
+    await user.type(within(second).getByLabelText('Text'), 'Tesco');
+    await choose(user, second, 'Type', 'Account');
+    expect(within(second).getByLabelText('Join')).toBeInTheDocument();
+    await choose(user, second, 'Type', 'Text');
+    await user.type(within(second).getByLabelText('Text'), 'Tesco');
     await choose(user, form, 'Set category to', 'Snacks');
+    await user.click(within(form).getByLabelText('Apply to transactions that already have a category'));
     await user.click(within(form).getByRole('button', { name: 'Save and apply' }));
-    await waitFor(() => expect(api.sent('POST', '/api/rules/apply')).toHaveLength(1));
+    await waitFor(() => expect(api.sent('POST', '/api/rules/r5/recategorise')).toHaveLength(1));
     expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({
-      conditions: [{ type: 'amount', direction: 'outflow', min: 1199, max: 1199 }],
+      conditions: [
+        { type: 'amount', direction: 'outflow', min: 1199, max: 1199, not: true },
+        { type: 'text', value: 'Tesco', join: 'or' },
+      ],
     });
-    expect(await screen.findByText('Categorised 2 transactions')).toBeInTheDocument();
+    expect(await screen.findByText('Categorised 2 transactions, changed the category of 3')).toBeInTheDocument();
   }, 30_000);
 
   it('edits a rule and reports errors', async () => {

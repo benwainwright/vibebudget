@@ -1,15 +1,17 @@
 import {
   CONDITION_TYPES,
   DIRECTIONS,
+  JOINS,
   TEXT_FIELDS,
   TEXT_OPERATORS,
   toDecimalString,
   type Account,
   type Condition,
+  type Join,
   type Minor,
 } from '@budget/core';
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Flex, InputNumber, Typography } from 'antd';
+import { Button, Checkbox, Flex, InputNumber, Typography } from 'antd';
 import { useState } from 'react';
 import { Field, Muted, SelectField, TextField } from '../ui.tsx';
 import { blankCondition, CONDITION_LABELS, DIRECTION_LABELS, FIELD_LABELS, OPERATOR_LABELS } from '../conditions.ts';
@@ -167,7 +169,9 @@ interface Props {
   onChange: (conditions: Condition[]) => void;
 }
 
-/** Edits a list of conditions. A transaction must meet all of them to match. */
+const JOIN_LABELS = { and: 'And', or: 'Or' } as const;
+
+/** Edits a list of conditions, each joined to the one before with AND or OR, and any of them turned around with NOT. */
 export function ConditionsEditor({ value, accounts, onChange }: Props) {
   const replace = (index: number, condition: Condition) =>
     onChange(value.map((existing, position) => (position === index ? condition : existing)));
@@ -176,15 +180,34 @@ export function ConditionsEditor({ value, accounts, onChange }: Props) {
     <Flex vertical gap={8}>
       <Typography.Text strong>Conditions</Typography.Text>
       <Muted small>
-        A transaction must meet every condition. “Roughly matches” ignores case, spaces and punctuation and allows a typo or two.
+        A transaction must meet every condition joined by “And”. “Or” starts another set of conditions it could meet instead. “Not” matches
+        when a condition doesn’t. “Roughly matches” ignores case, spaces and punctuation and allows a typo or two.
       </Muted>
       {value.map((condition, index) => (
         <Flex key={index} align="flex-end" gap={8} wrap data-testid={`condition-${index}`}>
+          {index > 0 && (
+            <SelectField
+              label="Join"
+              options={options(JOINS, JOIN_LABELS)}
+              value={condition.join ?? 'and'}
+              onChange={(join) => replace(index, { ...condition, join: join as Join })}
+              width={80}
+            />
+          )}
+          <Checkbox
+            checked={condition.not === true}
+            onChange={(event) => replace(index, { ...condition, not: event.target.checked })}
+            style={{ paddingBottom: 6 }}
+          >
+            Not
+          </Checkbox>
           <SelectField
             label="Type"
             options={options(CONDITION_TYPES, CONDITION_LABELS)}
             value={condition.type}
-            onChange={(type) => replace(index, blankCondition(type as Condition['type'], accounts))}
+            onChange={(type) =>
+              replace(index, { ...blankCondition(type as Condition['type'], accounts), not: condition.not, join: condition.join })
+            }
             width={140}
           />
           {/* Remount when the type changes so local field state starts afresh. */}

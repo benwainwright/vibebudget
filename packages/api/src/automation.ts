@@ -3,6 +3,7 @@ import {
   findSchedules,
   matchesAll,
   nextDue,
+  SPLIT_CATEGORY_ID,
   type Condition,
   type IsoDate,
   type RecurringSummary,
@@ -100,6 +101,33 @@ export class Automation {
       await this.repository.savePendingLinks(pendingChanges);
     }
     return { categorised, linked, renamed };
+  }
+
+  /**
+   * Gives every saved transaction a rule matches the rule's category, even
+   * one that already has another. Splits and transfers are left as they are,
+   * as is anything with no category, which `apply` fills in.
+   */
+  async recategorise(ruleId: string): Promise<number> {
+    const rule = (await this.repository.listRules()).find((candidate) => candidate.id === ruleId);
+    if (!rule?.categoryId) return 0;
+    const changes = (await this.repository.listTransactions())
+      .filter(
+        (transaction) =>
+          transaction.categoryId !== null &&
+          transaction.categoryId !== rule.categoryId &&
+          transaction.categoryId !== SPLIT_CATEGORY_ID &&
+          transaction.transferAccountId === null &&
+          matchesAll(rule.conditions, transaction),
+      )
+      .map((transaction) => ({
+        id: transaction.id,
+        categoryId: rule.categoryId,
+        recurringId: transaction.recurringId,
+        transferAccountId: rule.transferAccountId,
+      }));
+    await this.repository.saveLinks(changes);
+    return changes.length;
   }
 
   /** Links past transactions to a recurring transaction after it is created or its conditions change. */

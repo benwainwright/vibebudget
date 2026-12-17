@@ -69,6 +69,18 @@ function range(from: string | null, to: string | null, noun: string) {
 
 /** A short English description, such as "Payee roughly matches “londis”". */
 export function describeCondition(condition: Condition, accounts: Account[]): string {
+  const said = describeTest(condition, accounts);
+  return condition.not ? `Not: ${said}` : said;
+}
+
+/** Each condition on a line of its own, those that start another way to match beginning “Or”. */
+export function describeConditions(conditions: readonly Condition[], accounts: Account[]): string[] {
+  return conditions.map((condition, index) =>
+    index > 0 && condition.join === 'or' ? `Or ${describeCondition(condition, accounts)}` : describeCondition(condition, accounts),
+  );
+}
+
+function describeTest(condition: Condition, accounts: Account[]): string {
   switch (condition.type) {
     case 'text':
       return `${FIELD_LABELS[condition.field]} ${OPERATOR_LABELS[condition.operator]} “${condition.value}”`;

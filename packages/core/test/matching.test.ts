@@ -112,6 +112,25 @@ describe('matchesCondition', () => {
     expect(matchesAll(conditions, tx({ amount: -5000 }))).toBe(false);
     expect(matchesAll([], tx())).toBe(false);
   });
+
+  it('turns a condition around with NOT, and joins them with AND before OR', () => {
+    const londis: Condition = { type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' };
+    const tesco: Condition = { type: 'text', field: 'payee', operator: 'contains', value: 'tesco', join: 'or' };
+    const small: Condition = { type: 'amount', direction: 'outflow', min: null, max: 1000 };
+    expect(matchesAll([{ ...londis, not: true }], tx())).toBe(false);
+    expect(matchesAll([{ ...londis, not: true }], tx({ payee: 'Tesco' }))).toBe(true);
+    // Londis, or a small Tesco shop: AND binds tighter.
+    const conditions = [londis, tesco, small];
+    expect(matchesAll(conditions, tx())).toBe(true);
+    expect(matchesAll(conditions, tx({ payee: 'Tesco', amount: -500 }))).toBe(true);
+    expect(matchesAll(conditions, tx({ payee: 'Tesco' }))).toBe(false);
+    // A join on the first condition means nothing.
+    expect(matchesAll([{ ...tesco, not: true }], tx())).toBe(true);
+    expect(ruleSchema.parse({ name: 'X', conditions: [{ ...tesco, not: true }], categoryId: 'c' }).conditions[0]).toMatchObject({
+      join: 'or',
+      not: true,
+    });
+  });
 });
 
 describe('schedules', () => {

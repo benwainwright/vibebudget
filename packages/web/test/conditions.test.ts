@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankCondition, categoryName, describeCondition, firstProblem, moved } from '../src/conditions.ts';
+import { blankCondition, categoryName, describeCondition, describeConditions, firstProblem, moved } from '../src/conditions.ts';
 import { ruleSchema } from '@budget/core';
 import { account } from './harness.tsx';
 
@@ -26,6 +26,16 @@ describe('conditions', () => {
       'Money out between £20.00 and £30.00',
     );
     expect(describeCondition({ type: 'amount', direction: 'inflow', min: 2000, max: null }, [])).toBe('Money in from £20.00');
+    expect(
+      describeConditions(
+        [
+          { type: 'text', field: 'payee', operator: 'is', value: 'a', join: 'or' },
+          { type: 'text', field: 'payee', operator: 'is', value: 'b', not: true },
+          { type: 'text', field: 'payee', operator: 'is', value: 'c', join: 'or' },
+        ],
+        [],
+      ),
+    ).toEqual(['Payee is “a”', 'Not: Payee is “b”', 'Or Payee is “c”']);
     expect(describeCondition({ type: 'amount', direction: 'either', min: null, max: 500 }, [])).toBe('Amount up to £5.00');
     expect(describeCondition({ type: 'amount', direction: 'either', min: null, max: null }, [])).toBe('Amount of any size');
     expect(describeCondition({ type: 'date', from: null, to: null }, [])).toBe('Any date');

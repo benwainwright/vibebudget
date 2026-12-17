@@ -9,7 +9,7 @@ import { CategorySelect, fromChoice, toChoice } from '../components/CategorySele
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
-import { blankCondition, categoryName, describeCondition, firstProblem, moved } from '../conditions.ts';
+import { blankCondition, categoryName, describeConditions, firstProblem, moved } from '../conditions.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
 import { PayeeField } from '../components/PayeeField.tsx';
@@ -34,12 +34,19 @@ export interface RuleStart {
   payee?: string;
 }
 
-/** Runs every rule over saved transactions, and says what changed. */
-async function applyRules(queryClient: QueryClient) {
+/**
+ * Runs every rule over saved transactions, and says what changed. With
+ * `recategorise`, the rule `ruleId` also changes the category of what it matches.
+ */
+async function applyRules(queryClient: QueryClient, recategorise = false, ruleId = '') {
   try {
     const { categorised, linked, renamed } = await unwrap(client.rules.apply.$post());
+    const { recategorised } = recategorise
+      ? await unwrap(client.rules[':id'].recategorise.$post({ param: { id: ruleId } }))
+      : { recategorised: 0 };
     notifySuccess(
       `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
+        (recategorised > 0 ? `, changed the category of ${recategorised}` : '') +
         (renamed > 0 ? `, renamed ${renamed}` : '') +
         (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
     );
@@ -62,18 +69,19 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   );
   const [payee, setPayee] = useState(rule?.payee ?? initial?.payee ?? '');
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
+  const [overwrite, setOverwrite] = useState(false);
   const queryClient = useQueryClient();
   const save = useOptimistic({
-    mutationFn: async ({ apply, ...input }: RuleFields & { apply: boolean }) => {
+    mutationFn: async ({ apply, overwrite, ...input }: RuleFields & { apply: boolean; overwrite: boolean }) => {
       const saved = rule
         ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input }))
         : await unwrap(client.rules.$post({ json: input }));
       // Once it's saved, so it's one of the rules applied.
-      if (apply) await applyRules(queryClient);
+      if (apply) await applyRules(queryClient, overwrite, saved.id);
       return saved;
     },
     affects: [['rules']],
-    update: (queryClient, { apply: _, ...input }) =>
+    update: (queryClient, { apply: _, overwrite: __, ...input }) =>
       updateList<Rule>(queryClient, ['rules'], (rules) =>
         rule
           ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...input } : existing))
@@ -92,7 +100,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       notifyError(new Error(problem));
       return;
     }
-    save.mutate({ ...input, apply });
+    save.mutate({ ...input, apply, overwrite });
     onDone();
   };
 
@@ -113,6 +121,14 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
           onChange={setChoice}
         />
         <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
+        {choice !== null && (
+          <SwitchField
+            label="Apply to transactions that already have a category"
+            description="With “Save and apply”, everything this rule matches gets its category, apart from splits and transfers."
+            checked={overwrite}
+            onChange={setOverwrite}
+          />
+        )}
         <Flex gap={8} wrap>
           <Button type="primary" htmlType="submit">
             Save rule
@@ -209,9 +225,9 @@ export function RulesPage() {
             render: (_, rule) => (
               <>
                 <Typography.Text strong>{rule.name}</Typography.Text>
-                {rule.conditions.map((condition, position) => (
+                {describeConditions(rule.conditions, accounts.data ?? []).map((line, position) => (
                   <div key={position}>
-                    <Muted small>{describeCondition(condition, accounts.data ?? [])}</Muted>
+                    <Muted small>{line}</Muted>
                   </div>
                 ))}
               </>

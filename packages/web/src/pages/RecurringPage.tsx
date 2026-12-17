@@ -23,7 +23,7 @@ import { CategorySelect } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
 import { MatchPreview } from '../components/MatchPreview.tsx';
-import { blankCondition, categoryName, describeCondition, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
+import { blankCondition, categoryName, describeConditions, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
 import { formatDate, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useAccounts, useCategories, useOptimistic, useRecurring, useScheduleSuggestions } from '../queries.ts';
@@ -471,9 +471,9 @@ export function RecurringPage() {
                   {series.amount !== null && <Amount value={series.amount} />}
                   {series.categoryId && <Tag color="blue">{categoryName(series.categoryId, categories.data?.categories ?? [])}</Tag>}
                 </Flex>
-                {series.conditions.map((condition, position) => (
+                {describeConditions(series.conditions, accounts.data ?? []).map((line, position) => (
                   <div key={position}>
-                    <Muted small>{describeCondition(condition, accounts.data ?? [])}</Muted>
+                    <Muted small>{line}</Muted>
                   </div>
                 ))}
               </>

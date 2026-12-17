@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate, isMonth, monthRange } from './month.ts';
-import { DIRECTIONS, FREQUENCIES, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
+import { DIRECTIONS, FREQUENCIES, JOINS, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
 import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from './targets.ts';
 import { FORECAST_TARGETS } from './forecast.ts';
@@ -152,21 +152,25 @@ export const forecastQuerySchema = z.object({
 const dayOfMonth = z.number().int().min(1).max(31);
 const size = amountSchema.nonnegative().nullable();
 
+/** NOT, and how a condition joins the one before. */
+const modifiers = { not: z.boolean().optional(), join: z.enum(JOINS).optional() };
+
 export const conditionSchema = z.discriminatedUnion('type', [
   z.object({
+    ...modifiers,
     type: z.literal('text'),
     field: z.enum(TEXT_FIELDS),
     operator: z.enum(TEXT_OPERATORS),
     value: z.string().trim().min(1, 'Enter some text to match').max(200),
   }),
   z
-    .object({ type: z.literal('amount'), direction: z.enum(DIRECTIONS), min: size, max: size })
+    .object({ ...modifiers, type: z.literal('amount'), direction: z.enum(DIRECTIONS), min: size, max: size })
     .refine((c) => c.min === null || c.max === null || c.min <= c.max, 'The lowest amount must not be above the highest'),
   z
-    .object({ type: z.literal('date'), from: isoDateSchema.nullable(), to: isoDateSchema.nullable() })
+    .object({ ...modifiers, type: z.literal('date'), from: isoDateSchema.nullable(), to: isoDateSchema.nullable() })
     .refine((c) => c.from === null || c.to === null || c.from <= c.to, 'The start date must not be after the end date'),
-  z.object({ type: z.literal('day_of_month'), from: dayOfMonth, to: dayOfMonth }),
-  z.object({ type: z.literal('account'), accountId: z.string().min(1) }),
+  z.object({ ...modifiers, type: z.literal('day_of_month'), from: dayOfMonth, to: dayOfMonth }),
+  z.object({ ...modifiers, type: z.literal('account'), accountId: z.string().min(1) }),
 ]);
 
 const conditions = z.array(conditionSchema).min(1, 'Add at least one condition').max(20);
