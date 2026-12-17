@@ -25,6 +25,16 @@ export interface LinkedBankAccount {
  * has to approve access in their banking app, and ReconnectRequiredError when
  * access has lapsed.
  */
+/** What making sure of a webhook found at the bank and changed. */
+export interface WebhookChanges {
+  /** The addresses the bank was sending to before. */
+  found: string[];
+  /** Old addresses of this app's that were taken off. */
+  removed: string[];
+  /** Whether the address had to be added. */
+  added: boolean;
+}
+
 export interface BankProvider {
   readonly id: BankProviderId;
   institutions(country: string): Promise<Institution[]>;
@@ -58,7 +68,7 @@ export interface BankProvider {
   /** Money moved into and out of a pot recently, newest first (banks with pots). */
   potActivity?(accountId: string, linkId: string, potId: string): Promise<PotMovement[]>;
   /** Makes sure the bank tells `url` about new transactions as they happen (Monzo). */
-  ensureWebhook?(accountId: string, linkId: string, url: string): Promise<void>;
+  ensureWebhook?(accountId: string, linkId: string, url: string): Promise<WebhookChanges>;
   /** Moves money into a pot (a positive amount) or out of it (negative). */
   movePot?(accountId: string, linkId: string, potId: string, amount: Minor, dedupeId: string): Promise<void>;
 }

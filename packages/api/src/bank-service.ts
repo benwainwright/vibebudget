@@ -9,7 +9,7 @@ import {
   type PotMovement,
 } from '@budget/core';
 import { Automation } from './automation.ts';
-import { DAY_MS, type BankProvider } from './bank-provider.ts';
+import { DAY_MS, type BankProvider, type WebhookChanges } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import { STARTING_BALANCE_ID, type LinkedAccount, type Repository } from './repository.ts';
 
@@ -287,16 +287,16 @@ export class BankService {
    * Asks each bank that can to send new transactions to `url` as they happen.
    * One account failing doesn't stop the rest; the daily sync catches up.
    */
-  async ensureWebhooks(url: string): Promise<{ accountId: string; error?: string }[]> {
-    const results: { accountId: string; error?: string }[] = [];
+  async ensureWebhooks(url: string): Promise<({ accountId: string; error?: string } & Partial<WebhookChanges>)[]> {
+    const results: ({ accountId: string; error?: string } & Partial<WebhookChanges>)[] = [];
     for (const account of await this.repository.linkedAccounts()) {
       const provider = this.providers.get(account.provider);
       if (!provider?.ensureWebhook) continue;
       try {
-        await this.whileLinked(account.bankLinkId, () =>
+        const changes = await this.whileLinked(account.bankLinkId, () =>
           (provider.ensureWebhook as NonNullable<typeof provider.ensureWebhook>)(account.externalId, account.bankLinkId, url),
         );
-        results.push({ accountId: account.id });
+        results.push({ accountId: account.id, ...changes });
       } catch (error) {
         results.push({ accountId: account.id, error: (error as Error).message });
       }

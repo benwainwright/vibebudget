@@ -1,5 +1,5 @@
 import { sum, type Pot, type PotMovement } from '@budget/core';
-import type { BankProvider } from '../bank-provider.ts';
+import type { BankProvider, WebhookChanges } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
 import type { OAuthTokens, TokenStore } from '../token-store.ts';
@@ -157,13 +157,14 @@ export class MonzoProvider implements BankProvider {
    * Makes sure Monzo sends this account's new transactions to `url`, and only
    * there: webhooks this app made for an older address are removed.
    */
-  async ensureWebhook(accountId: string, linkId: string, url: string): Promise<void> {
-    await this.whileApproved(linkId, async (token) => {
+  async ensureWebhook(accountId: string, linkId: string, url: string): Promise<WebhookChanges> {
+    return this.whileApproved(linkId, async (token) => {
       const existing = await this.client.webhooks(token, accountId);
-      for (const webhook of existing.filter((candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH))) {
-        await this.client.deleteWebhook(token, webhook.id);
-      }
-      if (!existing.some((webhook) => webhook.url === url)) await this.client.registerWebhook(token, accountId, url);
+      const old = existing.filter((candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH));
+      for (const webhook of old) await this.client.deleteWebhook(token, webhook.id);
+      const added = !existing.some((webhook) => webhook.url === url);
+      if (added) await this.client.registerWebhook(token, accountId, url);
+      return { found: existing.map((webhook) => webhook.url), removed: old.map((webhook) => webhook.url), added };
     });
   }
 

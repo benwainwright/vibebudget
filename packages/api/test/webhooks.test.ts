@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { webhookSecret } from '../src/auth.ts';
 import { createTestApp } from './helpers.ts';
 
@@ -10,7 +10,10 @@ const hookPath = `/api/webhooks/monzo/${webhookSecret('auth-secret')}`;
 describe('Monzo webhooks', () => {
   let m: TestApp;
   let token: string;
+  let logs: string[];
   beforeEach(async () => {
+    logs = [];
+    vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
     m = await createTestApp({ providers: ['monzo'], cronSecret: 'cron' });
     const login = await m.app.request('/api/auth/login', {
       method: 'POST',
@@ -20,6 +23,7 @@ describe('Monzo webhooks', () => {
     token = ((await login.json()) as { token: string }).token;
   });
   afterEach(async () => {
+    vi.restoreAllMocks();
     await m.close();
   });
 
@@ -61,8 +65,17 @@ describe('Monzo webhooks', () => {
 
     // The daily sync moves it if the app's address changes.
     const moved = (await (await cron('https://moved.test')).json()) as { webhooks: unknown[] };
-    expect(moved.webhooks).toEqual([{ accountId }]);
+    expect(moved.webhooks).toEqual([{ accountId, found: [`${SITE}${hookPath}`], removed: [`${SITE}${hookPath}`], added: true }]);
     expect(await registered()).toEqual([`https://moved.test${hookPath}`]);
+
+    // Each step is logged, with the secret part of the address hidden.
+    expect(logs).toContain(
+      `[webhook] Webhook checked (bank linked) {"account":"${accountId}","url":"${SITE}/api/webhooks/monzo/…","alreadyThere":[],"removed":[],"added":true}`,
+    );
+    expect(logs).toContain(
+      '[webhook] Not registering webhooks (daily sync): Monzo can only reach a public https address {"address":"http://budget.test"}',
+    );
+    expect(logs.join('\n')).not.toContain(webhookSecret('auth-secret'));
   });
 
   it('syncs the account as soon as Monzo says a transaction happened', async () => {
@@ -81,6 +94,26 @@ describe('Monzo webhooks', () => {
     expect(payees).toContain('Cinema');
     // A repeat brings in nothing new.
     expect(await (await send({ type: 'transaction.created', data: { account_id: 'acc_mock_monzo' } })).json()).toEqual({ imported: 0 });
+    expect(logs).toEqual(
+      expect.arrayContaining([
+        '[webhook] Monzo called the webhook {"contentType":"application/json"}',
+        expect.stringMatching(/^\[webhook\] Refused: the secret in the address is wrong/),
+        '[webhook] New transaction, syncing the account {"monzoAccount":"acc_mock_monzo"}',
+        `[webhook] Synced {"account":"${accountId}","imported":1,"error":null}`,
+      ]),
+    );
+  });
+
+  it('logs a message it can’t read', async () => {
+    const response = await m.app.request(`${SITE}${hookPath}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"nope":1}',
+    });
+    expect(response.status).toBe(400);
+    await m.app.request(`${SITE}${hookPath}`, { method: 'POST', body: new TextEncoder().encode('plain') });
+    expect(logs).toContain('[webhook] Monzo called the webhook {"contentType":null}');
+    expect(logs).toContain('[webhook] Monzo’s message wasn’t in the shape expected {"body":"{\\"nope\\":1}"}');
   });
 
   it('ignores other events and unknown accounts, and leaves failures to the daily sync', async () => {
@@ -93,8 +126,16 @@ describe('Monzo webhooks', () => {
     const failed = await send({ type: 'transaction.created', data: { account_id: 'acc_mock_monzo' } });
     expect(failed.status).toBe(200);
     expect(((await failed.json()) as { error: string }).error).toMatch(/re-approve access every 90 days/);
+    expect(logs).toEqual(
+      expect.arrayContaining([
+        '[webhook] Ignored: not a new transaction {"type":"balance.updated","account":null}',
+        '[webhook] Ignored: no linked account has that Monzo id {"monzoAccount":"acc_other"}',
+        expect.stringMatching(/^\[webhook\] Syncing failed .*re-approve access/),
+      ]),
+    );
     const daily = (await (await cron(SITE)).json()) as { webhooks: { error?: string }[] };
     expect(daily.webhooks[0]?.error).toMatch(/re-approve access every 90 days/);
+    expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Couldn’t register the webhook \(daily sync\) .*re-approve access/));
   });
 
   it('skips accounts whose bank has no webhooks', async () => {
@@ -110,5 +151,7 @@ describe('Monzo webhooks', () => {
     });
     await m.repository.createLinkedAccount({ name: 'Elsewhere', currency: 'GBP', bankLinkId: 'gc-link', externalId: 'gc-acc' });
     expect(await m.bank.ensureWebhooks(`${SITE}${hookPath}`)).toEqual([]);
+    await m.app.request(`${SITE}/api/cron/sync`, { headers: { authorization: 'Bearer cron' } });
+    expect(logs).toContain('[webhook] No linked accounts can have webhooks (daily sync)');
   });
 });

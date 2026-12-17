@@ -46,6 +46,7 @@ import { z } from 'zod';
 import { gunzipSync } from 'node:zlib';
 import { Automation } from './automation.ts';
 import { parseExport } from './data-transfer.ts';
+import { logEvent, maskWebhookUrl } from './log.ts';
 import { createSessionToken, isValidSessionToken, secretsMatch, webhookSecret } from './auth.ts';
 import { WEBHOOK_PATH } from './monzo/provider.ts';
 import type { BankService } from './bank-service.ts';
@@ -143,9 +144,27 @@ export function createApp(deps: AppDependencies) {
     return c.json({ error: 'Something went wrong' }, 500);
   });
 
-  const registerWebhooks = async (requestUrl: string) => {
+  const registerWebhooks = async (requestUrl: string, why: string) => {
     const url = webhookUrl(requestUrl, deps.authSecret);
-    return url ? bank.ensureWebhooks(url) : [];
+    if (!url) {
+      logEvent('webhook', `Not registering webhooks (${why}): Monzo can only reach a public https address`, {
+        address: new URL(requestUrl).origin,
+      });
+      return [];
+    }
+    const results = await bank.ensureWebhooks(url);
+    const masked = (urls: string[] | undefined) => urls?.map(maskWebhookUrl);
+    for (const result of results) {
+      logEvent('webhook', result.error ? `Couldn’t register the webhook (${why})` : `Webhook checked (${why})`, {
+        account: result.accountId,
+        url: maskWebhookUrl(url),
+        ...(result.error
+          ? { error: result.error }
+          : { alreadyThere: masked(result.found), removed: masked(result.removed), added: result.added }),
+      });
+    }
+    if (results.length === 0) logEvent('webhook', `No linked accounts can have webhooks (${why})`);
+    return results;
   };
 
   // Everything except signing in, health checks, the cron job and bank webhooks needs a session.
@@ -186,7 +205,7 @@ export function createApp(deps: AppDependencies) {
       // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
       const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
       // Daily, so webhooks come back if Monzo drops them or the app moves address.
-      const webhooks = await registerWebhooks(c.req.url);
+      const webhooks = await registerWebhooks(c.req.url, 'daily sync');
       return c.json({ results, pots: potResult, webhooks, ...(autoBudget ? { autoBudget } : {}) }, 200);
     })
 
@@ -196,21 +215,42 @@ export function createApp(deps: AppDependencies) {
      * message, so repeats do nothing and anything missed comes in too; the
      * daily sync catches whatever a lost webhook leaves behind.
      */
-    .post('/webhooks/monzo/:secret', zValidator('json', monzoWebhookSchema), async (c) => {
-      if (!secretsMatch(c.req.param('secret'), webhookSecret(deps.authSecret))) return c.json({ error: 'Forbidden' }, 403);
-      const { type, data } = c.req.valid('json');
-      if (type !== 'transaction.created' || !data?.account_id) return c.json({ ignored: true }, 200);
-      try {
-        const result = await bank.syncExternal('monzo', data.account_id);
-        if (!result) return c.json({ ignored: true }, 200);
-        await autoBudgeter.afterSync([result]);
-        return c.json({ imported: result.imported }, 200);
-      } catch (error) {
-        // Monzo would only retry; the daily sync catches up instead.
-        console.error(error);
-        return c.json({ error: (error as Error).message }, 200);
-      }
-    })
+    .post(
+      '/webhooks/monzo/:secret',
+      // Logged before the body is checked, so a message in a shape we don't expect still shows up.
+      async (c, next) => {
+        logEvent('webhook', 'Monzo called the webhook', { contentType: c.req.header('content-type') ?? null });
+        await next();
+        if (c.res.status === 400) logEvent('webhook', 'Monzo’s message wasn’t in the shape expected', { body: await c.req.text() });
+      },
+      zValidator('json', monzoWebhookSchema),
+      async (c) => {
+        if (!secretsMatch(c.req.param('secret'), webhookSecret(deps.authSecret))) {
+          logEvent('webhook', 'Refused: the secret in the address is wrong (AUTH_SECRET may have changed since it was registered)');
+          return c.json({ error: 'Forbidden' }, 403);
+        }
+        const { type, data } = c.req.valid('json');
+        if (type !== 'transaction.created' || !data?.account_id) {
+          logEvent('webhook', 'Ignored: not a new transaction', { type, account: data?.account_id ?? null });
+          return c.json({ ignored: true }, 200);
+        }
+        logEvent('webhook', 'New transaction, syncing the account', { monzoAccount: data.account_id });
+        try {
+          const result = await bank.syncExternal('monzo', data.account_id);
+          if (!result) {
+            logEvent('webhook', 'Ignored: no linked account has that Monzo id', { monzoAccount: data.account_id });
+            return c.json({ ignored: true }, 200);
+          }
+          await autoBudgeter.afterSync([result]);
+          logEvent('webhook', 'Synced', { account: result.accountId, imported: result.imported, error: result.error ?? null });
+          return c.json({ imported: result.imported }, 200);
+        } catch (error) {
+          // Monzo would only retry; the daily sync catches up instead.
+          logEvent('webhook', 'Syncing failed', { monzoAccount: data.account_id, error: (error as Error).message });
+          return c.json({ error: (error as Error).message }, 200);
+        }
+      },
+    )
 
     // Budget
 
@@ -571,7 +611,7 @@ export function createApp(deps: AppDependencies) {
 
     .post('/bank/links/:id/complete', zValidator('param', idParam), zValidator('json', completeBankLinkSchema), async (c) => {
       const linked = await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code);
-      await registerWebhooks(c.req.url);
+      await registerWebhooks(c.req.url, 'bank linked');
       return c.json(linked, 200);
     })
 
