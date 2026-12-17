@@ -44,7 +44,15 @@ const december = budget('2026-12', [
 const january = budget('2027-01', [line('food', { assigned: 31000 }), line('gym', { target: 3000 })]);
 
 describe('forecast', () => {
-  const result = forecast({ today: '2026-12-17', months: 1, opening: 2000, recurring, matches, budgets: [december, january] });
+  const result = forecast({
+    today: '2026-12-17',
+    months: 1,
+    opening: 2000,
+    recurring,
+    matches,
+    budgets: [december, january],
+    spending: true,
+  });
 
   it('runs to the end of the month after next, a day at a time', () => {
     expect(result.from).toBe('2026-12-17');
@@ -102,6 +110,18 @@ describe('forecast', () => {
     expect(comfortable.firstShortDay).toBeNull();
     expect(comfortable.shortPayments).toEqual([]);
     expect(comfortable.to).toBe('2026-12-31');
+  });
+
+  it('by default, spends only schedules and every target in full when it’s due', () => {
+    const weekly = ruleOf({ kind: 'weekly', amount: 4600, dueDate: '2026-12-19', unit: 'week' });
+    const budgets = [budget('2026-12', [...december.groups[0]!.categories, line('groceries', { available: 50000, targetRule: weekly })])];
+    const plain = forecast({ today: '2026-12-17', months: 0, opening: 100000, recurring, matches, budgets });
+    expect(plain.events.filter((event) => event.kind === 'target').map((event) => [event.date, event.name, event.amount])).toEqual([
+      ['2026-12-19', 'groceries', -4600],
+      ['2026-12-26', 'groceries', -4600],
+    ]);
+    // Food and fun have no target, so with the budget's spending left out they spend nothing.
+    expect(plain.months[0]?.spending).toBe(0);
   });
 
   it('goes by schedules alone without a budget, from when each starts matching', () => {

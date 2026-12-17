@@ -128,8 +128,8 @@ export function ForecastReport() {
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="center" gap={12} wrap>
         <Muted>
-          What you’d have on hand each day if every scheduled payment in and out happens as planned
-          {budget ? ', and each category spends what’s budgeted for it' : ''}.
+          What you’d have on hand each day if every scheduled payment in and out happens, and every target is spent in full when it’s due
+          {budget ? ', and other categories spend what’s budgeted for them' : ''}.
         </Muted>
         <Segmented
           aria-label="How far ahead"
@@ -140,7 +140,7 @@ export function ForecastReport() {
       </Flex>
       <SwitchField
         label="Also count the budget’s other spending"
-        description="Categories without schedules spend what’s budgeted for them, and savings targets pay out when they’re due."
+        description="Categories with neither schedules nor a target spend what’s budgeted for them, evenly through each month."
         checked={budget}
         onChange={setBudget}
       />
@@ -211,7 +211,7 @@ export function ForecastReport() {
                       <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(event.date)}</td>
                       <td>
                         {event.name} {event.late && <Tag color="orange">Late</Tag>}
-                        {event.kind === 'target' && <Tag>Savings target</Tag>}
+                        {event.kind === 'target' && <Tag>Target</Tag>}
                       </td>
                       <td className="num">
                         <Amount value={event.amount} />
@@ -226,9 +226,9 @@ export function ForecastReport() {
             </div>
           )}
           <Muted small>
-            Starts from the balances of your accounts on the budget. Scheduled payments that are overdue are expected today.
-            {budget &&
-              ' Categories with schedules spend only those. Categories saving up for something due less often than monthly keep their money until it’s due. Months you haven’t budgeted yet repeat this month’s plan, or follow the category’s target.'}
+            Starts from the balances of your accounts on the budget. Scheduled payments that are overdue are expected today. A category with
+            schedules spends only those, so its target isn’t counted twice.
+            {budget && ' Months you haven’t budgeted yet repeat this month’s plan.'}
           </Muted>
         </>
       )}

@@ -61,7 +61,7 @@ describe('forecast report', () => {
     expect(screen.getByText('Payments that couldn’t be covered: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Money on hand each day' })).toBeInTheDocument();
     expect(screen.getByText('Late')).toBeInTheDocument();
-    expect(screen.getByText('Savings target')).toBeInTheDocument();
+    expect(screen.getByText('Target')).toBeInTheDocument();
     const months = screen.getByRole('table', { name: 'Forecast by month' });
     expect(
       within(within(months).getByTestId('month-2027-01'))
@@ -72,7 +72,7 @@ describe('forecast report', () => {
     // The budget's other spending can be counted too.
     await user.click(screen.getByLabelText('Also count the budget’s other spending'));
     expect(await screen.findByRole('columnheader', { name: 'Other spending' })).toBeInTheDocument();
-    expect(screen.getByText(/Categories with schedules spend only those/)).toBeInTheDocument();
+    expect(screen.getByText(/Months you haven’t budgeted yet repeat this month’s plan/)).toBeInTheDocument();
 
     await user.click(screen.getByText('Next month'));
     expect(await screen.findByText('There’s enough to pay every bill')).toBeInTheDocument();

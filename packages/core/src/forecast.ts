@@ -2,7 +2,7 @@ import { addDays, isPaid, occurrences, type RecurringTransaction } from './match
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 import type { ScheduleMatch } from './scheduled.ts';
-import { isShortTarget, targetDates } from './targets.ts';
+import { targetDates } from './targets.ts';
 import type { BudgetMonth } from './types.ts';
 
 /** How far back a scheduled payment that never came is still expected. */
@@ -36,7 +36,7 @@ export interface ForecastMonth {
   opening: Minor;
   /** Scheduled money coming in. */
   income: Minor;
-  /** Scheduled payments and savings targets falling due, as a negative amount. */
+  /** Scheduled payments and targets falling due, as a negative amount. */
   bills: Minor;
   /** Other budgeted spending, spread over the month's days, as a negative amount. */
   spending: Minor;
@@ -69,9 +69,11 @@ export interface ForecastInput {
   matches: readonly ScheduleMatch[];
   /**
    * The budget for each month from this one to the last forecast; a month
-   * without one repeats this month's plan. None leaves only schedules moving money.
+   * without one repeats this month's plan. Targets come from these.
    */
   budgets: readonly BudgetMonth[];
+  /** Also spend what's budgeted in categories with neither schedules nor a target. */
+  spending?: boolean;
 }
 
 /** Splits `total` over `count` days in whole pennies, the odd pennies going on the first days. */
@@ -85,20 +87,20 @@ const lastDay = (month: Month): IsoDate => addDays(`${addMonths(month, 1)}-01`, 
 const lines = (budget: BudgetMonth | undefined) => budget?.groups.flatMap((group) => group.categories) ?? [];
 
 /**
- * Money on hand each day from today, if the budget and schedules play out:
+ * Money on hand each day from today, if every scheduled payment and target
+ * is made:
  *
  * - Scheduled payments in and out land on their dates. One that's late (not
  *   seen, up to a month back) is expected today; ones already seen are
  *   already in the balance.
  * - A category with scheduled payments out spends only those: the money it
  *   holds may be set aside for a bill early next month.
- * - A category saving up for something further off (a target due less often
- *   than monthly) keeps its money until the target's due date, when the
- *   target's amount goes out.
- * - Every other category spends what's budgeted for it evenly over the
- *   month: what it has available for the rest of this month, then what's
- *   assigned in later months, or what its target asks for, or failing those
- *   what it's assigned this month.
+ * - A category with a target spends the target's whole amount each time
+ *   it's due, from today on.
+ * - With `spending`, every other category spends what's budgeted for it
+ *   evenly over the month: what it has available for the rest of this month,
+ *   then what's assigned in later months, or failing that what it's assigned
+ *   this month.
  *
  * Income only counts when it's scheduled. On a day, money in comes before
  * money out, and spread spending comes last.
@@ -144,18 +146,14 @@ export function forecast(input: ForecastInput): Forecast {
       if (scheduledCategories.has(id)) continue;
       const line = planned.get(id) ?? now;
       const rule = line.targetRule;
-      if (rule && !isShortTarget(rule)) {
+      if (rule) {
         for (const date of targetDates(rule, start, lastDay(month))) {
           events.push({ date, name: line.name, amount: -rule.amount, kind: 'target', recurringId: null, categoryId: id, late: false });
         }
         continue;
       }
-      const budgeted =
-        month === thisMonth
-          ? Math.max(0, now.available)
-          : line !== now && line.assigned > 0
-            ? line.assigned
-            : (line.target ?? now.assigned);
+      if (!input.spending) continue;
+      const budgeted = month === thisMonth ? Math.max(0, now.available) : line !== now && line.assigned > 0 ? line.assigned : now.assigned;
       if (budgeted <= 0) continue;
       spread(budgeted, days).forEach((amount, index) => {
         const date = addDays(start, index);

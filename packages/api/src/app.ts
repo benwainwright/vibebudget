@@ -462,10 +462,8 @@ export function createApp(deps: AppDependencies) {
         repository.recurringMatches(),
       ]);
       const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
-      // Without the budget, only scheduled money in and out moves the balance.
-      const budgets =
-        budget === 'true' ? Array.from({ length: months + 1 }, (_, index) => computeBudget(input, addMonths(monthOf(today), index))) : [];
-      return c.json(forecast({ today, months, opening, recurring, matches, budgets }), 200);
+      const budgets = Array.from({ length: months + 1 }, (_, index) => computeBudget(input, addMonths(monthOf(today), index)));
+      return c.json(forecast({ today, months, opening, recurring, matches, budgets, spending: budget === 'true' }), 200);
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))
