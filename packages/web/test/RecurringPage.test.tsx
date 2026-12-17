@@ -77,7 +77,7 @@ describe('RecurringPage', () => {
   });
 
   it('sorts by any column, both ways, with schedules not seen or not due last', async () => {
-    setup({ 'GET /api/recurring': [rent, gym, { ...netflix, nextDue: '2027-01-05' }] });
+    setup({ 'GET /api/recurring': [rent, gym, { ...netflix, nextDue: '2027-01-05', endDate: null }] });
     const { user } = renderApp('/scheduled');
     await screen.findByTestId('recurring-Rent');
     const names = () => screen.getAllByTestId(/^recurring-/).map((row) => row.dataset.testid?.replace('recurring-', ''));
@@ -106,10 +106,10 @@ describe('RecurringPage', () => {
   it('cancels a schedule, once you confirm, by making its last payment today', async () => {
     let cancelled = false;
     const api = setup({
-      'GET /api/recurring': () => [rent, cancelled ? { ...gym, endDate: '2026-12-14', nextDue: null } : gym, netflix],
+      'GET /api/recurring': () => [rent, cancelled ? { ...gym, endDate: '2026-12-14', nextDue: '2026-12-10' } : gym, netflix],
       'PATCH /api/recurring/s2': () => {
         cancelled = true;
-        return { ...gym, endDate: '2026-12-14', nextDue: null };
+        return { ...gym, endDate: '2026-12-14', nextDue: '2026-12-10' };
       },
     });
     const { user } = renderApp('/scheduled');

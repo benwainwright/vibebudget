@@ -322,7 +322,10 @@ function FindSchedules({ onClose }: { onClose: () => void }) {
  * Nothing more is due: it has ended, or a one-off has been paid. One with no
  * date that hasn't been seen yet is still waiting for its first payment.
  */
-const inactive = (series: RecurringSummary) => series.nextDue === null && (series.lastDate !== null || series.endDate !== null);
+const inactive = (series: RecurringSummary, today: string) =>
+  // Cancelled: its last payment is today or before, even if one before it never came.
+  (series.endDate !== null && series.endDate <= today) ||
+  (series.nextDue === null && (series.lastDate !== null || series.endDate !== null));
 
 type SortKey = 'order' | 'name' | 'last' | 'next';
 type Sorted = { key: SortKey; order: 'ascend' | 'descend' };
@@ -382,7 +385,7 @@ export function RecurringPage() {
   });
   const all = recurring.data ?? [];
   const today = toIsoDate(new Date());
-  const shown = showInactive ? all : all.filter((series) => !inactive(series));
+  const shown = showInactive ? all : all.filter((series) => !inactive(series, today));
   const list =
     sorted.key === 'order'
       ? sorted.order === 'ascend'
@@ -402,7 +405,8 @@ export function RecurringPage() {
     setSorted({ key: columnKey as SortKey, order: order as Sorted['order'] });
   };
   // Moving a schedule up or down only makes sense in the order they're tried.
-  const inOrderView = sorted.key === 'order' && sorted.order === 'ascend' && (showInactive || !all.some(inactive));
+  const inOrderView =
+    sorted.key === 'order' && sorted.order === 'ascend' && (showInactive || !all.some((series) => inactive(series, today)));
 
   return (
     <Flex vertical gap={16}>
@@ -520,7 +524,7 @@ export function RecurringPage() {
                   disabled={isUnsaved(series.id)}
                   onClick={() => setEditing(series)}
                 />
-                {series.nextDue !== null && (
+                {!inactive(series, today) && (
                   <Popconfirm
                     title={`Cancel ${series.name}?`}
                     description="Its last payment becomes today, so nothing more is due."
