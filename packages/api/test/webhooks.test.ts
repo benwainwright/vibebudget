@@ -126,6 +126,19 @@ describe('Monzo webhooks', () => {
     expect(logs).toContain(`[webhook] Synced {"account":"${accountId}","imported":0,"error":null,"found":null}`);
     expect(await (await event('transaction.updated', { id: 'tx_not_listed_yet' })).json()).toEqual({ imported: 0 });
 
+    // With the payment's details, it's pending in the app straight away, categorised as a sync would.
+    const londis = { id: 'tx_londis', amount: -129, created: '2026-12-14T17:13:00Z', description: 'LONDIS', merchant: { name: 'Londis' } };
+    await event('transaction.created', { ...londis, created: undefined });
+    await event('transaction.created', { ...londis, description: undefined });
+    expect(await m.repository.importStatus('tx_londis')).toBeNull();
+    expect(await (await event('transaction.created', londis)).json()).toEqual({ imported: 0 });
+    expect(logs).toContain(`[webhook] Synced {"account":"${accountId}","imported":0,"error":null,"found":"pending","fromWebhook":true}`);
+    expect((await m.call('GET', `/pending?accountId=${accountId}`)).body).toContainEqual(
+      expect.objectContaining({ importId: 'tx_londis', date: '2026-12-14', amount: -129, payee: 'Londis' }),
+    );
+    // Once Monzo lists it, the next sync goes by that.
+    expect(await (await event('transaction.updated', londis)).json()).toEqual({ ignored: true });
+
     // It settles: in the ledger it goes, and later changes are ignored.
     await m.monzoMock.request('/mock/settle', { method: 'POST' });
     expect(await (await event('transaction.updated', { settled: '2026-12-14T13:00:00Z' })).json()).toEqual({ imported: 1 });

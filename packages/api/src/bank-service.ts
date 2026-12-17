@@ -11,7 +11,7 @@ import {
 import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider, type WebhookChanges } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
-import { STARTING_BALANCE_ID, type LinkedAccount, type Repository } from './repository.ts';
+import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type Repository } from './repository.ts';
 
 /**
  * Re-fetch this far before the last sync to catch transactions that booked
@@ -276,6 +276,21 @@ export class BankService {
   }
 
   /** Syncs the linked account a bank knows as `externalId`, or does nothing when there's no such account. */
+  /**
+   * Adds a pending payment from what the bank sent with a webhook, for when its
+   * list of transactions doesn't have it yet. Categorised as a sync would.
+   * The next sync replaces it with what the bank's list says.
+   */
+  async addPendingFromBank(accountId: string, payment: ImportedTransaction): Promise<void> {
+    const memory = await this.repository.payeeCategories();
+    const [categorised] = await this.automation.forImport(
+      accountId,
+      [payment],
+      (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
+    );
+    await this.repository.addPending(accountId, categorised as ImportedTransaction);
+  }
+
   async syncExternal(providerId: BankProviderId, externalId: string): Promise<SyncResult | null> {
     const account = (await this.repository.linkedAccounts()).find(
       (candidate) => candidate.provider === providerId && candidate.externalId === externalId,

@@ -710,6 +710,26 @@ export class Repository {
     await this.pairPendingByItself(accountId);
   }
 
+  /** Adds one pending payment the bank told the app about, unless it's there already. */
+  async addPending(accountId: string, payment: ImportedTransaction): Promise<void> {
+    await this.db
+      .insert(schema.pendingTransactions)
+      .values({
+        accountId,
+        importId: payment.importId,
+        date: payment.date,
+        amount: payment.amount,
+        payee: payment.payee,
+        memo: payment.memo,
+        categoryId: payment.categoryId ?? null,
+        transferAccountId: payment.transferAccountId ?? null,
+        chosen: false,
+        recurringId: payment.recurringId ?? null,
+      })
+      .onConflictDoNothing();
+    await this.pairPendingByItself(accountId);
+  }
+
   /** Chooses a category for a pending payment, for the transaction to get when it settles. */
   async categorisePending(
     accountId: string,

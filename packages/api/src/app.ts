@@ -60,7 +60,7 @@ import type { BankService } from './bank-service.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import { EnableBankingError } from './enablebanking/client.ts';
 import { MonzoError, type MonzoTransaction } from './monzo/client.ts';
-import { isPotTransfer } from './monzo/mapping.ts';
+import { isPotTransfer, mapTransaction } from './monzo/mapping.ts';
 import { GoCardlessError } from './gocardless/client.ts';
 import { AutoBudgeter } from './auto-budget.ts';
 import { PotSync } from './pot-sync.ts';
@@ -120,7 +120,11 @@ const monzoWebhookSchema = z.object({
       amount: z.number(),
       settled: z.string().nullable(),
       decline_reason: z.string().nullable(),
+      created: z.string(),
       description: z.string(),
+      merchant: z.union([z.object({ name: z.string().nullish() }), z.string()]).nullable(),
+      counterparty: z.object({ name: z.string().nullish() }).nullable(),
+      notes: z.string().nullable(),
       scheme: z.string(),
       metadata: z.record(z.string(), z.unknown()),
     })
@@ -312,6 +316,13 @@ export function createApp(deps: AppDependencies) {
             logEvent('webhook', 'Ignored: no linked account has that Monzo id', { monzoAccount: data.account_id });
             return c.json({ ignored: true }, 200);
           }
+          // Monzo's list can lag behind its webhooks. A pending payment it didn't list yet comes from the webhook instead.
+          let found = data.id ? await repository.importStatus(data.id) : null;
+          const fromWebhook = found === null && Boolean(data.id && data.created && data.description) && !data.settled;
+          if (fromWebhook) {
+            await bank.addPendingFromBank(result.accountId, mapTransaction(data as MonzoTransaction));
+            found = 'pending';
+          }
           await autoBudgeter.afterSync([result]);
           await warnings.check(new URL(publicUrl(c.req.url, c.req.header('x-forwarded-proto'))).origin);
           logEvent('webhook', 'Synced', {
@@ -319,7 +330,7 @@ export function createApp(deps: AppDependencies) {
             imported: result.imported,
             error: result.error ?? null,
             // Whether the transaction Monzo called about is now in the app, as pending or in the ledger.
-            ...(data.id ? { found: await repository.importStatus(data.id) } : {}),
+            ...(data.id ? { found, ...(fromWebhook ? { fromWebhook } : {}) } : {}),
           });
           return c.json({ imported: result.imported }, 200);
         } catch (error) {
