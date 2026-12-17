@@ -262,13 +262,11 @@ export function createApp(deps: AppDependencies) {
 
     /**
      * Monzo calls this as each transaction happens, and each time one changes,
-     * so it shows in the app straight away. It syncs the whole account rather
-     * than trusting the message, so repeats do nothing and anything missed
-     * comes in too; the daily sync catches whatever a lost webhook leaves behind.
-     *
-     * Monzo can call before its list of transactions has the new one, so a sync
-     * then finds nothing. The changes that follow sync again, until the app has
-     * it, and when it settles; after that they're ignored.
+     * sending the transaction with it. The app records it from that, as pending
+     * until it settles and then in the ledger, so it shows straight away
+     * without asking Monzo, whose list can lag behind its webhooks. Repeats
+     * change nothing. The hourly sync reconciles with Monzo's list, and catches
+     * anything a lost webhook missed.
      */
     .post(
       '/webhooks/monzo/:secret',
@@ -289,7 +287,7 @@ export function createApp(deps: AppDependencies) {
           logEvent('webhook', 'Ignored: not about a transaction', { type, account: data?.account_id ?? null });
           return c.json({ ignored: true }, 200);
         }
-        const transaction = {
+        const about = {
           monzoAccount: data.account_id,
           transaction: data.id ?? null,
           amount: data.amount ?? null,
@@ -297,48 +295,33 @@ export function createApp(deps: AppDependencies) {
         };
         // Declined payments, card checks and moves to and from pots are never imported.
         if (data.decline_reason || data.amount === 0 || isPotTransfer(data as MonzoTransaction)) {
-          logEvent('webhook', 'Ignored: a transaction the app leaves out', { type, ...transaction });
+          logEvent('webhook', 'Ignored: a transaction the app leaves out', { type, ...about });
           return c.json({ ignored: true }, 200);
         }
-        const before = data.id ? await repository.importStatus(data.id) : null;
-        if (type === 'transaction.updated' && (before === 'booked' || (before === 'pending' && !data.settled))) {
-          logEvent('webhook', 'Ignored: the app already has it', { ...transaction, status: before });
+        if (!data.id || !data.created || !data.description || data.amount === undefined) {
+          logEvent('webhook', 'Ignored: the transaction’s details are missing; the hourly sync will bring it in', { type, ...about });
           return c.json({ ignored: true }, 200);
         }
-        logEvent(
-          'webhook',
-          type === 'transaction.created' ? 'New transaction, syncing the account' : 'Changed transaction, syncing the account',
-          transaction,
+        const account = (await repository.linkedAccounts()).find(
+          (candidate) => candidate.provider === 'monzo' && candidate.externalId === data.account_id,
         );
+        if (!account) {
+          logEvent('webhook', 'Ignored: no linked account has that Monzo id', { monzoAccount: data.account_id });
+          return c.json({ ignored: true }, 200);
+        }
         try {
-          const result = await bank.syncExternal('monzo', data.account_id);
-          if (!result) {
-            logEvent('webhook', 'Ignored: no linked account has that Monzo id', { monzoAccount: data.account_id });
-            return c.json({ ignored: true }, 200);
-          }
-          // Monzo's list can lag behind its webhooks. A pending payment it didn't list yet comes from the webhook instead.
-          let found = data.id ? await repository.importStatus(data.id) : null;
-          const fromWebhook = found === null && Boolean(data.id && data.created && data.description) && !data.settled;
-          if (fromWebhook) {
-            await bank.addPendingFromBank(result.accountId, mapTransaction(data as MonzoTransaction));
-            found = 'pending';
-          }
+          const result = await bank.recordFromBank(account.id, mapTransaction(data as MonzoTransaction), Boolean(data.settled));
           await autoBudgeter.afterSync([result]);
           await warnings.check(new URL(publicUrl(c.req.url, c.req.header('x-forwarded-proto'))).origin);
-          logEvent('webhook', 'Synced', {
-            account: result.accountId,
+          logEvent('webhook', data.settled ? 'Recorded in the ledger' : 'Recorded as pending', {
+            account: account.id,
+            ...about,
             imported: result.imported,
-            error: result.error ?? null,
-            // Whether the transaction Monzo called about is now in the app, as pending or in the ledger.
-            ...(data.id ? { found, ...(fromWebhook ? { fromWebhook } : {}) } : {}),
           });
           return c.json({ imported: result.imported }, 200);
         } catch (error) {
-          // An error makes Monzo send it again later, which is safe: each call just syncs the account.
-          logEvent('webhook', 'Syncing failed, so Monzo will try again', {
-            monzoAccount: data.account_id,
-            error: (error as Error).message,
-          });
+          // An error makes Monzo send it again later, which is safe: recording it twice changes nothing.
+          logEvent('webhook', 'Recording failed, so Monzo will try again', { ...about, error: (error as Error).message });
           return c.json({ error: (error as Error).message }, 500);
         }
       },

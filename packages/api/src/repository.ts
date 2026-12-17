@@ -710,24 +710,33 @@ export class Repository {
     await this.pairPendingByItself(accountId);
   }
 
-  /** Adds one pending payment the bank told the app about, unless it's there already. */
-  async addPending(accountId: string, payment: ImportedTransaction): Promise<void> {
+  /**
+   * Adds or updates one pending payment the bank told the app about. One whose
+   * category you chose keeps it.
+   */
+  async savePending(accountId: string, payment: ImportedTransaction): Promise<void> {
+    const where = and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, payment.importId));
+    const [existing] = await this.db.select().from(schema.pendingTransactions).where(where);
+    const values = {
+      date: payment.date,
+      amount: payment.amount,
+      payee: payment.payee,
+      memo: payment.memo,
+      recurringId: payment.recurringId ?? null,
+      ...(existing?.chosen ? {} : { categoryId: payment.categoryId ?? null, transferAccountId: payment.transferAccountId ?? null }),
+    };
     await this.db
       .insert(schema.pendingTransactions)
-      .values({
-        accountId,
-        importId: payment.importId,
-        date: payment.date,
-        amount: payment.amount,
-        payee: payment.payee,
-        memo: payment.memo,
-        categoryId: payment.categoryId ?? null,
-        transferAccountId: payment.transferAccountId ?? null,
-        chosen: false,
-        recurringId: payment.recurringId ?? null,
-      })
-      .onConflictDoNothing();
+      .values({ accountId, importId: payment.importId, chosen: false, categoryId: null, transferAccountId: null, ...values })
+      .onConflictDoUpdate({ target: [schema.pendingTransactions.accountId, schema.pendingTransactions.importId], set: values });
     await this.pairPendingByItself(accountId);
+  }
+
+  /** Drops a pending payment once it has settled. */
+  async removePending(accountId: string, importId: string): Promise<void> {
+    await this.db
+      .delete(schema.pendingTransactions)
+      .where(and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, importId)));
   }
 
   /** Chooses a category for a pending payment, for the transaction to get when it settles. */
@@ -780,19 +789,6 @@ export class Repository {
    * Pending payments, newest first, in one account or all of them. One paired
    * with a transaction typed in shows its payee and category.
    */
-  /** Whether a bank's transaction is in the app: in the ledger, pending, or not at all. */
-  async importStatus(importId: string): Promise<'booked' | 'pending' | null> {
-    const [[booked], [pending]] = await Promise.all([
-      this.db.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.importId, importId)).limit(1),
-      this.db
-        .select({ importId: schema.pendingTransactions.importId })
-        .from(schema.pendingTransactions)
-        .where(eq(schema.pendingTransactions.importId, importId))
-        .limit(1),
-    ]);
-    return booked ? 'booked' : pending ? 'pending' : null;
-  }
-
   async listPending(accountId?: string): Promise<PendingTransaction[]> {
     const [rows, taken] = await Promise.all([
       this.db

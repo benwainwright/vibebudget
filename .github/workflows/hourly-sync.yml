@@ -1,0 +1,32 @@
+name: Hourly sync
+
+# Webhooks bring Monzo transactions in as they happen; this syncs every linked
+# account each hour to reconcile with the banks and catch anything a webhook
+# missed. Vercel's Hobby plan runs its own cron jobs at most once a day, so
+# GitHub runs this one. It needs the app's CRON_SECRET as a repository secret.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    name: Sync the bank accounts
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      APP_URL: ${{ vars.APP_URL || 'https://vibebudget-ten.vercel.app' }}
+    steps:
+      - name: Call the sync
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::Add CRON_SECRET as a repository secret for the hourly sync to run."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 300 \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/sync" > result.json
+          node -e "const r = require('./result.json'); console.log(r.results.map((a) => (a.accountId + ': ' + (a.error ?? a.imported + ' imported'))).join('\n'))"

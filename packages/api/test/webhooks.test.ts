@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { webhookSecret } from '../src/auth.ts';
 import { createTestApp } from './helpers.ts';
 
@@ -86,80 +87,137 @@ describe('Monzo webhooks', () => {
     expect(logs.join('\n')).not.toContain(webhookSecret('auth-secret'));
   });
 
-  it('syncs the account as soon as Monzo says a transaction happened', async () => {
+  it('records a transaction from what Monzo sends, pending until it settles, without asking Monzo', async () => {
     const accountId = await link();
-    await m.monzoMock.request('/mock/transactions', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ amount: '-7.50', name: 'Cinema' }),
+    const pending = async () =>
+      (await m.call('GET', `/pending?accountId=${accountId}`)).body as {
+        importId: string;
+        payee: string;
+        amount: number;
+        categoryId: string | null;
+        transferAccountId: string | null;
+      }[];
+    const ledger = async () =>
+      (
+        (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items as {
+          payee: string;
+          amount: number;
+          categoryId: string | null;
+        }[]
+      ).filter((item) => item.payee === 'Londis');
+    const group = (await m.call('POST', '/groups', { name: 'Everyday' })).body;
+    const snacks = (await m.call('POST', '/categories', { groupId: group.id, name: 'Snacks' })).body.id as string;
+    const treats = (await m.call('POST', '/categories', { groupId: group.id, name: 'Treats' })).body.id as string;
+    await m.call('POST', '/rules', {
+      name: 'Londis',
+      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'londis' }],
+      categoryId: snacks,
     });
-    expect((await send({ type: 'transaction.created', data: { account_id: 'acc_mock_monzo' } }, '/api/webhooks/monzo/wrong')).status).toBe(
-      403,
+    const fetches = vi.spyOn(m.bank, 'syncAccount');
+    const londis = {
+      account_id: 'acc_mock_monzo',
+      id: 'tx_londis',
+      amount: -129,
+      created: '2026-12-14T17:13:00Z',
+      description: 'LONDIS 1234',
+      merchant: { name: 'Londis' },
+      settled: '',
+    };
+    const event = (type: string, data: Record<string, unknown> = {}) => send({ type, data: { ...londis, ...data } });
+
+    // Not from Monzo: refused.
+    expect((await send({ type: 'transaction.created', data: londis }, '/api/webhooks/monzo/wrong')).status).toBe(403);
+
+    expect((await event('transaction.created', {})).status).toBe(200);
+    expect((await pending()).find((row) => row.importId === 'tx_londis')).toMatchObject({
+      payee: 'Londis',
+      amount: -129,
+      categoryId: snacks,
+    });
+    expect(logs).toContain(
+      `[webhook] Recorded as pending {"account":"${accountId}","monzoAccount":"acc_mock_monzo","transaction":"tx_londis","amount":-129,"settled":false,"imported":0}`,
     );
-    const response = await send({ type: 'transaction.created', data: { account_id: 'acc_mock_monzo' } });
-    expect(await response.json()).toEqual({ imported: 1 });
-    const payees = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items.map((item: { payee: string }) => item.payee);
-    expect(payees).toContain('Cinema');
-    // A repeat brings in nothing new.
-    expect(await (await send({ type: 'transaction.created', data: { account_id: 'acc_mock_monzo' } })).json()).toEqual({ imported: 0 });
-    expect(logs).toEqual(
-      expect.arrayContaining([
-        '[webhook] Monzo called the webhook {"contentType":"application/json"}',
-        expect.stringMatching(/^\[webhook\] Refused: the secret in the address is wrong/),
-        '[webhook] New transaction, syncing the account {"monzoAccount":"acc_mock_monzo","transaction":null,"amount":null,"settled":false}',
-        `[webhook] Synced {"account":"${accountId}","imported":1,"error":null}`,
-      ]),
-    );
+    // Changes while pending update it, keeping a category you chose.
+    await m.call('PUT', `/pending/${accountId}/tx_londis`, { categoryId: treats, transferAccountId: null });
+    await event('transaction.updated', { amount: -150 });
+    expect((await pending()).find((row) => row.importId === 'tx_londis')).toMatchObject({ amount: -150, categoryId: treats });
+
+    // It settles: into the ledger with that category, and out of pending. Again, nothing more.
+    expect(await (await event('transaction.updated', { amount: -150, settled: '2026-12-15T09:00:00Z' })).json()).toEqual({ imported: 1 });
+    expect(await (await event('transaction.updated', { amount: -150, settled: '2026-12-15T09:00:00Z' })).json()).toEqual({ imported: 0 });
+    expect(await ledger()).toEqual([expect.objectContaining({ amount: -150, categoryId: treats })]);
+    expect((await pending()).map((row) => row.importId)).not.toContain('tx_londis');
+    expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Recorded in the ledger .*"transaction":"tx_londis".*"imported":1/));
+    // Monzo was never asked.
+    expect(fetches).not.toHaveBeenCalled();
+
+    // One a rule makes a transfer keeps the account it goes to.
+    await m.repository.savePending(accountId, {
+      importId: 'tx_move',
+      date: '2026-12-14',
+      amount: -500,
+      payee: 'Savings',
+      memo: '',
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: accountId,
+    });
+    expect((await pending()).find((row) => row.importId === 'tx_move')).toMatchObject({ transferAccountId: accountId });
+    await m.repository.savePending(accountId, { importId: 'tx_bare', date: '2026-12-14', amount: -100, payee: 'Shop', memo: '' });
+    expect((await pending()).find((row) => row.importId === 'tx_bare')).toMatchObject({ categoryId: null, transferAccountId: null });
   });
 
-  it('syncs again as a transaction changes, until the app has it and once it settles', async () => {
+  it('counts money coming in as income, for auto budget', async () => {
     const accountId = await link();
-    const [coffee] = await m.repository.listPending(accountId);
-    const id = coffee?.importId as string;
-    const event = (type: string, data: Record<string, unknown> = {}) =>
-      send({ type, data: { account_id: 'acc_mock_monzo', id, amount: -350, settled: '', ...data } });
+    await m.call('POST', '/rules', {
+      name: 'Bonus',
+      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'bonus' }],
+      categoryId: INCOME_CATEGORY_ID,
+    });
+    const recorded = vi.spyOn(m.bank, 'recordFromBank');
+    const settled = (id: string, description: string) =>
+      send({
+        type: 'transaction.created',
+        data: {
+          account_id: 'acc_mock_monzo',
+          id,
+          amount: 10000,
+          created: '2026-12-14T09:00:00Z',
+          description,
+          settled: '2026-12-14T09:00:00Z',
+        },
+      });
+    await settled('tx_gift', 'GIFT');
+    await settled('tx_bonus', 'BONUS');
+    expect(await Promise.all(recorded.mock.results.map((result) => result.value))).toEqual([
+      { accountId, imported: 1 },
+      { accountId, imported: 1, income: 1 },
+    ]);
+  });
 
-    // Already pending in the app, and still pending: nothing to do.
-    expect(await (await event('transaction.updated')).json()).toEqual({ ignored: true });
-    // Monzo called before its list had it: the sync finds nothing, so the changes that follow sync again.
-    expect(await (await event('transaction.created', { id: 'tx_not_listed_yet' })).json()).toEqual({ imported: 0 });
-    expect(logs).toContain(`[webhook] Synced {"account":"${accountId}","imported":0,"error":null,"found":null}`);
-    expect(await (await event('transaction.updated', { id: 'tx_not_listed_yet' })).json()).toEqual({ imported: 0 });
-
-    // With the payment's details, it's pending in the app straight away, categorised as a sync would.
-    const londis = { id: 'tx_londis', amount: -129, created: '2026-12-14T17:13:00Z', description: 'LONDIS', merchant: { name: 'Londis' } };
-    await event('transaction.created', { ...londis, created: undefined });
-    await event('transaction.created', { ...londis, description: undefined });
-    expect(await m.repository.importStatus('tx_londis')).toBeNull();
-    expect(await (await event('transaction.created', londis)).json()).toEqual({ imported: 0 });
-    expect(logs).toContain(`[webhook] Synced {"account":"${accountId}","imported":0,"error":null,"found":"pending","fromWebhook":true}`);
-    expect((await m.call('GET', `/pending?accountId=${accountId}`)).body).toContainEqual(
-      expect.objectContaining({ importId: 'tx_londis', date: '2026-12-14', amount: -129, payee: 'Londis' }),
-    );
-    // Once Monzo lists it, the next sync goes by that.
-    expect(await (await event('transaction.updated', londis)).json()).toEqual({ ignored: true });
-
-    // It settles: in the ledger it goes, and later changes are ignored.
-    await m.monzoMock.request('/mock/settle', { method: 'POST' });
-    expect(await (await event('transaction.updated', { settled: '2026-12-14T13:00:00Z' })).json()).toEqual({ imported: 1 });
-    expect(logs).toContain(
-      `[webhook] Changed transaction, syncing the account {"monzoAccount":"acc_mock_monzo","transaction":"${id}","amount":-350,"settled":true}`,
-    );
-    expect(logs).toContain(`[webhook] Synced {"account":"${accountId}","imported":1,"error":null,"found":"booked"}`);
-    expect(await (await event('transaction.updated', { settled: '2026-12-14T13:00:00Z' })).json()).toEqual({ ignored: true });
-    expect(logs).toContain(
-      `[webhook] Ignored: the app already has it {"monzoAccount":"acc_mock_monzo","transaction":"${id}","amount":-350,"settled":true,"status":"booked"}`,
-    );
-
-    // Declined payments, card checks and pot moves never come in, so they don't sync.
+  it('leaves out what it never imports, and what comes without its details', async () => {
+    await link();
+    const base = {
+      account_id: 'acc_mock_monzo',
+      id: 'tx_other',
+      amount: -100,
+      created: '2026-12-14T09:00:00Z',
+      description: 'X',
+      settled: '',
+    };
     for (const data of [
       { decline_reason: 'INSUFFICIENT_FUNDS' },
       { amount: 0 },
       { scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_mock_holiday' } },
     ]) {
-      expect(await (await event('transaction.created', { id: 'tx_other', ...data })).json()).toEqual({ ignored: true });
+      expect(await (await send({ type: 'transaction.created', data: { ...base, ...data } })).json()).toEqual({ ignored: true });
     }
     expect(logs.filter((line) => line.startsWith('[webhook] Ignored: a transaction the app leaves out'))).toHaveLength(3);
+    for (const missing of ['id', 'created', 'description', 'amount']) {
+      const data: Record<string, unknown> = { ...base };
+      delete data[missing];
+      expect(await (await send({ type: 'transaction.created', data })).json()).toEqual({ ignored: true });
+    }
+    expect(logs.filter((line) => line.startsWith('[webhook] Ignored: the transaction’s details are missing'))).toHaveLength(4);
   });
 
   it('logs a message it can’t read', async () => {
@@ -174,22 +232,26 @@ describe('Monzo webhooks', () => {
     expect(logs).toContain('[webhook] Monzo’s message wasn’t in the shape expected {"body":"{\\"nope\\":1}"}');
   });
 
-  it('ignores other events and unknown accounts, and has Monzo try again when syncing fails', async () => {
+  it('ignores other events and unknown accounts, and has Monzo try again when recording fails', async () => {
     await link();
     expect(await (await send({ type: 'balance.updated' })).json()).toEqual({ ignored: true });
     expect(await (await send({ type: 'transaction.created', data: {} })).json()).toEqual({ ignored: true });
-    expect(await (await send({ type: 'transaction.created', data: { account_id: 'acc_other' } })).json()).toEqual({ ignored: true });
 
-    await m.monzoMock.request('/mock/expire', { method: 'POST' });
-    const failed = await send({ type: 'transaction.created', data: { account_id: 'acc_mock_monzo' } });
+    const transaction = { account_id: 'acc_other', id: 'tx_1', amount: -100, created: '2026-12-14T09:00:00Z', description: 'X' };
+    expect(await (await send({ type: 'transaction.created', data: transaction })).json()).toEqual({ ignored: true });
+
+    vi.spyOn(m.repository, 'savePending').mockRejectedValueOnce(new Error('Database asleep'));
+    const failed = await send({ type: 'transaction.created', data: { ...transaction, account_id: 'acc_mock_monzo' } });
     // Monzo sends it again when it gets an error.
     expect(failed.status).toBe(500);
-    expect(((await failed.json()) as { error: string }).error).toMatch(/re-approve access every 90 days/);
+    expect(await failed.json()).toEqual({ error: 'Database asleep' });
+
+    await m.monzoMock.request('/mock/expire', { method: 'POST' });
     expect(logs).toEqual(
       expect.arrayContaining([
         '[webhook] Ignored: not about a transaction {"type":"balance.updated","account":null}',
         '[webhook] Ignored: no linked account has that Monzo id {"monzoAccount":"acc_other"}',
-        expect.stringMatching(/^\[webhook\] Syncing failed, so Monzo will try again .*re-approve access/),
+        '[webhook] Recording failed, so Monzo will try again {"monzoAccount":"acc_mock_monzo","transaction":"tx_1","amount":-100,"settled":false,"error":"Database asleep"}',
       ]),
     );
     const daily = (await (await cron(SITE)).json()) as { webhooks: { error?: string }[] };

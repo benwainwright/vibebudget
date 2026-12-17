@@ -188,16 +188,7 @@ export class BankService {
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString(), balance);
     // A first sync brings in history, not new income.
-    const salaries = new Set(
-      (await this.repository.listRecurring()).filter((schedule) => schedule.isSalary).map((schedule) => schedule.id),
-    );
-    const income = firstSync
-      ? 0
-      : booked.filter(
-          (transaction) =>
-            added.has(transaction.importId) &&
-            (transaction.categoryId === INCOME_CATEGORY_ID || salaries.has(transaction.recurringId as string)),
-        ).length;
+    const income = firstSync ? 0 : await this.countIncome(booked, added);
     return { accountId, imported: added.size, ...(income > 0 ? { income } : {}) };
   }
 
@@ -277,25 +268,38 @@ export class BankService {
 
   /** Syncs the linked account a bank knows as `externalId`, or does nothing when there's no such account. */
   /**
-   * Adds a pending payment from what the bank sent with a webhook, for when its
-   * list of transactions doesn't have it yet. Categorised as a sync would.
-   * The next sync replaces it with what the bank's list says.
+   * Records one transaction the bank sent with a webhook, categorised as a
+   * sync would: as pending until it settles, then in the ledger, taking the
+   * category chosen while it was pending. Recording it again changes nothing.
    */
-  async addPendingFromBank(accountId: string, payment: ImportedTransaction): Promise<void> {
+  async recordFromBank(accountId: string, payment: ImportedTransaction, settled: boolean): Promise<SyncResult> {
     const memory = await this.repository.payeeCategories();
-    const [categorised] = await this.automation.forImport(
+    const [categorised] = (await this.automation.forImport(
       accountId,
       [payment],
       (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
-    );
-    await this.repository.addPending(accountId, categorised as ImportedTransaction);
+    )) as [ImportedTransaction];
+    if (!settled) {
+      await this.repository.savePending(accountId, categorised);
+      return { accountId, imported: 0 };
+    }
+    const booked = { ...categorised, ...(await this.repository.pendingChoices(accountId)).get(payment.importId) };
+    const added = new Set(await this.repository.importNew(accountId, [booked]));
+    await this.repository.removePending(accountId, payment.importId);
+    const income = await this.countIncome([booked], added);
+    return { accountId, imported: added.size, ...(income > 0 ? { income } : {}) };
   }
 
-  async syncExternal(providerId: BankProviderId, externalId: string): Promise<SyncResult | null> {
-    const account = (await this.repository.linkedAccounts()).find(
-      (candidate) => candidate.provider === providerId && candidate.externalId === externalId,
+  /** How many of the transactions just added are income: categorised as income, or matched to your salary. */
+  private async countIncome(booked: readonly ImportedTransaction[], added: ReadonlySet<string>): Promise<number> {
+    const salaries = new Set(
+      (await this.repository.listRecurring()).filter((schedule) => schedule.isSalary).map((schedule) => schedule.id),
     );
-    return account ? this.syncAccount(account.id) : null;
+    return booked.filter(
+      (transaction) =>
+        added.has(transaction.importId) &&
+        (transaction.categoryId === INCOME_CATEGORY_ID || salaries.has(transaction.recurringId as string)),
+    ).length;
   }
 
   /**
