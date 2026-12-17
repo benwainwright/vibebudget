@@ -134,6 +134,13 @@
       "when": 1797453032537,
       "tag": "0018_pot_balance_before",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797492066947,
+      "tag": "0019_hand_entered_pairing",
+      "breakpoints": true
     }
   ]
 }

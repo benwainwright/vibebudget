@@ -5,6 +5,7 @@ import {
   FilterOutlined,
   HomeOutlined,
   EllipsisOutlined,
+  PlusOutlined,
   LogoutOutlined,
   ScheduleOutlined,
   SwapOutlined,
@@ -196,6 +197,11 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           <Outlet />
         </AntLayout.Content>
       </AntLayout>
+      {narrow && location.pathname !== '/add' && (
+        <Link to="/add" className="fab" aria-label="Add a transaction" onClick={close}>
+          <PlusOutlined aria-hidden />
+        </Link>
+      )}
       {narrow && (
         <nav aria-label="Tabs" className="tab-bar" style={{ height: `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))` }}>
           {PAGES.filter((item) => TABS.includes(item.to)).map((item) => (

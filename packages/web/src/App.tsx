@@ -21,6 +21,7 @@ import { LinkBankPage } from './pages/LinkBankPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { RecurringPage } from './pages/RecurringPage.tsx';
 import { RulesPage } from './pages/RulesPage.tsx';
+import { AddTransactionPage } from './pages/AddTransactionPage.tsx';
 import { TransactionsPage } from './pages/TransactionsPage.tsx';
 
 /** Ant Design's standard theme. */
@@ -111,6 +112,7 @@ export function AppRoutes() {
         <Route path="accounts/link" element={<LinkBankPage />} />
         <Route path="bank/callback" element={<BankCallbackPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
+        <Route path="add" element={<AddTransactionPage />} />
         <Route path="rules" element={<RulesPage />} />
         <Route path="payees" element={<PayeesPage />} />
         <Route path="scheduled" element={<RecurringPage />} />

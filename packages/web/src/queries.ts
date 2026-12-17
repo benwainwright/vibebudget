@@ -127,6 +127,14 @@ export const queries = {
       queryKey: ['pots', 'activity', accountId, potId],
       queryFn: () => unwrap(client.accounts[':id'].pots[':potId'].$get({ param: { id: accountId, potId } })),
     }),
+  // Typed in by hand and waiting for the bank's to pair with. Looked at afresh each time, as a sync can pair them.
+  awaiting: () => queryOptions({ queryKey: ['awaiting'], queryFn: () => unwrap(client.transactions.awaiting.$get()), staleTime: 0 }),
+  pairOptions: (id: string) =>
+    queryOptions({
+      queryKey: ['awaiting', 'options', id],
+      queryFn: () => unwrap(client.transactions[':id']['pair-options'].$get({ param: { id } })),
+      staleTime: 0,
+    }),
   forecast: (months: number, budget: boolean) =>
     queryOptions({
       queryKey: ['reports', 'forecast', months, budget],
@@ -182,6 +190,8 @@ export const usePotList = () => useQuery(queries.potList());
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
+export const useAwaiting = () => useQuery(queries.awaiting());
+export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
 export const useForecast = (months: number, budget: boolean) => useQuery(queries.forecast(months, budget));
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>
   useInfiniteQuery({ ...queries.transactions(filters), enabled });

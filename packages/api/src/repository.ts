@@ -7,6 +7,10 @@ import {
   type MergePayeesInput,
   type PayeeSummary,
   addDays,
+  canPairByItself,
+  pairDistance,
+  PAIR_PICK_DAYS,
+  type HandEntryInput,
   type Split,
   type BankProviderId,
   INCOME_CATEGORY_ID,
@@ -186,6 +190,7 @@ function toTransaction(row: TransactionRow): Transaction {
     recurringId: row.recurringId,
     splits: [],
     transferAccountId: row.transferAccountId,
+    awaitingBank: row.awaitingBank,
   };
 }
 
@@ -1151,6 +1156,192 @@ export class Repository {
     await this.db.delete(schema.transactions).where(eq(schema.transactions.id, transactionId));
   }
 
+  /**
+   * Adds a transaction typed in by hand. In an account the bank sends
+   * transactions for, it waits for the bank's to pair with, and pairs at once
+   * with one already here that is surely it.
+   */
+  async addByHand(input: HandEntryInput): Promise<Transaction> {
+    const { splits, ...fields } = input;
+    const account = await this.getAccount(fields.accountId);
+    const created = await this.createTransaction({
+      ...fields,
+      categoryId: splits.length > 0 ? null : fields.categoryId,
+      memo: '',
+      tags: [],
+      transferAccountId: null,
+    });
+    if (splits.length > 0)
+      await this.splitTransaction(
+        created.id,
+        splits.map((split) => ({ ...split, transferAccountId: null })),
+      );
+    if (account.bank === null) return this.getTransaction(created.id);
+    await this.db.update(schema.transactions).set({ awaitingBank: true }).where(eq(schema.transactions.id, created.id));
+    const typed = { ...fields, split: splits.length > 0 };
+    // Only ones dated the same day or later: an earlier one is more likely a payment before this one.
+    const [match] = (await this.pairable(created.id, fields.date, addDays(fields.date, PAIR_PICK_DAYS)))
+      .filter((bank) => bank.accountId === fields.accountId && canPairByItself(typed, bank))
+      .sort((a, b) => pairDistance(typed, a) - pairDistance(typed, b));
+    if (match) return this.pair(created.id, match.id);
+    return this.getTransaction(created.id);
+  }
+
+  /** Transactions typed in by hand that are waiting for the bank's, newest first. */
+  async awaitingBank(): Promise<Transaction[]> {
+    const rows = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(eq(schema.transactions.awaitingBank, true))
+      .orderBy(...NEWEST_FIRST);
+    return this.withSplits(rows.map(toTransaction));
+  }
+
+  /** The bank's transactions not yet paired with one typed in, from `from` to `to`, going the same way as `typedId`. */
+  private async pairable(typedId: string, from: IsoDate, to: IsoDate): Promise<TransactionRow[]> {
+    const typed = await this.transactionRow(typedId);
+    return this.db
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          eq(schema.transactions.source, 'bank'),
+          eq(schema.transactions.paired, false),
+          isNull(schema.transactions.transferId),
+          sql`${schema.transactions.importId} is distinct from ${STARTING_BALANCE_ID}`,
+          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
+          typed.amount < 0 ? lt(schema.transactions.amount, 0) : gte(schema.transactions.amount, 0),
+          gte(schema.transactions.date, from),
+          lte(schema.transactions.date, to),
+        ),
+      );
+  }
+
+  /** The bank's transactions that a transaction typed in could be, likeliest first. */
+  async pairOptions(typedId: string): Promise<Transaction[]> {
+    const typed = await this.awaitingRow(typedId);
+    const options = await this.pairable(typedId, addDays(typed.date, -PAIR_PICK_DAYS), addDays(typed.date, PAIR_PICK_DAYS));
+    return options
+      .sort(
+        (a, b) =>
+          Number(b.accountId === typed.accountId) - Number(a.accountId === typed.accountId) ||
+          pairDistance(typed, a) - pairDistance(typed, b),
+      )
+      .slice(0, 20)
+      .map(toTransaction);
+  }
+
+  private async awaitingRow(typedId: string): Promise<TransactionRow> {
+    const typed = await this.transactionRow(typedId);
+    if (!typed.awaitingBank) throw new BadRequestError('That transaction isn’t waiting for the bank’s');
+    return typed;
+  }
+
+  /**
+   * Pairs a transaction typed in with the bank's, which it then stands in for:
+   * the bank's amount, date, account and id, with the payee, category, split
+   * and note typed in. A split whose parts no longer add up needs new `splits`.
+   */
+  async pair(typedId: string, bankId: string, splits?: HandEntryInput['splits']): Promise<Transaction> {
+    const typed = await this.awaitingRow(typedId);
+    const [bank] = await this.pairable(typedId, '0000-01-01', '9999-12-31').then((rows) => rows.filter((row) => row.id === bankId));
+    if (!bank) throw new BadRequestError('That bank transaction can’t be paired: it may be paired already, or go the other way');
+    const parts = splits ?? (await this.getTransaction(typedId)).splits;
+    if (typed.categoryId === SPLIT_CATEGORY_ID && parts.reduce((total, part) => total + part.amount, 0) !== bank.amount) {
+      throw new BadRequestError('Change the parts of the split so they add up to the bank’s amount');
+    }
+    // Removed outright, not remembered as deleted: its id lives on in the one typed in.
+    await this.db.delete(schema.transactions).where(eq(schema.transactions.id, bank.id));
+    await this.db
+      .update(schema.transactions)
+      .set({
+        accountId: bank.accountId,
+        date: bank.date,
+        amount: bank.amount,
+        importId: bank.importId,
+        source: 'bank',
+        memo: typed.memo || bank.memo,
+        note: typed.note || bank.note,
+        tags: [...new Set([...typed.tags, ...bank.tags])],
+        recurringId: typed.recurringId ?? bank.recurringId,
+        potId: bank.potId,
+        awaitingBank: false,
+        paired: true,
+      })
+      .where(eq(schema.transactions.id, typedId));
+    if (typed.categoryId === SPLIT_CATEGORY_ID) {
+      await this.splitTransaction(
+        typedId,
+        parts.map((part) => ({ ...part, transferAccountId: null })),
+      );
+    }
+    return this.getTransaction(typedId);
+  }
+
+  /** Stops a transaction typed in waiting for the bank's, such as cash the bank will never see. */
+  async keepWithoutBank(typedId: string): Promise<Transaction> {
+    await this.awaitingRow(typedId);
+    await this.db.update(schema.transactions).set({ awaitingBank: false }).where(eq(schema.transactions.id, typedId));
+    return this.getTransaction(typedId);
+  }
+
+  /**
+   * When the bank sends a transaction that is surely one typed in and waiting,
+   * the one typed in becomes the bank's, keeping its payee, category and
+   * split. Returns the rest.
+   */
+  private async claimTypedIn(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
+    const waiting = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.awaitingBank, true)));
+    if (waiting.length === 0 || imported.length === 0) return [...imported];
+    const known = new Set(
+      (
+        await this.db
+          .select({ importId: schema.transactions.importId })
+          .from(schema.transactions)
+          .where(
+            and(
+              eq(schema.transactions.accountId, accountId),
+              inArray(
+                schema.transactions.importId,
+                imported.map((t) => t.importId),
+              ),
+            ),
+          )
+      ).map((row) => row.importId),
+    );
+    const rest: ImportedTransaction[] = [];
+    for (const transaction of imported) {
+      const typed = known.has(transaction.importId)
+        ? undefined
+        : waiting
+            .filter((candidate) => canPairByItself({ ...candidate, split: candidate.categoryId === SPLIT_CATEGORY_ID }, transaction))
+            .sort((a, b) => pairDistance(a, transaction) - pairDistance(b, transaction))[0];
+      if (!typed) {
+        rest.push(transaction);
+        continue;
+      }
+      waiting.splice(waiting.indexOf(typed), 1);
+      await this.db
+        .update(schema.transactions)
+        .set({
+          source: 'bank',
+          importId: transaction.importId,
+          date: transaction.date,
+          amount: transaction.amount,
+          memo: typed.memo || transaction.memo,
+          recurringId: typed.recurringId ?? transaction.recurringId ?? null,
+          potId: transaction.potId ?? null,
+          awaitingBank: false,
+          paired: true,
+        })
+        .where(eq(schema.transactions.id, typed.id));
+    }
+    return rest;
+  }
+
   /** The category most recently used for each payee, for auto-categorising imports. */
   async payeeCategories(): Promise<Map<string, string>> {
     const rows = await this.db
@@ -1190,9 +1381,12 @@ export class Repository {
           .where(eq(schema.deletedImports.accountId, accountId))
       ).map((row) => row.importId),
     );
-    const fresh = await this.claimTransferSides(
+    const fresh = await this.claimTypedIn(
       accountId,
-      imported.filter((transaction) => !deleted.has(transaction.importId)),
+      await this.claimTransferSides(
+        accountId,
+        imported.filter((transaction) => !deleted.has(transaction.importId)),
+      ),
     );
     const added: string[] = [];
     for (let start = 0; start < fresh.length; start += IMPORT_BATCH) {

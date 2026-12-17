@@ -255,6 +255,41 @@ export const updateRecurringSchema = z
   .refine(oneOffHasDate, ONE_OFF_DATE);
 
 /** Splits a transaction across categories. An empty list puts it back to a single category (none). */
+/** A part of a transaction typed in by hand: a category and an amount, and who was paid if it's someone else. */
+const handPartSchema = z.object({
+  categoryId: z.string().min(1),
+  amount: amountSchema,
+  payee: z.string().trim().max(200).default(''),
+});
+
+const handPartsSchema = z
+  .array(handPartSchema)
+  .max(20)
+  .refine((splits) => splits.length !== 1, 'Split across at least two categories');
+
+/** A transaction typed in by hand, such as on a phone, which waits for the bank's to pair with. */
+export const handEntrySchema = z
+  .object({
+    accountId: z.string().min(1),
+    date: isoDateSchema,
+    amount: amountSchema,
+    payee: z.string().trim().min(1, 'Who was it paid to?').max(200),
+    note: noteSchema.default(''),
+    categoryId: z.string().min(1).nullable().default(null),
+    splits: handPartsSchema.default([]),
+  })
+  .refine(({ splits, amount }) => splits.length === 0 || splits.reduce((total, split) => total + split.amount, 0) === amount, {
+    message: 'The parts must add up to the amount',
+    path: ['splits'],
+  });
+export type HandEntryInput = z.infer<typeof handEntrySchema>;
+
+/** Pairs a transaction typed in with the bank's; new parts for a split, when the bank's amount is different. */
+export const pairSchema = z.object({
+  bankTransactionId: z.string().min(1),
+  splits: handPartsSchema.optional(),
+});
+
 export const splitsSchema = z.object({
   splits: z
     .array(

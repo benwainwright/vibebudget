@@ -31,6 +31,8 @@ import {
   transactionQuerySchema,
   reportQuerySchema,
   forecastQuerySchema,
+  handEntrySchema,
+  pairSchema,
   forecast,
   addMonths,
   pendingCategorySchema,
@@ -513,6 +515,27 @@ export function createApp(deps: AppDependencies) {
 
     .post('/transactions', zValidator('json', createTransactionSchema), async (c) =>
       c.json(await repository.createTransaction(c.req.valid('json')), 201),
+    )
+
+    /** A transaction typed in by hand, which waits for the bank's to pair with. */
+    .post('/transactions/by-hand', zValidator('json', handEntrySchema), async (c) =>
+      c.json(await repository.addByHand(c.req.valid('json')), 201),
+    )
+
+    .get('/transactions/awaiting', async (c) => c.json(await repository.awaitingBank(), 200))
+
+    .get('/transactions/:id/pair-options', zValidator('param', idParam), async (c) =>
+      c.json(await repository.pairOptions(c.req.valid('param').id), 200),
+    )
+
+    .post('/transactions/:id/pair', zValidator('param', idParam), zValidator('json', pairSchema), async (c) => {
+      const { bankTransactionId, splits } = c.req.valid('json');
+      return c.json(await repository.pair(c.req.valid('param').id, bankTransactionId, splits), 200);
+    })
+
+    /** Stops it waiting for the bank's, such as for cash the bank will never see. */
+    .post('/transactions/:id/keep', zValidator('param', idParam), async (c) =>
+      c.json(await repository.keepWithoutBank(c.req.valid('param').id), 200),
     )
 
     .patch('/transactions/:id', zValidator('param', idParam), zValidator('json', updateTransactionSchema), async (c) =>

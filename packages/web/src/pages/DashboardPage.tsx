@@ -1,7 +1,8 @@
 import { addDays, toIsoDate, type Account } from '@budget/core';
-import { CheckCircleTwoTone, WarningTwoTone } from '@ant-design/icons';
-import { Alert, Card, Col, Flex, Row, Skeleton, Table, Tag, Typography } from 'antd';
-import { Link } from 'react-router';
+import { CheckCircleTwoTone, PlusOutlined, WarningTwoTone } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Flex, Grid, Row, Skeleton, Table, Tag, Typography } from 'antd';
+import { Link, useNavigate } from 'react-router';
+import { WaitingForBank } from '../components/WaitingForBank.tsx';
 import { formatDate, money } from '../format.ts';
 import { useAccounts, useDashboard, useScheduleSuggestions } from '../queries.ts';
 import { ScheduleSuggestions } from './RecurringPage.tsx';
@@ -95,10 +96,22 @@ function PossibleSchedules() {
 export function DashboardPage() {
   const dashboard = useDashboard();
   const data = dashboard.data;
+  const screens = Grid.useBreakpoint();
+  const navigate = useNavigate();
 
   return (
     <Flex vertical gap={16}>
-      <PageHeader title="Home" />
+      <PageHeader
+        title="Home"
+        extra={
+          // On a phone, the round button above the tabs does this.
+          screens.md !== false && (
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => navigate('/add')}>
+              Add transaction
+            </Button>
+          )
+        }
+      />
       {dashboard.error && <Alert type="error" title={dashboard.error.message} />}
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
@@ -109,6 +122,7 @@ export function DashboardPage() {
 
         <Col xs={24} lg={12}>
           <Flex vertical gap={16}>
+            <WaitingForBank />
             <Card title={<CardTitle>To categorise</CardTitle>}>
               {!data ? (
                 <Skeleton active paragraph={{ rows: 1 }} />

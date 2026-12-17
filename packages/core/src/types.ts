@@ -77,6 +77,8 @@ export interface Transaction {
   transferAccountId: string | null;
   /** The account's balance once this transaction is counted. Only on transactions listed by the server. */
   balance?: Minor;
+  /** Typed in by hand and waiting for the bank's transaction to pair with. */
+  awaitingBank?: boolean;
 }
 
 export interface CategoryGroup {
