@@ -1714,10 +1714,19 @@ export class Repository {
 
   /** How many on-budget transactions this month, and pending payments, have no category yet. */
   async uncategorisedCounts(month: Month): Promise<{ uncategorised: number; uncategorisedPending: number }> {
-    const count = sql<number>`count(*)::int`;
-    const [[transactions], [pending]] = (await Promise.all([
+    const { transactions, pending } = await this.uncategorised(month);
+    return { uncategorised: transactions.length, uncategorisedPending: pending.length };
+  }
+
+  /**
+   * On-budget transactions in the month with no category, and pending card
+   * payments with none: the transaction ids, and each pending one's account
+   * and the bank's id for it.
+   */
+  async uncategorised(month: Month): Promise<{ transactions: string[]; pending: string[] }> {
+    const [transactions, pending] = await Promise.all([
       this.db
-        .select({ count })
+        .select({ id: schema.transactions.id })
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
         .where(
@@ -1729,7 +1738,7 @@ export class Repository {
           ),
         ),
       this.db
-        .select({ count })
+        .select({ accountId: schema.pendingTransactions.accountId, importId: schema.pendingTransactions.importId })
         .from(schema.pendingTransactions)
         .innerJoin(schema.accounts, eq(schema.pendingTransactions.accountId, schema.accounts.id))
         .where(
@@ -1741,8 +1750,11 @@ export class Repository {
               and typed.pending_import_id = ${schema.pendingTransactions.importId} and typed.awaiting_bank)`,
           ),
         ),
-    ])) as [[{ count: number }], [{ count: number }]];
-    return { uncategorised: transactions.count, uncategorisedPending: pending.count };
+    ]);
+    return {
+      transactions: transactions.map((row) => row.id),
+      pending: pending.map((row) => `${row.accountId}:${row.importId}`),
+    };
   }
 
   // Payees

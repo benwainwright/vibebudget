@@ -140,6 +140,27 @@ describe('warnings that turn red', () => {
     expect(m.pushes.map((push) => [push.endpoint, push.payload.card])).toEqual([[laptop.endpoint, 'forecast']]);
   });
 
+  it('says when a sync brings in transactions no rule could categorise, pending ones too', async () => {
+    const { account } = await seed();
+    await m.call('POST', '/push/subscriptions', phone);
+    expect(await sync()).toEqual([]);
+    // Money coming in, so nothing else turns red.
+    const income = (payee: string) => m.call('POST', '/transactions', { accountId: account.id, date: '2026-12-10', payee, amount: 1000 });
+    await income('Mystery');
+    expect(await sync()).toEqual(['uncategorised']);
+    expect(m.pushes.at(-1)?.payload).toEqual({
+      card: 'uncategorised',
+      title: '1 transaction needs a category',
+      body: 'No rule matched them. Tap to categorise them.',
+      url: '/',
+    });
+    // Still the same one: no news.
+    expect(await sync()).toEqual([]);
+    await m.repository.replacePending(account.id, [{ importId: 'card-1', date: '2026-12-13', amount: 500, payee: 'Refund', memo: '' }]);
+    expect(await sync()).toEqual(['uncategorised']);
+    expect(m.pushes.at(-1)?.payload.title).toBe('2 transactions need a category');
+  });
+
   it('treats a card it hasn’t noted before as green', async () => {
     const { category, spend } = await seed();
     await spend(await category('Food'), -1000);

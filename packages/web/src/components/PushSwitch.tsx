@@ -67,7 +67,7 @@ export function PushSwitch() {
   ) : (
     <SwitchField
       label="Notify me on this device"
-      description="When a sync turns a warning red (an overspent category, a bill that might bounce, or money running out), even with the app closed. Tap it to open the home page."
+      description="When a sync turns a warning red (an overspent category, a bill that might bounce, money running out, or a transaction no rule could categorise), even with the app closed. Tap it to open the home page."
       checked={subscribed}
       disabled={busy}
       onChange={(on) => void change(on)}

@@ -16,7 +16,7 @@ import { logEvent } from './log.ts';
 import type { Repository } from './repository.ts';
 
 /** The home page's warning cards that can tell you when they turn red. */
-export const WARNING_CARDS = ['overspent', 'bills', 'forecast'] as const;
+export const WARNING_CARDS = ['overspent', 'bills', 'forecast', 'uncategorised'] as const;
 export type WarningCard = (typeof WARNING_CARDS)[number];
 
 /** How far ahead the forecast warning looks, as the home page does. */
@@ -65,13 +65,15 @@ export function webPushSender(authSecret: string): PushSender {
 }
 
 const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const day = (date: IsoDate) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /**
  * Watches the home page's warnings, and sends a push notification for a card
  * when something new turns it red: a category newly overspent, a bill newly
- * at risk, or money newly running out. Run after a sync in the background.
+ * at risk, money newly running out, or a transaction no rule could categorise.
+ * Run after a sync in the background.
  */
 export class Warnings {
   constructor(
@@ -84,12 +86,13 @@ export class Warnings {
   async current(): Promise<Record<WarningCard, Warning>> {
     const today = toIsoDate(this.now());
     const month = monthOf(today);
-    const [input, recurring, matches, accounts, recent] = await Promise.all([
+    const [input, recurring, matches, accounts, recent, uncategorised] = await Promise.all([
       this.repository.budgetInput(today),
       this.repository.listRecurring(),
       this.repository.recurringMatches(),
       this.repository.listAccounts(),
       this.repository.budgetChangesSince(`${addMonths(month, -1)}-01`),
+      this.repository.uncategorised(month),
     ]);
     const budget = computeBudget(input, month);
 
@@ -114,6 +117,11 @@ export class Warnings {
         keys: firstShortDay ? [firstShortDay] : [],
         title: 'Money is forecast to run out',
         body: firstShortDay ? `Your money drops below zero on ${day(firstShortDay)}. Tap to see the forecast.` : '',
+      },
+      uncategorised: {
+        keys: [...uncategorised.transactions, ...uncategorised.pending.map((key) => `pending:${key}`)],
+        title: `${count(uncategorised.transactions.length + uncategorised.pending.length, 'transaction needs', 'transactions need')} a category`,
+        body: 'No rule matched them. Tap to categorise them.',
       },
     };
   }
