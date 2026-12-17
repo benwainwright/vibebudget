@@ -2,6 +2,10 @@ import {
   assignSchema,
   formatMoney,
   INCOME_CATEGORY_ID,
+  matchesQuery,
+  parseQuery,
+  SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
   completeBankLinkSchema,
   computeBudget,
   withScheduled,
@@ -64,7 +68,7 @@ import { mapTransaction } from './monzo/mapping.ts';
 import { GoCardlessError } from './gocardless/client.ts';
 import { AutoBudgeter } from './auto-budget.ts';
 import { PotSync } from './pot-sync.ts';
-import type { Repository } from './repository.ts';
+import type { Repository, TransactionFilter } from './repository.ts';
 import { vapidKeys, Warnings, webPushSender, type PushSender } from './warnings.ts';
 
 export interface AppDependencies {
@@ -517,8 +521,29 @@ export function createApp(deps: AppDependencies) {
     // Transactions
 
     .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-      const { accountId, month, uncategorised, recurringId, tag, potId, categoryId, limit, cursor, sort, order } = c.req.valid('query');
-      const filter = { accountId, month, uncategorised: uncategorised === 'true', recurringId, tag, potId, categoryId };
+      const { accountId, month, uncategorised, recurringId, tag, potId, categoryId, q, limit, cursor, sort, order } = c.req.valid('query');
+      const filter: TransactionFilter = { accountId, month, uncategorised: uncategorised === 'true', recurringId, tag, potId, categoryId };
+      const parsed = parseQuery(q ?? '');
+      if (!parsed.ok) return c.json({ error: parsed.error.message }, 400);
+      if (parsed.query) {
+        const [candidates, accounts, categories] = await Promise.all([
+          repository.searchable(filter),
+          repository.listAccounts(),
+          repository.listCategories(),
+        ]);
+        const names = {
+          accounts: new Map(accounts.map((account) => [account.id, account.name])),
+          categories: new Map([
+            [INCOME_CATEGORY_ID, 'Ready to Assign'],
+            [TRANSFER_CATEGORY_ID, 'Transfer'],
+            [SPLIT_CATEGORY_ID, 'Split'],
+            ...categories.map((category) => [category.id, category.name] as const),
+          ]),
+        };
+        filter.ids = candidates
+          .filter((transaction) => matchesQuery(parsed.query, transaction, names))
+          .map((transaction) => transaction.id);
+      }
       return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor, { sort, order }), 200);
     })
 

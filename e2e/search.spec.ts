@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { App } from './pages/app.ts';
+import { Api } from './support.ts';
+
+// Searching transactions with the query language, helped by suggestions.
+test.describe.configure({ mode: 'serial' });
+
+let app: App;
+let api: Api;
+
+test.beforeAll(async ({ browser, playwright }) => {
+  api = await Api.fresh(playwright);
+  const current = (await api.account('Current', 100)).id;
+  const ids = await api.categories({ Everyday: ['Groceries', 'Haircut'] });
+  await api.transaction(current, 'Bee Barbers', -12, { categoryId: ids.Groceries });
+  await api.transaction(current, 'Bee Barbers', -20, { categoryId: ids.Haircut });
+  await api.transaction(current, 'Bee Network', -2.5);
+  await api.transaction(current, 'Tesco', -40, { categoryId: ids.Groceries });
+  app = await App.signedIn(browser, api);
+  await app.transactions.goto();
+});
+
+test.afterAll(async () => {
+  await app.close();
+  await api.dispose();
+});
+
+test('suggests fields, operators and the field’s own values as you type', async () => {
+  const { transactions } = app;
+  await transactions.search.click();
+  await expect(transactions.suggestions.first()).toContainText('payee');
+  await transactions.typeSearch('pay');
+  await transactions.pickSuggestion('payee');
+  await expect(transactions.suggestions.first()).toContainText('=');
+  await transactions.pickSuggestion('=');
+  await transactions.typeSearch('bee');
+  await expect(transactions.suggestions).toHaveCount(2);
+  await transactions.pickSuggestion('Bee Barbers');
+  await expect(transactions.search).toHaveValue('payee = "Bee Barbers" ');
+  await expect.poll(() => transactions.payees()).toEqual(['Bee Barbers', 'Bee Barbers']);
+  await app.page.screenshot({ path: 'test-results/search-values.png' });
+});
+
+test('joins clauses with and, or, not and brackets', async () => {
+  const { transactions } = app;
+  await transactions.typeSearch('and (amount < 15 or not category = ');
+  await expect(transactions.suggestions.first()).toContainText('none');
+  await app.page.screenshot({ path: 'test-results/search-categories.png' });
+  await transactions.pickSuggestion('Haircut');
+  await transactions.typeSearch(')');
+  await expect.poll(() => transactions.payees()).toEqual(['Bee Barbers']);
+  await expect(transactions.transaction('Bee Barbers')).toContainText('-£12.00');
+});
+
+test('says what’s wrong with a query that doesn’t read', async () => {
+  const { transactions } = app;
+  await transactions.search.fill('amount > lots');
+  await expect(app.page.getByRole('alert')).toHaveText('Expected an amount for amount, like 12.50');
+  await app.page.screenshot({ path: 'test-results/search-error.png' });
+  await transactions.search.fill('bee');
+  await expect.poll(() => transactions.payees()).toEqual(['Bee Network', 'Bee Barbers', 'Bee Barbers']);
+});

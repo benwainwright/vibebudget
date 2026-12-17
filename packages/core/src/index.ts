@@ -12,3 +12,4 @@ export * from './detect.ts';
 export * from './targets.ts';
 export * from './forecast.ts';
 export * from './pairing.ts';
+export * from './query.ts';

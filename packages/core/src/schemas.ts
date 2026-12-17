@@ -120,6 +120,8 @@ export const transactionQuerySchema = z.object({
   potId: z.string().min(1).optional(),
   /** Only transactions in this category, whole or as part of a split. */
   categoryId: z.string().min(1).optional(),
+  /** Only transactions a search query matches; see query.ts. */
+  q: z.string().max(1000).optional(),
   /** Page size, 1 to 500. Defaults to 100. */
   limit: z
     .string()

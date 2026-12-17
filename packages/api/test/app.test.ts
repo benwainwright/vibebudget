@@ -301,6 +301,34 @@ describe('transactions', () => {
     expect((await t.call('PATCH', `/transactions/${created.body.id}`, { memo: 'x' })).status).toBe(404);
   });
 
+  it('searches transactions with a query, together with other filters', async () => {
+    const { rent, power, account } = await seedBudget();
+    const spend = async (payee: string, amount: number, categoryId: string | null) =>
+      (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-05', amount, payee, categoryId })).body;
+    await spend('Landlord', -90000, rent.id);
+    await spend('Power Co', -3000, power.id);
+    const shop = await spend('Shop', -3000, null);
+    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+      splits: [
+        { categoryId: rent.id, amount: -1000 },
+        { categoryId: power.id, amount: -2000 },
+      ],
+    });
+    await spend('Employer', 200000, INCOME_CATEGORY_ID);
+    const search = async (q: string, extra = '') =>
+      (await t.call('GET', `/transactions?q=${encodeURIComponent(q)}${extra}`)).body.items?.map((item: { payee: string }) => item.payee);
+    expect(await search('category = power')).toEqual(expect.arrayContaining(['Power Co', 'Shop']));
+    expect(await search('category = power')).toHaveLength(2);
+    expect(await search('(amount < 50 or payee ~ land) and not category = power')).toEqual(['Landlord']);
+    expect(await search('category = "Ready to Assign" and account = current and payee != "starting balance"')).toEqual(['Employer']);
+    expect(await search('direction = out', `&accountId=${account.id}&limit=1`)).toHaveLength(1);
+    expect(await search('nothing like this')).toEqual([]);
+    expect(await search('')).toHaveLength(5); // With the starting balance.
+    const bad = await t.call('GET', `/transactions?q=${encodeURIComponent('amount > lots')}`);
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toBe('Expected an amount for amount, like 12.50');
+  });
+
   it('pages through transactions newest first, with stable cursors', async () => {
     const account = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
     for (const [date, payee] of [

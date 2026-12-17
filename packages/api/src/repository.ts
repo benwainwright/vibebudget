@@ -101,6 +101,8 @@ export interface TransactionFilter {
   potId?: string;
   /** Only transactions in this category, whole or as part of a split. */
   categoryId?: string;
+  /** Only these transactions, such as the ones a search matched. */
+  ids?: readonly string[];
 }
 
 /** A tag in use, and how many transactions have it. */
@@ -908,6 +910,8 @@ export class Repository {
     if (filter.recurringId) conditions.push(eq(schema.transactions.recurringId, filter.recurringId));
     if (filter.tag) conditions.push(arrayContains(schema.transactions.tags, [filter.tag]));
     if (filter.potId) conditions.push(eq(schema.transactions.potId, filter.potId));
+    // One parameter however many there are; ids never have commas.
+    if (filter.ids) conditions.push(sql`${schema.transactions.id} = any(string_to_array(${filter.ids.join(',')}, ','))`);
     if (filter.categoryId) {
       const parts = this.db
         .select({ id: schema.transactionSplits.transactionId })
@@ -938,6 +942,11 @@ export class Repository {
       .groupBy(tagged.tag)
       .orderBy(asc(tagged.tag));
     return rows;
+  }
+
+  /** Every transaction a search could look at, with its splits. */
+  async searchable(filter: TransactionFilter): Promise<Transaction[]> {
+    return this.withSplits(await this.listTransactions(filter));
   }
 
   async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {

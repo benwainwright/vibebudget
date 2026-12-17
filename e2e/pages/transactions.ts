@@ -7,6 +7,26 @@ export class TransactionsPage extends Component {
     await this.page.goto(accountId ? `/transactions?accountId=${accountId}` : '/transactions');
   }
 
+  /** The search box, for the query language. */
+  get search(): Locator {
+    return this.page.getByRole('combobox', { name: 'Search transactions' });
+  }
+
+  /** What the search box suggests at the cursor. */
+  get suggestions(): Locator {
+    return this.page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option');
+  }
+
+  /** Types into the search box, a key at a time as you would. */
+  async typeSearch(text: string) {
+    await this.search.pressSequentially(text);
+  }
+
+  /** Picks a suggestion from the list. */
+  async pickSuggestion(label: string) {
+    await this.suggestions.filter({ has: this.page.getByText(label, { exact: true }) }).click();
+  }
+
   transaction(payee: string): Locator {
     return this.page.getByTestId(`transaction-${payee}`);
   }

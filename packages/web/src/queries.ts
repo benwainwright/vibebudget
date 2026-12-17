@@ -29,6 +29,8 @@ export interface TransactionFilters {
   tag?: string;
   /** Only transactions in this category, whole or as part of a split. */
   categoryId?: string;
+  /** Only transactions a search query matches. */
+  q?: string;
   /** Newest first unless given. */
   sort?: TransactionSort;
   order?: SortOrder;
@@ -43,7 +45,7 @@ const sortParams = (filters: TransactionFilters) =>
 
 /** Drops unset filters and the usual order, so the same list always has the same cache key. */
 const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, uncategorised, recurringId, month, tag, categoryId } = filters;
+  const { accountId, uncategorised, recurringId, month, tag, categoryId, q } = filters;
   return {
     ...(accountId ? { accountId } : {}),
     ...(uncategorised ? { uncategorised } : {}),
@@ -51,6 +53,7 @@ const normalise = (filters: TransactionFilters): TransactionFilters => {
     ...(month ? { month } : {}),
     ...(tag ? { tag } : {}),
     ...(categoryId ? { categoryId } : {}),
+    ...(q ? { q } : {}),
     ...sortParams(filters),
   };
 };
@@ -183,6 +186,7 @@ export const queries = {
               ...(filters.month ? { month: filters.month } : {}),
               ...(filters.tag ? { tag: filters.tag } : {}),
               ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+              ...(filters.q ? { q: filters.q } : {}),
               ...sortParams(filters),
             },
           }),
