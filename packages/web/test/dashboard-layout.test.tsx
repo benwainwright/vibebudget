@@ -1,0 +1,226 @@
+import { currentMonth, DASHBOARD_SECTIONS } from '@budget/core';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dropped } from '../src/components/DashboardCustomiser.tsx';
+import { account, mockApi, renderApp } from './harness.tsx';
+
+const dragEnd = vi.hoisted(() => ({ current: null as ((event: unknown) => void) | null }));
+vi.mock('@dnd-kit/core', async (original) => {
+  const real = await original<typeof import('@dnd-kit/core')>();
+  return {
+    ...real,
+    DndContext: (props: Parameters<typeof real.DndContext>[0]) => {
+      dragEnd.current = props.onDragEnd as (event: unknown) => void;
+      return createElement(real.DndContext, props);
+    },
+  };
+});
+
+const dashboard = {
+  period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
+  billsAtRisk: [],
+  upcoming: [],
+  uncategorised: 0,
+  uncategorisedPending: 0,
+  month: '2026-12',
+};
+const groups = [
+  { id: 'g2', name: 'Bills', sortOrder: 2, potId: null },
+  { id: 'g1', name: 'Everyday', sortOrder: 1, potId: null },
+];
+const category = (id: string, groupId: string, name: string, sortOrder = 1, hidden = false) => ({
+  id,
+  groupId,
+  name,
+  sortOrder,
+  hidden,
+  potId: null,
+});
+const categories = [
+  category('eat', 'g1', 'Eating out', 2),
+  category('food', 'g1', 'Groceries'),
+  category('rent', 'g2', 'Rent'),
+  category('old', 'g1', 'Old', 3, true),
+];
+const line = (id: string, name: string, available: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  name,
+  available,
+  hidden: false,
+  target: null,
+  targetFunded: 0,
+  ...extra,
+});
+const budget = {
+  month: currentMonth(),
+  groups: [
+    {
+      categories: [
+        line('food', 'Groceries', 12000, { target: 30000, targetFunded: 20000 }),
+        line('eat', 'Eating out', -2500),
+        line('old', 'Old', -100, { hidden: true }),
+        line('rent', 'Rent', 0),
+      ],
+    },
+  ],
+};
+const forecast = (fields: Record<string, unknown> = {}) => ({
+  firstShortDay: null,
+  lowest: { date: '2027-03-01', balance: 4200 },
+  ...fields,
+});
+const layout = (fields: Record<string, unknown> = {}) => ({ order: [...DASHBOARD_SECTIONS], hidden: [], categories: [], ...fields });
+const base = (extra: Record<string, unknown> = {}) => {
+  let saved: unknown = null;
+  return mockApi({
+    'GET /api/accounts': [account()],
+    'GET /api/dashboard': dashboard,
+    'GET /api/categories': { groups, categories },
+    [`GET /api/budget/${currentMonth()}`]: budget,
+    'GET /api/transactions/awaiting': [],
+    'GET /api/recurring/suggestions': [],
+    'GET /api/reports/forecast': forecast(),
+    'GET /api/settings/dashboard': layout(),
+    ...extra,
+    ...(extra['GET /api/settings/dashboard'] ? { 'GET /api/settings/dashboard': () => saved ?? extra['GET /api/settings/dashboard'] } : {}),
+    'PUT /api/settings/dashboard': ({ body }: { body: unknown }) => (saved = body),
+  });
+};
+const sectionOrder = () => [...document.querySelectorAll('[data-section]')].map((element) => element.getAttribute('data-section'));
+
+afterEach(() => localStorage.clear());
+
+describe('the home page’s sections', () => {
+  it('warns of overspent categories, says whether the forecast drops below zero, and links to it', async () => {
+    base();
+    renderApp('/');
+    const over = await screen.findByTestId('overspent');
+    expect(over).toHaveTextContent('Eating out£25.00 over');
+    // Hidden ones aren't listed.
+    expect(over).not.toHaveTextContent('Old');
+    expect(within(over).getByRole('link', { name: 'Cover it in the budget' })).toHaveAttribute('href', '/budget');
+    const summary = await screen.findByTestId('forecast-summary');
+    expect(summary).toHaveTextContent('Money stays above zero for the next 12 months.');
+    expect(summary).toHaveTextContent('At its lowest, on 1 Mar 2027, you’d have £42.00. Targets spend what’s funded for them.');
+    expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute('href', '/reports?tab=forecast&months=12');
+  });
+
+  it('says when money runs out, with targets in full when that was last chosen, and when nothing is overspent', async () => {
+    localStorage.setItem('forecast-targets', 'full');
+    const api = base({
+      'GET /api/reports/forecast': forecast({ firstShortDay: '2027-02-01', lowest: { date: '2027-02-03', balance: -500 } }),
+      [`GET /api/budget/${currentMonth()}`]: { ...budget, groups: [{ categories: [line('food', 'Groceries', 100)] }] },
+    });
+    renderApp('/');
+    expect(await screen.findByText('Money drops below zero on 1 Feb 2027')).toBeInTheDocument();
+    expect(screen.getByTestId('forecast-summary')).toHaveTextContent('Targets spend in full.');
+    expect(screen.getByText('No category has spent more than it had this month.')).toBeInTheDocument();
+    expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=12&targets=full');
+  });
+
+  it('shows why the forecast or budget couldn’t load', async () => {
+    base({
+      'GET /api/reports/forecast': { status: 500, body: { error: 'Forecast failed' } },
+      [`GET /api/budget/${currentMonth()}`]: { status: 500, body: { error: 'Budget failed' } },
+      'GET /api/settings/dashboard': layout({ categories: ['food'] }),
+    });
+    renderApp('/');
+    expect(await screen.findByText('Forecast failed')).toBeInTheDocument();
+    expect(await screen.findAllByText('Budget failed')).toHaveLength(2);
+  });
+
+  it('shows the categories chosen for the budget summary, and asks for some when there are none', async () => {
+    base({ 'GET /api/settings/dashboard': layout({ categories: ['rent', 'gone', 'food'] }) });
+    renderApp('/');
+    const summary = await screen.findByTestId('budget-summary');
+    expect([...summary.querySelectorAll('[data-testid^="summary-"]')].map((row) => row.textContent)).toEqual([
+      'Rent£0.00',
+      'Groceries£200.00 of £300.00 target£120.00',
+    ]);
+  });
+
+  it('lays out the sections as saved, and customises them', async () => {
+    const api = base({
+      'GET /api/settings/dashboard': layout({
+        order: ['summary', ...DASHBOARD_SECTIONS.filter((id) => id !== 'summary')],
+        hidden: ['bills'],
+      }),
+    });
+    const { user } = renderApp('/');
+    await waitFor(() => expect(sectionOrder()[0]).toBe('summary'));
+    expect(sectionOrder()).not.toContain('bills');
+
+    // With nothing chosen, the summary offers to choose.
+    await user.click(screen.getByRole('button', { name: 'Choose categories' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Customise the home page' });
+    const rows = () =>
+      within(drawer)
+        .getAllByTestId(/^section-/)
+        .map((row) => row.getAttribute('data-testid'));
+    expect(rows()[0]).toBe('section-summary');
+    expect(within(drawer).getByRole('switch', { name: 'Show Bills at risk' })).not.toBeChecked();
+    expect(within(drawer).getByRole('button', { name: 'Move Budget summary up' })).toBeDisabled();
+    expect(within(drawer).getByRole('button', { name: 'Move Bills at risk down' })).toBeDisabled();
+
+    await user.click(within(drawer).getByRole('button', { name: 'Move Budget summary down' }));
+    await waitFor(() => expect(rows().slice(0, 2)).toEqual(['section-accounts', 'section-summary']));
+    await waitFor(() => expect(sectionOrder().slice(0, 2)).toEqual(['accounts', 'summary']));
+    await user.click(within(drawer).getByRole('button', { name: 'Move Budget summary up' }));
+    await user.click(within(drawer).getByRole('switch', { name: 'Show Bills at risk' }));
+    await user.click(within(drawer).getByRole('switch', { name: 'Show Forecast' }));
+    await waitFor(() => expect(sectionOrder()).not.toContain('forecast'));
+    expect(sectionOrder()).toContain('bills');
+
+    await user.click(within(drawer).getByLabelText('Categories in the budget summary'));
+    expect(screen.getAllByText('Everyday')[0]).toBeInTheDocument();
+    await user.click(await screen.findByTitle('Groceries'));
+    expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
+
+    await waitFor(() => expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ categories: ['food'] }));
+    expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ hidden: ['forecast'] });
+    // Dragged: jsdom has no layout to drag in, so the drop is made as dnd-kit would make it.
+    expect(within(drawer).getByRole('button', { name: 'Drag Accounts' })).toBeInTheDocument();
+    act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'summary' } } as never));
+    await waitFor(() => expect(rows().slice(0, 2)).toEqual(['section-forecast', 'section-summary']));
+
+    await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Customise the home page' })).not.toBeInTheDocument());
+
+    // Opened from the header too.
+    await user.click(screen.getByRole('button', { name: 'Customise' }));
+    expect(await screen.findByRole('dialog', { name: 'Customise the home page' })).toBeInTheDocument();
+  });
+
+  it('waits for the budget before showing the summary', async () => {
+    base({
+      'GET /api/settings/dashboard': layout({ categories: ['food'] }),
+      [`GET /api/budget/${currentMonth()}`]: () => new Promise(() => undefined),
+    });
+    renderApp('/');
+    await waitFor(() => expect(document.querySelector('[data-section="summary"] .ant-skeleton')).not.toBeNull());
+  });
+
+  it('works out where a dragged section lands', () => {
+    const order = ['accounts', 'waiting', 'forecast'] as const;
+    expect(dropped(order, { active: { id: 'forecast' }, over: { id: 'accounts' } } as never)).toEqual(['forecast', 'accounts', 'waiting']);
+    expect(dropped(order, { active: { id: 'forecast' }, over: { id: 'forecast' } } as never)).toEqual([...order]);
+    expect(dropped(order, { active: { id: 'forecast' }, over: null } as never)).toEqual([...order]);
+  });
+
+  it('opens the customiser along the bottom on a phone', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    base();
+    const { user } = renderApp('/');
+    await user.click(await screen.findByRole('button', { name: 'Customise' }));
+    await waitFor(() => expect(document.querySelector('.ant-drawer-bottom')).not.toBeNull());
+    vi.unstubAllGlobals();
+  });
+});

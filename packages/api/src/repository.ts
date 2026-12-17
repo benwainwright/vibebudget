@@ -41,6 +41,9 @@ import {
   type UpdateRecurringInput,
   type UpdateRuleInput,
   type UpdateTransactionInput,
+  DASHBOARD_SECTIONS,
+  type DashboardLayout,
+  type DashboardSection,
 } from '@budget/core';
 import { exportData, importData, type ExportFile, type ImportSummary } from './data-transfer.ts';
 import {
@@ -1747,6 +1750,25 @@ export class Repository {
   }
 
   // Settings
+
+  /** How the home page is laid out: as saved, with any section added since put at the end. */
+  async dashboardLayout(): Promise<DashboardLayout> {
+    const saved = await this.getSetting<DashboardLayout>('dashboard');
+    if (!saved) return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
+    const known = (list: readonly string[]) =>
+      list.filter((id): id is DashboardSection => DASHBOARD_SECTIONS.includes(id as DashboardSection));
+    const order = known(saved.order);
+    return {
+      order: [...order, ...DASHBOARD_SECTIONS.filter((id) => !order.includes(id))],
+      hidden: known(saved.hidden),
+      categories: saved.categories,
+    };
+  }
+
+  async setDashboardLayout(layout: DashboardLayout): Promise<DashboardLayout> {
+    await this.setSetting('dashboard', layout);
+    return this.dashboardLayout();
+  }
 
   async getSetting<T>(key: string): Promise<T | null> {
     const [row] = await this.db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));

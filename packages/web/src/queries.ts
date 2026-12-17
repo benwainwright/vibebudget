@@ -1,4 +1,4 @@
-import { currentMonth, addMonths, type Month, type SortOrder, type TransactionSort } from '@budget/core';
+import { currentMonth, addMonths, type ForecastTargets, type Month, type SortOrder, type TransactionSort } from '@budget/core';
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -127,6 +127,7 @@ export const queries = {
       queryKey: ['pots', 'activity', accountId, potId],
       queryFn: () => unwrap(client.accounts[':id'].pots[':potId'].$get({ param: { id: accountId, potId } })),
     }),
+  dashboardLayout: () => queryOptions({ queryKey: ['dashboard-layout'], queryFn: () => unwrap(client.settings.dashboard.$get()) }),
   // Typed in by hand and waiting for the bank's to pair with. Looked at afresh each time, as a sync can pair them.
   awaiting: () => queryOptions({ queryKey: ['awaiting'], queryFn: () => unwrap(client.transactions.awaiting.$get()), staleTime: 0 }),
   pairOptions: (id: string) =>
@@ -135,11 +136,10 @@ export const queries = {
       queryFn: () => unwrap(client.transactions[':id']['pair-options'].$get({ param: { id } })),
       staleTime: 0,
     }),
-  forecast: (months: number, budget: boolean) =>
+  forecast: (months: number, targets: ForecastTargets) =>
     queryOptions({
-      queryKey: ['reports', 'forecast', months, budget],
-      queryFn: () =>
-        unwrap(client.reports.forecast.$get({ query: { months: String(months), budget: String(budget) as 'true' | 'false' } })),
+      queryKey: ['reports', 'forecast', months, targets],
+      queryFn: () => unwrap(client.reports.forecast.$get({ query: { months: String(months), targets } })),
       // Any change to the budget, schedules or balances changes it, so it's worked out each time it shows.
       staleTime: 0,
     }),
@@ -191,8 +191,9 @@ export const usePending = (accountId?: string) => useQuery(queries.pending(accou
 export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
 export const useAwaiting = () => useQuery(queries.awaiting());
+export const useDashboardLayout = () => useQuery(queries.dashboardLayout());
 export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
-export const useForecast = (months: number, budget: boolean) => useQuery(queries.forecast(months, budget));
+export const useForecast = (months: number, targets: ForecastTargets) => useQuery(queries.forecast(months, targets));
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>
   useInfiniteQuery({ ...queries.transactions(filters), enabled });
 

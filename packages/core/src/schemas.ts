@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { isIsoDate, isMonth, monthRange } from './month.ts';
 import { DIRECTIONS, FREQUENCIES, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
-import { ACCOUNT_TYPES, BANK_PROVIDERS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
+import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
 import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from './targets.ts';
+import { FORECAST_TARGETS } from './forecast.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
 export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
@@ -144,8 +145,8 @@ export const MAX_FORECAST_MONTHS = 12;
 
 export const forecastQuerySchema = z.object({
   months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(3),
-  /** "true" also spends what's budgeted in categories without schedules or a target. */
-  budget: z.enum(['true', 'false']).default('false'),
+  /** Whether targets spend only what's funded for them, or all they ask for. */
+  targets: z.enum(FORECAST_TARGETS).default('funded'),
 });
 
 const dayOfMonth = z.number().int().min(1).max(31);
@@ -398,3 +399,11 @@ export interface PayeeSummary {
   /** Rules that rename other payees to this one. */
   renamedFrom: number;
 }
+
+const dashboardSection = z.enum(DASHBOARD_SECTIONS);
+/** The home page's layout, saved whole. */
+export const dashboardLayoutSchema = z.object({
+  order: z.array(dashboardSection).max(DASHBOARD_SECTIONS.length),
+  hidden: z.array(dashboardSection).max(DASHBOARD_SECTIONS.length),
+  categories: z.array(z.string().min(1)).max(500),
+});

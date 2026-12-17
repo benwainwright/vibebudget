@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forecast, ruleOf, type BudgetMonth, type RecurringTransaction } from '../src/index.ts';
+import { forecast, INCOME_CATEGORY_ID, type BudgetInput, type Category, type RecurringTransaction } from '../src/index.ts';
 
 const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
   name: fields.id,
@@ -15,113 +15,142 @@ const schedule = (fields: Partial<RecurringTransaction> & { id: string }): Recur
   isSalary: false,
   ...fields,
 });
-type Line = BudgetMonth['groups'][number]['categories'][number];
-const line = (id: string, fields: Partial<Line> = {}) =>
-  ({ id, name: id, assigned: 0, available: 0, target: null, targetRule: null, ...fields }) as Line;
-const budget = (month: string, categories: Line[]) => ({ month, groups: [{ categories }] }) as unknown as BudgetMonth;
+const category = (id: string, sortOrder: number, hidden = false): Category => ({
+  id,
+  groupId: 'g1',
+  name: id,
+  sortOrder,
+  hidden,
+  potId: null,
+});
 
 const recurring = [
-  schedule({ id: 'Pay', isSalary: true, amount: 300000, anchorDate: '2026-11-25' }),
+  schedule({ id: 'Pay', isSalary: true, amount: 300000, anchorDate: '2026-11-25', categoryId: INCOME_CATEGORY_ID }),
   schedule({ id: 'Rent', categoryId: 'rent', amount: -150000, anchorDate: '2026-12-01' }),
   schedule({ id: 'Gym', categoryId: 'gym', amount: -3000, anchorDate: '2026-12-10' }),
   schedule({ id: 'Netflix', amount: -1000, anchorDate: '2026-12-28' }),
-  schedule({ id: 'Insurance', categoryId: 'insurance', frequency: 'yearly', amount: -50000, anchorDate: '2027-06-01' }),
   schedule({ id: 'Vague', amount: null, anchorDate: '2026-12-20' }),
 ];
 const matches = [
   { recurringId: 'Pay', date: '2026-11-25' },
   { recurringId: 'Rent', date: '2026-12-01' },
+  { recurringId: null, date: '2026-12-02' },
 ];
-const yearly = (amount: number, dueDate: string) => ruleOf({ kind: 'yearly', amount, dueDate, unit: 'year', mode: 'add' });
-const december = budget('2026-12', [
-  line('rent', { assigned: 150000 }),
-  line('gym', { assigned: 3000, available: 3000 }),
-  line('food', { assigned: 40000, available: 15001 }),
-  line('fun', { assigned: 6200 }),
-  line('car', { available: 20000, targetRule: yearly(60000, '2027-01-15') }),
-  line('insurance', { available: 10000, targetRule: yearly(50000, '2027-06-01') }),
-]);
-const january = budget('2027-01', [line('food', { assigned: 31000 }), line('gym', { target: 3000 })]);
+const budget: BudgetInput = {
+  groups: [{ id: 'g1', name: 'Everything', sortOrder: 1, potId: null }],
+  categories: [
+    category('rent', 1),
+    category('gym', 2),
+    category('food', 3),
+    category('car', 4),
+    category('old', 5, true),
+    category('gone', 6),
+  ],
+  targets: [
+    { categoryId: 'food', month: '2026-12', amount: 5000, kind: 'weekly', dueDate: '2026-12-19', unit: 'week', mode: 'add' },
+    { categoryId: 'car', month: '2026-12', amount: 400000, kind: 'yearly', dueDate: '2027-01-15', unit: 'year', mode: 'add' },
+    // A category with schedules spends those instead; hidden ones and ended targets spend nothing.
+    { categoryId: 'gym', month: '2026-12', amount: 9900 },
+    { categoryId: 'old', month: '2026-12', amount: 9900 },
+    { categoryId: 'gone', month: '2026-11', amount: 9900 },
+    { categoryId: 'gone', month: '2026-12', amount: null },
+  ],
+  assignments: [{ month: '2026-12', categoryId: 'food', amount: 5000 }],
+  transactions: [{ date: '2026-12-01', amount: 20000, categoryId: INCOME_CATEGORY_ID }],
+};
+const run = (targets: 'funded' | 'full', fields: Partial<Parameters<typeof forecast>[0]> = {}) =>
+  forecast({ today: '2026-12-17', months: 1, opening: 20000, recurring, matches, budget, targets, ...fields });
 
 describe('forecast', () => {
-  const result = forecast({
-    today: '2026-12-17',
-    months: 1,
-    opening: 2000,
-    recurring,
-    matches,
-    budgets: [december, january],
-    spending: true,
-  });
+  const funded = run('funded');
 
   it('runs to the end of the month after next, a day at a time', () => {
-    expect(result.from).toBe('2026-12-17');
-    expect(result.to).toBe('2027-01-31');
-    expect(result.days).toHaveLength(46);
+    expect(funded.from).toBe('2026-12-17');
+    expect(funded.to).toBe('2027-01-31');
+    expect(funded.days).toHaveLength(46);
+    expect(funded.targets).toBe('funded');
   });
 
-  it('puts schedules and savings targets on their dates, a late one today, and money in before money out', () => {
-    expect(result.events.map((event) => [event.date, event.name, event.amount, event.kind, event.late, event.balance])).toEqual([
-      ['2026-12-17', 'Gym', -3000, 'scheduled', true, -1000],
-      ['2026-12-25', 'Pay', 300000, 'scheduled', false, 290999],
-      ['2026-12-28', 'Netflix', -1000, 'scheduled', false, 286999],
-      ['2027-01-01', 'Rent', -150000, 'scheduled', false, 132999],
-      ['2027-01-10', 'Gym', -3000, 'scheduled', false, 119199],
-      ['2027-01-15', 'car', -60000, 'target', false, 53199],
-      ['2027-01-25', 'Pay', 300000, 'scheduled', false, 341199],
-      ['2027-01-28', 'Netflix', -1000, 'scheduled', false, 336599],
+  it('shares out each income with auto budget, and spends what that funds of each target when it’s due', () => {
+    expect(
+      funded.events.map((event) => [
+        event.date,
+        event.name,
+        event.amount,
+        event.kind,
+        event.late,
+        event.target,
+        event.funded,
+        event.balance,
+      ]),
+    ).toEqual([
+      // Late, so expected today.
+      ['2026-12-17', 'Gym', -3000, 'scheduled', true, null, null, 17000],
+      // Ready to Assign was shared out today, which funds food's weeks this month.
+      ['2026-12-19', 'food', -5000, 'target', false, -5000, 5000, 12000],
+      ['2026-12-25', 'Pay', 300000, 'scheduled', false, null, null, 312000],
+      ['2026-12-26', 'food', -5000, 'target', false, -5000, 5000, 307000],
+      ['2026-12-28', 'Netflix', -1000, 'scheduled', false, null, null, 306000],
+      ['2027-01-01', 'Rent', -150000, 'scheduled', false, null, null, 156000],
+      // What food had left over from December.
+      ['2027-01-02', 'food', -5000, 'target', false, -5000, 5000, 151000],
+      ['2027-01-09', 'food', -5000, 'target', false, -5000, 5000, 146000],
+      ['2027-01-10', 'Gym', -3000, 'scheduled', false, null, null, 143000],
+      // December's pay went on January's bills, then on December's share of the car, until it ran out.
+      ['2027-01-15', 'car', -137100, 'target', false, -400000, 137100, 5900],
+      ['2027-01-16', 'food', 0, 'target', false, -5000, 0, 5900],
+      ['2027-01-23', 'food', 0, 'target', false, -5000, 0, 5900],
+      ['2027-01-25', 'Pay', 300000, 'scheduled', false, null, null, 305900],
+      ['2027-01-28', 'Netflix', -1000, 'scheduled', false, null, null, 304900],
+      ['2027-01-30', 'food', -5000, 'target', false, -5000, 5000, 299900],
     ]);
-  });
-
-  it('spreads the rest of the budget over each month, less its bills', () => {
-    // Food's £150.01 left this month: £10.01 today, then £10 a day. Gym's money is all for its bill.
-    expect(result.days.slice(0, 2)).toEqual([
-      { date: '2026-12-17', balance: -2001 },
-      { date: '2026-12-18', balance: -3001 },
-    ]);
-    expect(result.months).toEqual([
+    expect(funded.months).toEqual([
       {
         month: '2026-12',
-        opening: 2000,
+        opening: 20000,
         income: 300000,
-        bills: -4000,
-        spending: -15001,
-        closing: 282999,
-        lowest: { date: '2026-12-24', balance: -9001 },
+        bills: -14000,
+        unfunded: 0,
+        closing: 306000,
+        lowest: { date: '2026-12-19', balance: 12000 },
       },
-      // January: food as assigned, fun as assigned this month, gym and rent only their bills.
       {
         month: '2027-01',
-        opening: 282999,
+        opening: 306000,
         income: 300000,
-        bills: -214000,
-        spending: -37200,
-        closing: 331799,
-        lowest: { date: '2027-01-24', balance: 41199 },
+        bills: -306100,
+        unfunded: 272900,
+        closing: 299900,
+        lowest: { date: '2027-01-15', balance: 5900 },
       },
     ]);
+    expect(funded.unfunded).toBe(272900);
+    expect(funded.firstShortDay).toBeNull();
+    expect(funded.shortPayments).toEqual([]);
   });
 
-  it('says when money runs out, and which payments it can’t cover', () => {
-    expect(result.lowest).toEqual({ date: '2026-12-24', balance: -9001 });
-    expect(result.firstShortDay).toBe('2026-12-17');
-    expect(result.shortPayments.map((event) => event.name)).toEqual(['Gym']);
-    const comfortable = forecast({ today: '2026-12-17', months: 0, opening: 1000000, recurring, matches, budgets: [december] });
-    expect(comfortable.firstShortDay).toBeNull();
-    expect(comfortable.shortPayments).toEqual([]);
-    expect(comfortable.to).toBe('2026-12-31');
-  });
-
-  it('by default, spends only schedules and every target in full when it’s due', () => {
-    const weekly = ruleOf({ kind: 'weekly', amount: 4600, dueDate: '2026-12-19', unit: 'week' });
-    const budgets = [budget('2026-12', [...december.groups[0]!.categories, line('groceries', { available: 50000, targetRule: weekly })])];
-    const plain = forecast({ today: '2026-12-17', months: 0, opening: 100000, recurring, matches, budgets });
-    expect(plain.events.filter((event) => event.kind === 'target').map((event) => [event.date, event.name, event.amount])).toEqual([
-      ['2026-12-19', 'groceries', -4600],
-      ['2026-12-26', 'groceries', -4600],
+  it('can spend every target in full, and say when money runs out and which payments it can’t cover', () => {
+    const full = run('full');
+    expect(full.events.filter((event) => event.date === '2027-01-15' || event.date === '2027-01-16')).toMatchObject([
+      { name: 'car', amount: -400000, funded: 137100, balance: -257000 },
+      { name: 'food', amount: -5000, funded: 0, balance: -262000 },
     ]);
-    // Food and fun have no target, so with the budget's spending left out they spend nothing.
-    expect(plain.months[0]?.spending).toBe(0);
+    expect(full.firstShortDay).toBe('2027-01-15');
+    expect(full.lowest).toEqual({ date: '2027-01-23', balance: -267000 });
+    expect(full.shortPayments.map((event) => `${event.name} ${event.date}`)).toEqual([
+      'car 2027-01-15',
+      'food 2027-01-16',
+      'food 2027-01-23',
+    ]);
+    expect(full.unfunded).toBe(272900);
+  });
+
+  it('shares out several incomes on one day once they’re all in', () => {
+    const twice = run('funded', {
+      months: 0,
+      recurring: [...recurring, schedule({ id: 'Bonus', amount: 1000, anchorDate: '2026-12-25' })],
+    });
+    expect(twice.events.filter((event) => event.date === '2026-12-25').map((event) => event.name)).toEqual(['Bonus', 'Pay']);
   });
 
   it('goes by schedules alone without a budget, from when each starts matching', () => {
@@ -132,16 +161,19 @@ describe('forecast', () => {
       recurring: [
         schedule({ id: 'B', amount: -100, anchorDate: '2026-12-20' }),
         schedule({ id: 'A', amount: -100, anchorDate: '2026-12-20' }),
+        schedule({ id: 'Gift', amount: 100, anchorDate: '2026-12-21' }),
         schedule({ id: 'Old', amount: -100, anchorDate: '2026-11-01', matchFrom: '2026-12-15' }),
         schedule({ id: 'Undated', amount: -100 }),
       ],
       matches: [],
-      budgets: [],
+      budget: { groups: [], categories: [], targets: [], assignments: [], transactions: [] },
+      targets: 'funded',
     });
     expect(bare.events.map((event) => [event.date, event.name])).toEqual([
       ['2026-12-20', 'A'],
       ['2026-12-20', 'B'],
+      ['2026-12-21', 'Gift'],
     ]);
-    expect(bare.months[0]).toMatchObject({ spending: 0, closing: -200 });
+    expect(bare.months[0]).toMatchObject({ unfunded: 0, closing: -100 });
   });
 });

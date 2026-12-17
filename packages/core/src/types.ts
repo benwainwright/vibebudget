@@ -226,3 +226,26 @@ export interface PendingTransaction {
   /** The scheduled transaction it was recognised as. */
   recurringId: string | null;
 }
+
+/** The sections of the home page, in the order they start in. */
+export const DASHBOARD_SECTIONS = [
+  'accounts',
+  'waiting',
+  'forecast',
+  'overspent',
+  'uncategorised',
+  'upcoming',
+  'schedules',
+  'bills',
+  'summary',
+] as const;
+export type DashboardSection = (typeof DASHBOARD_SECTIONS)[number];
+
+/** How the home page is laid out. */
+export interface DashboardLayout {
+  /** Every section, top to bottom. */
+  order: DashboardSection[];
+  hidden: DashboardSection[];
+  /** The categories the budget summary shows, in order. */
+  categories: string[];
+}

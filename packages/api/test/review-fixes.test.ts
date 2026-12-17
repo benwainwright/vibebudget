@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID as INCOME, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { DASHBOARD_SECTIONS, INCOME_CATEGORY_ID as INCOME, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '../src/app.ts';
 import { createTestApp, NOW } from './helpers.ts';
@@ -403,12 +403,31 @@ describe('forecast report', () => {
       expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80000, balance: -58000 }),
     ]);
     expect((await t.call('GET', '/reports/forecast?months=0')).body.to).toBe('2026-12-31');
-    // Only schedules move money, unless the budget's spending is asked for too.
+    // A target spends what's funded for it, once Ready to Assign is shared out, or with targets=full, all of it.
     const food = await category('Food');
-    await t.call('PUT', `/budget/2026-12/categories/${food.id}`, { amount: 18000 });
-    expect((await t.call('GET', '/reports/forecast?months=0')).body.months[0].spending).toBe(0);
-    expect((await t.call('GET', '/reports/forecast?months=0&budget=true')).body.months[0].spending).toBe(-18000);
-    expect((await t.call('GET', '/reports/forecast?budget=maybe')).status).toBe(400);
+    await t.call('PUT', `/budget/2026-12/categories/${food.id}/target`, { amount: 500000 });
+    await t.call('PUT', `/budget/2026-12/categories/${food.id}`, { amount: 5000 });
+    const target = async (query: string) =>
+      (await t.call('GET', `/reports/forecast?months=0${query}`)).body.events.find((event: { kind: string }) => event.kind === 'target');
+    expect(await target('')).toMatchObject({ date: '2026-12-31', name: 'Food', amount: -102000, target: -500000, funded: 102000 });
+    expect(await target('&targets=full')).toMatchObject({ amount: -500000, funded: 102000 });
+    expect((await t.call('GET', '/reports/forecast?targets=maybe')).status).toBe(400);
     expect((await t.call('GET', '/reports/forecast?months=13')).status).toBe(400);
+  });
+});
+
+describe('home page layout', () => {
+  it('starts with every section, saves a new order, and adds sections it didn’t know about at the end', async () => {
+    const first = (await t.call('GET', '/settings/dashboard')).body;
+    expect(first).toEqual({ order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] });
+    const saved = await t.call('PUT', '/settings/dashboard', { order: ['forecast', 'accounts'], hidden: ['bills'], categories: ['c1'] });
+    expect(saved.body.order.slice(0, 3)).toEqual(['forecast', 'accounts', 'waiting']);
+    expect(saved.body.order).toHaveLength(DASHBOARD_SECTIONS.length);
+    expect(saved.body).toMatchObject({ hidden: ['bills'], categories: ['c1'] });
+    // One saved before a section was taken away.
+    await t.repository.setSetting('dashboard', { order: ['gone', 'summary'], hidden: ['gone'], categories: [] });
+    expect((await t.call('GET', '/settings/dashboard')).body).toMatchObject({ hidden: [] });
+    expect((await t.call('GET', '/settings/dashboard')).body.order[0]).toBe('summary');
+    expect((await t.call('PUT', '/settings/dashboard', { order: ['nope'], hidden: [], categories: [] })).status).toBe(400);
   });
 });

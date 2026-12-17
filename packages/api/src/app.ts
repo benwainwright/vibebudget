@@ -19,6 +19,7 @@ import {
   monthSchema,
   moveMoneySchema,
   potSettingsSchema,
+  dashboardLayoutSchema,
   previewMatchSchema,
   recurringSchema,
   reorderSchema,
@@ -34,7 +35,6 @@ import {
   handEntrySchema,
   pairSchema,
   forecast,
-  addMonths,
   pendingCategorySchema,
   mergePayeesSchema,
   updateAccountSchema,
@@ -455,7 +455,7 @@ export function createApp(deps: AppDependencies) {
 
     /** Money on hand each day ahead, if the budget and schedules play out. */
     .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
-      const { months, budget } = c.req.valid('query');
+      const { months, targets } = c.req.valid('query');
       const today = toIsoDate(now());
       const [accounts, input, recurring, matches] = await Promise.all([
         repository.listAccounts(),
@@ -464,8 +464,7 @@ export function createApp(deps: AppDependencies) {
         repository.recurringMatches(),
       ]);
       const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
-      const budgets = Array.from({ length: months + 1 }, (_, index) => computeBudget(input, addMonths(monthOf(today), index)));
-      return c.json(forecast({ today, months, opening, recurring, matches, budgets, spending: budget === 'true' }), 200);
+      return c.json(forecast({ today, months, opening, recurring, matches, budget: input, targets }), 200);
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))
@@ -628,6 +627,13 @@ export function createApp(deps: AppDependencies) {
       const { id, potId } = c.req.valid('param');
       return c.json(await bank.potActivity(id, potId), 200);
     })
+
+    /** How the home page is laid out, the same on every device. */
+    .get('/settings/dashboard', async (c) => c.json(await repository.dashboardLayout(), 200))
+
+    .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (c) =>
+      c.json(await repository.setDashboardLayout(c.req.valid('json')), 200),
+    )
 
     .patch('/pots/settings', zValidator('json', potSettingsSchema), async (c) =>
       c.json(await pots.updateSettings(c.req.valid('json')), 200),

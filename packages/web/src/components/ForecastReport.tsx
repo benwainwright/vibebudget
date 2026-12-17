@@ -1,9 +1,27 @@
-import type { Forecast, ForecastDay } from '@budget/core';
-import { Alert, Flex, Grid, Segmented, Spin, Tag } from 'antd';
+import { FORECAST_TARGETS, type Forecast, type ForecastDay, type ForecastTargets } from '@budget/core';
+import { Alert, Flex, Grid, Segmented, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { formatDate, money, shortMonth } from '../format.ts';
 import { useForecast } from '../queries.ts';
-import { Amount, Muted, SwitchField } from '../ui.tsx';
+import { Amount, Muted } from '../ui.tsx';
+
+const TARGETS_KEY = 'forecast-targets';
+
+/** How the forecast spends targets, as last chosen on this device, so the home page agrees with the report. */
+export function useForecastTargets(): [ForecastTargets, (targets: ForecastTargets) => void] {
+  const [targets, setTargets] = useState<ForecastTargets>(() => {
+    const saved = localStorage.getItem(TARGETS_KEY);
+    return FORECAST_TARGETS.find((value) => value === saved) ?? 'funded';
+  });
+  return [
+    targets,
+    (value) => {
+      localStorage.setItem(TARGETS_KEY, value);
+      setTargets(value);
+    },
+  ];
+}
 
 const RANGES = ['1', '3', '6', '12'] as const;
 /** The chart is drawn this wide, so its text stays readable when it's scaled to a phone. */
@@ -120,30 +138,43 @@ function Verdict({ forecast }: { forecast: Forecast }) {
 
 /** Money on hand from today if the schedules (and, if chosen, the budget) play out, and whether the bills are covered. */
 export function ForecastReport() {
-  const [range, setRange] = useState<(typeof RANGES)[number]>('3');
-  const [budget, setBudget] = useState(false);
-  const report = useForecast(Number(range), budget);
+  const [params, setParams] = useSearchParams();
+  const range = RANGES.find((value) => value === params.get('months')) ?? '3';
+  const [targets, setTargets] = useForecastTargets();
+  const report = useForecast(Number(range), targets);
   const data = report.data;
   return (
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="center" gap={12} wrap>
         <Muted>
-          What you’d have on hand each day if every scheduled payment in and out happens, and every target is spent in full when it’s due
-          {budget ? ', and other categories spend what’s budgeted for them' : ''}.
+          What you’d have on hand each day if every scheduled payment in and out happens on time, each income is shared out with auto budget
+          when it comes in, and each target is spent when it’s due: {targets === 'funded' ? 'as much as it has by then' : 'all of it'}.
         </Muted>
         <Segmented
           aria-label="How far ahead"
           value={range}
-          onChange={(value) => setRange(value as (typeof RANGES)[number])}
+          onChange={(value) =>
+            setParams((current) => {
+              current.set('months', value);
+              return current;
+            })
+          }
           options={RANGES.map((value) => ({ value, label: value === '1' ? 'Next month' : `${value} months` }))}
         />
       </Flex>
-      <SwitchField
-        label="Also count the budget’s other spending"
-        description="Categories with neither schedules nor a target spend what’s budgeted for them, evenly through each month."
-        checked={budget}
-        onChange={setBudget}
-      />
+      <Flex gap={12} align="center" wrap>
+        <Typography.Text strong>Targets spend</Typography.Text>
+        <Segmented<ForecastTargets>
+          aria-label="Targets spend"
+          value={targets}
+          onChange={setTargets}
+          options={[
+            { value: 'funded', label: 'What’s funded' },
+            { value: 'full', label: 'In full' },
+          ]}
+        />
+        <Muted small>{targets === 'funded' ? 'Only what auto budget has given them by then' : 'All they ask for, funded or not'}</Muted>
+      </Flex>
       {report.error && <Alert type="error" title={report.error.message} />}
       {report.isPending && (
         <Flex justify="center">
@@ -162,7 +193,7 @@ export function ForecastReport() {
                   <th className="num">Start</th>
                   <th className="num">Coming in</th>
                   <th className="num">Bills</th>
-                  {budget && <th className="num">Other spending</th>}
+                  <th className="num">Targets not funded</th>
                   <th className="num">End</th>
                   <th className="num">Lowest</th>
                 </tr>
@@ -176,7 +207,7 @@ export function ForecastReport() {
                     </td>
                     <td className="num">{money(month.income)}</td>
                     <td className="num">{money(-month.bills)}</td>
-                    {budget && <td className="num">{money(-month.spending)}</td>}
+                    <td className="num">{month.unfunded > 0 ? money(month.unfunded) : '–'}</td>
                     <td className="num">
                       <Amount value={month.closing} strong />
                     </td>
@@ -212,6 +243,11 @@ export function ForecastReport() {
                       <td>
                         {event.name} {event.late && <Tag color="orange">Late</Tag>}
                         {event.kind === 'target' && <Tag>Target</Tag>}
+                        {event.target !== null && (event.funded as number) < -event.target && (
+                          <Tag color="orange">
+                            {money(event.funded as number)} of {money(-event.target)} funded
+                          </Tag>
+                        )}
                       </td>
                       <td className="num">
                         <Amount value={event.amount} />
@@ -227,8 +263,7 @@ export function ForecastReport() {
           )}
           <Muted small>
             Starts from the balances of your accounts on the budget. Scheduled payments that are overdue are expected today. A category with
-            schedules spends only those, so its target isn’t counted twice.
-            {budget && ' Months you haven’t budgeted yet repeat this month’s plan.'}
+            schedules spends only those, so its target isn’t counted twice. Ready to Assign is shared out today, as auto budget would.
           </Muted>
         </>
       )}
