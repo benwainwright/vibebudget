@@ -70,6 +70,20 @@ export const reportMonths = (count = 12) => ({ from: addMonths(currentMonth(), 1
  */
 const POTS_CACHE = { staleTime: 30 * 60_000, refetchOnWindowFocus: false } as const;
 
+/**
+ * The pots last read well, kept on this device apart from the query cache,
+ * which each new version of the app starts afresh. So pots that the bank
+ * can't give just after an update still show.
+ */
+function lastPots<T>(cache: QueryClient, queryKey: readonly string[]): T | undefined {
+  const saved = localStorage.getItem(`budget.last.${queryKey.join('.')}`);
+  return cache.getQueryData<T>(queryKey) ?? (saved ? (JSON.parse(saved) as T) : undefined);
+}
+
+function keepPots(queryKey: readonly string[], value: unknown) {
+  localStorage.setItem(`budget.last.${queryKey.join('.')}`, JSON.stringify(value));
+}
+
 export const queries = {
   accounts: () => queryOptions({ queryKey: ['accounts'], queryFn: () => unwrap(client.accounts.$get()) }),
   categories: () => queryOptions({ queryKey: ['categories'], queryFn: () => unwrap(client.categories.$get()) }),
@@ -89,9 +103,11 @@ export const queries = {
         const next = await unwrap(client.pots.$get());
         // Pots don't vanish all at once, so when the bank suddenly says there are none (or can't be
         // reached) for the same account, keep the pots from last time, and what they planned, rather than showing none.
-        const previous = cache.getQueryData<typeof next>(['pots']);
+        const previous = lastPots<typeof next>(cache, ['pots']);
         const vanished = next.pots.length === 0 && previous?.pots.length && previous.settings.accountId === next.settings.accountId;
-        return vanished ? { ...next, pots: previous.pots, plan: next.error ? next.plan : previous.plan } : next;
+        if (vanished) return { ...next, pots: previous.pots, plan: next.error ? next.plan : previous.plan };
+        if (next.pots.length > 0) keepPots(['pots'], next);
+        return next;
       },
       ...POTS_CACHE,
     }),
@@ -115,12 +131,14 @@ export const queries = {
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.all.$get());
         // An account whose pots suddenly can't be read, or come back as none, keeps the ones from last time.
-        const previous = cache.getQueryData<typeof next>(['pots', 'all']);
+        const previous = lastPots<typeof next>(cache, ['pots', 'all']);
         const accounts = next.accounts.map((group) => {
           const before = previous?.accounts.find((candidate) => candidate.accountId === group.accountId);
           return group.pots.length === 0 && before?.pots.length ? { ...group, pots: before.pots } : group;
         });
-        return { ...next, accounts };
+        const list = { ...next, accounts };
+        keepPots(['pots', 'all'], list);
+        return list;
       },
       ...POTS_CACHE,
     }),

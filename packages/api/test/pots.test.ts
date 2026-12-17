@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MonzoError } from '../src/monzo/client.ts';
+import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
 import { createTestApp } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -252,6 +252,16 @@ describe('pots', () => {
     await m.call('PATCH', '/pots/settings', { hiddenPotIds: ['pot_mock_bills'] });
     expect((await m.call('GET', '/pots/all')).body.hiddenPotIds).toEqual(['pot_mock_bills']);
 
+    // Each time the bank returns no pots, or can't be read, it's logged, to find out why pots vanish.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const none = vi.spyOn(MonzoClient.prototype, 'pots').mockResolvedValue([]);
+    expect((await m.call('GET', '/pots/all')).body.accounts[0].pots).toEqual([]);
+    expect((await m.call('GET', '/pots')).body.pots).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^The bank returned no pots for account /));
+    none.mockRestore();
+
     await m.monzoMock.request('/mock/expire', { method: 'POST' });
     expect((await m.call('GET', '/pots/all')).body.accounts).toEqual([
       expect.objectContaining({ pots: [], error: expect.stringMatching(/re-approve/) }),
@@ -260,6 +270,9 @@ describe('pots', () => {
     expect(status.plan).toBeNull();
     expect(status.error).toMatch(/re-approve/);
     expect((await cron()).pots.error).toMatch(/re-approve/);
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn’t read the pots for account .*re-approve/));
+    warn.mockRestore();
+    error.mockRestore();
   });
 
   it('shows the money moved into and out of a pot, newest first', async () => {

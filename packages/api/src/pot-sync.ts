@@ -139,8 +139,10 @@ export class PotSync {
     if (settings.accountId === null) return status;
     try {
       const { pots, plan, waiting } = await this.plan(settings);
+      if (pots.length === 0) console.warn(`The bank returned no pots for account ${settings.accountId}`);
       Object.assign(status, { pots, plan, recent: recent.map((move) => ({ ...move, waiting: waiting.has(move.id) })) });
     } catch (error) {
+      console.error(`Couldn’t read the pots for account ${settings.accountId}: ${(error as Error).message}`);
       status.error = (error as Error).message;
     }
     return status;
@@ -158,8 +160,11 @@ export class PotSync {
         .filter((account) => potAccounts.includes(account.id))
         .map(async (account): Promise<PotGroup> => {
           try {
-            return { accountId: account.id, accountName: account.name, pots: await this.bank.pots(account.id), error: null };
+            const pots = await this.bank.pots(account.id);
+            if (pots.length === 0) console.warn(`The bank returned no pots for account ${account.id}`);
+            return { accountId: account.id, accountName: account.name, pots, error: null };
           } catch (error) {
+            console.error(`Couldn’t read the pots for account ${account.id}: ${(error as Error).message}`);
             return { accountId: account.id, accountName: account.name, pots: [], error: (error as Error).message };
           }
         }),

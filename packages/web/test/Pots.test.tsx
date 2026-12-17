@@ -119,6 +119,22 @@ describe('keeping pots when the bank can’t be reached', () => {
     ]);
     expect((await list()).accounts.map((group) => [group.pots.length, group.error])).toEqual([[3, null]]);
   });
+
+  it('keeps them through an update to the app, which starts its cache afresh', async () => {
+    localStorage.clear();
+    const replies = [status(), status({ pots: [], plan: null, error: 'Monzo timed out' })];
+    const lists = [
+      { accounts: [{ accountId: 'acc-1', accountName: 'Monzo', pots, error: null }], hiddenPotIds: [] },
+      { accounts: [{ accountId: 'acc-1', accountName: 'Monzo', pots: [], error: 'Monzo timed out' }], hiddenPotIds: [] },
+    ];
+    mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => lists.shift() });
+    await new QueryClient().fetchQuery(queries.pots());
+    await new QueryClient().fetchQuery(queries.potList());
+    // The next version of the app, with nothing cached.
+    expect((await new QueryClient().fetchQuery(queries.pots())).pots).toEqual(pots);
+    expect((await new QueryClient().fetchQuery(queries.potList())).accounts[0]?.pots).toEqual(pots);
+    localStorage.clear();
+  });
 });
 
 describe('pots on the Categories page', () => {
