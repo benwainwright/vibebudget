@@ -258,8 +258,9 @@ describe('pots', () => {
     const none = vi.spyOn(MonzoClient.prototype, 'pots').mockResolvedValue([]);
     expect((await m.call('GET', '/pots/all')).body.accounts[0].pots).toEqual([]);
     expect((await m.call('GET', '/pots')).body.pots).toEqual([]);
-    expect(warn).toHaveBeenCalledTimes(2);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^The bank returned no pots for account /));
+    expect(warn).toHaveBeenCalledTimes(4);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^The bank returned no pots for account .* \(Monzo Current Account/));
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^Monzo listed 0 pots for its account .*, 0 of them deleted$/));
     none.mockRestore();
 
     await m.monzoMock.request('/mock/expire', { method: 'POST' });

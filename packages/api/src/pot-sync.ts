@@ -161,7 +161,7 @@ export class PotSync {
         .map(async (account): Promise<PotGroup> => {
           try {
             const pots = await this.bank.pots(account.id);
-            if (pots.length === 0) console.warn(`The bank returned no pots for account ${account.id}`);
+            if (pots.length === 0) console.warn(`The bank returned no pots for account ${account.id} (${account.name})`);
             return { accountId: account.id, accountName: account.name, pots, error: null };
           } catch (error) {
             console.error(`Couldn’t read the pots for account ${account.id}: ${(error as Error).message}`);

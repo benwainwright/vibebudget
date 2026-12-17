@@ -132,7 +132,11 @@ export class MonzoProvider implements BankProvider {
   /** The account's pots, leaving out deleted ones. */
   async pots(accountId: string, linkId: string): Promise<Pot[]> {
     const pots = await this.whileApproved(linkId, (token) => this.client.pots(token, accountId));
-    return pots.filter((pot) => !pot.deleted).map(({ id, name, balance }) => ({ id, name, balance }));
+    const kept = pots.filter((pot) => !pot.deleted);
+    // To find out why pots sometimes vanish: whether Monzo sent none, or only deleted ones.
+    if (kept.length === 0)
+      console.warn(`Monzo listed ${pots.length} pots for its account ${accountId}, ${pots.length - kept.length} of them deleted`);
+    return kept.map(({ id, name, balance }) => ({ id, name, balance }));
   }
 
   /**
