@@ -1,0 +1,124 @@
+import type { Locator } from '@playwright/test';
+import { Component } from './component.ts';
+
+/** The home page's sections, and arranging them. */
+export class HomePage extends Component {
+  async goto() {
+    await this.page.goto('/');
+  }
+
+  get heading(): Locator {
+    return this.page.getByRole('heading', { name: 'Home' });
+  }
+
+  /** The round button, on a phone, for adding a transaction. */
+  async add() {
+    await this.page.getByRole('link', { name: 'Add a transaction' }).click();
+  }
+
+  /** The sections shown, in order. */
+  sections() {
+    return this.page.locator('[data-section]').evaluateAll((all) => all.map((section) => section.getAttribute('data-section')));
+  }
+
+  /** Transactions added by hand, waiting for the bank's to pair with. */
+  get waiting(): Locator {
+    return this.page.getByTestId('waiting-for-bank');
+  }
+
+  waitingFor(payee: string): Locator {
+    return this.waiting.getByTestId(`waiting-${payee}`);
+  }
+
+  /** Opens one waiting for the bank, to pair, keep or delete it. */
+  async openWaiting(payee: string) {
+    await this.waitingFor(payee).click();
+  }
+
+  /** Pairs the one open with a transaction from the bank. */
+  async pairWith(payee: string) {
+    await this.page.getByTestId(`option-${payee}`).click();
+  }
+
+  /** Pairs the one open with a card payment the bank hasn't settled yet. */
+  async pairWithPending(payee: string) {
+    await this.page.getByTestId(`pending-option-${payee}`).click();
+  }
+
+  async notFromBank() {
+    await this.page.getByRole('button', { name: 'Not from the bank' }).click();
+  }
+
+  async deleteWaiting() {
+    await this.page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await this.page.locator('.ant-popconfirm').getByRole('button', { name: 'Delete', exact: true }).click();
+  }
+
+  /** A payment seen often enough that the app suggests scheduling it. */
+  suggestion(name: string): Locator {
+    return this.page.getByTestId(`suggestion-${name}`);
+  }
+
+  async dismissSuggestion(name: string) {
+    await this.suggestion(name)
+      .getByRole('button', { name: `Dismiss ${name}` })
+      .click();
+  }
+
+  get upcoming(): Locator {
+    return this.page.getByTestId('upcoming');
+  }
+
+  get forecast(): Locator {
+    return this.page.getByTestId('forecast-summary');
+  }
+
+  get overspent(): Locator {
+    return this.page.getByTestId('overspent');
+  }
+
+  get budgetSummary(): Locator {
+    return this.page.getByTestId('budget-summary');
+  }
+
+  summaryOf(category: string): Locator {
+    return this.budgetSummary.getByTestId(`summary-${category}`);
+  }
+
+  get accounts(): Locator {
+    return this.page.getByRole('table', { name: 'On budget accounts' });
+  }
+
+  get billsAtRisk(): Locator {
+    return this.page.getByRole('heading', { name: 'Bills at risk' });
+  }
+
+  /** The drawer for arranging the home page. */
+  get customiser(): Locator {
+    return this.dialog('Customise the home page');
+  }
+
+  async customise() {
+    await this.page.getByRole('button', { name: 'Customise' }).click();
+  }
+
+  /** Chooses the categories the budget summary shows, from its own button. */
+  async chooseSummaryCategories(names: string[]) {
+    await this.page.getByRole('button', { name: 'Choose categories' }).click();
+    await this.customiser.getByLabel('Categories in the budget summary').click();
+    for (const name of names) await this.page.locator('.ant-select-dropdown:visible').getByText(name, { exact: true }).click();
+    await this.page.keyboard.press('Escape');
+  }
+
+  async toggleSection(name: string) {
+    await this.customiser.getByLabel(`Show ${name}`).click();
+  }
+
+  async moveSectionUp(name: string) {
+    await this.customiser.getByRole('button', { name: `Move ${name} up` }).click();
+  }
+
+  async closeCustomiser() {
+    await this.page.keyboard.press('Escape');
+  }
+}

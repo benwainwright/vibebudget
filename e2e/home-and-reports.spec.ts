@@ -1,11 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
-import { Api, navigate, signedIn } from './support.ts';
+import { expect, test } from '@playwright/test';
+import { App } from './pages/app.ts';
+import { Api } from './support.ts';
 
 // The home page's forecast, overspending and budget summary, arranging the
 // home page, and the spending and forecast reports.
 test.describe.configure({ mode: 'serial' });
 
-let page: Page;
+let app: App;
 let api: Api;
 let current: string;
 let ids: Record<string, string>;
@@ -16,94 +17,86 @@ test.beforeAll(async ({ browser, playwright }) => {
   ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
   // More than there is, so only the forecast that spends targets in full runs out.
   await api.target(ids.Rent as string, 2000);
-  page = await signedIn(browser, api);
-  await page.goto('/');
+  app = await App.signedIn(browser, api);
+  await app.home.goto();
 });
 
 test.afterAll(async () => {
-  await page.context().close();
+  await app.close();
   await api.dispose();
 });
 
-const sections = () => page.locator('[data-section]').evaluateAll((all) => all.map((section) => section.getAttribute('data-section')));
-const forecastSummary = () => page.getByTestId('forecast-summary');
-
 test('says on the home page whether money stays above zero, and links to the forecast', async () => {
-  await expect(forecastSummary()).toContainText('Money stays above zero for the next 12 months.');
-  await expect(forecastSummary()).toContainText('Targets spend what’s funded for them');
-  await forecastSummary().getByRole('link', { name: 'See the forecast' }).click();
-  await expect(page).toHaveURL(/tab=forecast&months=12/);
-  await expect(page.getByRole('radio', { name: '12 months' })).toBeChecked();
-  await expect(page.getByText('There’s enough to pay every bill')).toBeVisible();
+  const { home, reports } = app;
+  await expect(home.forecast).toContainText('Money stays above zero for the next 12 months.');
+  await expect(home.forecast).toContainText('Targets spend what’s funded for them');
+  await home.forecast.getByRole('link', { name: 'See the forecast' }).click();
+  await expect(app.page).toHaveURL(/tab=forecast&months=12/);
+  await expect(reports.ahead('12 months')).toBeChecked();
+  await expect(app.page.getByText('There’s enough to pay every bill')).toBeVisible();
 });
 
 test('forecasts targets spent in full, which the home page then follows', async () => {
-  await page.getByRole('radiogroup', { name: 'Targets spend' }).getByText('In full').click();
-  await expect(page.getByText(/^Money runs out on /)).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Forecast by month' })).toBeVisible();
-  await page.getByRole('radiogroup', { name: 'How far ahead' }).getByText('Next month').click();
-  await expect(page).toHaveURL(/months=1/);
+  const { home, reports, shell } = app;
+  await reports.targetsSpend('In full');
+  await expect(app.page.getByText(/^Money runs out on /)).toBeVisible();
+  await expect(reports.forecastTable).toBeVisible();
+  await reports.forecastAhead('Next month');
+  await expect(app.page).toHaveURL(/months=1/);
 
-  await navigate(page, 'Home');
-  await expect(forecastSummary()).toContainText(/Money drops below zero on /);
-  await expect(forecastSummary()).toContainText('Targets spend in full');
+  await shell.go('Home');
+  await expect(home.forecast).toContainText(/Money drops below zero on /);
+  await expect(home.forecast).toContainText('Targets spend in full');
 });
 
 test('warns about overspent categories, and links to the budget to cover them', async () => {
+  const { home, budget, shell } = app;
   await api.assign(ids.Groceries as string, 100);
   await api.transaction(current, 'Supermarket', -130, { categoryId: ids.Groceries });
-  await page.reload();
-  const overspent = page.getByTestId('overspent');
-  await expect(overspent).toContainText('Groceries');
-  await expect(overspent).toContainText('£30.00 over');
-  await overspent.getByRole('link', { name: 'Cover it in the budget' }).click();
-  await expect(page.getByTestId('ready-to-assign')).toBeVisible();
-  await navigate(page, 'Home');
+  await app.reload();
+  await expect(home.overspent).toContainText('Groceries');
+  await expect(home.overspent).toContainText('£30.00 over');
+  await home.overspent.getByRole('link', { name: 'Cover it in the budget' }).click();
+  await expect(budget.readyToAssign).toBeVisible();
+  await shell.go('Home');
 });
 
 test('shows the categories chosen for the budget summary', async () => {
-  await page.getByRole('button', { name: 'Choose categories' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Customise the home page' });
-  const choose = drawer.getByLabel('Categories in the budget summary');
-  await choose.click();
-  await page.locator('.ant-select-dropdown:visible').getByText('Groceries', { exact: true }).click();
-  await page.locator('.ant-select-dropdown:visible').getByText('Rent', { exact: true }).click();
-  await page.keyboard.press('Escape');
-
-  const summary = page.getByTestId('budget-summary');
-  await expect(summary.getByTestId('summary-Groceries')).toContainText('-£30.00');
-  await expect(summary.getByTestId('summary-Rent')).toContainText('£0.00 of £2,000.00 target');
+  const { home } = app;
+  await home.chooseSummaryCategories(['Groceries', 'Rent']);
+  await expect(home.summaryOf('Groceries')).toContainText('-£30.00');
+  await expect(home.summaryOf('Rent')).toContainText('£0.00 of £2,000.00 target');
 });
 
 test('arranges the home page, and keeps it that way', async () => {
-  const drawer = page.getByRole('dialog', { name: 'Customise the home page' });
-  if (!(await drawer.isVisible())) await page.getByRole('button', { name: 'Customise' }).click();
-  await drawer.getByLabel('Show Accounts').click();
-  await drawer.getByRole('button', { name: 'Move Budget summary up' }).click();
-  await drawer.getByRole('button', { name: 'Move Budget summary up' }).click();
-  await page.keyboard.press('Escape');
-  await expect(drawer).toBeHidden();
+  const { home } = app;
+  if (!(await home.customiser.isVisible())) await home.customise();
+  await home.toggleSection('Accounts');
+  await home.moveSectionUp('Budget summary');
+  await home.moveSectionUp('Budget summary');
+  await home.closeCustomiser();
+  await expect(home.customiser).toBeHidden();
 
   const expected = ['waiting', 'forecast', 'overspent', 'uncategorised', 'upcoming', 'summary', 'schedules', 'bills'];
-  await expect.poll(sections).toEqual(expected);
-  await page.reload();
-  await expect.poll(sections).toEqual(expected);
+  await expect.poll(() => home.sections()).toEqual(expected);
+  await app.reload();
+  await expect.poll(() => home.sections()).toEqual(expected);
 
   // And back.
-  await page.getByRole('button', { name: 'Customise' }).click();
-  await drawer.getByLabel('Show Accounts').click();
-  await page.keyboard.press('Escape');
-  await expect.poll(sections).toContain('accounts');
+  await home.customise();
+  await home.toggleSection('Accounts');
+  await home.closeCustomiser();
+  await expect.poll(() => home.sections()).toContain('accounts');
 });
 
 test('reports spending by category and month', async () => {
-  await navigate(page, 'Reports');
-  const table = page.getByRole('table', { name: 'Spending by category and month' });
-  await expect(table.getByTestId('row-Groceries')).toContainText('£130.00');
-  await expect(table.getByTestId('row-total')).toContainText('£130.00');
+  const { reports, shell } = app;
+  await shell.go('Reports');
+  await expect(reports.spendingOn('Groceries')).toContainText('£130.00');
+  await expect(reports.spendingOn('total')).toContainText('£130.00');
   // A column a month, with the category, total and average.
-  await expect(table.locator('thead th')).toHaveCount(15);
-  await page.getByRole('radiogroup', { name: 'Months shown' }).getByText('6 months').click();
-  await expect(table.locator('thead th')).toHaveCount(9);
-  await expect(table.getByTestId('row-Groceries')).toContainText('£130.00');
+  await expect(reports.columns).toHaveCount(15);
+  await reports.showMonths('6 months');
+  await expect(reports.columns).toHaveCount(9);
+  await expect(reports.spendingOn('Groceries')).toContainText('£130.00');
 });

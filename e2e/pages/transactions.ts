@@ -1,0 +1,211 @@
+import { expect, type Locator } from '@playwright/test';
+import { Component, Conditions } from './component.ts';
+
+/** The transactions list: one account's, every account's, or those in a category, with tag or schedule. */
+export class TransactionsPage extends Component {
+  async goto(accountId?: string) {
+    await this.page.goto(accountId ? `/transactions?accountId=${accountId}` : '/transactions');
+  }
+
+  transaction(payee: string): Locator {
+    return this.page.getByTestId(`transaction-${payee}`);
+  }
+
+  /** Every transaction shown. */
+  get transactions(): Locator {
+    return this.page.getByTestId(/^transaction-/);
+  }
+
+  /** The payees of the transactions shown, in order. */
+  payees() {
+    return this.names(this.page, 'transaction-');
+  }
+
+  category(payee: string): Locator {
+    return this.transaction(payee).getByLabel(`Category for ${payee}`);
+  }
+
+  async categorise(payee: string, category: string) {
+    await this.category(payee).click();
+    await this.option(category).click();
+  }
+
+  note(payee: string): Locator {
+    return this.transaction(payee).getByTestId('note');
+  }
+
+  tag(payee: string, tag: string): Locator {
+    return this.transaction(payee).getByRole('button', { name: `Show transactions tagged ${tag}` });
+  }
+
+  /** A card payment the bank hasn't settled yet. */
+  pending(payee: string): Locator {
+    return this.page.getByTestId(`pending-${payee}`);
+  }
+
+  pendingCategory(payee: string): Locator {
+    return this.pending(payee).getByLabel(`Category for pending ${payee}`);
+  }
+
+  async categorisePending(payee: string, category: string) {
+    await this.pendingCategory(payee).click();
+    await this.option(category).click();
+  }
+
+  /** The running balance on each row. */
+  get balances(): Locator {
+    return this.page.getByTestId('balance');
+  }
+
+  get onlyUncategorised(): Locator {
+    return this.page.getByLabel('Only uncategorised');
+  }
+
+  get empty(): Locator {
+    return this.page.getByText('No transactions.');
+  }
+
+  /** Opens the page for adding a transaction, starting in the account shown. */
+  async add() {
+    await this.page.getByRole('button', { name: 'Add transaction' }).click();
+  }
+
+  /** Picks an item from a transaction's menu. */
+  async menu(payee: string, item: string) {
+    await this.transaction(payee)
+      .getByRole('button', { name: `More for ${payee}` })
+      .click();
+    await this.page.getByRole('menuitem', { name: item }).click();
+  }
+
+  async delete(payee: string) {
+    await this.transaction(payee)
+      .getByRole('button', { name: `Delete ${payee}` })
+      .click();
+    await this.page.getByRole('button', { name: 'Delete', exact: true }).click();
+  }
+
+  /** Edits a transaction's payee, amount, note and tags. */
+  async edit(payee: string, change: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
+    await this.menu(payee, 'Edit');
+    const form = this.page.getByRole('form', { name: 'Edit transaction' });
+    if (change.payee) await form.getByLabel('Payee').fill(change.payee);
+    if (change.amount) await form.getByLabel('Amount').fill(change.amount);
+    if (change.note) await form.getByPlaceholder('Anything you want to remember about this').fill(change.note);
+    for (const tag of change.tags ?? []) {
+      await form.getByLabel('Tags').pressSequentially(tag);
+      await form.getByLabel('Tags').press('Enter');
+    }
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toBeHidden();
+  }
+
+  /** Splits a transaction into parts, each an amount and a category; the first part keeps its category. */
+  async split(payee: string, parts: { amount: string; category?: string }[]) {
+    await this.menu(payee, 'Split across categories');
+    const form = this.page.getByRole('form', { name: 'Split' });
+    for (const [index, part] of parts.entries()) {
+      if (part.category) await this.pick(form.getByTestId(`split-${index}`), `Category ${index + 1}`, part.category);
+      await form.getByLabel(`Amount ${index + 1}`).fill(part.amount);
+    }
+    await expect(form.getByTestId('split-left')).toContainText('All allocated');
+    await form.getByRole('button', { name: 'Save split' }).click();
+    await expect(form).toBeHidden();
+  }
+
+  /** Schedules a transaction, starting from what it is. */
+  async schedule(payee: string, name: string): Promise<Locator> {
+    await this.menu(payee, 'Schedule this');
+    const form = this.page.getByRole('form', { name: 'Scheduled transaction' });
+    await form.getByLabel('Name').fill(name);
+    return form;
+  }
+
+  /** Opens the dialog that makes a rule from a transaction. */
+  async ruleFrom(payee: string) {
+    await this.menu(payee, 'Create a rule from this');
+    const dialog = this.dialog('Create a rule');
+    return { dialog, conditions: new Conditions(this.page, dialog) };
+  }
+
+  async showAll() {
+    await this.page.getByRole('button', { name: 'Show all' }).click();
+  }
+
+  async sortBy(column: string) {
+    await this.page.getByRole('button', { name: `Sort by ${column}` }).click();
+  }
+
+  /** Shows one account's transactions, or every account's. */
+  async showAccount(name: string) {
+    await this.page.getByLabel('Account', { exact: true }).first().click();
+    await this.option(name).click();
+  }
+}
+
+type Entry = { amount: string; payee: string; category: string; search?: string };
+
+/** The page for adding a transaction by hand, on a phone or not, and pairing one with the bank's. */
+export class AddTransactionPage extends Component {
+  get amount(): Locator {
+    return this.page.getByLabel('Amount', { exact: true });
+  }
+
+  get payee(): Locator {
+    return this.page.getByLabel('Paid to', { exact: true });
+  }
+
+  get categoryButton(): Locator {
+    return this.page.getByRole('button', { name: 'Category', exact: true });
+  }
+
+  /** A category in the list a category button opens, with what it has left. */
+  categoryOption(name: string): Locator {
+    return this.page.getByRole('option', { name: new RegExp(`^${name}`) });
+  }
+
+  async searchCategories(button: string, search: string) {
+    await this.page.getByRole('button', { name: button, exact: true }).click();
+    await this.page.getByLabel('Search categories').fill(search);
+  }
+
+  /** Chooses a category from the list a button opens, found by searching. */
+  async chooseCategory(name: string, { button = 'Category', search = name.slice(0, 3).toLowerCase() } = {}) {
+    await this.searchCategories(button, search);
+    await this.categoryOption(name).click();
+  }
+
+  async paidIn() {
+    await this.page.getByText('Paid in', { exact: true }).click();
+  }
+
+  async fill({ amount, payee, category, search }: Entry) {
+    await this.amount.fill(amount);
+    await this.payee.fill(payee);
+    await this.chooseCategory(category, search ? { search } : {});
+  }
+
+  async submit() {
+    await this.page.getByRole('button', { name: 'Add transaction' }).click();
+  }
+
+  async split() {
+    await this.page.getByRole('button', { name: 'Split between categories or payees' }).click();
+  }
+
+  partAmount(part: number): Locator {
+    return this.page.getByLabel(`Amount for part ${part}`);
+  }
+
+  partPayee(part: number): Locator {
+    return this.page.getByLabel(`Paid to, for part ${part}`);
+  }
+
+  get splitLeft(): Locator {
+    return this.page.getByTestId('split-left');
+  }
+
+  async pairWithBank() {
+    await this.page.getByRole('button', { name: 'Pair with the bank’s transaction' }).click();
+  }
+}

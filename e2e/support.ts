@@ -1,12 +1,4 @@
-import {
-  expect,
-  type APIRequestContext,
-  type Browser,
-  type BrowserContextOptions,
-  type Locator,
-  type Page,
-  type PlaywrightWorkerArgs,
-} from '@playwright/test';
+import { expect, type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test';
 import { API_URL, E2E_PASSWORD, MOCK_BANK_URL } from '../playwright.config.ts';
 
 /** This month, as the app and the mock bank see it. */
@@ -104,11 +96,28 @@ export class Api {
     return ((await done.json()) as { accountIds: string[] }).accountIds;
   }
 
-  /** Has the mock bank send a new transaction, which the next sync brings in. Dated today unless told otherwise. */
-  async bankSends(provider: Provider, amount: string, name: string, date = TODAY) {
+  /**
+   * Has the mock bank send a new transaction, which the next sync brings in.
+   * Dated today unless told otherwise, or the mock bank's own date with null.
+   */
+  async bankSends(provider: Provider, amount: string, name: string, date: string | null = TODAY) {
+    await this.mockBank(provider, 'transactions', { amount, name, ...(date ? { date } : {}) });
+  }
+
+  /** Has the mock bank settle its pending card payments, which the next sync brings in. */
+  async settlePending(provider: Provider) {
+    await this.mockBank(provider, 'settle');
+  }
+
+  /** Has the mock bank stop sharing data, as Monzo does after 90 days. */
+  async expireAccess(provider: Provider) {
+    await this.mockBank(provider, 'expire');
+  }
+
+  private async mockBank(provider: Provider, action: string, data?: unknown) {
     const path = provider === 'gocardless' ? '' : `/${provider}`;
-    const sent = await this.request.post(`${MOCK_BANK_URL}${path}/mock/transactions`, { data: { amount, name, date } });
-    expect(sent.ok()).toBe(true);
+    const response = await this.request.post(`${MOCK_BANK_URL}${path}/mock/${action}`, { data });
+    expect(response.ok()).toBe(true);
   }
 
   async sync(accountId: string) {
@@ -119,41 +128,3 @@ export class Api {
     await this.request.dispose();
   }
 }
-
-/** A page signed in as the test user, without going through the sign-in page. */
-export async function signedIn(browser: Browser, api: Api, options: BrowserContextOptions = {}): Promise<Page> {
-  const context = await browser.newContext(options);
-  await context.addInitScript((token) => {
-    if (!sessionStorage.getItem('e2e.started')) {
-      sessionStorage.setItem('e2e.started', '1');
-      localStorage.setItem('budget.token', token);
-    }
-  }, api.token);
-  return context.newPage();
-}
-
-/** An option in the open select's list: one named exactly, or one whose name starts with a pattern. */
-export const option = (page: Page, name: string | RegExp) =>
-  typeof name === 'string'
-    ? page.locator(`.ant-select-dropdown:visible .ant-select-item-option[title="${name}"]`)
-    : page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: name });
-
-/** Waits for opening dialogs and other animations to finish. */
-export const settled = (page: Page) =>
-  // Spinners and loading shimmer go round forever, so only ones that end count.
-  page.waitForFunction('document.getAnimations().every((animation) => animation.effect?.getComputedTiming().iterations === Infinity)');
-
-/** Picks an option from a select. */
-export async function pick(page: Page, within: Locator | Page, label: string, name: string | RegExp) {
-  // A dialog takes focus once it has finished opening, which would close a list opened before then.
-  await settled(page);
-  await within.getByLabel(label, { exact: true }).click();
-  await option(page, name).click();
-}
-
-/** The notice the app shows after something works. */
-export const notice = (page: Page, text: string | RegExp) => page.locator('.ant-message, .ant-notification').getByText(text);
-
-/** Goes to a page from the sidebar. */
-export const navigate = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click();

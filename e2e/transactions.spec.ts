@@ -1,139 +1,116 @@
-import { expect, test, type Page } from '@playwright/test';
-import { MOCK_BANK_URL } from '../playwright.config.ts';
-import { Api, option, signedIn } from './support.ts';
+import { expect, test } from '@playwright/test';
+import { App } from './pages/app.ts';
+import { Api } from './support.ts';
 
 // The transactions list: adding, editing, notes and tags, filtering and
 // sorting, rules from a transaction, and pending card payments.
 test.describe.configure({ mode: 'serial' });
 
-let page: Page;
+let app: App;
 let api: Api;
 let current: string;
+let savings: string;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   current = (await api.account('Current', 100)).id;
-  await api.account('Savings', 0);
+  savings = (await api.account('Savings', 0)).id;
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
   await api.transaction(current, 'Bakery', -3, { categoryId: ids.Groceries });
   await api.transaction(current, 'Cinema', -12, { categoryId: ids.Fun });
-  page = await signedIn(browser, api);
-  await page.goto(`/transactions?accountId=${current}`);
+  app = await App.signedIn(browser, api);
+  await app.transactions.goto(current);
 });
 
 test.afterAll(async () => {
-  await page.context().close();
+  await app.close();
   await api.dispose();
 });
 
-const row = (payee: string) => page.getByTestId(`transaction-${payee}`);
-const payees = () => page.getByTestId(/^transaction-/).evaluateAll((rows) => rows.map((tr) => tr.getAttribute('data-testid')?.slice(12)));
-
 test('adds money coming in on the page for adding one, straight to Ready to Assign', async () => {
-  await page.getByRole('button', { name: 'Add transaction' }).click();
-  await page.getByText('Paid in', { exact: true }).click();
-  await page.getByLabel('Amount', { exact: true }).fill('50');
-  await page.getByLabel('Paid to', { exact: true }).fill('Gift');
-  await page.getByRole('button', { name: 'Category', exact: true }).click();
-  await page.getByRole('option', { name: /^Ready to Assign/ }).click();
-  await page.getByRole('button', { name: 'Add transaction' }).click();
-  await expect(page.getByText('Added', { exact: true })).toBeVisible();
-  await page.goto(`/transactions?accountId=${current}`);
-  await expect(row('Gift')).toContainText('£50.00');
-  await expect(row('Gift').getByLabel('Category for Gift')).toHaveValue('Ready to Assign');
+  const { transactions, addTransaction } = app;
+  await transactions.add();
+  await addTransaction.paidIn();
+  await addTransaction.fill({ amount: '50', payee: 'Gift', category: 'Ready to Assign' });
+  await addTransaction.submit();
+  await expect(app.page.getByText('Added', { exact: true })).toBeVisible();
+  await transactions.goto(current);
+  await expect(transactions.transaction('Gift')).toContainText('£50.00');
+  await expect(transactions.category('Gift')).toHaveValue('Ready to Assign');
 });
 
 test('shows a running balance for one account', async () => {
   // £100 to start, less £3 and £12, plus £50.
-  await expect(page.getByTestId('balance').first()).toHaveText('£135.00');
+  await expect(app.transactions.balances.first()).toHaveText('£135.00');
 });
 
 test('edits a transaction, with a note and tags', async () => {
-  await row('Bakery').getByRole('button', { name: 'More for Bakery' }).click();
-  await page.getByRole('menuitem', { name: 'Edit' }).click();
-  const form = page.getByRole('form', { name: 'Edit transaction' });
-  await form.getByLabel('Payee').fill('Village Bakery');
-  await form.getByLabel('Amount').fill('4.20');
-  await form.getByPlaceholder('Anything you want to remember about this').fill('Sourdough for the weekend');
-  const tags = form.getByLabel('Tags');
-  await tags.pressSequentially('treats');
-  await tags.press('Enter');
-  await form.getByRole('button', { name: 'Save' }).click();
-  await expect(form).toBeHidden();
-
-  const edited = row('Village Bakery');
-  await expect(edited).toContainText('-£4.20');
-  await expect(edited.getByTestId('note')).toHaveText('Sourdough for the weekend');
-  await expect(edited.getByRole('button', { name: 'Show transactions tagged treats' })).toBeVisible();
+  const { transactions } = app;
+  await transactions.edit('Bakery', { payee: 'Village Bakery', amount: '4.20', note: 'Sourdough for the weekend', tags: ['treats'] });
+  await expect(transactions.transaction('Village Bakery')).toContainText('-£4.20');
+  await expect(transactions.note('Village Bakery')).toHaveText('Sourdough for the weekend');
+  await expect(transactions.tag('Village Bakery', 'treats')).toBeVisible();
 });
 
 test('shows only the transactions with a tag', async () => {
-  await row('Village Bakery').getByRole('button', { name: 'Show transactions tagged treats' }).click();
-  await expect.poll(payees).toEqual(['Village Bakery']);
-  await page.getByRole('button', { name: 'Show all' }).click();
-  await expect.poll(payees).toHaveLength(4);
+  const { transactions } = app;
+  await transactions.tag('Village Bakery', 'treats').click();
+  await expect.poll(() => transactions.payees()).toEqual(['Village Bakery']);
+  await transactions.showAll();
+  await expect.poll(() => transactions.payees()).toHaveLength(4);
 });
 
 test('sorts by a column, both ways', async () => {
-  await page.getByRole('button', { name: 'Sort by amount' }).click();
-  await expect.poll(payees).toEqual(['Cinema', 'Village Bakery', 'Gift', 'Starting balance']);
-  await page.getByRole('button', { name: 'Sort by amount' }).click();
-  await expect.poll(payees).toEqual(['Starting balance', 'Gift', 'Village Bakery', 'Cinema']);
+  const { transactions } = app;
+  await transactions.sortBy('amount');
+  await expect.poll(() => transactions.payees()).toEqual(['Cinema', 'Village Bakery', 'Gift', 'Starting balance']);
+  await transactions.sortBy('amount');
+  await expect.poll(() => transactions.payees()).toEqual(['Starting balance', 'Gift', 'Village Bakery', 'Cinema']);
   // No running balance unless in date order.
-  await expect(page.getByTestId('balance')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Sort by date' }).click();
+  await expect(transactions.balances).toHaveCount(0);
+  await transactions.sortBy('date');
 });
 
 test('shows every account’s transactions, or one account’s', async () => {
-  await api.transaction(
-    (await api.call<{ id: string; name: string }[]>('GET', '/accounts')).find((a) => a.name === 'Savings')?.id as string,
-    'Interest',
-    1,
-  );
-  // The filter, above the add form's account.
-  const filter = page.getByLabel('Account', { exact: true }).first();
-  await filter.click();
-  await option(page, 'All accounts').click();
-  await expect(row('Interest')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'All transactions' })).toBeVisible();
-  await filter.click();
-  await option(page, 'Current').click();
-  await expect(row('Interest')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Current' })).toBeVisible();
+  const { transactions, shell } = app;
+  await api.transaction(savings, 'Interest', 1);
+  await transactions.showAccount('All accounts');
+  await expect(transactions.transaction('Interest')).toBeVisible();
+  await expect(shell.heading('All transactions')).toBeVisible();
+  await transactions.showAccount('Current');
+  await expect(transactions.transaction('Interest')).toHaveCount(0);
+  await expect(shell.heading('Current')).toBeVisible();
 });
 
 test('moves money to another account by choosing it as the category', async () => {
+  const { transactions } = app;
   await api.transaction(current, 'Cash machine', -20);
-  await page.reload();
-  await row('Cash machine').getByLabel('Category for Cash machine').click();
-  await option(page, 'Transfer: Savings').click();
-  await expect(row('Cash machine').getByLabel('Category for Cash machine')).toHaveValue('Transfer: Savings');
-  await expect(page.getByRole('link', { name: /^Savings.*£21\.00/ })).toBeVisible();
+  await app.reload();
+  await transactions.categorise('Cash machine', 'Transfer: Savings');
+  await expect(transactions.category('Cash machine')).toHaveValue('Transfer: Savings');
+  await expect(app.shell.account('Savings')).toContainText('£21.00');
 });
 
 test('makes a rule from a transaction', async () => {
-  await row('Cinema').getByRole('button', { name: 'More for Cinema' }).click();
-  await page.getByRole('menuitem', { name: 'Create a rule from this' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Create a rule' });
-  await expect(dialog.getByTestId('condition-0').getByLabel('Text')).toHaveValue('Cinema');
+  const { dialog, conditions } = await app.transactions.ruleFrom('Cinema');
+  await expect(conditions.text(0)).toHaveValue('Cinema');
   await dialog.getByRole('button', { name: 'Save rule' }).click();
   await expect(dialog).toBeHidden();
-  await page.getByRole('link', { name: 'Rules' }).click();
-  await expect(page.getByTestId(/^rule-/)).toContainText(['Cinema']);
+  await app.shell.go('Rules');
+  await expect(app.rules.rules).toContainText(['Cinema']);
 });
 
-test('categorises a pending card payment, which keeps its category once it settles', async ({ request }) => {
-  const [monzo] = await api.linkBank('monzo');
-  await page.goto(`/transactions?accountId=${monzo}`);
-  const pending = page.getByTestId('pending-Coffee Cart');
-  await expect(pending).toContainText('Pending');
-  await pending.getByLabel('Category for pending Coffee Cart').click();
-  await option(page, 'Fun').click();
-  await expect(pending.getByLabel('Category for pending Coffee Cart')).toHaveValue('Fun');
+test('categorises a pending card payment, which keeps its category once it settles', async () => {
+  const { transactions } = app;
+  const [monzo] = (await api.linkBank('monzo')) as [string];
+  await transactions.goto(monzo);
+  await expect(transactions.pending('Coffee Cart')).toContainText('Pending');
+  await transactions.categorisePending('Coffee Cart', 'Fun');
+  await expect(transactions.pendingCategory('Coffee Cart')).toHaveValue('Fun');
 
-  expect((await request.post(`${MOCK_BANK_URL}/monzo/mock/settle`)).ok()).toBe(true);
-  await api.sync(monzo as string);
-  await page.reload();
-  await expect(pending).toHaveCount(0);
-  await expect(row('Coffee Cart').getByLabel('Category for Coffee Cart')).toHaveValue('Fun');
+  await api.settlePending('monzo');
+  await api.sync(monzo);
+  await app.reload();
+  await expect(transactions.pending('Coffee Cart')).toHaveCount(0);
+  await expect(transactions.category('Coffee Cart')).toHaveValue('Fun');
 });

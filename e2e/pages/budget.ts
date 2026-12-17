@@ -1,0 +1,215 @@
+import { expect, type Locator } from '@playwright/test';
+import { Component } from './component.ts';
+
+/** The budget: Ready to Assign, and each category's assigned, activity and available for a month. */
+export class BudgetPage extends Component {
+  async goto(month?: string) {
+    await this.page.goto(month ? `/budget/${month}` : '/budget');
+  }
+
+  get readyToAssign(): Locator {
+    return this.page.getByTestId('ready-to-assign');
+  }
+
+  category(name: string): Locator {
+    return this.page.getByTestId(`category-${name}`);
+  }
+
+  available(name: string): Locator {
+    return this.category(name).getByTestId('available');
+  }
+
+  assigned(name: string): Locator {
+    return this.page.getByLabel(`Assigned to ${name}`);
+  }
+
+  async assign(name: string, amount: string) {
+    await this.assigned(name).fill(amount);
+    await this.assigned(name).press('Enter');
+  }
+
+  /** The first group shown. */
+  get firstGroup(): Locator {
+    return this.page.getByTestId(/^group-/).first();
+  }
+
+  get uncategorisedLink(): Locator {
+    return this.page.getByRole('link', { name: 'Categorise them' });
+  }
+
+  get addCategoriesLink(): Locator {
+    return this.page.getByRole('link', { name: 'adding some categories' });
+  }
+
+  /** Opens the popover for moving money from a category, or covering its overspending. */
+  async openMoveMoney(name: string): Promise<Locator> {
+    await this.page.getByRole('button', { name: `Move money for ${name}` }).click();
+    return this.openPopover();
+  }
+
+  /** Moves money with the popover that's open: to another category, or from one to cover overspending. */
+  async move(amount: string, other: { to?: string | RegExp; from?: string | RegExp }) {
+    const popover = this.openPopover();
+    await popover.getByLabel('Amount to move').fill(amount);
+    if (other.to) await this.pick(popover, 'Move it to', other.to);
+    if (other.from) await this.pick(popover, 'Take it from', other.from);
+    await popover.getByRole('button', { name: 'Move', exact: true }).click();
+  }
+
+  async moveMoney(name: string, amount: string, other: { to?: string | RegExp; from?: string | RegExp }) {
+    await this.openMoveMoney(name);
+    await this.move(amount, other);
+  }
+
+  get moveMoneyAmount(): Locator {
+    return this.openPopover().getByLabel('Amount to move');
+  }
+
+  targetDialog(name: string): Locator {
+    return this.dialog(`Target for ${name}`);
+  }
+
+  async openTarget(name: string): Promise<Locator> {
+    await this.page.getByRole('button', { name: `Target for ${name}` }).click();
+    return this.targetDialog(name);
+  }
+
+  /**
+   * Sets a category's target: monthly unless a kind is given. A custom
+   * target takes an amount and a date it's due.
+   */
+  async setTarget(name: string, amount: string, { kind, due }: { kind?: 'Weekly' | 'Custom'; due?: string } = {}) {
+    const dialog = await this.openTarget(name);
+    if (kind) await dialog.getByText(kind, { exact: true }).click();
+    await dialog.getByLabel(kind === 'Custom' ? 'Amount' : 'I need').fill(amount);
+    if (due) await dialog.getByLabel('Due on').fill(due);
+    await dialog.getByRole('button', { name: 'Save target' }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  async deleteTarget(name: string) {
+    const dialog = await this.openTarget(name);
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  /** Puts money back in Ready to Assign: what's not yet spent, or everything assigned. */
+  async reset(what: 'available' | 'assigned') {
+    await this.page.getByRole('button', { name: `Reset ${what}` }).click();
+    await this.popover(what === 'available' ? 'money not yet spent' : 'everything assigned')
+      .getByRole('button', { name: 'Reset', exact: true })
+      .click();
+  }
+
+  async autoBudget() {
+    await this.page.getByRole('button', { name: 'Auto budget' }).click();
+  }
+
+  activity(name: string): Locator {
+    return this.page.getByRole('link', { name: `Activity in ${name}` });
+  }
+
+  async nextMonth() {
+    await this.page.getByRole('button', { name: 'Next month' }).click();
+  }
+
+  async previousMonth() {
+    await this.page.getByRole('button', { name: 'Previous month' }).click();
+  }
+}
+
+/** Categories and their groups: adding, renaming, ordering, hiding and deleting, and keeping Monzo pots in step. */
+export class CategoriesPage extends Component {
+  async goto() {
+    await this.page.goto('/categories');
+  }
+
+  group(name: string): Locator {
+    return this.page.getByTestId(`group-${name}`);
+  }
+
+  category(name: string): Locator {
+    return this.page.getByTestId(`category-${name}`);
+  }
+
+  /** The names of a group's categories, in order. */
+  categories(group: string) {
+    return this.names(this.group(group), 'category-');
+  }
+
+  /** The names of the groups, in order. */
+  groups() {
+    return this.names(this.page, 'group-');
+  }
+
+  /** A category's or group's name, which can be changed in place. */
+  name(of: string): Locator {
+    return this.page.getByLabel(`Name of ${of}`);
+  }
+
+  async rename(from: string, to: string) {
+    await this.name(from).fill(to);
+    await this.name(from).press('Enter');
+  }
+
+  async addGroup(name: string) {
+    await this.addNamed('Category group', name);
+  }
+
+  async addCategory(group: string, name: string) {
+    await this.addNamed(`Category in ${group}`, name);
+  }
+
+  private async addNamed(form: string, name: string) {
+    const add = this.page.getByRole('form', { name: form, exact: true });
+    await add.getByLabel(`${form} name`).fill(name);
+    await add.getByRole('button', { name: 'Add' }).click();
+  }
+
+  async moveUp(name: string) {
+    await this.page.getByRole('button', { name: `Move ${name} up` }).click();
+  }
+
+  async moveToGroup(category: string, group: string) {
+    await this.page.getByLabel(`Group of ${category}`).click();
+    await this.option(group).click();
+  }
+
+  hidden(name: string): Locator {
+    return this.page.getByLabel(`Hide ${name}`);
+  }
+
+  /** Deletes a category, moving what it has to another. */
+  async deleteCategory(name: string, moveTo: string) {
+    await this.page.getByRole('button', { name: `Delete ${name}` }).click();
+    const popover = this.popover(`Delete ${name}?`);
+    await popover.getByLabel('Move its transactions and money to').click();
+    await this.option(moveTo).click();
+    await popover.getByRole('button', { name: 'Delete' }).click();
+  }
+
+  async deleteGroup(name: string, categories = 0) {
+    await this.page.getByRole('button', { name: `Delete ${name}` }).click();
+    await this.popover(`Delete ${name} and its ${categories} categories?`).getByRole('button', { name: 'Delete' }).click();
+  }
+
+  get pots(): Locator {
+    return this.page.getByTestId('pots');
+  }
+
+  get potPlan(): Locator {
+    return this.pots.getByTestId('pot-plan');
+  }
+
+  get potHistory(): Locator {
+    return this.pots.getByTestId('pot-history');
+  }
+
+  get moveMoneySwitch(): Locator {
+    return this.pots.getByRole('switch', { name: /^Move money between pots/ });
+  }
+
+  async keepInPot(group: string, pot: string) {
+    await this.pick(this.group(group), `Pot for ${group}`, pot);
+  }
+}
