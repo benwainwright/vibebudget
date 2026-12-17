@@ -18,6 +18,7 @@ import { MoneyInput } from '../components/MoneyInput.tsx';
 import { MoveMoney } from '../components/MoveMoney.tsx';
 import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
 import { TargetEditor } from '../components/TargetEditor.tsx';
+import { TargetProgressBar } from '../components/TargetProgressBar.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
 import { queries, useAutoBudget, useBudget, useOptimistic } from '../queries.ts';
@@ -170,6 +171,9 @@ function GroupRows({
               </Link>
               {category.hidden && <Tag title="Hidden, but shown while it holds or uses money">Hidden</Tag>}
             </Flex>
+            {category.targetRule && category.targetProgress && (
+              <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
+            )}
             <Flex vertical align="flex-start">
               <TargetEditor
                 name={category.name}

@@ -1,4 +1,4 @@
-import type { TargetRule } from './targets.ts';
+import type { TargetProgress, TargetRule } from './targets.ts';
 import type { Minor } from './money.ts';
 import type { IsoDate, Month } from './month.ts';
 
@@ -145,6 +145,8 @@ export interface BudgetCategoryLine {
   targetFunded: Minor;
   /** The target itself. */
   targetRule: TargetRule | null;
+  /** How far through funding the target is, or null without one. Left out by the app before the server says. */
+  targetProgress?: TargetProgress | null;
   /** True when the target was set in this month rather than carried on from an earlier one. */
   targetSetHere: boolean;
   assigned: Minor;

@@ -156,6 +156,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
       hidden: category.hidden,
       target: need?.need ?? null,
       targetFunded: need?.funded ?? 0,
+      targetProgress: need?.progress ?? null,
       targetRule: rule,
       targetSetHere: set?.month === month,
       assigned: assignedHere,

@@ -65,6 +65,11 @@ export class BudgetPage extends Component {
     return this.openPopover().getByLabel('Amount to move');
   }
 
+  /** The bar for how far through funding a category's target is. */
+  targetProgress(name: string): Locator {
+    return this.page.getByRole('progressbar', { name: `Target progress for ${name}` });
+  }
+
   targetDialog(name: string): Locator {
     return this.dialog(`Target for ${name}`);
   }
@@ -76,13 +81,14 @@ export class BudgetPage extends Component {
 
   /**
    * Sets a category's target: monthly unless a kind is given. A custom
-   * target takes an amount and a date it's due.
+   * target takes an amount and a date it's due, and can be due just once.
    */
-  async setTarget(name: string, amount: string, { kind, due }: { kind?: 'Weekly' | 'Custom'; due?: string } = {}) {
+  async setTarget(name: string, amount: string, { kind, due, once }: { kind?: 'Weekly' | 'Custom'; due?: string; once?: boolean } = {}) {
     const dialog = await this.openTarget(name);
     if (kind) await dialog.getByText(kind, { exact: true }).click();
     await dialog.getByLabel(kind === 'Custom' ? 'Amount' : 'I need').fill(amount);
     if (due) await dialog.getByLabel('Due on').fill(due);
+    if (once) await dialog.getByRole('switch', { name: 'Repeat' }).click();
     await dialog.getByRole('button', { name: 'Save target' }).click();
     await expect(dialog).toBeHidden();
   }

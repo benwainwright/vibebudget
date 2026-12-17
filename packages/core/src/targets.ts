@@ -82,6 +82,22 @@ export function isShortTarget(rule: Pick<TargetRule, 'repeat' | 'every' | 'unit'
   return rule.unit === 'day' ? rule.every <= 31 : rule.unit === 'week' ? rule.every <= 4 : rule.unit === 'month' && rule.every === 1;
 }
 
+/**
+ * How far through funding a target is. For one that comes round at least
+ * monthly, that's the month's share; for a longer one, the whole amount,
+ * found over a run of months.
+ */
+export interface TargetProgress {
+  /** What's been found towards it so far. */
+  saved: Minor;
+  /** What it asks for in all. */
+  total: Minor;
+  /** How many even steps it's found in: months for a longer target, times it falls due in the month for a shorter one. */
+  steps: number;
+  /** How many of those steps should be found by the end of this month. */
+  step: number;
+}
+
 export interface TargetMonth {
   /** What the target asks for in the month. */
   need: Minor;
@@ -89,6 +105,8 @@ export interface TargetMonth {
   funded: Minor;
   /** When it falls due in the month. */
   dates: IsoDate[];
+  /** How far through funding it, or null once a target that doesn't repeat is past. */
+  progress: TargetProgress | null;
 }
 
 export interface TargetFunding {
@@ -115,12 +133,14 @@ export function targetMonth(rule: TargetRule, setIn: Month, month: Month, fundin
   const first = `${month}-01`;
   if (isShortTarget(rule)) {
     const dates = targetDates(rule, first, addDays(`${addMonths(month, 1)}-01`, -1));
-    return { need: rule.amount * dates.length, funded: assigned + (rule.mode === 'refill' ? funding.leftover : 0), dates };
+    const need = rule.amount * dates.length;
+    const funded = assigned + (rule.mode === 'refill' ? funding.leftover : 0);
+    return { need, funded, dates, progress: { saved: funded, total: need, steps: dates.length, step: dates.length } };
   }
   // The next time it's due, from this month on: within one repeat of the month's start.
   const span = rule.every * { day: 1, week: 7, month: 31, year: 366 }[rule.unit];
   const due = rule.repeat ? (targetDates(rule, first, addDays(first, span))[0] as IsoDate) : (rule.dueDate as IsoDate);
-  if (monthOf(due) < month) return { need: 0, funded: assigned, dates: [] };
+  if (monthOf(due) < month) return { need: 0, funded: assigned, dates: [], progress: null };
   const before = rule.repeat ? stepBack(rule, due) : null;
   const start = before !== null && addMonths(monthOf(before), 1) > setIn ? addMonths(monthOf(before), 1) : setIn;
   const left = monthRange(month, monthOf(due)).length;
@@ -128,7 +148,17 @@ export function targetMonth(rule: TargetRule, setIn: Month, month: Month, fundin
     rule.mode === 'refill'
       ? funding.leftover
       : monthRange(start, addMonths(month, -1)).reduce((total, earlier) => total + funding.assignedIn(earlier), 0);
-  return { need: Math.ceil(Math.max(rule.amount - found, 0) / left), funded: assigned, dates: monthOf(due) === month ? [due] : [] };
+  return {
+    need: Math.ceil(Math.max(rule.amount - found, 0) / left),
+    funded: assigned,
+    dates: monthOf(due) === month ? [due] : [],
+    progress: {
+      saved: found + assigned,
+      total: rule.amount,
+      steps: monthRange(start, monthOf(due)).length,
+      step: monthRange(start, month).length,
+    },
+  };
 }
 
 /** The time a repeating target was due before `due`. */

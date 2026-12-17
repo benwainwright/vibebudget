@@ -55,8 +55,11 @@ test('sets a weekly target, then removes it', async () => {
 test('sets a target for a date, saving up for it', async () => {
   const due = new Date();
   due.setUTCMonth(due.getUTCMonth() + 3);
-  await app.budget.setTarget('Rent', '1200', { kind: 'Custom', due: due.toISOString().slice(0, 10) });
+  await app.budget.setTarget('Rent', '1200', { kind: 'Custom', due: due.toISOString().slice(0, 10), once: true });
   await expect(app.budget.category('Rent')).toContainText('£1,200.00');
+  // The bar shows the whole £1,200, found over this month and the three after: a mark between each.
+  await expect(app.budget.targetProgress('Rent').getByTestId('target-step')).toHaveCount(3);
+  await expect(app.budget.targetProgress('Rent')).toHaveAttribute('aria-valuetext', /^£400\.00 of £1,200\.00 found\./);
 });
 
 test('puts unspent money back in Ready to Assign', async () => {

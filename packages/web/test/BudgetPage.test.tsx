@@ -221,6 +221,50 @@ describe('BudgetPage', () => {
     expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/categories');
   });
 
+  it('shows how far through funding each target is, marking the steps of a longer one', async () => {
+    const rule = (fields: Record<string, unknown>) => ({ mode: 'add', dueDate: '2027-05-01', repeat: true, every: 1, ...fields });
+    const [bills] = budget().groups;
+    const lines: Record<string, Record<string, unknown>> = {
+      // A yearly target of £600 over six months, £300 found: ahead of the £100 due by the end of December.
+      rent: {
+        targetRule: rule({ kind: 'yearly', unit: 'year', amount: 60000 }),
+        targetProgress: { saved: 30000, total: 60000, steps: 6, step: 1 },
+      },
+      // A one-off of £1,200 over three months with £100 found: behind the £400 due by now.
+      power: {
+        targetRule: rule({ kind: 'custom', unit: 'month', repeat: false, amount: 120000 }),
+        targetProgress: { saved: 10000, total: 120000, steps: 3, step: 1 },
+      },
+      // Weekly, four times this month, with all of it found; and a target asking for nothing.
+      phone: {
+        targetRule: rule({ kind: 'weekly', unit: 'week', amount: 5000 }),
+        targetProgress: { saved: 25000, total: 20000, steps: 4, step: 4 },
+      },
+      water: {
+        hidden: false,
+        targetRule: rule({ kind: 'monthly', unit: 'month', amount: 0 }),
+        targetProgress: { saved: 0, total: 0, steps: 1, step: 1 },
+      },
+    };
+    setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) }] }));
+    renderApp(`/budget/${month}`);
+    const rent = await screen.findByRole('progressbar', { name: 'Target progress for Rent' });
+    expect(rent).toHaveAttribute('aria-valuetext', '£300.00 of £600.00 found. £100.00 by the end of this month.');
+    expect(within(rent).getAllByTestId('target-step')).toHaveLength(5);
+    expect(within(rent).getAllByTestId('target-step')[0]).toHaveClass('now');
+    expect(rent.firstElementChild).toHaveStyle({ width: '50%' });
+    expect(rent.firstElementChild).not.toHaveClass('behind');
+
+    const power = screen.getByRole('progressbar', { name: 'Target progress for Power' });
+    expect(power.firstElementChild).toHaveClass('behind');
+
+    const phone = screen.getByRole('progressbar', { name: 'Target progress for Phone' });
+    expect(phone).toHaveAttribute('aria-valuetext', '£250.00 of £200.00 this month.');
+    expect(phone).toHaveAttribute('aria-valuenow', '20000');
+    expect(phone.firstElementChild).toHaveClass('done');
+    expect(screen.queryByRole('progressbar', { name: 'Target progress for Water' })).not.toBeInTheDocument();
+  });
+
   it('sets weekly, monthly, yearly and custom targets from this month on, or ends them', async () => {
     let current = budget();
     const line = (id: string, changes: Record<string, unknown>) => {

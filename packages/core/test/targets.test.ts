@@ -64,6 +64,8 @@ describe('targetMonth', () => {
       need: 18400,
       funded: 5000,
       dates: ['2026-12-05', '2026-12-12', '2026-12-19', '2026-12-26'],
+      // A week at a time, all of them by the end of the month.
+      progress: { saved: 5000, total: 18400, steps: 4, step: 4 },
     });
     expect(targetMonth(rule({ mode: 'refill' }), '2026-01', '2026-12', funding).funded).toBe(8000);
   });
@@ -71,17 +73,27 @@ describe('targetMonth', () => {
   it('spreads a yearly target over the months up to when it’s due, from when it was set', () => {
     const yearly = rule({ unit: 'year', dueDate: '2027-01-01', amount: 12000 });
     // Set in December: December and January share it.
-    expect(targetMonth(yearly, '2026-12', '2026-12', nothing)).toEqual({ need: 6000, funded: 0, dates: [] });
+    expect(targetMonth(yearly, '2026-12', '2026-12', nothing)).toEqual({
+      need: 6000,
+      funded: 0,
+      dates: [],
+      // Of the whole £120, half should be found by the end of December.
+      progress: { saved: 0, total: 12000, steps: 2, step: 1 },
+    });
     expect(targetMonth(yearly, '2026-12', '2027-01', { assignedIn: (month) => (month === '2026-12' ? 6000 : 0), leftover: 0 })).toEqual({
       need: 6000,
       funded: 0,
       dates: ['2027-01-01'],
+      progress: { saved: 6000, total: 12000, steps: 2, step: 2 },
     });
     // Set long ago: the next year runs from February to January, so it's a twelfth a month.
     expect(targetMonth(yearly, '2020-01', '2027-02', nothing).need).toBe(1000);
+    expect(targetMonth(yearly, '2020-01', '2027-02', nothing).progress).toMatchObject({ steps: 12, step: 1 });
     // Ten months of £5 leave £70 for December and January; to refill, what's there counts.
     expect(targetMonth(yearly, '2020-01', '2027-12', { assignedIn: () => 500, leftover: 0 }).need).toBe(3500);
-    expect(targetMonth({ ...yearly, mode: 'refill' }, '2020-01', '2027-12', { assignedIn: () => 0, leftover: 10000 }).need).toBe(1000);
+    const refill = targetMonth({ ...yearly, mode: 'refill' }, '2020-01', '2027-12', { assignedIn: () => 0, leftover: 10000 });
+    expect(refill.need).toBe(1000);
+    expect(refill.progress).toEqual({ saved: 10000, total: 12000, steps: 12, step: 11 });
   });
 
   it('spreads every few months, and stops once a one-off is past', () => {
@@ -96,10 +108,12 @@ describe('targetMonth', () => {
       need: 9000,
       funded: 0,
       dates: ['2027-01-24'],
+      progress: { saved: 0, total: 9000, steps: 1, step: 1 },
     });
     const once = rule({ repeat: false, dueDate: '2027-02-10', amount: 9000 });
     expect(targetMonth(once, '2026-12', '2026-12', nothing).need).toBe(3000);
-    expect(targetMonth(once, '2026-12', '2027-03', nothing)).toEqual({ need: 0, funded: 0, dates: [] });
+    expect(targetMonth(once, '2026-12', '2026-12', nothing).progress).toEqual({ saved: 0, total: 9000, steps: 3, step: 1 });
+    expect(targetMonth(once, '2026-12', '2027-03', nothing)).toEqual({ need: 0, funded: 0, dates: [], progress: null });
   });
 });
 
