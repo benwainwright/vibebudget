@@ -72,8 +72,12 @@ describe('keeping pots when the bank can’t be reached', () => {
   it('keeps the pots from last time instead of showing none', async () => {
     const replies = [
       status(),
+      // Saying there are none all of a sudden: still the pots, and the plan, from last time.
+      status({ pots: [], plan: { pots: [], transfers: [] } }),
       status({ pots: [], plan: null, error: 'Monzo timed out' }),
       status({ pots: [], plan: null, error: 'Still down' }),
+      // Another account, which really has none.
+      status({ settings: { ...settings, accountId: 'acc-2' }, pots: [], plan: null }),
     ];
     const groupsReplies = [
       {
@@ -90,14 +94,20 @@ describe('keeping pots when the bank can’t be reached', () => {
         ],
         hiddenPotIds: [],
       },
+      {
+        accounts: [{ accountId: 'acc-1', accountName: 'Monzo', pots: [], error: null }],
+        hiddenPotIds: [],
+      },
     ];
     mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => groupsReplies.shift() });
     const queryClient = new QueryClient();
     const fresh = () => queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 });
     expect((await fresh()).pots).toEqual(pots);
+    expect(await fresh()).toMatchObject({ pots, plan: status().plan, error: null });
     const kept = await fresh();
     expect(kept).toMatchObject({ pots, error: 'Monzo timed out' });
     expect((await fresh()).pots).toEqual(pots);
+    expect((await fresh()).pots).toEqual([]);
     // Not looked at again just because the window gets focus.
     expect(queries.pots()).toMatchObject({ refetchOnWindowFocus: false });
 
@@ -107,6 +117,7 @@ describe('keeping pots when the bank can’t be reached', () => {
       [3, 'Monzo timed out'],
       [0, 'Down'],
     ]);
+    expect((await list()).accounts.map((group) => [group.pots.length, group.error])).toEqual([[3, null]]);
   });
 });
 

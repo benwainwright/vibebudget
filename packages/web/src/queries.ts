@@ -87,9 +87,11 @@ export const queries = {
       queryKey: ['pots'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.$get());
-        // When the bank can't be reached, keep the pots from last time rather than showing none.
+        // Pots don't vanish all at once, so when the bank suddenly says there are none (or can't be
+        // reached) for the same account, keep the pots from last time, and what they planned, rather than showing none.
         const previous = cache.getQueryData<typeof next>(['pots']);
-        return next.error && next.pots.length === 0 && previous?.pots.length ? { ...next, pots: previous.pots } : next;
+        const vanished = next.pots.length === 0 && previous?.pots.length && previous.settings.accountId === next.settings.accountId;
+        return vanished ? { ...next, pots: previous.pots, plan: next.error ? next.plan : previous.plan } : next;
       },
       ...POTS_CACHE,
     }),
@@ -112,11 +114,11 @@ export const queries = {
       queryKey: ['pots', 'all'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.all.$get());
-        // An account whose pots couldn't be read keeps the ones from last time.
+        // An account whose pots suddenly can't be read, or come back as none, keeps the ones from last time.
         const previous = cache.getQueryData<typeof next>(['pots', 'all']);
         const accounts = next.accounts.map((group) => {
           const before = previous?.accounts.find((candidate) => candidate.accountId === group.accountId);
-          return group.error && group.pots.length === 0 && before?.pots.length ? { ...group, pots: before.pots } : group;
+          return group.pots.length === 0 && before?.pots.length ? { ...group, pots: before.pots } : group;
         });
         return { ...next, accounts };
       },
