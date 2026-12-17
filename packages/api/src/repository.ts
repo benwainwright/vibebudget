@@ -760,6 +760,19 @@ export class Repository {
    * Pending payments, newest first, in one account or all of them. One paired
    * with a transaction typed in shows its payee and category.
    */
+  /** Whether a bank's transaction is in the app: in the ledger, pending, or not at all. */
+  async importStatus(importId: string): Promise<'booked' | 'pending' | null> {
+    const [[booked], [pending]] = await Promise.all([
+      this.db.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.importId, importId)).limit(1),
+      this.db
+        .select({ importId: schema.pendingTransactions.importId })
+        .from(schema.pendingTransactions)
+        .where(eq(schema.pendingTransactions.importId, importId))
+        .limit(1),
+    ]);
+    return booked ? 'booked' : pending ? 'pending' : null;
+  }
+
   async listPending(accountId?: string): Promise<PendingTransaction[]> {
     const [rows, taken] = await Promise.all([
       this.db
