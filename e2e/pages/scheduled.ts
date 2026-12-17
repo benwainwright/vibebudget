@@ -63,6 +63,22 @@ export class ScheduledPage extends Component {
     await this.page.getByRole('button', { name: `Move ${name} up` }).click();
   }
 
+  /** Ends a schedule today, after confirming. */
+  async cancel(name: string) {
+    await this.page.getByRole('button', { name: `Cancel ${name}` }).click();
+    await this.page.locator('.ant-popover').getByRole('button', { name: 'Cancel it' }).click();
+  }
+
+  /** Shows or hides schedules with nothing more due. */
+  async toggleInactive() {
+    await this.page.getByLabel('Show inactive').click();
+  }
+
+  /** Sorts by a column, or the other way if it already is. */
+  async sortBy(column: string) {
+    await this.page.getByRole('columnheader', { name: column }).click();
+  }
+
   async delete(name: string) {
     await this.page.getByRole('button', { name: `Delete ${name}` }).click();
     await this.page.locator('.ant-popover').getByRole('button', { name: 'Delete' }).click();

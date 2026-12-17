@@ -242,7 +242,7 @@ describe('more optimistic writes', () => {
       matched: 1,
       lastDate: null,
       lastAmount: null,
-      nextDue: null,
+      nextDue: '2026-12-20',
     };
     mockApi({
       'GET /api/accounts': [account()],

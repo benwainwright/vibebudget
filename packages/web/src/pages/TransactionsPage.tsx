@@ -26,7 +26,7 @@ import {
 } from '@ant-design/icons';
 import { Alert, Button, Dropdown, Flex, Input, Modal, Spin, Switch, Tag, Typography, type MenuProps } from 'antd';
 import { cloneElement, startTransition, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { adjustBalance, updateList, updateTransactions } from '../cache.ts';
 import { fromChoice, LazyCategorySelect, toChoice } from '../components/CategorySelect.tsx';
@@ -189,6 +189,17 @@ const tableWidth = (withAccount: boolean, withBalance: boolean) =>
   COLUMN_WIDTHS.actions +
   (withAccount ? COLUMN_WIDTHS.account : 0) +
   (withBalance ? COLUMN_WIDTHS.balance : 0);
+
+/** The schedule a transaction was matched to, opening it for editing. */
+function ScheduleTag({ id, name }: { id: string; name: string | undefined }) {
+  return (
+    <Link to={`/scheduled?edit=${id}`} title="Edit this schedule">
+      <Tag color="purple" icon={<RetweetOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
+        {name ?? 'Recurring'}
+      </Tag>
+    </Link>
+  );
+}
 
 /** The account filter's value for every account, as no account shows the first. */
 const ALL_ACCOUNTS = 'all';
@@ -498,11 +509,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
                           Typed in
                         </Tag>
                       )}
-                      {payment.recurringId && (
-                        <Tag color="purple" icon={<RetweetOutlined aria-hidden />}>
-                          {recurringName.get(payment.recurringId) ?? 'Recurring'}
-                        </Tag>
-                      )}
+                      {payment.recurringId && <ScheduleTag id={payment.recurringId} name={recurringName.get(payment.recurringId)} />}
                     </Flex>
                   </td>
                   <td className="c-cat">
@@ -541,9 +548,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
                     <Typography.Text>{transaction.payee}</Typography.Text>
                     {transaction.recurringId && (
                       <div>
-                        <Tag color="purple" icon={<RetweetOutlined aria-hidden />}>
-                          {recurringName.get(transaction.recurringId) ?? 'Recurring'}
-                        </Tag>
+                        <ScheduleTag id={transaction.recurringId} name={recurringName.get(transaction.recurringId)} />
                       </div>
                     )}
                     {transaction.memo && (

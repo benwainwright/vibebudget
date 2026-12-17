@@ -101,6 +101,32 @@ test('shows what’s coming up this week, and what’s overdue, on the home page
   await expect(scheduled.schedule('Window cleaner').getByText('Late')).toBeVisible();
 });
 
+test('sorts the schedules by any column', async () => {
+  const { scheduled } = app;
+  await scheduled.sortBy('Scheduled transaction');
+  await expect.poll(() => scheduled.scheduleNames()).toEqual(['Car loan', 'Netflix', 'Window cleaner']);
+  await scheduled.sortBy('Scheduled transaction');
+  await expect.poll(() => scheduled.scheduleNames()).toEqual(['Window cleaner', 'Netflix', 'Car loan']);
+  await scheduled.sortBy('Order');
+});
+
+test('opens a schedule from a transaction it matched', async () => {
+  const { transactions, scheduled } = app;
+  await transactions.goto();
+  await transactions.transaction('Netflix').first().getByTitle('Edit this schedule').click();
+  await expect(scheduled.form('Edit scheduled transaction').name).toHaveValue('Netflix');
+  await scheduled.form('Edit scheduled transaction').dialog.getByRole('button', { name: 'Close' }).click();
+});
+
+test('cancels a schedule, which then only shows with the inactive ones', async () => {
+  const { scheduled } = app;
+  await scheduled.cancel('Window cleaner');
+  await expect(scheduled.schedule('Window cleaner')).toHaveCount(0);
+  await scheduled.toggleInactive();
+  await expect(scheduled.schedule('Window cleaner')).toBeVisible();
+  await scheduled.toggleInactive();
+});
+
 test('deletes a schedule', async () => {
   await app.scheduled.delete('Car loan');
   await expect(app.scheduled.schedule('Car loan')).toHaveCount(0);

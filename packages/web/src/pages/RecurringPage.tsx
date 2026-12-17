@@ -12,10 +12,11 @@ import {
   type ScheduleSuggestion,
   INCOME_CATEGORY_ID,
 } from '@budget/core';
-import { EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Modal, Segmented, Spin, Table, Tag, Typography } from 'antd';
+import { EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
+import { Alert, Button, Flex, Modal, Popconfirm, Segmented, Spin, Table, Tag, Typography, type TableProps } from 'antd';
+import type { SorterResult } from 'antd/es/table/interface';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../cache.ts';
 import { CategorySelect } from '../components/CategorySelect.tsx';
@@ -317,12 +318,52 @@ function FindSchedules({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * Nothing more is due: it has ended, or a one-off has been paid. One with no
+ * date that hasn't been seen yet is still waiting for its first payment.
+ */
+const inactive = (series: RecurringSummary) => series.nextDue === null && (series.lastDate !== null || series.endDate !== null);
+
+type SortKey = 'order' | 'name' | 'last' | 'next';
+type Sorted = { key: SortKey; order: 'ascend' | 'descend' };
+
+/** Missing dates sort last, whichever way. */
+const byDate = (a: string | null, b: string | null, order: Sorted['order']) => {
+  const missing = order === 'ascend' ? '9999-12-31' : '';
+  const [first, second] = [a, b].map((date) => date ?? missing) as [string, string];
+  return first.localeCompare(second);
+};
+
+const COMPARE: Record<Exclude<SortKey, 'order'>, (a: RecurringSummary, b: RecurringSummary, order: Sorted['order']) => number> = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  last: (a, b, order) => byDate(a.lastDate, b.lastDate, order),
+  next: (a, b, order) => byDate(a.nextDue, b.nextDue, order),
+};
+
 export function RecurringPage() {
   const recurring = useRecurring();
   const accounts = useAccounts();
   const categories = useCategories();
-  const [editing, setEditing] = useState<RecurringSummary | 'new' | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [chosen, setEditing] = useState<RecurringSummary | 'new' | null>(null);
+  // A transaction's schedule tag opens its schedule here.
+  const editId = params.get('edit');
+  const editing = chosen ?? recurring.data?.find((series) => series.id === editId) ?? null;
+  const closeEditor = () => {
+    setEditing(null);
+    if (editId) setParams({}, { replace: true });
+  };
   const [finding, setFinding] = useState(false);
+  const [sorted, setSorted] = useState<Sorted>({ key: 'order', order: 'ascend' });
+  const [showInactive, setShowInactive] = useState(false);
+  const cancel = useOptimistic({
+    mutationFn: (id: string) => unwrap(client.recurring[':id'].$patch({ param: { id }, json: { endDate: toIsoDate(new Date()) } })),
+    affects: [['recurring'], ['budget'], ['dashboard']],
+    update: (queryClient, id) =>
+      updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
+        list.map((series) => (series.id === id ? { ...series, endDate: toIsoDate(new Date()), nextDue: null } : series)),
+      ),
+  });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
     // The budget lists each category's scheduled payments.
@@ -339,8 +380,29 @@ export function RecurringPage() {
     affects: [['recurring']],
     update: (queryClient, ids) => updateList<RecurringSummary>(queryClient, ['recurring'], (list) => inOrder(list, ids)),
   });
-  const list = recurring.data ?? [];
+  const all = recurring.data ?? [];
   const today = toIsoDate(new Date());
+  const shown = showInactive ? all : all.filter((series) => !inactive(series));
+  const list =
+    sorted.key === 'order'
+      ? sorted.order === 'ascend'
+        ? shown
+        : [...shown].reverse()
+      : [...shown].sort(
+          (a, b) => COMPARE[sorted.key as Exclude<SortKey, 'order'>](a, b, sorted.order) * (sorted.order === 'ascend' ? 1 : -1),
+        );
+  const sortable = (key: SortKey) => ({
+    sorter: true,
+    sortOrder: sorted.key === key ? sorted.order : null,
+    sortDirections: ['ascend', 'descend', 'ascend'] as ('ascend' | 'descend')[],
+  });
+  // One column at a time, and always one way or the other.
+  const onChange: TableProps<RecurringSummary>['onChange'] = (_, __, sorter) => {
+    const { columnKey, order } = sorter as SorterResult<RecurringSummary>;
+    setSorted({ key: columnKey as SortKey, order: order as Sorted['order'] });
+  };
+  // Moving a schedule up or down only makes sense in the order they're tried.
+  const inOrderView = sorted.key === 'order' && sorted.order === 'ascend' && (showInactive || !all.some(inactive));
 
   return (
     <Flex vertical gap={16}>
@@ -363,6 +425,12 @@ export function RecurringPage() {
         before your next pay day.
       </Muted>
       {recurring.error && <Alert type="error" title={recurring.error.message} />}
+      <SwitchField
+        label="Show inactive"
+        description="Schedules with nothing more due, such as ones that have ended."
+        checked={showInactive}
+        onChange={setShowInactive}
+      />
 
       <Table<RecurringSummary>
         scroll={{ x: 'max-content' }}
@@ -370,6 +438,8 @@ export function RecurringPage() {
         dataSource={list}
         loading={recurring.isPending}
         pagination={false}
+        onChange={onChange}
+        showSorterTooltip={false}
         onRow={rowTestId((series) => `recurring-${series.name}`)}
         locale={{ emptyText: recurring.data ? 'No scheduled transactions yet.' : ' ' }}
         columns={[
@@ -377,12 +447,13 @@ export function RecurringPage() {
             title: 'Order',
             key: 'order',
             width: 90,
+            ...sortable('order'),
             render: (_, series, index) => (
               <MoveButtons
                 name={series.name}
                 first={index === 0}
                 last={index === list.length - 1}
-                disabled={isUnsaved(series.id)}
+                disabled={isUnsaved(series.id) || !inOrderView}
                 onMove={(by) => reorder.mutate(moved(list, index, by).map((item) => item.id))}
               />
             ),
@@ -390,6 +461,7 @@ export function RecurringPage() {
           {
             title: 'Scheduled transaction',
             key: 'name',
+            ...sortable('name'),
             render: (_, series) => (
               <>
                 <Flex gap={6} align="center" wrap>
@@ -410,6 +482,7 @@ export function RecurringPage() {
           {
             title: 'Last seen',
             key: 'last',
+            ...sortable('last'),
             render: (_, series) =>
               series.lastDate !== null && series.lastAmount !== null ? (
                 <Flex vertical>
@@ -426,6 +499,7 @@ export function RecurringPage() {
           {
             title: 'Next due',
             key: 'next',
+            ...sortable('next'),
             render: (_, series) =>
               series.nextDue && (
                 <Flex gap={6} align="center">
@@ -446,6 +520,22 @@ export function RecurringPage() {
                   disabled={isUnsaved(series.id)}
                   onClick={() => setEditing(series)}
                 />
+                {series.nextDue !== null && (
+                  <Popconfirm
+                    title={`Cancel ${series.name}?`}
+                    description="Its last payment becomes today, so nothing more is due."
+                    okText="Cancel it"
+                    cancelText="Keep it"
+                    onConfirm={() => cancel.mutate(series.id)}
+                  >
+                    <Button
+                      type="text"
+                      icon={<StopOutlined aria-hidden />}
+                      aria-label={`Cancel ${series.name}`}
+                      disabled={isUnsaved(series.id)}
+                    />
+                  </Popconfirm>
+                )}
                 <DeleteButton
                   label={`Delete ${series.name}`}
                   warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
@@ -460,13 +550,13 @@ export function RecurringPage() {
 
       <Modal
         open={editing !== null}
-        onCancel={() => setEditing(null)}
+        onCancel={closeEditor}
         title={editing === 'new' ? 'Add scheduled transaction' : 'Edit scheduled transaction'}
         width={900}
         footer={null}
         destroyOnHidden
       >
-        {editing !== null && <RecurringForm series={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+        {editing !== null && <RecurringForm series={editing === 'new' ? null : editing} onDone={closeEditor} />}
       </Modal>
       {finding && <FindSchedules onClose={() => setFinding(false)} />}
     </Flex>
