@@ -174,7 +174,7 @@ describe('Monzo webhooks', () => {
     expect(logs).toContain('[webhook] Monzo’s message wasn’t in the shape expected {"body":"{\\"nope\\":1}"}');
   });
 
-  it('ignores other events and unknown accounts, and leaves failures to the daily sync', async () => {
+  it('ignores other events and unknown accounts, and has Monzo try again when syncing fails', async () => {
     await link();
     expect(await (await send({ type: 'balance.updated' })).json()).toEqual({ ignored: true });
     expect(await (await send({ type: 'transaction.created', data: {} })).json()).toEqual({ ignored: true });
@@ -182,13 +182,14 @@ describe('Monzo webhooks', () => {
 
     await m.monzoMock.request('/mock/expire', { method: 'POST' });
     const failed = await send({ type: 'transaction.created', data: { account_id: 'acc_mock_monzo' } });
-    expect(failed.status).toBe(200);
+    // Monzo sends it again when it gets an error.
+    expect(failed.status).toBe(500);
     expect(((await failed.json()) as { error: string }).error).toMatch(/re-approve access every 90 days/);
     expect(logs).toEqual(
       expect.arrayContaining([
         '[webhook] Ignored: not about a transaction {"type":"balance.updated","account":null}',
         '[webhook] Ignored: no linked account has that Monzo id {"monzoAccount":"acc_other"}',
-        expect.stringMatching(/^\[webhook\] Syncing failed .*re-approve access/),
+        expect.stringMatching(/^\[webhook\] Syncing failed, so Monzo will try again .*re-approve access/),
       ]),
     );
     const daily = (await (await cron(SITE)).json()) as { webhooks: { error?: string }[] };

@@ -334,9 +334,12 @@ export function createApp(deps: AppDependencies) {
           });
           return c.json({ imported: result.imported }, 200);
         } catch (error) {
-          // Monzo would only retry; the daily sync catches up instead.
-          logEvent('webhook', 'Syncing failed', { monzoAccount: data.account_id, error: (error as Error).message });
-          return c.json({ error: (error as Error).message }, 200);
+          // An error makes Monzo send it again later, which is safe: each call just syncs the account.
+          logEvent('webhook', 'Syncing failed, so Monzo will try again', {
+            monzoAccount: data.account_id,
+            error: (error as Error).message,
+          });
+          return c.json({ error: (error as Error).message }, 500);
         }
       },
     )
