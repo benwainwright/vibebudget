@@ -41,7 +41,9 @@ async function addByHand(amount: string, payee: string, category: string) {
   await page.getByLabel('Paid to', { exact: true }).fill(payee);
   await chooseCategory('Category', category.slice(0, 3), category);
   await page.getByRole('button', { name: 'Add transaction' }).click();
-  await expect(page.getByText(/^Added/)).toBeVisible();
+  // The notice from one added just before can still be showing, so look for one, and for the home page it returns to.
+  await expect(page.getByText(/^Added/).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 }
 
 test('adds a transaction from the round button, with a category found by searching', async () => {
