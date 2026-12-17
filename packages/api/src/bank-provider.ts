@@ -1,5 +1,5 @@
 import type { BankProviderId, Institution, Minor, Pot } from '@budget/core';
-import type { ImportedTransaction } from './repository.ts';
+import type { ImportedTransaction } from './repository/index.ts';
 
 export interface StartedLink {
   /** The bank's consent page to send the user to. */

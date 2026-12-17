@@ -1,7 +1,7 @@
 import { TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Automation } from '../src/automation.ts';
-import type { ImportedTransaction } from '../src/repository.ts';
+import type { ImportedTransaction } from '../src/repository/index.ts';
 import { createTestApp } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */

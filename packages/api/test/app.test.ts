@@ -626,7 +626,9 @@ describe('Monzo', () => {
       },
     });
     // Each pot is an account of its own, the money moved into it a transfer. A deleted pot nothing moved through gets none.
-    expect(pots).toEqual([
+    // Pots made in the same instant can come in either order.
+    expect(pots.sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name))).toEqual([
+      expect.objectContaining({ name: 'Bills', balance: 0, pot: { accountId: account.id, potId: 'pot_mock_bills' } }),
       expect.objectContaining({
         name: 'Holiday',
         type: 'savings',
@@ -634,7 +636,6 @@ describe('Monzo', () => {
         bankBalance: 10000,
         pot: { accountId: account.id, potId: 'pot_mock_holiday' },
       }),
-      expect.objectContaining({ name: 'Bills', balance: 0, pot: { accountId: account.id, potId: 'pot_mock_bills' } }),
       expect.objectContaining({ name: 'Later', balance: 0, pot: { accountId: account.id, potId: 'pot_mock_later' } }),
     ]);
     const payees = (await m.call('GET', `/transactions?accountId=${account.id}`)).body.items.map(

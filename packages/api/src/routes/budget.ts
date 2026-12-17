@@ -1,0 +1,150 @@
+import {
+  assignSchema,
+  formatMoney,
+  INCOME_CATEGORY_ID,
+  computeBudget,
+  withScheduled,
+  payPeriod,
+  billsAtRisk,
+  upcomingPayments,
+  type Dashboard,
+  moveMoneySchema,
+  dashboardLayoutSchema,
+  targetSchema,
+  toIsoDate,
+  addMonths,
+  monthOf,
+  reportQuerySchema,
+  forecastQuerySchema,
+  forecast,
+} from '@budget/core';
+import { zValidator } from '@hono/zod-validator';
+import { Hono } from 'hono';
+import { BadRequestError } from '../errors.ts';
+import { type AppContext, idParam, monthParam } from './context.ts';
+
+/** The budget, the home page and reports. */
+export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
+  return (
+    new Hono()
+      .get('/budget/:month', zValidator('param', monthParam), async (c) => {
+        const today = toIsoDate(now());
+        const [input, recurring, matches] = await Promise.all([
+          repository.budgetInput(today),
+          repository.listRecurring(),
+          repository.recurringMatches(),
+        ]);
+        return c.json(
+          withScheduled(computeBudget(input, c.req.valid('param').month), recurring, matches, today, payPeriod(recurring, today)),
+          200,
+        );
+      })
+
+      /** The home page: bills this pay period that their categories can't cover, and what's left to categorise. */
+      .get('/dashboard', async (c) => {
+        const today = toIsoDate(now());
+        const [input, recurring, matches, counts] = await Promise.all([
+          repository.budgetInput(today),
+          repository.listRecurring(),
+          repository.recurringMatches(),
+          repository.uncategorisedCounts(monthOf(today)),
+        ]);
+        const period = payPeriod(recurring, today);
+        const dashboard: Dashboard = {
+          period,
+          billsAtRisk: billsAtRisk(computeBudget(input, monthOf(today)), recurring, matches, period, today),
+          upcoming: upcomingPayments(recurring, matches, today),
+          ...counts,
+          month: monthOf(today),
+        };
+        return c.json(dashboard, 200);
+      })
+
+      .put(
+        '/budget/:month/categories/:id',
+        zValidator('param', monthParam.extend(idParam.shape)),
+        zValidator('json', assignSchema),
+        async (c) => {
+          const { month, id } = c.req.valid('param');
+          return c.json(await repository.assign(month, id, c.req.valid('json').amount), 200);
+        },
+      )
+
+      /** Assigns Ready to Assign to scheduled payments and targets, one pay period at a time. */
+      .post('/budget/auto', async (c) => c.json(await autoBudgeter.run(), 200))
+
+      /** Sets a category's target from this month on, until a later month's. */
+      .put(
+        '/budget/:month/categories/:id/target',
+        zValidator('param', monthParam.extend(idParam.shape)),
+        zValidator('json', targetSchema),
+        async (c) => {
+          const { month, id } = c.req.valid('param');
+          return c.json(await repository.setTarget(month, id, c.req.valid('json')), 200);
+        },
+      )
+
+      .post('/budget/:month/reset', zValidator('param', monthParam), async (c) => {
+        await repository.clearAssignments(c.req.valid('param').month);
+        return c.json({ ok: true }, 200);
+      })
+
+      /**
+       * Takes back what each category hasn't spent, leaving it nothing available:
+       * money already spent stays assigned. Leftovers from earlier months come
+       * back too, so a category can end up with less than nothing assigned.
+       */
+      .post('/budget/:month/reset-available', zValidator('param', monthParam), async (c) => {
+        const month = c.req.valid('param').month;
+        const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), month);
+        for (const line of budget.groups.flatMap((group) => group.categories)) {
+          if (line.available > 0) await repository.assign(month, line.id, line.assigned - line.available);
+        }
+        return c.json({ ok: true }, 200);
+      })
+
+      .post('/budget/:month/move', zValidator('param', monthParam), zValidator('json', moveMoneySchema), async (c) => {
+        const { fromCategoryId, toCategoryId, amount } = c.req.valid('json');
+        const month = c.req.valid('param').month;
+        // Only money that's there can move: a category's available money, or Ready to Assign.
+        const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), month);
+        const from = budget.groups.flatMap((group) => group.categories).find((line) => line.id === fromCategoryId);
+        const [name, has] =
+          fromCategoryId === INCOME_CATEGORY_ID ? ['Ready to Assign', budget.readyToAssign] : [from?.name, from?.available];
+        if (has !== undefined && amount > has) {
+          throw new BadRequestError(`${name} only has ${formatMoney(Math.max(has, 0))} to move`);
+        }
+        await repository.moveMoney(month, fromCategoryId, toCategoryId, amount);
+        return c.json({ ok: true }, 200);
+      })
+
+      .get('/reports/spending', zValidator('query', reportQuerySchema), async (c) => {
+        const { from, to } = c.req.valid('query');
+        return c.json(await repository.spendingReport(from, to), 200);
+      })
+
+      /** Money on hand each day ahead, if the budget and schedules play out. */
+      .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
+        const { months, targets } = c.req.valid('query');
+        const today = toIsoDate(now());
+        const [accounts, input, recurring, matches, recent] = await Promise.all([
+          repository.listAccounts(),
+          repository.budgetInput(today),
+          repository.listRecurring(),
+          repository.recurringMatches(),
+          repository.budgetChangesSince(`${addMonths(monthOf(today), -1)}-01`),
+        ]);
+        const opening = accounts
+          .filter((account) => account.onBudget && !account.closed)
+          .reduce((sum, account) => sum + account.balance, 0);
+        return c.json(forecast({ today, months, opening, recurring, matches, budget: input, targets, recent }), 200);
+      })
+
+      /** How the home page is laid out, the same on every device. */
+      .get('/settings/dashboard', async (c) => c.json(await repository.dashboardLayout(), 200))
+
+      .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (c) =>
+        c.json(await repository.setDashboardLayout(c.req.valid('json')), 200),
+      )
+  );
+}

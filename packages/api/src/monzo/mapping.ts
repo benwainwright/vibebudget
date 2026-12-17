@@ -1,4 +1,4 @@
-import type { ImportedTransaction } from '../repository.ts';
+import type { ImportedTransaction } from '../repository/index.ts';
 import type { MonzoAccount, MonzoTransaction } from './client.ts';
 
 /** Settled, not declined, and not a zero-value card check. */

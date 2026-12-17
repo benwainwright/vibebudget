@@ -1,0 +1,195 @@
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID } from '@budget/core';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import * as schema from '../db/schema.ts';
+import {
+  type ImportedTransaction,
+  STARTING_BALANCE_ID,
+  type PendingKey,
+  type TransactionLinks,
+  TRANSFER_MATCH_DAYS,
+  daysApart,
+  id,
+  ON_BOOKS,
+  IMPORT_BATCH,
+} from './shared.ts';
+import { TypedInStore } from './typed-in.ts';
+
+/** Bringing in transactions from the bank, and what rules chose for them. */
+export class ImportStore extends TypedInStore {
+  /** The category most recently used for each payee, for auto-categorising imports. */
+  async payeeCategories(): Promise<Map<string, string>> {
+    const rows = await this.db
+      .select({ payee: schema.transactions.payee, categoryId: schema.transactions.categoryId })
+      .from(schema.transactions)
+      .where(
+        // A transfer needs its other account, which a payee's last category doesn't say.
+        sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID}) and ${schema.transactions.payee} <> ''`,
+      )
+      .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt));
+    const memory = new Map<string, string>();
+    for (const row of rows) {
+      const key = row.payee.toLowerCase();
+      if (!memory.has(key)) memory.set(key, row.categoryId as string);
+    }
+    return memory;
+  }
+
+  /**
+   * Inserts bank transactions, skipping any already imported. Returns how many were new.
+   */
+  async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
+    return (await this.importNew(accountId, imported)).length;
+  }
+
+  /**
+   * Inserts bank transactions, skipping any already imported, and returns the
+   * import ids of the new ones. Rows go in batches: a year of history in one
+   * statement overflows Drizzle's query builder.
+   */
+  async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+    const deleted = new Set(
+      (
+        await this.db
+          .select({ importId: schema.deletedImports.importId })
+          .from(schema.deletedImports)
+          .where(eq(schema.deletedImports.accountId, accountId))
+      ).map((row) => row.importId),
+    );
+    const fresh = await this.claimTypedIn(
+      accountId,
+      await this.claimTransferSides(
+        accountId,
+        imported.filter((transaction) => !deleted.has(transaction.importId)),
+      ),
+    );
+    const added: string[] = [];
+    for (let start = 0; start < fresh.length; start += IMPORT_BATCH) {
+      const inserted = await this.db
+        .insert(schema.transactions)
+        .values(
+          fresh.slice(start, start + IMPORT_BATCH).map(({ transferAccountId: _, ...transaction }) => ({
+            id: id(),
+            accountId,
+            source: 'bank' as const,
+            ...transaction,
+            categoryId: transaction.categoryId ?? null,
+            recurringId: transaction.recurringId ?? null,
+          })),
+        )
+        .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
+        .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
+      added.push(...inserted.map((row) => row.importId as string));
+      const transfers = new Map(fresh.filter((t) => t.transferAccountId).map((t) => [t.importId, t.transferAccountId as string]));
+      for (const row of inserted) {
+        const to = transfers.get(row.importId as string);
+        if (to) await this.makeTransfer(row.id, to);
+      }
+    }
+    return added;
+  }
+
+  /**
+   * When the bank sends a transaction that is the other side of a transfer
+   * this app already made up (cash taken out, say, before the cash account's
+   * bank caught up), the made-up side becomes the bank's. Returns the rest.
+   */
+  protected async claimTransferSides(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
+    const waiting = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.madeForTransfer, true)));
+    if (waiting.length === 0) return [...imported];
+    const known = new Set(
+      (
+        await this.db
+          .select({ importId: schema.transactions.importId })
+          .from(schema.transactions)
+          .where(
+            and(
+              eq(schema.transactions.accountId, accountId),
+              inArray(
+                schema.transactions.importId,
+                imported.map((t) => t.importId),
+              ),
+            ),
+          )
+      ).map((row) => row.importId),
+    );
+    const rest: ImportedTransaction[] = [];
+    for (const transaction of imported) {
+      const side = known.has(transaction.importId)
+        ? undefined
+        : waiting
+            .filter(
+              (candidate) => candidate.amount === transaction.amount && daysApart(candidate.date, transaction.date) <= TRANSFER_MATCH_DAYS,
+            )
+            .sort((a, b) => daysApart(a.date, transaction.date) - daysApart(b.date, transaction.date))[0];
+      if (!side) {
+        rest.push(transaction);
+        continue;
+      }
+      waiting.splice(waiting.indexOf(side), 1);
+      await this.db
+        .update(schema.transactions)
+        .set({ source: 'bank', madeForTransfer: false, importId: transaction.importId, date: transaction.date, payee: transaction.payee })
+        .where(eq(schema.transactions.id, side.id));
+    }
+    return rest;
+  }
+
+  /** Saves new categories and recurring links worked out by the rules. */
+  async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
+    for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee } of links) {
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId, recurringId, ...(payee === undefined ? {} : { payee }) })
+        .where(eq(schema.transactions.id, transactionId));
+      if (transferAccountId) await this.makeTransfer(transactionId, transferAccountId);
+    }
+  }
+
+  /** Fills in what rules chose for pending payments, leaving the ones you chose yourself. */
+  async savePendingLinks(links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[]): Promise<void> {
+    for (const { accountId, importId, categoryId, recurringId, transferAccountId } of links) {
+      await this.db
+        .update(schema.pendingTransactions)
+        .set({ categoryId, recurringId, transferAccountId })
+        .where(
+          and(
+            eq(schema.pendingTransactions.accountId, accountId),
+            eq(schema.pendingTransactions.importId, importId),
+            eq(schema.pendingTransactions.chosen, false),
+          ),
+        );
+    }
+  }
+
+  /** Changes an account's starting balance by an amount, so its balance matches the bank's. */
+  async adjustStartingBalance(accountId: string, by: number, today: string): Promise<void> {
+    const where = and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, STARTING_BALANCE_ID));
+    const [existing] = await this.db.select().from(schema.transactions).where(where);
+    if (existing) {
+      await this.db
+        .update(schema.transactions)
+        .set({ amount: existing.amount + by })
+        .where(where);
+      return;
+    }
+    const [earliest] = await this.db
+      .select({ date: schema.transactions.date })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), ON_BOOKS))
+      .orderBy(asc(schema.transactions.date))
+      .limit(1);
+    await this.importTransactions(accountId, [
+      {
+        importId: STARTING_BALANCE_ID,
+        date: earliest?.date ?? today,
+        amount: by,
+        payee: 'Starting balance',
+        memo: '',
+        categoryId: INCOME_CATEGORY_ID,
+      },
+    ]);
+  }
+}

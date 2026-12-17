@@ -1,4 +1,6 @@
 export * from './budget.ts';
+export * from './conditions.ts';
+export * from './fuzzy.ts';
 export * from './matching.ts';
 export * from './money.ts';
 export * from './month.ts';
@@ -12,4 +14,4 @@ export * from './detect.ts';
 export * from './targets.ts';
 export * from './forecast.ts';
 export * from './pairing.ts';
-export * from './query.ts';
+export * from './query/index.ts';

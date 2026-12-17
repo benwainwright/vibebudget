@@ -11,7 +11,7 @@ import {
 import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider, type WebhookChanges } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
-import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type Repository } from './repository.ts';
+import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type Repository } from './repository/index.ts';
 
 /**
  * Re-fetch this far before the last sync to catch transactions that booked

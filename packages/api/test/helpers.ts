@@ -14,7 +14,7 @@ import { GoCardlessProvider } from '../src/gocardless/provider.ts';
 import { MonzoClient } from '../src/monzo/client.ts';
 import { createMonzoMock } from '../src/monzo/mock-bank.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
-import { Repository } from '../src/repository.ts';
+import { Repository } from '../src/repository/index.ts';
 import { EncryptedTokenStore } from '../src/token-store.ts';
 
 export const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));

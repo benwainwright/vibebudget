@@ -15,7 +15,7 @@ import {
   tokenize,
   type QueryNode,
   type Searchable,
-} from '../src/query.ts';
+} from '../src/query/index.ts';
 
 const names = {
   accounts: new Map([['acc-1', 'Current']]),

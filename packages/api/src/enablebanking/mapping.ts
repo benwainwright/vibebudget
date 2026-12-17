@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { parseMoney, type Minor } from '@budget/core';
-import type { ImportedTransaction } from '../repository.ts';
+import type { ImportedTransaction } from '../repository/index.ts';
 import type { EbAccount, EbBalances, EbTransaction } from './client.ts';
 
 /** True for transactions the bank has booked (not pending, rejected or cancelled). */

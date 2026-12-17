@@ -1,7 +1,7 @@
 import { autoBudget, toIsoDate, type AutoBudgetResult, type IsoDate } from '@budget/core';
 import type { SyncResult } from './bank-service.ts';
 import type { PotSync, PotSyncResult } from './pot-sync.ts';
-import type { Repository } from './repository.ts';
+import type { Repository } from './repository/index.ts';
 
 export interface AutoBudgetRun extends AutoBudgetResult {
   /** What the pot sync did once everything was assigned. */

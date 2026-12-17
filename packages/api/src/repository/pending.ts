@@ -1,0 +1,216 @@
+import {
+  RESERVED_CATEGORY_IDS,
+  SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  canPairByItself,
+  pairDistance,
+  type Account,
+  type PendingTransaction,
+} from '@budget/core';
+import { and, asc, desc, eq, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
+import * as schema from '../db/schema.ts';
+import { BadRequestError, NotFoundError } from '../errors.ts';
+import { type TransactionRow, type ImportedTransaction, pendingKey } from './shared.ts';
+import { AccountStore } from './accounts.ts';
+
+/** Card payments the bank hasn’t settled yet. */
+export class PendingStore extends AccountStore {
+  /**
+   * Pending payments, newest first, in one account or all of them. One paired
+   * with a transaction typed in shows its payee and category.
+   */
+  async listPending(accountId?: string): Promise<PendingTransaction[]> {
+    const [rows, taken] = await Promise.all([
+      this.db
+        .select()
+        .from(schema.pendingTransactions)
+        .where(accountId ? eq(schema.pendingTransactions.accountId, accountId) : undefined)
+        .orderBy(desc(schema.pendingTransactions.date), asc(schema.pendingTransactions.importId)),
+      this.pendingTaken(),
+    ]);
+    return rows.map((row) => {
+      const typed = taken.get(pendingKey(row));
+      return typed ? { ...row, payee: typed.payee, categoryId: typed.categoryId, transferAccountId: null, typedId: typed.id } : row;
+    });
+  }
+
+  /** Pending payments already paired with a transaction typed in, by `pendingKey`. */
+  protected async pendingTaken(): Promise<Map<string, TransactionRow>> {
+    const rows = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.awaitingBank, true), isNotNull(schema.transactions.pendingImportId)));
+    return new Map(rows.map((row) => [pendingKey({ accountId: row.accountId, importId: row.pendingImportId as string }), row]));
+  }
+
+  /**
+   * The categories you chose for an account's pending payments, by the bank's id.
+   * A category deleted since, or a transfer whose other account went, is left out.
+   */
+  async pendingChoices(accountId: string): Promise<Map<string, { categoryId: string; transferAccountId: string | null }>> {
+    const categoryIds = new Set((await this.listCategories()).map((category) => category.id));
+    const choices = new Map<string, { categoryId: string; transferAccountId: string | null }>();
+    for (const row of await this.listPending(accountId)) {
+      const { categoryId, transferAccountId } = row;
+      // Rules choose again when it settles; only your own choice is carried over.
+      if (!row.chosen || categoryId === null) continue;
+      const known = categoryIds.has(categoryId) || (RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
+      if (!known || (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId)) continue;
+      choices.set(row.importId, { categoryId, transferAccountId });
+    }
+    return choices;
+  }
+
+  /** Records a sync, and the balance the bank reported if it reported one. */
+  /**
+   * Replaces an account's pending payments with what the bank says is pending
+   * now, categorised by rules and payee memory. One whose category you chose
+   * keeps your choice.
+   */
+  async replacePending(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
+    const chosen = new Map((await this.listPending(accountId)).filter((row) => row.chosen).map((row) => [row.importId, row]));
+    await this.db.delete(schema.pendingTransactions).where(eq(schema.pendingTransactions.accountId, accountId));
+    // One typed in and paired with a payment that went without settling waits for the bank again.
+    await this.db
+      .update(schema.transactions)
+      .set({ pendingImportId: null })
+      .where(
+        and(
+          eq(schema.transactions.accountId, accountId),
+          isNotNull(schema.transactions.pendingImportId),
+          pending.length > 0
+            ? notInArray(
+                schema.transactions.pendingImportId,
+                pending.map((payment) => payment.importId),
+              )
+            : undefined,
+        ),
+      );
+    if (pending.length === 0) return;
+    await this.db
+      .insert(schema.pendingTransactions)
+      .values(
+        pending.map((payment) => {
+          const mine = chosen.get(payment.importId);
+          return {
+            accountId,
+            importId: payment.importId,
+            date: payment.date,
+            amount: payment.amount,
+            payee: payment.payee,
+            memo: payment.memo,
+            categoryId: mine ? mine.categoryId : (payment.categoryId ?? null),
+            transferAccountId: mine ? mine.transferAccountId : (payment.transferAccountId ?? null),
+            chosen: Boolean(mine),
+            recurringId: payment.recurringId ?? null,
+          };
+        }),
+      )
+      .onConflictDoNothing();
+    await this.pairPendingByItself(accountId);
+  }
+
+  /**
+   * Adds or updates one pending payment the bank told the app about. One whose
+   * category you chose keeps it.
+   */
+  async savePending(accountId: string, payment: ImportedTransaction): Promise<void> {
+    const where = and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, payment.importId));
+    const [existing] = await this.db.select().from(schema.pendingTransactions).where(where);
+    const values = {
+      date: payment.date,
+      amount: payment.amount,
+      payee: payment.payee,
+      memo: payment.memo,
+      recurringId: payment.recurringId ?? null,
+      ...(existing?.chosen ? {} : { categoryId: payment.categoryId ?? null, transferAccountId: payment.transferAccountId ?? null }),
+    };
+    await this.db
+      .insert(schema.pendingTransactions)
+      .values({ accountId, importId: payment.importId, chosen: false, categoryId: null, transferAccountId: null, ...values })
+      .onConflictDoUpdate({ target: [schema.pendingTransactions.accountId, schema.pendingTransactions.importId], set: values });
+    await this.pairPendingByItself(accountId);
+  }
+
+  /** Drops a pending payment once it has settled. */
+  async removePending(accountId: string, importId: string): Promise<void> {
+    await this.db
+      .delete(schema.pendingTransactions)
+      .where(and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, importId)));
+  }
+
+  /** Chooses a category for a pending payment, for the transaction to get when it settles. */
+  async categorisePending(
+    accountId: string,
+    importId: string,
+    { categoryId, transferAccountId }: { categoryId: string | null; transferAccountId: string | null },
+  ): Promise<PendingTransaction> {
+    const where = and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, importId));
+    const [row] = await this.db.select().from(schema.pendingTransactions).where(where);
+    if (!row) throw new NotFoundError('Pending payment', importId);
+    if (categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('A payment can be split once it settles');
+    await this.requireCategory(categoryId, true);
+    if (transferAccountId) await this.requireTransferAccount(accountId, transferAccountId);
+    // Paired with one typed in, which the payment becomes when it settles: that's what changes.
+    const typed = (await this.pendingTaken()).get(pendingKey({ accountId, importId }));
+    if (typed) {
+      if (typed.categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('Change the split on the home page’s list, once it settles');
+      if (transferAccountId) throw new BadRequestError('A payment typed in can’t be a transfer');
+      await this.db.update(schema.transactions).set({ categoryId }).where(eq(schema.transactions.id, typed.id));
+      return (await this.listPending(accountId)).find((payment) => payment.importId === importId) as PendingTransaction;
+    }
+    const [updated] = await this.db
+      .update(schema.pendingTransactions)
+      .set({ categoryId, transferAccountId, chosen: true })
+      .where(where)
+      .returning();
+    return updated as PendingTransaction;
+  }
+
+  /** Pairs transactions typed in and waiting with the account's pending payments that are surely them. */
+  protected async pairPendingByItself(accountId: string): Promise<void> {
+    const waiting = (
+      await this.db
+        .select()
+        .from(schema.transactions)
+        .where(
+          and(
+            eq(schema.transactions.accountId, accountId),
+            eq(schema.transactions.awaitingBank, true),
+            isNull(schema.transactions.pendingImportId),
+          ),
+        )
+    ).map((row) => ({ ...row, split: row.categoryId === SPLIT_CATEGORY_ID }));
+    if (waiting.length === 0) return;
+    const taken = await this.pendingTaken();
+    const free = (await this.listPending(accountId)).filter((payment) => !taken.has(pendingKey(payment)));
+    for (const payment of free) {
+      const [typed] = waiting
+        .filter((candidate) => canPairByItself(candidate, payment))
+        .sort((a, b) => pairDistance(a, payment) - pairDistance(b, payment));
+      if (!typed) continue;
+      waiting.splice(waiting.indexOf(typed), 1);
+      await this.db.update(schema.transactions).set({ pendingImportId: payment.importId }).where(eq(schema.transactions.id, typed.id));
+    }
+  }
+
+  /**
+   * Stops an account syncing with its bank. It stays, with its transactions,
+   * as a manual account; linking the same bank account again picks it back up.
+   */
+  async unlinkAccount(accountId: string): Promise<Account> {
+    const [account] = await this.db
+      .select({ bankLinkId: schema.accounts.bankLinkId })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, accountId));
+    if (!account) throw new NotFoundError('Account', accountId);
+    await this.db
+      .update(schema.accounts)
+      .set({ bankLinkId: null })
+      .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
+    // Without the bank, nothing would ever settle them.
+    await this.replacePending(accountId, []);
+    await this.dropUnusedLink(account.bankLinkId);
+    return this.getAccount(accountId);
+  }
+}

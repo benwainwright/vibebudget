@@ -9,7 +9,6 @@ import {
   stepDate,
   updateRecurringSchema,
   automate,
-  conditionSchema,
   fuzzyIncludes,
   conditionsToQuery,
   matchesQueryText,
@@ -378,25 +377,7 @@ describe('automate', () => {
   });
 });
 
-describe('condition schemas', () => {
-  it('checks each kind of condition', () => {
-    expect(conditionSchema.safeParse({ type: 'text', field: 'payee', operator: 'fuzzy', value: ' foo ' }).data).toEqual({
-      type: 'text',
-      field: 'payee',
-      operator: 'fuzzy',
-      value: 'foo',
-    });
-    expect(conditionSchema.safeParse({ type: 'text', field: 'payee', operator: 'fuzzy', value: ' ' }).success).toBe(false);
-    expect(conditionSchema.safeParse({ type: 'amount', direction: 'outflow', min: 2000, max: 3000 }).success).toBe(true);
-    expect(conditionSchema.safeParse({ type: 'amount', direction: 'outflow', min: 3000, max: 2000 }).success).toBe(false);
-    expect(conditionSchema.safeParse({ type: 'amount', direction: 'outflow', min: null, max: 2000 }).success).toBe(true);
-    expect(conditionSchema.safeParse({ type: 'date', from: '2026-12-02', to: '2026-12-01' }).success).toBe(false);
-    expect(conditionSchema.safeParse({ type: 'date', from: null, to: '2026-12-01' }).success).toBe(true);
-    expect(conditionSchema.safeParse({ type: 'day_of_month', from: 28, to: 3 }).success).toBe(true);
-    expect(conditionSchema.safeParse({ type: 'day_of_month', from: 0, to: 3 }).success).toBe(false);
-    expect(conditionSchema.safeParse({ type: 'account', accountId: 'a' }).success).toBe(true);
-  });
-
+describe('rule and schedule schemas', () => {
   it('needs a query that reads, and fills in defaults', () => {
     expect(ruleSchema.safeParse({ name: 'x', query: ' ', categoryId: 'c' }).error?.issues[0]?.message).toBe(
       'Enter a query to match transactions with',

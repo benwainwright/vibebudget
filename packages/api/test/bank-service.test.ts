@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BankService } from '../src/bank-service.ts';
 import { GoCardlessProvider } from '../src/gocardless/provider.ts';
 import type { GoCardlessClient, GcRequisition, GcTransaction } from '../src/gocardless/client.ts';
-import type { Repository } from '../src/repository.ts';
+import type { Repository } from '../src/repository/index.ts';
 import { createRepository, NOW } from './helpers.ts';
 
 /** A hand-rolled GoCardless stub for the cases the mock bank doesn't cover. */

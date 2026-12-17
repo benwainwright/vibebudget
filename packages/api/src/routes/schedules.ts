@@ -1,0 +1,50 @@
+import { recurringSchema, reorderSchema, toIsoDate, updateRecurringSchema } from '@budget/core';
+import { zValidator } from '@hono/zod-validator';
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { type AppContext, idParam } from './context.ts';
+
+/** Scheduled transactions. */
+export function schedulesRoutes({ repository, now, automation }: AppContext) {
+  const recurringSummary = async (recurringId: string) =>
+    (await automation.recurringSummaries()).find((summary) => summary.id === recurringId);
+
+  return (
+    new Hono()
+      .get('/recurring', async (c) => c.json(await automation.recurringSummaries(), 200))
+
+      /** Payments that repeat but have no schedule yet, newest first. */
+      .get('/recurring/suggestions', async (c) => c.json(await automation.suggestions(toIsoDate(now())), 200))
+
+      /** Stops suggesting a schedule for a pattern. */
+      .post('/recurring/suggestions/dismiss', zValidator('json', z.object({ key: z.string().min(1).max(500) })), async (c) => {
+        await automation.dismissSuggestion(c.req.valid('json').key);
+        return c.json({ ok: true }, 200);
+      })
+
+      .post('/recurring', zValidator('json', recurringSchema), async (c) => {
+        const created = await repository.createRecurring(c.req.valid('json'));
+        await automation.relink(created.id);
+        return c.json(await recurringSummary(created.id), 201);
+      })
+
+      .put('/recurring/order', zValidator('json', reorderSchema), async (c) => {
+        await repository.reorderRecurring(c.req.valid('json').ids);
+        return c.json(await automation.recurringSummaries(), 200);
+      })
+
+      .patch('/recurring/:id', zValidator('param', idParam), zValidator('json', updateRecurringSchema), async (c) => {
+        const { id } = c.req.valid('param');
+        const changes = c.req.valid('json');
+        await repository.updateRecurring(id, changes);
+        if (changes.query || changes.categoryId || changes.matchFrom !== undefined || changes.endDate !== undefined)
+          await automation.relink(id);
+        return c.json(await recurringSummary(id), 200);
+      })
+
+      .delete('/recurring/:id', zValidator('param', idParam), async (c) => {
+        await repository.deleteRecurring(c.req.valid('param').id);
+        return c.json({ ok: true }, 200);
+      })
+  );
+}

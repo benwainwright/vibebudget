@@ -13,7 +13,7 @@ import {
 import { createECDH, createHash } from 'node:crypto';
 import { sendNotification } from 'web-push';
 import { logEvent } from './log.ts';
-import type { Repository } from './repository.ts';
+import type { Repository } from './repository/index.ts';
 
 /** The home page's warning cards that can tell you when they turn red. */
 export const WARNING_CARDS = ['overspent', 'bills', 'forecast', 'uncategorised'] as const;

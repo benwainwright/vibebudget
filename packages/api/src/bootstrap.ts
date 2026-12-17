@@ -9,7 +9,7 @@ import { GoCardlessClient } from './gocardless/client.ts';
 import { GoCardlessProvider } from './gocardless/provider.ts';
 import { MonzoClient } from './monzo/client.ts';
 import { MonzoProvider } from './monzo/provider.ts';
-import { Repository } from './repository.ts';
+import { Repository } from './repository/index.ts';
 import { EncryptedTokenStore } from './token-store.ts';
 
 /** Wires the app together from configuration. */

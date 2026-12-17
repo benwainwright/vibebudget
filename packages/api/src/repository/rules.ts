@@ -1,0 +1,176 @@
+import {
+  quoteValue,
+  TRANSFER_CATEGORY_ID,
+  TRANSFER_NEEDS_ACCOUNT,
+  RULE_DOES_NOTHING,
+  type MergePayeesInput,
+  type PayeeSummary,
+  type Month,
+  type Rule,
+  type RuleInput,
+  type UpdateRuleInput,
+} from '@budget/core';
+import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
+import * as schema from '../db/schema.ts';
+import { BadRequestError, NotFoundError } from '../errors.ts';
+import { RULE_COLUMNS, id, ON_BOOKS } from './shared.ts';
+import { ScheduleStore } from './schedules.ts';
+
+/** Rules, payees, and what still needs a category. */
+export class RuleStore extends ScheduleStore {
+  async listRules(): Promise<Rule[]> {
+    return this.db.select(RULE_COLUMNS).from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
+  }
+
+  /** Checks a rule's transfer account, which only a transfer rule keeps. */
+  protected async ruleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
+    if (categoryId !== TRANSFER_CATEGORY_ID) return null;
+    if (!transferAccountId) throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
+    await this.getAccount(transferAccountId);
+    return transferAccountId;
+  }
+
+  async createRule(input: RuleInput): Promise<Rule> {
+    await this.requireCategory(input.categoryId, true);
+    input = { ...input, transferAccountId: await this.ruleTransfer(input.categoryId, input.transferAccountId) };
+    const [{ next }] = (await this.db
+      .select({ next: sql<number>`coalesce(max(${schema.rules.sortOrder}), 0) + 1` })
+      .from(schema.rules)) as [{ next: number }];
+    const [rule] = (await this.db
+      .insert(schema.rules)
+      .values({ id: id(), ...input, sortOrder: Number(next) })
+      .returning(RULE_COLUMNS)) as [Rule];
+    return rule;
+  }
+
+  async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
+    await this.requireCategory(changes.categoryId, true);
+    if (changes.categoryId !== undefined || changes.transferAccountId !== undefined) {
+      const [current] = await this.db.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
+      if (!current) throw new NotFoundError('Rule', ruleId);
+      changes = {
+        ...changes,
+        transferAccountId: await this.ruleTransfer(
+          changes.categoryId ?? current.categoryId,
+          changes.transferAccountId !== undefined ? changes.transferAccountId : current.transferAccountId,
+        ),
+      };
+    }
+    const [current] = await this.db.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
+    if (!current) throw new NotFoundError('Rule', ruleId);
+    const next = { ...current, ...changes };
+    if (next.categoryId === null && next.payee === null) throw new BadRequestError(RULE_DOES_NOTHING);
+    const [rule] = (await this.db.update(schema.rules).set(changes).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS)) as [Rule];
+    return rule;
+  }
+
+  async deleteRule(ruleId: string): Promise<void> {
+    const deleted = await this.db.delete(schema.rules).where(eq(schema.rules.id, ruleId)).returning({ id: schema.rules.id });
+    if (deleted.length === 0) throw new NotFoundError('Rule', ruleId);
+  }
+
+  /** Puts rules in the order given. Rules left out keep their place after the listed ones. */
+  async reorderRules(ids: readonly string[]): Promise<Rule[]> {
+    await this.reorder(schema.rules, ids);
+    return this.listRules();
+  }
+
+  /** How many on-budget transactions this month, and pending payments, have no category yet. */
+  async uncategorisedCounts(month: Month): Promise<{ uncategorised: number; uncategorisedPending: number }> {
+    const { transactions, pending } = await this.uncategorised(month);
+    return { uncategorised: transactions.length, uncategorisedPending: pending.length };
+  }
+
+  /**
+   * On-budget transactions in the month with no category, and pending card
+   * payments with none: the transaction ids, and each pending one's account
+   * and the bank's id for it.
+   */
+  async uncategorised(month: Month): Promise<{ transactions: string[]; pending: string[] }> {
+    const [transactions, pending] = await Promise.all([
+      this.db
+        .select({ id: schema.transactions.id })
+        .from(schema.transactions)
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(
+          and(
+            eq(schema.accounts.onBudget, true),
+            ON_BOOKS,
+            isNull(schema.transactions.categoryId),
+            like(schema.transactions.date, `${month}-%`),
+          ),
+        ),
+      this.db
+        .select({ accountId: schema.pendingTransactions.accountId, importId: schema.pendingTransactions.importId })
+        .from(schema.pendingTransactions)
+        .innerJoin(schema.accounts, eq(schema.pendingTransactions.accountId, schema.accounts.id))
+        .where(
+          and(
+            eq(schema.accounts.onBudget, true),
+            isNull(schema.pendingTransactions.categoryId),
+            // Paired with one typed in, it has that one's category.
+            sql`not exists (select 1 from ${schema.transactions} typed where typed.account_id = ${schema.pendingTransactions.accountId}
+              and typed.pending_import_id = ${schema.pendingTransactions.importId} and typed.awaiting_bank)`,
+          ),
+        ),
+    ]);
+    return {
+      transactions: transactions.map((row) => row.id),
+      pending: pending.map((row) => `${row.accountId}:${row.importId}`),
+    };
+  }
+
+  /** Every payee in use, most used first, with how many rules rename other payees to it. */
+  async listPayees(): Promise<PayeeSummary[]> {
+    const [rows, rules] = await Promise.all([
+      this.db
+        .select({
+          name: schema.transactions.payee,
+          count: sql<number>`count(*)::int`,
+          lastDate: sql<string>`max(${schema.transactions.date})`,
+        })
+        .from(schema.transactions)
+        .where(sql`${schema.transactions.payee} <> ''`)
+        .groupBy(schema.transactions.payee)
+        .orderBy(desc(sql`count(*)`), asc(schema.transactions.payee)),
+      this.listRules(),
+    ]);
+    return rows.map((row) => ({ ...row, renamedFrom: rules.filter((rule) => rule.payee === row.name).length }));
+  }
+
+  /**
+   * Gives every transaction (and pending payment) with one of the payees the
+   * new name, and, if asked, adds a rule for each, so later ones get it too.
+   */
+  async mergePayees({ payees, name, addRules }: MergePayeesInput): Promise<{ renamed: number; rules: Rule[] }> {
+    const others = [...new Set(payees)].filter((payee) => payee !== name);
+    const renamed = others.length
+      ? (
+          await this.db
+            .update(schema.transactions)
+            .set({ payee: name })
+            .where(inArray(schema.transactions.payee, others))
+            .returning({ id: schema.transactions.id })
+        ).length
+      : 0;
+    if (others.length) {
+      await this.db.update(schema.pendingTransactions).set({ payee: name }).where(inArray(schema.pendingTransactions.payee, others));
+    }
+    const rules: Rule[] = [];
+    if (addRules) {
+      for (const payee of others.filter((other) => other.trim() !== '')) {
+        rules.push(
+          await this.createRule({
+            name: `Rename ${payee} to ${name}`,
+            enabled: true,
+            query: `payee = ${quoteValue(payee)}`,
+            categoryId: null,
+            transferAccountId: null,
+            payee: name,
+          }),
+        );
+      }
+    }
+    return { renamed, rules };
+  }
+}

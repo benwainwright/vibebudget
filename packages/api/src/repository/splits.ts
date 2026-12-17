@@ -1,0 +1,124 @@
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, addDays, type Transaction } from '@budget/core';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import * as schema from '../db/schema.ts';
+import { NotFoundError } from '../errors.ts';
+import { type TransactionRow, TRANSFER_MATCH_DAYS, daysApart, id, ON_BOOKS } from './shared.ts';
+import { StoreBase } from './base.ts';
+
+/** The two sides of transfers, and the parts of split transactions. */
+export class SplitStore extends StoreBase {
+  protected async transactionRow(transactionId: string): Promise<TransactionRow> {
+    const [row] = await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
+    if (!row) throw new NotFoundError('Transaction', transactionId);
+    return row;
+  }
+
+  /** Fills in the parts of split transactions. */
+  protected async withSplits(transactions: Transaction[]): Promise<Transaction[]> {
+    const split = transactions.filter((transaction) => transaction.categoryId === SPLIT_CATEGORY_ID).map((t) => t.id);
+    if (split.length === 0) return transactions;
+    const rows = await this.db
+      .select()
+      .from(schema.transactionSplits)
+      .where(inArray(schema.transactionSplits.transactionId, split))
+      .orderBy(asc(schema.transactionSplits.sortOrder));
+    return transactions.map((transaction) => ({
+      ...transaction,
+      splits: rows
+        .filter((row) => row.transactionId === transaction.id)
+        .map(({ categoryId, amount, payee, transferAccountId }) => ({ categoryId, amount, payee, transferAccountId })),
+    }));
+  }
+
+  /**
+   * The other side of money moving from `row`'s account to another: a
+   * transaction already imported there for the opposite amount within a few
+   * days if there is one, otherwise a new one. Either way it points back at `row`.
+   */
+  protected async otherSide(row: TransactionRow, amount: number, payee: string, toAccountId: string): Promise<string> {
+    const candidates = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          eq(schema.transactions.accountId, toAccountId),
+          ON_BOOKS,
+          eq(schema.transactions.amount, -amount),
+          isNull(schema.transactions.transferId),
+          sql`(${schema.transactions.categoryId} is null or ${schema.transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
+          gte(schema.transactions.date, addDays(row.date, -TRANSFER_MATCH_DAYS)),
+          sql`${schema.transactions.date} <= ${addDays(row.date, TRANSFER_MATCH_DAYS)}`,
+        ),
+      );
+    const [match] = candidates.sort((a, b) => daysApart(a.date, row.date) - daysApart(b.date, row.date));
+    if (match) {
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: row.accountId, transferId: row.id })
+        .where(eq(schema.transactions.id, match.id));
+      return match.id;
+    }
+    const otherId = id();
+    await this.db.insert(schema.transactions).values({
+      id: otherId,
+      accountId: toAccountId,
+      date: row.date,
+      amount: -amount,
+      payee,
+      memo: row.memo,
+      categoryId: TRANSFER_CATEGORY_ID,
+      source: 'manual',
+      transferAccountId: row.accountId,
+      transferId: row.id,
+      madeForTransfer: true,
+    });
+    return otherId;
+  }
+
+  /** Takes away the other side of a transfer: deleted if this app made it up, otherwise left needing a category. */
+  protected async dropSide(sideId: string): Promise<void> {
+    const [side] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, sideId))) as [TransactionRow];
+    if (side.madeForTransfer) {
+      await this.db.delete(schema.transactions).where(eq(schema.transactions.id, side.id));
+    } else {
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId: null, transferAccountId: null, transferId: null })
+        .where(eq(schema.transactions.id, side.id));
+    }
+  }
+
+  /**
+   * Stops a transaction being a transfer. A side this app made up is deleted;
+   * one from the bank stays, needing a category again. When the other side is
+   * a split transaction with a part moving money here, that split is undone.
+   */
+  protected async breakTransfer(row: TransactionRow): Promise<void> {
+    if (row.transferId === null) return;
+    // Deleting either side clears the other's link, so the other side is always there.
+    const [other] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
+      TransactionRow,
+    ];
+    await this.db.update(schema.transactions).set({ transferAccountId: null, transferId: null }).where(eq(schema.transactions.id, row.id));
+    if (other.categoryId === SPLIT_CATEGORY_ID) await this.undoSplit(other.id, row.id);
+    else await this.dropSide(other.id);
+  }
+
+  /** Takes away the other sides of a split's transfer parts, except `keep`. */
+  protected async breakSplitTransfers(transactionId: string, keep?: string): Promise<void> {
+    const parts = await this.db
+      .select({ transferId: schema.transactionSplits.transferId })
+      .from(schema.transactionSplits)
+      .where(and(eq(schema.transactionSplits.transactionId, transactionId), isNotNull(schema.transactionSplits.transferId)));
+    for (const { transferId } of parts) {
+      if (transferId !== keep) await this.dropSide(transferId as string);
+    }
+  }
+
+  /** Undoes a split, leaving the transaction uncategorised. `keep` is a transfer side that stays. */
+  protected async undoSplit(transactionId: string, keep?: string): Promise<void> {
+    await this.breakSplitTransfers(transactionId, keep);
+    await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+    await this.db.update(schema.transactions).set({ categoryId: null }).where(eq(schema.transactions.id, transactionId));
+  }
+}

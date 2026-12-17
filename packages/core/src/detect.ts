@@ -1,6 +1,6 @@
-import { addDays, addPeriod, conditionsToQuery, TOLERANCE_DAYS, type RecurringTransaction, type RepeatingFrequency } from './matching.ts';
+import { addDays, addPeriod, TOLERANCE_DAYS, type RecurringTransaction, type RepeatingFrequency } from './matching.ts';
 import type { Minor } from './money.ts';
-import { matchesQueryText, NO_NAMES, type QueryNames } from './query.ts';
+import { matchesQueryText, NO_NAMES, similarPayments, type QueryNames } from './query/index.ts';
 import type { IsoDate } from './month.ts';
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Transaction } from './types.ts';
 
@@ -108,10 +108,10 @@ function suggest(payee: string, payments: readonly Transaction[], today: IsoDate
     frequency,
     amount: sign * (fixedAmount ? Math.abs(last.amount) : median(sizes)),
     fixedAmount,
-    query: conditionsToQuery([
-      { type: 'text', field: 'payee', operator: 'fuzzy', value: last.payee.trim() },
-      { type: 'amount', direction: sign < 0 ? 'outflow' : 'inflow', min: Math.floor(smallest * 0.9), max: Math.ceil(largest * 1.1) },
-    ]),
+    query: similarPayments(
+      last.payee,
+      recent.map((transaction) => transaction.amount),
+    ),
     categoryId,
     count: recent.length,
     firstDate: (recent[0] as Transaction).date,

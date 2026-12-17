@@ -12,7 +12,7 @@ import {
   type ScheduleSuggestion,
   type Transaction,
 } from '@budget/core';
-import type { ImportedTransaction, Repository, TransactionLinks } from './repository.ts';
+import type { ImportedTransaction, Repository, TransactionLinks } from './repository/index.ts';
 
 export interface ApplyResult {
   /** Transactions that were given a category. */

@@ -9,7 +9,7 @@ import {
   type PotSettingsInput,
 } from '@budget/core';
 import type { BankService } from './bank-service.ts';
-import type { PotTransferRecord, Repository } from './repository.ts';
+import type { PotTransferRecord, Repository } from './repository/index.ts';
 
 const SETTINGS_KEY = 'pots';
 /**

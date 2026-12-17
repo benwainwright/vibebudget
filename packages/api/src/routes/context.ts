@@ -1,0 +1,50 @@
+import { monthSchema } from '@budget/core';
+import { z } from 'zod';
+import { Automation } from '../automation.ts';
+import type { BankService } from '../bank-service.ts';
+import { AutoBudgeter } from '../auto-budget.ts';
+import { PotSync } from '../pot-sync.ts';
+import type { Repository } from '../repository/index.ts';
+import { Warnings, type PushSender } from '../warnings.ts';
+
+export interface AppDependencies {
+  repository: Repository;
+  bank: BankService;
+  appPassword: string;
+  authSecret: string;
+  cronSecret: string | undefined;
+  now?: () => Date;
+  /** Sends push notifications; the Web Push protocol unless a test gives another. */
+  sendPush?: PushSender;
+}
+
+/** What the routes work with: the app's dependencies, and the services built from them. */
+export interface AppContext {
+  deps: AppDependencies;
+  repository: Repository;
+  bank: BankService;
+  now: () => Date;
+  automation: Automation;
+  pots: PotSync;
+  autoBudgeter: AutoBudgeter;
+  warnings: Warnings;
+}
+
+export const monthParam = z.object({ month: monthSchema });
+export const idParam = z.object({ id: z.string().min(1) });
+
+/**
+ * The address the app was reached at from outside. Behind a proxy such as
+ * Vercel's, the request reaches the app over plain http, and the proxy says
+ * in x-forwarded-proto that it really came in over https.
+ */
+export function publicUrl(requestUrl: string, forwardedProto: string | undefined): string {
+  const url = new URL(requestUrl);
+  const proto = forwardedProto?.split(',')[0]?.trim();
+  if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`;
+  return url.toString();
+}
+
+export function bearer(header: string | undefined): string {
+  return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
+}

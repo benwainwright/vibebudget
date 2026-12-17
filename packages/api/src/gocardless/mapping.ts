@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { parseMoney, type Minor } from '@budget/core';
-import type { ImportedTransaction } from '../repository.ts';
+import type { ImportedTransaction } from '../repository/index.ts';
 import type { GcAccountDetails, GcBalances, GcTransaction } from './client.ts';
 
 function description(transaction: GcTransaction): string {
