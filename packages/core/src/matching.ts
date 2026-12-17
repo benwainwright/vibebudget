@@ -1,10 +1,13 @@
 import type { Minor } from './money.ts';
+import { matchesQueryText, NO_NAMES, quoteValue, type QueryNames } from './query.ts';
 import type { IsoDate } from './month.ts';
 
 /**
- * Conditions that pick out transactions. Rules and recurring transactions both
- * use them. Each condition after the first joins the one before with AND or
- * OR, AND binding tighter, and any condition can be turned around with NOT.
+ * Conditions are how rules and schedules picked out transactions before they
+ * used the query language (query.ts). They're kept to read old exports and
+ * convert them, with `conditionsToQuery`. Each condition after the first
+ * joins the one before with AND or OR, AND binding tighter, and any
+ * condition can be turned around with NOT.
  */
 
 export const TEXT_FIELDS = ['payee', 'memo', 'either'] as const;
@@ -73,7 +76,6 @@ export interface Matchable {
   memo: string;
 }
 
-const tidy = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
 /** Letters and digits only, so "LONDIS-1234 LDN" and "londis" line up. */
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
@@ -114,47 +116,6 @@ export function fuzzyIncludes(haystack: string, needle: string): boolean {
   return substringDistance(text, target) <= allowedTypos(target.length);
 }
 
-function matchesText(text: string, operator: TextOperator, value: string): boolean {
-  switch (operator) {
-    case 'contains':
-      return tidy(text).includes(tidy(value));
-    case 'is':
-      return tidy(text) === tidy(value);
-    case 'starts_with':
-      return tidy(text).startsWith(tidy(value));
-    case 'fuzzy':
-      return fuzzyIncludes(text, value);
-  }
-}
-
-/** Whether the transaction meets the condition, NOT included. */
-export function matchesCondition(condition: Condition, transaction: Matchable): boolean {
-  return meets(condition, transaction) !== (condition.not === true);
-}
-
-function meets(condition: Condition, transaction: Matchable): boolean {
-  switch (condition.type) {
-    case 'text': {
-      const fields = condition.field === 'either' ? [transaction.payee, transaction.memo] : [transaction[condition.field]];
-      return fields.some((text) => matchesText(text, condition.operator, condition.value));
-    }
-    case 'amount': {
-      if (condition.direction === 'outflow' && transaction.amount >= 0) return false;
-      if (condition.direction === 'inflow' && transaction.amount <= 0) return false;
-      const size = Math.abs(transaction.amount);
-      return (condition.min === null || size >= condition.min) && (condition.max === null || size <= condition.max);
-    }
-    case 'date':
-      return (condition.from === null || transaction.date >= condition.from) && (condition.to === null || transaction.date <= condition.to);
-    case 'day_of_month': {
-      const day = Number(transaction.date.slice(8, 10));
-      return condition.from <= condition.to ? day >= condition.from && day <= condition.to : day >= condition.from || day <= condition.to;
-    }
-    case 'account':
-      return transaction.accountId === condition.accountId;
-  }
-}
-
 /**
  * The conditions split at each OR, so that a transaction matches when it
  * meets every condition in any one group.
@@ -168,18 +129,14 @@ export function conditionGroups<T extends Condition>(conditions: readonly T[]): 
   return groups;
 }
 
-/** True when the transaction meets the conditions, as joined. An empty list matches nothing. */
-export function matchesAll(conditions: readonly Condition[], transaction: Matchable): boolean {
-  return conditionGroups(conditions).some((group) => group.every((condition) => matchesCondition(condition, transaction)));
-}
-
 /** A cascading categorisation rule. Rules are tried in order and the first match wins. */
 export interface Rule {
   id: string;
   name: string;
   sortOrder: number;
   enabled: boolean;
-  conditions: Condition[];
+  /** The query a transaction must match; see query.ts. */
+  query: string;
   /** The category it sets; null for a rule that only renames the payee. */
   categoryId: string | null;
   /** With the transfer category: the account the money goes to or comes from. */
@@ -202,7 +159,8 @@ export interface RecurringTransaction {
   frequency: Frequency;
   /** Given to matching transactions that have no category yet. */
   categoryId: string | null;
-  conditions: Condition[];
+  /** The query a transaction must match; see query.ts. */
+  query: string;
   sortOrder: number;
   /** The expected amount, signed like a transaction: negative for a payment. */
   amount: Minor | null;
@@ -329,19 +287,24 @@ export interface Automation {
  * claims it and may give it a category; otherwise the first enabled rule
  * that matches and sets a category sets it.
  */
-export function automate(transaction: Matchable, rules: readonly Rule[], recurring: readonly RecurringTransaction[]): Automation {
+export function automate(
+  transaction: Matchable,
+  rules: readonly Rule[],
+  recurring: readonly RecurringTransaction[],
+  names: QueryNames = NO_NAMES,
+): Automation {
   const enabled = rules.filter((candidate) => candidate.enabled);
-  const rename = enabled.find((candidate) => candidate.payee !== null && matchesAll(candidate.conditions, transaction));
+  const rename = enabled.find((candidate) => candidate.payee !== null && matchesQueryText(candidate.query, transaction, names));
   const payee = rename ? rename.payee : null;
   const renamed = { ...transaction, payee: payee ?? transaction.payee };
   // By the new name or the bank's, so a rule that renames can still set the category.
-  const matches = (conditions: readonly Condition[]) => matchesAll(conditions, renamed) || matchesAll(conditions, transaction);
+  const matches = (query: string) => matchesQueryText(query, renamed, names) || matchesQueryText(query, transaction, names);
   const series = recurring.find(
     (candidate) =>
       (candidate.matchFrom === null || transaction.date >= candidate.matchFrom) &&
       // A last payment can land a little late.
       (candidate.endDate === null || transaction.date <= addDays(candidate.endDate, TOLERANCE_DAYS[candidate.frequency])) &&
-      matches(candidate.conditions),
+      matches(candidate.query),
   );
   if (series?.categoryId) return { payee, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
   const rule = enabled.find(
@@ -349,7 +312,7 @@ export function automate(transaction: Matchable, rules: readonly Rule[], recurri
       candidate.categoryId !== null &&
       // A transfer to the account the transaction is already in would go nowhere.
       candidate.transferAccountId !== transaction.accountId &&
-      matches(candidate.conditions),
+      matches(candidate.query),
   );
   return {
     payee,
@@ -357,4 +320,57 @@ export function automate(transaction: Matchable, rules: readonly Rule[], recurri
     recurringId: series?.id ?? null,
     transferAccountId: rule?.transferAccountId ?? null,
   };
+}
+
+const TEXT_SYMBOLS: Record<TextOperator, string> = { contains: '~', is: '=', starts_with: '^', fuzzy: '~~' };
+const TEXT_FIELD_NAMES: Record<TextField, string> = { payee: 'payee', memo: 'memo', either: 'text' };
+const pounds = (minor: Minor) => (minor / 100).toFixed(2);
+
+/** One condition as query clauses, joined with `and` or bracketed `or`. */
+function conditionClause(condition: Condition, accountName: (id: string) => string): string {
+  switch (condition.type) {
+    case 'text':
+      return `${TEXT_FIELD_NAMES[condition.field]} ${TEXT_SYMBOLS[condition.operator]} ${quoteValue(condition.value)}`;
+    case 'amount': {
+      const parts = condition.direction === 'either' ? [] : [`direction = ${condition.direction === 'outflow' ? 'out' : 'in'}`];
+      if (condition.min !== null && condition.min === condition.max) parts.push(`amount = ${pounds(condition.min)}`);
+      else {
+        if (condition.min !== null) parts.push(`amount >= ${pounds(condition.min)}`);
+        if (condition.max !== null) parts.push(`amount <= ${pounds(condition.max)}`);
+      }
+      return parts.length > 0 ? parts.join(' and ') : 'amount >= 0';
+    }
+    case 'date': {
+      const parts = [
+        ...(condition.from === null ? [] : [`date >= ${condition.from}`]),
+        ...(condition.to === null ? [] : [`date <= ${condition.to}`]),
+      ];
+      return parts.length > 0 ? parts.join(' and ') : 'date >= 0001-01-01';
+    }
+    case 'day_of_month':
+      if (condition.from === condition.to) return `day = ${condition.from}`;
+      return condition.from < condition.to
+        ? `day >= ${condition.from} and day <= ${condition.to}`
+        : `(day >= ${condition.from} or day <= ${condition.to})`;
+    case 'account':
+      return `account = ${quoteValue(accountName(condition.accountId))}`;
+  }
+}
+
+/**
+ * The query that matches what a list of conditions did, for rules and
+ * schedules made before the query language. Accounts are named, as the
+ * query language names them.
+ */
+export function conditionsToQuery(conditions: readonly Condition[], accountName: (id: string) => string = (id) => id): string {
+  const groups = conditionGroups(conditions).map((group) =>
+    group
+      .map((condition) => {
+        const clause = conditionClause(condition, accountName);
+        if (!condition.not) return clause;
+        return clause.includes(' ') && !clause.startsWith('(') && / (and|or) /.test(clause) ? `not (${clause})` : `not ${clause}`;
+      })
+      .join(' and '),
+  );
+  return groups.length > 1 ? groups.map((group) => (/ and /.test(group) ? `(${group})` : group)).join(' or ') : (groups[0] ?? '');
 }

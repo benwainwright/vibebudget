@@ -109,13 +109,16 @@ export const categoryTargets = pgTable(
   (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
 );
 
-/** Categorisation rules, tried in sort order; the first whose conditions all match wins. */
+/** Categorisation rules, tried in sort order; the first whose query matches wins. */
 export const rules = pgTable('rules', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
   enabled: boolean('enabled').notNull().default(true),
-  conditions: jsonb('conditions').$type<Condition[]>().notNull(),
+  /** What a transaction must match, in the query language. */
+  query: text('query').notNull().default(''),
+  /** How rules matched before the query language; converted to `query`, then cleared. */
+  conditions: jsonb('conditions').$type<Condition[]>(),
   /** A category id or a reserved id ("income", "transfer"); null when the rule only renames. */
   categoryId: text('category_id'),
   /** With the transfer category: the account the money goes to or comes from. */
@@ -142,7 +145,10 @@ export const recurringTransactions = pgTable('recurring_transactions', {
   endDate: text('end_date'),
   /** Marks your pay, which divides the year into budgeting periods. */
   isSalary: boolean('is_salary').notNull().default(false),
-  conditions: jsonb('conditions').$type<Condition[]>().notNull(),
+  /** What a transaction must match, in the query language. */
+  query: text('query').notNull().default(''),
+  /** How schedules matched before the query language; converted to `query`, then cleared. */
+  conditions: jsonb('conditions').$type<Condition[]>(),
   sortOrder: integer('sort_order').notNull().default(0),
 });
 

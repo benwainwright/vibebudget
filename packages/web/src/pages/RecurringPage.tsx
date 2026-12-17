@@ -4,7 +4,6 @@ import {
   recurringSchema,
   toDecimalString,
   toIsoDate,
-  type Condition,
   type Frequency,
   type IsoDate,
   type Minor,
@@ -21,19 +20,19 @@ import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../cache.ts';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
-import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
-import { MatchPreview } from '../components/MatchPreview.tsx';
-import { blankCondition, categoryName, describeConditions, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
+import { QueryEditor } from '../components/QueryEditor.tsx';
+import { QueryText } from '../components/QueryInput.tsx';
+import { categoryName, firstProblem, FREQUENCY_LABELS, moved } from '../conditions.ts';
 import { formatDate, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
-import { useAccounts, useCategories, useOptimistic, useRecurring, useScheduleSuggestions } from '../queries.ts';
+import { useCategories, useOptimistic, useRecurring, useScheduleSuggestions } from '../queries.ts';
 import { Amount, Muted, MoveButtons, PageHeader, rowTestId, SelectField, SwitchField, TextField } from '../ui.tsx';
 
 export interface RecurringInput {
   name: string;
   frequency: Frequency;
   categoryId: string | null;
-  conditions: Condition[];
+  query: string;
   amount: Minor | null;
   anchorDate: IsoDate | null;
   /** When the payment after the first is due, if not one period on. */
@@ -49,7 +48,7 @@ export const blankSchedule = (): RecurringInput => ({
   name: '',
   frequency: 'monthly',
   categoryId: null,
-  conditions: [blankCondition('text')],
+  query: '',
   amount: null,
   anchorDate: null,
   nextDate: null,
@@ -68,13 +67,12 @@ export function RecurringForm({
   initial?: RecurringInput;
   onDone: () => void;
 }) {
-  const accounts = useAccounts();
   const categories = useCategories();
   const start = series ?? initial ?? blankSchedule();
   const [name, setName] = useState(start.name);
   const [frequency, setFrequency] = useState<Frequency>(start.frequency);
   const [categoryId, setCategoryId] = useState<string | null>(start.categoryId);
-  const [conditions, setConditions] = useState<Condition[]>(start.conditions);
+  const [query, setQuery] = useState(start.query);
   const [anchorDate, setAnchorDate] = useState(start.anchorDate ?? '');
   // Until you change it, the next payment is one period after the first.
   const [nextText, setNextText] = useState<string | null>(start.nextDate);
@@ -124,7 +122,7 @@ export function RecurringForm({
       name,
       frequency,
       categoryId,
-      conditions,
+      query: query.trim(),
       amount,
       anchorDate: anchorDate || null,
       nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
@@ -212,8 +210,7 @@ export function RecurringForm({
             />
           )}
         </Flex>
-        <ConditionsEditor value={conditions} accounts={accounts.data ?? []} onChange={setConditions} />
-        <MatchPreview conditions={conditions} />
+        <QueryEditor value={query} onChange={setQuery} />
         <CategorySelect
           label="Category (optional)"
           hideLabel={false}
@@ -235,7 +232,7 @@ export const scheduleFromSuggestion = (suggestion: ScheduleSuggestion): Recurrin
   name: suggestion.name,
   frequency: suggestion.frequency,
   categoryId: suggestion.categoryId,
-  conditions: suggestion.conditions,
+  query: suggestion.query,
   amount: suggestion.amount,
   anchorDate: suggestion.lastDate,
   nextDate: null,
@@ -345,7 +342,6 @@ const COMPARE: Record<Exclude<SortKey, 'order'>, (a: RecurringSummary, b: Recurr
 
 export function RecurringPage() {
   const recurring = useRecurring();
-  const accounts = useAccounts();
   const categories = useCategories();
   const [params, setParams] = useSearchParams();
   const [chosen, setEditing] = useState<RecurringSummary | 'new' | null>(null);
@@ -424,9 +420,9 @@ export function RecurringPage() {
         }
       />
       <Muted>
-        Bills, subscriptions, wages and one-off payments you expect. Transactions that meet the conditions are linked to them, past ones
-        included, and given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due
-        before your next pay day.
+        Bills, subscriptions, wages and one-off payments you expect. Transactions that match are linked to them, past ones included, and
+        given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due before your next
+        pay day.
       </Muted>
       {recurring.error && <Alert type="error" title={recurring.error.message} />}
       <SwitchField
@@ -475,11 +471,9 @@ export function RecurringPage() {
                   {series.amount !== null && <Amount value={series.amount} />}
                   {series.categoryId && <Tag color="blue">{categoryName(series.categoryId, categories.data?.categories ?? [])}</Tag>}
                 </Flex>
-                {describeConditions(series.conditions, accounts.data ?? []).map((line, position) => (
-                  <div key={position}>
-                    <Muted small>{line}</Muted>
-                  </div>
-                ))}
+                <div>
+                  <QueryText query={series.query} />
+                </div>
               </>
             ),
           },

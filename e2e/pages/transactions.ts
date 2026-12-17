@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { Component, Conditions } from './component.ts';
+import { Component, queryBox } from './component.ts';
 
 /** The transactions list: one account's, every account's, or those in a category, with tag or schedule. */
 export class TransactionsPage extends Component {
@@ -145,7 +145,7 @@ export class TransactionsPage extends Component {
   async ruleFrom(payee: string) {
     await this.menu(payee, 'Create a rule from this');
     const dialog = this.dialog('Create a rule');
-    return { dialog, conditions: new Conditions(this.page, dialog) };
+    return { dialog, query: queryBox(dialog) };
   }
 
   async showAll() {

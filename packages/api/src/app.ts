@@ -4,8 +4,6 @@ import {
   INCOME_CATEGORY_ID,
   matchesQuery,
   parseQuery,
-  SPLIT_CATEGORY_ID,
-  TRANSFER_CATEGORY_ID,
   completeBankLinkSchema,
   computeBudget,
   withScheduled,
@@ -526,20 +524,7 @@ export function createApp(deps: AppDependencies) {
       const parsed = parseQuery(q ?? '');
       if (!parsed.ok) return c.json({ error: parsed.error.message }, 400);
       if (parsed.query) {
-        const [candidates, accounts, categories] = await Promise.all([
-          repository.searchable(filter),
-          repository.listAccounts(),
-          repository.listCategories(),
-        ]);
-        const names = {
-          accounts: new Map(accounts.map((account) => [account.id, account.name])),
-          categories: new Map([
-            [INCOME_CATEGORY_ID, 'Ready to Assign'],
-            [TRANSFER_CATEGORY_ID, 'Transfer'],
-            [SPLIT_CATEGORY_ID, 'Split'],
-            ...categories.map((category) => [category.id, category.name] as const),
-          ]),
-        };
+        const [candidates, names] = await Promise.all([repository.searchable(filter), automation.names()]);
         filter.ids = candidates
           .filter((transaction) => matchesQuery(parsed.query, transaction, names))
           .map((transaction) => transaction.id);
@@ -686,9 +671,9 @@ export function createApp(deps: AppDependencies) {
     /** Gives every transaction a rule matches its category, replacing any other it has. */
     .post('/rules/:id/recategorise', async (c) => c.json({ recategorised: await automation.recategorise(c.req.param('id')) }, 200))
 
-    /** Shows which saved transactions some conditions would match. */
+    /** Shows which saved transactions a query would match. */
     .post('/rules/preview', zValidator('json', previewMatchSchema), async (c) =>
-      c.json(await automation.preview(c.req.valid('json').conditions), 200),
+      c.json(await automation.preview(c.req.valid('json').query), 200),
     )
 
     .patch('/rules/:id', zValidator('param', idParam), zValidator('json', updateRuleSchema), async (c) =>
@@ -728,7 +713,7 @@ export function createApp(deps: AppDependencies) {
       const { id } = c.req.valid('param');
       const changes = c.req.valid('json');
       await repository.updateRecurring(id, changes);
-      if (changes.conditions || changes.categoryId || changes.matchFrom !== undefined || changes.endDate !== undefined)
+      if (changes.query || changes.categoryId || changes.matchFrom !== undefined || changes.endDate !== undefined)
         await automation.relink(id);
       return c.json(await recurringSummary(id), 200);
     })

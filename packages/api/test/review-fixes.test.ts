@@ -1,7 +1,17 @@
-import { DASHBOARD_SECTIONS, INCOME_CATEGORY_ID as INCOME, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import {
+  DASHBOARD_SECTIONS,
+  INCOME_CATEGORY_ID as INCOME,
+  SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  conditionsToQuery,
+  type Condition,
+} from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '../src/app.ts';
 import { createTestApp, NOW } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
@@ -143,13 +153,13 @@ describe('deleting categories', () => {
       { categoryId: food.id, amount: -400 },
       { categoryId: treats.id, amount: -600 },
     ]);
-    const conditions = [{ type: 'text', field: 'payee', operator: 'contains', value: 'cake' }];
-    await t.call('POST', '/rules', { name: 'Cake', conditions, categoryId: treats.id });
+    const query = 'payee ~ cake';
+    await t.call('POST', '/rules', { name: 'Cake', query, categoryId: treats.id });
     await t.call('POST', '/recurring', {
       name: 'Cake box',
       frequency: 'monthly',
       categoryId: treats.id,
-      conditions,
+      query,
       amount: -999,
       anchorDate: '2026-12-03',
     });
@@ -391,7 +401,7 @@ describe('forecast report', () => {
       name: 'Rent',
       frequency: 'monthly',
       categoryId: null,
-      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'landlord' }],
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'landlord' }]),
       amount: -80000,
       anchorDate: '2026-12-20',
     });

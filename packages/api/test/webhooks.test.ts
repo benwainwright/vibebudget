@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { webhookSecret } from '../src/auth.ts';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 
@@ -110,7 +113,7 @@ describe('Monzo webhooks', () => {
     const treats = (await m.call('POST', '/categories', { groupId: group.id, name: 'Treats' })).body.id as string;
     await m.call('POST', '/rules', {
       name: 'Londis',
-      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'londis' }],
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'londis' }]),
       categoryId: snacks,
     });
     const fetches = vi.spyOn(m.bank, 'syncAccount');
@@ -170,7 +173,7 @@ describe('Monzo webhooks', () => {
     const accountId = await link();
     await m.call('POST', '/rules', {
       name: 'Bonus',
-      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'bonus' }],
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'bonus' }]),
       categoryId: INCOME_CATEGORY_ID,
     });
     const recorded = vi.spyOn(m.bank, 'recordFromBank');

@@ -8,7 +8,7 @@ const schedule = (fields: Partial<RecurringTransaction> & { id: string }): Recur
   endDate: null,
   frequency: 'monthly',
   categoryId: null,
-  conditions: [],
+  query: '',
   sortOrder: 0,
   amount: null,
   anchorDate: null,

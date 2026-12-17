@@ -206,22 +206,16 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await shell.go('Rules');
   const rule = await rules.add();
   await rule.name.fill('Coffee');
-  await rule.conditions.text(0).fill('cofee shop');
-  await rule.conditions.add('Amount');
-  await rule.conditions.to(1).fill('10');
+  await rule.query.fill('payee ~~ "cofee shop" and direction = out and amount <= 10');
   await rule.setCategory('Groceries');
   await rule.save();
-  await expect(rules.rule('Coffee')).toContainText('Payee roughly matches “cofee shop”');
-  await expect(rules.rule('Coffee')).toContainText('Money out up to £10.00');
+  await expect(rules.rule('Coffee')).toContainText('payee ~~ "cofee shop" and direction = out and amount <= 10');
 
   // A recurring transaction: the gym, between £20 and £50 a month.
   await shell.go('Scheduled');
   const schedule = await scheduled.add();
   await schedule.name.fill('Gym');
-  await schedule.conditions.text(0).fill('gym');
-  await schedule.conditions.add('Amount');
-  await schedule.conditions.from(1).fill('20');
-  await schedule.conditions.to(1).fill('50');
+  await schedule.query.fill('payee ~~ gym and amount >= 20 and amount <= 50');
   await schedule.setCategory('Subscriptions');
   await schedule.save();
   await expect(scheduled.schedule('Gym')).toContainText('Not seen yet');

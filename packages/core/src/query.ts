@@ -264,7 +264,8 @@ export interface Searchable {
   memo: string;
   note?: string;
   tags?: readonly string[];
-  categoryId: string | null;
+  /** Left out for a transaction that has none yet, such as one just in from the bank. */
+  categoryId?: string | null;
   splits?: readonly { categoryId: string }[];
 }
 
@@ -273,6 +274,9 @@ export interface QueryNames {
   accounts: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
 }
+
+/** For when names aren't to hand: accounts and categories are then known only by id. */
+export const NO_NAMES: QueryNames = { accounts: new Map(), categories: new Map() };
 
 const tidy = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -325,12 +329,13 @@ function matchesCompare(node: Extract<QueryNode, { type: 'compare' }>, item: Sea
     case 'tag':
       return matchesText(item.tags ?? [], operator, value as string);
     case 'account':
-      return matchesText([names.accounts.get(item.accountId) ?? ''], operator, value as string);
+      // By name, or by id, as a rule for a deleted account has it.
+      return matchesText([names.accounts.get(item.accountId) ?? item.accountId], operator, value as string);
     case 'category': {
       if (lower(value as string) === 'none' && (operator === '=' || operator === '!=')) {
-        return (item.categoryId === null) === (operator === '=');
+        return (item.categoryId == null) === (operator === '=');
       }
-      const ids = [item.categoryId, ...(item.splits ?? []).map((split) => split.categoryId)];
+      const ids = [item.categoryId ?? null, ...(item.splits ?? []).map((split) => split.categoryId)];
       const categoryNames = ids.flatMap((id) => (id === null ? [] : [names.categories.get(id) ?? '']));
       return matchesText(categoryNames, operator, value as string);
     }
@@ -360,6 +365,21 @@ export function matchesQuery(query: QueryNode | null, item: Searchable, names: Q
     case 'compare':
       return matchesCompare(query, item, names);
   }
+}
+
+const parsedQueries = new Map<string, QueryNode | null>();
+
+/**
+ * Whether a transaction matches a query written out, as rules and schedules
+ * keep them. Each is read once. One that's empty or doesn't read matches nothing.
+ */
+export function matchesQueryText(text: string, item: Searchable, names: QueryNames = NO_NAMES): boolean {
+  if (!parsedQueries.has(text)) {
+    const parsed = parseQuery(text);
+    parsedQueries.set(text, parsed.ok ? parsed.query : null);
+  }
+  const query = parsedQueries.get(text) as QueryNode | null;
+  return query !== null && matchesQuery(query, item, names);
 }
 
 /** How each token reads, for colouring a query as you type it. */

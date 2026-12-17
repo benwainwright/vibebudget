@@ -3,6 +3,7 @@ import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../src/data-transfer.ts';
+import { convertConditions } from '../src/db/convert-conditions.ts';
 import { createTestApp } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -54,13 +55,13 @@ describe('exporting and importing', () => {
     const rent = (await t.call('POST', '/categories', { groupId: group.id, name: 'Rent' })).body;
     await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 50000 });
     await t.call('PUT', `/budget/2026-12/categories/${rent.id}/target`, { amount: 60000 });
-    const conditions = [{ type: 'text', field: 'payee', operator: 'contains', value: 'landlord' }];
-    await t.call('POST', '/rules', { name: 'Rent', conditions, categoryId: rent.id });
+    const query = 'payee ~ landlord';
+    await t.call('POST', '/rules', { name: 'Rent', query, categoryId: rent.id });
     await t.call('POST', '/recurring', {
       name: 'Rent',
       frequency: 'monthly',
       categoryId: rent.id,
-      conditions,
+      query,
       amount: -50000,
       anchorDate: '2026-12-01',
     });
@@ -162,6 +163,52 @@ describe('exporting and importing', () => {
     const broken = { ...empty, tables: { categories: [{ id: 'c1', groupId: 'missing', name: 'Orphan' }] } };
     expect(await error(JSON.stringify(broken))).toMatch(/^The file couldn’t be imported, so nothing was changed: /);
     expect((await t.call('GET', '/categories')).body.groups.map((g: { name: string }) => g.name)).toEqual(['Keep me']);
+  });
+});
+
+describe('rules and schedules from before the query language', () => {
+  it('converts their conditions to queries, once, when the database opens and when an old export comes in', async () => {
+    await signIn();
+    const account = (await t.call('POST', '/accounts', { name: 'Joint', type: 'current', onBudget: true, startingBalance: 0 })).body.id;
+    const db = t.repository['db'];
+    const legacy = (conditions: unknown) => JSON.stringify(conditions);
+    await db.execute(
+      sql`insert into rules (id, name, sort_order, enabled, conditions, payee) values ('r1', 'Coffee', 0, true, ${legacy([
+        { type: 'text', field: 'payee', operator: 'fuzzy', value: 'Bee Barbers' },
+        { type: 'account', accountId: account, not: true },
+      ])}::jsonb, 'Barber')`,
+    );
+    await db.execute(
+      sql`insert into recurring_transactions (id, name, frequency, sort_order, conditions) values ('s1', 'Rent', 'monthly', 0, ${legacy([
+        { type: 'text', field: 'payee', operator: 'contains', value: 'landlord' },
+        { type: 'day_of_month', from: 28, to: 3, join: 'or' },
+        { type: 'account', accountId: 'gone' },
+      ])}::jsonb)`,
+    );
+    expect(await convertConditions(db)).toBe(2);
+    expect((await t.call('GET', '/rules')).body[0]).toEqual({
+      id: 'r1',
+      name: 'Coffee',
+      sortOrder: 0,
+      enabled: true,
+      query: 'payee ~~ "Bee Barbers" and not account = Joint',
+      categoryId: null,
+      transferAccountId: null,
+      payee: 'Barber',
+    });
+    // A deleted account is kept by its id.
+    expect((await t.call('GET', '/recurring')).body[0].query).toBe('payee ~ landlord or ((day >= 28 or day <= 3) and account = gone)');
+    // Nothing is left to convert the second time.
+    expect(await convertConditions(db)).toBe(0);
+
+    // An export from before has conditions and no query.
+    const response = await t.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
+    const file = (await response.json()) as { tables: Record<string, Record<string, unknown>[]> };
+    const [rule] = file.tables.rules as [Record<string, unknown>];
+    delete rule.query;
+    rule.conditions = [{ type: 'text', field: 'memo', operator: 'is', value: 'Haircut' }];
+    expect((await send(JSON.stringify(file))).status).toBe(200);
+    expect((await t.call('GET', '/rules')).body[0].query).toBe('memo = Haircut');
   });
 });
 

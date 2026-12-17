@@ -1,13 +1,6 @@
-import {
-  addDays,
-  addPeriod,
-  matchesAll,
-  TOLERANCE_DAYS,
-  type Condition,
-  type RecurringTransaction,
-  type RepeatingFrequency,
-} from './matching.ts';
+import { addDays, addPeriod, conditionsToQuery, TOLERANCE_DAYS, type RecurringTransaction, type RepeatingFrequency } from './matching.ts';
 import type { Minor } from './money.ts';
+import { matchesQueryText, NO_NAMES, type QueryNames } from './query.ts';
 import type { IsoDate } from './month.ts';
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Transaction } from './types.ts';
 
@@ -21,7 +14,8 @@ export interface ScheduleSuggestion {
   amount: Minor;
   /** Whether the amount barely changes. */
   fixedAmount: boolean;
-  conditions: Condition[];
+  /** Recognises the payments: the payee, roughly, and amounts a little either side of theirs. */
+  query: string;
   /** The category most of them have, if any. */
   categoryId: string | null;
   /** How many payments fit the pattern. */
@@ -114,10 +108,10 @@ function suggest(payee: string, payments: readonly Transaction[], today: IsoDate
     frequency,
     amount: sign * (fixedAmount ? Math.abs(last.amount) : median(sizes)),
     fixedAmount,
-    conditions: [
+    query: conditionsToQuery([
       { type: 'text', field: 'payee', operator: 'fuzzy', value: last.payee.trim() },
       { type: 'amount', direction: sign < 0 ? 'outflow' : 'inflow', min: Math.floor(smallest * 0.9), max: Math.ceil(largest * 1.1) },
-    ],
+    ]),
     categoryId,
     count: recent.length,
     firstDate: (recent[0] as Transaction).date,
@@ -143,6 +137,7 @@ export function findSchedules(
   schedules: readonly RecurringTransaction[],
   today: IsoDate,
   dismissed: readonly string[] = [],
+  names: QueryNames = NO_NAMES,
 ): ScheduleSuggestion[] {
   const groups = new Map<string, Transaction[]>();
   for (const transaction of transactions) {
@@ -170,7 +165,7 @@ export function findSchedules(
       // A schedule that would already recognise the latest one, such as one that only matches from a later date, covers it.
       .filter((suggestion) => {
         const latest = byId.get((suggestion.examples[0] as { id: string }).id) as Transaction;
-        return !schedules.some((schedule) => matchesAll(schedule.conditions, latest));
+        return !schedules.some((schedule) => matchesQueryText(schedule.query, latest, names));
       })
       .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count || a.name.localeCompare(b.name))
   );

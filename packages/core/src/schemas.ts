@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isIsoDate, isMonth, monthRange } from './month.ts';
 import { DIRECTIONS, FREQUENCIES, JOINS, TEXT_FIELDS, TEXT_OPERATORS } from './matching.ts';
+import { parseQuery } from './query.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
 import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from './targets.ts';
 import { FORECAST_TARGETS } from './forecast.ts';
@@ -175,7 +176,16 @@ export const conditionSchema = z.discriminatedUnion('type', [
   z.object({ ...modifiers, type: z.literal('account'), accountId: z.string().min(1) }),
 ]);
 
-const conditions = z.array(conditionSchema).min(1, 'Add at least one condition').max(20);
+/** A query that rules and schedules match transactions with; see query.ts. */
+export const querySchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a query to match transactions with')
+  .max(2000)
+  .superRefine((text, context) => {
+    const parsed = parseQuery(text);
+    if (!parsed.ok) context.addIssue({ code: 'custom', message: parsed.error.message });
+  });
 
 /** What a rule says when it would neither categorise nor rename. */
 export const RULE_DOES_NOTHING = 'Choose a category for the rule to set, or a name to rename the payee to';
@@ -192,7 +202,7 @@ export const ruleSchema = z
   .object({
     name,
     enabled: z.boolean().default(true),
-    conditions,
+    query: querySchema,
     categoryId: z.string().min(1).nullable().default(null),
     /** With the transfer category: the account the money goes to or comes from. */
     transferAccountId: z.string().min(1).nullable().default(null),
@@ -205,7 +215,7 @@ export const ruleSchema = z
 export const updateRuleSchema = z.object({
   name: name.optional(),
   enabled: z.boolean().optional(),
-  conditions: conditions.optional(),
+  query: querySchema.optional(),
   categoryId: z.string().min(1).nullable().optional(),
   transferAccountId: z.string().min(1).nullable().optional(),
   payee: rulePayee.optional(),
@@ -224,7 +234,7 @@ const recurringFields = z.object({
   name,
   frequency: z.enum(FREQUENCIES),
   categoryId: scheduleCategory.default(null),
-  conditions,
+  query: querySchema,
   amount: amountSchema.nullable().default(null),
   anchorDate: isoDateSchema.nullable().default(null),
   nextDate: isoDateSchema.nullable().default(null),
@@ -251,7 +261,7 @@ export const updateRecurringSchema = z
     name: name.optional(),
     frequency: z.enum(FREQUENCIES).optional(),
     categoryId: scheduleCategory.optional(),
-    conditions: conditions.optional(),
+    query: querySchema.optional(),
     amount: amountSchema.nullable().optional(),
     anchorDate: isoDateSchema.nullable().optional(),
     nextDate: isoDateSchema.nullable().optional(),
@@ -319,7 +329,7 @@ export const splitsSchema = z.object({
     .refine((splits) => splits.length !== 1, 'Split across at least two categories'),
 });
 
-export const previewMatchSchema = z.object({ conditions });
+export const previewMatchSchema = z.object({ query: querySchema });
 
 const bankProvider = z.enum(BANK_PROVIDERS);
 

@@ -12,6 +12,8 @@ vi.mock('pg', () => ({
   }),
 }));
 vi.mock('drizzle-orm/node-postgres/migrator', () => ({ migrate }));
+const { convertConditions } = vi.hoisted(() => ({ convertConditions: vi.fn(async () => 0) }));
+vi.mock('../src/db/convert-conditions.ts', () => ({ convertConditions }));
 
 afterEach(() => vi.clearAllMocks());
 
@@ -27,6 +29,7 @@ describe('openDatabase', () => {
     expect(logged).toHaveBeenCalledWith('A database connection dropped while idle:', 'Connection terminated unexpectedly');
     logged.mockRestore();
     expect(migrate).toHaveBeenCalledWith(expect.anything(), { migrationsFolder });
+    expect(convertConditions).toHaveBeenCalledOnce();
     await handle.close();
     expect(pool.end).toHaveBeenCalled();
   });

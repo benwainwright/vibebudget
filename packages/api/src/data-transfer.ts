@@ -3,6 +3,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Database } from './db/client.ts';
 import * as schema from './db/schema.ts';
+import { convertConditions } from './db/convert-conditions.ts';
 import { BadRequestError } from './errors.ts';
 
 /** Says a file is one of this app's exports. */
@@ -128,6 +129,8 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
           sql`update ${schema.transactions} set transfer_id = ${transaction.transferId as string} where id = ${transaction.id as string}`,
         );
       }
+      // An export from before the query language has conditions for its rules and schedules.
+      await convertConditions(tx as unknown as Database);
     })
     .catch((error: unknown) => {
       throw new BadRequestError(`The file couldn’t be imported, so nothing was changed: ${(error as Error).message.split('\n')[0]}`);

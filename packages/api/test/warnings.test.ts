@@ -1,7 +1,11 @@
+import { conditionsToQuery, type Condition } from '@budget/core';
 import { sendNotification } from 'web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { vapidKeys, webPushSender } from '../src/warnings.ts';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 vi.mock('web-push', () => ({ sendNotification: vi.fn() }));
 
@@ -80,7 +84,7 @@ describe('warnings that turn red', () => {
       name: 'Rent',
       frequency: 'monthly',
       categoryId: rent,
-      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'landlord' }],
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'landlord' }]),
       amount: -50000,
       anchorDate: '2026-12-20',
     });

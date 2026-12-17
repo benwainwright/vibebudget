@@ -1,4 +1,5 @@
 import {
+  quoteValue,
   RESERVED_CATEGORY_IDS,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
@@ -154,6 +155,14 @@ export interface TransactionLinks {
   /** Renames the payee. */
   payee?: string;
 }
+
+/** A table's columns, but for the conditions kept only until they're converted to a query. */
+function withoutConditions<T extends { conditions: unknown }>(columns: T): Omit<T, 'conditions'> {
+  const { conditions: _, ...rest } = columns;
+  return rest;
+}
+const RULE_COLUMNS = withoutConditions(getTableColumns(schema.rules));
+const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurringTransactions));
 
 /** How many days apart the two sides of a transfer can be, as banks date them. */
 const TRANSFER_MATCH_DAYS = 5;
@@ -1758,7 +1767,7 @@ export class Repository {
   // Rules
 
   async listRules(): Promise<Rule[]> {
-    return this.db.select().from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
+    return this.db.select(RULE_COLUMNS).from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
   }
 
   /** Checks a rule's transfer account, which only a transfer rule keeps. */
@@ -1778,7 +1787,7 @@ export class Repository {
     const [rule] = (await this.db
       .insert(schema.rules)
       .values({ id: id(), ...input, sortOrder: Number(next) })
-      .returning()) as [Rule];
+      .returning(RULE_COLUMNS)) as [Rule];
     return rule;
   }
 
@@ -1799,7 +1808,7 @@ export class Repository {
     if (!current) throw new NotFoundError('Rule', ruleId);
     const next = { ...current, ...changes };
     if (next.categoryId === null && next.payee === null) throw new BadRequestError(RULE_DOES_NOTHING);
-    const [rule] = (await this.db.update(schema.rules).set(changes).where(eq(schema.rules.id, ruleId)).returning()) as [Rule];
+    const [rule] = (await this.db.update(schema.rules).set(changes).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS)) as [Rule];
     return rule;
   }
 
@@ -1904,7 +1913,7 @@ export class Repository {
           await this.createRule({
             name: `Rename ${payee} to ${name}`,
             enabled: true,
-            conditions: [{ type: 'text', field: 'payee', operator: 'is', value: payee }],
+            query: `payee = ${quoteValue(payee)}`,
             categoryId: null,
             transferAccountId: null,
             payee: name,
@@ -1919,7 +1928,7 @@ export class Repository {
 
   async listRecurring(): Promise<RecurringTransaction[]> {
     return this.db
-      .select()
+      .select(RECURRING_COLUMNS)
       .from(schema.recurringTransactions)
       .orderBy(asc(schema.recurringTransactions.sortOrder), asc(schema.recurringTransactions.id));
   }
@@ -1932,7 +1941,7 @@ export class Repository {
     const [row] = (await this.db
       .insert(schema.recurringTransactions)
       .values({ id: id(), ...input, sortOrder: Number(next) })
-      .returning()) as [RecurringTransaction];
+      .returning(RECURRING_COLUMNS)) as [RecurringTransaction];
     return row;
   }
 
@@ -1942,7 +1951,7 @@ export class Repository {
       .update(schema.recurringTransactions)
       .set(changes)
       .where(eq(schema.recurringTransactions.id, recurringId))
-      .returning();
+      .returning(RECURRING_COLUMNS);
     if (!row) throw new NotFoundError('Recurring transaction', recurringId);
     return row;
   }

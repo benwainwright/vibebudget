@@ -1,5 +1,6 @@
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema.ts';
+import { convertConditions } from './convert-conditions.ts';
 
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
@@ -64,7 +65,8 @@ export const SETUP_RETRY_MS = [250, 1000, 3000];
  * - Anything else is treated as a directory for an on-disk embedded Postgres,
  *   which is what local development uses, so there is no database to install.
  *
- * Pending migrations from `migrationsFolder` are applied before it returns.
+ * Pending migrations from `migrationsFolder` are applied before it returns, and
+ * rules and schedules from before the query language are converted to it.
  * A connection that drops while doing so (as Neon's can when it's waking up)
  * is tried again a few times before giving up.
  */
@@ -96,6 +98,7 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
         await new Promise((resolve) => setTimeout(resolve, wait));
       }
     }
+    await convertConditions(db as unknown as Database);
     return { db: db as unknown as Database, close: () => pool.end() };
   }
 
@@ -107,5 +110,6 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
   const client = new PGlite(url && url !== 'memory://' ? url : undefined);
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
+  await convertConditions(db as unknown as Database);
   return { db: db as unknown as Database, close: () => client.close() };
 }

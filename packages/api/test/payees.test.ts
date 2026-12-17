@@ -1,6 +1,9 @@
-import { RULE_DOES_NOTHING } from '@budget/core';
+import { RULE_DOES_NOTHING, conditionsToQuery, type Condition } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let m: TestApp;
@@ -40,7 +43,7 @@ describe('payees', () => {
     await spend('Tesco', '2026-12-05');
     await spend('TESCO STORES');
     await spend('');
-    await m.call('POST', '/rules', { name: 'Tesco', conditions: [is('TESCO STORES')], payee: 'Tesco' });
+    await m.call('POST', '/rules', { name: 'Tesco', query: q([is('TESCO STORES')]), payee: 'Tesco' });
     expect((await m.call('GET', '/payees')).body).toEqual([
       { name: 'Tesco', count: 2, lastDate: '2026-12-05', renamedFrom: 1 },
       { name: 'TESCO STORES', count: 1, lastDate: '2026-12-01', renamedFrom: 0 },
@@ -74,9 +77,9 @@ describe('payees', () => {
 
   it('renames bank payees as they import, before categorising by the new name', async () => {
     const { food } = await seed();
-    await m.call('POST', '/rules', { name: 'Grocer', conditions: [is('Grocer & Co')], payee: 'The Grocer' });
-    await m.call('POST', '/rules', { name: 'Food', conditions: [is('The Grocer')], categoryId: food });
-    await m.call('POST', '/rules', { name: 'Coffee', conditions: [is('Coffee Cart')], payee: 'Coffee' });
+    await m.call('POST', '/rules', { name: 'Grocer', query: q([is('Grocer & Co')]), payee: 'The Grocer' });
+    await m.call('POST', '/rules', { name: 'Food', query: q([is('The Grocer')]), categoryId: food });
+    await m.call('POST', '/rules', { name: 'Coffee', query: q([is('Coffee Cart')]), payee: 'Coffee' });
     const accountId = await link();
     await m.call('POST', `/accounts/${accountId}/sync`);
     const items = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items;
@@ -90,8 +93,8 @@ describe('payees', () => {
 
   it('needs a rule to rename or categorise', async () => {
     const { food } = await seed();
-    expect((await m.call('POST', '/rules', { name: 'Nothing', conditions: [is('x')] })).body.error.message).toContain(RULE_DOES_NOTHING);
-    const rename = (await m.call('POST', '/rules', { name: 'Rename', conditions: [is('x')], payee: 'X', categoryId: food })).body;
+    expect((await m.call('POST', '/rules', { name: 'Nothing', query: q([is('x')]) })).body.error.message).toContain(RULE_DOES_NOTHING);
+    const rename = (await m.call('POST', '/rules', { name: 'Rename', query: q([is('x')]), payee: 'X', categoryId: food })).body;
     expect((await m.call('PATCH', `/rules/${rename.id}`, { payee: '' })).body).toMatchObject({ payee: null, categoryId: food });
     expect((await m.call('PATCH', `/rules/${rename.id}`, { categoryId: null })).status).toBe(400);
     expect((await m.call('PATCH', '/rules/missing', { payee: 'Y' })).status).toBe(404);
@@ -121,7 +124,7 @@ describe('dashboard', () => {
       name: 'Pay',
       frequency: 'monthly',
       categoryId: null,
-      conditions: contains('acme'),
+      query: q(contains('acme')),
       amount: 250000,
       anchorDate: '2026-11-28',
       isSalary: true,
@@ -130,7 +133,7 @@ describe('dashboard', () => {
       name: 'Big shop',
       frequency: 'monthly',
       categoryId: food,
-      conditions: contains('bigshop'),
+      query: q(contains('bigshop')),
       amount: -5000,
       anchorDate: '2026-12-20',
     });

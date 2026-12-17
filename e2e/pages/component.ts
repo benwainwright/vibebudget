@@ -58,35 +58,7 @@ export class Component {
   }
 }
 
-/** The conditions a rule or scheduled transaction matches, in its dialog. */
-export class Conditions extends Component {
-  constructor(
-    page: Page,
-    readonly root: Locator,
-  ) {
-    super(page);
-  }
-
-  condition(index: number): Locator {
-    return this.root.getByTestId(`condition-${index}`);
-  }
-
-  text(index: number): Locator {
-    return this.condition(index).getByLabel('Text');
-  }
-
-  from(index: number): Locator {
-    return this.condition(index).getByLabel('From £');
-  }
-
-  to(index: number): Locator {
-    return this.condition(index).getByLabel('To £');
-  }
-
-  /** Adds a condition of a type, such as Amount. */
-  async add(type: string) {
-    const index = await this.root.getByTestId(/^condition-\d+$/).count();
-    await this.root.getByRole('button', { name: 'Add condition' }).click();
-    await this.pick(this.condition(index), 'Type', type);
-  }
+/** The query a rule or scheduled transaction matches transactions with, in its dialog. */
+export function queryBox(dialog: Locator): Locator {
+  return dialog.getByRole('combobox', { name: 'Query' });
 }

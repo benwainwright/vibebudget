@@ -72,23 +72,80 @@ export function suggest(completion: QueryCompletion, valuesFor: (field: QueryFie
 }
 
 interface Props {
-  /** The query last searched for. */
+  /** The query last searched for, or to start with. */
   value: string;
   /** Called with a query that reads correctly, as you pause typing or press Enter. */
-  onSearch: (query: string) => void;
+  onSearch?: (query: string) => void;
+  /** Called with what's typed as it changes, for a form that saves a query. */
+  onChange?: (text: string) => void;
   /** The values a field has, to suggest after its operator. */
   valuesFor: (field: QueryField) => readonly string[];
+  label?: string;
+  placeholder?: string;
+}
+
+/** The colour of each part of a query. */
+function useQueryColours(): Record<QueryRole, string> {
+  const { token } = theme.useToken();
+  return {
+    keyword: token.purple6,
+    field: token.colorPrimary,
+    operator: token.orange6,
+    value: token.green7,
+    text: token.colorText,
+    bracket: token.colorTextSecondary,
+    error: token.colorError,
+  };
+}
+
+/** A query split into its parts, each with what it is. */
+function pieces(text: string): { text: string; role: QueryRole }[] {
+  const parts: { text: string; role: QueryRole }[] = [];
+  let at = 0;
+  for (const part of highlightQuery(text)) {
+    if (part.start > at) parts.push({ text: text.slice(at, part.start), role: 'text' });
+    parts.push({ text: text.slice(part.start, part.end), role: part.role });
+    at = part.end;
+  }
+  return parts;
+}
+
+/** A query shown, coloured as the search box colours it, such as a rule's in a list. */
+export function QueryText({ query }: { query: string }) {
+  const colours = useQueryColours();
+  const { token } = theme.useToken();
+  return (
+    <code style={{ fontFamily: token.fontFamilyCode, fontSize: 12, whiteSpace: 'pre-wrap', background: 'none' }}>
+      {pieces(query).map((piece, index) => (
+        <span key={index} data-role={piece.role} style={{ color: colours[piece.role] }}>
+          {piece.text}
+        </span>
+      ))}
+    </code>
+  );
 }
 
 const PAUSE_MS = 400;
 
 /** A search box for the query language, coloured as you type, with suggestions for what can come next. */
-export function QueryInput({ value, onSearch, valuesFor }: Props) {
+export function QueryInput({
+  value,
+  onSearch,
+  onChange = () => undefined,
+  valuesFor,
+  label = 'Search transactions',
+  placeholder = 'Search, e.g. payee ~ tesco and amount > 20',
+}: Props) {
   const { token } = theme.useToken();
+  const colours = useQueryColours();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
-  const [text, setText] = useState(value);
+  const [text, setTyped] = useState(value);
+  const setText = (next: string) => {
+    setTyped(next);
+    onChange(next);
+  };
   const [cursor, setCursor] = useState(value.length);
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -106,14 +163,14 @@ export function QueryInput({ value, onSearch, valuesFor }: Props) {
   const [searched, setSearched] = useState(value);
   if (value !== searched) {
     setSearched(value);
-    if (value !== text.trim()) setText(value);
+    if (value !== text.trim()) setTyped(value);
   }
 
   // Searches once you pause, if the query reads correctly; otherwise says what's wrong.
   useEffect(() => {
     const timer = setTimeout(() => {
       setPaused(true);
-      if (parsed.ok && text.trim() !== value) onSearch(text.trim());
+      if (parsed.ok && text.trim() !== value) onSearch?.(text.trim());
     }, PAUSE_MS);
     return () => clearTimeout(timer);
   }, [text, parsed.ok, value, onSearch]);
@@ -124,16 +181,6 @@ export function QueryInput({ value, onSearch, valuesFor }: Props) {
     input.current.setSelectionRange(moveTo, moveTo);
     setMoveTo(null);
   }, [moveTo]);
-
-  const colours: Record<QueryRole, string> = {
-    keyword: token.purple6,
-    field: token.colorPrimary,
-    operator: token.orange6,
-    value: token.green7,
-    text: token.colorText,
-    bracket: token.colorTextSecondary,
-    error: token.colorError,
-  };
 
   const track = () => {
     const box = input.current as HTMLInputElement;
@@ -161,18 +208,9 @@ export function QueryInput({ value, onSearch, valuesFor }: Props) {
     } else if (event.key === 'Escape') {
       setDismissed(true);
     } else if (event.key === 'Enter' && parsed.ok) {
-      onSearch(text.trim());
+      onSearch?.(text.trim());
     }
   };
-
-  // The text drawn under the input, coloured by what each part is.
-  const pieces: { text: string; role: QueryRole }[] = [];
-  let at = 0;
-  for (const part of highlightQuery(text)) {
-    if (part.start > at) pieces.push({ text: text.slice(at, part.start), role: 'text' });
-    pieces.push({ text: text.slice(part.start, part.end), role: part.role });
-    at = part.end;
-  }
 
   const shared = {
     font: 'inherit',
@@ -205,7 +243,7 @@ export function QueryInput({ value, onSearch, valuesFor }: Props) {
           data-testid="query-highlight"
           style={{ ...shared, position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', lineHeight: '22px' }}
         >
-          {pieces.map((piece, index) => (
+          {pieces(text).map((piece, index) => (
             <span
               key={index}
               data-role={piece.role}
@@ -221,7 +259,7 @@ export function QueryInput({ value, onSearch, valuesFor }: Props) {
         <input
           ref={input}
           role="combobox"
-          aria-label="Search transactions"
+          aria-label={label}
           aria-expanded={showing}
           aria-controls={listId}
           aria-autocomplete="list"
@@ -229,7 +267,7 @@ export function QueryInput({ value, onSearch, valuesFor }: Props) {
           aria-invalid={problem !== null}
           spellCheck={false}
           autoComplete="off"
-          placeholder="Search, e.g. payee ~ tesco and amount > 20"
+          placeholder={placeholder}
           value={text}
           onChange={(event) => {
             setText(event.target.value);

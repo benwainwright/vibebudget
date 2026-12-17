@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { conditionsFor, ruleFrom, scheduleFrom } from '../src/fromTransaction.ts';
+import { queryFor, ruleFrom, scheduleFrom } from '../src/fromTransaction.ts';
 import { account, choose, mockApi, page, placeholderOf, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1, potId: null }];
@@ -38,15 +38,12 @@ function setup(transactions: unknown[], extra: Record<string, unknown> = {}) {
 }
 
 describe('making things from a transaction', () => {
-  it('suggests conditions, a rule and a schedule like the transaction', () => {
+  it('suggests a query, a rule and a schedule like the transaction', () => {
     const shop = tx('LONDIS', { amount: -2599, categoryId: 'groceries' });
-    expect(conditionsFor(shop as never)).toEqual([
-      { type: 'text', field: 'payee', operator: 'fuzzy', value: 'LONDIS' },
-      { type: 'amount', direction: 'outflow', min: 2339, max: 2859 },
-    ]);
+    expect(queryFor(shop as never)).toBe('payee ~~ LONDIS and direction = out and amount >= 23.39 and amount <= 28.59');
     expect(ruleFrom(tx('', { amount: 500, categoryId: 'split' }) as never)).toEqual({
       name: 'New rule',
-      conditions: [{ type: 'amount', direction: 'inflow', min: 450, max: 550 }],
+      query: 'direction = in and amount >= 4.50 and amount <= 5.50',
       categoryId: null,
     });
     expect(scheduleFrom(tx('ACME', { amount: 300000, categoryId: 'income' }) as never)).toMatchObject({
@@ -204,7 +201,7 @@ describe('scheduled transaction form', () => {
     await user.click(await screen.findByRole('button', { name: 'Add scheduled transaction' }));
     const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await user.type(within(form).getByLabelText('Name'), 'Car tax');
-    await user.type(within(within(form).getByTestId('condition-0')).getByLabelText('Text'), 'dvla');
+    await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ dvla');
     await choose(user, form, 'How often', 'One-off');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     expect(await screen.findByText('Choose the date of a one-off payment')).toBeInTheDocument();
@@ -239,7 +236,7 @@ describe('scheduled transaction form', () => {
           name: 'Pay',
           frequency: 'monthly',
           categoryId: null,
-          conditions: [],
+          query: 'payee ~ x',
           sortOrder: 1,
           amount: 300000,
           anchorDate: '2026-12-28',

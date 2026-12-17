@@ -1,6 +1,9 @@
-import { INCOME_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
@@ -27,10 +30,10 @@ async function seed() {
 describe('rules', () => {
   it('creates, lists, edits, reorders and deletes rules', async () => {
     const { groceries, snacks } = await seed();
-    const first = await t.call('POST', '/rules', { name: 'Londis', conditions: [fuzzy('londis')], categoryId: groceries });
+    const first = await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: groceries });
     expect(first.status).toBe(201);
     expect(first.body).toMatchObject({ name: 'Londis', enabled: true, sortOrder: 1, categoryId: groceries });
-    const second = (await t.call('POST', '/rules', { name: 'Small', conditions: [between(null, 500)], categoryId: snacks })).body;
+    const second = (await t.call('POST', '/rules', { name: 'Small', query: q([between(null, 500)]), categoryId: snacks })).body;
     expect(second.sortOrder).toBe(2);
 
     const edited = await t.call('PATCH', `/rules/${first.body.id}`, { enabled: false, name: 'Londis shop' });
@@ -45,9 +48,9 @@ describe('rules', () => {
   });
 
   it('checks rule input', async () => {
-    expect((await t.call('POST', '/rules', { name: 'x', conditions: [], categoryId: INCOME_CATEGORY_ID })).status).toBe(400);
-    expect((await t.call('POST', '/rules', { name: 'x', conditions: [fuzzy('a')], categoryId: 'missing' })).status).toBe(404);
-    expect((await t.call('POST', '/rules', { name: 'x', conditions: [fuzzy('a')], categoryId: INCOME_CATEGORY_ID })).status).toBe(201);
+    expect((await t.call('POST', '/rules', { name: 'x', query: q([]), categoryId: INCOME_CATEGORY_ID })).status).toBe(400);
+    expect((await t.call('POST', '/rules', { name: 'x', query: q([fuzzy('a')]), categoryId: 'missing' })).status).toBe(404);
+    expect((await t.call('POST', '/rules', { name: 'x', query: q([fuzzy('a')]), categoryId: INCOME_CATEGORY_ID })).status).toBe(201);
     expect((await t.call('PATCH', '/rules/missing', { name: 'y' })).status).toBe(404);
     expect((await t.call('DELETE', '/rules/missing')).status).toBe(404);
     expect((await t.call('PUT', '/rules/order', { ids: ['missing'] })).status).toBe(404);
@@ -55,8 +58,8 @@ describe('rules', () => {
 
   it('applies the first matching rule to uncategorised transactions, and previews matches', async () => {
     const { groceries, snacks, spend } = await seed();
-    await t.call('POST', '/rules', { name: 'Small Londis', conditions: [fuzzy('londis'), between(null, 500)], categoryId: snacks });
-    await t.call('POST', '/rules', { name: 'Londis', conditions: [fuzzy('londis')], categoryId: groceries });
+    await t.call('POST', '/rules', { name: 'Small Londis', query: q([fuzzy('londis'), between(null, 500)]), categoryId: snacks });
+    await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: groceries });
     const big = await spend('LONDIS 1234', -2599);
     const small = await spend('LONDS LDN', -350);
     const other = await spend('Tesco', -2000);
@@ -70,9 +73,12 @@ describe('rules', () => {
       })
     ).body;
 
-    const preview = await t.call('POST', '/rules/preview', { conditions: [fuzzy('londis')] });
+    const preview = await t.call('POST', '/rules/preview', { query: q([fuzzy('londis')]) });
     expect(preview.body.count).toBe(3);
     expect(preview.body.examples[0].id).toBe(kept.id);
+    // Queries can name categories and accounts.
+    expect((await t.call('POST', '/rules/preview', { query: 'category = groceries and amount < 2' })).body.count).toBe(1);
+    expect((await t.call('POST', '/rules/preview', { query: 'payee = (' })).status).toBe(400);
 
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0, renamed: 0 });
     const byId = new Map(
@@ -98,7 +104,7 @@ describe('rules', () => {
         categoryId: groceries,
       })
     ).body;
-    await t.call('POST', '/rules', { name: 'Eats', conditions: [fuzzy('Abm Catering LTD - Zen')], categoryId: snacks, payee: 'Eats' });
+    await t.call('POST', '/rules', { name: 'Eats', query: q([fuzzy('Abm Catering LTD - Zen')]), categoryId: snacks, payee: 'Eats' });
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 1, linked: 0, renamed: 2 });
     const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string }) => [tx.id, tx]));
     expect(byId.get(plain.id)).toMatchObject({ payee: 'Eats', categoryId: snacks });
@@ -127,7 +133,7 @@ describe('rules', () => {
     const rule = (
       await t.call('POST', '/rules', {
         name: 'Barbers',
-        conditions: [{ ...fuzzy('bee network'), not: true }, { ...fuzzy('bee barbers') }],
+        query: q([{ ...fuzzy('bee network'), not: true }, { ...fuzzy('bee barbers') }]),
         categoryId: snacks,
       })
     ).body;
@@ -141,7 +147,7 @@ describe('rules', () => {
     expect(byId.get(moved.id)).toMatchObject({ transferAccountId: savings.id });
 
     // A rule that only renames, or none at all, changes nothing.
-    const rename = (await t.call('POST', '/rules', { name: 'Name', conditions: [fuzzy('bee')], payee: 'Bee' })).body;
+    const rename = (await t.call('POST', '/rules', { name: 'Name', query: q([fuzzy('bee')]), payee: 'Bee' })).body;
     expect((await t.call('POST', `/rules/${rename.id}/recategorise`)).body).toEqual({ recategorised: 0 });
     expect((await t.call('POST', '/rules/missing/recategorise')).body).toEqual({ recategorised: 0 });
   });
@@ -159,7 +165,7 @@ describe('rules', () => {
     await t.call('POST', '/recurring', {
       name: 'Netflix',
       frequency: 'monthly',
-      conditions: netflix.conditions,
+      query: netflix.query,
       amount: netflix.amount,
       anchorDate: netflix.lastDate,
     });
@@ -169,9 +175,9 @@ describe('rules', () => {
 
   it('drops rules for a deleted category', async () => {
     const { groceries } = await seed();
-    await t.call('POST', '/rules', { name: 'Londis', conditions: [fuzzy('londis')], categoryId: groceries });
+    await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: groceries });
     const series = (
-      await t.call('POST', '/recurring', { name: 'Shop', frequency: 'weekly', categoryId: groceries, conditions: [fuzzy('londis')] })
+      await t.call('POST', '/recurring', { name: 'Shop', frequency: 'weekly', categoryId: groceries, query: q([fuzzy('londis')]) })
     ).body;
     await t.call('DELETE', `/categories/${groceries}`);
     expect((await t.call('GET', '/rules')).body).toEqual([]);
@@ -199,7 +205,7 @@ describe('recurring transactions', () => {
       name: 'Rent',
       frequency: 'monthly',
       categoryId: rent,
-      conditions: [fuzzy('landlord'), between(90000, 100000)],
+      query: q([fuzzy('landlord'), between(90000, 100000)]),
     });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Rent', matched: 3, lastDate: '2026-12-01', lastAmount: -95000, nextDue: '2027-01-01' });
@@ -212,7 +218,7 @@ describe('recurring transactions', () => {
 
     // Narrowing the conditions relinks.
     const narrowed = await t.call('PATCH', `/recurring/${created.body.id}`, {
-      conditions: [fuzzy('landlord'), { type: 'date', from: '2026-11-01', to: null }, between(90000, null)],
+      query: q([fuzzy('landlord'), { type: 'date', from: '2026-11-01', to: null }, between(90000, null)]),
     });
     expect(narrowed.body).toMatchObject({ matched: 2, nextDue: '2027-01-01' });
     const renamed = await t.call('PATCH', `/recurring/${created.body.id}`, { name: 'Flat', frequency: 'quarterly' });
@@ -224,8 +230,8 @@ describe('recurring transactions', () => {
   it('lists, reorders and deletes recurring transactions, keeping the transactions', async () => {
     const { spend } = await seed();
     await spend('Netflix', -1099);
-    const netflix = (await t.call('POST', '/recurring', { name: 'Netflix', frequency: 'monthly', conditions: [fuzzy('netflix')] })).body;
-    const gym = (await t.call('POST', '/recurring', { name: 'Gym', frequency: 'monthly', conditions: [fuzzy('gym')] })).body;
+    const netflix = (await t.call('POST', '/recurring', { name: 'Netflix', frequency: 'monthly', query: q([fuzzy('netflix')]) })).body;
+    const gym = (await t.call('POST', '/recurring', { name: 'Gym', frequency: 'monthly', query: q([fuzzy('gym')]) })).body;
     expect(netflix).toMatchObject({ categoryId: null, matched: 1 });
     expect(gym).toMatchObject({ matched: 0, lastDate: null, lastAmount: null, nextDue: null });
     const ordered = (await t.call('PUT', '/recurring/order', { ids: [gym.id, netflix.id] })).body;
@@ -241,11 +247,11 @@ describe('recurring transactions', () => {
 describe('bank imports', () => {
   it('categorises and links imported transactions, with rules ahead of payee history', async () => {
     const { groceries, rent } = await seed();
-    await t.call('POST', '/rules', { name: 'Grocer', conditions: [fuzzy('grocer')], categoryId: groceries });
+    await t.call('POST', '/rules', { name: 'Grocer', query: q([fuzzy('grocer')]), categoryId: groceries });
     const series = (
-      await t.call('POST', '/recurring', { name: 'Rent', frequency: 'monthly', categoryId: rent, conditions: [fuzzy('landlord')] })
+      await t.call('POST', '/recurring', { name: 'Rent', frequency: 'monthly', categoryId: rent, query: q([fuzzy('landlord')]) })
     ).body;
-    const salary = (await t.call('POST', '/recurring', { name: 'Salary', frequency: 'monthly', conditions: [fuzzy('acme payroll')] })).body;
+    const salary = (await t.call('POST', '/recurring', { name: 'Salary', frequency: 'monthly', query: q([fuzzy('acme payroll')]) })).body;
     // History would put the grocer under Rent, but the rule wins.
     const cash = (await t.call('GET', '/accounts')).body[0];
     await t.call('POST', '/transactions', { accountId: cash.id, date: '2026-11-01', payee: 'Grocer & Co', amount: -1, categoryId: rent });

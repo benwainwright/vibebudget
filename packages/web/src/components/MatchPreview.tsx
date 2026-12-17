@@ -1,4 +1,4 @@
-import type { Condition, Transaction } from '@budget/core';
+import { parseQuery, type Transaction } from '@budget/core';
 import { SearchOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Flex, Table, Typography } from 'antd';
@@ -6,10 +6,10 @@ import { client, unwrap } from '../api.ts';
 import { formatDate } from '../format.ts';
 import { Amount } from '../ui.tsx';
 
-/** Shows which saved transactions some conditions would match, so you can check them before saving. */
-export function MatchPreview({ conditions }: { conditions: Condition[] }) {
+/** Shows which saved transactions a query would match, so you can check it before saving. */
+export function MatchPreview({ query }: { query: string }) {
   const preview = useMutation({
-    mutationFn: (input: Condition[]) => unwrap(client.rules.preview.$post({ json: { conditions: input } })),
+    mutationFn: (input: string) => unwrap(client.rules.preview.$post({ json: { query: input } })),
   });
   const result = preview.data as { count: number; examples: Transaction[] } | undefined;
 
@@ -20,8 +20,8 @@ export function MatchPreview({ conditions }: { conditions: Condition[] }) {
           size="small"
           icon={<SearchOutlined aria-hidden />}
           loading={preview.isPending}
-          disabled={conditions.length === 0}
-          onClick={() => preview.mutate(conditions)}
+          disabled={query.trim() === '' || !parseQuery(query).ok}
+          onClick={() => preview.mutate(query)}
         >
           Preview matches
         </Button>

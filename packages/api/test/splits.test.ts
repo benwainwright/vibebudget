@@ -1,6 +1,9 @@
-import { SPLIT_CATEGORY_ID } from '@budget/core';
+import { SPLIT_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
@@ -203,11 +206,11 @@ describe('scheduled transactions', () => {
       frequency: 'once',
       anchorDate: '2027-03-01',
       amount: -19000,
-      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'DVLA' }],
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'DVLA' }]),
     });
     expect(tax.body).toMatchObject({ frequency: 'once', anchorDate: '2027-03-01', amount: -19000, isSalary: false, nextDue: '2027-03-01' });
     expect(
-      (await t.call('POST', '/recurring', { name: 'x', frequency: 'once', conditions: [{ type: 'account', accountId: 'a' }] })).status,
+      (await t.call('POST', '/recurring', { name: 'x', frequency: 'once', query: q([{ type: 'account', accountId: 'a' }]) })).status,
     ).toBe(400);
 
     const pay = (
@@ -217,7 +220,7 @@ describe('scheduled transactions', () => {
         anchorDate: '2026-11-28',
         amount: 300000,
         isSalary: true,
-        conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'ACME' }],
+        query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'ACME' }]),
       })
     ).body;
     expect(pay).toMatchObject({ isSalary: true, nextDue: '2026-11-28' });

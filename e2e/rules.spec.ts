@@ -31,7 +31,7 @@ test('previews what a new rule matches, then saves and applies it', async () => 
   const { rules, transactions } = app;
   const form = await rules.add();
   await form.name.fill('Coffee');
-  await form.conditions.text(0).fill('costa');
+  await form.query.fill('costa');
   await form.preview();
   await expect(form.matchCount).toHaveText('Matches 2 saved transactions');
   await form.renameTo.fill('Costa');
@@ -49,7 +49,7 @@ test('previews what a new rule matches, then saves and applies it', async () => 
 test('applies saved rules to transactions without a category', async () => {
   await api.call('POST', '/rules', {
     name: 'Fuel',
-    conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'shell' }],
+    query: 'payee ~ shell',
     categoryId: ids.Fuel,
   });
   await app.reload();

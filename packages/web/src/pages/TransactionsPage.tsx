@@ -3,8 +3,6 @@ import {
   TRANSACTION_SORTS,
   formatMonth,
   isMonth,
-  toIsoDate,
-  type QueryField,
   type Account,
   type PendingTransaction,
   type SortOrder,
@@ -40,8 +38,9 @@ import { ruleFrom, scheduleFrom } from '../fromTransaction.ts';
 import { RecurringForm } from './RecurringPage.tsx';
 import { RuleForm } from './RulesPage.tsx';
 import { formatDate } from '../format.ts';
-import { useAccounts, useCategories, useOptimistic, usePayees, usePending, useRecurring, useTags, useTransactions } from '../queries.ts';
+import { useAccounts, useCategories, useOptimistic, usePending, useRecurring, useTags, useTransactions } from '../queries.ts';
 import { QueryInput } from '../components/QueryInput.tsx';
+import { useQueryValues } from '../queryValues.ts';
 import { Amount, Muted, PageHeader, PlainButton, SelectField } from '../ui.tsx';
 
 /** Accounts a transaction in one account can be a transfer to or from. */
@@ -193,40 +192,6 @@ const tableWidth = (withAccount: boolean, withBalance: boolean) =>
   (withAccount ? COLUMN_WIDTHS.account : 0) +
   (withBalance ? COLUMN_WIDTHS.balance : 0);
 
-/** What a search can suggest for each field's value. */
-export function searchValues(
-  field: QueryField,
-  data: {
-    payees?: { name: string }[];
-    categories?: { name: string }[];
-    accounts?: Account[];
-    tags?: { tag: string }[];
-    rows: Transaction[];
-  },
-): string[] {
-  switch (field) {
-    case 'payee':
-    case 'text':
-      return (data.payees ?? []).map((payee) => payee.name);
-    case 'memo':
-      return data.rows.map((row) => row.memo).filter(Boolean);
-    case 'note':
-      return data.rows.map((row) => row.note).filter(Boolean);
-    case 'category':
-      return ['none', 'Ready to Assign', 'Transfer', 'Split', ...(data.categories ?? []).map((category) => category.name)];
-    case 'account':
-      return (data.accounts ?? []).map((account) => account.name);
-    case 'tag':
-      return (data.tags ?? []).map((tag) => tag.tag);
-    case 'direction':
-      return ['in', 'out'];
-    case 'date':
-      return [toIsoDate(new Date())];
-    default:
-      return [];
-  }
-}
-
 /** The schedule a transaction was matched to, opening it for editing. */
 function ScheduleTag({ id, name }: { id: string; name: string | undefined }) {
   return (
@@ -273,7 +238,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const order: SortOrder =
     params.get('order') === 'asc' || params.get('order') === 'desc' ? (params.get('order') as SortOrder) : FIRST_ORDER[sort];
   const tags = useTags();
-  const payees = usePayees();
   const categories = useCategories();
   const transactions = useTransactions(
     { accountId, uncategorised, recurringId, month, tag, categoryId, q, sort, order },
@@ -287,6 +251,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag && !categoryId && !pot && !q;
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
+  const valuesFor = useQueryValues(rows);
   // A screenful or so is drawn at first, and more as you scroll, so opening
   // the page, or leaving it, never waits for every row to be drawn.
   const [drawn, setDrawn] = useState(ROWS_AT_ONCE);
@@ -454,19 +419,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           }
         />
       )}
-      <QueryInput
-        value={q}
-        onSearch={(query) => setFilter('q', query || null, true)}
-        valuesFor={(field) =>
-          searchValues(field, {
-            payees: payees.data,
-            categories: categories.data?.categories,
-            accounts: accounts.data,
-            tags: tags.data,
-            rows,
-          })
-        }
-      />
+      <QueryInput value={q} onSearch={(query) => setFilter('q', query || null, true)} valuesFor={valuesFor} />
       <Flex align="flex-end" gap={12} wrap>
         {!pot && (
           <SelectField

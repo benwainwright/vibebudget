@@ -1,6 +1,9 @@
-import { INCOME_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
@@ -34,7 +37,7 @@ describe('auto budget', () => {
       name: 'Gym',
       frequency: 'monthly',
       categoryId: gym.id,
-      conditions: contains('gym'),
+      query: q(contains('gym')),
       amount: -3500,
       anchorDate: '2026-12-03',
     });
@@ -42,7 +45,7 @@ describe('auto budget', () => {
       name: 'Rent',
       frequency: 'monthly',
       categoryId: rent.id,
-      conditions: contains('landlord'),
+      query: q(contains('landlord')),
       amount: -100000,
       anchorDate: '2026-12-20',
     });
@@ -50,7 +53,7 @@ describe('auto budget', () => {
       name: 'Pay',
       frequency: 'monthly',
       categoryId: null,
-      conditions: contains('acme'),
+      query: q(contains('acme')),
       amount: 250000,
       anchorDate: '2026-12-28',
       isSalary: true,
@@ -122,7 +125,7 @@ describe('auto budget when income arrives', () => {
       name: 'Bonus',
       frequency: 'monthly',
       categoryId: null,
-      conditions: [{ type: 'amount', direction: 'inflow', min: 1200, max: 1200 }],
+      query: q([{ type: 'amount', direction: 'inflow', min: 1200, max: 1200 }]),
       amount: 1200,
       anchorDate: '2026-12-14',
       isSalary: true,

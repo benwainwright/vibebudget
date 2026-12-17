@@ -1,4 +1,4 @@
-import { ruleSchema, type Condition, type Rule } from '@budget/core';
+import { ruleSchema, type Rule } from '@budget/core';
 import { EditOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Modal, Switch, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -7,9 +7,9 @@ import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList } from '../cache.ts';
 import { CategorySelect, fromChoice, toChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
-import { ConditionsEditor } from '../components/ConditionsEditor.tsx';
-import { MatchPreview } from '../components/MatchPreview.tsx';
-import { blankCondition, categoryName, describeConditions, firstProblem, moved } from '../conditions.ts';
+import { QueryEditor } from '../components/QueryEditor.tsx';
+import { QueryText } from '../components/QueryInput.tsx';
+import { categoryName, firstProblem, moved } from '../conditions.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
 import { PayeeField } from '../components/PayeeField.tsx';
@@ -17,7 +17,7 @@ import { Muted, MoveButtons, PageHeader, rowTestId, SwitchField, TextField } fro
 
 interface RuleFields {
   name: string;
-  conditions: Condition[];
+  query: string;
   categoryId: string | null;
   transferAccountId: string | null;
   payee: string | null;
@@ -27,7 +27,7 @@ interface RuleFields {
 /** What a new rule starts with, e.g. when made from a transaction. */
 export interface RuleStart {
   name: string;
-  conditions: Condition[];
+  query: string;
   /** A category, or a transfer's `transfer:<account>` as the category picker has it. */
   categoryId: string | null;
   /** The name to rename matching payees to. */
@@ -63,7 +63,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const categories = useCategories();
   const start = rule ?? initial;
   const [name, setName] = useState(start?.name ?? '');
-  const [conditions, setConditions] = useState<Condition[]>(start?.conditions ?? [blankCondition('text')]);
+  const [query, setQuery] = useState(start?.query ?? '');
   const [choice, setChoice] = useState<string | null>(
     rule ? toChoice(rule.categoryId, rule.transferAccountId) : (initial?.categoryId ?? null),
   );
@@ -94,7 +94,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
     // "Save and apply" runs the rules over uncategorised transactions straight after.
     const apply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
     const { categoryId, transferAccountId } = fromChoice(choice);
-    const input = { name, conditions, categoryId, transferAccountId, payee: payee.trim() || null, enabled };
+    const input = { name, query: query.trim(), categoryId, transferAccountId, payee: payee.trim() || null, enabled };
     const problem = firstProblem(ruleSchema.safeParse(input));
     if (problem) {
       notifyError(new Error(problem));
@@ -108,8 +108,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
     <form onSubmit={submit} aria-label="Rule">
       <Flex vertical gap={16}>
         <TextField label="Name" value={name} onChange={setName} />
-        <ConditionsEditor value={conditions} accounts={accounts.data ?? []} onChange={setConditions} />
-        <MatchPreview conditions={conditions} />
+        <QueryEditor value={query} onChange={setQuery} />
         <PayeeField label="Change payee to" description="Leave blank to keep the bank’s name" value={payee} onChange={setPayee} />
         <CategorySelect
           label="Set category to"
@@ -225,11 +224,9 @@ export function RulesPage() {
             render: (_, rule) => (
               <>
                 <Typography.Text strong>{rule.name}</Typography.Text>
-                {describeConditions(rule.conditions, accounts.data ?? []).map((line, position) => (
-                  <div key={position}>
-                    <Muted small>{line}</Muted>
-                  </div>
-                ))}
+                <div>
+                  <QueryText query={rule.query} />
+                </div>
               </>
             ),
           },

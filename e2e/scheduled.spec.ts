@@ -64,7 +64,7 @@ test('adds a schedule that ends, due in a few days', async () => {
   await form.date.fill(days(3));
   await form.lastPayment.fill(days(3 + 31 * 5));
   await form.amount.fill('150');
-  await form.conditions.text(0).fill('car finance');
+  await form.query.fill('payee ~ "car finance"');
   await form.setCategory('Loans');
   await form.save();
   await expect(scheduled.schedule('Car loan')).toContainText('Not seen yet');
@@ -89,7 +89,7 @@ test('shows what’s coming up this week, and what’s overdue, on the home page
     name: 'Window cleaner',
     amount: -2000,
     anchorDate: days(-3),
-    conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'window' }],
+    query: 'payee ~ window',
   });
   await shell.go('Home');
   await expect(home.upcoming).toContainText('Car loan');

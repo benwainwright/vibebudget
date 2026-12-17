@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryInput, suggest } from '../src/components/QueryInput.tsx';
-import { searchValues } from '../src/pages/TransactionsPage.tsx';
+import { searchValues } from '../src/queryValues.ts';
 import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const values = (field: QueryField) => (field === 'payee' ? ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers'] : []);
@@ -113,6 +113,17 @@ describe('QueryInput', () => {
     fireEvent.scroll(box);
     await user.click(screen.getByRole('button', { name: 'Set from outside' }));
     expect(box).toHaveValue('tesco');
+  });
+
+  it('edits a query for a form, with a label of its own', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<QueryInput value="" label="Query" valuesFor={values} onChange={onChange} />);
+    const box = screen.getByRole('combobox', { name: 'Query' });
+    await user.type(box, 'bee ');
+    await user.keyboard('{Escape}{Enter}');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    expect(onChange).toHaveBeenLastCalledWith('bee ');
   });
 
   it('searches on Enter, and says what’s wrong once you pause', async () => {

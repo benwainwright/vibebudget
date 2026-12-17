@@ -72,7 +72,7 @@ export class Api {
   }
 
   async schedule(fields: Record<string, unknown>) {
-    return this.call<{ id: string }>('POST', '/recurring', { frequency: 'monthly', categoryId: null, conditions: [], ...fields });
+    return this.call<{ id: string }>('POST', '/recurring', { frequency: 'monthly', categoryId: null, query: 'payee = nothing', ...fields });
   }
 
   /** Links a mock bank the way the app does, and returns the new accounts' ids. */

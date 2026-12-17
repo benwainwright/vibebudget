@@ -9,7 +9,7 @@ const rent = {
   name: 'Rent',
   frequency: 'monthly',
   categoryId: 'rent',
-  conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'landlord' }],
+  query: 'payee ~~ landlord',
   sortOrder: 1,
   amount: -95000,
   anchorDate: '2026-11-01',
@@ -24,7 +24,7 @@ const gym = {
   name: 'Gym',
   frequency: 'weekly',
   categoryId: null,
-  conditions: [{ type: 'day_of_month', from: 1, to: 3 }],
+  query: 'day >= 1 and day <= 3',
   sortOrder: 2,
   amount: null,
   anchorDate: null,
@@ -61,7 +61,7 @@ describe('RecurringPage', () => {
     const row = await screen.findByTestId('recurring-Rent');
     expect(within(row).getByText('Monthly')).toBeInTheDocument();
     expect(await within(row).findByText('Rent', { selector: '.ant-tag, .ant-tag span' })).toBeInTheDocument();
-    expect(within(row).getByText('Payee roughly matches “landlord”')).toBeInTheDocument();
+    expect(within(row).getByText('landlord')).toHaveAttribute('data-role', 'value');
     expect(within(row).getByText('1 Nov 2026')).toBeInTheDocument();
     expect(within(row).getAllByText('-£950.00')).toHaveLength(2);
     expect(within(row).getByRole('link', { name: '3 matches' })).toHaveAttribute('href', '/transactions?recurringId=s1');
@@ -185,8 +185,8 @@ describe('RecurringPage', () => {
     const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await user.type(within(form).getByLabelText('Name'), 'Londis');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    expect(await screen.findByText('Enter some text to match')).toBeInTheDocument();
-    await user.type(within(within(form).getByTestId('condition-0')).getByLabelText('Text'), 'londis');
+    expect(await screen.findByText('Enter a query to match transactions with')).toBeInTheDocument();
+    await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~~ londis');
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 1 saved transaction, latest 0 shown$/);
     await choose(user, form, 'How often', 'Weekly');
@@ -197,7 +197,7 @@ describe('RecurringPage', () => {
       name: 'Londis',
       frequency: 'weekly',
       categoryId: 'rent',
-      conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' }],
+      query: 'payee ~~ londis',
       amount: null,
       anchorDate: null,
       nextDate: null,
@@ -222,7 +222,7 @@ describe('RecurringPage', () => {
         frequency: 'fortnightly',
         amount: 150000,
         fixedAmount: true,
-        conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'Employer' }],
+        query: 'payee ~~ Employer',
         categoryId: 'income',
         count: 3,
         firstDate: '2026-06-01',
@@ -255,7 +255,7 @@ describe('RecurringPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Add scheduled transaction' }));
     const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await user.type(within(form).getByLabelText('Name'), 'Rent');
-    await user.type(within(within(form).getByTestId('condition-0')).getByLabelText('Text'), 'landlord');
+    await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ landlord');
     await user.type(within(form).getByLabelText('Date of one payment'), '2026-11-20');
     // The next one is a month on until you change it.
     expect(within(form).getByLabelText('Next payment')).toHaveValue('2026-12-20');

@@ -1,13 +1,13 @@
-import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type Condition, type Transaction } from '@budget/core';
+import { conditionsToQuery, INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type Condition, type Transaction } from '@budget/core';
 import type { RecurringInput } from './pages/RecurringPage.tsx';
 import type { RuleStart } from './pages/RulesPage.tsx';
 import { toChoice } from './components/CategorySelect.tsx';
 
 /**
- * Conditions that recognise transactions like this one: the payee, roughly,
+ * A query that recognises transactions like this one: the payee, roughly,
  * and an amount within 10% either side in the same direction.
  */
-export function conditionsFor(transaction: Transaction): Condition[] {
+export function queryFor(transaction: Transaction): string {
   const size = Math.abs(transaction.amount);
   const conditions: Condition[] = [];
   if (transaction.payee.trim() !== '') {
@@ -19,7 +19,7 @@ export function conditionsFor(transaction: Transaction): Condition[] {
     min: Math.floor(size * 0.9),
     max: Math.ceil(size * 1.1),
   });
-  return conditions;
+  return conditionsToQuery(conditions);
 }
 
 /** The transaction's category, if it is one a rule can set. */
@@ -28,7 +28,7 @@ const usableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATE
 export function ruleFrom(transaction: Transaction): RuleStart {
   return {
     name: transaction.payee || 'New rule',
-    conditions: conditionsFor(transaction),
+    query: queryFor(transaction),
     categoryId: toChoice(usableCategory(transaction.categoryId), transaction.transferAccountId),
   };
 }
@@ -39,7 +39,7 @@ export function scheduleFrom(transaction: Transaction): RecurringInput {
     name: transaction.payee || 'New scheduled transaction',
     frequency: 'monthly',
     categoryId,
-    conditions: conditionsFor(transaction),
+    query: queryFor(transaction),
     amount: transaction.amount,
     anchorDate: transaction.date,
     nextDate: null,

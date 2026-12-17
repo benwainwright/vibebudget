@@ -19,12 +19,12 @@ const tx = (date: string, payee: string, amount: number, extra: Partial<Transact
   ...extra,
 });
 
-const schedule = (conditions: RecurringTransaction['conditions']): RecurringTransaction => ({
+const schedule = (query: string): RecurringTransaction => ({
   id: 's',
   name: 's',
   frequency: 'monthly',
   categoryId: null,
-  conditions,
+  query,
   sortOrder: 1,
   amount: null,
   anchorDate: null,
@@ -58,10 +58,7 @@ describe('finding schedules', () => {
       firstDate: '2026-09-03',
       lastDate: '2026-12-03',
       nextDate: '2027-01-03',
-      conditions: [
-        { type: 'text', field: 'payee', operator: 'fuzzy', value: 'NETFLIX.COM 1234' },
-        { type: 'amount', direction: 'outflow', min: 989, max: 1209 },
-      ],
+      query: 'payee ~~ "NETFLIX.COM 1234" and direction = out and amount >= 9.89 and amount <= 12.09',
     });
     expect(found?.examples.map((example) => example.date)).toEqual(['2026-12-03', '2026-11-04', '2026-10-03', '2026-09-03']);
   });
@@ -105,7 +102,7 @@ describe('finding schedules', () => {
       ...regular('Covered'),
       ...regular('Dismissed'),
     ];
-    const covered = schedule([{ type: 'text', field: 'payee', operator: 'is', value: 'Covered' }]);
+    const covered = schedule('payee = Covered');
     expect(findSchedules(transactions, [covered], today, ['out:dismissed:monthly:5'])).toEqual([]);
     expect(findSchedules(transactions, [], today).map((suggestion) => suggestion.name)).toEqual(['Covered', 'Dismissed']);
   });

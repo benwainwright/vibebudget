@@ -18,7 +18,7 @@ const suggestion = (name: string, lastDate: string, extra: Record<string, unknow
   frequency: 'monthly',
   amount: -1099,
   fixedAmount: true,
-  conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: name }],
+  query: `payee ~~ ${name}`,
   categoryId: null,
   count: 4,
   firstDate: '2026-09-03',

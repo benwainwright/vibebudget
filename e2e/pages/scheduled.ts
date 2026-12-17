@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { Component, Conditions } from './component.ts';
+import { Component, queryBox } from './component.ts';
 
 /** Scheduled transactions, found in past payments or added by hand. */
 export class ScheduledPage extends Component {
@@ -45,7 +45,7 @@ export class ScheduledPage extends Component {
       amount: dialog.getByLabel('Amount', { exact: true }),
       date: dialog.getByLabel('Date of one payment'),
       lastPayment: dialog.getByLabel('Last payment'),
-      conditions: new Conditions(this.page, dialog),
+      query: queryBox(dialog),
       setCategory: (category: string) => this.pick(dialog, 'Category (optional)', category),
       save: async () => {
         await dialog.getByRole('button', { name: 'Save scheduled transaction' }).click();

@@ -237,7 +237,7 @@ describe('more optimistic writes', () => {
       name: 'Gym',
       frequency: 'monthly',
       categoryId: null,
-      conditions: [],
+      query: 'payee ~ x',
       sortOrder: 1,
       matched: 1,
       lastDate: null,

@@ -1,8 +1,11 @@
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let m: TestApp;
@@ -419,7 +422,7 @@ describe('pots', () => {
     expect((await m.call('GET', '/pending')).body[0].categoryId).toBeNull();
     await m.call('POST', '/rules', {
       name: 'Coffee',
-      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'coffee' }],
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'coffee' }]),
       categoryId: coffee.id,
     });
     expect((await m.call('POST', '/rules/apply')).body.categorised).toBeGreaterThanOrEqual(1);
@@ -436,13 +439,13 @@ describe('pots', () => {
     const coffee = (await m.call('POST', '/categories', { groupId: group.id, name: 'Coffee' })).body;
     const treats = (await m.call('POST', '/categories', { groupId: group.id, name: 'Treats' })).body;
     const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
-    await m.call('POST', '/rules', { name: 'Coffee', conditions: contains('coffee'), categoryId: coffee.id });
+    await m.call('POST', '/rules', { name: 'Coffee', query: q(contains('coffee')), categoryId: coffee.id });
     const daily = (
       await m.call('POST', '/recurring', {
         name: 'Daily coffee',
         frequency: 'weekly',
         categoryId: null,
-        conditions: contains('coffee'),
+        query: q(contains('coffee')),
         amount: -350,
         anchorDate: '2026-12-01',
       })

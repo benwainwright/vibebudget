@@ -92,8 +92,8 @@ test('moves money to another account by choosing it as the category', async () =
 });
 
 test('makes a rule from a transaction', async () => {
-  const { dialog, conditions } = await app.transactions.ruleFrom('Cinema');
-  await expect(conditions.text(0)).toHaveValue('Cinema');
+  const { dialog, query } = await app.transactions.ruleFrom('Cinema');
+  await expect(query).toHaveValue(/^payee ~~ Cinema and direction = out and amount >= /);
   await dialog.getByRole('button', { name: 'Save rule' }).click();
   await expect(dialog).toBeHidden();
   await app.shell.go('Rules');

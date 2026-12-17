@@ -1,11 +1,13 @@
 import {
   automate,
   findSchedules,
-  matchesAll,
+  matchesQueryText,
+  INCOME_CATEGORY_ID,
   nextDue,
   SPLIT_CATEGORY_ID,
-  type Condition,
+  TRANSFER_CATEGORY_ID,
   type IsoDate,
+  type QueryNames,
   type RecurringSummary,
   type ScheduleSuggestion,
   type Transaction,
@@ -27,6 +29,20 @@ const DISMISSED_KEY = 'dismissedScheduleSuggestions';
 export class Automation {
   constructor(private readonly repository: Repository) {}
 
+  /** What queries call accounts and categories. */
+  async names(): Promise<QueryNames> {
+    const [accounts, categories] = await Promise.all([this.repository.listAccounts(), this.repository.listCategories()]);
+    return {
+      accounts: new Map(accounts.map((account) => [account.id, account.name])),
+      categories: new Map([
+        [INCOME_CATEGORY_ID, 'Ready to Assign'],
+        [TRANSFER_CATEGORY_ID, 'Transfer'],
+        [SPLIT_CATEGORY_ID, 'Split'],
+        ...categories.map((category) => [category.id, category.name] as const),
+      ]),
+    };
+  }
+
   /**
    * Categorises and links bank transactions about to be imported. Rules and
    * recurring transactions come first; `fallback` (the category last used for
@@ -37,9 +53,9 @@ export class Automation {
     transactions: readonly T[],
     fallback: (transaction: T) => string | null,
   ): Promise<T[]> {
-    const [rules, recurring] = await Promise.all([this.repository.listRules(), this.repository.listRecurring()]);
+    const [rules, recurring, names] = await Promise.all([this.repository.listRules(), this.repository.listRecurring(), this.names()]);
     return transactions.map((original) => {
-      const result = automate({ ...original, accountId }, rules, recurring);
+      const result = automate({ ...original, accountId }, rules, recurring, names);
       // A rule's new name is used for everything after, the payee's last category included.
       const transaction = { ...original, payee: result.payee ?? original.payee };
       const fromRules = (transaction.categoryId ?? null) === null && result.categoryId !== null;
@@ -59,17 +75,18 @@ export class Automation {
    * are matched.
    */
   async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
-    const [rules, recurring, transactions] = await Promise.all([
+    const [rules, recurring, transactions, names] = await Promise.all([
       rulesToo ? this.repository.listRules() : [],
       this.repository.listRecurring(),
       this.repository.listTransactions(),
+      this.names(),
     ]);
     const changes: TransactionLinks[] = [];
     let categorised = 0;
     let linked = 0;
     let renamed = 0;
     for (const transaction of transactions) {
-      const result = automate(transaction, rules, recurring);
+      const result = automate(transaction, rules, recurring, names);
       const categoryId = transaction.categoryId ?? result.categoryId;
       const recurringId = transaction.recurringId ?? result.recurringId;
       const payee = result.payee !== null && result.payee !== transaction.payee ? result.payee : undefined;
@@ -87,7 +104,7 @@ export class Automation {
       const pendingChanges = [];
       for (const payment of await this.repository.listPending()) {
         if (payment.chosen || payment.categoryId !== null) continue;
-        const result = automate(payment, rules, recurring);
+        const result = automate(payment, rules, recurring, names);
         if (result.categoryId === null) continue;
         categorised++;
         pendingChanges.push({
@@ -111,6 +128,7 @@ export class Automation {
   async recategorise(ruleId: string): Promise<number> {
     const rule = (await this.repository.listRules()).find((candidate) => candidate.id === ruleId);
     if (!rule?.categoryId) return 0;
+    const names = await this.names();
     const changes = (await this.repository.listTransactions())
       .filter(
         (transaction) =>
@@ -118,7 +136,7 @@ export class Automation {
           transaction.categoryId !== rule.categoryId &&
           transaction.categoryId !== SPLIT_CATEGORY_ID &&
           transaction.transferAccountId === null &&
-          matchesAll(rule.conditions, transaction),
+          matchesQueryText(rule.query, transaction, names),
       )
       .map((transaction) => ({
         id: transaction.id,
@@ -143,7 +161,7 @@ export class Automation {
       this.repository.listRecurring(),
       this.repository.getSetting<string[]>(DISMISSED_KEY),
     ]);
-    return findSchedules(transactions, recurring, today, dismissed ?? []);
+    return findSchedules(transactions, recurring, today, dismissed ?? [], await this.names());
   }
 
   async dismissSuggestion(key: string): Promise<void> {
@@ -151,9 +169,10 @@ export class Automation {
     if (!dismissed.includes(key)) await this.repository.setSetting(DISMISSED_KEY, [...dismissed, key]);
   }
 
-  /** How many saved transactions some conditions match, with the most recent few as examples. */
-  async preview(conditions: readonly Condition[]): Promise<{ count: number; examples: Transaction[] }> {
-    const matches = (await this.repository.listTransactions()).filter((transaction) => matchesAll(conditions, transaction));
+  /** How many saved transactions a query matches, with the most recent few as examples. */
+  async preview(query: string): Promise<{ count: number; examples: Transaction[] }> {
+    const [transactions, names] = await Promise.all([this.repository.listTransactions(), this.names()]);
+    const matches = transactions.filter((transaction) => matchesQueryText(query, transaction, names));
     return { count: matches.length, examples: matches.slice(0, 10) };
   }
 

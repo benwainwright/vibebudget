@@ -11,8 +11,8 @@ import {
   automate,
   conditionSchema,
   fuzzyIncludes,
-  matchesAll,
-  matchesCondition,
+  conditionsToQuery,
+  matchesQueryText,
   recurringSchema,
   ruleSchema,
   substringDistance,
@@ -48,7 +48,11 @@ describe('fuzzy matching', () => {
   });
 });
 
-describe('matchesCondition', () => {
+// Conditions are converted to queries, which must match just what they did.
+const matchesAll = (conditions: Condition[], transaction: Matchable) => matchesQueryText(conditionsToQuery(conditions), transaction);
+const matchesCondition = (condition: Condition, transaction: Matchable) => matchesAll([condition], transaction);
+
+describe('conditions as queries', () => {
   const text = (
     operator: 'contains' | 'is' | 'starts_with' | 'fuzzy',
     value: string,
@@ -126,10 +130,35 @@ describe('matchesCondition', () => {
     expect(matchesAll(conditions, tx({ payee: 'Tesco' }))).toBe(false);
     // A join on the first condition means nothing.
     expect(matchesAll([{ ...tesco, not: true }], tx())).toBe(true);
-    expect(ruleSchema.parse({ name: 'X', conditions: [{ ...tesco, not: true }], categoryId: 'c' }).conditions[0]).toMatchObject({
-      join: 'or',
-      not: true,
-    });
+  });
+
+  it('writes each kind of condition as the query that does the same', () => {
+    const name = (id: string) => (id === 'acc-1' ? 'Current account' : id);
+    const query = (conditions: Condition[]) => conditionsToQuery(conditions, name);
+    expect(query([{ type: 'text', field: 'either', operator: 'starts_with', value: 'Bee Barbers' }])).toBe('text ^ "Bee Barbers"');
+    expect(query([{ type: 'amount', direction: 'outflow', min: 1500, max: 3000 }])).toBe(
+      'direction = out and amount >= 15.00 and amount <= 30.00',
+    );
+    expect(query([{ type: 'amount', direction: 'inflow', min: 1199, max: 1199 }])).toBe('direction = in and amount = 11.99');
+    expect(query([{ type: 'amount', direction: 'either', min: null, max: null }])).toBe('amount >= 0');
+    expect(query([{ type: 'date', from: null, to: null }])).toBe('date >= 0001-01-01');
+    expect(query([{ type: 'day_of_month', from: 5, to: 5 }])).toBe('day = 5');
+    expect(query([{ type: 'day_of_month', from: 28, to: 3, not: true }])).toBe('not (day >= 28 or day <= 3)');
+    expect(query([{ type: 'day_of_month', from: 1, to: 3, not: true }])).toBe('not (day >= 1 and day <= 3)');
+    expect(query([{ type: 'account', accountId: 'acc-1', not: true }])).toBe('not account = "Current account"');
+    expect(
+      query([
+        { type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' },
+        { type: 'text', field: 'memo', operator: 'is', value: 'x', join: 'or' },
+        { type: 'amount', direction: 'either', min: 100, max: null },
+      ]),
+    ).toBe('payee ~~ londis or (memo = x and amount >= 1.00)');
+    expect(conditionsToQuery([])).toBe('');
+    // A query that's empty or doesn't read matches nothing.
+    expect(matchesQueryText('', tx())).toBe(false);
+    expect(matchesQueryText('payee = (', tx())).toBe(false);
+    // Accounts are known by id when there's no name for them.
+    expect(conditionsToQuery([{ type: 'account', accountId: 'acc-1' }])).toBe('account = acc-1');
   });
 });
 
@@ -181,14 +210,14 @@ describe('schedules', () => {
     expect(nextDue(late, null)).toBe('2026-11-20');
     // A next date that isn't after the first is ignored.
     expect(occurrences({ ...late, nextDate: '2026-11-01' }, '2026-11-01', '2026-12-31')).toEqual(['2026-11-20', '2026-12-20']);
-    const base = { name: 'Rent', frequency: 'monthly', conditions: [{ type: 'account', accountId: 'a' }] };
+    const base = { name: 'Rent', frequency: 'monthly', query: 'account = a' };
     expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', nextDate: '2026-12-15' }).success).toBe(true);
     expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', nextDate: '2026-11-10' }).success).toBe(false);
     expect(recurringSchema.safeParse({ ...base, nextDate: '2026-12-15' }).success).toBe(false);
   });
 
   it('needs a date for a one-off', () => {
-    const base = { name: 'Car tax', conditions: [{ type: 'account', accountId: 'a' }] };
+    const base = { name: 'Car tax', query: 'account = a' };
     expect(recurringSchema.safeParse({ ...base, frequency: 'once' }).success).toBe(false);
     expect(recurringSchema.parse({ ...base, frequency: 'once', anchorDate: '2027-03-01', amount: -19000, isSalary: false })).toMatchObject({
       anchorDate: '2027-03-01',
@@ -219,7 +248,7 @@ describe('automate', () => {
     name: id,
     sortOrder: 0,
     enabled,
-    conditions,
+    query: conditionsToQuery(conditions),
     categoryId,
     transferAccountId: null,
     payee: null,
@@ -232,7 +261,7 @@ describe('automate', () => {
     endDate: null,
     frequency: 'monthly',
     categoryId,
-    conditions,
+    query: conditionsToQuery(conditions),
     sortOrder: 0,
     amount: null,
     anchorDate: null,
@@ -326,7 +355,7 @@ describe('automate', () => {
     expect(nextDue(monthly, '2026-12-10')).toBeNull();
     expect(nextDue({ frequency: 'monthly', anchorDate: null, endDate: '2026-12-10' }, '2026-11-10')).toBe('2026-12-10');
     expect(nextDue({ frequency: 'monthly', anchorDate: null, endDate: '2026-12-01' }, '2026-11-10')).toBeNull();
-    const base = { name: 'Loan', frequency: 'monthly', conditions: [{ type: 'account', accountId: 'a' }] };
+    const base = { name: 'Loan', frequency: 'monthly', query: 'account = a' };
     expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', endDate: '2026-11-01' }).success).toBe(false);
     expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', endDate: '2027-11-01' }).success).toBe(true);
     expect(recurringSchema.safeParse({ ...base, endDate: '2027-11-01' }).success).toBe(true);
@@ -368,10 +397,14 @@ describe('condition schemas', () => {
     expect(conditionSchema.safeParse({ type: 'account', accountId: 'a' }).success).toBe(true);
   });
 
-  it('needs at least one condition, and fills in defaults', () => {
-    expect(ruleSchema.safeParse({ name: 'x', conditions: [], categoryId: 'c' }).success).toBe(false);
-    const conditions = [{ type: 'account', accountId: 'a' }];
-    expect(ruleSchema.parse({ name: 'x', conditions, categoryId: 'c' }).enabled).toBe(true);
-    expect(recurringSchema.parse({ name: 'Rent', frequency: 'monthly', conditions }).categoryId).toBeNull();
+  it('needs a query that reads, and fills in defaults', () => {
+    expect(ruleSchema.safeParse({ name: 'x', query: ' ', categoryId: 'c' }).error?.issues[0]?.message).toBe(
+      'Enter a query to match transactions with',
+    );
+    expect(ruleSchema.safeParse({ name: 'x', query: 'amount > lots', categoryId: 'c' }).error?.issues[0]?.message).toBe(
+      'Expected an amount for amount, like 12.50',
+    );
+    expect(ruleSchema.parse({ name: 'x', query: ' account = a ', categoryId: 'c' })).toMatchObject({ enabled: true, query: 'account = a' });
+    expect(recurringSchema.parse({ name: 'Rent', frequency: 'monthly', query: 'account = a' }).categoryId).toBeNull();
   });
 });

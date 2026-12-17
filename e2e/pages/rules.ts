@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { Component, Conditions } from './component.ts';
+import { Component, queryBox } from './component.ts';
 
 /** Rules, which categorise and rename transactions. */
 export class RulesPage extends Component {
@@ -31,14 +31,14 @@ export class RulesPage extends Component {
     return this.form('Edit rule');
   }
 
-  /** A rule's dialog: its name, conditions, what it does, and saving it. */
+  /** A rule's dialog: its name, query, what it does, and saving it. */
   form(name: string) {
     const dialog = this.dialog(name);
     return {
       dialog,
       name: dialog.getByLabel('Name'),
       on: dialog.getByLabel('Rule is on'),
-      conditions: new Conditions(this.page, dialog),
+      query: queryBox(dialog),
       renameTo: dialog.getByLabel('Change payee to'),
       matchCount: dialog.getByTestId('match-count'),
       setCategory: (category: string) => this.pick(dialog, 'Set category to', category),

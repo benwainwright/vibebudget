@@ -1,8 +1,11 @@
-import { TRANSFER_CATEGORY_ID } from '@budget/core';
+import { TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Automation } from '../src/automation.ts';
 import type { ImportedTransaction } from '../src/repository.ts';
 import { createTestApp } from './helpers.ts';
+
+/** A query from the conditions rules and schedules had before the query language. */
+const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
@@ -149,7 +152,7 @@ describe('transfers', () => {
 describe('transfer rules', () => {
   const atmRule = {
     name: 'Cash',
-    conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'atm' }],
+    query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'atm' }]),
     categoryId: TRANSFER_CATEGORY_ID,
   };
 

@@ -124,7 +124,8 @@ export class HomePage extends Component {
   }
 
   async closeCustomiser() {
-    await this.page.keyboard.press('Escape');
+    // Its close button: Escape can arrive before the drawer listens for it.
+    await this.customiser.getByRole('button', { name: 'Close' }).click();
   }
 }
 
