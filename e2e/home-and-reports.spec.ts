@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
-import { Api } from './support.ts';
+import { Api, MONTH } from './support.ts';
 
 // The home page's forecast, overspending and budget summary, arranging the
 // home page, and the spending and forecast reports.
@@ -34,6 +34,8 @@ test('says on the home page whether money stays above zero, and links to the for
   await expect(app.page).toHaveURL(/tab=forecast&months=12/);
   await expect(reports.ahead('12 months')).toBeChecked();
   await expect(app.page.getByText('There’s enough to pay every bill')).toBeVisible();
+  // Rent's target takes everything there is, so no buffer builds.
+  await expect(reports.bufferIn(MONTH)).toContainText('buffer up £0.00');
 });
 
 test('forecasts targets spent in full, which the home page then follows', async () => {

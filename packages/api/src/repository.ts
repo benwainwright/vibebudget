@@ -475,6 +475,18 @@ export class Repository {
     return rows.map(({ account, link, balance }) => this.toAccount(account, link, Number(balance)));
   }
 
+  /** Money in and out of the open accounts on the budget each day from a date, for what was on hand before today. */
+  async budgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
+    const rows = await this.db
+      .select({ date: schema.transactions.date, amount: sql<string>`sum(${schema.transactions.amount})` })
+      .from(schema.transactions)
+      .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+      .where(and(ON_BOOKS, eq(schema.accounts.onBudget, true), eq(schema.accounts.closed, false), gte(schema.transactions.date, from)))
+      .groupBy(schema.transactions.date)
+      .orderBy(asc(schema.transactions.date));
+    return rows.map((row) => ({ date: row.date, amount: Number(row.amount) }));
+  }
+
   async getAccount(accountId: string): Promise<Account> {
     const account = (await this.listAccounts()).find((candidate) => candidate.id === accountId);
     if (!account) throw new NotFoundError('Account', accountId);

@@ -113,6 +113,7 @@ describe('forecast', () => {
         unfunded: 0,
         closing: 306000,
         lowest: { date: '2026-12-19', balance: 12000 },
+        growth: null,
       },
       {
         month: '2027-01',
@@ -122,11 +123,28 @@ describe('forecast', () => {
         unfunded: 272900,
         closing: 299900,
         lowest: { date: '2027-01-15', balance: 5900 },
+        // Without what happened last month, only later months say how their lowest point moved.
+        growth: -6100,
       },
     ]);
     expect(funded.unfunded).toBe(272900);
     expect(funded.firstShortDay).toBeNull();
     expect(funded.shortPayments).toEqual([]);
+  });
+
+  it('says how far each month’s lowest point is above the month before’s, counting the days already gone', () => {
+    // £500 came in on 10 November and £150 on 10 December, so before then there was less.
+    const built = run('funded', {
+      recent: [
+        { date: '2026-11-10', amount: 50000 },
+        { date: '2026-12-10', amount: 15000 },
+      ],
+    });
+    expect(built.lastMonthLowest).toEqual({ date: '2026-11-01', balance: -45000 });
+    // December was lowest on the 1st, before today, at £50; January at £59.
+    expect(built.months.map((month) => month.growth)).toEqual([50000, 900]);
+    expect(built.months[0]?.lowest).toEqual({ date: '2026-12-01', balance: 5000 });
+    expect(funded.lastMonthLowest).toBeNull();
   });
 
   it('can spend every target in full, and say when money runs out and which payments it can’t cover', () => {

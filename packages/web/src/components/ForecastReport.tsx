@@ -102,6 +102,65 @@ function BalanceChart({ days }: { days: ForecastDay[] }) {
   );
 }
 
+/**
+ * A bar a month for how far its lowest point is above the month before's:
+ * how much buffer it builds, green, or loses, red.
+ */
+function BufferChart({ forecast }: { forecast: Forecast }) {
+  const narrow = Grid.useBreakpoint().sm === false;
+  const WIDTH = narrow ? NARROW : WIDE;
+  // Whole pounds on a phone, so the amounts over narrow bars don't run together.
+  const label = (value: number) => (narrow ? money(value).replace(/\.\d\d$/, '') : money(value));
+  const months = forecast.months.filter((month) => month.growth !== null);
+  if (months.length === 0) return null;
+  const values = months.map((month) => month.growth as number);
+  const top = Math.max(0, ...values);
+  const bottom = Math.min(0, ...values);
+  const span = top - bottom || 1;
+  const inner = HEIGHT - PAD.top - PAD.bottom;
+  // Room above and below for each bar's amount.
+  const y = (value: number) => PAD.top + 14 + ((inner - 28) * (top - value)) / span;
+  const slot = (WIDTH - PAD.left - PAD.right) / months.length;
+  const bar = Math.min(48, slot * 0.6);
+  return (
+    <Flex vertical gap={4}>
+      <Typography.Text strong>Buffer built each month</Typography.Text>
+      <Muted small>
+        How much higher each month’s lowest point is than the month before’s
+        {forecast.lastMonthLowest
+          ? `. Last month’s was ${money(forecast.lastMonthLowest.balance)}, on ${dayMonth(forecast.lastMonthLowest.date)}`
+          : ''}
+        .
+      </Muted>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%" role="img" aria-label="Buffer built each month" style={{ display: 'block' }}>
+        <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(0)} y2={y(0)} stroke="rgba(0,0,0,0.25)" />
+        <text x={PAD.left - 6} y={y(0) + 4} textAnchor="end" fontSize="11" fill="rgba(0,0,0,0.55)">
+          {money(0)}
+        </text>
+        {months.map((month, index) => {
+          const growth = month.growth as number;
+          const centre = PAD.left + slot * index + slot / 2;
+          const from = y(Math.max(growth, 0));
+          const height = Math.abs(y(growth) - y(0));
+          return (
+            <g key={month.month} data-testid={`buffer-${month.month}`}>
+              <rect x={centre - bar / 2} y={from} width={bar} height={Math.max(height, 1)} fill={growth < 0 ? '#ff4d4f' : '#52c41a'} rx={2}>
+                <title>{`${shortMonth(month.month)}: buffer ${growth < 0 ? 'down' : 'up'} ${money(Math.abs(growth))}`}</title>
+              </rect>
+              <text x={centre} y={growth < 0 ? y(growth) + 12 : y(growth) - 4} textAnchor="middle" fontSize="11" fill="rgba(0,0,0,0.75)">
+                {label(growth)}
+              </text>
+              <text x={centre} y={HEIGHT - 6} textAnchor="middle" fontSize="11" fill="rgba(0,0,0,0.55)">
+                {monthLabel(`${month.month}-01`)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </Flex>
+  );
+}
+
 function Verdict({ forecast }: { forecast: Forecast }) {
   const { lowest, firstShortDay, shortPayments } = forecast;
   if (firstShortDay === null) {
@@ -185,6 +244,7 @@ export function ForecastReport() {
         <>
           <Verdict forecast={data} />
           <BalanceChart days={data.days} />
+          <BufferChart forecast={data} />
           <div className="app-table-wrap">
             <table className="app-table" style={{ minWidth: 640 }} aria-label="Forecast by month">
               <thead>
@@ -196,6 +256,7 @@ export function ForecastReport() {
                   <th className="num">Targets not funded</th>
                   <th className="num">End</th>
                   <th className="num">Lowest</th>
+                  <th className="num">Buffer built</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,6 +275,7 @@ export function ForecastReport() {
                     <td className="num">
                       <Amount value={month.lowest.balance} /> <Muted small>{dayMonth(month.lowest.date)}</Muted>
                     </td>
+                    <td className="num">{month.growth === null ? '–' : <Amount value={month.growth} />}</td>
                   </tr>
                 ))}
               </tbody>

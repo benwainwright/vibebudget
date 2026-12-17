@@ -26,10 +26,20 @@ const short = {
     event({ date: '2027-01-02', name: 'Pay', amount: 300000, balance: 290000 }),
   ],
   months: [
-    { month: '2026-12', opening: 5000, income: 0, bills: -3000, unfunded: 0, closing: 1000, lowest: day('2026-12-31', 1000) },
-    { month: '2027-01', opening: 1000, income: 300000, bills: -10500, unfunded: 1500, closing: 290000, lowest: day('2027-01-01', -9500) },
+    { month: '2026-12', opening: 5000, income: 0, bills: -3000, unfunded: 0, closing: 1000, lowest: day('2026-12-31', 1000), growth: 400 },
+    {
+      month: '2027-01',
+      opening: 1000,
+      income: 300000,
+      bills: -10500,
+      unfunded: 1500,
+      closing: 290000,
+      lowest: day('2027-01-01', -9500),
+      growth: -10500,
+    },
   ],
   lowest: day('2027-01-01', -9500),
+  lastMonthLowest: day('2026-11-28', 600),
   firstShortDay: '2027-01-01',
   shortPayments: [event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000 })],
 };
@@ -63,6 +73,8 @@ describe('forecast report', () => {
     expect(chart).toHaveAttribute('viewBox', '0 0 400 240');
     expect(within(chart).getByText('Jan 2027')).toBeInTheDocument();
     expect(within(chart).getByText('Feb')).toBeInTheDocument();
+    // Whole pounds over the buffer's bars.
+    expect(within(screen.getByRole('img', { name: 'Buffer built each month' })).getByTestId('buffer-2027-01')).toHaveTextContent('-£105');
   });
 
   it('says when money runs out, which payments it can’t cover, and how each month goes', async () => {
@@ -73,7 +85,16 @@ describe('forecast report', () => {
       'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
         query.get('months') === '3'
           ? short
-          : { ...short, firstShortDay: null, shortPayments: [], lowest: day('2026-12-31', 1000), events: [] },
+          : {
+              ...short,
+              firstShortDay: null,
+              shortPayments: [],
+              lowest: day('2026-12-31', 1000),
+              events: [],
+              // Last month isn't known, so only January says how much buffer it builds.
+              lastMonthLowest: null,
+              months: short.months.map((month) => (month.month === '2026-12' ? { ...month, growth: null } : month)),
+            },
     });
     const { user } = renderApp('/reports?tab=forecast');
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
@@ -89,8 +110,16 @@ describe('forecast report', () => {
       within(within(months).getByTestId('month-2027-01'))
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Jan 27', '£10.00', '£3,000.00', '£105.00', '£15.00', '£2,900.00', '-£95.00 1 Jan']);
+    ).toEqual(['Jan 27', '£10.00', '£3,000.00', '£105.00', '£15.00', '£2,900.00', '-£95.00 1 Jan', '-£105.00']);
     expect(within(within(months).getByTestId('month-2026-12')).getAllByRole('cell')[4]).toHaveTextContent('–');
+
+    // A bar a month for the buffer each builds or loses.
+    const buffer = screen.getByRole('img', { name: 'Buffer built each month' });
+    expect(within(buffer).getByTestId('buffer-2026-12')).toHaveTextContent('£4.00');
+    expect(within(buffer).getByTestId('buffer-2027-01')).toHaveTextContent('-£105.00');
+    expect(within(buffer).getByText('Dec 26: buffer up £4.00')).toBeInTheDocument();
+    expect(within(buffer).getByText('Jan 27: buffer down £105.00')).toBeInTheDocument();
+    expect(screen.getByText(/Last month’s was £6.00, on 28 Nov/)).toBeInTheDocument();
 
     // Targets can be spent in full instead, which is remembered.
     await user.click(screen.getByText('In full'));
@@ -101,11 +130,34 @@ describe('forecast report', () => {
     expect(await screen.findByText('There’s enough to pay every bill')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 31 Dec 2026, you’d have £10.00.')).toBeInTheDocument();
     expect(screen.getByText(/No scheduled payments in this time/)).toBeInTheDocument();
+    expect(await screen.findByTestId('buffer-2027-01')).toBeInTheDocument();
+    expect(screen.queryByTestId('buffer-2026-12')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Last month’s was/)).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[7]).toHaveTextContent('–');
     expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual([
       'months=3&targets=funded',
       'months=3&targets=full',
       'months=1&targets=full',
     ]);
+  });
+
+  it('draws no buffer chart when no month can say how its lowest point moved', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': { ...short, lastMonthLowest: null, months: short.months.map((month) => ({ ...month, growth: null })) },
+    });
+    renderApp('/reports?tab=forecast');
+    expect(await screen.findByRole('img', { name: 'Money on hand each day' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Buffer built each month' })).not.toBeInTheDocument();
+  });
+
+  it('draws a buffer that doesn’t move as flat bars', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': { ...short, months: short.months.map((month) => ({ ...month, growth: 0 })) },
+    });
+    renderApp('/reports?tab=forecast');
+    expect(await screen.findByTestId('buffer-2026-12')).toHaveTextContent('£0.00');
   });
 
   it('shows why the forecast couldn’t be worked out', async () => {

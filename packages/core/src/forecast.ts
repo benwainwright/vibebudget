@@ -56,7 +56,14 @@ export interface ForecastMonth {
   /** What targets falling due asked for that the budget didn't have for them. */
   unfunded: Minor;
   closing: Minor;
+  /** The month's lowest point. This month's counts the days already gone, when what happened in them is known. */
   lowest: ForecastDay;
+  /**
+   * How far the month's lowest point is above last month's: the buffer it
+   * builds, or loses when negative. This month's lowest counts the days
+   * already gone. Null when last month isn't known.
+   */
+  growth: Minor | null;
 }
 
 export interface Forecast {
@@ -75,6 +82,8 @@ export interface Forecast {
   shortPayments: ForecastEvent[];
   /** What targets falling due asked for that the budget didn't have for them, in all. */
   unfunded: Minor;
+  /** The lowest money on hand got last month, or null when it isn't known. */
+  lastMonthLowest: ForecastDay | null;
 }
 
 export interface ForecastInput {
@@ -88,6 +97,11 @@ export interface ForecastInput {
   /** The budget as it stands, which the forecast plays forward. */
   budget: BudgetInput;
   targets: ForecastTargets;
+  /**
+   * Money in and out of the accounts on the budget from the start of last
+   * month, which tells what was on hand each day before today.
+   */
+  recent?: readonly { date: IsoDate; amount: Minor }[];
 }
 
 const lastDay = (month: Month): IsoDate => addDays(`${addMonths(month, 1)}-01`, -1);
@@ -194,6 +208,7 @@ export function forecast(input: ForecastInput): Forecast {
         unfunded: 0,
         closing: balance,
         lowest: { date, balance: Number.POSITIVE_INFINITY },
+        growth: null,
       };
       summaries.push(summary);
     }
@@ -226,7 +241,8 @@ export function forecast(input: ForecastInput): Forecast {
     days.push({ date, balance });
   }
 
-  const lowest = days.reduce((low, day) => (day.balance < low.balance ? day : low), days[0] as ForecastDay);
+  const lowest = lowestOf(days) as ForecastDay;
+  const lastMonthLowest = buildBuffer(input, summaries);
   return {
     from: today,
     to,
@@ -239,5 +255,39 @@ export function forecast(input: ForecastInput): Forecast {
     firstShortDay: days.find((day) => day.balance < 0)?.date ?? null,
     shortPayments: placed.filter((event) => event.amount < 0 && event.balance < 0),
     unfunded: summaries.reduce((total, month) => total + month.unfunded, 0),
+    lastMonthLowest,
   };
+}
+
+const lowestOf = (days: readonly ForecastDay[]): ForecastDay | null =>
+  days.reduce<ForecastDay | null>((low, day) => (low === null || day.balance < low.balance ? day : low), null);
+
+/**
+ * What was on hand at the end of each day from the start of last month to
+ * yesterday: what's on hand now, less what came in and went out since.
+ */
+function pastDays({ today, opening, recent }: ForecastInput): ForecastDay[] {
+  if (!recent) return [];
+  const days: ForecastDay[] = [];
+  for (let date = `${addMonths(monthOf(today), -1)}-01`; date < today; date = addDays(date, 1)) {
+    const since = recent.reduce((total, change) => (change.date > date ? total + change.amount : total), 0);
+    days.push({ date, balance: opening - since });
+  }
+  return days;
+}
+
+/** Works out each month's growth in its lowest point, and returns last month's lowest. */
+function buildBuffer(input: ForecastInput, months: ForecastMonth[]): ForecastDay | null {
+  const thisMonth = monthOf(input.today);
+  const past = pastDays(input);
+  const lastMonthLowest = lowestOf(past.filter((day) => monthOf(day.date) !== thisMonth));
+  let previous = lastMonthLowest;
+  for (const month of months) {
+    const gone = month.month === thisMonth ? past.filter((day) => monthOf(day.date) === thisMonth) : [];
+    const low = lowestOf([...gone, month.lowest]) as ForecastDay;
+    month.lowest = low;
+    month.growth = previous === null ? null : low.balance - previous.balance;
+    previous = low;
+  }
+  return lastMonthLowest;
 }

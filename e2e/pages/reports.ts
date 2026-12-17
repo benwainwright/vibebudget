@@ -19,6 +19,15 @@ export class ReportsPage extends Component {
     await this.page.getByRole('radiogroup', { name: 'Months shown' }).getByText(choice).click();
   }
 
+  /** The bars for how much buffer each month builds. */
+  get buffer(): Locator {
+    return this.page.getByRole('img', { name: 'Buffer built each month' });
+  }
+
+  bufferIn(month: string): Locator {
+    return this.buffer.getByTestId(`buffer-${month}`);
+  }
+
   get forecastTable(): Locator {
     return this.page.getByRole('table', { name: 'Forecast by month' });
   }

@@ -28,6 +28,7 @@ import {
   targetSchema,
   startBankLinkSchema,
   toIsoDate,
+  addMonths,
   monthOf,
   transactionQuerySchema,
   reportQuerySchema,
@@ -458,14 +459,15 @@ export function createApp(deps: AppDependencies) {
     .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
       const { months, targets } = c.req.valid('query');
       const today = toIsoDate(now());
-      const [accounts, input, recurring, matches] = await Promise.all([
+      const [accounts, input, recurring, matches, recent] = await Promise.all([
         repository.listAccounts(),
         repository.budgetInput(today),
         repository.listRecurring(),
         repository.recurringMatches(),
+        repository.budgetChangesSince(`${addMonths(monthOf(today), -1)}-01`),
       ]);
       const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
-      return c.json(forecast({ today, months, opening, recurring, matches, budget: input, targets }), 200);
+      return c.json(forecast({ today, months, opening, recurring, matches, budget: input, targets, recent }), 200);
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))
