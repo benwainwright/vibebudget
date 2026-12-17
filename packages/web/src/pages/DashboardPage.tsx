@@ -23,6 +23,7 @@ import {
   useDashboardLayout,
   useForecast,
   useOptimistic,
+  usePotList,
   useScheduleSuggestions,
 } from '../queries.ts';
 import { ScheduleSuggestions } from './RecurringPage.tsx';
@@ -40,9 +41,11 @@ function total(accounts: readonly Account[]): string | null {
 
 function Balances() {
   const accounts = useAccounts();
+  // The pots you leave out of the sidebar are left out here too.
+  const hiddenPots = new Set(usePotList().data?.hiddenPotIds);
   if (accounts.error) return <Alert type="error" title={accounts.error.message} />;
   if (!accounts.data) return <Skeleton active />;
-  const open = accounts.data.filter((account) => !account.closed && !account.hidden);
+  const open = accounts.data.filter((account) => !account.closed && !account.hidden && !hiddenPots.has(account.pot?.potId as string));
   const sections = [
     { title: 'On budget', list: open.filter((account) => account.onBudget) },
     { title: 'Tracking', list: open.filter((account) => !account.onBudget) },
@@ -68,7 +71,11 @@ function Balances() {
             {
               title,
               key: 'name',
-              render: (_, account) => <Link to={`/transactions?accountId=${account.id}`}>{account.name}</Link>,
+              render: (_, account) => (
+                <Link to={account.pot ? `/pots/${account.pot.accountId}/${account.pot.potId}` : `/transactions?accountId=${account.id}`}>
+                  {account.name}
+                </Link>
+              ),
             },
             {
               title: total(list),

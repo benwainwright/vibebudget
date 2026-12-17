@@ -78,7 +78,11 @@ describe('DashboardPage', () => {
         account({ id: 'acc-3', name: 'House', onBudget: false, balance: 20000000 }),
         account({ id: 'acc-4', name: 'Old', closed: true }),
         account({ id: 'acc-5', name: 'Secret', hidden: true }),
+        account({ id: 'pot-1', name: 'Holiday', balance: 7000, pot: { accountId: 'acc-1', potId: 'holiday' } }),
+        account({ id: 'pot-2', name: 'Stash', balance: 9900, pot: { accountId: 'acc-1', potId: 'stash' } }),
       ],
+      // Pots left out of the sidebar are left out here too.
+      'GET /api/pots/all': { accounts: [], hiddenPotIds: ['stash'] },
       'GET /api/dashboard': dashboard({
         uncategorised: 3,
         uncategorisedPending: 1,
@@ -99,8 +103,10 @@ describe('DashboardPage', () => {
     });
     renderApp('/');
     const onBudget = await screen.findByRole('table', { name: 'On budget accounts' });
-    expect(within(onBudget).getByText('£600.00')).toBeInTheDocument();
+    expect(await within(onBudget).findByText('£670.00')).toBeInTheDocument();
     expect(within(onBudget).getByRole('link', { name: 'Savings' })).toHaveAttribute('href', '/transactions?accountId=acc-2');
+    expect(within(onBudget).getByRole('link', { name: 'Holiday' })).toHaveAttribute('href', '/pots/acc-1/holiday');
+    expect(within(onBudget).queryByText('Stash')).not.toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Tracking accounts' })).getAllByText('£200,000.00')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
 
