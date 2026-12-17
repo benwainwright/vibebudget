@@ -14,6 +14,7 @@ const { privateKey } = generateKeyPairSync('rsa', {
 
 export const E2E_PASSWORD = 'e2e-password';
 export const MOCK_BANK_URL = `http://localhost:${BANK_PORT}`;
+export const API_URL = `http://localhost:${API_PORT}/api`;
 
 /**
  * Runs the real web app and API against an in-memory database and the fake

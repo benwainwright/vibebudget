@@ -14,10 +14,22 @@ const pinned = process.env.MOCK_BANK_DATE;
 const today = pinned ? () => new Date(`${pinned}T12:00:00Z`) : undefined;
 const publicUrl = `http://localhost:${port}`;
 
+function banks() {
+  const app = new Hono();
+  app.route('/monzo', createMonzoMock({ today }));
+  app.route('/enablebanking', createEnableBankingMock({ publicUrl: `${publicUrl}/enablebanking`, today }));
+  app.route('/', createMockBank({ publicUrl, today }));
+  return app;
+}
+
+let current = banks();
 const app = new Hono();
-app.route('/monzo', createMonzoMock({ today }));
-app.route('/enablebanking', createEnableBankingMock({ publicUrl: `${publicUrl}/enablebanking`, today }));
-app.route('/', createMockBank({ publicUrl, today }));
+// Puts every bank back as it started, so each end-to-end test file starts afresh.
+app.post('/mock/reset', (c) => {
+  current = banks();
+  return c.json({ ok: true });
+});
+app.all('*', (c) => current.fetch(c.req.raw));
 
 serve({ fetch: app.fetch, port }, () => {
   console.log(`Mock bank APIs listening: GoCardless ${publicUrl}, Enable Banking ${publicUrl}/enablebanking, Monzo ${publicUrl}/monzo`);
