@@ -31,6 +31,24 @@ describe('openDatabase', () => {
     expect(pool.end).toHaveBeenCalled();
   });
 
+  it('says verify-full for the SSL modes the driver treats as it, so it doesn’t warn', async () => {
+    const { openDatabase, withSslMode } = await import('../src/db/client.ts');
+    const { Pool } = await import('pg');
+    await openDatabase('postgresql://user:pass@host/db?sslmode=require&channel_binding=require', migrationsFolder);
+    expect(Pool).toHaveBeenCalledWith(
+      expect.objectContaining({ connectionString: 'postgresql://user:pass@host/db?sslmode=verify-full&channel_binding=require' }),
+    );
+    for (const url of [
+      'postgresql://user:pass@host/db',
+      'postgresql://user:pass@host/db?sslmode=disable',
+      'postgresql://user:pass@host/db?sslmode=verify-full',
+      'postgresql://user:pass@host/db?uselibpqcompat=true&sslmode=require',
+    ]) {
+      expect(withSslMode(url)).toBe(url);
+    }
+    expect(withSslMode('postgres://h/db?sslmode=prefer')).toBe('postgres://h/db?sslmode=verify-full');
+  });
+
   it('says why it couldn’t reach Postgres, and closes the pool', async () => {
     const { openDatabase, databaseProblem } = await import('../src/db/client.ts');
     const failed = (cause?: object) => Object.assign(new Error('Failed query: CREATE SCHEMA IF NOT EXISTS "drizzle"'), { cause });
@@ -47,7 +65,7 @@ describe('openDatabase', () => {
   it('tries again when the connection drops while setting up, a few times at most', async () => {
     const { openDatabase, SETUP_RETRY_MS, isPassingProblem } = await import('../src/db/client.ts');
     SETUP_RETRY_MS.splice(0, 3, 1, 1, 1);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
     const reset = () =>
       Object.assign(new Error('Failed query: CREATE SCHEMA IF NOT EXISTS "drizzle"'), {
         cause: { message: 'read ECONNRESET', code: 'ECONNRESET' },
@@ -56,13 +74,15 @@ describe('openDatabase', () => {
     await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
     expect(migrate).toHaveBeenCalledTimes(3);
     expect(pool.end).not.toHaveBeenCalled();
+    // The database's own reason, not Drizzle's query.
+    expect(info).toHaveBeenCalledWith('The database wasn’t ready (read ECONNRESET); trying again in 1ms');
     migrate.mockClear();
     migrate.mockRejectedValue(reset());
     await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(': read ECONNRESET');
     expect(migrate).toHaveBeenCalledTimes(4);
     expect(pool.end).toHaveBeenCalled();
     migrate.mockReset();
-    warn.mockRestore();
+    info.mockRestore();
     expect(isPassingProblem(new Error('Connection terminated unexpectedly'))).toBe(true);
     expect(isPassingProblem({ cause: { code: '57P01' } })).toBe(true);
     expect(isPassingProblem(new Error('password authentication failed'))).toBe(false);

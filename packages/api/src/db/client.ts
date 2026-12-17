@@ -14,9 +14,26 @@ export interface DatabaseHandle {
  * that reason in the message, so the logs say what to fix.
  */
 export function databaseProblem(error: unknown): Error {
+  return new Error(`Couldn’t connect to and set up the database (check DATABASE_URL): ${reasonOf(error)}`, { cause: error });
+}
+
+/** The database's own reason for a failure, rather than Drizzle's "Failed query: …". */
+function reasonOf(error: unknown): string {
   const cause = (error as { cause?: { message?: string; code?: string } }).cause;
-  const reason = cause?.message || cause?.code || (error as Error).message;
-  return new Error(`Couldn’t connect to and set up the database (check DATABASE_URL): ${reason}`, { cause: error });
+  return cause?.message || cause?.code || (error as Error).message;
+}
+
+/**
+ * The pg driver treats sslmode prefer, require and verify-ca as verify-full,
+ * and warns on every cold start that this will change. Saying verify-full
+ * keeps how it connects now (Neon's certificates verify) without the warning.
+ */
+export function withSslMode(url: string): string {
+  const parsed = new URL(url);
+  const mode = parsed.searchParams.get('sslmode');
+  if (!mode || !['prefer', 'require', 'verify-ca'].includes(mode) || parsed.searchParams.has('uselibpqcompat')) return url;
+  parsed.searchParams.set('sslmode', 'verify-full');
+  return parsed.toString();
 }
 
 /** Codes for a connection that dropped or wasn't ready, which trying again can fix. */
@@ -61,7 +78,7 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
     // Idle connections close well before Neon's proxy would cut them, so a function that sat
     // frozen between requests doesn't pick up one that's gone. One that drops while idle is
     // logged rather than crashing the process; the pool opens another when it's next needed.
-    const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000 });
+    const pool = new Pool({ connectionString: withSslMode(url), max: 5, idleTimeoutMillis: 10_000 });
     pool.on('error', (error) => console.error('A database connection dropped while idle:', error.message));
     const db = drizzle(pool, { schema });
     for (let attempt = 0; ; attempt++) {
@@ -74,7 +91,8 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
           await pool.end();
           throw databaseProblem(error);
         }
-        console.warn(`Setting up the database failed (${(error as Error).message}); trying again in ${wait}ms`);
+        // Usual on a cold start, while Neon wakes up, so it's not a warning.
+        console.info(`The database wasn’t ready (${reasonOf(error)}); trying again in ${wait}ms`);
         await new Promise((resolve) => setTimeout(resolve, wait));
       }
     }
