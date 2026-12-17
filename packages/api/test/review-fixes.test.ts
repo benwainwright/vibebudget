@@ -379,3 +379,30 @@ describe('spending report', () => {
     expect((await t.call('GET', '/reports/spending?from=2026-13&to=2026-12')).status).toBe(400);
   });
 });
+
+describe('forecast report', () => {
+  it('starts from the money in accounts on the budget and plays out the schedules', async () => {
+    const add = (accountId: string, amount: number) =>
+      t.call('POST', '/transactions', { accountId, date: '2026-12-01', amount, payee: 'Start' });
+    await add(current, 100000);
+    await add(cash, 2000);
+    await add(savings, 500000); // not on the budget
+    await t.call('POST', '/recurring', {
+      name: 'Rent',
+      frequency: 'monthly',
+      categoryId: null,
+      conditions: [{ type: 'text', field: 'payee', operator: 'contains', value: 'landlord' }],
+      amount: -80000,
+      anchorDate: '2026-12-20',
+    });
+
+    const result = (await t.call('GET', '/reports/forecast')).body;
+    expect(result).toMatchObject({ from: '2026-12-14', to: '2027-03-31', opening: 102000, firstShortDay: '2027-01-20' });
+    expect(result.events.slice(0, 2)).toEqual([
+      expect.objectContaining({ date: '2026-12-20', name: 'Rent', amount: -80000, balance: 22000 }),
+      expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80000, balance: -58000 }),
+    ]);
+    expect((await t.call('GET', '/reports/forecast?months=0')).body.to).toBe('2026-12-31');
+    expect((await t.call('GET', '/reports/forecast?months=13')).status).toBe(400);
+  });
+});

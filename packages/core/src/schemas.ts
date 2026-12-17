@@ -139,6 +139,13 @@ export const reportQuerySchema = z
   .refine(({ from, to }) => from <= to, 'The first month must come before the last')
   .refine(({ from, to }) => monthRange(from, to).length <= MAX_REPORT_MONTHS, `A report covers at most ${MAX_REPORT_MONTHS} months`);
 
+/** The longest a forecast looks ahead, in months after this one. */
+export const MAX_FORECAST_MONTHS = 12;
+
+export const forecastQuerySchema = z.object({
+  months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(3),
+});
+
 const dayOfMonth = z.number().int().min(1).max(31);
 const size = amountSchema.nonnegative().nullable();
 

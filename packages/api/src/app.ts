@@ -30,6 +30,9 @@ import {
   monthOf,
   transactionQuerySchema,
   reportQuerySchema,
+  forecastQuerySchema,
+  forecast,
+  addMonths,
   pendingCategorySchema,
   mergePayeesSchema,
   updateAccountSchema,
@@ -446,6 +449,21 @@ export function createApp(deps: AppDependencies) {
     .get('/reports/spending', zValidator('query', reportQuerySchema), async (c) => {
       const { from, to } = c.req.valid('query');
       return c.json(await repository.spendingReport(from, to), 200);
+    })
+
+    /** Money on hand each day ahead, if the budget and schedules play out. */
+    .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
+      const { months } = c.req.valid('query');
+      const today = toIsoDate(now());
+      const [accounts, input, recurring, matches] = await Promise.all([
+        repository.listAccounts(),
+        repository.budgetInput(today),
+        repository.listRecurring(),
+        repository.recurringMatches(),
+      ]);
+      const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
+      const budgets = Array.from({ length: months + 1 }, (_, index) => computeBudget(input, addMonths(monthOf(today), index)));
+      return c.json(forecast({ today, months, opening, recurring, matches, budgets }), 200);
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))

@@ -1,15 +1,14 @@
 import type { Category, CategoryGroup, SpendingRow } from '@budget/core';
-import { TableOutlined } from '@ant-design/icons';
+import { LineChartOutlined, TableOutlined } from '@ant-design/icons';
+import { ForecastReport } from '../components/ForecastReport.tsx';
 import { Alert, Flex, Segmented, Spin, Tabs } from 'antd';
 import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { money } from '../format.ts';
+import { money, shortMonth } from '../format.ts';
 import { reportMonths, useCategories, useSpending } from '../queries.ts';
 import { Muted, PageHeader } from '../ui.tsx';
 
-/** "Dec 26": short enough for a column a month. */
-export const shortMonth = (month: string) =>
-  new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+export { shortMonth };
 
 interface Section {
   name: string;
@@ -147,7 +146,7 @@ function SpendingTable() {
   );
 }
 
-const TABS = ['spending'] as const;
+const TABS = ['spending', 'forecast'] as const;
 
 /** Reports, a tab each. */
 export function ReportsPage() {
@@ -166,6 +165,12 @@ export function ReportsPage() {
             label: 'Spending by category',
             icon: <TableOutlined aria-hidden />,
             children: <SpendingTable />,
+          },
+          {
+            key: 'forecast',
+            label: 'Forecast',
+            icon: <LineChartOutlined aria-hidden />,
+            children: <ForecastReport />,
           },
         ]}
       />

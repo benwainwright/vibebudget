@@ -127,6 +127,13 @@ export const queries = {
       queryKey: ['pots', 'activity', accountId, potId],
       queryFn: () => unwrap(client.accounts[':id'].pots[':potId'].$get({ param: { id: accountId, potId } })),
     }),
+  forecast: (months: number) =>
+    queryOptions({
+      queryKey: ['reports', 'forecast', months],
+      queryFn: () => unwrap(client.reports.forecast.$get({ query: { months: String(months) } })),
+      // Any change to the budget, schedules or balances changes it, so it's worked out each time it shows.
+      staleTime: 0,
+    }),
   spending: (from: Month, to: Month) =>
     queryOptions({
       queryKey: ['reports', 'spending', from, to],
@@ -174,6 +181,7 @@ export const usePotList = () => useQuery(queries.potList());
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
+export const useForecast = (months: number) => useQuery(queries.forecast(months));
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>
   useInfiniteQuery({ ...queries.transactions(filters), enabled });
 

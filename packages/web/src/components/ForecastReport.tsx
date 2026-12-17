@@ -1,0 +1,229 @@
+import type { Forecast, ForecastDay } from '@budget/core';
+import { Alert, Flex, Grid, Segmented, Spin, Tag } from 'antd';
+import { useState } from 'react';
+import { formatDate, money, shortMonth } from '../format.ts';
+import { useForecast } from '../queries.ts';
+import { Amount, Muted } from '../ui.tsx';
+
+const RANGES = ['1', '3', '6', '12'] as const;
+/** The chart is drawn this wide, so its text stays readable when it's scaled to a phone. */
+const WIDE = 800;
+const NARROW = 400;
+const HEIGHT = 240;
+const PAD = { left: 72, right: 8, top: 10, bottom: 24 };
+
+/** A day as "17 Dec". */
+const dayMonth = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+
+/** A month on the chart: "Feb", with the year on January ("Jan 2027"). */
+const monthLabel = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', { month: 'short', ...(date.slice(5, 7) === '01' ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+
+/** Where each day's balance would sit on the chart. */
+export function chartScale(days: readonly ForecastDay[], WIDTH = WIDE) {
+  const balances = days.map((day) => day.balance);
+  const top = Math.max(0, ...balances);
+  const bottom = Math.min(0, ...balances);
+  const span = top - bottom || 1;
+  const high = top + span * 0.05;
+  const low = bottom - (bottom < 0 ? span * 0.05 : 0);
+  const x = (index: number) => PAD.left + ((WIDTH - PAD.left - PAD.right) * index) / Math.max(1, days.length - 1);
+  const y = (balance: number) => PAD.top + ((HEIGHT - PAD.top - PAD.bottom) * (high - balance)) / (high - low);
+  return { x, y, top, bottom };
+}
+
+/** Money on hand each day as a line, red where it's below zero. */
+function BalanceChart({ days }: { days: ForecastDay[] }) {
+  const WIDTH = Grid.useBreakpoint().sm === false ? NARROW : WIDE;
+  const { x, y, top, bottom } = chartScale(days, WIDTH);
+  const zero = y(0);
+  const line = days.map((day, index) => `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)},${y(day.balance).toFixed(1)}`).join(' ');
+  const width = x(1) - x(0);
+  return (
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%" role="img" aria-label="Money on hand each day" style={{ display: 'block' }}>
+      <defs>
+        <linearGradient id="forecast-line" gradientUnits="userSpaceOnUse" x1="0" y1={PAD.top} x2="0" y2={HEIGHT - PAD.bottom}>
+          <stop offset={(zero - PAD.top) / (HEIGHT - PAD.top - PAD.bottom)} stopColor="#1677ff" />
+          <stop offset={(zero - PAD.top) / (HEIGHT - PAD.top - PAD.bottom)} stopColor="#ff4d4f" />
+        </linearGradient>
+      </defs>
+      {[top, 0, bottom]
+        .filter((value, index, all) => all.indexOf(value) === index)
+        .map((value) => (
+          <g key={value}>
+            <line
+              x1={PAD.left}
+              x2={WIDTH - PAD.right}
+              y1={y(value)}
+              y2={y(value)}
+              stroke="rgba(0,0,0,0.15)"
+              strokeDasharray={value === 0 ? undefined : '4 4'}
+            />
+            <text x={PAD.left - 6} y={y(value) + 4} textAnchor="end" fontSize="11" fill="rgba(0,0,0,0.55)">
+              {money(value)}
+            </text>
+          </g>
+        ))}
+      {days.map((day, index) =>
+        day.date.endsWith('-01') || index === 0 ? (
+          <text key={day.date} x={x(index)} y={HEIGHT - 6} fontSize="11" fill="rgba(0,0,0,0.55)">
+            {index === 0 ? 'Today' : monthLabel(day.date)}
+          </text>
+        ) : null,
+      )}
+      <path d={line} fill="none" stroke="url(#forecast-line)" strokeWidth="2" />
+      {days.map((day, index) => (
+        <rect key={day.date} x={x(index) - width / 2} y={PAD.top} width={width} height={HEIGHT - PAD.top - PAD.bottom} fill="transparent">
+          <title>{`${dayMonth(day.date)}: ${money(day.balance)}`}</title>
+        </rect>
+      ))}
+    </svg>
+  );
+}
+
+function Verdict({ forecast }: { forecast: Forecast }) {
+  const { lowest, firstShortDay, shortPayments } = forecast;
+  if (firstShortDay === null) {
+    return (
+      <Alert
+        type="success"
+        showIcon
+        title="There’s enough to pay every bill"
+        description={`At its lowest, on ${formatDate(lowest.date)}, you’d have ${money(lowest.balance)}.`}
+      />
+    );
+  }
+  return (
+    <Alert
+      type="error"
+      showIcon
+      title={`Money runs out on ${formatDate(firstShortDay)}`}
+      description={
+        <Flex vertical gap={4}>
+          <span>
+            At its lowest, on {formatDate(lowest.date)}, you’d be {money(-lowest.balance)} short.
+          </span>
+          {shortPayments.length > 0 && (
+            <span>
+              Payments that couldn’t be covered:{' '}
+              {shortPayments.map((event) => `${event.name} on ${dayMonth(event.date)} (${money(-event.amount)})`).join(', ')}.
+            </span>
+          )}
+        </Flex>
+      }
+    />
+  );
+}
+
+/** Money on hand from today if the budget and schedules play out, and whether the bills are covered. */
+export function ForecastReport() {
+  const [range, setRange] = useState<(typeof RANGES)[number]>('3');
+  const report = useForecast(Number(range));
+  const data = report.data;
+  return (
+    <Flex vertical gap={16}>
+      <Flex justify="space-between" align="center" gap={12} wrap>
+        <Muted>
+          What you’d have on hand each day if your schedules come in and go out as planned, and each category spends what’s budgeted for it.
+        </Muted>
+        <Segmented
+          aria-label="How far ahead"
+          value={range}
+          onChange={(value) => setRange(value as (typeof RANGES)[number])}
+          options={RANGES.map((value) => ({ value, label: value === '1' ? 'Next month' : `${value} months` }))}
+        />
+      </Flex>
+      {report.error && <Alert type="error" title={report.error.message} />}
+      {report.isPending && (
+        <Flex justify="center">
+          <Spin size="small" />
+        </Flex>
+      )}
+      {data && (
+        <>
+          <Verdict forecast={data} />
+          <BalanceChart days={data.days} />
+          <div className="app-table-wrap">
+            <table className="app-table" style={{ minWidth: 640 }} aria-label="Forecast by month">
+              <thead>
+                <tr>
+                  <th className="sticky-left">Month</th>
+                  <th className="num">Start</th>
+                  <th className="num">Coming in</th>
+                  <th className="num">Bills</th>
+                  <th className="num">Other spending</th>
+                  <th className="num">End</th>
+                  <th className="num">Lowest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.months.map((month) => (
+                  <tr key={month.month} data-testid={`month-${month.month}`}>
+                    <td className="sticky-left">{shortMonth(month.month)}</td>
+                    <td className="num">
+                      <Amount value={month.opening} />
+                    </td>
+                    <td className="num">{money(month.income)}</td>
+                    <td className="num">{money(-month.bills)}</td>
+                    <td className="num">{money(-month.spending)}</td>
+                    <td className="num">
+                      <Amount value={month.closing} strong />
+                    </td>
+                    <td className="num">
+                      <Amount value={month.lowest.balance} /> <Muted small>{dayMonth(month.lowest.date)}</Muted>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {data.events.length === 0 ? (
+            <Muted>No scheduled payments in this time. Add schedules to see your bills here.</Muted>
+          ) : (
+            <div className="app-table-wrap">
+              <table className="app-table" aria-label="Payments to come">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Payment</th>
+                    <th className="num">Amount</th>
+                    <th className="num">On hand after</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.events.map((event, index) => (
+                    <tr
+                      key={index}
+                      data-testid={`event-${event.name}-${event.date}`}
+                      style={event.balance < 0 && event.amount < 0 ? { background: '#fff1f0' } : undefined}
+                    >
+                      <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(event.date)}</td>
+                      <td>
+                        {event.name} {event.late && <Tag color="orange">Late</Tag>}
+                        {event.kind === 'target' && <Tag>Savings target</Tag>}
+                      </td>
+                      <td className="num">
+                        <Amount value={event.amount} />
+                      </td>
+                      <td className="num">
+                        <Amount value={event.balance} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <Muted small>
+            Starts from the balances of your accounts on the budget. Only scheduled income is counted. Categories saving up for something
+            due less often than monthly keep their money until it’s due. Months you haven’t budgeted yet repeat this month’s plan, or follow
+            the category’s target.
+          </Muted>
+        </>
+      )}
+    </Flex>
+  );
+}

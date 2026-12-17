@@ -67,3 +67,7 @@ function evaluateSum(text: string): number {
     { total: 0, sign: 1 },
   ).total;
 }
+
+/** "Dec 26": short enough for a column a month. */
+export const shortMonth = (month: string) =>
+  new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
