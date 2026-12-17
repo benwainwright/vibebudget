@@ -49,7 +49,8 @@ describe('Monzo webhooks', () => {
   const registered = async () =>
     ((await (await m.monzoMock.request('/mock/webhooks')).json()) as { webhooks: { url: string }[] }).webhooks.map((hook) => hook.url);
 
-  const cron = (site: string) => m.app.request(`${site}/api/cron/sync`, { headers: { authorization: 'Bearer cron' } });
+  const cron = (site: string, headers: Record<string, string> = {}) =>
+    m.app.request(`${site}/api/cron/sync`, { headers: { authorization: 'Bearer cron', ...headers } });
   const send = (body: unknown, path = hookPath) =>
     m.app.request(`${SITE}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -67,6 +68,13 @@ describe('Monzo webhooks', () => {
     const moved = (await (await cron('https://moved.test')).json()) as { webhooks: unknown[] };
     expect(moved.webhooks).toEqual([{ accountId, found: [`${SITE}${hookPath}`], removed: [`${SITE}${hookPath}`], added: true }]);
     expect(await registered()).toEqual([`https://moved.test${hookPath}`]);
+
+    // Behind a proxy such as Vercel's the app is reached over http, and the proxy says it came in over https.
+    await cron('http://proxied.test', { 'x-forwarded-proto': 'https, http' });
+    expect(await registered()).toEqual([`https://proxied.test${hookPath}`]);
+    // A proxy saying something else is ignored.
+    await cron('https://proxied.test', { 'x-forwarded-proto': 'gopher' });
+    expect(await registered()).toEqual([`https://proxied.test${hookPath}`]);
 
     // Each step is logged, with the secret part of the address hidden.
     expect(logs).toContain(

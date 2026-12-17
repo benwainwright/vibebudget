@@ -88,6 +88,18 @@ function webhookUrl(requestUrl: string, authSecret: string): string | null {
   return `${origin}${WEBHOOK_PATH}${webhookSecret(authSecret)}`;
 }
 
+/**
+ * The address the app was reached at from outside. Behind a proxy such as
+ * Vercel's, the request reaches the app over plain http, and the proxy says
+ * in x-forwarded-proto that it really came in over https.
+ */
+function publicUrl(requestUrl: string, forwardedProto: string | undefined): string {
+  const url = new URL(requestUrl);
+  const proto = forwardedProto?.split(',')[0]?.trim();
+  if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`;
+  return url.toString();
+}
+
 /** What Monzo sends: https://docs.monzo.com/#webhooks */
 const monzoWebhookSchema = z.object({ type: z.string(), data: z.object({ account_id: z.string() }).partial().optional() });
 
@@ -212,7 +224,7 @@ export function createApp(deps: AppDependencies) {
       // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
       const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
       // Daily, so webhooks come back if Monzo drops them or the app moves address.
-      const webhooks = await registerWebhooks(c.req.url, 'daily sync');
+      const webhooks = await registerWebhooks(publicUrl(c.req.url, c.req.header('x-forwarded-proto')), 'daily sync');
       return c.json({ results, pots: potResult, webhooks, ...(autoBudget ? { autoBudget } : {}) }, 200);
     })
 
@@ -670,7 +682,7 @@ export function createApp(deps: AppDependencies) {
 
     .post('/bank/links/:id/complete', zValidator('param', idParam), zValidator('json', completeBankLinkSchema), async (c) => {
       const linked = await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code);
-      await registerWebhooks(c.req.url, 'bank linked');
+      await registerWebhooks(publicUrl(c.req.url, c.req.header('x-forwarded-proto')), 'bank linked');
       return c.json(linked, 200);
     })
 
