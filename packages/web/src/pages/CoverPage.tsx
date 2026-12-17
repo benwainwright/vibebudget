@@ -1,0 +1,126 @@
+import { currentMonth, INCOME_CATEGORY_ID, toDecimalString, type BudgetMonth, type Minor } from '@budget/core';
+import { CheckCircleTwoTone } from '@ant-design/icons';
+import { Alert, Button, Flex, Input, Skeleton, Typography } from 'antd';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { client, unwrap } from '../api.ts';
+import { money, parseMoneyInput } from '../format.ts';
+import { notifySuccess } from '../notify.ts';
+import { useBudget, useDashboard, useOptimistic } from '../queries.ts';
+import { moveInBudget } from './BudgetPage.tsx';
+import { Amount, Muted, PageHeader } from '../ui.tsx';
+
+/**
+ * A whole page, for a phone, for covering a category that has spent more
+ * than it had, or can't pay the bills still to come this pay period: tap
+ * where the money comes from and it moves.
+ */
+export function CoverPage() {
+  const { categoryId = '' } = useParams();
+  const month = currentMonth();
+  const budget = useBudget(month);
+  const dashboard = useDashboard();
+  const navigate = useNavigate();
+  const [text, setText] = useState<string | null>(null);
+  const move = useOptimistic({
+    mutationFn: (input: { fromCategoryId: string; toCategoryId: string; amount: Minor }) =>
+      unwrap(client.budget[':month'].move.$post({ param: { month }, json: input })),
+    affects: [['budget'], ['dashboard']],
+    update: (queryClient, input) => queryClient.setQueryData<BudgetMonth>(['budget', month], (data) => data && moveInBudget(data, input)),
+  });
+
+  if (budget.error) return <Alert type="error" title={budget.error.message} />;
+  if (!budget.data) return <Skeleton active />;
+  const lines = budget.data.groups.flatMap((group) => group.categories);
+  const line = lines.find((candidate) => candidate.id === categoryId);
+  if (!line) return <Alert type="warning" title="That category no longer exists." action={<Link to="/">Home</Link>} />;
+
+  // Bills still to pay this period, which the dashboard knows; the rest comes from the budget, so it follows each move at once.
+  const bills = dashboard.data?.billsAtRisk.find((risk) => risk.categoryId === categoryId)?.needed ?? 0;
+  const over = Math.max(-line.available, 0);
+  const short = Math.max(over, bills - Math.max(line.available, 0));
+  const amount = text === null ? short : parseMoneyInput(text);
+
+  const sources = [
+    ...(budget.data.readyToAssign > 0
+      ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Unassigned', available: budget.data.readyToAssign }]
+      : []),
+    ...budget.data.groups.flatMap((group) =>
+      group.categories
+        .filter((candidate) => candidate.id !== categoryId && !candidate.hidden && candidate.available > 0)
+        .map((candidate) => ({ id: candidate.id, name: candidate.name, group: group.name, available: candidate.available })),
+    ),
+  ];
+
+  const take = (source: (typeof sources)[number]) => {
+    const moved = Math.min(amount as Minor, source.available);
+    move.mutate({ fromCategoryId: source.id, toCategoryId: categoryId, amount: moved });
+    notifySuccess(`Moved ${money(moved)} from ${source.name} to ${line.name}`);
+    setText(null);
+    // Covered: back to the home page, where the warning has gone.
+    if (moved >= short) void navigate('/');
+  };
+
+  return (
+    <Flex vertical gap={16} style={{ maxWidth: 560 }}>
+      <PageHeader title={`Cover ${line.name}`} extra={<Link to="/">Back to Home</Link>} />
+      {short === 0 ? (
+        <Flex vertical gap={12} align="start">
+          <Flex gap={8} align="center">
+            <CheckCircleTwoTone aria-hidden twoToneColor="#52c41a" />
+            <Typography.Text>{line.name} has what it needs.</Typography.Text>
+          </Flex>
+          <Button type="primary" onClick={() => navigate('/')}>
+            Back to Home
+          </Button>
+        </Flex>
+      ) : (
+        <>
+          <Typography.Text data-testid="cover-need">
+            {over > 0 && bills === 0
+              ? `${line.name} has spent ${money(over)} more than it had.`
+              : over > 0
+                ? `${line.name} is ${money(over)} overspent, and ${money(short)} short with its bills still to pay.`
+                : `${line.name} has ${money(line.available)} for ${money(bills)} of bills still to pay, ${money(short)} short.`}
+          </Typography.Text>
+          <Flex vertical gap={4}>
+            <label htmlFor="cover-amount" style={{ fontWeight: 500 }}>
+              Amount to move
+            </label>
+            <Input
+              id="cover-amount"
+              size="large"
+              inputMode="decimal"
+              prefix="£"
+              value={text ?? toDecimalString(short)}
+              onChange={(event) => setText(event.currentTarget.value)}
+              status={amount === null || amount <= 0 ? 'error' : undefined}
+            />
+            <Muted small>Tap where it comes from. If that has less, it gives what it has.</Muted>
+          </Flex>
+          {sources.length === 0 ? (
+            <Alert type="warning" title="No category has money left to move this month." />
+          ) : (
+            <div role="list" aria-label="Take it from" className="cover-sources">
+              {sources.map((source, index) => (
+                <div key={source.id} role="listitem">
+                  {(index === 0 || sources[index - 1]?.group !== source.group) && <div className="picker-group">{source.group}</div>}
+                  <button
+                    type="button"
+                    className="picker-option"
+                    disabled={amount === null || amount <= 0}
+                    aria-label={`Take it from ${source.name}`}
+                    onClick={() => take(source)}
+                  >
+                    <span>{source.name}</span>
+                    <Amount value={source.available} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </Flex>
+  );
+}

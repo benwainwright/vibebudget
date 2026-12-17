@@ -128,7 +128,12 @@ function Overspent() {
             <WarningTwoTone aria-hidden twoToneColor="#ff4d4f" />
             <Typography.Text>{line.name}</Typography.Text>
           </Flex>
-          <Typography.Text type="danger">{money(-line.available)} over</Typography.Text>
+          <Flex gap={12} align="center">
+            <Typography.Text type="danger">{money(-line.available)} over</Typography.Text>
+            <Link to={`/cover/${line.id}`} aria-label={`Cover ${line.name}`}>
+              Cover
+            </Link>
+          </Flex>
         </Flex>
       ))}
       <Link to="/budget">Cover it in the budget</Link>
@@ -312,7 +317,12 @@ export function DashboardPage() {
                     <WarningTwoTone aria-hidden twoToneColor="#fa8c16" />
                     <Typography.Text strong>{risk.name}</Typography.Text>
                   </Flex>
-                  <Typography.Text type="danger">{money(risk.short)} short</Typography.Text>
+                  <Flex gap={12} align="center">
+                    <Typography.Text type="danger">{money(risk.short)} short</Typography.Text>
+                    <Link to={`/cover/${risk.categoryId}`} aria-label={`Fund ${risk.name}`}>
+                      Fund
+                    </Link>
+                  </Flex>
                 </Flex>
                 <Muted small>
                   {risk.available < 0

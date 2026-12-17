@@ -482,3 +482,11 @@ body {
   z-index: 1;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
+
+/* The places money can come from when covering a category. */
+.cover-sources {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}

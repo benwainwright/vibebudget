@@ -91,6 +91,18 @@ test('arranges the home page, and keeps it that way', async () => {
   await expect.poll(() => home.sections()).toContain('accounts');
 });
 
+test('covers an overspent category from its own page, in one tap', async () => {
+  const { home, cover } = app;
+  await home.cover('Groceries');
+  await expect(cover.need).toHaveText('Groceries has spent £30.00 more than it had.');
+  await expect(cover.amount).toHaveValue('30.00');
+  await cover.takeFrom('Ready to Assign');
+  await expect(app.page.getByText('Moved £30.00 from Ready to Assign to Groceries')).toBeVisible();
+  // Covered, so back home, where the warning has gone.
+  await expect(home.heading).toBeVisible();
+  await expect(app.page.getByText('No category has spent more than it had this month.')).toBeVisible();
+});
+
 test('reports spending by category and month', async () => {
   const { reports, shell } = app;
   await shell.go('Reports');

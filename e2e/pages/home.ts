@@ -73,6 +73,11 @@ export class HomePage extends Component {
     return this.page.getByTestId('forecast-summary');
   }
 
+  /** Opens the page for covering an overspent category. */
+  async cover(category: string) {
+    await this.overspent.getByRole('link', { name: `Cover ${category}` }).click();
+  }
+
   get overspent(): Locator {
     return this.page.getByTestId('overspent');
   }
@@ -120,5 +125,22 @@ export class HomePage extends Component {
 
   async closeCustomiser() {
     await this.page.keyboard.press('Escape');
+  }
+}
+
+/** The page for covering a category, opened from a warning on the home page. */
+export class CoverPage extends Component {
+  /** What it's short of, and why. */
+  get need(): Locator {
+    return this.page.getByTestId('cover-need');
+  }
+
+  get amount(): Locator {
+    return this.page.getByLabel('Amount to move');
+  }
+
+  /** Moves the money from a category, or from Ready to Assign. */
+  async takeFrom(name: string) {
+    await this.page.getByRole('button', { name: `Take it from ${name}` }).click();
   }
 }

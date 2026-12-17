@@ -3,7 +3,7 @@ import type { Api } from '../support.ts';
 import { AccountsPage } from './accounts.ts';
 import { BudgetPage, CategoriesPage } from './budget.ts';
 import { DataPage } from './data.ts';
-import { HomePage } from './home.ts';
+import { CoverPage, HomePage } from './home.ts';
 import { PayeesPage } from './payees.ts';
 import { PotPage } from './pots.ts';
 import { ReportsPage } from './reports.ts';
@@ -21,6 +21,7 @@ export class App {
   readonly shell: Shell;
   readonly signIn: SignInPage;
   readonly home: HomePage;
+  readonly cover: CoverPage;
   readonly budget: BudgetPage;
   readonly categories: CategoriesPage;
   readonly accounts: AccountsPage;
@@ -37,6 +38,7 @@ export class App {
     this.shell = new Shell(page);
     this.signIn = new SignInPage(page);
     this.home = new HomePage(page);
+    this.cover = new CoverPage(page);
     this.budget = new BudgetPage(page);
     this.categories = new CategoriesPage(page);
     this.accounts = new AccountsPage(page);
