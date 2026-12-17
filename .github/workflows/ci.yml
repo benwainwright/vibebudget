@@ -1,7 +1,7 @@
 name: CI
 
-# Every push and pull request runs the static checks, then the end-to-end
-# tests. Pushes to main that pass both are deployed to Vercel with the Vercel
+# Every push and pull request runs the static checks, the unit tests and the
+# end-to-end tests, all at once. Pushes to main that pass them all are deployed to Vercel with the Vercel
 # CLI, as Vercel recommends for custom CI: vercel pull, build, deploy --prebuilt.
 on:
   push:
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  # The static checks run in parallel; the end-to-end tests wait for all of them.
+  # Everything runs in parallel; only the deploy waits for the rest.
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest
@@ -56,8 +56,35 @@ jobs:
       - run: npm ci
       - run: npm run lint
 
+  # The unit tests are split across three machines. Each keeps what it ran and
+  # covered, and the coverage job puts them together to check for 100%.
   unit-tests:
+    name: Unit tests (${{ matrix.shard }} of 3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --coverage --reporter=blob --shard=${{ matrix.shard }}/3
+        env:
+          VITEST_SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v5
+        with:
+          name: unit-tests-${{ matrix.shard }}
+          path: .vitest/blob
+          include-hidden-files: true
+          retention-days: 1
+
+  coverage:
     name: Unit tests (100% coverage)
+    needs: unit-tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -66,7 +93,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run test:coverage
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: unit-tests-*
+          path: .vitest/blob
+          merge-multiple: true
+      - run: npx vitest run --merge-reports --coverage
 
   build:
     name: Build
@@ -84,7 +116,6 @@ jobs:
   # test file starts from an empty app, so the files can be shared out freely.
   e2e:
     name: End-to-end tests (${{ matrix.shard }} of 4)
-    needs: [typecheck, format, lint, unit-tests, build]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -97,8 +128,22 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Chromium is kept between runs for each version of Playwright; the
+      # system libraries it needs are installed every time.
+      - name: Find Playwright's version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: chromium
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Playwright's Chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+      - name: Install Chromium's system libraries
+        if: steps.chromium.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Playwright
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v5
@@ -110,7 +155,7 @@ jobs:
 
   deploy:
     name: Deploy to Vercel
-    needs: [typecheck, format, lint, unit-tests, build, e2e]
+    needs: [typecheck, format, lint, coverage, build, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The "production" environment holds the deploy secrets. In the repository

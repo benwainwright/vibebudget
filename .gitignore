@@ -12,3 +12,6 @@ playwright-report
 .DS_Store
 .env*
 api/_lib
+
+# Unit test results from each shard, merged for coverage
+.vitest/
