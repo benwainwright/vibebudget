@@ -1,29 +1,28 @@
-import { Alert, Flex, Spin, Table, Typography } from 'antd';
+import { Alert, Flex, Spin, Typography } from 'antd';
 import { useParams } from 'react-router';
 import { TransactionsPage } from './TransactionsPage.tsx';
-import { formatDate } from '../format.ts';
-import { useCategories, usePotActivity } from '../queries.ts';
-import { Amount, Muted, PageHeader, tableLabel } from '../ui.tsx';
+import { useAccounts, useCategories } from '../queries.ts';
+import { Amount, Muted, PageHeader } from '../ui.tsx';
 
 /**
- * A pot: what's in it, what in the budget it holds money for, the payments
- * made from it (such as bills), to categorise like any others, and the money
- * moved in and out of it lately.
+ * A pot: an account of its own, what in the budget it holds money for, and
+ * its ledger, where money moved between it and its account shows as transfers.
  */
 export function PotPage() {
   const { accountId, potId } = useParams() as { accountId: string; potId: string };
-  const activity = usePotActivity(accountId, potId);
+  const accounts = useAccounts();
   const categories = useCategories();
 
-  if (activity.error) return <Alert type="error" title={activity.error.message} />;
-  if (!activity.data) {
+  if (accounts.error) return <Alert type="error" title={accounts.error.message} />;
+  if (!accounts.data) {
     return (
       <Flex justify="center">
         <Spin size="small" />
       </Flex>
     );
   }
-  const { pot, movements } = activity.data;
+  const pot = accounts.data.find((account) => account.pot?.accountId === accountId && account.pot.potId === potId);
+  if (!pot) return <Muted>This pot’s transactions show here after its account next syncs with the bank.</Muted>;
   const holds = [
     ...(categories.data?.groups ?? []).filter((group) => group.potId === potId).map((group) => group.name),
     ...(categories.data?.categories ?? []).filter((category) => category.potId === potId).map((category) => category.name),
@@ -35,38 +34,15 @@ export function PotPage() {
         title={pot.name}
         extra={
           <Typography.Text style={{ fontSize: 20 }} data-testid="pot-balance">
-            <Amount value={pot.balance} strong />
+            <Amount value={pot.balance} currency={pot.currency} strong />
           </Typography.Text>
         }
       />
       <Muted>
-        {holds.length > 0 ? `Holds the money budgeted for ${holds.join(', ')}.` : 'No part of the budget is kept in this pot.'} Payments
-        made from the pot, such as bills, are part of the account’s transactions and show here too.
+        {holds.length > 0 ? `Holds the money budgeted for ${holds.join(', ')}.` : 'No part of the budget is kept in this pot.'} Money moved
+        between the pot and its account shows as a transfer, here and in the account.
       </Muted>
-      <TransactionsPage pot={{ accountId, potId }} />
-      <Typography.Title level={3} style={{ margin: 0, fontSize: 16 }}>
-        Money moved in and out
-      </Typography.Title>
-      <Muted>
-        Moving money between the account and its pots doesn’t change the account’s balance here, so these moves aren’t transactions. Monzo
-        shares the last 90 days of them.
-      </Muted>
-      {movements.length === 0 ? (
-        <Muted>No money moved in or out in the last 90 days.</Muted>
-      ) : (
-        <Table
-          scroll={{ x: 'max-content' }}
-          components={tableLabel('Money moved in and out')}
-          pagination={false}
-          rowKey="id"
-          dataSource={movements}
-          columns={[
-            { title: 'Date', key: 'date', render: (_, movement) => formatDate(movement.date) },
-            { title: 'Moved', key: 'moved', render: (_, movement) => (movement.amount > 0 ? 'Into the pot' : 'Out of the pot') },
-            { title: 'Amount', key: 'amount', align: 'right', render: (_, movement) => <Amount value={movement.amount} strong /> },
-          ]}
-        />
-      )}
+      <TransactionsPage pot={pot.id} />
     </Flex>
   );
 }

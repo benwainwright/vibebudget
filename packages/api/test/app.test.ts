@@ -580,11 +580,12 @@ describe('Monzo', () => {
     const { reference, accountIds } = await link();
     // The closed account is left out.
     expect(accountIds).toHaveLength(1);
-    const [account] = (await m.call('GET', '/accounts')).body;
+    const [account, ...pots] = (await m.call('GET', '/accounts')).body;
     expect(account).toMatchObject({
       name: 'Monzo Current Account ••1234',
-      // The account and its pots together; the pending coffee isn't counted yet.
-      balance: 130790,
+      // Without its pots; the pending coffee isn't counted yet.
+      balance: 120790,
+      pot: null,
       bank: {
         provider: 'monzo',
         institutionName: 'Monzo',
@@ -592,8 +593,22 @@ describe('Monzo', () => {
         accessExpiresAt: '2027-03-14T12:00:00.000Z',
       },
     });
-    const payees = (await m.call('GET', '/transactions')).body.items.map((transaction: { payee: string }) => transaction.payee);
-    expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Starting balance']);
+    // Each pot is an account of its own, the money moved into it a transfer. A deleted pot nothing moved through gets none.
+    expect(pots).toEqual([
+      expect.objectContaining({
+        name: 'Holiday',
+        type: 'savings',
+        balance: 10000,
+        bankBalance: 10000,
+        pot: { accountId: account.id, potId: 'pot_mock_holiday' },
+      }),
+      expect.objectContaining({ name: 'Bills', balance: 0, pot: { accountId: account.id, potId: 'pot_mock_bills' } }),
+      expect.objectContaining({ name: 'Later', balance: 0, pot: { accountId: account.id, potId: 'pot_mock_later' } }),
+    ]);
+    const payees = (await m.call('GET', `/transactions?accountId=${account.id}`)).body.items.map(
+      (transaction: { payee: string }) => transaction.payee,
+    );
+    expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Holiday', 'Landlord Ltd', 'Starting balance']);
     expect((await m.repository.getBankLink(reference)).requisitionId).toBe('user_mock');
     const stored = await m.repository.getBankToken(reference);
     expect(stored).not.toContain('access_');
@@ -637,7 +652,8 @@ describe('Monzo', () => {
     expect(again.accountIds).toEqual(accountIds);
     const [account] = (await m.call('GET', '/accounts')).body;
     expect(account.bank.status).toBe('linked');
-    expect((await m.call('GET', '/transactions')).body.items).toHaveLength(4);
+    // Four from the bank, and the move into the holiday pot on both sides.
+    expect((await m.call('GET', '/transactions')).body.items).toHaveLength(6);
   });
 
   it('reports a Monzo sign-in the user refused', async () => {

@@ -1,0 +1,2 @@
+ALTER TABLE "accounts" ADD COLUMN "pot_of" text;--> statement-breakpoint
+ALTER TABLE "accounts" ADD CONSTRAINT "accounts_pot_of_accounts_id_fk" FOREIGN KEY ("pot_of") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;

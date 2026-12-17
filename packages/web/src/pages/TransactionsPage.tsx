@@ -190,30 +190,29 @@ const tableWidth = (withAccount: boolean, withBalance: boolean) =>
   (withAccount ? COLUMN_WIDTHS.account : 0) +
   (withBalance ? COLUMN_WIDTHS.balance : 0);
 
-/**
- * Every transaction, or one account's. Given a pot, only the payments made
- * from or into that pot, without the page's heading and account controls,
- * for the pot's own page.
- */
 /** The account filter's value for every account, as no account shows the first. */
 const ALL_ACCOUNTS = 'all';
 
-export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: string } } = {}) {
+/**
+ * Every transaction, or one account's. Given a pot's account, that pot's,
+ * without the page's heading and account controls, for the pot's own page.
+ */
+export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const accounts = useAccounts();
   // With nothing else to narrow it, the list opens on the first account in the sidebar.
   const narrowed = ['accountId', 'uncategorised', 'recurringId', 'categoryId', 'month', 'tag'].some((key) => params.has(key));
-  const firstAccount = pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden)?.id;
+  const firstAccount =
+    pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden && !account.pot)?.id;
   const chosenAccount = params.get('accountId');
-  const accountId = pot?.accountId ?? (chosenAccount === ALL_ACCOUNTS ? undefined : (chosenAccount ?? firstAccount));
+  const accountId = pot ?? (chosenAccount === ALL_ACCOUNTS ? undefined : (chosenAccount ?? firstAccount));
   useEffect(() => {
     if (!firstAccount) return;
     const next = new URLSearchParams(params);
     next.set('accountId', firstAccount);
     setParams(next, { replace: true });
   }, [firstAccount, params, setParams]);
-  const potId = pot?.potId;
   const uncategorised = params.get('uncategorised') === 'true';
   const recurringId = params.get('recurringId') ?? undefined;
   const categoryId = params.get('categoryId') ?? undefined;
@@ -227,7 +226,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
   const tags = useTags();
   const categories = useCategories();
   const transactions = useTransactions(
-    { accountId, uncategorised, recurringId, month, tag, potId, categoryId, sort, order },
+    { accountId, uncategorised, recurringId, month, tag, categoryId, sort, order },
     // Waits to know the first account rather than fetching every account's first.
     Boolean(pot || narrowed || !accounts.isPending),
   );
@@ -315,7 +314,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
     <Sortable column={column} label={label} sort={sort} order={order} onSort={sortBy} align={align} />
   );
   // A running balance only makes sense for one account, in date order.
-  const showBalance = accountId !== undefined && sort === 'date' && !pot;
+  const showBalance = accountId !== undefined && sort === 'date';
   // Pending payments carry the running balance on from the newest settled one, oldest first.
   const settled = rows[0]?.balance;
   const pendingBalances = (pending.data ?? []).map((_, index, list) =>
@@ -660,7 +659,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
       )}
       <MoreRows transactions={transactions} hiddenRows={drawn < rows.length} onShowMore={showMore} />
       {transactions.data && rows.length === 0 && (
-        <Muted>{pot ? 'Nothing has been paid from or into this pot yet.' : 'No transactions.'}</Muted>
+        <Muted>{pot ? 'No money has moved in or out of this pot yet.' : 'No transactions.'}</Muted>
       )}
 
       <Modal

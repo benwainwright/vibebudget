@@ -72,7 +72,9 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   await expect(shell.heading('Holiday')).toBeVisible();
   await expect(pot.balance).toHaveText('£100.00');
   await expect(app.page.getByText('No part of the budget is kept in this pot.')).toBeVisible();
-  await expect(pot.moves).toContainText('£100.00');
+  // The move into it from the account, a transfer in both.
+  await expect(pot.transaction('Holiday')).toContainText('£100.00');
+  await expect(pot.transaction('Holiday').getByLabel('Category for Holiday')).toHaveValue('Transfer: Monzo Current Account ••1234');
 });
 
 test('hides a pot from the sidebar', async () => {

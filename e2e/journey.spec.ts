@@ -181,7 +181,7 @@ test('links Monzo, which asks for approval in the Monzo app', async () => {
   await expect(app.page).toHaveURL(/\/bank\/callback\?.*code=/);
   await accounts.continueInMonzo();
   await accounts.finishLinking();
-  await expect(accounts.account(MONZO)).toContainText('£1,307.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
   await expect(accounts.account(MONZO)).toContainText('Reconnect by');
 });
 
@@ -197,7 +197,7 @@ test('reconnects Monzo after its 90-day approval runs out', async () => {
   await accounts.continueInMonzo();
   await accounts.finishLinking();
   await expect(accounts.account(MONZO)).toContainText('Reconnect by');
-  await expect(accounts.account(MONZO)).toContainText('£1,307.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
 });
 
 test('categorises new bank transactions with rules and recurring transactions', async () => {

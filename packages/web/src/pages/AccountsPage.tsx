@@ -60,6 +60,7 @@ function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { nam
           bankBalance: null,
           lastSyncedAt: null,
           bank: null,
+          pot: null,
         },
       ]),
   });
@@ -473,7 +474,8 @@ export function AccountsPage() {
       <Table<Account>
         scroll={narrow ? undefined : { x: 'max-content' }}
         rowKey="id"
-        dataSource={accounts.data ?? []}
+        // Pots are accounts too, but they're listed under their account in the sidebar, not here.
+        dataSource={(accounts.data ?? []).filter((account) => !account.pot)}
         loading={accounts.isPending}
         pagination={false}
         onRow={rowTestId((account) => `account-${account.name}`)}

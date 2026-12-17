@@ -194,6 +194,32 @@ describe('Monzo webhooks', () => {
     ]);
   });
 
+  it('records money moved to or from a pot as a transfer to or from its account', async () => {
+    const accountId = await link();
+    const accounts = async () => (await m.call('GET', '/accounts')).body as { id: string; name: string; balance: number }[];
+    const holiday = (await accounts()).find((account) => account.name === 'Holiday') as { id: string; balance: number };
+    const move = {
+      account_id: 'acc_mock_monzo',
+      id: 'tx_move',
+      amount: -2000,
+      created: '2026-12-14T10:00:00Z',
+      settled: '2026-12-14T10:00:00Z',
+    };
+    const pot = (potId: string) => ({ description: potId, scheme: 'uk_retail_pot', metadata: { pot_id: potId } });
+    expect(await (await send({ type: 'transaction.created', data: { ...move, ...pot('pot_mock_holiday') } })).json()).toEqual({
+      imported: 1,
+    });
+    expect((await accounts()).find((account) => account.id === holiday.id)?.balance).toBe(holiday.balance + 2000);
+    const [side] = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items;
+    expect(side).toMatchObject({ payee: 'Holiday', amount: -2000, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: holiday.id });
+
+    // A pot the app doesn't have an account for yet waits for the hourly sync.
+    expect(await (await send({ type: 'transaction.created', data: { ...move, id: 'tx_new', ...pot('pot_new') } })).json()).toEqual({
+      ignored: true,
+    });
+    expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Ignored: money moved to or from a pot the app doesn’t have yet/));
+  });
+
   it('leaves out what it never imports, and what comes without its details', async () => {
     await link();
     const base = {
@@ -204,14 +230,10 @@ describe('Monzo webhooks', () => {
       description: 'X',
       settled: '',
     };
-    for (const data of [
-      { decline_reason: 'INSUFFICIENT_FUNDS' },
-      { amount: 0 },
-      { scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_mock_holiday' } },
-    ]) {
+    for (const data of [{ decline_reason: 'INSUFFICIENT_FUNDS' }, { amount: 0 }]) {
       expect(await (await send({ type: 'transaction.created', data: { ...base, ...data } })).json()).toEqual({ ignored: true });
     }
-    expect(logs.filter((line) => line.startsWith('[webhook] Ignored: a transaction the app leaves out'))).toHaveLength(3);
+    expect(logs.filter((line) => line.startsWith('[webhook] Ignored: a transaction the app leaves out'))).toHaveLength(2);
     for (const missing of ['id', 'created', 'description', 'amount']) {
       const data: Record<string, unknown> = { ...base };
       delete data[missing];

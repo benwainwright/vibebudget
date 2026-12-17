@@ -169,7 +169,8 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             </Divider>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {accounts.data
-                ?.filter((account) => !account.closed && !account.hidden)
+                // Pots have their own list, below.
+                ?.filter((account) => !account.closed && !account.hidden && !account.pot)
                 .map((account) => (
                   <SideLink
                     key={account.id}

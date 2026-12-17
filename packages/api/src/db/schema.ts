@@ -50,6 +50,8 @@ export const accounts = pgTable('accounts', {
   lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
   /** The balance the bank reported at the last sync, to check the app's against. Null if the bank doesn't say. */
   bankBalance: integer('bank_balance'),
+  /** For a savings pot (Monzo's), the account it belongs to; its external id is then the pot's id. */
+  potOf: text('pot_of').references((): AnyPgColumn => accounts.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 });
 

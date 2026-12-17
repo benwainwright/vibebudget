@@ -158,6 +158,7 @@ describe('schema', () => {
     expect(references).toEqual([
       'bank_links',
       'bank_links',
+      'accounts',
       'category_groups',
       'categories',
       'categories',

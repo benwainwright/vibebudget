@@ -6,7 +6,7 @@ import {
   type Institution,
   type Minor,
   type Pot,
-  type PotMovement,
+  TRANSFER_CATEGORY_ID,
 } from '@budget/core';
 import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider, type WebhookChanges } from './bank-provider.ts';
@@ -20,6 +20,17 @@ import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type
  * already imported is skipped, so a long look-back costs nothing but time.
  */
 export const OVERLAP_DAYS = 35;
+/** Monzo only shares the last 90 days once an account has been linked for five minutes. */
+export const POT_HISTORY_DAYS = 89;
+/** How far apart a bill paid from a pot and the move out of the pot that paid it can be. */
+const POT_PAYMENT_DAYS = 3;
+/** The pots whose opening balance has been moved into their accounts. */
+const POT_OPENINGS_KEY = 'potOpenings';
+const daysBetween = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) / DAY_MS;
+/** The import id, in the account a pot belongs to, of what was in the pot before its history in the app began. */
+export const potOpeningId = (potId: string) => `pot-opening:${potId}`;
+/** The import id the app gives the move out of a pot that paid a bill, when the bank doesn't list one. */
+const fromPotId = (billId: string) => `${billId}:from-pot`;
 
 export interface SyncResult {
   accountId: string;
@@ -127,26 +138,51 @@ export class BankService {
     return { accountIds };
   }
 
-  /** Imports new transactions for one linked account. */
+  /** Imports new transactions for one linked account, and its pots' if its bank has them. */
   async syncAccount(accountId: string): Promise<SyncResult> {
     const account = (await this.repository.linkedAccounts()).find((candidate) => candidate.id === accountId);
     if (!account) throw new NotFoundError('Linked account', accountId);
     const provider = this.provider(account.provider);
 
     const firstSync = account.lastSyncedAt === null;
+    const pots = provider.allPots
+      ? await this.whileLinked(account.bankLinkId, () =>
+          (provider.allPots as NonNullable<typeof provider.allPots>)(account.externalId, account.bankLinkId),
+        )
+      : [];
+    const known = await this.repository.potAccounts(accountId);
+    // A pot new to the app brings in as much of its history as the bank still shares.
+    const newPot = pots.some((pot) => !pot.deleted && !known.has(pot.id));
     const dateFrom = firstSync
       ? undefined
-      : toIsoDate(new Date(new Date(account.lastSyncedAt as string).getTime() - OVERLAP_DAYS * DAY_MS));
+      : toIsoDate(
+          new Date(
+            Math.min(
+              new Date(account.lastSyncedAt as string).getTime() - OVERLAP_DAYS * DAY_MS,
+              newPot ? this.now().getTime() - POT_HISTORY_DAYS * DAY_MS : Infinity,
+            ),
+          ),
+        );
     const memory = await this.repository.payeeCategories();
     const fetched = await this.whileLinked(account.bankLinkId, () =>
       provider.transactions(account.externalId, dateFrom, account.bankLinkId),
     );
-    // Rules and recurring transactions first, then the category last used for the payee.
-    const booked = await this.automation.forImport(
+    const potAccounts = await this.savePotAccounts(accountId, account.bankLinkId, pots, fetched);
+    // A bill whose move out of the pot the app already added doesn't take a move the bank lists.
+    const covered = await this.repository.knownImports(
       accountId,
-      fetched,
-      (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
+      fetched.filter((transaction) => transaction.potId && !transaction.potTransfer).map((bill) => fromPotId(bill.importId)),
     );
+    const moves = this.potMoves(fetched, potAccounts, new Map(pots.map((pot) => [pot.id, pot.name])), covered);
+    // Rules and recurring transactions first, then the category last used for the payee.
+    const booked = [
+      ...(await this.automation.forImport(
+        accountId,
+        fetched.filter((transaction) => !transaction.potTransfer),
+        (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
+      )),
+      ...moves,
+    ];
 
     // Kept so the app can show when its balance and the bank's disagree.
     const balance = await this.whileLinked(account.bankLinkId, () => provider.balance(account.externalId, account.bankLinkId));
@@ -185,11 +221,128 @@ export class BankService {
         await this.automation.forImport(accountId, pending, (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null),
       );
     }
+    const openings = await this.openPots(accountId, pots, potAccounts);
+    // A new account's starting balance counted the money in its pots, which their opening moves have taken out.
+    if (firstSync && openings !== 0) await this.repository.adjustStartingBalance(accountId, openings, toIsoDate(this.now()));
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString(), balance);
+    for (const pot of pots) {
+      await this.repository.markSynced(potAccounts.get(pot.id) as string, this.now().toISOString(), pot.balance);
+    }
     // A first sync brings in history, not new income.
     const income = firstSync ? 0 : await this.countIncome(booked, added);
     return { accountId, imported: added.size, ...(income > 0 ? { income } : {}) };
+  }
+
+  /**
+   * Makes or updates the account that holds each of an account's pots. A pot
+   * the bank has deleted only gets one if money moved through it lately.
+   * Returns their ids by pot id.
+   */
+  private async savePotAccounts(
+    accountId: string,
+    linkId: string,
+    pots: readonly (Pot & { deleted: boolean })[],
+    fetched: readonly ImportedTransaction[],
+  ): Promise<Map<string, string>> {
+    if (pots.length === 0) return new Map();
+    const { currency } = await this.repository.getAccount(accountId);
+    const used = new Set(fetched.map((transaction) => transaction.potId));
+    const known = await this.repository.potAccounts(accountId);
+    const ids = new Map<string, string>();
+    for (const pot of pots) {
+      if (pot.deleted && !used.has(pot.id) && !known.has(pot.id)) continue;
+      ids.set(pot.id, await this.repository.savePotAccount({ id: accountId, bankLinkId: linkId, currency }, pot));
+    }
+    return ids;
+  }
+
+  /**
+   * Money moved between the account and its pots, as transfers to and from
+   * each pot's account. A bill paid from a pot comes out of the account, so
+   * the money first moves there from the pot: when the bank doesn't list that
+   * move, the app adds it.
+   */
+  private potMoves(
+    fetched: readonly ImportedTransaction[],
+    potAccounts: ReadonlyMap<string, string>,
+    names: ReadonlyMap<string, string>,
+    covered: ReadonlySet<string> = new Set(),
+  ): ImportedTransaction[] {
+    const transfer = (transaction: ImportedTransaction): ImportedTransaction => {
+      const { potTransfer: _, ...rest } = transaction;
+      const potId = transaction.potId as string;
+      return {
+        ...rest,
+        payee: names.get(potId) as string,
+        categoryId: TRANSFER_CATEGORY_ID,
+        transferAccountId: potAccounts.get(potId) as string,
+        recurringId: null,
+      };
+    };
+    const moves = fetched.filter((transaction) => transaction.potTransfer && potAccounts.has(transaction.potId as string));
+    const unmatched = [...moves];
+    const fromPots: ImportedTransaction[] = [];
+    const bills = fetched.filter(
+      (transaction) =>
+        !transaction.potTransfer && potAccounts.has(transaction.potId as string) && !covered.has(fromPotId(transaction.importId)),
+    );
+    for (const bill of bills) {
+      const move = unmatched.find(
+        (candidate) =>
+          candidate.potId === bill.potId && candidate.amount === -bill.amount && daysBetween(candidate.date, bill.date) <= POT_PAYMENT_DAYS,
+      );
+      if (move) unmatched.splice(unmatched.indexOf(move), 1);
+      else
+        fromPots.push({
+          importId: fromPotId(bill.importId),
+          date: bill.date,
+          amount: -bill.amount,
+          payee: '',
+          memo: '',
+          potId: bill.potId,
+        });
+    }
+    return [...moves, ...fromPots].map(transfer);
+  }
+
+  /**
+   * Moves into each pot's account what was in the pot before its history in
+   * the app began, from the account it belongs to: once, when the pot is new
+   * to the app. Returns how much moved.
+   */
+  private async openPots(
+    accountId: string,
+    pots: readonly (Pot & { deleted: boolean })[],
+    potAccounts: ReadonlyMap<string, string>,
+  ): Promise<Minor> {
+    const opened = new Set((await this.repository.getSetting<string[]>(POT_OPENINGS_KEY)) ?? []);
+    const fresh = pots.filter((pot) => potAccounts.has(pot.id) && !opened.has(pot.id));
+    if (fresh.length === 0) return 0;
+    const accounts = new Map((await this.repository.listAccounts()).map((candidate) => [candidate.id, candidate]));
+    const date = await this.repository.firstDate(accountId, toIsoDate(this.now()));
+    let total = 0;
+    for (const pot of fresh) {
+      const potAccountId = potAccounts.get(pot.id) as string;
+      const opening = pot.balance - (accounts.get(potAccountId) as { balance: Minor }).balance;
+      if (opening !== 0) {
+        await this.repository.importNew(accountId, [
+          {
+            importId: potOpeningId(pot.id),
+            date,
+            amount: -opening,
+            payee: 'Starting balance',
+            memo: '',
+            categoryId: TRANSFER_CATEGORY_ID,
+            transferAccountId: potAccountId,
+          },
+        ]);
+        total += opening;
+      }
+      opened.add(pot.id);
+    }
+    await this.repository.setSetting(POT_OPENINGS_KEY, [...opened]);
+    return total;
   }
 
   /**
@@ -210,13 +363,12 @@ export class BankService {
   private async withPots(accountId: string) {
     const account = (await this.repository.linkedAccounts()).find((candidate) => candidate.id === accountId);
     const provider = account ? this.providers.get(account.provider) : undefined;
-    if (!account || !provider?.pots || !provider.movePot || !provider.mainBalance || !provider.potActivity) {
+    if (!account || !provider?.pots || !provider.movePot || !provider.mainBalance) {
       throw new BadRequestError('That account has no pots the app can use.');
     }
     return {
       account,
       pots: provider.pots.bind(provider),
-      potActivity: provider.potActivity.bind(provider),
       movePot: provider.movePot.bind(provider),
       mainBalance: provider.mainBalance.bind(provider),
     };
@@ -232,16 +384,6 @@ export class BankService {
   async pots(accountId: string): Promise<Pot[]> {
     const { account, pots } = await this.withPots(accountId);
     return this.whileLinked(account.bankLinkId, () => pots(account.externalId, account.bankLinkId));
-  }
-
-  /** A pot, and the money moved into and out of it recently. */
-  async potActivity(accountId: string, potId: string): Promise<{ pot: Pot; movements: PotMovement[] }> {
-    const { account, pots, potActivity } = await this.withPots(accountId);
-    return this.whileLinked(account.bankLinkId, async () => {
-      const pot = (await pots(account.externalId, account.bankLinkId)).find((candidate) => candidate.id === potId);
-      if (!pot) throw new NotFoundError('Pot', potId);
-      return { pot, movements: await potActivity(account.externalId, account.bankLinkId, potId) };
-    });
   }
 
   /** What is in an account with pots outside them, available to spend. */
@@ -272,13 +414,21 @@ export class BankService {
    * sync would: as pending until it settles, then in the ledger, taking the
    * category chosen while it was pending. Recording it again changes nothing.
    */
-  async recordFromBank(accountId: string, payment: ImportedTransaction, settled: boolean): Promise<SyncResult> {
-    const memory = await this.repository.payeeCategories();
-    const [categorised] = (await this.automation.forImport(
-      accountId,
-      [payment],
-      (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
-    )) as [ImportedTransaction];
+  async recordFromBank(accountId: string, payment: ImportedTransaction, settled: boolean): Promise<SyncResult | null> {
+    let categorised: ImportedTransaction;
+    if (payment.potTransfer) {
+      // A move to or from a pot is a transfer to or from its account; a pot the app doesn't have yet waits for the next sync.
+      const pot = (await this.repository.potAccounts(accountId)).get(payment.potId as string);
+      if (!pot) return null;
+      [categorised] = this.potMoves([payment], new Map([[pot.potId, pot.id]]), new Map([[pot.potId, pot.name]])) as [ImportedTransaction];
+    } else {
+      const memory = await this.repository.payeeCategories();
+      [categorised] = (await this.automation.forImport(
+        accountId,
+        [payment],
+        (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
+      )) as [ImportedTransaction];
+    }
     if (!settled) {
       await this.repository.savePending(accountId, categorised);
       return { accountId, imported: 0 };

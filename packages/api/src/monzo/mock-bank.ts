@@ -13,7 +13,8 @@ import type { MonzoTransaction, MonzoWebhook } from './client.ts';
  *   itself, so the app's "approve in the Monzo app" step can be tested.
  * - `POST /mock/expire` simulates Monzo's 90-day re-approval: existing tokens
  *   stop working until you reconnect.
- * - `POST /mock/transactions` adds a transaction; with `potId`, a bill paid from that pot.
+ * - `POST /mock/transactions` adds a transaction; with `potId`, a bill paid from that pot (and with
+ *   `listMove`, the move out of the pot that paid it, listed as its own transaction).
  * - `POST /mock/settle` settles every pending card payment.
  * - `/webhooks` keeps the webhooks registered, but never calls them;
  *   `GET /mock/webhooks` lists them.
@@ -117,10 +118,20 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   });
 
   app.post('/mock/transactions', async (c) => {
-    const body = await c.req.json<{ amount: string; name: string; date?: string; potId?: string }>();
+    const body = await c.req.json<{ amount: string; name: string; date?: string; potId?: string; listMove?: boolean }>();
+    const amount = Math.round(Number(body.amount) * 100);
+    // A bill paid from a pot comes out of the pot, as Monzo moves the money to the account to pay it.
+    // Monzo may not list that move; with `listMove` it does.
+    const pot = pots.find((candidate) => candidate.id === body.potId);
+    if (pot) {
+      pot.balance += amount;
+      if (body.listMove)
+        add({ created: at(0), amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: { pot_id: pot.id } });
+      else balance -= amount;
+    }
     add({
       created: body.date ? `${body.date}T12:00:00.000Z` : at(0),
-      amount: Math.round(Number(body.amount) * 100),
+      amount,
       description: body.name.toUpperCase(),
       merchant: { name: body.name },
       // A bill paid from a pot, as a direct debit.

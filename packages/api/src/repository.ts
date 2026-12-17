@@ -84,6 +84,8 @@ export interface ImportedTransaction {
   recurringId?: string | null;
   /** Makes it a transfer to or from this account once imported. */
   transferAccountId?: string | null;
+  /** Money moved between the account and one of its savings pots (`potId`), not spent. */
+  potTransfer?: boolean;
   /** The bank's savings pot it was paid from or into. */
   potId?: string | null;
 }
@@ -162,6 +164,13 @@ export interface LinkedAccount {
   bankLinkId: string;
   lastSyncedAt: string | null;
   provider: BankProviderId;
+}
+
+export interface PotAccountRow {
+  id: string;
+  potId: string;
+  name: string;
+  closed: boolean;
 }
 
 export interface NewLinkedAccount {
@@ -505,6 +514,7 @@ export class Repository {
       balance,
       bankBalance: row.bankBalance,
       lastSyncedAt: toIso(row.lastSyncedAt),
+      pot: row.potOf ? { accountId: row.potOf, potId: row.externalId as string } : null,
       bank: link
         ? {
             provider: link.provider,
@@ -571,6 +581,8 @@ export class Repository {
 
   /** Deletes an account and its transactions, and the bank link if nothing else uses it. */
   async deleteAccount(accountId: string): Promise<void> {
+    // Its pots' accounts go with it, each like any other account.
+    for (const pot of (await this.potAccounts(accountId)).values()) await this.deleteAccount(pot.id);
     // Transfers to the account lose their other side, so they need a category again.
     await this.db
       .update(schema.transactions)
@@ -602,7 +614,10 @@ export class Repository {
       .from(schema.accounts)
       .where(eq(schema.accounts.id, accountId));
     if (!account) throw new NotFoundError('Account', accountId);
-    await this.db.update(schema.accounts).set({ bankLinkId: null }).where(eq(schema.accounts.id, accountId));
+    await this.db
+      .update(schema.accounts)
+      .set({ bankLinkId: null })
+      .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
     // Without the bank, nothing would ever settle them.
     await this.replacePending(accountId, []);
     await this.dropUnusedLink(account.bankLinkId);
@@ -657,8 +672,57 @@ export class Repository {
       })
       .from(schema.accounts)
       .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
-      .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`));
+      // A pot's account isn't synced by itself: it comes in with the account it belongs to.
+      .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`, isNull(schema.accounts.potOf)));
     return rows.map((row) => ({ ...row, lastSyncedAt: toIso(row.lastSyncedAt) })) as LinkedAccount[];
+  }
+
+  /** The accounts that hold an account's savings pots, by the bank's pot id. */
+  async potAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
+    const rows = await this.db
+      .select({ id: schema.accounts.id, potId: schema.accounts.externalId, name: schema.accounts.name, closed: schema.accounts.closed })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.potOf, accountId));
+    return new Map(rows.map((row) => [row.potId as string, row as PotAccountRow]));
+  }
+
+  /**
+   * Makes or updates the account that holds one of an account's savings pots.
+   * A pot the bank has deleted keeps its account, closed.
+   */
+  async savePotAccount(parent: { id: string; bankLinkId: string; currency: string }, pot: { id: string; name: string; deleted: boolean }) {
+    const values = { name: pot.name, closed: pot.deleted, bankLinkId: parent.bankLinkId };
+    const [existing] = await this.db.select({ id: schema.accounts.id }).from(schema.accounts).where(eq(schema.accounts.externalId, pot.id));
+    if (existing) {
+      await this.db.update(schema.accounts).set(values).where(eq(schema.accounts.id, existing.id));
+      return existing.id;
+    }
+    const accountId = id();
+    await this.db
+      .insert(schema.accounts)
+      .values({ id: accountId, type: 'savings', currency: parent.currency, externalId: pot.id, potOf: parent.id, ...values });
+    return accountId;
+  }
+
+  /** Which of these bank ids an account already has a transaction for. */
+  async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
+    if (importIds.length === 0) return new Set();
+    const rows = await this.db
+      .select({ importId: schema.transactions.importId })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
+    return new Set(rows.map((row) => row.importId as string));
+  }
+
+  /** The date of an account's first transaction, or `otherwise` if it has none. */
+  async firstDate(accountId: string, otherwise: string): Promise<string> {
+    const [earliest] = await this.db
+      .select({ date: schema.transactions.date })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), ON_BOOKS))
+      .orderBy(asc(schema.transactions.date))
+      .limit(1);
+    return earliest?.date ?? otherwise;
   }
 
   /** Records a sync, and the balance the bank reported if it reported one. */

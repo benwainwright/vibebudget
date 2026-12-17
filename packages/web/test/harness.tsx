@@ -82,6 +82,7 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   bankBalance: null,
   lastSyncedAt: null,
   bank: null,
+  pot: null,
   ...overrides,
 });
 

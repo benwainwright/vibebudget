@@ -27,8 +27,6 @@ export interface TransactionFilters {
   month?: Month;
   /** Only transactions with this tag. */
   tag?: string;
-  /** Only transactions paid from or into this savings pot. */
-  potId?: string;
   /** Only transactions in this category, whole or as part of a split. */
   categoryId?: string;
   /** Newest first unless given. */
@@ -45,14 +43,13 @@ const sortParams = (filters: TransactionFilters) =>
 
 /** Drops unset filters and the usual order, so the same list always has the same cache key. */
 const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, uncategorised, recurringId, month, tag, potId, categoryId } = filters;
+  const { accountId, uncategorised, recurringId, month, tag, categoryId } = filters;
   return {
     ...(accountId ? { accountId } : {}),
     ...(uncategorised ? { uncategorised } : {}),
     ...(recurringId ? { recurringId } : {}),
     ...(month ? { month } : {}),
     ...(tag ? { tag } : {}),
-    ...(potId ? { potId } : {}),
     ...(categoryId ? { categoryId } : {}),
     ...sortParams(filters),
   };
@@ -142,11 +139,6 @@ export const queries = {
       },
       ...POTS_CACHE,
     }),
-  potActivity: (accountId: string, potId: string) =>
-    queryOptions({
-      queryKey: ['pots', 'activity', accountId, potId],
-      queryFn: () => unwrap(client.accounts[':id'].pots[':potId'].$get({ param: { id: accountId, potId } })),
-    }),
   dashboardLayout: () => queryOptions({ queryKey: ['dashboard-layout'], queryFn: () => unwrap(client.settings.dashboard.$get()) }),
   // Typed in by hand and waiting for the bank's to pair with. Looked at afresh each time, as a sync can pair them.
   awaiting: () => queryOptions({ queryKey: ['awaiting'], queryFn: () => unwrap(client.transactions.awaiting.$get()), staleTime: 0 }),
@@ -190,7 +182,6 @@ export const queries = {
               ...(filters.recurringId ? { recurringId: filters.recurringId } : {}),
               ...(filters.month ? { month: filters.month } : {}),
               ...(filters.tag ? { tag: filters.tag } : {}),
-              ...(filters.potId ? { potId: filters.potId } : {}),
               ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
               ...sortParams(filters),
             },
@@ -215,7 +206,6 @@ export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
-export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
 export const useAwaiting = () => useQuery(queries.awaiting());
 export const useDashboardLayout = () => useQuery(queries.dashboardLayout());

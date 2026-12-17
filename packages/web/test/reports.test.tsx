@@ -196,72 +196,78 @@ describe('pots in the sidebar', () => {
     expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
   });
 
-  it('opens a pot, with what it holds and the money moved in and out', async () => {
+  it('opens a pot, its own account, with what it holds and the money moved in and out as transfers', async () => {
     const holiday = { id: 'holiday', name: 'Holiday', balance: 50000 };
+    const potAccount = account({
+      id: 'pot-acc',
+      name: 'Holiday',
+      type: 'savings',
+      balance: 47500,
+      pot: { accountId: 'acc-1', potId: 'holiday' },
+    });
     const api = mockApi({
       'GET /api/transactions': {
         items: [
           {
             id: 't1',
-            accountId: 'acc-1',
+            accountId: 'pot-acc',
             date: '2026-12-09',
-            amount: -1500,
-            payee: 'Water Co',
+            amount: -2500,
+            payee: 'Holiday',
             memo: '',
             note: '',
             tags: [],
-            categoryId: null,
+            categoryId: 'transfer',
             source: 'bank',
             recurringId: null,
             splits: [],
-            transferAccountId: null,
+            transferAccountId: 'acc-1',
+            balance: 47500,
           },
         ],
         nextCursor: null,
       },
-      'GET /api/accounts': [account()],
+      'GET /api/accounts': [account(), potAccount],
       'GET /api/categories': {
         groups: [{ ...groups[0], potId: 'holiday' }],
         categories: [{ ...categories[0], potId: 'holiday' }, categories[1]],
       },
       'GET /api/pots/all': { accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [holiday], error: null }], hiddenPotIds: [] },
-      'GET /api/accounts/acc-1/pots/holiday': {
-        pot: holiday,
-        movements: [
-          { id: 'm2', date: '2026-12-10', amount: -2500 },
-          { id: 'm1', date: '2026-12-01', amount: 52500 },
-        ],
-      },
     });
     const { user } = renderApp('/data');
-    await user.click(await within(await screen.findByTestId('pots-nav')).findByText('Holiday'));
+    // The pot isn't listed with the accounts, only with the pots.
+    const sidebar = await screen.findByTestId('pots-nav');
+    expect(screen.getAllByText('Holiday')).toHaveLength(1);
+    await user.click(await within(sidebar).findByText('Holiday'));
     expect(await screen.findByRole('heading', { name: 'Holiday' })).toBeInTheDocument();
-    expect(screen.getByTestId('pot-balance')).toHaveTextContent('£500.00');
+    expect(screen.getByTestId('pot-balance')).toHaveTextContent('£475.00');
     expect(await screen.findByText(/Holds the money budgeted for Fun, Games\./)).toBeInTheDocument();
-    const rows = within(screen.getByRole('table', { name: 'Money moved in and out' }))
-      .getAllByRole('row')
-      .slice(1);
-    expect(rows.map((row) => row.textContent)).toEqual(['10 Dec 2026Out of the pot-£25.00', '1 Dec 2026Into the pot£525.00']);
-    // Bills paid from the pot, to categorise like any other transaction.
-    expect(await screen.findByTestId('transaction-Water Co')).toBeInTheDocument();
-    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('potId')).toBe('holiday');
+    expect(await screen.findByTestId('transaction-Holiday')).toBeInTheDocument();
+    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('accountId')).toBe('pot-acc');
+    expect(screen.queryByText('Money moved in and out')).not.toBeInTheDocument();
   });
 
-  it('says when a pot has no moves, holds nothing in the budget, or can’t be read', async () => {
+  it('says when a pot has no moves, holds nothing in the budget, or has no account yet', async () => {
     mockApi({
-      'GET /api/accounts': [account()],
+      'GET /api/accounts': [account(), account({ id: 'quiet-acc', name: 'Quiet', pot: { accountId: 'acc-1', potId: 'quiet' } })],
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
-      'GET /api/accounts/acc-1/pots/quiet': { pot: { id: 'quiet', name: 'Quiet', balance: 0 }, movements: [] },
       'GET /api/transactions': { items: [], nextCursor: null },
-      'GET /api/accounts/acc-1/pots/gone': { status: 404, body: { error: 'Pot gone not found' } },
     });
     const { unmount } = renderApp('/pots/acc-1/quiet');
-    expect(await screen.findByText('No money moved in or out in the last 90 days.')).toBeInTheDocument();
-    expect(screen.getByText(/No part of the budget is kept in this pot\./)).toBeInTheDocument();
-    expect(await screen.findByText('Nothing has been paid from or into this pot yet.')).toBeInTheDocument();
+    expect(await screen.findByText(/No part of the budget is kept in this pot\./)).toBeInTheDocument();
+    expect(await screen.findByText('No money has moved in or out of this pot yet.')).toBeInTheDocument();
     unmount();
-    renderApp('/pots/acc-1/gone');
-    expect(await screen.findByText('Pot gone not found')).toBeInTheDocument();
+    renderApp('/pots/acc-1/new');
+    expect(await screen.findByText('This pot’s transactions show here after its account next syncs with the bank.')).toBeInTheDocument();
+  });
+
+  it('says when the accounts can’t be read on a pot’s page', async () => {
+    mockApi({
+      'GET /api/accounts': { status: 500, body: { error: 'Database asleep' } },
+      'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
+    });
+    renderApp('/pots/acc-1/quiet');
+    expect(await screen.findAllByText('Database asleep')).not.toHaveLength(0);
   });
 
   it('leaves the heading out without an account that has pots', async () => {

@@ -1,4 +1,4 @@
-import { sum, type Pot, type PotMovement } from '@budget/core';
+import { sum, type Pot } from '@budget/core';
 import type { BankProvider, WebhookChanges } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
@@ -15,8 +15,6 @@ export const MONZO_INSTITUTION = { id: 'monzo', name: 'Monzo', logo: '' };
 const ACCESS_DAYS = 90;
 /** Monzo's first transactions date from 2015, so this fetches everything. */
 const BEGINNING = '2015-01-01T00:00:00Z';
-/** After the first five minutes, Monzo only shares the last 90 days. */
-const POT_ACTIVITY_DAYS = 89;
 /** Refresh access tokens a minute before they expire. */
 const EXPIRY_MARGIN_MS = 60_000;
 /** Card payments usually settle within a few days; look back far enough to find every pending one. */
@@ -96,7 +94,7 @@ export class MonzoProvider implements BankProvider {
   async transactions(accountId: string, dateFrom: string | undefined, linkId: string) {
     const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
     const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
-    return transactions.filter((transaction) => isBooked(transaction) && !isPotTransfer(transaction)).map(mapTransaction);
+    return transactions.filter(isBooked).map(mapTransaction);
   }
 
   /** Card payments from the last two weeks that haven't settled yet. */
@@ -109,9 +107,9 @@ export class MonzoProvider implements BankProvider {
   }
 
   /**
-   * The account and its pots together, since pot transfers aren't imported.
-   * Monzo's balance already includes pending card payments, which aren't
-   * imported until they settle, so add them back to get the settled balance.
+   * The account without its pots, which are accounts of their own. Monzo's
+   * balance already includes pending card payments, which aren't imported
+   * until they settle, so add them back to get the settled balance.
    */
   async balance(accountId: string, linkId: string) {
     return this.whileApproved(linkId, async (token) => {
@@ -120,7 +118,7 @@ export class MonzoProvider implements BankProvider {
         this.client.balance(token, accountId),
         this.client.transactions(token, accountId, since),
       ]);
-      return (balance.total_balance ?? balance.balance) - sum(recent.filter(isPending).map((transaction) => transaction.amount));
+      return balance.balance - sum(recent.filter(isPending).map((transaction) => transaction.amount));
     });
   }
 
@@ -131,25 +129,18 @@ export class MonzoProvider implements BankProvider {
 
   /** The account's pots, leaving out deleted ones. */
   async pots(accountId: string, linkId: string): Promise<Pot[]> {
+    const kept = (await this.allPots(accountId, linkId)).filter((pot) => !pot.deleted);
+    return kept.map(({ id, name, balance }) => ({ id, name, balance }));
+  }
+
+  /** Every pot the account has had, deleted ones too, since money may have moved through them. */
+  async allPots(accountId: string, linkId: string): Promise<(Pot & { deleted: boolean })[]> {
     const pots = await this.whileApproved(linkId, (token) => this.client.pots(token, accountId));
     const kept = pots.filter((pot) => !pot.deleted);
     // To find out why pots sometimes vanish: whether Monzo sent none, or only deleted ones.
     if (kept.length === 0)
       console.warn(`Monzo listed ${pots.length} pots for its account ${accountId}, ${pots.length - kept.length} of them deleted`);
-    return kept.map(({ id, name, balance }) => ({ id, name, balance }));
-  }
-
-  /**
-   * Money moved into and out of a pot in the last 90 days, newest first. Monzo
-   * only shares a pot's history as the moves in the account's own feed.
-   */
-  async potActivity(accountId: string, linkId: string, potId: string): Promise<PotMovement[]> {
-    const since = new Date(this.now() - POT_ACTIVITY_DAYS * DAY_MS).toISOString();
-    const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
-    return transactions
-      .filter((transaction) => isPotTransfer(transaction) && transaction.metadata?.pot_id === potId && !transaction.decline_reason)
-      .map((transaction) => ({ id: transaction.id, date: transaction.created.slice(0, 10), amount: -transaction.amount }))
-      .reverse();
+    return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: Boolean(deleted) }));
   }
 
   /** Moves money into a pot (a positive amount) or out of it (negative). */

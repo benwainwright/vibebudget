@@ -60,7 +60,7 @@ import type { BankService } from './bank-service.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import { EnableBankingError } from './enablebanking/client.ts';
 import { MonzoError, type MonzoTransaction } from './monzo/client.ts';
-import { isPotTransfer, mapTransaction } from './monzo/mapping.ts';
+import { mapTransaction } from './monzo/mapping.ts';
 import { GoCardlessError } from './gocardless/client.ts';
 import { AutoBudgeter } from './auto-budget.ts';
 import { PotSync } from './pot-sync.ts';
@@ -293,8 +293,8 @@ export function createApp(deps: AppDependencies) {
           amount: data.amount ?? null,
           settled: Boolean(data.settled),
         };
-        // Declined payments, card checks and moves to and from pots are never imported.
-        if (data.decline_reason || data.amount === 0 || isPotTransfer(data as MonzoTransaction)) {
+        // Declined payments and card checks are never imported.
+        if (data.decline_reason || data.amount === 0) {
           logEvent('webhook', 'Ignored: a transaction the app leaves out', { type, ...about });
           return c.json({ ignored: true }, 200);
         }
@@ -311,6 +311,10 @@ export function createApp(deps: AppDependencies) {
         }
         try {
           const result = await bank.recordFromBank(account.id, mapTransaction(data as MonzoTransaction), Boolean(data.settled));
+          if (!result) {
+            logEvent('webhook', 'Ignored: money moved to or from a pot the app doesn’t have yet; the hourly sync will bring it in', about);
+            return c.json({ ignored: true }, 200);
+          }
           await autoBudgeter.afterSync([result]);
           await warnings.check(new URL(publicUrl(c.req.url, c.req.header('x-forwarded-proto'))).origin);
           logEvent('webhook', data.settled ? 'Recorded in the ledger' : 'Recorded as pending', {
@@ -712,12 +716,6 @@ export function createApp(deps: AppDependencies) {
 
     /** Every pot, for the sidebar, and which of them it leaves out. */
     .get('/pots/all', async (c) => c.json(await pots.list(), 200))
-
-    /** One pot, and the money moved into and out of it recently. */
-    .get('/accounts/:id/pots/:potId', zValidator('param', z.object({ id: z.string().min(1), potId: z.string().min(1) })), async (c) => {
-      const { id, potId } = c.req.valid('param');
-      return c.json(await bank.potActivity(id, potId), 200);
-    })
 
     /** How the home page is laid out, the same on every device. */
     .get('/settings/dashboard', async (c) => c.json(await repository.dashboardLayout(), 200))

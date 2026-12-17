@@ -1,4 +1,4 @@
-import type { BankProviderId, Institution, Minor, Pot, PotMovement } from '@budget/core';
+import type { BankProviderId, Institution, Minor, Pot } from '@budget/core';
 import type { ImportedTransaction } from './repository.ts';
 
 export interface StartedLink {
@@ -65,8 +65,11 @@ export interface BankProvider {
   pots?(accountId: string, linkId: string): Promise<Pot[]>;
   /** What can be spent from the account now, outside its pots (banks with pots). */
   mainBalance?(accountId: string, linkId: string): Promise<Minor>;
-  /** Money moved into and out of a pot recently, newest first (banks with pots). */
-  potActivity?(accountId: string, linkId: string, potId: string): Promise<PotMovement[]>;
+  /**
+   * Every pot the account has had, deleted ones too (banks with pots). Each is
+   * kept as an account of its own, and moves to and from it come in as transfers.
+   */
+  allPots?(accountId: string, linkId: string): Promise<(Pot & { deleted: boolean })[]>;
   /** Makes sure the bank tells `url` about new transactions as they happen (Monzo). */
   ensureWebhook?(accountId: string, linkId: string, url: string): Promise<WebhookChanges>;
   /** Moves money into a pot (a positive amount) or out of it (negative). */

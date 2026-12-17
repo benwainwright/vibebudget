@@ -41,6 +41,11 @@ export interface Account {
   /** When it last synced with a bank, even if it isn't linked now (such as an imported account). */
   lastSyncedAt: string | null;
   bank: LinkedBank | null;
+  /**
+   * For a bank's savings pot, kept as an account of its own: the account it
+   * belongs to and the bank's id for the pot. Money moved between them is a transfer.
+   */
+  pot: { accountId: string; potId: string } | null;
 }
 
 export interface LinkedBank {
