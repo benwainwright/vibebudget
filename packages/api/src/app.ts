@@ -64,6 +64,7 @@ import { GoCardlessError } from './gocardless/client.ts';
 import { AutoBudgeter } from './auto-budget.ts';
 import { PotSync } from './pot-sync.ts';
 import type { Repository } from './repository.ts';
+import { vapidKeys, Warnings, webPushSender, type PushSender } from './warnings.ts';
 
 export interface AppDependencies {
   repository: Repository;
@@ -72,6 +73,8 @@ export interface AppDependencies {
   authSecret: string;
   cronSecret: string | undefined;
   now?: () => Date;
+  /** Sends push notifications; the Web Push protocol unless a test gives another. */
+  sendPush?: PushSender;
 }
 
 const monthParam = z.object({ month: monthSchema });
@@ -99,6 +102,12 @@ function publicUrl(requestUrl: string, forwardedProto: string | undefined): stri
   if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`;
   return url.toString();
 }
+
+/** A browser's push subscription, as PushSubscription.toJSON() gives it. */
+const pushSubscriptionSchema = z.object({
+  endpoint: z.url({ protocol: /^https$/ }).max(2000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
 
 /** What Monzo sends: https://docs.monzo.com/#webhooks */
 const monzoWebhookSchema = z.object({ type: z.string(), data: z.object({ account_id: z.string() }).partial().optional() });
@@ -144,6 +153,7 @@ export function createApp(deps: AppDependencies) {
   const automation = new Automation(repository);
   const pots = new PotSync(repository, bank, now);
   const autoBudgeter = new AutoBudgeter(repository, pots, now);
+  const warnings = new Warnings(repository, now, deps.sendPush ?? webPushSender(deps.authSecret));
   const signIns = new SignInLimiter();
   const recurringSummary = async (recurringId: string) =>
     (await automation.recurringSummaries()).find((summary) => summary.id === recurringId);
@@ -224,8 +234,10 @@ export function createApp(deps: AppDependencies) {
       // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
       const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
       // Daily, so webhooks come back if Monzo drops them or the app moves address.
-      const webhooks = await registerWebhooks(publicUrl(c.req.url, c.req.header('x-forwarded-proto')), 'daily sync');
-      return c.json({ results, pots: potResult, webhooks, ...(autoBudget ? { autoBudget } : {}) }, 200);
+      const address = publicUrl(c.req.url, c.req.header('x-forwarded-proto'));
+      const webhooks = await registerWebhooks(address, 'daily sync');
+      const warned = await warnings.check(new URL(address).origin);
+      return c.json({ results, pots: potResult, webhooks, warned, ...(autoBudget ? { autoBudget } : {}) }, 200);
     })
 
     /**
@@ -261,6 +273,7 @@ export function createApp(deps: AppDependencies) {
             return c.json({ ignored: true }, 200);
           }
           await autoBudgeter.afterSync([result]);
+          await warnings.check(new URL(publicUrl(c.req.url, c.req.header('x-forwarded-proto'))).origin);
           logEvent('webhook', 'Synced', { account: result.accountId, imported: result.imported, error: result.error ?? null });
           return c.json({ imported: result.imported }, 200);
         } catch (error) {
@@ -480,6 +493,17 @@ export function createApp(deps: AppDependencies) {
       ]);
       const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
       return c.json(forecast({ today, months, opening, recurring, matches, budget: input, targets, recent }), 200);
+    })
+
+    // Push notifications, for when a warning on the home page turns red.
+    .get('/push/key', (c) => c.json({ publicKey: vapidKeys(deps.authSecret).publicKey }, 200))
+    .post('/push/subscriptions', zValidator('json', pushSubscriptionSchema), async (c) => {
+      await warnings.subscribe(c.req.valid('json'));
+      return c.json({ ok: true }, 201);
+    })
+    .delete('/push/subscriptions', zValidator('json', pushSubscriptionSchema.pick({ endpoint: true })), async (c) => {
+      await warnings.unsubscribe(c.req.valid('json').endpoint);
+      return c.json({ ok: true }, 200);
     })
 
     .get('/tags', async (c) => c.json(await repository.listTags(), 200))

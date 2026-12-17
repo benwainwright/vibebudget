@@ -14,6 +14,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities';
 import { Button, Drawer, Flex, Grid, Select, Switch, Typography } from 'antd';
 import { useCategories } from '../queries.ts';
+import { PushSwitch } from './PushSwitch.tsx';
 import { Muted, MoveButtons } from '../ui.tsx';
 
 /** What each section is called. */
@@ -156,6 +157,10 @@ export function DashboardCustomiser({
             onChange={(chosen: string[]) => onChange({ ...layout, categories: chosen })}
             style={{ width: '100%' }}
           />
+        </Flex>
+        <Flex vertical gap={6}>
+          <Typography.Text strong>Notifications</Typography.Text>
+          <PushSwitch />
         </Flex>
       </Flex>
     </Drawer>

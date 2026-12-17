@@ -1,0 +1,178 @@
+import {
+  addMonths,
+  billsAtRisk,
+  computeBudget,
+  forecast,
+  formatMoney,
+  monthOf,
+  payPeriod,
+  toIsoDate,
+  type ForecastTargets,
+  type IsoDate,
+} from '@budget/core';
+import { createECDH, createHash } from 'node:crypto';
+import { sendNotification } from 'web-push';
+import { logEvent } from './log.ts';
+import type { Repository } from './repository.ts';
+
+/** The home page's warning cards that can tell you when they turn red. */
+export const WARNING_CARDS = ['overspent', 'bills', 'forecast'] as const;
+export type WarningCard = (typeof WARNING_CARDS)[number];
+
+/** How far ahead the forecast warning looks, as the home page does. */
+export const FORECAST_MONTHS = 12;
+
+export interface Warning {
+  /** What's wrong, one key each (a category id, or the day money runs out). */
+  keys: string[];
+  title: string;
+  body: string;
+}
+
+/** A browser's push subscription, as PushSubscription.toJSON() gives it. */
+export interface PushSubscriptionRecord {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+/** Sends one push message; rejects with a statusCode of 404 or 410 when the subscription has gone. */
+export type PushSender = (subscription: PushSubscriptionRecord, payload: string, origin: string) => Promise<void>;
+
+const SUBSCRIPTIONS_KEY = 'pushSubscriptions';
+const STATE_KEY = 'warningState';
+
+/**
+ * The app's VAPID keys, which push services use to know messages come from
+ * it. They're made from AUTH_SECRET, so there's nothing more to set up, and
+ * they stay the same from one start to the next.
+ */
+export function vapidKeys(authSecret: string): { publicKey: string; privateKey: string } {
+  const privateKey = createHash('sha256').update(`vapid:${authSecret}`).digest();
+  const ecdh = createECDH('prime256v1');
+  ecdh.setPrivateKey(privateKey);
+  return { publicKey: ecdh.getPublicKey().toString('base64url'), privateKey: privateKey.toString('base64url') };
+}
+
+/** Sends with the Web Push protocol, signed with the app's VAPID keys. */
+export function webPushSender(authSecret: string): PushSender {
+  const { publicKey, privateKey } = vapidKeys(authSecret);
+  return async (subscription, payload, origin) => {
+    await sendNotification(subscription, payload, {
+      vapidDetails: { subject: origin.startsWith('https:') ? origin : 'mailto:budget@example.com', publicKey, privateKey },
+      TTL: 24 * 60 * 60,
+    });
+  };
+}
+
+const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+const day = (date: IsoDate) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/**
+ * Watches the home page's warnings, and sends a push notification for a card
+ * when something new turns it red: a category newly overspent, a bill newly
+ * at risk, or money newly running out. Run after a sync in the background.
+ */
+export class Warnings {
+  constructor(
+    private readonly repository: Repository,
+    private readonly now: () => Date,
+    private readonly send: PushSender,
+  ) {}
+
+  /** What each warning card says now; a card with no keys is green. */
+  async current(): Promise<Record<WarningCard, Warning>> {
+    const today = toIsoDate(this.now());
+    const month = monthOf(today);
+    const [input, recurring, matches, accounts, recent] = await Promise.all([
+      this.repository.budgetInput(today),
+      this.repository.listRecurring(),
+      this.repository.recurringMatches(),
+      this.repository.listAccounts(),
+      this.repository.budgetChangesSince(`${addMonths(month, -1)}-01`),
+    ]);
+    const budget = computeBudget(input, month);
+
+    const over = budget.groups.flatMap((group) => group.categories).filter((line) => !line.hidden && line.available < 0);
+    const risks = billsAtRisk(budget, recurring, matches, payPeriod(recurring, today), today);
+    const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
+    const targets: ForecastTargets = 'funded';
+    const { firstShortDay } = forecast({ today, months: FORECAST_MONTHS, opening, recurring, matches, budget: input, targets, recent });
+
+    return {
+      overspent: {
+        keys: over.map((line) => line.id),
+        title: over.length === 1 ? `${over[0]?.name} is overspent` : `${over.length} categories are overspent`,
+        body: `${list(over.map((line) => `${line.name} by ${formatMoney(-line.available)}`))}. Tap to cover it.`,
+      },
+      bills: {
+        keys: risks.map((risk) => risk.categoryId),
+        title: risks.length === 1 ? `A bill might bounce` : `${risks.length} bills might bounce`,
+        body: `${list(risks.map((risk) => `${risk.name} is ${formatMoney(risk.short)} short`))}. Tap to fund it.`,
+      },
+      forecast: {
+        keys: firstShortDay ? [firstShortDay] : [],
+        title: 'Money is forecast to run out',
+        body: firstShortDay ? `Your money drops below zero on ${day(firstShortDay)}. Tap to see the forecast.` : '',
+      },
+    };
+  }
+
+  async subscriptions(): Promise<PushSubscriptionRecord[]> {
+    return (await this.repository.getSetting<PushSubscriptionRecord[]>(SUBSCRIPTIONS_KEY)) ?? [];
+  }
+
+  async subscribe(subscription: PushSubscriptionRecord): Promise<void> {
+    const others = (await this.subscriptions()).filter((saved) => saved.endpoint !== subscription.endpoint);
+    await this.repository.setSetting(SUBSCRIPTIONS_KEY, [...others, subscription]);
+  }
+
+  async unsubscribe(endpoint: string): Promise<void> {
+    await this.repository.setSetting(
+      SUBSCRIPTIONS_KEY,
+      (await this.subscriptions()).filter((saved) => saved.endpoint !== endpoint),
+    );
+  }
+
+  /**
+   * Compares the warnings with last time, and for each card with something
+   * new wrong, notifies every subscribed device. Returns the cards sent.
+   * Never throws, so a sync is never undone by it.
+   */
+  async check(origin: string): Promise<WarningCard[]> {
+    try {
+      const [warnings, before, subscriptions] = await Promise.all([
+        this.current(),
+        this.repository.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
+        this.subscriptions(),
+      ]);
+      await this.repository.setSetting(STATE_KEY, Object.fromEntries(WARNING_CARDS.map((card) => [card, warnings[card].keys])));
+      // The first check only notes where things stand.
+      if (before === null) return [];
+      const turned = WARNING_CARDS.filter((card) => warnings[card].keys.some((key) => !(before[card] ?? []).includes(key)));
+      const dropped = new Set<string>();
+      for (const card of turned) {
+        const { title, body } = warnings[card];
+        // Each opens the home page, where the card says what to do.
+        const payload = JSON.stringify({ card, title, body, url: '/' });
+        for (const subscription of subscriptions.filter((candidate) => !dropped.has(candidate.endpoint))) {
+          try {
+            await this.send(subscription, payload, origin);
+          } catch (error) {
+            const status = (error as { statusCode?: number }).statusCode;
+            // The browser dropped it, or the app was removed: stop sending there.
+            if (status === 404 || status === 410) {
+              dropped.add(subscription.endpoint);
+              await this.unsubscribe(subscription.endpoint);
+            } else logEvent('push', 'Couldn’t send a notification', { card, error: (error as Error).message });
+          }
+        }
+        logEvent('push', 'Warning turned red', { card, devices: subscriptions.length });
+      }
+      return turned;
+    } catch (error) {
+      logEvent('push', 'Couldn’t check the warnings', { error: (error as Error).message });
+      return [];
+    }
+  }
+}

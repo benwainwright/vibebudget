@@ -95,7 +95,14 @@ export async function createTestApp(options: { providers?: ('monzo' | 'enableban
   };
   const providers = (options.providers ?? ['enablebanking', 'gocardless']).map((id) => available[id] as BankProvider);
   const bank = new BankService(repository, providers, () => now);
+  /** Push notifications sent, and what the next send does instead of succeeding. */
+  const pushes: { endpoint: string; payload: Record<string, string>; origin: string }[] = [];
+  const pushFailures: unknown[] = [];
   const app = createApp({
+    sendPush: async (subscription, payload, origin) => {
+      if (pushFailures.length > 0) throw pushFailures.shift();
+      pushes.push({ endpoint: subscription.endpoint, payload: JSON.parse(payload) as Record<string, string>, origin });
+    },
     repository,
     bank,
     appPassword: 'secret',
@@ -126,6 +133,8 @@ export async function createTestApp(options: { providers?: ('monzo' | 'enableban
     mockBank: mock.bank,
     enableBankingMock: eb.bank,
     monzoMock: monzo.bank,
+    pushes,
+    pushFailures,
     call,
     setNow: (value: Date) => {
       now = value;

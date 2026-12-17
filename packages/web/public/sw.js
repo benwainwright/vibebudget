@@ -55,3 +55,34 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+// A warning on the home page turned red while the app was closed. Each card has
+// its own tag, so a newer message for the same card replaces the older one.
+self.addEventListener('push', (event) => {
+  const message = event.data ? event.data.json() : {};
+  event.waitUntil(
+    self.registration.showNotification(message.title ?? 'Budget', {
+      body: message.body,
+      tag: message.card,
+      renotify: true,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: { url: message.url ?? '/' },
+    }),
+  );
+});
+
+// Opens the app at the home page, in the window already open if there is one.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url ?? '/', self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (!open) return self.clients.openWindow(url);
+      await open.focus();
+      return open.navigate(url);
+    })(),
+  );
+});
