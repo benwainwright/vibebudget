@@ -195,3 +195,199 @@ describe('transactions typed in by hand', () => {
     ).toBe(400);
   });
 });
+
+describe('typed in and waiting, off the books', () => {
+  const balance = async () => (await t.call('GET', '/accounts')).body.find((account: { id: string }) => account.id === bankAccount).balance;
+  const activity = async (month = '2026-12') =>
+    (await t.call('GET', `/budget/${month}`)).body.groups
+      .flatMap((group: { categories: { id: string; activity: number }[] }) => group.categories)
+      .find((line: { id: string }) => line.id === food).activity;
+
+  it('counts towards nothing until it’s paired or kept, then counts once', async () => {
+    await bankSends('first', { payee: 'COSTA', amount: -500, date: '2026-12-01', categoryId: food });
+    const typed = (await typeIn({})).body;
+    expect(await balance()).toBe(-500);
+    expect(await activity()).toBe(-500);
+    expect((await inAccount()).map((tx: { payee: string }) => tx.payee)).toEqual(['COSTA']);
+    expect((await t.call('GET', '/reports/spending?from=2026-12&to=2026-12')).body.rows).toEqual([
+      expect.objectContaining({ categoryId: food, amounts: [500] }),
+    ]);
+    expect((await t.call('GET', '/dashboard')).body.uncategorised).toBe(0);
+
+    await bankSends('b1');
+    expect(await balance()).toBe(-1750);
+    expect(await activity()).toBe(-1750);
+    expect((await inAccount()).map((tx: { id: string }) => tx.id)).toContain(typed.id);
+
+    const kept = (await typeIn({ payee: 'Window cleaner', amount: -2000, date: '2026-12-02' })).body;
+    expect(await balance()).toBe(-1750);
+    await t.call('POST', `/transactions/${kept.id}/keep`);
+    expect(await balance()).toBe(-3750);
+  });
+});
+
+describe('pairing with a pending payment', () => {
+  const pending = (importId: string, fields: Record<string, unknown> = {}) => ({
+    importId,
+    date: '2026-12-15',
+    amount: -1250,
+    payee: 'PRET A MANGER',
+    memo: '',
+    ...fields,
+  });
+  const awaiting = async () => (await t.call('GET', '/transactions/awaiting')).body.map((tx: { payee: string }) => tx.payee);
+  const listPending = async () => (await t.call('GET', '/pending')).body;
+
+  it('pairs by hand, shows what was typed in on the payment, and becomes the bank’s when it settles', async () => {
+    const typed = (await typeIn({ payee: 'Lunch', amount: -2000, note: 'With Sam' })).body;
+    await t.repository.replacePending(bankAccount, [
+      pending('far', { payee: 'COSTA', amount: -1990, date: '2026-12-01' }),
+      pending('near', { payee: 'COSTA', amount: -1990 }),
+      pending('refund', { amount: 2000 }),
+    ]);
+    // Nothing pending is surely it, so it still waits.
+    expect(await awaiting()).toEqual(['Lunch']);
+    const options = (await t.call('GET', `/transactions/${typed.id}/pending-options`)).body;
+    expect(options.map((payment: { importId: string }) => payment.importId)).toEqual(['near', 'far']);
+
+    const paired = await t.call('POST', `/transactions/${typed.id}/pair-pending`, { accountId: bankAccount, importId: 'near' });
+    expect(paired.body).toMatchObject({ id: typed.id, awaitingBank: true, pendingImportId: 'near' });
+    expect(await awaiting()).toEqual([]);
+    expect((await listPending()).find((payment: { importId: string }) => payment.importId === 'near')).toMatchObject({
+      payee: 'Lunch',
+      categoryId: food,
+      typedId: typed.id,
+    });
+    // Taken, so not offered again, and the payment's category is what was typed in.
+    expect((await t.call('GET', `/transactions/${typed.id}/pending-options`)).body.map((p: { importId: string }) => p.importId)).toEqual([
+      'far',
+    ]);
+    // Only the two not paired have no category.
+    expect((await t.call('GET', '/dashboard')).body.uncategorisedPending).toBe(2);
+    expect(await inAccount()).toEqual([]);
+
+    // Still pending at the next sync, it stays paired.
+    await t.repository.replacePending(bankAccount, [pending('near', { payee: 'COSTA', amount: -1990 })]);
+    expect(await awaiting()).toEqual([]);
+
+    // Settled, perhaps for another amount, it becomes the bank's: a sync brings in what settled, then what's still pending.
+    expect(await bankSends('near', { payee: 'COSTA', amount: -2100 })).toEqual([]);
+    await t.repository.replacePending(bankAccount, []);
+    expect(await inAccount()).toEqual([
+      expect.objectContaining({ id: typed.id, payee: 'Lunch', amount: -2100, note: 'With Sam', awaitingBank: false, source: 'bank' }),
+    ]);
+  });
+
+  it('pairs by itself with a pending payment that is surely it, when added or when the payment arrives', async () => {
+    await t.repository.replacePending(bankAccount, [pending('p1')]);
+    const first = (await typeIn({})).body;
+    expect(first).toMatchObject({ awaitingBank: true, pendingImportId: 'p1' });
+
+    const second = (await typeIn({ payee: 'Costa', amount: -330 })).body;
+    expect(second.pendingImportId).toBeUndefined();
+    await t.repository.replacePending(bankAccount, [pending('p1'), pending('p2', { payee: 'COSTA COFFEE', amount: -330 })]);
+    expect(await awaiting()).toEqual([]);
+    expect((await listPending()).map((payment: { typedId?: string }) => payment.typedId)).toEqual([first.id, second.id]);
+    // Of two that could be it, the nearer.
+    const far = (await typeIn({ payee: 'Boots', amount: -700, date: '2026-12-12' })).body;
+    const near = (await typeIn({ payee: 'Boots', amount: -700, date: '2026-12-15' })).body;
+    await t.repository.replacePending(bankAccount, [
+      pending('p1'),
+      pending('p2', { payee: 'COSTA COFFEE', amount: -330 }),
+      pending('p3', { payee: 'BOOTS', amount: -700 }),
+    ]);
+    expect((await listPending()).find((payment: { importId: string }) => payment.importId === 'p3').typedId).toBe(near.id);
+    expect(await awaiting()).toEqual([far.payee]);
+  });
+
+  it('waits for the bank again when the payment goes without settling, or settles under a new id', async () => {
+    await t.repository.replacePending(bankAccount, [pending('p1'), pending('p2', { payee: 'COSTA', amount: -330 })]);
+    const pret = (await typeIn({})).body;
+    const costa = (await typeIn({ payee: 'Costa', amount: -330 })).body;
+    expect(pret.pendingImportId).toBe('p1');
+    expect(costa.pendingImportId).toBe('p2');
+    // Some banks give a payment a new id once it's booked: it's still surely the one typed in.
+    expect(await bankSends('booked', {})).toEqual([]);
+    expect(await awaiting()).toEqual([]);
+    // The other was cancelled.
+    await t.repository.replacePending(bankAccount, [pending('other', { payee: 'TFL', amount: -280 })]);
+    expect(await awaiting()).toEqual(['Costa']);
+    await t.repository.replacePending(bankAccount, []);
+    expect(await awaiting()).toEqual(['Costa']);
+  });
+
+  it('changes the category of what was typed in when the payment’s is chosen', async () => {
+    const typed = (await typeIn({})).body;
+    await t.repository.replacePending(bankAccount, [pending('p1')]);
+    const chosen = await t.call('PUT', `/pending/${bankAccount}/p1`, { categoryId: fun, transferAccountId: null });
+    expect(chosen.body).toMatchObject({ categoryId: fun, typedId: typed.id });
+    expect((await t.call('PUT', `/pending/${bankAccount}/p1`, { categoryId: 'transfer', transferAccountId: cashAccount })).status).toBe(
+      400,
+    );
+
+    const split = (
+      await typeIn({
+        payee: 'Tesco',
+        amount: -3000,
+        categoryId: null,
+        splits: [
+          { categoryId: food, amount: -2000, payee: '' },
+          { categoryId: fun, amount: -1000, payee: '' },
+        ],
+      })
+    ).body;
+    await t.repository.replacePending(bankAccount, [pending('p1'), pending('p2', { payee: 'TESCO', amount: -3000 })]);
+    expect((await t.call('GET', '/transactions/awaiting')).body).toEqual([]);
+    expect((await listPending()).find((p: { importId: string }) => p.importId === 'p2')).toMatchObject({
+      categoryId: SPLIT_CATEGORY_ID,
+      typedId: split.id,
+    });
+    expect((await t.call('PUT', `/pending/${bankAccount}/p2`, { categoryId: food, transferAccountId: null })).status).toBe(400);
+  });
+
+  it('turns away a payment that is gone, goes the other way or is taken, and a split for another amount', async () => {
+    const typed = (await typeIn({})).body;
+    const other = (await typeIn({ payee: 'Other', amount: -999, date: '2026-11-01' })).body;
+    await t.repository.replacePending(bankAccount, [pending('p1'), pending('in', { amount: 500 }), pending('big', { amount: -9999 })]);
+    const pairPending = (id: string, importId: string) =>
+      t.call('POST', `/transactions/${id}/pair-pending`, { accountId: bankAccount, importId });
+    expect((await pairPending(typed.id, 'nope')).status).toBe(404);
+    expect((await pairPending(typed.id, 'in')).status).toBe(400);
+    expect((await pairPending(other.id, 'p1')).status).toBe(400);
+    // Pairing again with the one it has is fine.
+    expect((await pairPending(typed.id, 'p1')).status).toBe(200);
+
+    const split = (
+      await typeIn({
+        payee: 'Tesco',
+        amount: -3000,
+        categoryId: null,
+        date: '2026-11-01',
+        splits: [
+          { categoryId: food, amount: -2000, payee: '' },
+          { categoryId: fun, amount: -1000, payee: '' },
+        ],
+      })
+    ).body;
+    expect((await pairPending(split.id, 'big')).status).toBe(400);
+
+    // A split paired with a payment that settles for another amount waits to have its parts changed.
+    await t.repository.replacePending(bankAccount, [pending('p1'), pending('even', { amount: -3000, date: '2026-11-01', payee: 'X' })]);
+    expect((await pairPending(split.id, 'even')).status).toBe(200);
+    expect(await bankSends('even', { amount: -3100, date: '2026-11-01', payee: 'X' })).toEqual(['even']);
+    await t.repository.replacePending(bankAccount, [pending('p1')]);
+    expect(await awaiting()).toEqual(['Tesco', 'Other']);
+  });
+
+  it('stops waiting for the payment when kept or paired with a settled transaction instead', async () => {
+    await t.repository.replacePending(bankAccount, [pending('p1'), pending('p2', { payee: 'COSTA', amount: -330 })]);
+    const pret = (await typeIn({})).body;
+    const costa = (await typeIn({ payee: 'Costa', amount: -330 })).body;
+    expect((await t.call('POST', `/transactions/${pret.id}/keep`)).body.pendingImportId).toBeUndefined();
+    await bankSends('b1', { payee: 'SOMEWHERE', amount: -330, date: '2026-12-20' });
+    const settled = (await t.call('GET', `/transactions/${costa.id}/pair-options`)).body;
+    const paired = (await t.call('POST', `/transactions/${costa.id}/pair`, { bankTransactionId: settled[0].id })).body;
+    expect(paired.pendingImportId).toBeUndefined();
+    expect((await listPending()).every((payment: { typedId?: string }) => payment.typedId === undefined)).toBe(true);
+  });
+});

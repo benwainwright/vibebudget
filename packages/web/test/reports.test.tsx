@@ -1,7 +1,6 @@
+import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { addTransaction } from '../src/cache.ts';
 import { queries, reportMonths } from '../src/queries.ts';
 import { arrange, shortMonth } from '../src/pages/ReportsPage.tsx';
 import { account, mockApi, page, renderApp } from './harness.tsx';
@@ -73,17 +72,11 @@ describe('sorting transactions and their running balance', () => {
       'GET /api/tags': [],
       'GET /api/transactions': ({ query }: { query: URLSearchParams }) =>
         page(query.get('sort') === 'category' ? [tx('Cafe')] : [tx('Cafe', { balance: 5000 }), tx('Bakery', { balance: -2500 })]),
-      'POST /api/transactions': { status: 201, body: tx('New') },
     });
-    const { user, unmount } = renderApp('/transactions?accountId=acc-1');
+    const { unmount } = renderApp('/transactions?accountId=acc-1');
     expect(within(await screen.findByTestId('transaction-Cafe')).getByTestId('balance')).toHaveTextContent('£50.00');
     expect(within(screen.getByTestId('transaction-Bakery')).getByTestId('balance')).toHaveTextContent('-£25.00');
     expect(screen.getByRole('columnheader', { name: 'Balance' })).toBeInTheDocument();
-
-    // A new transaction has no balance until the server has it.
-    await user.type(screen.getByLabelText('Payee'), 'New');
-    await user.type(screen.getByLabelText('Amount'), '5');
-    await user.click(screen.getByRole('button', { name: 'Add' }));
     unmount();
 
     renderApp('/transactions?accountId=acc-1&sort=category&order=desc');
@@ -111,19 +104,10 @@ describe('sorting transactions and their running balance', () => {
     expect(sorts().some((sort) => sort.startsWith('colour'))).toBe(false);
   });
 
-  it('only puts a new transaction straight into lists that are newest first', () => {
-    const client = new QueryClient();
-    const sorted = queries.transactions({ sort: 'payee', order: 'asc' }).queryKey;
-    const usual = queries.transactions({ sort: 'date', order: 'desc' }).queryKey;
-    expect(usual).toEqual(['transactions', {}]);
+  it('keys each order of the list apart, leaving the usual order out', () => {
+    expect(queries.transactions({ sort: 'date', order: 'desc' }).queryKey).toEqual(['transactions', {}]);
     expect(queries.transactions({ order: 'asc' }).queryKey).toEqual(['transactions', { sort: 'date', order: 'asc' }]);
     expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual(['transactions', { sort: 'payee', order: 'desc' }]);
-    const empty = { pages: [{ items: [], nextCursor: null }], pageParams: [null] };
-    client.setQueryData(sorted, empty);
-    client.setQueryData(usual, empty);
-    addTransaction(client, tx('New') as never);
-    expect(client.getQueryData<typeof empty>(sorted)?.pages[0]?.items).toEqual([]);
-    expect(client.getQueryData<typeof empty>(usual)?.pages[0]?.items).toHaveLength(1);
   });
 });
 
@@ -396,6 +380,24 @@ describe('pending card payments', () => {
     // The running balance carries on from the newest settled transaction.
     expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('£6.50');
     await waitFor(() => expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true));
+  });
+
+  it('shows ones paired with what was typed in, with its payee and category', async () => {
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/pending': [
+        { ...pendingPayment, payee: 'Pret', typedId: 't1' },
+        { ...pendingPayment, importId: 'p2', payee: 'Tesco', categoryId: SPLIT_CATEGORY_ID, typedId: 't2' },
+      ],
+      'GET /api/transactions': page([]),
+    });
+    renderApp('/transactions?accountId=acc-1');
+    expect(await screen.findByTestId('pending-Pret')).toHaveTextContent('Typed in');
+    const tesco = screen.getByTestId('pending-Tesco');
+    expect(tesco).toHaveTextContent('Split');
+    expect(within(tesco).queryByLabelText('Category for pending Tesco')).not.toBeInTheDocument();
   });
 
   it('categorises one, keeping the choice for when it settles', async () => {

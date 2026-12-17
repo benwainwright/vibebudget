@@ -194,8 +194,18 @@ function toTransaction(row: TransactionRow): Transaction {
     splits: [],
     transferAccountId: row.transferAccountId,
     awaitingBank: row.awaitingBank,
+    ...(row.pendingImportId === null ? {} : { pendingImportId: row.pendingImportId }),
   };
 }
+
+/** One key for a pending payment, from its account and the bank's id. */
+const pendingKey = ({ accountId, importId }: PendingKey) => `${accountId} ${importId}`;
+
+/**
+ * On the books: everything but transactions typed in by hand that wait for the
+ * bank's, which count towards nothing until they're paired or kept.
+ */
+const ON_BOOKS = eq(schema.transactions.awaitingBank, false);
 
 const NEWEST_FIRST = [desc(schema.transactions.date), desc(schema.transactions.createdAt), desc(schema.transactions.id)];
 
@@ -457,7 +467,7 @@ export class Repository {
       .select({
         account: schema.accounts,
         link: schema.bankLinks,
-        balance: sql<string>`coalesce((select sum(${schema.transactions.amount}) from ${schema.transactions} where ${schema.transactions.accountId} = ${schema.accounts.id}), 0)`,
+        balance: sql<string>`coalesce((select sum(${schema.transactions.amount}) from ${schema.transactions} where ${schema.transactions.accountId} = ${schema.accounts.id} and not ${schema.transactions.awaitingBank}), 0)`,
       })
       .from(schema.accounts)
       .leftJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
@@ -648,6 +658,22 @@ export class Repository {
   async replacePending(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
     const chosen = new Map((await this.listPending(accountId)).filter((row) => row.chosen).map((row) => [row.importId, row]));
     await this.db.delete(schema.pendingTransactions).where(eq(schema.pendingTransactions.accountId, accountId));
+    // One typed in and paired with a payment that went without settling waits for the bank again.
+    await this.db
+      .update(schema.transactions)
+      .set({ pendingImportId: null })
+      .where(
+        and(
+          eq(schema.transactions.accountId, accountId),
+          isNotNull(schema.transactions.pendingImportId),
+          pending.length > 0
+            ? notInArray(
+                schema.transactions.pendingImportId,
+                pending.map((payment) => payment.importId),
+              )
+            : undefined,
+        ),
+      );
     if (pending.length === 0) return;
     await this.db
       .insert(schema.pendingTransactions)
@@ -669,6 +695,7 @@ export class Repository {
         }),
       )
       .onConflictDoNothing();
+    await this.pairPendingByItself(accountId);
   }
 
   /** Chooses a category for a pending payment, for the transaction to get when it settles. */
@@ -683,6 +710,14 @@ export class Repository {
     if (categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('A payment can be split once it settles');
     await this.requireCategory(categoryId, true);
     if (transferAccountId) await this.requireTransferAccount(accountId, transferAccountId);
+    // Paired with one typed in, which the payment becomes when it settles: that's what changes.
+    const typed = (await this.pendingTaken()).get(pendingKey({ accountId, importId }));
+    if (typed) {
+      if (typed.categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('Change the split on the home page’s list, once it settles');
+      if (transferAccountId) throw new BadRequestError('A payment typed in can’t be a transfer');
+      await this.db.update(schema.transactions).set({ categoryId }).where(eq(schema.transactions.id, typed.id));
+      return (await this.listPending(accountId)).find((payment) => payment.importId === importId) as PendingTransaction;
+    }
     const [updated] = await this.db
       .update(schema.pendingTransactions)
       .set({ categoryId, transferAccountId, chosen: true })
@@ -709,13 +744,23 @@ export class Repository {
     return choices;
   }
 
-  /** Pending payments, newest first, in one account or all of them. */
+  /**
+   * Pending payments, newest first, in one account or all of them. One paired
+   * with a transaction typed in shows its payee and category.
+   */
   async listPending(accountId?: string): Promise<PendingTransaction[]> {
-    return this.db
-      .select()
-      .from(schema.pendingTransactions)
-      .where(accountId ? eq(schema.pendingTransactions.accountId, accountId) : undefined)
-      .orderBy(desc(schema.pendingTransactions.date), asc(schema.pendingTransactions.importId));
+    const [rows, taken] = await Promise.all([
+      this.db
+        .select()
+        .from(schema.pendingTransactions)
+        .where(accountId ? eq(schema.pendingTransactions.accountId, accountId) : undefined)
+        .orderBy(desc(schema.pendingTransactions.date), asc(schema.pendingTransactions.importId)),
+      this.pendingTaken(),
+    ]);
+    return rows.map((row) => {
+      const typed = taken.get(pendingKey(row));
+      return typed ? { ...row, payee: typed.payee, categoryId: typed.categoryId, transferAccountId: null, typedId: typed.id } : row;
+    });
   }
 
   async markSynced(accountId: string, at: string, bankBalance: number | null = null): Promise<void> {
@@ -751,7 +796,7 @@ export class Repository {
   // Transactions
 
   private transactionConditions(filter: TransactionFilter): SQL[] {
-    const conditions: SQL[] = [];
+    const conditions: SQL[] = [ON_BOOKS];
     if (filter.accountId) conditions.push(eq(schema.transactions.accountId, filter.accountId));
     if (filter.month) conditions.push(like(schema.transactions.date, `${filter.month}-%`));
     if (filter.uncategorised) conditions.push(isNull(schema.transactions.categoryId));
@@ -855,7 +900,7 @@ export class Repository {
   private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
     if (transactionIds.length === 0) return new Map();
     const before = sql`(select coalesce(sum(earlier.amount), 0) from ${schema.transactions} earlier
-      where earlier.account_id = ${schema.transactions.accountId}
+      where earlier.account_id = ${schema.transactions.accountId} and not earlier.awaiting_bank
       and (earlier.date, earlier.created_at, earlier.id) <= (${schema.transactions.date}, ${schema.transactions.createdAt}, ${schema.transactions.id}))`;
     const rows = await this.db
       .select({ id: schema.transactions.id, balance: sql<string>`${before}` })
@@ -874,6 +919,7 @@ export class Repository {
     const month = sql<string>`substr(${schema.transactions.date}, 1, 7)`;
     const inRange = and(
       eq(schema.accounts.onBudget, true),
+      ON_BOOKS,
       gte(schema.transactions.date, `${from}-01`),
       lte(schema.transactions.date, `${to}-31`),
     );
@@ -976,6 +1022,7 @@ export class Repository {
       .where(
         and(
           eq(schema.transactions.accountId, toAccountId),
+          ON_BOOKS,
           eq(schema.transactions.amount, -amount),
           isNull(schema.transactions.transferId),
           sql`(${schema.transactions.categoryId} is null or ${schema.transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
@@ -1187,15 +1234,46 @@ export class Repository {
       .filter((bank) => bank.accountId === fields.accountId && canPairByItself(typed, bank))
       .sort((a, b) => pairDistance(typed, a) - pairDistance(typed, b));
     if (match) return this.pair(created.id, match.id);
+    await this.pairPendingByItself(fields.accountId);
     return this.getTransaction(created.id);
   }
 
-  /** Transactions typed in by hand that are waiting for the bank's, newest first. */
+  /** Pairs transactions typed in and waiting with the account's pending payments that are surely them. */
+  private async pairPendingByItself(accountId: string): Promise<void> {
+    const waiting = (
+      await this.db
+        .select()
+        .from(schema.transactions)
+        .where(
+          and(
+            eq(schema.transactions.accountId, accountId),
+            eq(schema.transactions.awaitingBank, true),
+            isNull(schema.transactions.pendingImportId),
+          ),
+        )
+    ).map((row) => ({ ...row, split: row.categoryId === SPLIT_CATEGORY_ID }));
+    if (waiting.length === 0) return;
+    const taken = await this.pendingTaken();
+    const free = (await this.listPending(accountId)).filter((payment) => !taken.has(pendingKey(payment)));
+    for (const payment of free) {
+      const [typed] = waiting
+        .filter((candidate) => canPairByItself(candidate, payment))
+        .sort((a, b) => pairDistance(a, payment) - pairDistance(b, payment));
+      if (!typed) continue;
+      waiting.splice(waiting.indexOf(typed), 1);
+      await this.db.update(schema.transactions).set({ pendingImportId: payment.importId }).where(eq(schema.transactions.id, typed.id));
+    }
+  }
+
+  /**
+   * Transactions typed in by hand that are waiting for the bank's, newest
+   * first. Ones paired with a pending payment wait for it to settle instead.
+   */
   async awaitingBank(): Promise<Transaction[]> {
     const rows = await this.db
       .select()
       .from(schema.transactions)
-      .where(eq(schema.transactions.awaitingBank, true))
+      .where(and(eq(schema.transactions.awaitingBank, true), isNull(schema.transactions.pendingImportId)))
       .orderBy(...NEWEST_FIRST);
     return this.withSplits(rows.map(toTransaction));
   }
@@ -1234,6 +1312,52 @@ export class Repository {
       .map(toTransaction);
   }
 
+  /** The bank's pending payments a transaction typed in could be, likeliest first. */
+  async pendingPairOptions(typedId: string): Promise<PendingTransaction[]> {
+    const typed = await this.awaitingRow(typedId);
+    const taken = await this.pendingTaken();
+    return (await this.listPending())
+      .filter((payment) => payment.amount < 0 === typed.amount < 0 && !taken.has(pendingKey(payment)))
+      .sort(
+        (a, b) =>
+          Number(b.accountId === typed.accountId) - Number(a.accountId === typed.accountId) ||
+          pairDistance(typed, a) - pairDistance(typed, b),
+      )
+      .slice(0, 20);
+  }
+
+  /** Pending payments already paired with a transaction typed in, by `pendingKey`. */
+  private async pendingTaken(): Promise<Map<string, TransactionRow>> {
+    const rows = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.awaitingBank, true), isNotNull(schema.transactions.pendingImportId)));
+    return new Map(rows.map((row) => [pendingKey({ accountId: row.accountId, importId: row.pendingImportId as string }), row]));
+  }
+
+  /**
+   * Pairs a transaction typed in with a payment the bank hasn't settled yet.
+   * It stays off the books, as the payment does, and becomes the bank's
+   * transaction when the payment settles, keeping what was typed in. Until
+   * then the payment shows the payee and category typed in.
+   */
+  async pairWithPending(typedId: string, { accountId, importId }: PendingKey): Promise<Transaction> {
+    const typed = await this.awaitingRow(typedId);
+    const [payment] = (await this.listPending(accountId)).filter((row) => row.importId === importId);
+    if (!payment) throw new NotFoundError('Pending payment', importId);
+    if (payment.amount < 0 !== typed.amount < 0) throw new BadRequestError('That payment goes the other way');
+    const holder = (await this.pendingTaken()).get(pendingKey(payment));
+    if (holder && holder.id !== typedId) throw new BadRequestError('That pending payment is already paired');
+    if (typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount) {
+      throw new BadRequestError('A split can pair with the bank’s payment once the amounts match, or once it settles');
+    }
+    await this.db
+      .update(schema.transactions)
+      .set({ accountId: payment.accountId, pendingImportId: payment.importId })
+      .where(eq(schema.transactions.id, typedId));
+    return this.getTransaction(typedId);
+  }
+
   private async awaitingRow(typedId: string): Promise<TransactionRow> {
     const typed = await this.transactionRow(typedId);
     if (!typed.awaitingBank) throw new BadRequestError('That transaction isn’t waiting for the bank’s');
@@ -1269,6 +1393,7 @@ export class Repository {
         recurringId: typed.recurringId ?? bank.recurringId,
         potId: bank.potId,
         awaitingBank: false,
+        pendingImportId: null,
         paired: true,
       })
       .where(eq(schema.transactions.id, typedId));
@@ -1284,7 +1409,10 @@ export class Repository {
   /** Stops a transaction typed in waiting for the bank's, such as cash the bank will never see. */
   async keepWithoutBank(typedId: string): Promise<Transaction> {
     await this.awaitingRow(typedId);
-    await this.db.update(schema.transactions).set({ awaitingBank: false }).where(eq(schema.transactions.id, typedId));
+    await this.db
+      .update(schema.transactions)
+      .set({ awaitingBank: false, pendingImportId: null })
+      .where(eq(schema.transactions.id, typedId));
     return this.getTransaction(typedId);
   }
 
@@ -1316,12 +1444,17 @@ export class Repository {
       ).map((row) => row.importId),
     );
     const rest: ImportedTransaction[] = [];
+    // One paired with the payment while it was pending is surely it, unless a split no longer adds up.
+    const settled = (candidate: TransactionRow, transaction: ImportedTransaction) =>
+      candidate.pendingImportId === transaction.importId &&
+      (candidate.categoryId !== SPLIT_CATEGORY_ID || candidate.amount === transaction.amount);
     for (const transaction of imported) {
       const typed = known.has(transaction.importId)
         ? undefined
-        : waiting
+        : (waiting.find((candidate) => settled(candidate, transaction)) ??
+          waiting
             .filter((candidate) => canPairByItself({ ...candidate, split: candidate.categoryId === SPLIT_CATEGORY_ID }, transaction))
-            .sort((a, b) => pairDistance(a, transaction) - pairDistance(b, transaction))[0];
+            .sort((a, b) => pairDistance(a, transaction) - pairDistance(b, transaction))[0]);
       if (!typed) {
         rest.push(transaction);
         continue;
@@ -1338,6 +1471,7 @@ export class Repository {
           recurringId: typed.recurringId ?? transaction.recurringId ?? null,
           potId: transaction.potId ?? null,
           awaitingBank: false,
+          pendingImportId: null,
           paired: true,
         })
         .where(eq(schema.transactions.id, typed.id));
@@ -1502,7 +1636,7 @@ export class Repository {
     const rows = await this.db
       .select()
       .from(schema.transactions)
-      .where(isNotNull(schema.transactions.recurringId))
+      .where(and(isNotNull(schema.transactions.recurringId), ON_BOOKS))
       .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt));
     return rows.map(toTransaction);
   }
@@ -1575,13 +1709,26 @@ export class Repository {
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
         .where(
-          and(eq(schema.accounts.onBudget, true), isNull(schema.transactions.categoryId), like(schema.transactions.date, `${month}-%`)),
+          and(
+            eq(schema.accounts.onBudget, true),
+            ON_BOOKS,
+            isNull(schema.transactions.categoryId),
+            like(schema.transactions.date, `${month}-%`),
+          ),
         ),
       this.db
         .select({ count })
         .from(schema.pendingTransactions)
         .innerJoin(schema.accounts, eq(schema.pendingTransactions.accountId, schema.accounts.id))
-        .where(and(eq(schema.accounts.onBudget, true), isNull(schema.pendingTransactions.categoryId))),
+        .where(
+          and(
+            eq(schema.accounts.onBudget, true),
+            isNull(schema.pendingTransactions.categoryId),
+            // Paired with one typed in, it has that one's category.
+            sql`not exists (select 1 from ${schema.transactions} typed where typed.account_id = ${schema.pendingTransactions.accountId}
+              and typed.pending_import_id = ${schema.pendingTransactions.importId} and typed.awaiting_bank)`,
+          ),
+        ),
     ])) as [[{ count: number }], [{ count: number }]];
     return { uncategorised: transactions.count, uncategorisedPending: pending.count };
   }
@@ -1856,7 +2003,7 @@ export class Repository {
     const [earliest] = await this.db
       .select({ date: schema.transactions.date })
       .from(schema.transactions)
-      .where(eq(schema.transactions.accountId, accountId))
+      .where(and(eq(schema.transactions.accountId, accountId), ON_BOOKS))
       .orderBy(asc(schema.transactions.date))
       .limit(1);
     await this.importTransactions(accountId, [
@@ -1892,7 +2039,7 @@ export class Repository {
   async budgetInput(today: IsoDate): Promise<BudgetInput> {
     const start = await this.budgetStart(today);
     const from = `${start}-01`;
-    const onBudget = eq(schema.accounts.onBudget, true);
+    const onBudget = and(eq(schema.accounts.onBudget, true), ON_BOOKS);
     const [groups, categories, assignments, targets, whole, parts, [before]] = await Promise.all([
       this.listGroups(),
       this.listCategories(),

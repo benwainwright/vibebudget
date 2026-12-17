@@ -254,20 +254,10 @@ describe('transactions', () => {
       'GET /api/accounts': [account()],
       'GET /api/categories': { groups, categories },
       'GET /api/transactions': page([tx('Landlord')]),
-      'POST /api/transactions': { status: 201, body: tx('Cafe', { date: '2026-11-30' }) },
     });
     const { user } = renderApp('/transactions?accountId=acc-1&month=2026-12');
     expect(await screen.findByText(/Showing December 2026 only/)).toBeInTheDocument();
     await waitFor(() => expect(api.sent('GET', '/api/transactions')[0]?.query.get('month')).toBe('2026-12'));
-    // One added for another month doesn't show in this one, even before it's saved.
-    const form = await screen.findByRole('form', { name: 'Add transaction' });
-    await user.clear(within(form).getByLabelText(/Date/));
-    await user.type(within(form).getByLabelText(/Date/), '2026-11-30');
-    await user.type(within(form).getByLabelText('Payee'), 'Cafe');
-    await user.type(within(form).getByLabelText('Amount'), '3');
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(1));
-    expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all months' }));
     await waitFor(() => expect(screen.queryByText(/Showing December 2026 only/)).not.toBeInTheDocument());
     expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('month')).toBeNull();
@@ -528,22 +518,15 @@ describe('notes and tags', () => {
     await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('work'));
   }, 30_000);
 
-  it('says when there are no tags yet, and keeps an untagged new transaction out of a tag’s list', async () => {
-    const api = mockApi({
+  it('says when there are no tags yet, and keeps the tag shown in the filter', async () => {
+    mockApi({
       'GET /api/accounts': [account()],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
       'GET /api/transactions': page([]),
-      'POST /api/transactions': { status: 201, body: tx('Cafe') },
     });
-    const { user } = renderApp('/transactions?accountId=acc-1&tag=work');
+    renderApp('/transactions?accountId=acc-1&tag=work');
     // The tag being shown stays in the filter, even with no tags to pick.
     await waitFor(() => expect(screen.getByLabelText('Tag', { selector: 'input' }).closest('.ant-select')).toHaveTextContent('work'));
-    const form = await screen.findByRole('form', { name: 'Add transaction' });
-    await user.type(within(form).getByLabelText('Payee'), 'Cafe');
-    await user.type(within(form).getByLabelText('Amount'), '3');
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(1));
-    expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument();
-  }, 20_000);
+  });
 });

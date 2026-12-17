@@ -33,6 +33,7 @@ import {
   reportQuerySchema,
   forecastQuerySchema,
   handEntrySchema,
+  pairPendingSchema,
   pairSchema,
   forecast,
   pendingCategorySchema,
@@ -531,6 +532,15 @@ export function createApp(deps: AppDependencies) {
       const { bankTransactionId, splits } = c.req.valid('json');
       return c.json(await repository.pair(c.req.valid('param').id, bankTransactionId, splits), 200);
     })
+
+    .get('/transactions/:id/pending-options', zValidator('param', idParam), async (c) =>
+      c.json(await repository.pendingPairOptions(c.req.valid('param').id), 200),
+    )
+
+    /** Pairs it with a payment the bank hasn't settled yet, which it becomes when it settles. */
+    .post('/transactions/:id/pair-pending', zValidator('param', idParam), zValidator('json', pairPendingSchema), async (c) =>
+      c.json(await repository.pairWithPending(c.req.valid('param').id, c.req.valid('json')), 200),
+    )
 
     /** Stops it waiting for the bank's, such as for cash the bank will never see. */
     .post('/transactions/:id/keep', zValidator('param', idParam), async (c) =>

@@ -188,8 +188,8 @@ describe('TransactionsPage', () => {
         { name: 'Tesco', count: 2, lastDate: '2026-12-01', renamedFrom: 0 },
       ],
     });
-    const { user } = renderApp('/transactions');
-    await user.type(await screen.findByLabelText('Payee'), 'lord');
+    const { user } = renderApp('/add');
+    await user.type(await screen.findByLabelText('Paid to'), 'lord');
     expect(await findOption('Landlord')).toBeInTheDocument();
     expect(screen.queryByTitle('Tesco')).not.toBeInTheDocument();
   });
@@ -287,56 +287,19 @@ describe('TransactionsPage', () => {
     expect(await screen.findByText('Boom')).toBeInTheDocument();
   });
 
-  it('adds outflows and inflows by hand', async () => {
-    const api = setup({ 'POST /api/transactions': { status: 201, body: transactions[0] } });
-    const { user } = renderApp('/transactions');
-    const form = await screen.findByRole('form', { name: 'Add transaction' });
-
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText(/Choose an account and enter an amount/)).toBeInTheDocument();
-
-    await user.type(within(form).getByLabelText('Payee'), 'Shop');
-    await user.type(within(form).getByLabelText('Amount'), '4.50');
-    await user.click(within(form).getByLabelText('Category', { selector: 'input' }));
-    await user.click(await screen.findByRole('option', { name: 'Rent' }));
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(1));
-    expect(api.sent('POST', '/api/transactions')[0]?.body).toMatchObject({
-      accountId: 'acc-1',
-      payee: 'Shop',
-      amount: -450,
-      categoryId: 'rent',
-    });
-    await waitFor(() => expect(within(form).getByLabelText('Payee')).toHaveValue(''));
-
-    await user.click(within(form).getByText('Inflow'));
-    await user.clear(within(form).getByLabelText(/Date/));
-    await user.type(within(form).getByLabelText(/Date/), '2026-12-01');
-    await user.type(within(form).getByLabelText('Amount'), '-10');
-    // A category chosen and then cleared leaves it uncategorised.
-    await choose(user, form, 'Category', 'Rent');
-    await clearSelect(user, within(form).getByLabelText('Category', { selector: 'input' }));
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(2));
-    expect(api.sent('POST', '/api/transactions')[1]?.body).toMatchObject({ amount: 1000, date: '2026-12-01', categoryId: null });
-
-    // A transfer is named by its other account, so it asks for no payee.
-    await user.type(within(form).getByLabelText('Payee'), 'Typed first');
-    await user.type(within(form).getByLabelText('Amount'), '5');
-    await choose(user, form, 'Category', 'Transfer: Savings');
-    expect(within(form).queryByLabelText('Payee')).not.toBeInTheDocument();
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions')).toHaveLength(3));
-    expect(api.sent('POST', '/api/transactions')[2]?.body).toMatchObject({ payee: '', transferAccountId: 'acc-2' });
+  it('adds transactions on the full add page, starting in the account shown', async () => {
+    setup();
+    const { user } = renderApp('/transactions?accountId=acc-2');
+    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    expect(await screen.findByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Account', { selector: 'input' }).closest('.ant-select')).toHaveTextContent('Savings');
   });
 
-  it('reports a failed add', async () => {
-    setup({ 'POST /api/transactions': { status: 400, body: { error: 'Account not found' } } });
-    const { user } = renderApp('/transactions');
-    const form = await screen.findByRole('form', { name: 'Add transaction' });
-    await user.type(within(form).getByLabelText('Amount'), '1');
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('Account not found')).toBeInTheDocument();
+  it('opens the add page with no account chosen when showing every account', async () => {
+    setup();
+    const { user } = renderApp('/transactions?uncategorised=true');
+    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    expect(await screen.findByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
   });
 
   it('works before categories and accounts load', async () => {
@@ -347,6 +310,6 @@ describe('TransactionsPage', () => {
     });
     renderApp('/transactions');
     expect(await screen.findByTestId('transaction-Landlord')).toBeInTheDocument();
-    expect(screen.queryByRole('form', { name: 'Add transaction' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument();
   });
 });

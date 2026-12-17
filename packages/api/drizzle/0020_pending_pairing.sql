@@ -1,0 +1,1 @@
+ALTER TABLE "transactions" ADD COLUMN "pending_import_id" text;

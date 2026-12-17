@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { browserCache, Providers } from '../src/App.tsx';
-import { addTransaction, adjustBalance, inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../src/cache.ts';
+import { adjustBalance, inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../src/cache.ts';
 import { assignInBudget } from '../src/pages/BudgetPage.tsx';
 import { account, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
@@ -36,41 +36,23 @@ describe('cache helpers', () => {
     client.setQueryData(['transactions', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
     client.setQueryData(
       ['transactions', { recurringId: 's1' }],
-      pages({ items: [tx('b', '2026-12-01', { recurringId: 's1' })], nextCursor: null }),
+      pages({ items: [tx('e', '2026-12-04', { recurringId: 's1' }), tx('b', '2026-12-01', { recurringId: 's1' })], nextCursor: null }),
+    );
+    client.setQueryData(
+      ['transactions', { month: '2026-12', tag: 'x', accountId: 'acc-1' }],
+      pages({
+        items: [tx('c', '2026-12-03', { tags: ['x'] }), tx('a', '2026-12-02'), tx('d', '2026-11-30', { tags: ['x'] })],
+        nextCursor: null,
+      }),
     );
     // A list that hasn't loaded is left alone.
     client.setQueryData(['transactions', { accountId: 'never' }], undefined);
 
-    updateTransactions(client, (t) => (t.id === 'a' ? { ...t, categoryId: 'rent' } : t.id === 'b' ? null : t));
+    updateTransactions(client, (t) => (t.id === 'a' ? { ...t, categoryId: 'rent', accountId: 'acc-2' } : t.id === 'b' ? null : t));
+    expect(ids(client, { month: '2026-12', tag: 'x', accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
     expect(ids(client, { uncategorised: true })).toEqual([[]]);
-    expect(ids(client, { recurringId: 's1' })).toEqual([[]]);
-  });
-
-  it('adds new transactions in date order where they belong', () => {
-    const client = new QueryClient();
-    client.setQueryData(
-      ['transactions', {}],
-      pages(
-        { items: [tx('d3', '2026-12-03'), tx('d2', '2026-12-02')], nextCursor: 'next' },
-        { items: [tx('d1', '2026-12-01')], nextCursor: null },
-      ),
-    );
-    client.setQueryData(['transactions', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
-    client.setQueryData(['transactions', { recurringId: 's1' }], pages({ items: [tx('x', '2026-12-05')], nextCursor: 'more' }));
-
-    addTransaction(client, tx('new', '2026-12-02'));
-    expect(ids(client, {})).toEqual([['d3', 'new', 'd2'], ['d1']]);
-    // Older than the last loaded page: it goes at the end.
-    addTransaction(client, tx('old', '2026-11-01'));
-    expect(ids(client, {})).toEqual([
-      ['d3', 'new', 'd2'],
-      ['d1', 'old'],
-    ]);
-    expect(ids(client, { accountId: 'acc-2' })).toEqual([[]]);
-    // Older than everything loaded, with more to come: it arrives with a later page.
-    addTransaction(client, tx('later', '2026-11-01', { recurringId: 's1' }));
-    expect(ids(client, { recurringId: 's1' })).toEqual([['x']]);
+    expect(ids(client, { recurringId: 's1' })).toEqual([['e']]);
   });
 
   it('adjusts balances, edits lists and orders items', () => {
@@ -248,26 +230,6 @@ describe('optimistic writes', () => {
 });
 
 describe('more optimistic writes', () => {
-  it('shows a new transaction at once, greyed out until it is saved', async () => {
-    let save: () => void = () => undefined;
-    mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups: [], categories: [] },
-      'GET /api/transactions': page([]),
-      'POST /api/transactions': () =>
-        new Promise((resolve) => (save = () => resolve({ status: 201, body: tx('Corner shop', '2026-12-01') }))),
-    });
-    const { user } = renderApp('/transactions');
-    const form = await screen.findByRole('form', { name: 'Add transaction' });
-    await user.type(within(form).getByLabelText('Payee'), 'Corner shop');
-    await user.type(within(form).getByLabelText('Amount'), '4.50');
-    await user.click(within(form).getByRole('button', { name: 'Add' }));
-    const row = await screen.findByTestId('transaction-Corner shop');
-    expect(within(row).getByText('Saving…')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Delete Corner shop' })).toBeDisabled();
-    save();
-  });
-
   it('unlinks transactions from a deleted recurring transaction straight away', async () => {
     let deleted = false;
     const gym = {

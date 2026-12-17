@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MOCK_BANK_URL } from '../playwright.config.ts';
-import { Api, option, pick, signedIn } from './support.ts';
+import { Api, option, signedIn } from './support.ts';
 
 // The transactions list: adding, editing, notes and tags, filtering and
 // sorting, rules from a transaction, and pending card payments.
@@ -29,13 +29,16 @@ test.afterAll(async () => {
 const row = (payee: string) => page.getByTestId(`transaction-${payee}`);
 const payees = () => page.getByTestId(/^transaction-/).evaluateAll((rows) => rows.map((tr) => tr.getAttribute('data-testid')?.slice(12)));
 
-test('adds money coming in, straight to Ready to Assign', async () => {
-  const form = page.getByRole('form', { name: 'Add transaction' });
-  await form.getByLabel('Payee').fill('Gift');
-  await form.getByText('Inflow', { exact: true }).click();
-  await form.getByLabel('Amount').fill('50');
-  await pick(page, form, 'Category', 'Ready to Assign');
-  await form.getByRole('button', { name: 'Add' }).click();
+test('adds money coming in on the page for adding one, straight to Ready to Assign', async () => {
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  await page.getByText('Paid in', { exact: true }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('50');
+  await page.getByLabel('Paid to', { exact: true }).fill('Gift');
+  await page.getByRole('button', { name: 'Category', exact: true }).click();
+  await page.getByRole('option', { name: /^Ready to Assign/ }).click();
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  await expect(page.getByText('Added', { exact: true })).toBeVisible();
+  await page.goto(`/transactions?accountId=${current}`);
   await expect(row('Gift')).toContainText('£50.00');
   await expect(row('Gift').getByLabel('Category for Gift')).toHaveValue('Ready to Assign');
 });
@@ -97,6 +100,15 @@ test('shows every account’s transactions, or one account’s', async () => {
   await option(page, 'Current').click();
   await expect(row('Interest')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Current' })).toBeVisible();
+});
+
+test('moves money to another account by choosing it as the category', async () => {
+  await api.transaction(current, 'Cash machine', -20);
+  await page.reload();
+  await row('Cash machine').getByLabel('Category for Cash machine').click();
+  await option(page, 'Transfer: Savings').click();
+  await expect(row('Cash machine').getByLabel('Category for Cash machine')).toHaveValue('Transfer: Savings');
+  await expect(page.getByRole('link', { name: /^Savings.*£21\.00/ })).toBeVisible();
 });
 
 test('makes a rule from a transaction', async () => {

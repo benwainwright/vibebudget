@@ -12,7 +12,7 @@ import { useAccounts, useAwaiting, useOptimistic, usePairOptions } from '../quer
 import { Field, Muted, PageHeader, SelectField, TextField } from '../ui.tsx';
 
 /** What a hand-entered transaction changes on screen. */
-export const HAND_ENTRY_AFFECTS = [['transactions'], ['accounts'], ['budget'], ['awaiting'], ['dashboard'], ['payees']];
+export const HAND_ENTRY_AFFECTS = [['transactions'], ['accounts'], ['budget'], ['awaiting'], ['pending'], ['dashboard'], ['payees']];
 
 interface Part {
   categoryId: string | null;
@@ -49,7 +49,11 @@ function HandEntryForm({ accounts, pairing }: Props) {
   const [payee, setPayee] = useState(typed?.payee ?? '');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [date, setDate] = useState(toIsoDate(new Date()));
-  const [accountId, setAccountId] = useState<string | null>(defaultAccount(accounts)?.id ?? null);
+  const [params] = useSearchParams();
+  // Opened from an account's transactions, it starts in that account.
+  const [accountId, setAccountId] = useState<string | null>(
+    accounts.find((account) => account.id === params.get('account'))?.id ?? defaultAccount(accounts)?.id ?? null,
+  );
   const [note, setNote] = useState('');
   const [parts, setParts] = useState<Part[]>(
     typed?.splits.map((split) => ({ categoryId: split.categoryId, amount: toDecimalString(Math.abs(split.amount)), payee: split.payee })) ??
@@ -134,11 +138,13 @@ function HandEntryForm({ accounts, pairing }: Props) {
     } else {
       const saved = await add.mutateAsync(undefined);
       notifySuccess(
-        saved.awaitingBank
-          ? 'Added. It waits on the home page until the bank’s transaction pairs with it.'
-          : saved.source === 'bank'
-            ? 'Added, and paired with the bank’s transaction'
-            : 'Added',
+        saved.pendingImportId
+          ? 'Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.'
+          : saved.awaitingBank
+            ? 'Added. It waits on the home page until the bank’s transaction pairs with it.'
+            : saved.source === 'bank'
+              ? 'Added, and paired with the bank’s transaction'
+              : 'Added',
       );
     }
     navigate('/');
@@ -279,8 +285,10 @@ function HandEntryForm({ accounts, pairing }: Props) {
               label="Account"
               value={accountId}
               onChange={setAccountId}
+              // Tracking accounts too, such as a pension's growth, after the ones on the budget.
               options={accounts
-                .filter((account) => !account.closed && account.onBudget)
+                .filter((account) => !account.closed)
+                .sort((a, b) => Number(b.onBudget) - Number(a.onBudget))
                 .map((account) => ({ value: account.id, label: account.name }))}
               error={show(problems.account)}
             />

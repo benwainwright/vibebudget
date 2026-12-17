@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { MOCK_BANK_URL } from '../playwright.config.ts';
 import { Api, signedIn } from './support.ts';
 
 // Adding a transaction by hand on a phone, and pairing it with the bank's
@@ -117,6 +118,10 @@ test('pairs a split by hand, changing its parts to the bank’s amount first', a
 test('keeps one that won’t come from the bank, and deletes one added by mistake', async () => {
   await addByHand('15', 'Window cleaner', 'Fun money');
   await addByHand('9.99', 'Oops', 'Groceries');
+  // Until then, they count towards nothing.
+  await page.goto(`/transactions?accountId=${monzo}`);
+  await expect(page.getByTestId('transaction-Window cleaner')).toHaveCount(0);
+  await page.goto('/');
 
   await waiting().getByTestId('waiting-Window cleaner').click();
   await page.getByRole('button', { name: 'Not from the bank' }).click();
@@ -130,6 +135,34 @@ test('keeps one that won’t come from the bank, and deletes one added by mistak
   await page.goto(`/transactions?accountId=${monzo}`);
   await expect(page.getByTestId('transaction-Window cleaner')).toContainText('-£15.00');
   await expect(page.getByTestId('transaction-Oops')).toHaveCount(0);
+});
+
+test('pairs with a card payment the bank hasn’t settled yet, which it becomes when it settles', async ({ request }) => {
+  await page.getByRole('link', { name: 'Add a transaction' }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('3.50');
+  await page.getByLabel('Paid to', { exact: true }).fill('Flat white');
+  await chooseCategory('Category', 'eat', 'Eating out');
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  // The mock bank's payment isn't dated today, so it's paired by hand.
+  await waiting().getByTestId('waiting-Flat white').click();
+  await page.getByTestId('pending-option-Coffee Cart').click();
+  await expect(page.getByText('Paired with the pending payment. It counts once the payment settles.')).toBeVisible();
+  await expect(waiting()).toHaveCount(0);
+
+  await page.goto(`/transactions?accountId=${monzo}`);
+  const pending = page.getByTestId('pending-Flat white');
+  await expect(pending).toContainText('Typed in');
+  await expect(pending.getByLabel('Category for pending Flat white')).toHaveValue('Eating out');
+
+  expect((await request.post(`${MOCK_BANK_URL}/monzo/mock/settle`)).ok()).toBe(true);
+  await api.sync(monzo);
+  await page.reload();
+  await expect(pending).toHaveCount(0);
+  const settled = page.getByTestId('transaction-Flat white');
+  await expect(settled).toContainText('-£3.50');
+  await expect(settled.getByLabel('Category for Flat white')).toHaveValue('Eating out');
+  await expect(page.getByTestId('transaction-Coffee Cart')).toHaveCount(0);
+  await page.goto('/');
 });
 
 test('moves between pages with the tabs along the bottom', async () => {

@@ -291,6 +291,11 @@ export const pairSchema = z.object({
   splits: handPartsSchema.optional(),
 });
 
+export const pairPendingSchema = z.object({
+  accountId: z.string().min(1),
+  importId: z.string().min(1),
+});
+
 export const splitsSchema = z.object({
   splits: z
     .array(

@@ -3,7 +3,6 @@ import {
   TRANSACTION_SORTS,
   formatMonth,
   isMonth,
-  toIsoDate,
   type Account,
   type PendingTransaction,
   type SortOrder,
@@ -19,17 +18,18 @@ import {
   EditOutlined,
   FilterOutlined,
   MoreOutlined,
+  PlusOutlined,
   RetweetOutlined,
   ScheduleOutlined,
   SplitCellsOutlined,
   TagOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Card, Dropdown, Flex, Input, Modal, Segmented, Spin, Switch, Tag, Typography, type MenuProps } from 'antd';
-import { cloneElement, startTransition, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Alert, Button, Dropdown, Flex, Input, Modal, Spin, Switch, Tag, Typography, type MenuProps } from 'antd';
+import { cloneElement, startTransition, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { addTransaction, adjustBalance, isUnsaved, tempId, updateList, updateTransactions } from '../cache.ts';
-import { CategorySelect, fromChoice, LazyCategorySelect, toChoice } from '../components/CategorySelect.tsx';
+import { adjustBalance, updateList, updateTransactions } from '../cache.ts';
+import { fromChoice, LazyCategorySelect, toChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { EditTransactionForm } from '../components/EditTransactionForm.tsx';
 import { SplitEditor } from '../components/SplitEditor.tsx';
@@ -37,116 +37,13 @@ import { categoryName } from '../conditions.ts';
 import { ruleFrom, scheduleFrom } from '../fromTransaction.ts';
 import { RecurringForm } from './RecurringPage.tsx';
 import { RuleForm } from './RulesPage.tsx';
-import { formatDate, parseMoneyInput } from '../format.ts';
-import { notifyError } from '../notify.ts';
+import { formatDate } from '../format.ts';
 import { useAccounts, useCategories, useOptimistic, usePending, useRecurring, useTags, useTransactions } from '../queries.ts';
-import { PayeeField } from '../components/PayeeField.tsx';
-import { Amount, Muted, PageHeader, PlainButton, SelectField, TextField } from '../ui.tsx';
-
-interface NewTransaction {
-  accountId: string;
-  date: string;
-  payee: string;
-  amount: number;
-  categoryId: string | null;
-  transferAccountId: string | null;
-}
+import { Amount, Muted, PageHeader, PlainButton, SelectField } from '../ui.tsx';
 
 /** Accounts a transaction in one account can be a transfer to or from. */
 export const transferTargets = (accounts: Account[] | undefined, accountId: string | null) =>
   (accounts ?? []).filter((account) => account.id !== accountId && !account.closed);
-
-function AddTransactionForm({ accounts, defaultAccountId }: { accounts: Account[]; defaultAccountId?: string }) {
-  const categories = useCategories();
-  const [accountId, setAccountId] = useState<string | null>(defaultAccountId ?? (accounts[0] as Account).id);
-  const [date, setDate] = useState(toIsoDate(new Date()));
-  const [payee, setPayee] = useState('');
-  const [direction, setDirection] = useState<'outflow' | 'inflow'>('outflow');
-  const [amount, setAmount] = useState('');
-  const [choice, setChoice] = useState<string | null>(null);
-  const transfer = fromChoice(choice).transferAccountId !== null;
-  const create = useOptimistic({
-    mutationFn: (input: NewTransaction) => unwrap(client.transactions.$post({ json: input })),
-    affects: [['transactions'], ['accounts'], ['budget'], ['recurring']],
-    update: (queryClient, input) => {
-      addTransaction(queryClient, {
-        id: tempId(),
-        memo: '',
-        note: '',
-        tags: [],
-        source: 'manual',
-        recurringId: null,
-        splits: [],
-        ...input,
-      });
-      adjustBalance(queryClient, input.accountId, input.amount);
-    },
-  });
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const parsed = parseMoneyInput(amount);
-    if (!accountId || parsed === null || parsed === 0) {
-      notifyError(new Error('Choose an account and enter an amount, like 12.50'));
-      return;
-    }
-    const signed = direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
-    // The form clears once it's saved, so nothing typed is lost if the server refuses it.
-    create.mutate(
-      // A transfer is named by its other account, so it has no payee of its own.
-      { accountId, date, payee: transfer ? '' : payee, amount: signed, ...fromChoice(choice) },
-      {
-        onSuccess: () => {
-          setPayee('');
-          setAmount('');
-          setChoice(null);
-        },
-      },
-    );
-  };
-
-  return (
-    <Card size="small">
-      <form onSubmit={submit} aria-label="Add transaction">
-        <Flex align="flex-end" gap={12} wrap>
-          <SelectField
-            label="Account"
-            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
-            value={accountId}
-            onChange={setAccountId}
-            width={200}
-          />
-          <TextField label="Date" type="date" value={date} onChange={setDate} required />
-          {!transfer && <PayeeField label="Payee" value={payee} onChange={setPayee} width={200} />}
-          <Segmented
-            aria-label="Direction"
-            value={direction}
-            onChange={(value) => setDirection(value as 'outflow' | 'inflow')}
-            options={[
-              { value: 'outflow', label: 'Outflow' },
-              { value: 'inflow', label: 'Inflow' },
-            ]}
-          />
-          <TextField label="Amount" value={amount} onChange={setAmount} width={120} />
-          <div style={{ minWidth: 200 }}>
-            <CategorySelect
-              label="Category"
-              hideLabel={false}
-              value={choice}
-              groups={categories.data?.groups ?? []}
-              categories={categories.data?.categories ?? []}
-              transferAccounts={transferTargets(accounts, accountId)}
-              onChange={setChoice}
-            />
-          </div>
-          <Button type="primary" htmlType="submit" loading={create.isPending}>
-            Add
-          </Button>
-        </Flex>
-      </form>
-    </Card>
-  );
-}
 
 /**
  * Shows more as you near the end of the list: rows already loaded first,
@@ -253,10 +150,10 @@ const ariaSort = (column: TransactionSort, sort: TransactionSort, order: SortOrd
  * A row's "more" menu. Lists have one per row, so the menu itself is only
  * made once you press the button.
  */
-function RowMenu({ label, disabled, items }: { label: string; disabled: boolean; items: MenuProps['items'] }) {
+function RowMenu({ label, items }: { label: string; items: MenuProps['items'] }) {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
-  const button = <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={label} disabled={disabled} />;
+  const button = <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={label} />;
   if (!used) {
     return cloneElement(button, {
       onClick: () => {
@@ -271,7 +168,6 @@ function RowMenu({ label, disabled, items }: { label: string; disabled: boolean;
       placement="bottomRight"
       open={open}
       onOpenChange={setOpen}
-      disabled={disabled}
       menu={{ items, onClick: () => setOpen(false) }}
     >
       {button}
@@ -304,6 +200,7 @@ const ALL_ACCOUNTS = 'all';
 
 export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: string } } = {}) {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const accounts = useAccounts();
   // With nothing else to narrow it, the list opens on the first account in the sidebar.
   const narrowed = ['accountId', 'uncategorised', 'recurringId', 'categoryId', 'month', 'tag'].some((key) => params.has(key));
@@ -430,7 +327,24 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
 
   return (
     <Flex vertical gap={16}>
-      {!pot && <PageHeader title={account ? account.name : 'All transactions'} />}
+      {!pot && (
+        <PageHeader
+          title={account ? account.name : 'All transactions'}
+          extra={
+            // Transactions are added on their own page, the one the round button opens on a phone.
+            accounts.data &&
+            accounts.data.length > 0 && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined aria-hidden />}
+                onClick={() => navigate(account ? `/add?account=${account.id}` : '/add')}
+              >
+                Add transaction
+              </Button>
+            )
+          }
+        />
+      )}
       {month && (
         <Alert
           type="info"
@@ -524,9 +438,6 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
         </Flex>
       </Flex>
 
-      {!pot && accounts.data && accounts.data.length > 0 && (
-        <AddTransactionForm key={accountId} accounts={accounts.data} defaultAccountId={accountId} />
-      )}
       {showPending && pending.data && pending.data.length > 0 && (
         <Muted small>
           Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
@@ -583,6 +494,11 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                     <Typography.Text>{payment.payee}</Typography.Text>
                     <Flex gap={4} wrap>
                       <Tag>Pending</Tag>
+                      {payment.typedId && (
+                        <Tag color="green" title="Paired with what you typed in, which it becomes when it settles">
+                          Typed in
+                        </Tag>
+                      )}
                       {payment.recurringId && (
                         <Tag color="purple" icon={<RetweetOutlined aria-hidden />}>
                           {recurringName.get(payment.recurringId) ?? 'Recurring'}
@@ -591,14 +507,18 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                     </Flex>
                   </td>
                   <td className="c-cat">
-                    <LazyCategorySelect
-                      label={`Category for pending ${payment.payee}`}
-                      value={toChoice(payment.categoryId, payment.transferAccountId)}
-                      groups={groupList}
-                      categories={categoryList}
-                      transferAccounts={transferTargets(accounts.data, payment.accountId)}
-                      onChange={(choice) => categorisePending.mutate({ payment, ...fromChoice(choice) })}
-                    />
+                    {payment.categoryId === SPLIT_CATEGORY_ID ? (
+                      <Muted small>Split</Muted>
+                    ) : (
+                      <LazyCategorySelect
+                        label={`Category for pending ${payment.payee}`}
+                        value={toChoice(payment.categoryId, payment.transferAccountId)}
+                        groups={groupList}
+                        categories={categoryList}
+                        transferAccounts={transferTargets(accounts.data, payment.accountId)}
+                        onChange={(choice) => categorisePending.mutate({ payment, ...fromChoice(choice) })}
+                      />
+                    )}
                   </td>
                   <td className="num c-amt">
                     <Amount value={payment.amount} strong />
@@ -612,13 +532,8 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                 </tr>
               ))}
             {rows.slice(0, drawn).map((transaction) => {
-              const unsaved = isUnsaved(transaction.id);
               return (
-                <tr
-                  key={transaction.id}
-                  data-testid={`transaction-${transaction.payee}`}
-                  className={unsaved ? 'app-table-muted' : undefined}
-                >
+                <tr key={transaction.id} data-testid={`transaction-${transaction.payee}`}>
                   <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
                     {formatDate(transaction.date)}
                   </td>
@@ -659,9 +574,7 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                     )}
                   </td>
                   <td className="c-cat">
-                    {unsaved ? (
-                      <Muted small>Saving…</Muted>
-                    ) : transaction.categoryId === SPLIT_CATEGORY_ID ? (
+                    {transaction.categoryId === SPLIT_CATEGORY_ID ? (
                       <Input
                         aria-label={`Category for ${transaction.payee}`}
                         value={`Split: ${transaction.splits
@@ -700,7 +613,6 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                     <Flex gap={2}>
                       <RowMenu
                         label={`More for ${transaction.payee}`}
-                        disabled={unsaved}
                         items={[
                           {
                             key: 'edit',
@@ -731,7 +643,6 @@ export function TransactionsPage({ pot }: { pot?: { accountId: string; potId: st
                       <DeleteButton
                         label={`Delete ${transaction.payee}`}
                         warning={deleteWarning(transaction, accounts.data)}
-                        disabled={unsaved}
                         onConfirm={() => remove.mutate(transaction)}
                       />
                     </Flex>

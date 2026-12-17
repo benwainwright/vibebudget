@@ -179,6 +179,8 @@ export const transactions = pgTable(
     potId: text('pot_id'),
     /** Typed in by hand and waiting for the bank's transaction to pair with, so it isn't counted twice. */
     awaitingBank: boolean('awaiting_bank').notNull().default(false),
+    /** While waiting, the bank's pending payment it was paired with: it becomes that payment's transaction when it settles. */
+    pendingImportId: text('pending_import_id'),
     /** The bank's transaction once paired with one typed in, so it isn't offered for pairing again. */
     paired: boolean('paired').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),

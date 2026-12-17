@@ -168,21 +168,7 @@ test('syncs new transactions from the bank', async ({ request }) => {
   await expect(categoryRow('Groceries').getByTestId('available')).toHaveText('£225.80');
 });
 
-test('records and deletes a manual transaction', async () => {
-  await page.getByRole('link', { name: 'Transactions' }).click();
-  const form = page.getByRole('form', { name: 'Add transaction' });
-  await form.getByLabel('Payee').fill('Corner shop');
-  await form.getByLabel('Amount').fill('4.50');
-  await form.getByRole('button', { name: 'Add' }).click();
-
-  const row = page.getByTestId('transaction-Corner shop');
-  await expect(row).toContainText('-£4.50');
-  await row.getByRole('button', { name: 'Delete Corner shop' }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(row).toHaveCount(0);
-});
-
-test('keeps cash on hand, filled by transfers from another account', async () => {
+test('keeps cash on hand, adding and deleting transactions by hand', async () => {
   await page.getByRole('link', { name: 'Accounts' }).first().click();
   await page.getByRole('button', { name: 'Add cash' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add cash on hand' });
@@ -190,23 +176,26 @@ test('keeps cash on hand, filled by transfers from another account', async () =>
   await dialog.getByRole('button', { name: 'Add account' }).click();
   await expect(page.getByTestId('account-Cash')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Transactions' }).click();
-  const form = page.getByRole('form', { name: 'Add transaction' });
-  await form.getByLabel('Amount').fill('20');
-  await pick(form, 'Category', 'Transfer: Cash');
-  // A transfer is named by its other account, so there's no payee to fill in.
-  await expect(form.getByLabel('Payee')).toHaveCount(0);
-  await form.getByRole('button', { name: 'Add' }).click();
-  // The list opens on the first account, which the money comes out of.
-  const transfer = page.getByTestId('transaction-');
-  await expect(transfer).toHaveCount(1);
-  await expect(transfer).toContainText('-£20.00');
+  // Added from the account's transactions, on the page for adding one, which starts in that account.
+  const cash = page.getByRole('complementary').getByRole('link', { name: /^Cash/ });
+  await cash.click();
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('4.50');
+  await page.getByLabel('Paid to', { exact: true }).fill('Corner shop');
+  await page.getByRole('button', { name: 'Category', exact: true }).click();
+  await page.getByLabel('Search categories').fill('groc');
+  await page.getByRole('option', { name: /^Groceries/ }).click();
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  // The bank never sends cash, so it counts at once.
+  await expect(page.getByText('Added', { exact: true })).toBeVisible();
+  await expect(cash).toContainText('-£4.50');
 
-  // The other side is in the cash account.
-  await page.getByRole('link', { name: /^Cash.*£20\.00/ }).click();
-  await expect(transfer).toHaveCount(1);
-  await expect(transfer).toContainText('£20.00');
-  await expect(transfer.getByLabel(/^Category for /)).toHaveValue(/^Transfer: /);
+  await cash.click();
+  const row = page.getByTestId('transaction-Corner shop');
+  await expect(row).toContainText('-£4.50');
+  await row.getByRole('button', { name: 'Delete Corner shop' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(row).toHaveCount(0);
 });
 
 test('also links a bank through GoCardless', async () => {
@@ -220,8 +209,7 @@ test('also links a bank through GoCardless', async () => {
   await expect(page.getByText('Linked 1 account')).toBeVisible();
   await page.getByRole('link', { name: 'Go to accounts' }).click();
   await expect(page.getByTestId('account-Mock Bank Current Account ••5678')).toContainText('£1,732.81');
-  // £20 less than the bank says: it went to the cash account.
-  await expect(page.getByTestId('account-Mock Bank Current Account ••4321')).toContainText('£1,692.81');
+  await expect(page.getByTestId('account-Mock Bank Current Account ••4321')).toContainText('£1,712.81');
 });
 
 test('links Monzo, which asks for approval in the Monzo app', async () => {

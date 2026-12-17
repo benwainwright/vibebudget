@@ -136,6 +136,12 @@ export const queries = {
       queryFn: () => unwrap(client.transactions[':id']['pair-options'].$get({ param: { id } })),
       staleTime: 0,
     }),
+  pendingPairOptions: (id: string) =>
+    queryOptions({
+      queryKey: ['awaiting', 'pending-options', id],
+      queryFn: () => unwrap(client.transactions[':id']['pending-options'].$get({ param: { id } })),
+      staleTime: 0,
+    }),
   forecast: (months: number, targets: ForecastTargets) =>
     queryOptions({
       queryKey: ['reports', 'forecast', months, targets],
@@ -187,6 +193,7 @@ export const useTags = () => useQuery(queries.tags());
 export const usePayees = () => useQuery(queries.payees());
 export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
+export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const usePotActivity = (accountId: string, potId: string) => useQuery(queries.potActivity(accountId, potId));
 export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));

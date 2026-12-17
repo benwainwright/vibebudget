@@ -334,6 +334,62 @@ describe('transactions waiting for the bank', () => {
     expect(await screen.findByText('Paired with the bank’s transaction')).toBeInTheDocument();
   });
 
+  it('pairs one with a payment the bank hasn’t settled yet, but not a split whose amount differs', async () => {
+    const pending = (payee: string, amount: number, accountId = 'bank') => ({
+      accountId,
+      importId: `p-${payee}`,
+      date: '2026-12-15',
+      amount,
+      payee,
+      memo: '',
+      categoryId: null,
+      transferAccountId: null,
+      chosen: false,
+      recurringId: null,
+    });
+    const api = base({
+      'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' }), split],
+      'GET /api/transactions/pret/pair-options': [],
+      'GET /api/transactions/pret/pending-options': [pending('PRET A MANGER', -1250), pending('Other', -1250, 'elsewhere')],
+      'GET /api/transactions/split/pair-options': [],
+      'GET /api/transactions/split/pending-options': [pending('TESCO', -3100)],
+      'POST /api/transactions/pret/pair-pending': tx('Pret', { pendingImportId: 'p-PRET A MANGER' }),
+    });
+    const { user } = renderApp('/');
+    await user.click(await screen.findByTestId('waiting-Pret'));
+    const option = await screen.findByTestId('pending-option-PRET A MANGER');
+    expect(option).toHaveTextContent('Pending');
+    expect(option).toHaveTextContent('15 Dec 2026 · Monzo');
+    // No message that nothing could be it.
+    expect(screen.queryByText(/It pairs by itself when the bank’s arrives/)).not.toBeInTheDocument();
+    await user.click(option);
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/transactions/pret/pair-pending')[0]?.body).toEqual({ accountId: 'bank', importId: 'p-PRET A MANGER' }),
+    );
+    expect(await screen.findByText('Paired with the pending payment. It counts once the payment settles.')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('waiting-Tesco'));
+    const tesco = await screen.findByTestId('pending-option-TESCO');
+    expect(tesco).toBeDisabled();
+    expect(tesco).toHaveTextContent('A different amount: pair the split once it settles');
+  });
+
+  it('says when it paired with a pending payment as it was added', async () => {
+    base({ 'POST /api/transactions/by-hand': tx('Pret', { pendingImportId: 'p1' }) });
+    const { user } = renderApp('/add?account=cash');
+    expect(await screen.findByLabelText('Account', { selector: 'input' }).then((input) => input.closest('.ant-select'))).toHaveTextContent(
+      'Cash',
+    );
+    await user.type(screen.getByLabelText('Amount'), '12.50');
+    await user.type(screen.getByLabelText('Paid to'), 'Pret');
+    await user.click(screen.getByRole('button', { name: 'Category' }));
+    await user.click(await screen.findByRole('option', { name: /Fun money/ }));
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    expect(
+      await screen.findByText('Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.'),
+    ).toBeInTheDocument();
+  });
+
   it('says when the split to change has gone, or there’s nothing to pair with yet', async () => {
     base({ 'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })], 'GET /api/transactions/pret/pair-options': [] });
     const { user, unmount } = renderApp('/add?pair=split&with=b1');

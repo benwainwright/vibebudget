@@ -79,6 +79,8 @@ export interface Transaction {
   balance?: Minor;
   /** Typed in by hand and waiting for the bank's transaction to pair with. */
   awaitingBank?: boolean;
+  /** Waiting for the bank's pending payment it was paired with to settle. */
+  pendingImportId?: string;
 }
 
 export interface CategoryGroup {
@@ -225,6 +227,8 @@ export interface PendingTransaction {
   chosen: boolean;
   /** The scheduled transaction it was recognised as. */
   recurringId: string | null;
+  /** The transaction typed in by hand that it's paired with, which it becomes when it settles. */
+  typedId?: string;
 }
 
 /** The sections of the home page, in the order they start in. */

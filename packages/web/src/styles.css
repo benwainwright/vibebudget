@@ -381,6 +381,11 @@ body {
   cursor: pointer;
   color: inherit;
 }
+.picker-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .picker-option[aria-selected='true'] {
   background: #e6f4ff;
 }

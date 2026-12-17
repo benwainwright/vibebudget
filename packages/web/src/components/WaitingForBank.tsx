@@ -1,14 +1,14 @@
-import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
+import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type PendingTransaction, type Transaction } from '@budget/core';
 import { ClockCircleOutlined } from '@ant-design/icons';
 import type { QueryClient } from '@tanstack/react-query';
-import { Button, Card, Drawer, Flex, Grid, Popconfirm, Spin, Typography } from 'antd';
+import { Button, Card, Drawer, Flex, Grid, Popconfirm, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { formatDate, money } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { HAND_ENTRY_AFFECTS } from '../pages/AddTransactionPage.tsx';
-import { useAccounts, useAwaiting, useCategories, useOptimistic, usePairOptions } from '../queries.ts';
+import { useAccounts, useAwaiting, useCategories, useOptimistic, usePairOptions, usePendingPairOptions } from '../queries.ts';
 import { Amount, CardTitle, Muted } from '../ui.tsx';
 
 /** Changes the list of waiting transactions on screen straight away. */
@@ -19,6 +19,7 @@ const drop = (id: string) => (queryClient: QueryClient) =>
 function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void }) {
   const navigate = useNavigate();
   const options = usePairOptions(typed.id);
+  const pending = usePendingPairOptions(typed.id);
   const accounts = useAccounts();
   const accountName = (id: string) => accounts.data?.find((account) => account.id === id)?.name ?? '';
   const pair = useOptimistic({
@@ -26,6 +27,20 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
       const paired = await unwrap(client.transactions[':id'].pair.$post({ param: { id: typed.id }, json: { bankTransactionId } }));
       // Here, as the list it was picked from has closed by now.
       notifySuccess('Paired with the bank’s transaction');
+      return paired;
+    },
+    affects: HAND_ENTRY_AFFECTS,
+    update: drop(typed.id),
+  });
+  const pairPending = useOptimistic({
+    mutationFn: async (payment: PendingTransaction) => {
+      const paired = await unwrap(
+        client.transactions[':id']['pair-pending'].$post({
+          param: { id: typed.id },
+          json: { accountId: payment.accountId, importId: payment.importId },
+        }),
+      );
+      notifySuccess('Paired with the pending payment. It counts once the payment settles.');
       return paired;
     },
     affects: HAND_ENTRY_AFFECTS,
@@ -60,12 +75,49 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
         </Typography.Text>
         <Muted small>Which of the bank’s transactions is it? The bank’s amount and date will be kept, with your payee and category.</Muted>
       </Flex>
+      {pending.data && pending.data.length > 0 && (
+        <Flex vertical gap={4}>
+          <Typography.Text strong>Not settled yet</Typography.Text>
+          <div role="list" aria-label="The bank’s pending payments">
+            {pending.data.map((payment) => {
+              // A split's parts must add up to the bank's amount, which may still change.
+              const differs = typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount;
+              return (
+                <button
+                  key={`${payment.accountId} ${payment.importId}`}
+                  type="button"
+                  role="listitem"
+                  className="picker-option"
+                  disabled={differs}
+                  onClick={() => {
+                    onDone();
+                    pairPending.mutate(payment);
+                  }}
+                  data-testid={`pending-option-${payment.payee}`}
+                >
+                  <Flex vertical gap={0}>
+                    <span>
+                      {payment.payee} <Tag>Pending</Tag>
+                    </span>
+                    <Muted small>
+                      {differs
+                        ? 'A different amount: pair the split once it settles'
+                        : `${formatDate(payment.date)} · ${accountName(payment.accountId)}`}
+                    </Muted>
+                  </Flex>
+                  <Amount value={payment.amount} />
+                </button>
+              );
+            })}
+          </div>
+        </Flex>
+      )}
       {options.isPending && (
         <Flex justify="center">
           <Spin size="small" />
         </Flex>
       )}
-      {options.data?.length === 0 && (
+      {options.data?.length === 0 && !pending.data?.length && (
         <Muted>
           None of the bank’s transactions from two weeks either side could be it yet. It pairs by itself when the bank’s arrives.
         </Muted>
