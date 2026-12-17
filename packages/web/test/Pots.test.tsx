@@ -259,6 +259,31 @@ describe('pots on the Categories page', () => {
     await waitFor(() => expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ keepInAccount: 5000 }));
   }, 20_000);
 
+  it('leaves a minimum in a pot, says what it keeps there, and lets the minimum be changed', async () => {
+    const plan = {
+      ...status().plan,
+      pots: [
+        { potId: 'pot-holiday', name: 'Holiday', balance: 30000, target: 0, sources: ['Holiday'], minimum: 20000, keptByMinimum: 20000 },
+        { potId: 'pot-bills', name: 'Bills pot', balance: 15000, target: 15000, sources: ['Rent'], minimum: 0, keptByMinimum: 0 },
+      ],
+    };
+    const api = setup(status({ settings: { ...settings, potMinimums: { 'pot-holiday': 20000 } }, plan }), {
+      'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => ({ ...settings, ...request.body }),
+    });
+    const { user } = renderApp('/categories');
+    const panel = await screen.findByTestId('pots');
+    expect(within(panel).getByText('£200.00 stays in Holiday, to keep its £200.00 minimum.')).toBeInTheDocument();
+    // On the category whose pot it is, and not on the group with a pot that keeps nothing back.
+    expect(await screen.findAllByText('£200.00 held by minimum')).toHaveLength(1);
+    const minimum = within(panel).getByLabelText('Minimum in Bills pot');
+    await user.clear(minimum);
+    await user.type(minimum, '50');
+    await user.tab();
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ potMinimums: { 'pot-holiday': 20000, 'pot-bills': 5000 } }),
+    );
+  }, 20_000);
+
   it('syncs pots on request and reports what happened', async () => {
     const replies: unknown[] = [
       {

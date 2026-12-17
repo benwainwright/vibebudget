@@ -218,4 +218,11 @@ export class CategoriesPage extends Component {
   async keepInPot(group: string, pot: string) {
     await this.pick(this.group(group), `Pot for ${group}`, pot);
   }
+
+  /** Sets what must always stay in a pot. */
+  async setPotMinimum(pot: string, pounds: string) {
+    const field = this.pots.getByLabel(`Minimum in ${pot}`);
+    await field.fill(pounds);
+    await field.blur();
+  }
 }

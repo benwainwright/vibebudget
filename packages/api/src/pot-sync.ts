@@ -1,4 +1,13 @@
-import { DEFAULT_POT_SETTINGS, planPots, toIsoDate, type Pot, type PotPlan, type PotSettings, type PotSettingsInput } from '@budget/core';
+import {
+  DEFAULT_POT_SETTINGS,
+  formatMoney,
+  planPots,
+  toIsoDate,
+  type Pot,
+  type PotPlan,
+  type PotSettings,
+  type PotSettingsInput,
+} from '@budget/core';
 import type { BankService } from './bank-service.ts';
 import type { PotTransferRecord, Repository } from './repository.ts';
 
@@ -226,6 +235,13 @@ export class PotSync {
           }),
         );
       } catch (error) {
+        let message = (error as Error).message;
+        // Monzo refuses to take a pot below a minimum it keeps, such as a savings pot's, without
+        // saying what the minimum is. So from now on leave in what's there, until it's set lower.
+        if (transfer.amount < 0 && /insufficient_funds/.test(message)) {
+          await this.updateSettings({ potMinimums: { ...settings.potMinimums, [transfer.potId]: pot.balance } });
+          message = `Monzo wouldn’t let this money out of ${pot.name}, so its minimum is now ${formatMoney(pot.balance)}. Set it lower under Monzo pots if you know it.`;
+        }
         made.push(
           await this.repository.recordPotTransfer({
             potId: transfer.potId,
@@ -233,7 +249,7 @@ export class PotSync {
             dedupeId,
             balanceBefore: pot.balance,
             status: 'failed',
-            error: (error as Error).message,
+            error: message,
           }),
         );
         break;

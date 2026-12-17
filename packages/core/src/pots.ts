@@ -37,6 +37,11 @@ export interface PotSettings {
   keepInAccount: Minor;
   /** Pots left out of the sidebar. */
   hiddenPotIds: string[];
+  /**
+   * What must stay in a pot, by pot id, for pots the bank won't let you empty.
+   * Syncs never take a pot below it.
+   */
+  potMinimums: Record<string, Minor>;
 }
 
 export const DEFAULT_POT_SETTINGS: PotSettings = {
@@ -47,6 +52,7 @@ export const DEFAULT_POT_SETTINGS: PotSettings = {
   autoBudgetOnIncome: false,
   keepInAccount: 10000,
   hiddenPotIds: [],
+  potMinimums: {},
 };
 
 export interface PotTarget {
@@ -57,6 +63,10 @@ export interface PotTarget {
   target: Minor;
   /** What fills it: category names, and "Later months" for the later pot. */
   sources: string[];
+  /** What must stay in it. */
+  minimum: Minor;
+  /** Money that should come out of it but stays, to keep its minimum. */
+  keptByMinimum: Minor;
 }
 
 export interface PotTransfer {
@@ -81,7 +91,7 @@ export interface PotPlan {
 export interface PotPlanInput {
   budget: BudgetInput;
   pots: readonly Pot[];
-  settings: Pick<PotSettings, 'laterPotId' | 'rolloverDays' | 'keepInAccount'>;
+  settings: Pick<PotSettings, 'laterPotId' | 'rolloverDays' | 'keepInAccount'> & Partial<Pick<PotSettings, 'potMinimums'>>;
   /** What is in the account outside its pots; null if the bank didn't say, and then nothing goes into pots. */
   mainBalance: Minor | null;
   today: IsoDate;
@@ -109,6 +119,7 @@ export function potMonth(today: IsoDate, rolloverDays: number): Month {
  * - Pots nothing points at are left alone.
  * - Money only goes into pots while the account keeps `keepInAccount` outside
  *   them, so card payments and direct debits still have something to come from.
+ * - Money only comes out of a pot down to its minimum; the rest stays in it.
  */
 export function planPots({ budget, pots, settings, mainBalance, today }: PotPlanInput): PotPlan {
   const month = potMonth(today, settings.rolloverDays);
@@ -143,12 +154,23 @@ export function planPots({ budget, pots, settings, mainBalance, today }: PotPlan
       missing.push(potId);
       continue;
     }
-    targets.push({ potId, name: pot.name, balance: pot.balance, target, sources });
+    const minimum = settings.potMinimums?.[potId] ?? 0;
+    // A pot already at or below its minimum gives nothing up; above it, only down to it.
+    const lowest = Math.min(pot.balance, Math.max(target, minimum));
+    targets.push({
+      potId,
+      name: pot.name,
+      balance: pot.balance,
+      target,
+      sources,
+      minimum,
+      keptByMinimum: lowest - Math.min(target, pot.balance),
+    });
   }
 
   const wantedMoves = targets
-    .filter((pot) => pot.target !== pot.balance)
-    .map((pot) => ({ potId: pot.potId, name: pot.name, amount: pot.target - pot.balance }))
+    .map((pot) => ({ potId: pot.potId, name: pot.name, amount: pot.target - pot.balance + pot.keptByMinimum }))
+    .filter((move) => move.amount !== 0)
     .sort((a, b) => a.amount - b.amount);
   // Withdrawals come first and add to what the account has; deposits take only what leaves the buffer.
   let spare = (mainBalance ?? 0) - settings.keepInAccount;

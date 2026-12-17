@@ -10,13 +10,15 @@ test.describe.configure({ mode: 'serial' });
 let app: App;
 let api: Api;
 let current: string;
+let groceries: string;
 let exported: string;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   current = (await api.account('Current', 100)).id;
   const ids = await api.categories({ Everyday: ['Groceries'] });
-  await api.transaction(current, 'Bakery', -4, { categoryId: ids.Groceries, note: 'Birthday cake', tags: ['party'] });
+  groceries = ids.Groceries as string;
+  await api.transaction(current, 'Bakery', -4, { categoryId: groceries, note: 'Birthday cake', tags: ['party'] });
   app = await App.signedIn(browser, api);
   await app.data.goto();
 });
@@ -81,4 +83,20 @@ test('hides a pot from the sidebar', async () => {
   await app.reload();
   await expect(shell.pot('Holiday')).toBeVisible();
   await expect(shell.pot('Later')).toHaveCount(0);
+});
+
+test('leaves a pot’s minimum in it, keeping the rest of what would come out', async () => {
+  const { categories, shell } = app;
+  // Groceries has £46 left, so Holiday's £100 would come down to £46.
+  await api.assign(groceries, 50);
+  await shell.go('Categories');
+  await categories.keepInPot('Everyday', 'Holiday');
+  await expect(categories.potPlan).toContainText('£54.00 out of Holiday');
+
+  await categories.setPotMinimum('Holiday', '80');
+  await expect(categories.potPlan).toContainText('£34.00 stays in Holiday, to keep its £80.00 minimum.');
+  await expect(categories.potPlan).toContainText('£20.00 out of Holiday');
+  await expect(categories.group('Everyday')).toContainText('£34.00 held by minimum');
+  await app.reload();
+  await expect(categories.pots.getByLabel('Minimum in Holiday')).toHaveValue('80.00');
 });

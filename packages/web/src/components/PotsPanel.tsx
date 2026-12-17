@@ -166,6 +166,13 @@ export function PotsPanel() {
                     {money(plan.heldBack)} stays out of the pots, to keep {money(settings.keepInAccount)} in the account.
                   </Typography.Text>
                 )}
+                {plan.pots
+                  .filter((pot) => pot.keptByMinimum > 0)
+                  .map((pot) => (
+                    <Typography.Text key={pot.potId} type="warning">
+                      {money(pot.keptByMinimum)} stays in {pot.name}, to keep its {money(pot.minimum)} minimum.
+                    </Typography.Text>
+                  ))}
                 {plan.transfers.map((transfer) => (
                   <Typography.Text key={transfer.potId}>
                     {transfer.amount > 0
@@ -173,6 +180,31 @@ export function PotsPanel() {
                       : `${money(-transfer.amount)} out of ${transfer.name}`}
                   </Typography.Text>
                 ))}
+              </Flex>
+            )}
+            {plan && plan.pots.length > 0 && (
+              <Flex vertical gap={4} data-testid="pot-minimums">
+                <Typography.Text strong>Minimum balances</Typography.Text>
+                <Muted>
+                  Some pots, like savings pots, won’t let you take out everything. Syncs leave at least this much in each. When Monzo
+                  refuses a withdrawal, the app sets it for you.
+                </Muted>
+                <Flex gap={12} wrap>
+                  {plan.pots.map((pot) => (
+                    <NumberField
+                      key={pot.potId}
+                      label={`Minimum in ${pot.name}`}
+                      width={180}
+                      min={0}
+                      precision={2}
+                      prefix="£"
+                      value={pot.minimum / 100}
+                      onChange={(pounds) =>
+                        save.mutate({ potMinimums: { ...settings.potMinimums, [pot.potId]: Math.round(pounds * 100) } })
+                      }
+                    />
+                  ))}
+                </Flex>
               </Flex>
             )}
             {settings.enabled && (

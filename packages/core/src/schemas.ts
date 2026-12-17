@@ -364,6 +364,7 @@ export const potSettingsSchema = z
     autoBudgetOnIncome: z.boolean(),
     keepInAccount: amountSchema.nonnegative(),
     hiddenPotIds: z.array(z.string().min(1)).max(500),
+    potMinimums: z.record(z.string().min(1), amountSchema.nonnegative()),
   })
   .partial();
 

@@ -75,6 +75,7 @@ describe('pots', () => {
       rolloverDays: 0,
       autoBudgetOnIncome: false,
       hiddenPotIds: [],
+      potMinimums: {},
     });
     expect(status.accounts).toEqual([{ id: accountId, name: 'Monzo Current Account ••1234' }]);
     expect(status.pots.map((pot: { name: string }) => pot.name)).toEqual(['Holiday', 'Bills', 'Later']);
@@ -133,6 +134,38 @@ describe('pots', () => {
     refuse.mockRestore();
     status = (await m.call('GET', '/pots')).body;
     expect(status.recent[0]).toMatchObject({ amount: -10000, status: 'failed' });
+  });
+
+  it('learns a pot’s minimum when Monzo won’t take it lower, and then only takes it down to that', async () => {
+    await link();
+    const { holiday } = await setUpBudget();
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    await m.call('POST', '/pots/sync');
+    expect((await potBalances()).Holiday).toBe(20000);
+
+    // Monzo keeps £150 in Holiday, which the app doesn't know, so taking it down to £50 is refused.
+    await m.monzoMock.request('/mock/pots/pot_mock_holiday/minimum', { method: 'POST', body: JSON.stringify({ minimum: '150' }) });
+    await m.call('PUT', `/budget/2026-12/categories/${holiday.id}`, { amount: 5000 });
+    let run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.made.map((made: { amount: number; status: string }) => [made.amount, made.status])).toEqual([[-15000, 'failed']]);
+    expect(run.made[0].error).toBe(
+      'Monzo wouldn’t let this money out of Holiday, so its minimum is now £200.00. Set it lower under Monzo pots if you know it.',
+    );
+    let status = (await m.call('GET', '/pots')).body;
+    expect(status.settings.potMinimums).toEqual({ pot_mock_holiday: 20000 });
+    expect(status.plan.pots.find((pot: { potId: string }) => pot.potId === 'pot_mock_holiday')).toMatchObject({ keptByMinimum: 15000 });
+    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+
+    // Set to the real minimum, it takes out what it can.
+    await m.call('PATCH', '/pots/settings', { potMinimums: { pot_mock_holiday: 15000 } });
+    run = (await m.call('POST', '/pots/sync')).body;
+    expect(run.made.map((made: { amount: number; status: string }) => [made.amount, made.status])).toEqual([[-5000, 'done']]);
+    expect((await potBalances()).Holiday).toBe(15000);
+    status = (await m.call('GET', '/pots')).body;
+    expect(status.plan.pots.find((pot: { potId: string }) => pot.potId === 'pot_mock_holiday')).toMatchObject({
+      minimum: 15000,
+      keptByMinimum: 10000,
+    });
   });
 
   it('waits for a move the bank took but hasn’t carried out, instead of making it again', async () => {

@@ -1,11 +1,12 @@
 import { type BudgetMonth, type Category, type CategoryGroup } from '@budget/core';
 import { PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Flex, Input, Select, Switch } from 'antd';
+import { Alert, Button, Card, Flex, Input, Select, Switch, Tag } from 'antd';
 import type { QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId } from '../cache.ts';
 import { moved } from '../conditions.ts';
+import { money } from '../format.ts';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { PotSelect, PotsPanel, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
 import { useCategories, useOptimistic, usePots } from '../queries.ts';
@@ -163,6 +164,15 @@ export function CategoriesPage() {
   const potName = (id: string | null) => pots?.find((pot) => pot.id === id)?.name;
   // Shown in every pot picker, so an empty list doesn't look like a bug. The pots box says why.
   const problem = pots ? potProblem(potStatus as PotStatus) : null;
+  // Money a pot keeps back, beyond what its categories have, because the bank won't let it go below a minimum.
+  const held = (potId: string | null) => {
+    const pot = potStatus?.plan?.pots.find((candidate) => candidate.potId === potId);
+    return pot && pot.keptByMinimum > 0 ? (
+      <Tag color="gold" title={`${pot.name} has to keep ${money(pot.minimum)}, so this stays in it rather than coming back out.`}>
+        {money(pot.keptByMinimum)} held by minimum
+      </Tag>
+    ) : null;
+  };
 
   const addGroup = useOptimistic({
     mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),
@@ -291,6 +301,7 @@ export function CategoriesPage() {
                     onChange={(potId) => updateGroup.mutate({ id: group.id, potId })}
                   />
                 )}
+                {held(group.potId)}
                 <DeleteWithMove
                   label={`Delete ${group.name}`}
                   warning={`Delete ${group.name} and its ${own.length} categor${own.length === 1 ? 'y' : 'ies'}?`}
@@ -351,6 +362,7 @@ export function CategoriesPage() {
                             problem={problem}
                             onChange={(potId) => updateCategory.mutate({ id: category.id, potId })}
                           />
+                          {held(category.potId)}
                         </td>
                       )}
                       <td className="c-hide" style={{ width: 90, whiteSpace: 'nowrap' }}>

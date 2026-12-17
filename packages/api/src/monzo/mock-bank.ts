@@ -19,6 +19,8 @@ import type { MonzoTransaction, MonzoWebhook } from './client.ts';
  *   `GET /mock/webhooks` lists them.
  * - It has three pots. Moving money in or out of one adds a pot transaction,
  *   as Monzo does, and a repeated dedupe id does nothing.
+ * - `POST /mock/pots/:id/minimum` sets what must stay in a pot; like Monzo, a
+ *   withdrawal that would go below it is refused as insufficient funds.
  */
 export function createMonzoMock(options: { today?: () => Date } = {}) {
   const today = options.today ?? (() => new Date());
@@ -36,6 +38,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     { id: 'pot_mock_later', name: 'Later', balance: 0, currency: 'GBP', deleted: false },
     { id: 'pot_mock_old', name: 'Old pot', balance: 0, currency: 'GBP', deleted: true },
   ];
+  const minimums = new Map<string, number>();
   const dedupeIds = new Set<string>();
   let webhooks: MonzoWebhook[] = [];
 
@@ -128,6 +131,11 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
 
   app.get('/mock/webhooks', (c) => c.json({ webhooks }));
 
+  app.post('/mock/pots/:id/minimum', async (c) => {
+    minimums.set(c.req.param('id'), Math.round(Number((await c.req.json<{ minimum: string }>()).minimum) * 100));
+    return c.json({ ok: true });
+  });
+
   app.post('/mock/settle', (c) => {
     for (const transaction of transactions) {
       if (!transaction.settled && !transaction.decline_reason) transaction.settled = today().toISOString();
@@ -190,7 +198,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     const form = await c.req.parseBody<Record<string, string>>();
     const amount = Number(form.amount) * (c.req.param('direction') === 'deposit' ? 1 : -1);
     if (!dedupeIds.has(form.dedupe_id as string)) {
-      if (balance - amount < 0 || pot.balance + amount < 0)
+      if (balance - amount < 0 || pot.balance + amount < (minimums.get(pot.id) ?? 0))
         return c.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, 400);
       dedupeIds.add(form.dedupe_id as string);
       pot.balance += amount;
