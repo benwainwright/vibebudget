@@ -22,16 +22,8 @@ export function transactionsRoutes({ repository, automation }: AppContext) {
   return (
     new Hono()
       .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-        const { accountId, month, uncategorised, recurringId, tag, potId, categoryId, q, limit, cursor, ...ordered } = c.req.valid('query');
-        const filter: TransactionFilter = {
-          accountId,
-          month,
-          uncategorised: uncategorised === 'true',
-          recurringId,
-          tag,
-          potId,
-          categoryId,
-        };
+        const { accountId, uncategorised, tag, potId, q, limit, cursor, ...ordered } = c.req.valid('query');
+        const filter: TransactionFilter = { accountId, uncategorised: uncategorised === 'true', tag, potId };
         const parsed = parseQuery(q ?? '');
         if (!parsed.ok) return c.json({ error: parsed.error.message }, 400);
         if (parsed.query) {

@@ -112,16 +112,12 @@ export const updateTransactionSchema = z.object({
 
 export const transactionQuerySchema = z.object({
   accountId: z.string().min(1).optional(),
-  month: monthSchema.optional(),
   uncategorised: z.enum(['true', 'false']).optional(),
-  recurringId: z.string().min(1).optional(),
   /** Only transactions with this tag. */
   tag: tagSchema.optional(),
   /** Only transactions paid from or into this savings pot. */
   potId: z.string().min(1).optional(),
-  /** Only transactions in this category, whole or as part of a split. */
-  categoryId: z.string().min(1).optional(),
-  /** Only transactions a search query matches; see query.ts. */
+  /** Only transactions a search query matches; see query/. */
   q: z.string().max(1000).optional(),
   /** Page size, 1 to 500. Defaults to 100. */
   limit: z

@@ -26,7 +26,7 @@ import {
   usePotList,
   useScheduleSuggestions,
 } from '../queries.ts';
-import { ScheduleSuggestions } from './RecurringPage.tsx';
+import { ScheduleSuggestions } from './schedules/ScheduleSuggestions.tsx';
 import { Amount, CardTitle, Muted, PageHeader, tableLabel } from '../ui.tsx';
 import { clause, searchLink } from '../searchLink.ts';
 

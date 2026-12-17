@@ -1,4 +1,4 @@
-import { type BankProviderId, type Month, type SortOrder, type Transaction, type TransactionSort } from '@budget/core';
+import { type BankProviderId, type SortOrder, type Transaction, type TransactionSort } from '@budget/core';
 import { desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError } from '../errors.ts';
@@ -26,15 +26,11 @@ export interface ImportedTransaction {
 
 export interface TransactionFilter {
   accountId?: string;
-  month?: Month;
   uncategorised?: boolean;
-  recurringId?: string;
   /** Only transactions with this tag. */
   tag?: string;
   /** Only transactions paid from or into this savings pot. */
   potId?: string;
-  /** Only transactions in this category, whole or as part of a split. */
-  categoryId?: string;
   /** Only these transactions, such as the ones a search matched. */
   ids?: readonly string[];
 }

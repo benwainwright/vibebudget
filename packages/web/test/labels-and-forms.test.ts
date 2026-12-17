@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { categoryName, firstProblem, moved } from '../src/conditions.ts';
+import { categoryName } from '../src/labels.ts';
+import { firstProblem, moved } from '../src/forms.ts';
 import { ruleSchema } from '@budget/core';
 
 describe('conditions', () => {

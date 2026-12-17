@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, similarPayments, SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
-import type { RecurringInput } from './pages/RecurringPage.tsx';
+import type { RecurringInput } from './pages/schedules/RecurringForm.tsx';
 import type { RuleStart } from './pages/RulesPage.tsx';
 import { toChoice } from './components/CategorySelect.tsx';
 

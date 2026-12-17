@@ -9,7 +9,7 @@ import { fromChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { QueryEditor } from '../components/QueryEditor.tsx';
 import { QueryText } from '../components/QueryInput.tsx';
-import { firstProblem, moved } from '../conditions.ts';
+import { firstProblem, moved } from '../forms.ts';
 import { readStatement, statementOf } from '../ruleStatements.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';

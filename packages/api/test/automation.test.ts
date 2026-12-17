@@ -210,7 +210,7 @@ describe('recurring transactions', () => {
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Rent', matched: 3, lastDate: '2026-12-01', lastAmount: -95000, nextDue: '2027-01-01' });
 
-    const linked = (await t.call('GET', `/transactions?recurringId=${created.body.id}`)).body.items;
+    const linked = (await t.call('GET', `/transactions?q=${encodeURIComponent('schedule = Rent')}`)).body.items;
     expect(linked).toHaveLength(3);
     // Rent fills in missing categories but leaves ones you chose.
     expect(linked.find((tx: { id: string }) => tx.id === existing.id).categoryId).toBe(INCOME_CATEGORY_ID);

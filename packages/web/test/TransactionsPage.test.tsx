@@ -162,7 +162,7 @@ describe('TransactionsPage', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
-  it('marks recurring transactions and filters by one', async () => {
+  it('marks transactions with their schedules', async () => {
     const linked = [
       { ...transactions[0], recurringId: 's1' },
       { ...transactions[1], recurringId: 'gone' },
@@ -171,14 +171,11 @@ describe('TransactionsPage', () => {
       'GET /api/transactions': page(linked),
       'GET /api/recurring': [{ id: 's1', name: 'Rent' }],
     });
-    const { user } = renderApp('/transactions?recurringId=s1');
-    expect(await screen.findByText('Showing transactions linked to Rent.')).toBeInTheDocument();
+    renderApp('/transactions?accountId=all');
     expect(
-      within(screen.getByTestId('transaction-Landlord')).getByText('Rent', { selector: '.ant-tag, .ant-tag span' }),
+      within(await screen.findByTestId('transaction-Landlord')).getByText('Rent', { selector: '.ant-tag, .ant-tag span' }),
     ).toBeInTheDocument();
     expect(within(screen.getByTestId('transaction-Employer')).getByText('Recurring')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Show all' }));
-    await waitFor(() => expect(screen.queryByText(/Showing transactions linked/)).not.toBeInTheDocument());
   });
 
   it('suggests payees already in use', async () => {
@@ -202,17 +199,6 @@ describe('TransactionsPage', () => {
     await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t2')[0]?.body).toEqual({ categoryId: null, transferAccountId: null }));
   });
 
-  it('filters by category, such as from the budget', async () => {
-    const api = setup();
-    const { user } = renderApp('/transactions?categoryId=rent&month=2026-12');
-    expect(await screen.findByText('Showing Rent only.')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(api.sent('GET', '/api/transactions').some((request) => request.query.get('categoryId') === 'rent')).toBe(true),
-    );
-    await user.click(screen.getByRole('button', { name: 'Show all categories' }));
-    await waitFor(() => expect(screen.queryByText('Showing Rent only.')).not.toBeInTheDocument());
-  });
-
   it('draws a long list a screenful at a time, and more only when asked', async () => {
     const many = Array.from({ length: 30 }, (_, index) => ({ ...transactions[0], id: `t${index}`, payee: `Shop ${index}` }));
     const api = setup({ 'GET /api/transactions': page(many) });
@@ -227,12 +213,6 @@ describe('TransactionsPage', () => {
     expect(await screen.findByTestId('transaction-Shop 29')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
     expect(api.sent('GET', '/api/transactions')).toHaveLength(requests);
-  });
-
-  it('names an unknown recurring transaction in the filter', async () => {
-    setup();
-    renderApp('/transactions?recurringId=gone');
-    expect(await screen.findByText('Showing transactions linked to a recurring transaction.')).toBeInTheDocument();
   });
 
   it('filters by account and by uncategorised', async () => {

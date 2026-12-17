@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { evaluateMoneyInput } from '../src/format.ts';
 import { assignInBudget, moveInBudget, shown } from '../src/pages/BudgetPage.tsx';
-import { deleteWarning } from '../src/pages/TransactionsPage.tsx';
+import { deleteWarning } from '../src/pages/transactions/rows.tsx';
 import { account, choose, clearSelect, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
 const line = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
@@ -250,32 +250,6 @@ describe('transactions', () => {
       'Delete this transaction? Its other side in Savings goes too, or needs a category if it came from the bank. It won’t be imported again, so this account’s balance will no longer match the bank’s.',
     );
     expect(deleteWarning(tx('Shop') as never, undefined)).toBe('Delete Shop?');
-  });
-
-  it('shows one month’s transactions when asked, and all of them again', async () => {
-    const api = mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups, categories },
-      'GET /api/transactions': page([tx('Landlord')]),
-    });
-    const { user } = renderApp('/transactions?accountId=acc-1&month=2026-12');
-    expect(await screen.findByText(/Showing December 2026 only/)).toBeInTheDocument();
-    await waitFor(() => expect(api.sent('GET', '/api/transactions')[0]?.query.get('month')).toBe('2026-12'));
-    await user.click(screen.getByRole('button', { name: 'Show all months' }));
-    await waitFor(() => expect(screen.queryByText(/Showing December 2026 only/)).not.toBeInTheDocument());
-    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('month')).toBeNull();
-  }, 20_000);
-
-  it('ignores a month that isn’t one', async () => {
-    const api = mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups, categories },
-      'GET /api/transactions': page([]),
-    });
-    renderApp('/transactions?month=soon');
-    await waitFor(() => expect(api.sent('GET', '/api/transactions')).toHaveLength(1));
-    expect(api.sent('GET', '/api/transactions')[0]?.query.get('month')).toBeNull();
-    expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
   });
 
   it('edits a transaction’s date, payee, amount and memo', async () => {

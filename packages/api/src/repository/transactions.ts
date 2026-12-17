@@ -22,11 +22,9 @@ import {
   inArray,
   isNotNull,
   isNull,
-  like,
   lt,
   lte,
   notInArray,
-  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -54,20 +52,11 @@ export class TransactionStore extends PendingStore {
   protected transactionConditions(filter: TransactionFilter): SQL[] {
     const conditions: SQL[] = [ON_BOOKS];
     if (filter.accountId) conditions.push(eq(schema.transactions.accountId, filter.accountId));
-    if (filter.month) conditions.push(like(schema.transactions.date, `${filter.month}-%`));
     if (filter.uncategorised) conditions.push(isNull(schema.transactions.categoryId));
-    if (filter.recurringId) conditions.push(eq(schema.transactions.recurringId, filter.recurringId));
     if (filter.tag) conditions.push(arrayContains(schema.transactions.tags, [filter.tag]));
     if (filter.potId) conditions.push(eq(schema.transactions.potId, filter.potId));
     // One parameter however many there are; ids never have commas.
     if (filter.ids) conditions.push(sql`${schema.transactions.id} = any(string_to_array(${filter.ids.join(',')}, ','))`);
-    if (filter.categoryId) {
-      const parts = this.db
-        .select({ id: schema.transactionSplits.transactionId })
-        .from(schema.transactionSplits)
-        .where(eq(schema.transactionSplits.categoryId, filter.categoryId));
-      conditions.push(or(eq(schema.transactions.categoryId, filter.categoryId), inArray(schema.transactions.id, parts)) as SQL);
-    }
     return conditions;
   }
 

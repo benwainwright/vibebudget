@@ -22,13 +22,8 @@ export const TRANSACTION_PAGE_SIZE = 100;
 export interface TransactionFilters {
   accountId?: string;
   uncategorised?: boolean;
-  recurringId?: string;
-  /** Only transactions dated in this month ("YYYY-MM"). */
-  month?: Month;
   /** Only transactions with this tag. */
   tag?: string;
-  /** Only transactions in this category, whole or as part of a split. */
-  categoryId?: string;
   /** Only transactions a search query matches. */
   q?: string;
   /** Newest first unless given. */
@@ -45,14 +40,11 @@ const sortParams = (filters: TransactionFilters) =>
 
 /** Drops unset filters and the usual order, so the same list always has the same cache key. */
 const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, uncategorised, recurringId, month, tag, categoryId, q } = filters;
+  const { accountId, uncategorised, tag, q } = filters;
   return {
     ...(accountId ? { accountId } : {}),
     ...(uncategorised ? { uncategorised } : {}),
-    ...(recurringId ? { recurringId } : {}),
-    ...(month ? { month } : {}),
     ...(tag ? { tag } : {}),
-    ...(categoryId ? { categoryId } : {}),
     ...(q ? { q } : {}),
     ...sortParams(filters),
   };
@@ -182,10 +174,7 @@ export const queries = {
               ...(pageParam ? { cursor: pageParam } : {}),
               ...(filters.accountId ? { accountId: filters.accountId } : {}),
               ...(filters.uncategorised ? { uncategorised: 'true' as const } : {}),
-              ...(filters.recurringId ? { recurringId: filters.recurringId } : {}),
-              ...(filters.month ? { month: filters.month } : {}),
               ...(filters.tag ? { tag: filters.tag } : {}),
-              ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
               ...(filters.q ? { q: filters.q } : {}),
               ...sortParams(filters),
             },

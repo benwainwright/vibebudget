@@ -35,13 +35,9 @@ describe('cache helpers', () => {
     client.setQueryData(['transactions', { uncategorised: true }], pages({ items: [tx('a', '2026-12-02')], nextCursor: null }));
     client.setQueryData(['transactions', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
     client.setQueryData(
-      ['transactions', { recurringId: 's1' }],
-      pages({ items: [tx('e', '2026-12-04', { recurringId: 's1' }), tx('b', '2026-12-01', { recurringId: 's1' })], nextCursor: null }),
-    );
-    client.setQueryData(
-      ['transactions', { month: '2026-12', tag: 'x', accountId: 'acc-1' }],
+      ['transactions', { tag: 'x', accountId: 'acc-1' }],
       pages({
-        items: [tx('c', '2026-12-03', { tags: ['x'] }), tx('a', '2026-12-02'), tx('d', '2026-11-30', { tags: ['x'] })],
+        items: [tx('c', '2026-12-03', { tags: ['x'] }), tx('a', '2026-12-02'), tx('d', '2026-11-30')],
         nextCursor: null,
       }),
     );
@@ -49,10 +45,9 @@ describe('cache helpers', () => {
     client.setQueryData(['transactions', { accountId: 'never' }], undefined);
 
     updateTransactions(client, (t) => (t.id === 'a' ? { ...t, categoryId: 'rent', accountId: 'acc-2' } : t.id === 'b' ? null : t));
-    expect(ids(client, { month: '2026-12', tag: 'x', accountId: 'acc-1' })).toEqual([['c']]);
+    expect(ids(client, { tag: 'x', accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
     expect(ids(client, { uncategorised: true })).toEqual([[]]);
-    expect(ids(client, { recurringId: 's1' })).toEqual([['e']]);
   });
 
   it('adjusts balances, edits lists and orders items', () => {

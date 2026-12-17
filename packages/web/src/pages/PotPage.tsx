@@ -1,6 +1,6 @@
 import { Alert, Flex, Spin, Typography } from 'antd';
 import { useParams } from 'react-router';
-import { TransactionsPage } from './TransactionsPage.tsx';
+import { TransactionsPage } from './transactions/TransactionsPage.tsx';
 import { useAccounts, useCategories } from '../queries.ts';
 import { Amount, Muted, PageHeader } from '../ui.tsx';
 

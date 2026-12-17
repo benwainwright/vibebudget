@@ -8,7 +8,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { SIGNED_OUT_EVENT, tokenStore } from './api.ts';
 import { Layout } from './components/Layout.tsx';
 import { NotificationHolder } from './notify.ts';
-import { AccountsPage } from './pages/AccountsPage.tsx';
+import { AccountsPage } from './pages/accounts/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
 import { CoverPage } from './pages/CoverPage.tsx';
@@ -20,10 +20,10 @@ import { ReportsPage } from './pages/ReportsPage.tsx';
 import { DataPage } from './pages/DataPage.tsx';
 import { LinkBankPage } from './pages/LinkBankPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
-import { RecurringPage } from './pages/RecurringPage.tsx';
+import { RecurringPage } from './pages/schedules/RecurringPage.tsx';
 import { RulesPage } from './pages/RulesPage.tsx';
 import { AddTransactionPage } from './pages/AddTransactionPage.tsx';
-import { TransactionsPage } from './pages/TransactionsPage.tsx';
+import { TransactionsPage } from './pages/transactions/TransactionsPage.tsx';
 
 /** Ant Design's standard theme. */
 const theme: ThemeConfig = {};

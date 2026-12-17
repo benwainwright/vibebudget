@@ -1,0 +1,61 @@
+import { SPLIT_CATEGORY_ID, type PendingTransaction, type Split, type Transaction } from '@budget/core';
+import { client, unwrap } from '../../api.ts';
+import { adjustBalance, updateList, updateTransactions } from '../../cache.ts';
+import { useOptimistic } from '../../queries.ts';
+
+type Choice = { categoryId: string | null; transferAccountId: string | null };
+
+/** What the list can do to a transaction or pending payment, each shown straight away. */
+export function useTransactionActions() {
+  const categorise = useOptimistic({
+    mutationFn: ({ id, ...changes }: Choice & { id: string }) =>
+      unwrap(client.transactions[':id'].$patch({ param: { id }, json: changes })),
+    // A transfer adds or takes away its other side, in another account.
+    affects: [['transactions'], ['budget'], ['accounts']],
+    update: (queryClient, { id, ...changes }) =>
+      updateTransactions(queryClient, (transaction) => (transaction.id === id ? { ...transaction, ...changes } : transaction)),
+  });
+  const split = useOptimistic({
+    mutationFn: (input: { id: string; splits: Split[] }) =>
+      unwrap(client.transactions[':id'].splits.$put({ param: { id: input.id }, json: { splits: input.splits } })),
+    // A part that is a transfer adds a transaction in another account.
+    affects: [['transactions'], ['budget'], ['accounts']],
+    update: (queryClient, { id, splits }) =>
+      updateTransactions(queryClient, (transaction) =>
+        transaction.id === id ? { ...transaction, splits, categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null } : transaction,
+      ),
+  });
+  const categorisePending = useOptimistic({
+    mutationFn: ({ payment, ...choice }: Choice & { payment: PendingTransaction }) =>
+      unwrap(
+        client.pending[':accountId'][':importId'].$put({
+          param: { accountId: payment.accountId, importId: payment.importId },
+          json: choice,
+        }),
+      ),
+    affects: [['pending']],
+    update: (queryClient, { payment, ...choice }) => {
+      for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
+        updateList<PendingTransaction>(queryClient, queryKey, (list) =>
+          list.map((item) => (item.accountId === payment.accountId && item.importId === payment.importId ? { ...item, ...choice } : item)),
+        );
+      }
+    },
+  });
+  const remove = useOptimistic({
+    mutationFn: (transaction: Transaction) => unwrap(client.transactions[':id'].$delete({ param: { id: transaction.id } })),
+    affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags']],
+    update: (queryClient, removed) => {
+      updateTransactions(queryClient, (transaction) => (transaction.id === removed.id ? null : transaction));
+      adjustBalance(queryClient, removed.accountId, -removed.amount);
+    },
+  });
+  return {
+    categorise: (id: string, choice: Choice) => categorise.mutate({ id, ...choice }),
+    split: (id: string, splits: Split[]) => split.mutate({ id, splits }),
+    categorisePending: (payment: PendingTransaction, choice: Choice) => categorisePending.mutate({ payment, ...choice }),
+    remove: (transaction: Transaction) => remove.mutate(transaction),
+  };
+}
+
+export type TransactionActions = ReturnType<typeof useTransactionActions>;

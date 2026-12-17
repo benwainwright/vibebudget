@@ -5,7 +5,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId } from '../cache.ts';
-import { moved } from '../conditions.ts';
+import { moved } from '../forms.ts';
 import { money } from '../format.ts';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { PotSelect, PotsPanel, potProblem, type PotStatus } from '../components/PotsPanel.tsx';

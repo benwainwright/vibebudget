@@ -1,0 +1,243 @@
+import {
+  INCOME_CATEGORY_ID,
+  matchesQuery,
+  parseQuery,
+  SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  type PendingTransaction,
+  type QueryNames,
+  type TransactionSort,
+} from '@budget/core';
+import { PlusOutlined, TagOutlined } from '@ant-design/icons';
+import { Alert, Button, Flex, Spin, Switch } from 'antd';
+import { startTransition, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { QueryInput } from '../../components/QueryInput.tsx';
+import { useAccounts, useCategories, usePending, useRecurring, useTags, useTransactions } from '../../queries.ts';
+import { useQueryValues } from '../../queryValues.ts';
+import { clause } from '../../searchLink.ts';
+import { Muted, PageHeader, SelectField } from '../../ui.tsx';
+import { MoreRows } from './MoreRows.tsx';
+import { listOrder, orderedBy } from './order.ts';
+import { PendingRow, TransactionRow, type RowContext } from './rows.tsx';
+import { TransactionDialog, type DialogChoice } from './TransactionDialog.tsx';
+import { TransactionTable } from './TransactionTable.tsx';
+import { useTransactionActions } from './useTransactionActions.ts';
+
+/** How many transactions to draw at a time. */
+const ROWS_AT_ONCE = 25;
+
+/** The account filter's value for every account, as no account shows the first. */
+const ALL_ACCOUNTS = 'all';
+
+/**
+ * Every transaction, or one account's. Given a pot's account, that pot's,
+ * without the page's heading and account controls, for the pot's own page.
+ */
+export function TransactionsPage({ pot }: { pot?: string } = {}) {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const accounts = useAccounts();
+  // With nothing else to narrow it, the list opens on the first account in the sidebar.
+  const narrowed = ['accountId', 'uncategorised', 'tag', 'q'].some((key) => params.has(key));
+  const firstAccount =
+    pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden && !account.pot)?.id;
+  const chosenAccount = params.get('accountId');
+  const accountId = pot ?? (chosenAccount === ALL_ACCOUNTS ? undefined : (chosenAccount ?? firstAccount));
+  useEffect(() => {
+    if (!firstAccount) return;
+    const next = new URLSearchParams(params);
+    next.set('accountId', firstAccount);
+    setParams(next, { replace: true });
+  }, [firstAccount, params, setParams]);
+  const uncategorised = params.get('uncategorised') === 'true';
+  const tag = params.get('tag') ?? undefined;
+  const q = params.get('q') ?? '';
+  const { sort, order } = listOrder(q, params.get('sort'), params.get('order'));
+
+  const tags = useTags();
+  const categories = useCategories();
+  const recurring = useRecurring();
+  const pending = usePending(accountId);
+  const transactions = useTransactions(
+    { accountId, uncategorised, tag, q, sort, order },
+    // Waits to know the first account rather than fetching every account's first.
+    Boolean(pot || narrowed || !accounts.isPending),
+  );
+  const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
+  const valuesFor = useQueryValues(rows);
+  const actions = useTransactionActions();
+  const [dialog, setDialog] = useState<DialogChoice>(null);
+  // A screenful or so is drawn at first, and more as you scroll, so opening
+  // the page, or leaving it, never waits for every row to be drawn.
+  const [drawn, setDrawn] = useState(ROWS_AT_ONCE);
+  // As a transition, so pressing a link meanwhile goes first.
+  const showMore = () => startTransition(() => setDrawn((count) => count + ROWS_AT_ONCE));
+
+  const setFilter = (key: string, value: string | null, replace = false) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace });
+  };
+  const sortBy = (column: TransactionSort) => {
+    const next = new URLSearchParams(params);
+    next.delete('sort');
+    next.delete('order');
+    const query = orderedBy(q, column, { sort, order });
+    if (query) next.set('q', query);
+    else next.delete('q');
+    setParams(next);
+  };
+
+  const categoryList = categories.data?.categories ?? [];
+  const scheduleName = new Map(recurring.data?.map((series) => [series.id, series.name]));
+  const names: QueryNames = {
+    accounts: new Map(accounts.data?.map((account) => [account.id, account.name])),
+    categories: new Map([
+      [INCOME_CATEGORY_ID, 'Ready to Assign'],
+      [TRANSFER_CATEGORY_ID, 'Transfer'],
+      [SPLIT_CATEGORY_ID, 'Split'],
+      ...categoryList.map((category) => [category.id, category.name] as const),
+    ]),
+    schedules: scheduleName,
+  };
+  // A running balance only makes sense for one account, in date order.
+  const showBalance = accountId !== undefined && sort === 'date';
+  const context: RowContext = {
+    showAccount: !accountId,
+    showBalance,
+    accounts: accounts.data,
+    accountName: names.accounts,
+    scheduleName,
+    groups: categories.data?.groups ?? [],
+    categories: categoryList,
+    actions,
+    tag,
+    onTag: (name) => setFilter('q', clause('tag', name)),
+    onDialog: setDialog,
+  };
+
+  // Pending payments go above the rest, so they only show in the usual order, and are never in a pot.
+  // A search picks them out too, as payments that aren't settled.
+  const parsed = parseQuery(q);
+  const searched = (payment: PendingTransaction) => !parsed.ok || matchesQuery(parsed.query, { ...payment, pending: true }, names);
+  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !tag && !pot;
+  // They carry the running balance on from the newest settled one, oldest first.
+  const settled = rows[0]?.balance;
+  const pendingRows = showPending
+    ? (pending.data ?? [])
+        .map((payment, index, list) => ({
+          payment,
+          balance: settled === undefined ? undefined : list.slice(index).reduce((total, item) => total + item.amount, settled),
+        }))
+        .filter(({ payment }) => searched(payment))
+    : [];
+  const account = accounts.data?.find((candidate) => candidate.id === accountId);
+
+  return (
+    <Flex vertical gap={16}>
+      {!pot && (
+        <PageHeader
+          title={account ? account.name : 'All transactions'}
+          extra={
+            // Transactions are added on their own page, the one the round button opens on a phone.
+            accounts.data &&
+            accounts.data.length > 0 && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined aria-hidden />}
+                onClick={() => navigate(account ? `/add?account=${account.id}` : '/add')}
+              >
+                Add transaction
+              </Button>
+            )
+          }
+        />
+      )}
+      {tag && (
+        <Alert
+          type="info"
+          showIcon
+          icon={<TagOutlined aria-hidden />}
+          title={
+            <>
+              Showing transactions tagged “{tag}”.{' '}
+              <Button type="link" size="small" onClick={() => setFilter('tag', null)}>
+                Show all tags
+              </Button>
+            </>
+          }
+        />
+      )}
+      <QueryInput value={q} onSearch={(query) => setFilter('q', query || null, true)} valuesFor={valuesFor} />
+      <Flex align="flex-end" gap={12} wrap>
+        {!pot && (
+          <SelectField
+            label="Account"
+            options={[
+              { value: ALL_ACCOUNTS, label: 'All accounts' },
+              ...(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name })),
+            ]}
+            value={accountId ?? ALL_ACCOUNTS}
+            onChange={(value) => setFilter('accountId', value)}
+            width={260}
+          />
+        )}
+        <SelectField
+          label="Tag"
+          placeholder={tags.data?.length ? 'Any tag' : 'No tags yet'}
+          options={(tags.data ?? []).map((item) => ({ value: item.tag, label: `${item.tag} (${item.count})` }))}
+          value={tag ?? null}
+          onChange={(value) => setFilter('tag', value)}
+          showSearch
+          allowClear
+          width={220}
+        />
+        <Flex gap={8} align="center" style={{ paddingBottom: 6 }}>
+          <Switch
+            id="only-uncategorised"
+            checked={uncategorised}
+            onChange={(checked) => setFilter('uncategorised', checked ? 'true' : null)}
+          />
+          <label htmlFor="only-uncategorised">Only uncategorised</label>
+        </Flex>
+      </Flex>
+
+      {pendingRows.length > 0 && (
+        <Muted small>
+          Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
+          category you choose for one is kept for when it settles.
+        </Muted>
+      )}
+      {transactions.error && <Alert type="error" title={transactions.error.message} />}
+
+      <TransactionTable showAccount={!accountId} showBalance={showBalance} sort={sort} order={order} onSort={sortBy}>
+        {pendingRows.map(({ payment, balance }) => (
+          <PendingRow key={`pending-${payment.importId}`} payment={payment} balance={balance} context={context} />
+        ))}
+        {rows.slice(0, drawn).map((transaction) => (
+          <TransactionRow key={transaction.id} transaction={transaction} context={context} />
+        ))}
+      </TransactionTable>
+      {transactions.isPending && (
+        <Flex justify="center">
+          <Spin size="small" />
+        </Flex>
+      )}
+      <MoreRows transactions={transactions} hiddenRows={drawn < rows.length} onShowMore={showMore} />
+      {transactions.data && rows.length === 0 && (
+        <Muted>{pot ? 'No money has moved in or out of this pot yet.' : 'No transactions.'}</Muted>
+      )}
+
+      <TransactionDialog
+        dialog={dialog}
+        accounts={accounts.data}
+        groups={context.groups}
+        categories={categoryList}
+        onSplit={actions.split}
+        onClose={() => setDialog(null)}
+      />
+    </Flex>
+  );
+}

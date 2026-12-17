@@ -215,11 +215,13 @@ describe('budget', () => {
         { categoryId: power.id, amount: -2000 },
       ],
     });
-    const payees = async (categoryId: string) =>
-      (await t.call('GET', `/transactions?categoryId=${categoryId}&month=2026-12`)).body.items.map((item: { payee: string }) => item.payee);
-    expect(await payees(rent.id)).toEqual(expect.arrayContaining(['Landlord', 'Shop']));
-    expect(await payees(rent.id)).toHaveLength(2);
-    expect(await payees(power.id)).toEqual(expect.arrayContaining(['Power Co', 'Shop']));
+    const payees = async (category: string) =>
+      (await t.call('GET', `/transactions?q=${encodeURIComponent(`category = ${category} and month = 2026-12`)}`)).body.items.map(
+        (item: { payee: string }) => item.payee,
+      );
+    expect(await payees('Rent')).toEqual(expect.arrayContaining(['Landlord', 'Shop']));
+    expect(await payees('Rent')).toHaveLength(2);
+    expect(await payees('Power')).toEqual(expect.arrayContaining(['Power Co', 'Shop']));
   });
 
   it('refuses to assign to reserved or unknown categories', async () => {
@@ -278,7 +280,7 @@ describe('transactions', () => {
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ categoryId: null, source: 'manual', memo: '' });
 
-    expect((await t.call('GET', '/transactions?month=2026-11')).body.items).toHaveLength(1);
+    expect((await t.call('GET', `/transactions?q=${encodeURIComponent('month = 2026-11')}`)).body.items).toHaveLength(1);
     expect((await t.call('GET', '/transactions?uncategorised=true')).body.items).toHaveLength(1);
     expect((await t.call('GET', '/transactions?uncategorised=false')).body.items).toHaveLength(2);
 

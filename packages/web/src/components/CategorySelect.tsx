@@ -1,7 +1,7 @@
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryGroup } from '@budget/core';
 import { Select } from 'antd';
 import { useId, useState } from 'react';
-import { categoryName } from '../conditions.ts';
+import { categoryName } from '../labels.ts';
 
 interface Props {
   label: string;
