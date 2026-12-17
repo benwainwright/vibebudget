@@ -1,7 +1,6 @@
-import { RULE_DOES_NOTHING } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { account, choose, mockApi, renderApp } from './harness.tsx';
+import { account, mockApi, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1 }];
 const categories = [
@@ -36,30 +35,43 @@ const tesco = {
   transferAccountId: null,
   payee: 'Tesco',
 };
+const atm = {
+  id: 'r4',
+  name: 'Cash',
+  sortOrder: 4,
+  enabled: true,
+  query: 'payee ~ atm',
+  categoryId: 'transfer',
+  transferAccountId: 'acc-2',
+  payee: null,
+};
+const wages = { ...atm, id: 'r5', name: 'Wages', query: 'payee ~ acme', categoryId: 'income', transferAccountId: null };
 
 function setup(extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
     'GET /api/categories': { groups, categories },
-    'GET /api/rules': [londis, coffee, tesco],
+    'GET /api/rules': [londis, coffee, tesco, atm, wages],
     ...extra,
   });
 }
 
 describe('RulesPage', () => {
-  it('lists rules in order with what they match and set', async () => {
+  it('lists rules in order, written as what they set and where', async () => {
     setup();
     renderApp('/rules');
     const row = await screen.findByTestId('rule-Londis');
-    // The query, coloured as the search box colours it.
-    expect(within(row).getByText('londis')).toHaveAttribute('data-role', 'value');
+    // Coloured as the search box colours it.
+    expect(await within(row).findByText('Groceries')).toHaveAttribute('data-role', 'value');
+    expect(within(row).getByText('set')).toHaveAttribute('data-role', 'keyword');
     expect(within(row).getByText('direction')).toHaveAttribute('data-role', 'field');
-    expect(await within(row).findByText('Groceries')).toBeInTheDocument();
+    expect(row).toHaveTextContent('set category = Groceries where payee ~~ londis and direction = out');
     expect(within(row).getByRole('button', { name: 'Move Londis up' })).toBeDisabled();
-    expect(within(screen.getByTestId('rule-Tesco')).getByRole('button', { name: 'Move Tesco down' })).toBeDisabled();
+    expect(within(screen.getByTestId('rule-Wages')).getByRole('button', { name: 'Move Wages down' })).toBeDisabled();
     expect(within(screen.getByTestId('rule-Coffee')).getByLabelText('Coffee is on')).not.toBeChecked();
-    // A rule can rename the payee instead of categorising.
-    expect(within(screen.getByTestId('rule-Tesco')).getByText('Renames to Tesco')).toBeInTheDocument();
+    expect(screen.getByTestId('rule-Tesco')).toHaveTextContent('set payee = Tesco where payee = "TESCO STORES 123"');
+    expect(screen.getByTestId('rule-Cash')).toHaveTextContent('set transfer = Savings where payee ~ atm');
+    expect(screen.getByTestId('rule-Wages')).toHaveTextContent('set category = "Ready to Assign" where payee ~ acme');
   });
 
   it('edits the name a rule renames payees to', async () => {
@@ -67,12 +79,21 @@ describe('RulesPage', () => {
     const { user } = renderApp('/rules');
     await user.click(await screen.findByRole('button', { name: 'Edit Tesco' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
-    const rename = within(form).getByLabelText('Change payee to');
-    expect(rename).toHaveValue('Tesco');
-    await user.clear(rename);
-    await user.type(rename, 'Tesco Express');
+    const statement = within(form).getByRole('combobox', { name: 'Rule' });
+    expect(statement).toHaveValue('set payee = Tesco where payee = "TESCO STORES 123"');
+    // Only a rule that sets a category can change ones already set.
+    expect(within(form).queryByLabelText('Apply to transactions that already have a category')).not.toBeInTheDocument();
+    await user.clear(statement);
+    await user.type(statement, 'set payee = "Tesco Express" where payee ~ tesco');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/rules/r3')[0]?.body).toMatchObject({ payee: 'Tesco Express', categoryId: null }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/rules/r3')[0]?.body).toMatchObject({
+        payee: 'Tesco Express',
+        categoryId: null,
+        transferAccountId: null,
+        query: 'payee ~ tesco',
+      }),
+    );
   });
 
   it('reorders, switches off and deletes rules', async () => {
@@ -83,7 +104,7 @@ describe('RulesPage', () => {
     });
     const { user } = renderApp('/rules');
     await user.click(await screen.findByRole('button', { name: 'Move Londis down' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3'] }));
+    await waitFor(() => expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3', 'r4', 'r5'] }));
     await user.click(screen.getByRole('button', { name: 'Move Coffee up' }));
     await waitFor(() => expect(api.sent('PUT', '/api/rules/order')).toHaveLength(2));
     await user.click(screen.getByLabelText('Londis is on'));
@@ -105,7 +126,7 @@ describe('RulesPage', () => {
     expect(api.sent('POST', '/api/rules/apply')).toHaveLength(2);
   });
 
-  it('adds a rule with a query, after previewing it', async () => {
+  it('adds a rule written as set … where, after previewing what it matches', async () => {
     const api = setup({
       'GET /api/rules': [],
       'POST /api/rules/preview': (request: { body: { query: string } }) =>
@@ -133,36 +154,49 @@ describe('RulesPage', () => {
     expect(await screen.findByText('No rules yet.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
+    const statement = within(form).getByRole('combobox', { name: 'Rule' });
+    const save = () => user.click(within(form).getByRole('button', { name: 'Save rule' }));
 
-    // Saving straight away explains what's missing.
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    // Saving straight away explains what's missing: the name, then what it does.
+    await save();
     expect(await screen.findByText(/Too small|expected string to have >=1/i)).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Name'), 'Londis');
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    expect(await screen.findByText('Enter a query to match transactions with')).toBeInTheDocument();
+    await save();
+    expect(await screen.findByText('Start with what the rule does, like set category = Groceries where payee ~ tesco')).toBeInTheDocument();
     expect(within(form).getByRole('button', { name: 'Preview matches' })).toBeDisabled();
 
-    const query = within(form).getByRole('combobox', { name: 'Query' });
-    await user.type(query, 'text ~ londis');
+    // Suggestions all the way: set, the field, =, a category, where.
+    await user.click(statement);
+    await user.keyboard('{Tab}{Tab}{Tab}');
+    expect(statement).toHaveValue('set category = ');
+    expect(within(form).getByRole('option', { name: /Groceries/ })).toBeInTheDocument();
+    expect(within(form).queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();
+    await user.type(statement, 'Grocerie');
+    await user.keyboard('{Tab}');
+    await user.type(statement, 'where text ~ londis');
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent('Matches 12 saved transactions, latest 1 shown');
     expect(within(form).getByText('LONDIS 1234')).toBeInTheDocument();
 
-    // A query that doesn't read can't be previewed or saved.
-    await user.type(query, ' and amount >');
+    // Names that aren't there, and queries that don't read, are caught before saving.
+    await user.clear(statement);
+    await user.type(statement, 'set category = Sweets where text ~ londis');
+    await save();
+    expect(await screen.findByText('There’s no category called Sweets')).toBeInTheDocument();
+    await user.clear(statement);
+    await user.type(statement, 'set transfer = Pension where text ~ londis');
+    await save();
+    expect(await screen.findByText('There’s no open account called Pension')).toBeInTheDocument();
+    await user.clear(statement);
+    await user.type(statement, 'set category = groceries where amount >');
     expect(within(form).getByRole('button', { name: 'Preview matches' })).toBeDisabled();
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await save();
     expect(await within(form).findAllByText('Expected a value for amount after >')).not.toHaveLength(0);
-    await user.type(query, ' 20 and account = Savings');
+    await user.type(statement, ' 20 and account = Savings');
     await user.click(within(form).getByLabelText('Rule is on'));
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 0 saved transactions$/);
-
-    // A rule has to do something.
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    expect(await screen.findByText(RULE_DOES_NOTHING)).toBeInTheDocument();
-    await choose(user, form, 'Set category to', 'Groceries');
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await save();
     await waitFor(() => expect(api.sent('POST', '/api/rules')).toHaveLength(1));
     expect(api.sent('POST', '/api/rules')[0]?.body).toEqual({
       name: 'Londis',
@@ -170,28 +204,41 @@ describe('RulesPage', () => {
       categoryId: 'groceries',
       transferAccountId: null,
       payee: null,
-      query: 'text ~ londis and amount > 20 and account = Savings',
+      query: 'amount > 20 and account = Savings',
     });
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument());
   }, 60_000);
 
-  it('applies a rule as it’s saved, to transactions that already have a category too', async () => {
+  it('makes transfers and income, and applies a rule as it’s saved, to ones with a category too', async () => {
     const api = setup({
-      'POST /api/rules': { ...coffee, id: 'r5' },
+      'POST /api/rules': { ...coffee, id: 'r9' },
       'POST /api/rules/apply': { categorised: 2, linked: 0, renamed: 0 },
-      'POST /api/rules/r5/recategorise': { recategorised: 3 },
+      'POST /api/rules/r9/recategorise': { recategorised: 3 },
     });
     const { user } = renderApp('/rules');
     await user.click(await screen.findByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
-    await user.type(within(form).getByLabelText('Name'), 'Spotify');
-    await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'not amount = 11.99 or payee = Tesco');
-    await choose(user, form, 'Set category to', 'Snacks');
+    await user.type(within(form).getByLabelText('Name'), 'Savings');
+    const statement = within(form).getByRole('combobox', { name: 'Rule' });
+    await user.type(statement, 'set transfer = savings and payee = Me where not amount = 11.99 or payee = Tesco');
     await user.click(within(form).getByLabelText('Apply to transactions that already have a category'));
     await user.click(within(form).getByRole('button', { name: 'Save and apply' }));
-    await waitFor(() => expect(api.sent('POST', '/api/rules/r5/recategorise')).toHaveLength(1));
-    expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({ query: 'not amount = 11.99 or payee = Tesco' });
+    await waitFor(() => expect(api.sent('POST', '/api/rules/r9/recategorise')).toHaveLength(1));
+    expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({
+      categoryId: 'transfer',
+      transferAccountId: 'acc-2',
+      payee: 'Me',
+      query: 'not amount = 11.99 or payee = Tesco',
+    });
     expect(await screen.findByText('Categorised 2 transactions, changed the category of 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
+    const next = await screen.findByRole('form', { name: 'Rule' });
+    await user.type(within(next).getByLabelText('Name'), 'Pay');
+    await user.type(within(next).getByRole('combobox', { name: 'Rule' }), 'set category = "ready to assign" where payee ~ acme');
+    await user.click(within(next).getByRole('button', { name: 'Save rule' }));
+    await waitFor(() => expect(api.sent('POST', '/api/rules')).toHaveLength(2));
+    expect(api.sent('POST', '/api/rules')[1]?.body).toMatchObject({ categoryId: 'income', transferAccountId: null });
   }, 30_000);
 
   it('edits a rule and reports errors', async () => {
@@ -204,15 +251,19 @@ describe('RulesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit Londis' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Londis');
-    const query = within(form).getByRole('combobox', { name: 'Query' });
-    expect(query).toHaveValue(londis.query);
+    const statement = within(form).getByRole('combobox', { name: 'Rule' });
+    expect(statement).toHaveValue(`set category = Groceries where ${londis.query}`);
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByText('Bad query')).toBeInTheDocument();
-    await user.clear(query);
-    await user.type(query, 'day = 3');
+    // Escape closes the suggestions, not the dialog.
+    await user.type(statement, ' and category = ');
+    expect(within(form).getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('form', { name: 'Rule' })).toBeInTheDocument();
+    await user.type(statement, 'Snacks');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
     await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')).toHaveLength(1));
-    expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toMatchObject({ query: 'day = 3' });
+    expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toMatchObject({ query: `${londis.query} and category = Snacks` });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Move Londis down' }));
     expect(await screen.findByText('Reorder failed')).toBeInTheDocument();
@@ -230,13 +281,14 @@ describe('RulesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     // With nothing loaded, there's no account to suggest.
-    await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'account = ');
+    await user.type(within(form).getByRole('combobox', { name: 'Rule' }), 'set transfer = ');
     expect(within(form).queryByRole('option')).not.toBeInTheDocument();
   });
 
-  it('lists rules before categories and accounts load', async () => {
-    mockApi({ 'GET /api/rules': [londis, coffee] });
+  it('lists rules before categories and accounts load, by the ids they have', async () => {
+    mockApi({ 'GET /api/rules': [londis, atm] });
     renderApp('/rules');
-    expect(await screen.findAllByText('Unknown category')).toHaveLength(2);
+    expect(await screen.findByTestId('rule-Londis')).toHaveTextContent('set category = groceries where');
+    expect(screen.getByTestId('rule-Cash')).toHaveTextContent('set transfer = acc-2 where');
   });
 });

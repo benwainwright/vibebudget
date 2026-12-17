@@ -89,8 +89,8 @@ test('categorises imported transactions', async () => {
   await categorise('STREAMING SUBSCRIPTION', 'Subscriptions');
 
   await expect(transactions.empty).toBeVisible();
-  await transactions.onlyUncategorised.click();
-  await expect(transactions.onlyUncategorised).not.toBeChecked();
+  await expect(transactions.search).toHaveValue(/^category = none and month = \d{4}-\d{2}$/);
+  await transactions.clearSearch();
   await expect(transactions.transactions).toHaveCount(5);
   await expect(transactions.category('Landlord Ltd')).toHaveValue('Rent');
 });
@@ -206,8 +206,7 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await shell.go('Rules');
   const rule = await rules.add();
   await rule.name.fill('Coffee');
-  await rule.query.fill('payee ~~ "cofee shop" and direction = out and amount <= 10');
-  await rule.setCategory('Groceries');
+  await rule.statement.fill('set category = Groceries where payee ~~ "cofee shop" and direction = out and amount <= 10');
   await rule.save();
   await expect(rules.rule('Coffee')).toContainText('payee ~~ "cofee shop" and direction = out and amount <= 10');
 
@@ -229,10 +228,10 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await shell.go('Scheduled');
   await expect(scheduled.schedule('Gym')).toContainText('-£35.00');
   await scheduled.matches('Gym', '1 match');
-  await expect(app.page.getByText('Showing transactions linked to Gym.')).toBeVisible();
+  await expect(transactions.search).toHaveValue('schedule = Gym');
   await expect(transactions.category('PureGym Ltd')).toHaveValue('Subscriptions');
   await expect(transactions.transaction('PureGym Ltd')).toContainText('Gym');
-  await transactions.showAll();
+  await transactions.clearSearch();
   await expect(transactions.category('Coffee Shop')).toHaveValue('Groceries');
 });
 
@@ -296,7 +295,7 @@ test('merges payees, with a rule that renames them from then on', async () => {
   await expect(app.page.getByText(/^Renamed \d+ transactions? to Everything and added 2 rules$/)).toBeVisible();
   await expect(payees.payee('Everything')).toContainText('2 rules rename to this');
   await shell.go('Rules');
-  await expect(rules.rule('Rename Grocer & Co to Everything')).toContainText('Renames to Everything');
+  await expect(rules.rule('Rename Grocer & Co to Everything')).toContainText('set payee = Everything where');
 });
 
 test('signs out', async () => {

@@ -28,6 +28,7 @@ import {
 } from '../queries.ts';
 import { ScheduleSuggestions } from './RecurringPage.tsx';
 import { Amount, CardTitle, Muted, PageHeader, tableLabel } from '../ui.tsx';
+import { clause, searchLink } from '../searchLink.ts';
 
 /** Adds up balances, as long as they're in one currency. */
 function total(accounts: readonly Account[]): string | null {
@@ -260,7 +261,7 @@ export function DashboardPage() {
             {data.uncategorised > 0 && (
               <Typography.Text>
                 {plural(data.uncategorised, 'transaction this month needs', 'transactions this month need')} a category.{' '}
-                <Link to={`/transactions?uncategorised=true&month=${data.month}`}>Categorise them</Link>
+                <Link to={searchLink(`category = none and month = ${data.month}`)}>Categorise them</Link>
               </Typography.Text>
             )}
             {data.uncategorisedPending > 0 && (
@@ -285,7 +286,7 @@ export function DashboardPage() {
               <Flex key={`${payment.recurringId}-${payment.date}`} justify="space-between" gap={8} align="center">
                 <Flex gap={6} align="center" wrap>
                   <Typography.Text style={{ minWidth: 90 }}>{formatDate(payment.date)}</Typography.Text>
-                  <Link to={`/transactions?recurringId=${payment.recurringId}&accountId=all`}>{payment.name}</Link>
+                  <Link to={searchLink(clause('schedule', payment.name))}>{payment.name}</Link>
                   {payment.status === 'late' && (
                     <Tag color="red" title="Its date has passed and no transaction has matched it yet">
                       Overdue

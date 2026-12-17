@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { Component, queryBox } from './component.ts';
+import { Component } from './component.ts';
 
 /** The transactions list: one account's, every account's, or those in a category, with tag or schedule. */
 export class TransactionsPage extends Component {
@@ -145,11 +145,13 @@ export class TransactionsPage extends Component {
   async ruleFrom(payee: string) {
     await this.menu(payee, 'Create a rule from this');
     const dialog = this.dialog('Create a rule');
-    return { dialog, query: queryBox(dialog) };
+    return { dialog, statement: dialog.getByRole('combobox', { name: 'Rule' }) };
   }
 
-  async showAll() {
-    await this.page.getByRole('button', { name: 'Show all' }).click();
+  /** Empties the search box and searches, to show everything again. */
+  async clearSearch() {
+    await this.search.fill('');
+    await this.search.press('Enter');
   }
 
   async sortBy(column: string) {

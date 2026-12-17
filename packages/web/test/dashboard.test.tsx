@@ -111,7 +111,10 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
 
     expect(await screen.findByText(/3 transactions this month need a category/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute('href', '/transactions?uncategorised=true&month=2026-12');
+    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('category = none and month = 2026-12')}`,
+    );
     expect(screen.queryByText('Secret')).not.toBeInTheDocument();
     expect(screen.getByText(/1 pending payment has no category yet/)).toBeInTheDocument();
     expect(screen.getByText(/This pay period: 28 Nov 2026 to 27 Dec 2026/)).toBeInTheDocument();
@@ -139,7 +142,7 @@ describe('DashboardPage', () => {
     expect(upcoming).toHaveTextContent('18 Dec 2026Pay£2,500.00');
     expect(upcoming).toHaveTextContent('20 Dec 2026PhoneAny amount');
     expect(within(upcoming).getAllByText('Overdue')).toHaveLength(1);
-    expect(within(upcoming).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?recurringId=gym&accountId=all');
+    expect(within(upcoming).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Gym');
   });
 
   it('says when all is well, and when there are no accounts', async () => {

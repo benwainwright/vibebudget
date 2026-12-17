@@ -1,18 +1,18 @@
-import { ruleSchema, type Rule } from '@budget/core';
+import { parseRuleStatement, ruleSchema, type Rule } from '@budget/core';
 import { EditOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Modal, Switch, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Flex, Modal, Switch, Table, Typography } from 'antd';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId, updateList } from '../cache.ts';
-import { CategorySelect, fromChoice, toChoice } from '../components/CategorySelect.tsx';
+import { fromChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { QueryEditor } from '../components/QueryEditor.tsx';
 import { QueryText } from '../components/QueryInput.tsx';
-import { categoryName, firstProblem, moved } from '../conditions.ts';
+import { firstProblem, moved } from '../conditions.ts';
+import { readStatement, statementOf } from '../ruleStatements.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
-import { PayeeField } from '../components/PayeeField.tsx';
 import { Muted, MoveButtons, PageHeader, rowTestId, SwitchField, TextField } from '../ui.tsx';
 
 interface RuleFields {
@@ -57,17 +57,24 @@ async function applyRules(queryClient: QueryClient, recategorise = false, ruleId
   }
 }
 
+/** Whether a rule as written gives what it matches a category, or makes it a transfer. */
+function setsCategory(statement: string): boolean {
+  const parsed = parseRuleStatement(statement);
+  return parsed.ok && (parsed.statement.set.category !== undefined || parsed.statement.set.transfer !== undefined);
+}
+
 /** Adds or edits a rule. `initial` fills in a new one. */
 export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial?: RuleStart; onDone: () => void }) {
   const accounts = useAccounts();
   const categories = useCategories();
-  const start = rule ?? initial;
-  const [name, setName] = useState(start?.name ?? '');
-  const [query, setQuery] = useState(start?.query ?? '');
-  const [choice, setChoice] = useState<string | null>(
-    rule ? toChoice(rule.categoryId, rule.transferAccountId) : (initial?.categoryId ?? null),
-  );
-  const [payee, setPayee] = useState(rule?.payee ?? initial?.payee ?? '');
+  const [name, setName] = useState(rule?.name ?? initial?.name ?? '');
+  const categoryList = categories.data?.categories ?? [];
+  const accountList = accounts.data ?? [];
+  // A rule is written `set … where …`; a new one starts with what it would set.
+  const [statement, setStatement] = useState(() => {
+    const action = rule ?? (initial && { query: initial.query, payee: initial.payee ?? null, ...fromChoice(initial.categoryId) });
+    return action ? statementOf(action, categoryList, accountList) : '';
+  });
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const [overwrite, setOverwrite] = useState(false);
   const queryClient = useQueryClient();
@@ -93,9 +100,10 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
     event.preventDefault();
     // "Save and apply" runs the rules over uncategorised transactions straight after.
     const apply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
-    const { categoryId, transferAccountId } = fromChoice(choice);
-    const input = { name, query: query.trim(), categoryId, transferAccountId, payee: payee.trim() || null, enabled };
-    const problem = firstProblem(ruleSchema.safeParse(input));
+    const read = readStatement(statement, categoryList, accountList);
+    const input = { name, ...(read.ok ? read.rule : { query: '', categoryId: null, transferAccountId: null, payee: null }), enabled };
+    // A missing name first, as it comes first in the form.
+    const problem = read.ok || name.trim() === '' ? firstProblem(ruleSchema.safeParse(input)) : read.message;
     if (problem) {
       notifyError(new Error(problem));
       return;
@@ -108,19 +116,9 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
     <form onSubmit={submit} aria-label="Rule">
       <Flex vertical gap={16}>
         <TextField label="Name" value={name} onChange={setName} />
-        <QueryEditor value={query} onChange={setQuery} />
-        <PayeeField label="Change payee to" description="Leave blank to keep the bank’s name" value={payee} onChange={setPayee} />
-        <CategorySelect
-          label="Set category to"
-          hideLabel={false}
-          value={choice}
-          groups={categories.data?.groups ?? []}
-          categories={categories.data?.categories ?? []}
-          transferAccounts={(accounts.data ?? []).filter((account) => !account.closed)}
-          onChange={setChoice}
-        />
+        <QueryEditor value={statement} onChange={setStatement} rule />
         <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
-        {choice !== null && (
+        {setsCategory(statement) && (
           <SwitchField
             label="Apply to transactions that already have a category"
             description="With “Save and apply”, everything this rule matches gets its category, apart from splits and transfers."
@@ -225,23 +223,9 @@ export function RulesPage() {
               <>
                 <Typography.Text strong>{rule.name}</Typography.Text>
                 <div>
-                  <QueryText query={rule.query} />
+                  <QueryText rule query={statementOf(rule, categories.data?.categories ?? [], accounts.data ?? [])} />
                 </div>
               </>
-            ),
-          },
-          {
-            title: 'Does',
-            key: 'does',
-            render: (_, rule) => (
-              <Flex vertical gap={4} align="flex-start">
-                {rule.payee !== null && <Tag color="purple">Renames to {rule.payee}</Tag>}
-                {rule.categoryId !== null && (
-                  <Tag color="blue">
-                    {categoryName(toChoice(rule.categoryId, rule.transferAccountId), categories.data?.categories ?? [], accounts.data)}
-                  </Tag>
-                )}
-              </Flex>
             ),
           },
           {

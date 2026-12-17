@@ -1,8 +1,13 @@
 import {
+  INCOME_CATEGORY_ID,
   SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
   TRANSACTION_SORTS,
   formatMonth,
   isMonth,
+  matchesQuery,
+  parseQuery,
+  withOrder,
   type Account,
   type PendingTransaction,
   type SortOrder,
@@ -41,6 +46,7 @@ import { formatDate } from '../format.ts';
 import { useAccounts, useCategories, useOptimistic, usePending, useRecurring, useTags, useTransactions } from '../queries.ts';
 import { QueryInput } from '../components/QueryInput.tsx';
 import { useQueryValues } from '../queryValues.ts';
+import { clause } from '../searchLink.ts';
 import { Amount, Muted, PageHeader, PlainButton, SelectField } from '../ui.tsx';
 
 /** Accounts a transaction in one account can be a transfer to or from. */
@@ -215,7 +221,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const navigate = useNavigate();
   const accounts = useAccounts();
   // With nothing else to narrow it, the list opens on the first account in the sidebar.
-  const narrowed = ['accountId', 'uncategorised', 'recurringId', 'categoryId', 'month', 'tag'].some((key) => params.has(key));
+  const narrowed = ['accountId', 'uncategorised', 'recurringId', 'categoryId', 'month', 'tag', 'q'].some((key) => params.has(key));
   const firstAccount =
     pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden && !account.pot)?.id;
   const chosenAccount = params.get('accountId');
@@ -233,10 +239,14 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const month = monthParam && isMonth(monthParam) ? monthParam : undefined;
   const tag = params.get('tag') ?? undefined;
   const q = params.get('q') ?? '';
+  const parsed = parseQuery(q);
+  // The search's own order by, or an order from an older link.
+  const ordered = parsed.ok ? parsed.order : undefined;
   const sortParam = params.get('sort');
-  const sort: TransactionSort = isSort(sortParam) ? sortParam : 'date';
+  const sort: TransactionSort = ordered?.field ?? (isSort(sortParam) ? sortParam : 'date');
   const order: SortOrder =
-    params.get('order') === 'asc' || params.get('order') === 'desc' ? (params.get('order') as SortOrder) : FIRST_ORDER[sort];
+    ordered?.direction ??
+    (params.get('order') === 'asc' || params.get('order') === 'desc' ? (params.get('order') as SortOrder) : FIRST_ORDER[sort]);
   const tags = useTags();
   const categories = useCategories();
   const transactions = useTransactions(
@@ -248,8 +258,21 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const pending = usePending(accountId);
   // Pending payments go above the rest, so they only show in the usual order, unfiltered.
   // Pots have no pending payments of their own.
-  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag && !categoryId && !pot && !q;
+  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !recurringId && !month && !tag && !categoryId && !pot;
   const recurringName = new Map(recurring.data?.map((series) => [series.id, series.name]));
+  const accountName = new Map(accounts.data?.map((account) => [account.id, account.name]));
+  // A search picks out pending payments too, which are never settled.
+  const names = {
+    accounts: accountName,
+    categories: new Map([
+      [INCOME_CATEGORY_ID, 'Ready to Assign'],
+      [TRANSFER_CATEGORY_ID, 'Transfer'],
+      [SPLIT_CATEGORY_ID, 'Split'],
+      ...(categories.data?.categories ?? []).map((category) => [category.id, category.name] as const),
+    ]),
+    schedules: recurringName,
+  };
+  const searched = (payment: PendingTransaction) => !parsed.ok || matchesQuery(parsed.query, { ...payment, pending: true }, names);
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
   const valuesFor = useQueryValues(rows);
   // A screenful or so is drawn at first, and more as you scroll, so opening
@@ -313,16 +336,15 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     setParams(next, { replace });
   };
 
+  // A column's heading orders by it in the search: newest first, the usual way, needs none.
   const sortBy = (column: TransactionSort) => {
     const next = new URLSearchParams(params);
-    const nextOrder = column === sort ? (order === 'asc' ? 'desc' : 'asc') : FIRST_ORDER[column];
-    if (column === 'date' && nextOrder === 'desc') {
-      next.delete('sort');
-      next.delete('order');
-    } else {
-      next.set('sort', column);
-      next.set('order', nextOrder);
-    }
+    const direction = column === sort ? (order === 'asc' ? 'desc' : 'asc') : FIRST_ORDER[column];
+    const query = withOrder(q, column === 'date' && direction === 'desc' ? null : { field: column, direction });
+    next.delete('sort');
+    next.delete('order');
+    if (query) next.set('q', query);
+    else next.delete('q');
     setParams(next);
   };
   const heading = (column: TransactionSort, label: string, align?: 'right') => (
@@ -332,11 +354,12 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const showBalance = accountId !== undefined && sort === 'date';
   // Pending payments carry the running balance on from the newest settled one, oldest first.
   const settled = rows[0]?.balance;
-  const pendingBalances = (pending.data ?? []).map((_, index, list) =>
-    settled === undefined ? undefined : list.slice(index).reduce((total, payment) => total + payment.amount, settled),
-  );
-
-  const accountName = new Map(accounts.data?.map((account) => [account.id, account.name]));
+  const pendingRows = (pending.data ?? [])
+    .map((payment, index, list) => ({
+      payment,
+      balance: settled === undefined ? undefined : list.slice(index).reduce((total, item) => total + item.amount, settled),
+    }))
+    .filter(({ payment }) => searched(payment));
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
 
   return (
@@ -453,7 +476,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         </Flex>
       </Flex>
 
-      {showPending && pending.data && pending.data.length > 0 && (
+      {showPending && pendingRows.length > 0 && (
         <Muted small>
           Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
           category you choose for one is kept for when it settles.
@@ -499,7 +522,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           </thead>
           <tbody>
             {showPending &&
-              pending.data?.map((payment, index) => (
+              pendingRows.map(({ payment, balance }) => (
                 <tr key={`pending-${payment.importId}`} data-testid={`pending-${payment.payee}`} className="app-table-muted">
                   <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
                     {formatDate(payment.date)}
@@ -536,7 +559,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
                   </td>
                   {showBalance && (
                     <td className="num c-bal" data-testid="balance">
-                      {pendingBalances[index] !== undefined && <Amount value={pendingBalances[index]} />}
+                      {balance !== undefined && <Amount value={balance} />}
                     </td>
                   )}
                   <td className="c-act" />
@@ -569,7 +592,11 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
                     {transaction.tags.length > 0 && (
                       <Flex gap={4} wrap style={{ marginTop: 2 }}>
                         {transaction.tags.map((name) => (
-                          <PlainButton key={name} aria-label={`Show transactions tagged ${name}`} onClick={() => setFilter('tag', name)}>
+                          <PlainButton
+                            key={name}
+                            aria-label={`Show transactions tagged ${name}`}
+                            onClick={() => setFilter('q', clause('tag', name))}
+                          >
                             <Tag
                               color={name === tag ? 'blue-inverse' : 'blue'}
                               icon={<TagOutlined aria-hidden />}

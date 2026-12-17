@@ -324,6 +324,10 @@ describe('transactions', () => {
     expect(await search('direction = out', `&accountId=${account.id}&limit=1`)).toHaveLength(1);
     expect(await search('nothing like this')).toEqual([]);
     expect(await search('')).toHaveLength(5); // With the starting balance.
+    // Its own order wins over the page's, and on its own it finds everything.
+    expect(await search('direction = out order by amount desc', '&sort=payee&order=asc')).toEqual(['Shop', 'Power Co', 'Landlord']);
+    expect(await search('order by payee')).toHaveLength(5);
+    expect(await search('split = yes and payee = shop')).toEqual(['Shop']);
     const bad = await t.call('GET', `/transactions?q=${encodeURIComponent('amount > lots')}`);
     expect(bad.status).toBe(400);
     expect(bad.body.error).toBe('Expected an amount for amount, like 12.50');

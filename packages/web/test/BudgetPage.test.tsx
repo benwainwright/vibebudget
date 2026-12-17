@@ -101,7 +101,10 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('You have assigned more than you have')).toBeInTheDocument();
     expect(screen.getByText(/overspent by £25.00 last month/)).toBeInTheDocument();
     expect(screen.getByText(/1 transaction this month needs a category/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute('href', '/transactions?uncategorised=true&month=2026-12');
+    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('category = none and month = 2026-12')}`,
+    );
   });
 
   it('pluralises the uncategorised warning', async () => {

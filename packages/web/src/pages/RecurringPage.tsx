@@ -27,6 +27,7 @@ import { formatDate, parseMoneyInput } from '../format.ts';
 import { notifyError } from '../notify.ts';
 import { useCategories, useOptimistic, useRecurring, useScheduleSuggestions } from '../queries.ts';
 import { Amount, Muted, MoveButtons, PageHeader, rowTestId, SelectField, SwitchField, TextField } from '../ui.tsx';
+import { clause, searchLink } from '../searchLink.ts';
 
 export interface RecurringInput {
   name: string;
@@ -486,7 +487,7 @@ export function RecurringPage() {
                 <Flex vertical>
                   <Typography.Text>{formatDate(series.lastDate)}</Typography.Text>
                   <Amount value={series.lastAmount} />
-                  <Link to={`/transactions?recurringId=${series.id}`} style={{ fontSize: 12 }}>
+                  <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: 12 }}>
                     {series.matched} match{series.matched === 1 ? '' : 'es'}
                   </Link>
                 </Flex>

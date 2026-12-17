@@ -56,7 +56,8 @@ test('shows only the transactions with a tag', async () => {
   const { transactions } = app;
   await transactions.tag('Village Bakery', 'treats').click();
   await expect.poll(() => transactions.payees()).toEqual(['Village Bakery']);
-  await transactions.showAll();
+  await expect(transactions.search).toHaveValue('tag = treats');
+  await transactions.clearSearch();
   await expect.poll(() => transactions.payees()).toHaveLength(4);
 });
 
@@ -66,9 +67,11 @@ test('sorts by a column, both ways', async () => {
   await expect.poll(() => transactions.payees()).toEqual(['Cinema', 'Village Bakery', 'Gift', 'Starting balance']);
   await transactions.sortBy('amount');
   await expect.poll(() => transactions.payees()).toEqual(['Starting balance', 'Gift', 'Village Bakery', 'Cinema']);
-  // No running balance unless in date order.
+  // The order is part of the search. No running balance unless in date order.
+  await expect(transactions.search).toHaveValue('order by amount desc');
   await expect(transactions.balances).toHaveCount(0);
   await transactions.sortBy('date');
+  await expect(transactions.search).toHaveValue('');
 });
 
 test('shows every account’s transactions, or one account’s', async () => {
@@ -92,8 +95,8 @@ test('moves money to another account by choosing it as the category', async () =
 });
 
 test('makes a rule from a transaction', async () => {
-  const { dialog, query } = await app.transactions.ruleFrom('Cinema');
-  await expect(query).toHaveValue(/^payee ~~ Cinema and direction = out and amount >= /);
+  const { dialog, statement } = await app.transactions.ruleFrom('Cinema');
+  await expect(statement).toHaveValue(/^set category = \w+ where payee ~~ Cinema and direction = out and amount >= /);
   await dialog.getByRole('button', { name: 'Save rule' }).click();
   await expect(dialog).toBeHidden();
   await app.shell.go('Rules');

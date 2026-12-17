@@ -23,6 +23,7 @@ import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
 import { queries, useAutoBudget, useBudget, useOptimistic } from '../queries.ts';
 import { Muted } from '../ui.tsx';
+import { clause, searchLink } from '../searchLink.ts';
 
 function ReadyToAssign({ amount }: { amount: number }) {
   const type = amount > 0 ? 'success' : amount < 0 ? 'danger' : 'secondary';
@@ -162,7 +163,7 @@ function GroupRows({
             <Flex gap={4} align="center">
               {/* Its transactions this month. */}
               <Link
-                to={`/transactions?categoryId=${category.id}&month=${month}`}
+                to={searchLink(`${clause('category', category.name)} and month = ${month}`)}
                 aria-label={`Activity in ${category.name}`}
                 className="category-link"
                 style={category.hidden ? { opacity: 0.6 } : undefined}
@@ -322,7 +323,7 @@ export function BudgetPage() {
                 <>
                   {budget.data.uncategorised} transaction{budget.data.uncategorised === 1 ? '' : 's'} this month{' '}
                   {budget.data.uncategorised === 1 ? 'needs' : 'need'} a category.{' '}
-                  <Link to={`/transactions?uncategorised=true&month=${month}`}>Categorise them</Link>
+                  <Link to={searchLink(`category = none and month = ${month}`)}>Categorise them</Link>
                 </>
               }
             />

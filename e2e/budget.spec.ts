@@ -82,7 +82,7 @@ test('puts everything assigned back in Ready to Assign', async () => {
 
 test('opens the month’s transactions in a category', async () => {
   await app.budget.activity('Groceries').click();
-  await expect(app.page).toHaveURL(/\/transactions\?categoryId=/);
+  await expect(app.page).toHaveURL(/\/transactions\?q=category/);
   await expect(app.transactions.transaction('Big shop')).toBeVisible();
 });
 

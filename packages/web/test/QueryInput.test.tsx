@@ -1,18 +1,20 @@
-import { completeQuery, type QueryField } from '@budget/core';
+import { completeQuery, completeStatement } from '@budget/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { QueryInput, suggest } from '../src/components/QueryInput.tsx';
+import { QueryInput, suggest, type ValueField } from '../src/components/QueryInput.tsx';
 import { searchValues } from '../src/queryValues.ts';
 import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
-const values = (field: QueryField) => (field === 'payee' ? ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers'] : []);
+const values = (field: ValueField) =>
+  field === 'payee' ? ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers'] : field === 'category' ? ['Eating out', 'Fun'] : [];
 const labels = (text: string, cursor = text.length) => suggest(completeQuery(text, cursor), values).map((item) => item.label);
+const ruleLabels = (text: string) => suggest(completeStatement(text, text.length), values).map((item) => item.label);
 
 describe('suggest', () => {
   it('suggests fields, not and a bracket to start, filtered by what’s typed', () => {
-    expect(labels('')).toEqual(['payee', 'memo', 'text', 'note', 'tag', 'category', 'account', 'amount']);
+    expect(labels('')).toEqual(['payee', 'memo', 'text', 'note', 'tag', 'category', 'account', 'schedule']);
     expect(labels('n')).toEqual(['note', 'not']);
     expect(labels('(')).toContain('payee');
     // Nothing to suggest once it's typed in full.
@@ -20,8 +22,8 @@ describe('suggest', () => {
   });
 
   it('suggests the field’s operators, then its values, best first and quoted when they need it', () => {
-    expect(labels('amount ')).toEqual(['=', '!=', '<', '<=', '>', '>=']);
-    expect(labels('direction ')).toEqual(['=', '!=']);
+    expect(labels('amount ')).toEqual(['=', '!=', '<', '<=', '>', '>=', 'in']);
+    expect(labels('settled ')).toEqual(['=', '!=']);
     expect(labels('payee = ')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
     expect(labels('payee = net')).toEqual(['Bee Network']);
     expect(labels('payee = e')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
@@ -31,10 +33,32 @@ describe('suggest', () => {
     expect(labels('amount = ')).toEqual([]);
   });
 
-  it('suggests and, or and a closing bracket after a clause', () => {
-    expect(labels('a ').slice(0, 3)).toEqual(['and', 'or', 'payee']);
-    expect(labels('(a ').slice(0, 3)).toEqual(['and', 'or', ')']);
-    expect(labels('(a o')).toEqual(['or']);
+  it('suggests and, or, a closing bracket and order by after a clause', () => {
+    expect(labels('a ').slice(0, 4)).toEqual(['and', 'or', 'order by', 'payee']);
+    expect(labels('(a ').slice(0, 4)).toEqual(['and', 'or', ')', 'order by']);
+    expect(labels('(a o')).toEqual(['or', 'order by']);
+    expect(labels('a order ')).toEqual(['by']);
+    expect(labels('a order by ')).toEqual(['date', 'account', 'payee', 'category', 'amount']);
+    expect(labels('a order by amount ')).toEqual(['asc', 'desc']);
+    expect(labels('a order by amount desc ')).toEqual([]);
+  });
+
+  it('suggests a list after in, its values, and a comma or the end of it', () => {
+    expect(suggest(completeQuery('category ', 9), values).at(-1)).toMatchObject({ label: 'in', insert: 'in [' });
+    expect(labels('category in ')).toEqual(['[']);
+    expect(labels('category in [')).toEqual(['Eating out', 'Fun']);
+    // In a list, a value comes without a space, so a comma or ] can follow.
+    expect(suggest(completeQuery('category in [', 13), values)[0]?.insert).toBe('"Eating out"');
+    expect(labels('category in [Fun ')).toEqual([',', ']']);
+  });
+
+  it('suggests what a rule sets, then its query', () => {
+    expect(ruleLabels('')).toEqual(['set']);
+    expect(ruleLabels('set ')).toEqual(['category', 'payee', 'transfer']);
+    expect(ruleLabels('set category ')).toEqual(['=']);
+    expect(ruleLabels('set category = ')).toEqual(['Eating out', 'Fun']);
+    expect(ruleLabels('set category = Fun ')).toEqual(['and', 'where']);
+    expect(ruleLabels('set category = Fun where pay')).toEqual(['payee']);
   });
 });
 
@@ -60,6 +84,15 @@ describe('searchValues', () => {
     expect(searchValues('tag', data)).toEqual(['shop']);
     expect(searchValues('direction', data)).toEqual(['in', 'out']);
     expect(searchValues('date', data)).toHaveLength(1);
+    expect(searchValues('month', data)).toEqual([expect.stringMatching(/^\d{4}-\d{2}$/)]);
+    expect(searchValues('settled', data)).toEqual(['yes', 'no']);
+    expect(searchValues('split', data)).toEqual(['yes', 'no']);
+    expect(
+      searchValues('transfer', { ...data, accounts: [account(), account({ id: 'old', name: 'Old', closed: true })] as never[] }),
+    ).toEqual(['Current']);
+    expect(searchValues('schedule', { ...data, schedules: [{ name: 'Rent' }] })).toEqual(['none', 'Rent']);
+    expect(searchValues('schedule', data)).toEqual(['none']);
+    expect(searchValues('transfer', { rows: [] })).toEqual([]);
     expect(searchValues('amount', data)).toEqual([]);
     expect(searchValues('payee', { rows: [] })).toEqual([]);
     expect(searchValues('category', { rows: [] })).toHaveLength(4);
@@ -97,14 +130,26 @@ describe('QueryInput', () => {
     expect(box).toHaveValue('memo ');
     await user.clear(box);
     await user.type(box, 'pay');
-    await user.keyboard('{Enter}');
+    await user.keyboard('{Tab}');
     expect(box).toHaveValue('payee ');
-    await user.keyboard('{ArrowUp}{Enter}');
+    await user.keyboard('{ArrowUp}{ArrowUp}{Tab}');
     expect(box).toHaveValue('payee ~~ ');
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Tesco/ }));
     fireEvent.mouseDown(screen.getByRole('option', { name: /Tesco/ }));
     expect(box).toHaveValue('payee ~~ Tesco ');
     await waitFor(() => expect(onSearch).toHaveBeenCalledWith('payee ~~ Tesco'));
+    // A suggestion right after an operator typed without a space gets one.
+    await user.clear(box);
+    await user.type(box, 'payee=');
+    await user.keyboard('{Tab}');
+    expect(box).toHaveValue('payee= "Bee Barbers" ');
+    // Enter searches, even with suggestions showing.
+    await user.clear(box);
+    await user.type(box, 'payee ~~ Tes');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onSearch).toHaveBeenLastCalledWith('payee ~~ Tes');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     // Colours each part.
     expect(screen.getByTestId('query-highlight').querySelector('[data-role="field"]')).toHaveTextContent('payee');
     // Escape hides the list until you type again.
@@ -148,12 +193,12 @@ describe('QueryInput', () => {
 });
 
 describe('searching the transactions page', () => {
-  it('asks the server for the query, and leaves out pending payments meanwhile', async () => {
+  it('asks the server for the query, picks out pending payments itself, and orders by the headings', async () => {
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/transactions': (request: ApiRequest) =>
         page(
-          request.query.has('q')
+          request.query.get('q')?.startsWith('payee')
             ? []
             : [
                 {
@@ -170,16 +215,55 @@ describe('searching the transactions page', () => {
                 },
               ],
         ),
+      'GET /api/pending': [
+        {
+          accountId: 'acc-1',
+          importId: 'p1',
+          date: '2026-12-02',
+          amount: -250,
+          payee: 'Coffee',
+          memo: '',
+          categoryId: null,
+          transferAccountId: null,
+          chosen: false,
+          recurringId: null,
+        },
+      ],
       'GET /api/payees': [{ name: 'Tesco', count: 1, lastDate: '2026-12-01' }],
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
+    expect(await screen.findByTestId('pending-Coffee')).toBeInTheDocument();
     const box = await screen.findByRole('combobox', { name: 'Search transactions' });
     await user.type(box, 'payee = te');
     expect(await screen.findByRole('option', { name: /Tesco/ })).toBeInTheDocument();
-    await user.keyboard('{Enter}');
+    await user.keyboard('{Tab}{Enter}');
     await waitFor(() => expect(api.requests.some((request) => request.query.get('q') === 'payee = Tesco')).toBe(true));
     await waitFor(() => expect(screen.queryByTestId('transaction-Shop')).not.toBeInTheDocument());
+    expect(screen.queryByTestId('pending-Coffee')).not.toBeInTheDocument();
     await user.clear(box);
+    await user.type(box, 'settled = no{Enter}');
+    expect(await screen.findByTestId('pending-Coffee')).toBeInTheDocument();
+    await user.clear(box);
+    await user.keyboard('{Enter}');
     expect(await screen.findByTestId('transaction-Shop')).toBeInTheDocument();
+
+    // A heading orders by its column in the search, and the usual order needs none.
+    await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
+    await waitFor(() => expect(box).toHaveValue('order by amount asc'));
+    expect(screen.queryByTestId('pending-Coffee')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
+    await waitFor(() => expect(box).toHaveValue('order by amount desc'));
+    await user.click(screen.getByRole('button', { name: 'Sort by date' }));
+    await waitFor(() => expect(box).toHaveValue(''));
+  });
+
+  it('opens a link with a query that doesn’t read, and says so', async () => {
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/transactions': { status: 400, body: { error: 'Expected a value for payee after =' } },
+    });
+    renderApp(`/transactions?q=${encodeURIComponent('payee =')}`);
+    expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue('payee =');
+    expect(await screen.findAllByText('Expected a value for payee after =')).not.toHaveLength(0);
   });
 });

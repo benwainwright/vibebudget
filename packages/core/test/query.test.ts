@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   completeQuery,
+  completeStatement,
+  formatRuleStatement,
+  highlightStatement,
+  matchesQueryText,
+  parseRuleStatement,
+  withOrder,
   highlightQuery,
   matchesQuery,
   operatorsFor,
@@ -208,7 +214,8 @@ describe('helpers', () => {
   it('lists the operators a field can use', () => {
     expect(operatorsFor('payee')).toContain('~~');
     expect(operatorsFor('amount')).toContain('>=');
-    expect(operatorsFor('direction')).toEqual(['=', '!=']);
+    expect(operatorsFor('direction')).toEqual(['=', '!=', 'in']);
+    expect(operatorsFor('settled')).toEqual(['=', '!=']);
   });
 
   it('quotes a value only when it needs it', () => {
@@ -217,5 +224,174 @@ describe('helpers', () => {
     expect(quoteValue('and')).toBe('"and"');
     expect(quoteValue('')).toBe('""');
     expect(quoteValue('say "hi"')).toBe('"say \\"hi\\""');
+  });
+});
+
+describe('lists, order and the newer fields', () => {
+  const all = { ...names, schedules: new Map([['s1', 'Rent']]) };
+  const has = (text: string, overrides: Partial<Searchable> = {}) => matchesQuery(query(text), item(overrides), all);
+
+  it('reads a list after in, where brackets and commas mean nothing elsewhere', () => {
+    expect(tokenize('a [b, c] in [x, "y z"]').map((token) => token.kind)).toEqual([
+      'word',
+      'word',
+      'word',
+      'word',
+      'list-open',
+      'word',
+      'comma',
+      'string',
+      'list-close',
+    ]);
+    expect(query('category in [Fun, groceries]')).toEqual({ type: 'in', field: 'category', values: ['Fun', 'groceries'] });
+    expect(has('category in [Fun, groceries]')).toBe(true);
+    expect(has('category in [Fun]')).toBe(false);
+    expect(has('amount in [1, 25.99]')).toBe(true);
+    expect(has('category in [none]', { categoryId: null })).toBe(true);
+    expect(error('category in Fun')?.message).toBe('Expected [ to start the list');
+    expect(error('category in [Fun Rent]')?.message).toBe('Expected , or ] in the list');
+    expect(error('category in [Fun,')?.message).toBe('Expected a value for category after ,');
+    expect(error('amount in [lots]')?.message).toBe('Expected an amount for amount, like 12.50');
+    expect(error('settled in [yes]')?.message).toBe('settled can’t use in');
+  });
+
+  it('matches schedules, months, settled and split, and payees of split parts', () => {
+    expect(has('schedule = rent', { recurringId: 's1' })).toBe(true);
+    expect(has('schedule = none')).toBe(true);
+    expect(has('schedule != none', { recurringId: 's1' })).toBe(true);
+    expect(has('schedule ~ old', { recurringId: 'old-id' })).toBe(true);
+    expect(has('schedule = rent')).toBe(false);
+    expect(matchesQuery(query('schedule = s1'), item({ recurringId: 's1' }), names)).toBe(true);
+    expect(has('month = 2026-12 and month > 2026-11')).toBe(true);
+    expect(error('month = 2026-13')?.message).toBe('Expected a month for month, like 2026-12');
+    expect(has('settled = yes')).toBe(true);
+    expect(has('settled = no', { pending: true })).toBe(true);
+    expect(has('settled = true and split = false')).toBe(true);
+    expect(error('settled = maybe')?.message).toBe('Expected yes or no for settled');
+    const split = { categoryId: 'split', splits: [{ categoryId: 'fun', payee: 'Cinema' }, { categoryId: 'groceries' }] };
+    expect(has('split = yes and payee = cinema and category = fun', split)).toBe(true);
+    expect(has('cinema', split)).toBe(true);
+    expect(has('text ~ cinema', split)).toBe(true);
+  });
+
+  it('orders by a column, either way, after the query or on its own', () => {
+    expect(parseQuery('payee ~ x order by amount desc')).toMatchObject({ ok: true, order: { field: 'amount', direction: 'desc' } });
+    expect(parseQuery('order by Payee')).toEqual({ ok: true, query: null, order: { field: 'payee', direction: 'asc' } });
+    // Order on its own is just a word.
+    expect(query('order')).toEqual({ type: 'text', value: 'order' });
+    expect(error('order by memo')?.message).toBe('Expected date, account, payee, category, amount to order by');
+    expect(error('order by')?.message).toBe('Expected date, account, payee, category, amount to order by');
+    expect(error('order by date up')?.message).toBe('Didn’t expect up');
+    expect(withOrder('payee ~ x order by date', { field: 'amount', direction: 'desc' })).toBe('payee ~ x order by amount desc');
+    expect(withOrder('', { field: 'date', direction: 'asc' })).toBe('order by date asc');
+    expect(withOrder('payee ~ x  order by date', null)).toBe('payee ~ x');
+    expect(matchesQueryText('order by date', item())).toBe(false);
+  });
+
+  it('colours lists, order and errors after them', () => {
+    const roles = (text: string) => highlightQuery(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
+    expect(roles('category in [Fun, "Eating out"] order by date desc x')).toEqual([
+      'category:field',
+      'in:operator',
+      '[:bracket',
+      'Fun:value',
+      ',:bracket',
+      '"Eating out":value',
+      ']:bracket',
+      'order:keyword',
+      'by:keyword',
+      'date:field',
+      'desc:keyword',
+      'x:error',
+    ]);
+    expect(roles('order by memo up')).toEqual(['order:keyword', 'by:keyword', 'memo:error', 'up:error']);
+    expect(roles('order bye')).toEqual(['order:text', 'bye:text']);
+    expect(roles('payee = "x')).toEqual(['payee:field', '=:operator', '"x:error']);
+    expect(roles('category in ["x')).toEqual(['category:field', 'in:operator', '[:bracket', '"x:error']);
+    expect(roles('x ! "y')).toEqual(['x:text', '!:error', '"y:error']);
+    expect(roles('= )')).toEqual(['=:error', '):bracket']);
+    expect(roles('x in [a]')).toEqual(['x:text', 'in:text', '[:error', 'a:text', ']:bracket']);
+  });
+
+  it('suggests what goes in a list, and order by', () => {
+    const at = (text: string) => completeQuery(text, text.length);
+    expect(at('category in ')).toMatchObject({ expect: 'list' });
+    expect(at('category in [')).toMatchObject({ expect: 'value', field: 'category', inList: true });
+    expect(at('category in [Fu')).toMatchObject({ expect: 'value', field: 'category', inList: true, prefix: 'Fu' });
+    expect(at('category in [Fun')).toMatchObject({ expect: 'value', prefix: 'Fun' });
+    expect(at('category in [Fun ')).toMatchObject({ expect: 'list-next' });
+    expect(at('category in [Fun, ')).toMatchObject({ expect: 'value', inList: true });
+    expect(at('category in [Fun] ')).toMatchObject({ expect: 'next' });
+    expect(at('payee ~ x order ')).toMatchObject({ expect: 'by' });
+    expect(at('order by ')).toMatchObject({ expect: 'order-field' });
+    expect(at('order by date ')).toMatchObject({ expect: 'direction' });
+    expect(at('order by date desc ')).toMatchObject({ expect: 'end' });
+  });
+});
+
+describe('rule statements', () => {
+  const read = (text: string) => {
+    const parsed = parseRuleStatement(text);
+    return parsed.ok ? parsed.statement : parsed.error.message;
+  };
+
+  it('reads what a rule sets, and the query for what it applies to', () => {
+    expect(read('set category = Groceries and payee = "Tesco Express" where payee ~ tesco')).toEqual({
+      set: { category: 'Groceries', payee: 'Tesco Express' },
+      where: 'payee ~ tesco',
+    });
+    expect(read('SET transfer = Savings WHERE payee = atm')).toEqual({ set: { transfer: 'Savings' }, where: 'payee = atm' });
+    expect(read('')).toBe('Start with what the rule does, like set category = Groceries where payee ~ tesco');
+    expect(read('set')).toBe('Expected category, payee or transfer to set');
+    expect(read('set colour = red')).toBe('Expected category, payee or transfer to set');
+    expect(read('set payee = a and payee = b where x')).toBe('payee is set twice');
+    expect(read('set payee a')).toBe('Expected = after payee');
+    expect(read('set payee = ')).toBe('Expected a value for payee');
+    expect(read('set payee = "a')).toBe('Expected a value for payee');
+    expect(read('set payee = a b')).toBe('Expected and, or where and the transactions it applies to');
+    expect(read('set category = a and transfer = b where x')).toBe('Set a category or a transfer, not both');
+    expect(read('set payee = a where')).toBe('Expected the transactions it applies to after where');
+    expect(read('set payee = a where x order by date')).toBe('A rule can’t order what it matches');
+    const broken = parseRuleStatement('set payee = a where amount > lots');
+    expect(broken).toMatchObject({ ok: false, error: { message: 'Expected an amount for amount, like 12.50', start: 29, end: 33 } });
+  });
+
+  it('writes one out, quoting what needs it', () => {
+    expect(formatRuleStatement({ set: { payee: 'Bee', category: 'Eating out' }, where: 'payee ~ bee' })).toBe(
+      'set category = "Eating out" and payee = Bee where payee ~ bee',
+    );
+  });
+
+  it('colours what it sets, then the query', () => {
+    const roles = (text: string) => highlightStatement(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
+    expect(roles('set category = Fun and payee = "x" where payee ~ y')).toEqual([
+      'set:keyword',
+      'category:field',
+      '=:operator',
+      'Fun:value',
+      'and:keyword',
+      'payee:field',
+      '=:operator',
+      '"x":value',
+      'where:keyword',
+      'payee:field',
+      '~:operator',
+      'y:value',
+    ]);
+    expect(roles('set colour ~ "x')).toEqual(['set:keyword', 'colour:error', '~:error', '"x:error']);
+  });
+
+  it('suggests what it sets, then what the query needs', () => {
+    const at = (text: string) => completeStatement(text, text.length);
+    expect(at('')).toMatchObject({ expect: 'set' });
+    expect(at('se')).toMatchObject({ expect: 'set', prefix: 'se' });
+    expect(at('set ')).toMatchObject({ expect: 'assign' });
+    expect(at('set category ')).toMatchObject({ expect: 'equals' });
+    expect(at('set category = ')).toMatchObject({ expect: 'assigned', field: 'category' });
+    expect(at('set category = Fu')).toMatchObject({ expect: 'assigned', field: 'category', prefix: 'Fu', from: 15 });
+    expect(at('set category = Fun ')).toMatchObject({ expect: 'assign-next' });
+    expect(at('set category = Fun and ')).toMatchObject({ expect: 'assign' });
+    expect(at('set category = Fun where')).toMatchObject({ expect: 'assign-next', prefix: 'where' });
+    expect(at('set category = Fun where pay')).toMatchObject({ expect: 'term', prefix: 'pay', from: 25, to: 28 });
   });
 });

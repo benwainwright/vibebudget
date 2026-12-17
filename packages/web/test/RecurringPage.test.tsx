@@ -64,7 +64,7 @@ describe('RecurringPage', () => {
     expect(within(row).getByText('landlord')).toHaveAttribute('data-role', 'value');
     expect(within(row).getByText('1 Nov 2026')).toBeInTheDocument();
     expect(within(row).getAllByText('-£950.00')).toHaveLength(2);
-    expect(within(row).getByRole('link', { name: '3 matches' })).toHaveAttribute('href', '/transactions?recurringId=s1');
+    expect(within(row).getByRole('link', { name: '3 matches' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Rent');
     expect(within(row).getByText('Late')).toBeInTheDocument();
     const gymRow = screen.getByTestId('recurring-Gym');
     expect(within(gymRow).getByRole('link', { name: '1 match' })).toBeInTheDocument();

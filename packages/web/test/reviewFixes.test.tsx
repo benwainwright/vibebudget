@@ -217,7 +217,10 @@ describe('the budget', () => {
       }),
     );
     await waitFor(() => expect(within(screen.getByTestId('category-Power')).getByTestId('available')).toHaveTextContent('£0.00'));
-    expect(screen.getByRole('link', { name: 'Activity in Power' })).toHaveAttribute('href', '/transactions?categoryId=power&month=2026-12');
+    expect(screen.getByRole('link', { name: 'Activity in Power' })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('category = Power and month = 2026-12')}`,
+    );
   }, 20_000);
 });
 
@@ -481,7 +484,12 @@ describe('notes and tags', () => {
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [{ tag: 'work', count: 1 }],
       'GET /api/transactions': ({ query }: { query: URLSearchParams }) =>
-        page(saved.filter((row) => !query.get('tag') || (row.tags as string[]).includes(query.get('tag') as string))),
+        page(
+          saved.filter((row) => {
+            const tag = query.get('tag') ?? /^tag = (\w+)$/.exec(query.get('q') ?? '')?.[1];
+            return !tag || (row.tags as string[]).includes(tag);
+          }),
+        ),
       'PATCH /api/transactions/Train': ({ body }: { body: Record<string, unknown> }) => {
         saved = saved.map((row) => (row.id === 'Train' ? { ...row, ...body } : row)) as typeof saved;
         return saved[1];
@@ -504,18 +512,21 @@ describe('notes and tags', () => {
       expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] }),
     );
 
-    // Pressing a tag shows only transactions with it.
+    // Pressing a tag searches for it.
     const train = await screen.findByTestId('transaction-Train');
     await user.click(await within(train).findByRole('button', { name: 'Show transactions tagged travel' }));
-    expect(await screen.findByText(/Showing transactions tagged “travel”/)).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue('tag = travel');
     await waitFor(() => expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument());
-    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('travel');
-    await user.click(screen.getByRole('button', { name: 'Show all tags' }));
+    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('q')).toBe('tag = travel');
+    await user.clear(screen.getByRole('combobox', { name: 'Search transactions' }));
+    await user.keyboard('{Enter}');
     expect(await screen.findByTestId('transaction-Cafe')).toBeInTheDocument();
 
     // Or pick one from the Tag filter.
     await choose(user, document.body, 'Tag', 'work (1)');
     await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('work'));
+    await user.click(await screen.findByRole('button', { name: 'Show all tags' }));
+    await waitFor(() => expect(screen.queryByText(/Showing transactions tagged/)).not.toBeInTheDocument());
   }, 30_000);
 
   it('says when there are no tags yet, and keeps the tag shown in the filter', async () => {

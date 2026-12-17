@@ -519,7 +519,7 @@ export function createApp(deps: AppDependencies) {
     // Transactions
 
     .get('/transactions', zValidator('query', transactionQuerySchema), async (c) => {
-      const { accountId, month, uncategorised, recurringId, tag, potId, categoryId, q, limit, cursor, sort, order } = c.req.valid('query');
+      const { accountId, month, uncategorised, recurringId, tag, potId, categoryId, q, limit, cursor, ...ordered } = c.req.valid('query');
       const filter: TransactionFilter = { accountId, month, uncategorised: uncategorised === 'true', recurringId, tag, potId, categoryId };
       const parsed = parseQuery(q ?? '');
       if (!parsed.ok) return c.json({ error: parsed.error.message }, 400);
@@ -529,7 +529,9 @@ export function createApp(deps: AppDependencies) {
           .filter((transaction) => matchesQuery(parsed.query, transaction, names))
           .map((transaction) => transaction.id);
       }
-      return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor, { sort, order }), 200);
+      // A query's own order by wins.
+      const order = parsed.order ? { sort: parsed.order.field, order: parsed.order.direction } : ordered;
+      return c.json(await repository.pageTransactions(filter, Number(limit ?? 100), cursor, order), 200);
     })
 
     .get('/reports/spending', zValidator('query', reportQuerySchema), async (c) => {

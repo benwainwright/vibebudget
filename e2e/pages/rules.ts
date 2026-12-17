@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { Component, queryBox } from './component.ts';
+import { Component } from './component.ts';
 
 /** Rules, which categorise and rename transactions. */
 export class RulesPage extends Component {
@@ -38,10 +38,9 @@ export class RulesPage extends Component {
       dialog,
       name: dialog.getByLabel('Name'),
       on: dialog.getByLabel('Rule is on'),
-      query: queryBox(dialog),
-      renameTo: dialog.getByLabel('Change payee to'),
+      /** What it does, written `set … where …`. */
+      statement: dialog.getByRole('combobox', { name: 'Rule' }),
       matchCount: dialog.getByTestId('match-count'),
-      setCategory: (category: string) => this.pick(dialog, 'Set category to', category),
       preview: () => dialog.getByRole('button', { name: 'Preview matches' }).click(),
       save: async () => {
         await dialog.getByRole('button', { name: 'Save rule' }).click();

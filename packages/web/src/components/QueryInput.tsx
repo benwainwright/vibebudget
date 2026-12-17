@@ -1,14 +1,20 @@
 import {
   completeQuery,
+  completeStatement,
   highlightQuery,
+  highlightStatement,
   operatorsFor,
+  ORDER_FIELDS,
   parseQuery,
+  parseRuleStatement,
   QUERY_FIELDS,
   QUERY_OPERATORS,
   quoteValue,
+  RULE_SET_FIELDS,
   type QueryCompletion,
   type QueryField,
   type QueryRole,
+  type RuleSetField,
 } from '@budget/core';
 import { SearchOutlined } from '@ant-design/icons';
 import { theme, Typography } from 'antd';
@@ -29,45 +35,86 @@ const FIELDS = Object.keys(QUERY_FIELDS) as QueryField[];
 const fieldSuggestions = (): QuerySuggestion[] =>
   FIELDS.map((field) => ({ kind: 'field', label: field, insert: `${field} `, detail: QUERY_FIELDS[field].description }));
 
+/** A field, or what a rule can set: what values are suggested for. */
+export type ValueField = QueryField | RuleSetField;
+
+const keyword = (label: string, detail: string, insert = `${label} `): QuerySuggestion => ({ kind: 'keyword', label, insert, detail });
+
 /**
  * What can go at the cursor, given what's typed so far: fields, NOT and a
  * bracket to start a clause; the field's operators after it; the field's own
- * values after an operator; and AND, OR or a closing bracket after a clause.
+ * values after an operator or in a list; and AND, OR, a closing bracket or
+ * ORDER BY after a clause. In a rule, SET and what it can set come first.
  */
-export function suggest(completion: QueryCompletion, valuesFor: (field: QueryField) => readonly string[]): QuerySuggestion[] {
+export function suggest(completion: QueryCompletion, valuesFor: (field: ValueField) => readonly string[]): QuerySuggestion[] {
   const { expect, field, prefix } = completion;
+  const typed = prefix.toLowerCase();
   let all: QuerySuggestion[];
-  if (expect === 'term') {
-    all = [
-      ...fieldSuggestions(),
-      { kind: 'keyword', label: 'not', insert: 'not ', detail: 'Turns what follows around' },
-      { kind: 'keyword', label: '(', insert: '(', detail: 'Groups clauses' },
-    ];
-  } else if (expect === 'operator') {
-    all = operatorsFor(field as QueryField).map((operator) => ({
-      kind: 'operator',
-      label: operator,
-      insert: `${operator} `,
-      detail: QUERY_OPERATORS[operator],
-    }));
-  } else if (expect === 'value') {
+  if (expect === 'value' || expect === 'assigned') {
     // Starting with what's typed first, then containing it.
-    const typed = prefix.toLowerCase();
-    const values = [...new Set(valuesFor(field as QueryField))].filter((value) => value.toLowerCase().includes(typed));
+    const values = [...new Set(valuesFor(field as ValueField))].filter((value) => value.toLowerCase().includes(typed));
     values.sort((a, b) => Number(!a.toLowerCase().startsWith(typed)) - Number(!b.toLowerCase().startsWith(typed)));
     return values
       .filter((value) => value.toLowerCase() !== typed)
       .slice(0, MAX_SUGGESTIONS)
-      .map((value) => ({ kind: 'value', label: value, insert: `${quoteValue(value)} ` }));
-  } else {
-    all = [
-      { kind: 'keyword', label: 'and', insert: 'and ', detail: 'Both must match' },
-      { kind: 'keyword', label: 'or', insert: 'or ', detail: 'Either can match' },
-      ...(completion.open > 0 ? [{ kind: 'keyword' as const, label: ')', insert: ') ', detail: 'Closes the group' }] : []),
-      ...fieldSuggestions(),
-    ];
+      .map((value) => ({ kind: 'value', label: value, insert: completion.inList ? quoteValue(value) : `${quoteValue(value)} ` }));
   }
-  const typed = prefix.toLowerCase();
+  switch (expect) {
+    case 'term':
+      all = [...fieldSuggestions(), keyword('not', 'Turns what follows around'), keyword('(', 'Groups clauses', '(')];
+      break;
+    case 'operator':
+      all = operatorsFor(field as QueryField).map((operator) => ({
+        kind: 'operator',
+        label: operator,
+        insert: operator === 'in' ? 'in [' : `${operator} `,
+        detail: QUERY_OPERATORS[operator],
+      }));
+      break;
+    case 'list':
+      all = [keyword('[', 'Starts the list', '[')];
+      break;
+    case 'list-next':
+      all = [keyword(',', 'Another value', ', '), keyword(']', 'Ends the list', '] ')];
+      break;
+    case 'next':
+      all = [
+        keyword('and', 'Both must match'),
+        keyword('or', 'Either can match'),
+        ...(completion.open > 0 ? [keyword(')', 'Closes the group', ') ')] : []),
+        keyword('order by', 'Sorts what matches', 'order by '),
+        ...fieldSuggestions(),
+      ];
+      break;
+    case 'by':
+      all = [keyword('by', 'Then the field to order by')];
+      break;
+    case 'order-field':
+      all = ORDER_FIELDS.map((name) => ({ kind: 'field', label: name, insert: `${name} ` }));
+      break;
+    case 'direction':
+      all = [keyword('asc', 'Smallest, earliest or A first'), keyword('desc', 'Largest, latest or Z first')];
+      break;
+    case 'set':
+      all = [keyword('set', 'What the rule does to what matches')];
+      break;
+    case 'assign':
+      all = (Object.keys(RULE_SET_FIELDS) as RuleSetField[]).map((name) => ({
+        kind: 'field',
+        label: name,
+        insert: `${name} `,
+        detail: RULE_SET_FIELDS[name],
+      }));
+      break;
+    case 'equals':
+      all = [{ kind: 'operator', label: '=', insert: '= ', detail: 'Sets it to' }];
+      break;
+    case 'assign-next':
+      all = [keyword('and', 'Sets something else too'), keyword('where', 'Then which transactions it applies to')];
+      break;
+    default:
+      all = [];
+  }
   return all.filter((item) => item.label.startsWith(typed) && item.label !== typed).slice(0, MAX_SUGGESTIONS);
 }
 
@@ -79,10 +126,18 @@ interface Props {
   /** Called with what's typed as it changes, for a form that saves a query. */
   onChange?: (text: string) => void;
   /** The values a field has, to suggest after its operator. */
-  valuesFor: (field: QueryField) => readonly string[];
+  valuesFor: (field: ValueField) => readonly string[];
   label?: string;
   placeholder?: string;
+  /** A rule, `set … where …`, rather than a search. */
+  rule?: boolean;
 }
+
+/** How a search or a rule reads, colours and completes. */
+const GRAMMARS = {
+  search: { parse: parseQuery, highlight: highlightQuery, complete: completeQuery },
+  rule: { parse: parseRuleStatement, highlight: highlightStatement, complete: completeStatement },
+};
 
 /** The colour of each part of a query. */
 function useQueryColours(): Record<QueryRole, string> {
@@ -99,10 +154,10 @@ function useQueryColours(): Record<QueryRole, string> {
 }
 
 /** A query split into its parts, each with what it is. */
-function pieces(text: string): { text: string; role: QueryRole }[] {
+function pieces(text: string, rule = false): { text: string; role: QueryRole }[] {
   const parts: { text: string; role: QueryRole }[] = [];
   let at = 0;
-  for (const part of highlightQuery(text)) {
+  for (const part of (rule ? highlightStatement : highlightQuery)(text)) {
     if (part.start > at) parts.push({ text: text.slice(at, part.start), role: 'text' });
     parts.push({ text: text.slice(part.start, part.end), role: part.role });
     at = part.end;
@@ -111,12 +166,12 @@ function pieces(text: string): { text: string; role: QueryRole }[] {
 }
 
 /** A query shown, coloured as the search box colours it, such as a rule's in a list. */
-export function QueryText({ query }: { query: string }) {
+export function QueryText({ query, rule = false }: { query: string; rule?: boolean }) {
   const colours = useQueryColours();
   const { token } = theme.useToken();
   return (
     <code style={{ fontFamily: token.fontFamilyCode, fontSize: 12, whiteSpace: 'pre-wrap', background: 'none' }}>
-      {pieces(query).map((piece, index) => (
+      {pieces(query, rule).map((piece, index) => (
         <span key={index} data-role={piece.role} style={{ color: colours[piece.role] }}>
           {piece.text}
         </span>
@@ -135,7 +190,9 @@ export function QueryInput({
   valuesFor,
   label = 'Search transactions',
   placeholder = 'Search, e.g. payee ~ tesco and amount > 20',
+  rule = false,
 }: Props) {
+  const grammar = GRAMMARS[rule ? 'rule' : 'search'];
   const { token } = theme.useToken();
   const colours = useQueryColours();
   const id = useId();
@@ -153,8 +210,8 @@ export function QueryInput({
   // Where to put the cursor once a suggestion is in.
   const [moveTo, setMoveTo] = useState<number | null>(null);
 
-  const parsed = parseQuery(text);
-  const completion = completeQuery(text, cursor);
+  const parsed = grammar.parse(text);
+  const completion = grammar.complete(text, cursor);
   const suggestions = focused && !dismissed ? suggest(completion, valuesFor) : [];
   const showing = suggestions.length > 0;
 
@@ -189,8 +246,11 @@ export function QueryInput({
   };
 
   const accept = (suggestion: QuerySuggestion) => {
-    const next = text.slice(0, completion.from) + suggestion.insert + text.slice(completion.to).trimStart();
-    const at = completion.from + suggestion.insert.length;
+    // A space between it and what's before, unless that opens a group or a list, or it closes one.
+    const joined = completion.from === 0 || /[\s([]/.test(text[completion.from - 1] as string) || /^[,\])]/.test(suggestion.insert);
+    const insert = joined ? suggestion.insert : ` ${suggestion.insert}`;
+    const next = text.slice(0, completion.from) + insert + text.slice(completion.to).trimStart();
+    const at = completion.from + insert.length;
     setText(next);
     setCursor(at);
     setMoveTo(at);
@@ -202,13 +262,19 @@ export function QueryInput({
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive((current) => (current + step + suggestions.length) % suggestions.length);
-    } else if (showing && (event.key === 'Enter' || event.key === 'Tab')) {
+    } else if (showing && event.key === 'Tab') {
+      // Tab takes the suggestion; Enter is always for searching.
       event.preventDefault();
       accept(suggestions[Math.min(active, suggestions.length - 1)] as QuerySuggestion);
     } else if (event.key === 'Escape') {
+      // Closes the suggestions, not a dialog the box is in.
+      if (showing) event.stopPropagation();
       setDismissed(true);
-    } else if (event.key === 'Enter' && parsed.ok) {
-      onSearch?.(text.trim());
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      setDismissed(true);
+      setPaused(true);
+      if (parsed.ok) onSearch?.(text.trim());
     }
   };
 
@@ -243,7 +309,7 @@ export function QueryInput({
           data-testid="query-highlight"
           style={{ ...shared, position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', lineHeight: '22px' }}
         >
-          {pieces(text).map((piece, index) => (
+          {pieces(text, rule).map((piece, index) => (
             <span
               key={index}
               data-role={piece.role}
