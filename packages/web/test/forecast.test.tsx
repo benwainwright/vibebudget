@@ -67,13 +67,22 @@ describe('forecast report', () => {
       within(within(months).getByTestId('month-2027-01'))
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Jan 27', '£10.00', '£3,000.00', '£105.00', '£5.00', '£2,900.00', '-£95.00 1 Jan']);
+    ).toEqual(['Jan 27', '£10.00', '£3,000.00', '£105.00', '£2,900.00', '-£95.00 1 Jan']);
+
+    // The budget's other spending can be counted too.
+    await user.click(screen.getByLabelText('Also count the budget’s other spending'));
+    expect(await screen.findByRole('columnheader', { name: 'Other spending' })).toBeInTheDocument();
+    expect(screen.getByText(/Categories with schedules spend only those/)).toBeInTheDocument();
 
     await user.click(screen.getByText('Next month'));
     expect(await screen.findByText('There’s enough to pay every bill')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 31 Dec 2026, you’d have £10.00.')).toBeInTheDocument();
     expect(screen.getByText(/No scheduled payments in this time/)).toBeInTheDocument();
-    expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.get('months'))).toEqual(['3', '1']);
+    expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual([
+      'months=3&budget=false',
+      'months=3&budget=true',
+      'months=1&budget=true',
+    ]);
   });
 
   it('shows why the forecast couldn’t be worked out', async () => {

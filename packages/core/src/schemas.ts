@@ -144,6 +144,8 @@ export const MAX_FORECAST_MONTHS = 12;
 
 export const forecastQuerySchema = z.object({
   months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(3),
+  /** "true" also counts what the budget plans to spend; otherwise only schedules move money. */
+  budget: z.enum(['true', 'false']).default('false'),
 });
 
 const dayOfMonth = z.number().int().min(1).max(31);

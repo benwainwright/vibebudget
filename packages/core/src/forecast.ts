@@ -67,7 +67,10 @@ export interface ForecastInput {
   opening: Minor;
   recurring: readonly RecurringTransaction[];
   matches: readonly ScheduleMatch[];
-  /** The budget for each month from this one to the last forecast; a month without one repeats this month's plan. */
+  /**
+   * The budget for each month from this one to the last forecast; a month
+   * without one repeats this month's plan. None leaves only schedules moving money.
+   */
   budgets: readonly BudgetMonth[];
 }
 

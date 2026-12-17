@@ -403,6 +403,12 @@ describe('forecast report', () => {
       expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80000, balance: -58000 }),
     ]);
     expect((await t.call('GET', '/reports/forecast?months=0')).body.to).toBe('2026-12-31');
+    // Only schedules move money, unless the budget's spending is asked for too.
+    const food = await category('Food');
+    await t.call('PUT', `/budget/2026-12/categories/${food.id}`, { amount: 18000 });
+    expect((await t.call('GET', '/reports/forecast?months=0')).body.months[0].spending).toBe(0);
+    expect((await t.call('GET', '/reports/forecast?months=0&budget=true')).body.months[0].spending).toBe(-18000);
+    expect((await t.call('GET', '/reports/forecast?budget=maybe')).status).toBe(400);
     expect((await t.call('GET', '/reports/forecast?months=13')).status).toBe(400);
   });
 });

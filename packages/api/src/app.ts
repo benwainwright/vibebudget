@@ -453,7 +453,7 @@ export function createApp(deps: AppDependencies) {
 
     /** Money on hand each day ahead, if the budget and schedules play out. */
     .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
-      const { months } = c.req.valid('query');
+      const { months, budget } = c.req.valid('query');
       const today = toIsoDate(now());
       const [accounts, input, recurring, matches] = await Promise.all([
         repository.listAccounts(),
@@ -462,7 +462,9 @@ export function createApp(deps: AppDependencies) {
         repository.recurringMatches(),
       ]);
       const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
-      const budgets = Array.from({ length: months + 1 }, (_, index) => computeBudget(input, addMonths(monthOf(today), index)));
+      // Without the budget, only scheduled money in and out moves the balance.
+      const budgets =
+        budget === 'true' ? Array.from({ length: months + 1 }, (_, index) => computeBudget(input, addMonths(monthOf(today), index))) : [];
       return c.json(forecast({ today, months, opening, recurring, matches, budgets }), 200);
     })
 

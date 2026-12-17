@@ -3,7 +3,7 @@ import { Alert, Flex, Grid, Segmented, Spin, Tag } from 'antd';
 import { useState } from 'react';
 import { formatDate, money, shortMonth } from '../format.ts';
 import { useForecast } from '../queries.ts';
-import { Amount, Muted } from '../ui.tsx';
+import { Amount, Muted, SwitchField } from '../ui.tsx';
 
 const RANGES = ['1', '3', '6', '12'] as const;
 /** The chart is drawn this wide, so its text stays readable when it's scaled to a phone. */
@@ -118,16 +118,18 @@ function Verdict({ forecast }: { forecast: Forecast }) {
   );
 }
 
-/** Money on hand from today if the budget and schedules play out, and whether the bills are covered. */
+/** Money on hand from today if the schedules (and, if chosen, the budget) play out, and whether the bills are covered. */
 export function ForecastReport() {
   const [range, setRange] = useState<(typeof RANGES)[number]>('3');
-  const report = useForecast(Number(range));
+  const [budget, setBudget] = useState(false);
+  const report = useForecast(Number(range), budget);
   const data = report.data;
   return (
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="center" gap={12} wrap>
         <Muted>
-          What you’d have on hand each day if your schedules come in and go out as planned, and each category spends what’s budgeted for it.
+          What you’d have on hand each day if every scheduled payment in and out happens as planned
+          {budget ? ', and each category spends what’s budgeted for it' : ''}.
         </Muted>
         <Segmented
           aria-label="How far ahead"
@@ -136,6 +138,12 @@ export function ForecastReport() {
           options={RANGES.map((value) => ({ value, label: value === '1' ? 'Next month' : `${value} months` }))}
         />
       </Flex>
+      <SwitchField
+        label="Also count the budget’s other spending"
+        description="Categories without schedules spend what’s budgeted for them, and savings targets pay out when they’re due."
+        checked={budget}
+        onChange={setBudget}
+      />
       {report.error && <Alert type="error" title={report.error.message} />}
       {report.isPending && (
         <Flex justify="center">
@@ -154,7 +162,7 @@ export function ForecastReport() {
                   <th className="num">Start</th>
                   <th className="num">Coming in</th>
                   <th className="num">Bills</th>
-                  <th className="num">Other spending</th>
+                  {budget && <th className="num">Other spending</th>}
                   <th className="num">End</th>
                   <th className="num">Lowest</th>
                 </tr>
@@ -168,7 +176,7 @@ export function ForecastReport() {
                     </td>
                     <td className="num">{money(month.income)}</td>
                     <td className="num">{money(-month.bills)}</td>
-                    <td className="num">{money(-month.spending)}</td>
+                    {budget && <td className="num">{money(-month.spending)}</td>}
                     <td className="num">
                       <Amount value={month.closing} strong />
                     </td>
@@ -218,9 +226,9 @@ export function ForecastReport() {
             </div>
           )}
           <Muted small>
-            Starts from the balances of your accounts on the budget. Only scheduled income is counted. Categories saving up for something
-            due less often than monthly keep their money until it’s due. Months you haven’t budgeted yet repeat this month’s plan, or follow
-            the category’s target.
+            Starts from the balances of your accounts on the budget. Scheduled payments that are overdue are expected today.
+            {budget &&
+              ' Categories with schedules spend only those. Categories saving up for something due less often than monthly keep their money until it’s due. Months you haven’t budgeted yet repeat this month’s plan, or follow the category’s target.'}
           </Muted>
         </>
       )}
