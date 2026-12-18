@@ -47,7 +47,7 @@ describe('making things from a transaction', () => {
       categoryId: null,
     });
     // A rule covers any amount to the payee.
-    expect(ruleFrom(shop as never)).toEqual({ name: 'LONDIS', query: 'payee ~~ LONDIS', categoryId: 'groceries' });
+    expect(ruleFrom(shop as never)).toEqual({ name: 'LONDIS', query: 'payee = LONDIS', categoryId: 'groceries' });
     expect(scheduleFrom(tx('ACME', { amount: 300000, categoryId: 'income' }) as never)).toMatchObject({
       name: 'ACME',
       frequency: 'monthly',

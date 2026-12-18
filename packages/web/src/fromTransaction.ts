@@ -17,8 +17,8 @@ const usableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATE
 export function ruleFrom(transaction: Transaction): RuleStart {
   return {
     name: transaction.payee || 'New rule',
-    // Any amount to the payee; with no payee, ones like it.
-    query: transaction.payee.trim() === '' ? queryFor(transaction) : `payee ~~ ${quoteValue(transaction.payee.trim())}`,
+    // Any amount to exactly this payee; with no payee, ones like it.
+    query: transaction.payee.trim() === '' ? queryFor(transaction) : `payee = ${quoteValue(transaction.payee.trim())}`,
     categoryId: toChoice(usableCategory(transaction.categoryId), transaction.transferAccountId),
   };
 }
