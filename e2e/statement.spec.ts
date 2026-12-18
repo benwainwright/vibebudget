@@ -33,7 +33,7 @@ test('adds what a Monzo export has and the app doesn’t', async () => {
   await dialog.getByRole('button', { name: 'Add what’s missing' }).click();
   const result = dialog.getByTestId('statement-result');
   await expect(result).toContainText('Added 1 transaction the app didn’t have, coming to -£12.20.');
-  await expect(result).toContainText('Left out 1 move to and from pots');
+  await expect(result).toContainText('Added 1 earlier move to and from pots');
   await dialog.getByRole('button', { name: 'OK' }).click();
   await expect(dialog).toBeHidden();
 });

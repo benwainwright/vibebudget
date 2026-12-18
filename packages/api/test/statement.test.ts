@@ -32,8 +32,8 @@ afterEach(async () => {
   await t.close();
 });
 
-const send = async (text: string, gzip = false) => {
-  const response = await t.app.request(`/api/accounts/${bank}/statement`, {
+const send = async (text: string, gzip = false, query = '') => {
+  const response = await t.app.request(`/api/accounts/${bank}/statement${query}`, {
     method: 'POST',
     headers: { authorization: `Bearer ${await login()}`, 'content-type': gzip ? 'application/gzip' : 'text/csv' },
     body: gzip ? gzipSync(text) : text,
@@ -78,7 +78,7 @@ describe('filling gaps from a bank’s export', () => {
     const result = await send(csv);
     expect(result).toEqual({
       status: 200,
-      body: { added: 2, addedTotal: -4220, deleted: 1, potMoves: 1, startingBalanceChange: 2220, balance: 8_000 },
+      body: { added: 2, addedTotal: -4220, deleted: 1, potMovesAdded: 0, potMoves: 1, startingBalanceChange: 2220, balance: 8_000 },
     });
     const items = (await t.call('GET', `/transactions?accountId=${bank}`)).body.items;
     // Payee memory chose Tesco's category.
@@ -88,12 +88,62 @@ describe('filling gaps from a bank’s export', () => {
     expect((await send(csv, true)).body).toMatchObject({ added: 0, addedTotal: 0, startingBalanceChange: 0 });
   });
 
+  it('adds earlier pot moves as transfers to a closed account, changing neither the balance nor the budget', async () => {
+    await t.repository.importTransactions(bank, [
+      { importId: 'starting-balance', date: '2026-01-01', amount: 7_000, payee: 'Starting balance', memo: '', categoryId: 'income' },
+      { importId: 'tx_shop', date: '2026-01-02', amount: -1_000, payee: 'Tesco', memo: '', categoryId: food },
+    ]);
+    await t.repository.markSynced(bank, '2026-12-14T12:00:00.000Z', 6_000);
+    const readyToAssign = async (month: string) => (await t.call('GET', `/budget/${month}`)).body.readyToAssign;
+    const before = [await readyToAssign('2026-01'), await readyToAssign('2026-12')];
+    const csv = [
+      HEADER,
+      line('tx_shop', '02/01/2026', 'Card payment', 'Tesco', '-10.00'),
+      line('tx_in', '03/01/2026', 'Pot transfer', 'Holiday Pot', '-30.00'),
+      line('tx_out', '20/03/2026', 'Pot transfer', 'Holiday Pot', '20.00'),
+    ].join('\n');
+    expect((await send(csv, false, '?potMoves=true')).body).toEqual({
+      added: 0,
+      addedTotal: 0,
+      deleted: 0,
+      potMovesAdded: 2,
+      potMoves: 0,
+      startingBalanceChange: 1_000,
+      balance: 6_000,
+    });
+    const accounts = (await t.call('GET', '/accounts')).body;
+    const history = accounts.find((account: any) => account.name === 'Current: earlier pot moves');
+    expect(history).toMatchObject({ balance: 0, closed: true, hidden: true, onBudget: true });
+    // The running balance dips while the money is in the pot.
+    const items = (await t.call('GET', `/transactions?accountId=${bank}&sort=date&order=asc`)).body.items;
+    expect(items.map((row: any) => [row.date, row.amount, row.balance])).toEqual([
+      ['2026-01-01', 8_000, 8_000],
+      ['2026-01-02', -1_000, 7_000],
+      ['2026-01-03', -3_000, 4_000],
+      ['2026-03-20', 2_000, 6_000],
+    ]);
+    expect(items[2]).toMatchObject({ payee: 'Holiday Pot', transferAccountId: history.id });
+    expect([await readyToAssign('2026-01'), await readyToAssign('2026-12')]).toEqual(before);
+    // Again: nothing more, and the same account.
+    expect((await send(csv, false, '?potMoves=true')).body).toMatchObject({ potMovesAdded: 0, startingBalanceChange: 0 });
+    const more = [HEADER, line('tx_more', '01/04/2026', 'Pot transfer', 'Holiday Pot', '-1.00')].join('\n');
+    expect((await send(more, false, '?potMoves=true')).body).toMatchObject({
+      potMovesAdded: 1,
+      startingBalanceChange: 100,
+      balance: 6_000,
+    });
+    expect((await t.call('GET', '/accounts')).body.filter((account: any) => account.name === 'Current: earlier pot moves')).toEqual([
+      expect.objectContaining({ balance: 0 }),
+    ]);
+  });
+
   it('leaves the starting balance be when the bank hasn’t given a balance, and refuses what isn’t an export', async () => {
     const csv = [HEADER, line('tx_1', '02/01/2026', 'Card payment', 'Tesco', '-5.00')].join('\n');
     expect((await send(csv)).body).toEqual({
       added: 1,
       addedTotal: -500,
       deleted: 0,
+      potMovesAdded: 0,
       potMoves: 0,
       startingBalanceChange: 0,
       balance: -500,

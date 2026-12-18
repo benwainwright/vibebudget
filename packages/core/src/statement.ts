@@ -21,7 +21,9 @@ export interface StatementFill {
   addedTotal: Minor;
   /** Ones in the export you'd deleted from the app, left out. */
   deleted: number;
-  /** Moves to and from pots in the export the app didn't have, left out. */
+  /** Moves to and from pots in the export the app didn't have, now added. */
+  potMovesAdded: number;
+  /** Ones left out, when not asked for. */
   potMoves: number;
   /** How much the starting balance changed by, so the balance still matches the bank's. */
   startingBalanceChange: Minor;

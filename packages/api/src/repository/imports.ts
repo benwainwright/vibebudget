@@ -52,7 +52,7 @@ export class ImportStore extends TypedInStore {
     return {
       missing: unknown.filter((row) => !row.potTransfer && !deleted.has(row.importId)),
       deleted: unknown.filter((row) => deleted.has(row.importId)).length,
-      potMoves: unknown.filter((row) => row.potTransfer && !deleted.has(row.importId)).length,
+      potMoves: unknown.filter((row) => row.potTransfer && !deleted.has(row.importId)),
     };
   }
 

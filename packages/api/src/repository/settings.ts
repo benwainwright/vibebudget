@@ -1,4 +1,7 @@
 import {
+  INCOME_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  type StatementRow,
   DASHBOARD_SECTIONS,
   pairKey,
   similarPayees,
@@ -10,14 +13,102 @@ import {
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { exportData, importData, type ExportFile, type ImportSummary } from '../data-transfer.ts';
 import * as schema from '../db/schema.ts';
-import { type PotTransferRecord, id } from './shared.ts';
+import { type PotTransferRecord, id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
 import { RuleStore } from './rules.ts';
+
+/** The setting naming, for each bank account, the account its earlier pot moves went to. */
+const EARLIER_POTS = 'earlier-pot-moves';
 
 /** The setting keeping the pairs of payees you said aren't the same. */
 const NOT_SAME = 'payees-not-same';
 
 /** Settings, locks, pot transfers, and moving everything to another copy. */
 export class SettingsStore extends RuleStore {
+  /**
+   * Adds moves to and from pots from before the app kept pots as accounts, so
+   * the account's running balance follows the bank's. They're transfers to a
+   * closed account of their own, which starts with what went into the pots
+   * overall, on the account's first day, so it ends at nothing. Its starting
+   * balance and the account's (which the caller moves to match the bank) then
+   * cancel out, and nothing in the budget changes. Returns how many it added.
+   */
+  async addEarlierPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<number> {
+    if (moves.length === 0) return 0;
+    const account = await this.getAccount(accountId);
+    const known = (await this.getSetting<Record<string, string>>(EARLIER_POTS)) ?? {};
+    let historyId = known[accountId];
+    if (!historyId) {
+      historyId = id();
+      await this.db.insert(schema.accounts).values({
+        id: historyId,
+        name: `${account.name}: earlier pot moves`,
+        type: 'savings',
+        onBudget: true,
+        currency: account.currency,
+        closed: true,
+        hidden: true,
+      });
+      await this.setSetting(EARLIER_POTS, { ...known, [accountId]: historyId });
+    }
+    for (let start = 0; start < moves.length; start += IMPORT_BATCH) {
+      const rows = moves.slice(start, start + IMPORT_BATCH).flatMap((move) => {
+        const [mine, theirs] = [id(), id()];
+        const side = { date: move.date, payee: move.payee, memo: move.memo, categoryId: TRANSFER_CATEGORY_ID };
+        return [
+          {
+            ...side,
+            id: mine,
+            accountId,
+            importId: move.importId,
+            amount: move.amount,
+            source: 'bank' as const,
+            transferAccountId: historyId,
+            transferId: theirs,
+          },
+          {
+            ...side,
+            id: theirs,
+            accountId: historyId,
+            amount: -move.amount,
+            source: 'manual' as const,
+            transferAccountId: accountId,
+            transferId: mine,
+            madeForTransfer: true,
+          },
+        ];
+      });
+      await this.db.insert(schema.transactions).values(rows);
+    }
+    // On the same day as the account's own starting balance, so the two cancel out in every month.
+    const [first] = await this.db
+      .select({ date: schema.transactions.date })
+      .from(schema.transactions)
+      .where(eq(schema.transactions.accountId, accountId))
+      .orderBy(schema.transactions.date)
+      .limit(1);
+    const total = moves.reduce((sum, move) => sum + move.amount, 0);
+    const where = and(eq(schema.transactions.accountId, historyId), eq(schema.transactions.importId, STARTING_BALANCE_ID));
+    const [existing] = await this.db.select().from(schema.transactions).where(where);
+    if (existing)
+      await this.db
+        .update(schema.transactions)
+        .set({ amount: existing.amount + total })
+        .where(where);
+    else
+      await this.db.insert(schema.transactions).values({
+        id: id(),
+        accountId: historyId,
+        importId: STARTING_BALANCE_ID,
+        date: (first as { date: string }).date,
+        amount: total,
+        payee: 'Starting balance',
+        memo: '',
+        categoryId: INCOME_CATEGORY_ID,
+        source: 'manual',
+      });
+    return moves.length;
+  }
+
   async getSetting<T>(key: string): Promise<T | null> {
     const [row] = await this.db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
     return (row?.value as T | undefined) ?? null;
