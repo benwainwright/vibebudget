@@ -74,6 +74,19 @@ test('tags a payee, and finds its transactions by the tag', async () => {
   await expect(transactions.transaction('Starting balance')).toHaveCount(0);
 });
 
+test('suggests payees to merge, and merges one in a tap', async () => {
+  const { payees, shell } = app;
+  await api.transaction(current, 'SQ *BAKERY 1234', -2);
+  await shell.go('Payees');
+  await expect(payees.suggestion('Bakery')).toContainText('SQ *BAKERY 1234');
+  await payees.mergeSuggestion('Bakery');
+  await expect(payees.suggestion('Bakery')).toHaveCount(0);
+  await expect(payees.payee('SQ *BAKERY 1234')).toHaveCount(0);
+  await expect(payees.payee('Bakery')).toBeVisible();
+  await shell.go('Rules');
+  await expect(app.rules.rules).toContainText(['Rename to Bakery']);
+});
+
 test('shows Monzo pots in the sidebar, each with its own page', async () => {
   const { shell, pot } = app;
   await api.linkBank('monzo');

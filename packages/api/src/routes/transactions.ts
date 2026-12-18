@@ -9,6 +9,7 @@ import {
   pairSchema,
   pendingCategorySchema,
   mergePayeesSchema,
+  notSamePayeesSchema,
   bulkEditSchema,
   bulkDeleteSchema,
   payeeTagsSchema,
@@ -43,6 +44,15 @@ export function transactionsRoutes({ repository, automation }: AppContext) {
       .get('/tags', async (c) => c.json(await repository.listTags(), 200))
 
       .get('/payees', async (c) => c.json(await repository.listPayees(), 200))
+
+      /** Payees that look like one under several names, to merge. */
+      .get('/payees/similar', async (c) => c.json(await repository.similarPayees(), 200))
+
+      /** These look alike but aren't the same payee, so stop suggesting them together. */
+      .post('/payees/not-same', zValidator('json', notSamePayeesSchema), async (c) => {
+        await repository.markNotSame(c.req.valid('json').payees);
+        return c.json({ ok: true }, 200);
+      })
 
       /** Gives a payee these tags, for queries such as `payee.tag = bar`. */
       .put('/payees/tags', zValidator('json', payeeTagsSchema), async (c) =>

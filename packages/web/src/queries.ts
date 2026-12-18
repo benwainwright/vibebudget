@@ -105,6 +105,8 @@ export const queries = {
     }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
   payees: () => queryOptions({ queryKey: ['payees'], queryFn: () => unwrap(client.payees.$get()), staleTime: 0 }),
+  /** Under the payees' key, so whatever changes payees checks these again. */
+  similarPayees: () => queryOptions({ queryKey: ['payees', 'similar'], queryFn: () => unwrap(client.payees.similar.$get()), staleTime: 0 }),
   dashboard: () =>
     queryOptions({
       queryKey: ['dashboard'],
@@ -195,6 +197,7 @@ export const useScheduleSuggestions = (enabled = true) => useQuery({ ...queries.
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
 export const usePayees = () => useQuery(queries.payees());
+export const useSimilarPayees = () => useQuery(queries.similarPayees());
 export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));

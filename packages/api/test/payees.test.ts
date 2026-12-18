@@ -37,6 +37,22 @@ async function seed() {
 }
 
 describe('payees', () => {
+  it('suggests payees to merge, until told they aren’t the same', async () => {
+    const { spend } = await seed();
+    for (const payee of ['Tesco', 'Tesco', 'TESCO STORES 3321', 'Starbucks', 'Starbuks', 'Boots']) await spend(payee);
+    const similar = async () =>
+      (await m.call('GET', '/payees/similar')).body.map((group: { name: string }[]) => group.map((payee) => payee.name));
+    expect(await similar()).toEqual([
+      ['Tesco', 'TESCO STORES 3321'],
+      ['Starbucks', 'Starbuks'],
+    ]);
+    expect((await m.call('POST', '/payees/not-same', { payees: ['Starbucks', 'Starbuks', 'Starbucks'] })).status).toBe(200);
+    expect(await similar()).toEqual([['Tesco', 'TESCO STORES 3321']]);
+    await m.call('POST', '/payees/not-same', { payees: ['Tesco', 'TESCO STORES 3321'] });
+    expect(await similar()).toEqual([]);
+    expect((await m.call('POST', '/payees/not-same', { payees: ['Tesco'] })).status).toBe(400);
+  });
+
   it('lists payees in use, most used first', async () => {
     const { spend } = await seed();
     await spend('Tesco');

@@ -1,9 +1,12 @@
-import { DASHBOARD_SECTIONS, type DashboardLayout, type DashboardSection } from '@budget/core';
+import { DASHBOARD_SECTIONS, pairKey, similarPayees, type DashboardLayout, type DashboardSection, type PayeeSummary } from '@budget/core';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { exportData, importData, type ExportFile, type ImportSummary } from '../data-transfer.ts';
 import * as schema from '../db/schema.ts';
 import { type PotTransferRecord, id } from './shared.ts';
 import { RuleStore } from './rules.ts';
+
+/** The setting keeping the pairs of payees you said aren't the same. */
+const NOT_SAME = 'payees-not-same';
 
 /** Settings, locks, pot transfers, and moving everything to another copy. */
 export class SettingsStore extends RuleStore {
@@ -14,6 +17,21 @@ export class SettingsStore extends RuleStore {
 
   async setSetting(key: string, value: unknown): Promise<void> {
     await this.db.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
+  }
+
+  /** Payees that look like one under several names, to merge, leaving out those you said aren't. */
+  async similarPayees(): Promise<PayeeSummary[][]> {
+    const [payees, notSame] = await Promise.all([this.listPayees(), this.getSetting<string[]>(NOT_SAME)]);
+    return similarPayees(payees, new Set(notSame ?? []));
+  }
+
+  /** Says these payees aren't one another, so they're no longer suggested together. */
+  async markNotSame(payees: string[]): Promise<void> {
+    const pairs = new Set((await this.getSetting<string[]>(NOT_SAME)) ?? []);
+    for (const [index, a] of payees.entries()) {
+      for (const b of payees.slice(index + 1)) if (a !== b) pairs.add(pairKey(a, b));
+    }
+    await this.setSetting(NOT_SAME, [...pairs]);
   }
 
   /** How the home page is laid out: as saved, with any section added since put at the end. */

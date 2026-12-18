@@ -19,6 +19,17 @@ export class PayeesPage extends Component {
     await this.page.keyboard.press('Escape');
   }
 
+  /** A suggestion to merge, by the most used of its names. */
+  suggestion(name: string): Locator {
+    return this.page.getByRole('list', { name: 'Payees to merge' }).getByRole('listitem', { name });
+  }
+
+  /** Merges what a suggestion has, keeping its most used name. */
+  async mergeSuggestion(name: string) {
+    await this.suggestion(name).getByRole('button', { name: 'Merge' }).click();
+    await this.page.getByRole('form', { name: 'Merge payees' }).getByRole('button', { name: 'Merge', exact: true }).click();
+  }
+
   /** Merges payees into one, with a name to keep. */
   async merge(names: string[], keep: string) {
     for (const name of names) await this.page.getByLabel(`Choose ${name}`).click();

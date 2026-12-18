@@ -1,6 +1,6 @@
 import { MAX_TAGS, type PayeeSummary } from '@budget/core';
-import { MergeCellsOutlined, SearchOutlined } from '@ant-design/icons';
-import { Alert, AutoComplete, Button, Checkbox, Flex, Input, Modal, Select, Table, Tag, Typography } from 'antd';
+import { CloseOutlined, MergeCellsOutlined, SearchOutlined } from '@ant-design/icons';
+import { Alert, AutoComplete, Button, Card, Checkbox, Flex, Input, Modal, Select, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -9,7 +9,7 @@ import { notifyError, notifySuccess } from '../notify.ts';
 import { updateList } from '../cache.ts';
 import { tidyTags } from '../components/EditTransactionForm.tsx';
 import { MoreRows, useDrawnRows } from '../components/MoreRows.tsx';
-import { IMPORTED_DATA, useOptimistic, usePayees } from '../queries.ts';
+import { IMPORTED_DATA, useOptimistic, usePayees, useSimilarPayees } from '../queries.ts';
 import { Field, Muted, PageHeader, rowTestId } from '../ui.tsx';
 
 /** Gives the chosen payees one name, and adds rules so later transactions get it too. */
@@ -62,6 +62,51 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
   );
 }
 
+/** How many suggestions show before you ask for the rest. */
+const SUGGESTIONS_AT_ONCE = 5;
+
+/** Payees that look like one under several names, each to merge in a tap or say they aren't. */
+function SimilarPayees({ onMerge }: { onMerge: (payees: PayeeSummary[]) => void }) {
+  const similar = useSimilarPayees();
+  const [all, setAll] = useState(false);
+  const notSame = useOptimistic({
+    mutationFn: (group: PayeeSummary[]) => unwrap(client.payees['not-same'].$post({ json: { payees: group.map((payee) => payee.name) } })),
+    affects: [['payees', 'similar']],
+    update: (queryClient, group) =>
+      updateList<PayeeSummary[]>(queryClient, ['payees', 'similar'], (list) => list.filter((other) => other[0]?.name !== group[0]?.name)),
+  });
+  const groups = similar.data ?? [];
+  if (groups.length === 0) return null;
+  return (
+    <Card size="small" title={`${groups.length} payee${groups.length === 1 ? '' : 's'} may have more than one name`}>
+      <Flex vertical gap={8} role="list" aria-label="Payees to merge">
+        {(all ? groups : groups.slice(0, SUGGESTIONS_AT_ONCE)).map((group) => (
+          <Flex key={group.map((payee) => payee.name).join('\n')} gap={8} align="center" wrap role="listitem" aria-label={group[0]?.name}>
+            <Flex gap={4} wrap style={{ flex: 1, minWidth: 200 }}>
+              {group.map((payee) => (
+                <Tag key={payee.name}>
+                  {payee.name} <Muted small>({payee.count})</Muted>
+                </Tag>
+              ))}
+            </Flex>
+            <Button size="small" type="primary" icon={<MergeCellsOutlined aria-hidden />} onClick={() => onMerge(group)}>
+              Merge
+            </Button>
+            <Button size="small" icon={<CloseOutlined aria-hidden />} onClick={() => notSame.mutate(group)}>
+              Not the same
+            </Button>
+          </Flex>
+        ))}
+        {!all && groups.length > SUGGESTIONS_AT_ONCE && (
+          <Button type="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setAll(true)}>
+            Show all {groups.length}
+          </Button>
+        )}
+      </Flex>
+    </Card>
+  );
+}
+
 /** A payee's tags, which queries find with `payee.tag`. */
 function PayeeTags({ payee, known }: { payee: PayeeSummary; known: string[] }) {
   const save = useOptimistic({
@@ -94,7 +139,8 @@ export function PayeesPage() {
   const payees = usePayees();
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
-  const [merging, setMerging] = useState(false);
+  // The payees being merged: those ticked, or a suggestion's.
+  const [merging, setMerging] = useState<PayeeSummary[] | null>(null);
   const all = payees.data ?? [];
   const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
   const typed = search.trim().toLowerCase();
@@ -111,7 +157,7 @@ export function PayeesPage() {
       <PageHeader
         title="Payees"
         extra={
-          <Button type="primary" icon={<MergeCellsOutlined aria-hidden />} disabled={chosen.length < 2} onClick={() => setMerging(true)}>
+          <Button type="primary" icon={<MergeCellsOutlined aria-hidden />} disabled={chosen.length < 2} onClick={() => setMerging(chosen)}>
             Merge {chosen.length > 1 ? `${chosen.length} payees` : 'payees'}
           </Button>
         }
@@ -122,6 +168,7 @@ export function PayeesPage() {
         <Typography.Text code>set category = Social where payee.tag = bar</Typography.Text>.
       </Muted>
       {payees.error && <Alert type="error" title={payees.error.message} />}
+      <SimilarPayees onMerge={setMerging} />
       <Input
         placeholder="Search payees by name or tag"
         aria-label="Search payees"
@@ -170,12 +217,12 @@ export function PayeesPage() {
 
       <MoreRows more={drawn < shown.length} onMore={showMore} />
 
-      <Modal open={merging} onCancel={() => setMerging(false)} title="Merge payees" footer={null} destroyOnHidden>
+      <Modal open={merging !== null} onCancel={() => setMerging(null)} title="Merge payees" footer={null} destroyOnHidden>
         {merging && (
           <MergeForm
-            payees={chosen}
+            payees={merging}
             onDone={() => {
-              setMerging(false);
+              setMerging(null);
               setSelected([]);
             }}
           />

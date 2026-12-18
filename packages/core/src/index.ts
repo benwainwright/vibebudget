@@ -1,6 +1,7 @@
 export * from './budget.ts';
 export * from './conditions.ts';
 export * from './fuzzy.ts';
+export * from './similar.ts';
 export * from './matching.ts';
 export * from './money.ts';
 export * from './month.ts';

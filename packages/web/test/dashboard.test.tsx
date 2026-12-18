@@ -1,3 +1,4 @@
+import type { PayeeSummary } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
@@ -263,6 +264,61 @@ describe('PayeesPage', () => {
     await user.type(screen.getByLabelText('Tags for Coffee', { selector: 'input' }), 'late,');
     expect(await screen.findByText('No')).toBeInTheDocument();
     await waitFor(() => expect(within(screen.getByTestId('payee-Coffee')).queryByText('late')).not.toBeInTheDocument());
+  });
+
+  it('suggests payees to merge, merging one in a tap or leaving it be', async () => {
+    const [tesco, stores, express, coffee] = payees as [PayeeSummary, PayeeSummary, PayeeSummary, PayeeSummary];
+    const groups = [
+      [tesco, stores, express],
+      ...Array.from({ length: 6 }, (_, index) => [
+        { ...coffee, name: `Cafe ${index}` },
+        { ...coffee, name: `CAFE ${index} LTD` },
+      ]),
+    ];
+    const dismissed: string[] = [];
+    const api = mockApi({
+      'GET /api/payees': payees,
+      'GET /api/payees/similar': () => groups.filter((group) => !dismissed.includes(group[0]?.name as string)),
+      'POST /api/payees/not-same': ({ body }: { body: { payees: string[] } }) => {
+        dismissed.push(body.payees[0] as string);
+        return { ok: true };
+      },
+      'POST /api/payees/merge': { renamed: 4, rules: [] },
+    });
+    const { user } = renderApp('/payees');
+    const list = await screen.findByRole('list', { name: 'Payees to merge' });
+    expect(screen.getByText('7 payees may have more than one name')).toBeInTheDocument();
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5);
+    await user.click(within(list).getByRole('button', { name: 'Show all 7' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
+
+    await user.click(within(within(list).getByRole('listitem', { name: 'Cafe 0' })).getByRole('button', { name: /Not the same/ }));
+    await waitFor(() => expect(api.sent('POST', '/api/payees/not-same')[0]?.body).toEqual({ payees: ['Cafe 0', 'CAFE 0 LTD'] }));
+    expect(within(list).queryByRole('listitem', { name: 'Cafe 0' })).not.toBeInTheDocument();
+
+    await user.click(within(within(list).getByRole('listitem', { name: 'Tesco' })).getByRole('button', { name: /Merge/ }));
+    const form = await screen.findByRole('form', { name: 'Merge payees' });
+    expect(within(form).getByText('Merging Tesco, TESCO STORES 123, Tesco Express.')).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Merge' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
+        payees: ['Tesco', 'TESCO STORES 123', 'Tesco Express'],
+        name: 'Tesco',
+        addRules: true,
+      }),
+    );
+  });
+
+  it('suggests nothing when every payee has one name, and says when one may not', async () => {
+    mockApi({ 'GET /api/payees': payees, 'GET /api/payees/similar': [] });
+    const { unmount } = renderApp('/payees');
+    await screen.findByTestId('payee-Tesco');
+    expect(screen.queryByRole('list', { name: 'Payees to merge' })).not.toBeInTheDocument();
+    unmount();
+
+    mockApi({ 'GET /api/payees': payees, 'GET /api/payees/similar': [payees.slice(0, 2)] });
+    renderApp('/payees');
+    expect(await screen.findByText('1 payee may have more than one name')).toBeInTheDocument();
   });
 
   it('searches, then merges the payees chosen', async () => {
