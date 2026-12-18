@@ -144,7 +144,6 @@ function Overspent() {
           </Flex>
         </Flex>
       ))}
-      <Link to="/budget">Cover it in the budget</Link>
     </Flex>
   );
 }

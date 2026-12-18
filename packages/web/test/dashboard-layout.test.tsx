@@ -98,7 +98,8 @@ describe('the home page’s sections', () => {
     expect(over).toHaveTextContent('Eating out£25.00 over');
     // Hidden ones aren't listed.
     expect(over).not.toHaveTextContent('Old');
-    expect(within(over).getByRole('link', { name: 'Cover it in the budget' })).toHaveAttribute('href', '/budget');
+    expect(within(over).getByRole('link', { name: 'Cover Eating out' })).toHaveAttribute('href', expect.stringMatching(/^\/cover\//));
+    expect(within(over).queryByRole('link', { name: 'Cover it in the budget' })).not.toBeInTheDocument();
     const summary = await screen.findByTestId('forecast-summary');
     expect(summary).toHaveTextContent('Money stays above zero for the next 12 months.');
     expect(summary).toHaveTextContent('At its lowest, on 1 Mar 2027, you’d have £42.00. Targets spend what’s funded for them.');

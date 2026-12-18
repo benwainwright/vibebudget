@@ -51,16 +51,14 @@ test('forecasts targets spent in full, which the home page then follows', async 
   await expect(home.forecast).toContainText('Targets spend in full');
 });
 
-test('warns about overspent categories, and links to the budget to cover them', async () => {
-  const { home, budget, shell } = app;
+test('warns about overspent categories', async () => {
+  const { home } = app;
   await api.assign(ids.Groceries as string, 100);
   await api.transaction(current, 'Supermarket', -130, { categoryId: ids.Groceries });
   await app.reload();
   await expect(home.overspent).toContainText('Groceries');
   await expect(home.overspent).toContainText('£30.00 over');
-  await home.overspent.getByRole('link', { name: 'Cover it in the budget' }).click();
-  await expect(budget.readyToAssign).toBeVisible();
-  await shell.go('Home');
+  await expect(home.overspent.getByRole('link', { name: 'Cover Groceries' })).toBeVisible();
 });
 
 test('shows the categories chosen for the budget summary', async () => {
