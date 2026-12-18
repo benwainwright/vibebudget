@@ -6,6 +6,16 @@ export function isBooked(transaction: MonzoTransaction): boolean {
   return !transaction.decline_reason && Boolean(transaction.settled) && transaction.amount !== 0;
 }
 
+/**
+ * A payment that never settled but has been pending longer than card payments
+ * take: Monzo still counts it, and lists it as done in its own app and exports,
+ * though its API never gives it a settled date. Some merchants that take a hold
+ * first, such as Uber and Amazon, leave payments like this.
+ */
+export function isStuckPending(transaction: MonzoTransaction, before: number): boolean {
+  return isPending(transaction) && transaction.amount !== 0 && Date.parse(transaction.created) < before;
+}
+
 /** Pending card payments: already taken off Monzo's balance, but not yet settled. */
 export function isPending(transaction: MonzoTransaction): boolean {
   return !transaction.decline_reason && !transaction.settled;

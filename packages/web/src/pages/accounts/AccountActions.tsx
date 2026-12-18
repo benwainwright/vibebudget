@@ -5,6 +5,7 @@ import {
   EditOutlined,
   EyeInvisibleOutlined,
   EyeOutlined,
+  FileSearchOutlined,
   MergeCellsOutlined,
   MoreOutlined,
 } from '@ant-design/icons';
@@ -18,6 +19,7 @@ import { useOptimistic } from '../../queries.ts';
 import { Muted } from '../../ui.tsx';
 import { browser } from '../LinkBankPage.tsx';
 import { EditAccountForm, CombineForm } from './AccountForms.tsx';
+import { StatementForm } from './StatementForm.tsx';
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -71,7 +73,7 @@ export function BalanceCheck({ account }: { account: Account }) {
 
 /** Editing, hiding, unlinking or deleting an account; the last two are confirmed first. */
 export function AccountActions({ account, older }: { account: Account; older: Account[] }) {
-  const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | 'combine' | null>(null);
+  const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | 'combine' | 'statement' | null>(null);
   const hide = useOptimistic({
     mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
     affects: [['accounts']],
@@ -117,6 +119,16 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
                   },
                 ]
               : []),
+            ...(account.bank?.provider === 'monzo'
+              ? [
+                  {
+                    key: 'statement',
+                    icon: <FileSearchOutlined aria-hidden />,
+                    label: 'Fill gaps from a Monzo export',
+                    onClick: () => setConfirming('statement'),
+                  },
+                ]
+              : []),
             {
               key: 'hide',
               icon: account.hidden ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />,
@@ -153,6 +165,15 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
         destroyOnHidden
       >
         <CombineForm account={account} older={older} onDone={() => setConfirming(null)} />
+      </Modal>
+      <Modal
+        open={confirming === 'statement'}
+        onCancel={() => setConfirming(null)}
+        title={`Fill gaps in ${account.name}`}
+        footer={null}
+        destroyOnHidden
+      >
+        <StatementForm account={account} onDone={() => setConfirming(null)} />
       </Modal>
       <Modal open={confirming === 'edit'} onCancel={() => setConfirming(null)} title={`Edit ${account.name}`} footer={null} destroyOnHidden>
         <EditAccountForm account={account} onDone={() => setConfirming(null)} />

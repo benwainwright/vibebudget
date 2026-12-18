@@ -1,11 +1,21 @@
-import { createAccountSchema, toIsoDate, updateAccountSchema } from '@budget/core';
+import {
+  createAccountSchema,
+  parseMonzoExport,
+  sum,
+  toIsoDate,
+  updateAccountSchema,
+  type StatementFill,
+  type StatementRow,
+} from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
+import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
+import { BadRequestError } from '../errors.ts';
 import { type AppContext, idParam } from './context.ts';
 
 /** Accounts. */
-export function accountsRoutes({ repository, bank, now, autoBudgeter }: AppContext) {
+export function accountsRoutes({ repository, bank, now, autoBudgeter, automation }: AppContext) {
   return (
     new Hono()
       .get('/accounts', async (c) => c.json(await repository.listAccounts(), 200))
@@ -43,6 +53,47 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter }: AppConte
           return c.json({ account: await repository.getAccount(toAccountId), imported }, 200);
         },
       )
+
+      /**
+       * Adds what's in a bank's export of the account and not in the app, with
+       * rules and payee memory choosing categories as for a sync, then moves the
+       * starting balance so the balance still matches the bank's last report:
+       * the export's history was in that balance all along. Pot moves and ones
+       * you deleted are left out. Takes Monzo's CSV export.
+       */
+      .post('/accounts/:id/statement', zValidator('param', idParam), async (c) => {
+        const accountId = c.req.valid('param').id;
+        const account = await repository.getAccount(accountId);
+        let rows: StatementRow[];
+        try {
+          const raw = Buffer.from(await c.req.arrayBuffer());
+          // Big exports come gzipped, as for importing everything.
+          rows = parseMonzoExport((c.req.header('content-type') === 'application/gzip' ? gunzipSync(raw) : raw).toString('utf8'));
+        } catch (error) {
+          throw new BadRequestError((error as Error).message);
+        }
+        const { missing, deleted, potMoves } = await repository.missingFromStatement(accountId, rows);
+        const memory = await repository.payeeCategories();
+        const categorised = await automation.forImport(
+          accountId,
+          missing.map(({ potTransfer: _, ...row }) => row),
+          (row) => memory.get(row.payee.toLowerCase()) ?? null,
+        );
+        const added = new Set(await repository.importNew(accountId, categorised));
+        const today = toIsoDate(now());
+        const after = await repository.getAccount(accountId);
+        const startingBalanceChange = account.bankBalance === null ? 0 : account.bankBalance - after.balance;
+        if (startingBalanceChange !== 0) await repository.adjustStartingBalance(accountId, startingBalanceChange, today);
+        const fill: StatementFill = {
+          added: added.size,
+          addedTotal: sum(categorised.filter((row) => added.has(row.importId)).map((row) => row.amount)),
+          deleted,
+          potMoves,
+          startingBalanceChange,
+          balance: after.balance + startingBalanceChange,
+        };
+        return c.json(fill, 200);
+      })
 
       /** Adds a balance adjustment so the account matches what its bank last reported. */
       .post('/accounts/:id/reconcile', zValidator('param', idParam), async (c) =>

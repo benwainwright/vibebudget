@@ -5,7 +5,7 @@ import { logEvent } from '../log.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
 import type { OAuthTokens, TokenStore } from '../token-store.ts';
 import { MonzoError, type MonzoClient, type MonzoTokenResponse } from './client.ts';
-import { accountName, isBooked, isPending, isPotTransfer, mapTransaction, POT_TRANSFER_PAYEE } from './mapping.ts';
+import { accountName, isBooked, isPending, isPotTransfer, isStuckPending, mapTransaction, POT_TRANSFER_PAYEE } from './mapping.ts';
 
 /** Where Monzo's webhooks arrive in the app, before the secret that proves they're ours. */
 export const WEBHOOK_PATH = '/api/webhooks/monzo/';
@@ -95,7 +95,11 @@ export class MonzoProvider implements BankProvider {
   async transactions(accountId: string, dateFrom: string | undefined, linkId: string) {
     const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
     const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
-    return transactions.filter(isBooked).map(mapTransaction);
+    // A payment pending longer than the pending list looks back would otherwise never come in.
+    const stuckBefore = this.now() - PENDING_LOOKBACK_DAYS * DAY_MS;
+    return transactions
+      .filter((transaction) => isBooked(transaction) || (isStuckPending(transaction, stuckBefore) && !isPotTransfer(transaction)))
+      .map(mapTransaction);
   }
 
   /** Card payments from the last two weeks that haven't settled yet. */

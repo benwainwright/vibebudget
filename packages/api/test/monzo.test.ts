@@ -227,6 +227,20 @@ describe('MonzoProvider', () => {
     expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-12-07T00:00:00Z');
   });
 
+  it('books payments that never settled once they’ve been pending longer than the pending list looks back', async () => {
+    const { client } = mockMonzo();
+    const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
+    vi.spyOn(client, 'transactions').mockResolvedValueOnce([
+      tx({ id: 'stuck', settled: '', created: '2026-11-20T09:00:00.000Z', amount: -997 }),
+      tx({ id: 'recent', settled: '', created: '2026-12-10T09:00:00.000Z', amount: -500 }),
+      tx({ id: 'declined', settled: '', created: '2026-11-20T09:00:00.000Z', decline_reason: 'INSUFFICIENT_FUNDS' }),
+      tx({ id: 'check', settled: '', created: '2026-11-20T09:00:00.000Z', amount: 0 }),
+      tx({ id: 'pot', settled: '', created: '2026-11-20T09:00:00.000Z', scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }),
+      tx({ id: 'done' }),
+    ]);
+    expect((await provider.transactions('acc', '2026-11-01', 'link')).map((item) => item.importId)).toEqual(['stuck', 'done']);
+  });
+
   it('lists pending card payments, but not card checks, pot moves or settled ones', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);

@@ -1,4 +1,4 @@
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID, type Transaction } from '@budget/core';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID, type StatementRow, type Transaction } from '@budget/core';
 import { NotFoundError } from '../errors.ts';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
@@ -33,6 +33,27 @@ export class ImportStore extends TypedInStore {
       if (!memory.has(key)) memory.set(key, row.categoryId as string);
     }
     return memory;
+  }
+
+  /**
+   * What's in a bank's export of the account and not in the app: those you
+   * deleted from the app, moves to and from pots (which the app keeps as
+   * accounts of their own), and the rest, still pending or not.
+   */
+  async missingFromStatement(accountId: string, rows: readonly StatementRow[]) {
+    const where = (table: typeof schema.transactions | typeof schema.deletedImports | typeof schema.pendingTransactions) =>
+      this.db.select({ importId: table.importId }).from(table).where(eq(table.accountId, accountId));
+    const [kept, deleted, pending] = (await Promise.all(
+      [schema.transactions, schema.deletedImports, schema.pendingTransactions].map(
+        async (table) => new Set((await where(table)).map((row) => row.importId)),
+      ),
+    )) as [Set<string | null>, Set<string | null>, Set<string | null>];
+    const unknown = rows.filter((row) => row.amount !== 0 && !kept.has(row.importId) && !pending.has(row.importId));
+    return {
+      missing: unknown.filter((row) => !row.potTransfer && !deleted.has(row.importId)),
+      deleted: unknown.filter((row) => deleted.has(row.importId)).length,
+      potMoves: unknown.filter((row) => row.potTransfer && !deleted.has(row.importId)).length,
+    };
   }
 
   /**
