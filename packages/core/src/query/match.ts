@@ -27,6 +27,8 @@ export interface QueryNames {
   accounts: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
   schedules?: ReadonlyMap<string, string>;
+  /** Each tagged payee's tags, by its name. */
+  payeeTags?: ReadonlyMap<string, readonly string[]>;
   /** The day relative dates count from, if not today. */
   today?: IsoDate;
 }
@@ -105,6 +107,12 @@ function matchesCompare(field: QueryField, operator: QueryOperator, value: Query
       return matchesText([...payees(item), item.memo], operator, value as string);
     case 'tag':
       return matchesText(item.tags ?? [], operator, value as string);
+    case 'payee.tag':
+      return matchesText(
+        payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? []),
+        operator,
+        value as string,
+      );
     case 'account':
       // By name, or by id, as a rule for a deleted account has it.
       return matchesText([names.accounts.get(item.accountId) ?? item.accountId], operator, value as string);

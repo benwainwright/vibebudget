@@ -5,6 +5,7 @@ import {
   RULE_DOES_NOTHING,
   type MergePayeesInput,
   type PayeeSummary,
+  type PayeeTagsInput,
   type Month,
   type Rule,
   type RuleInput,
@@ -120,9 +121,24 @@ export class RuleStore extends ScheduleStore {
     };
   }
 
-  /** Every payee in use, most used first, with how many rules rename other payees to it. */
+  /** Each payee you've tagged, by name, with its tags. */
+  async payeeTagMap(): Promise<Map<string, string[]>> {
+    const rows = await this.db.select().from(schema.payeeTags);
+    return new Map(rows.map((row) => [row.payee, row.tags]));
+  }
+
+  /** Gives a payee these tags in place of any it had. */
+  async setPayeeTags({ payee, tags }: PayeeTagsInput): Promise<PayeeTagsInput> {
+    if (tags.length === 0) await this.db.delete(schema.payeeTags).where(eq(schema.payeeTags.payee, payee));
+    else {
+      await this.db.insert(schema.payeeTags).values({ payee, tags }).onConflictDoUpdate({ target: schema.payeeTags.payee, set: { tags } });
+    }
+    return { payee, tags };
+  }
+
+  /** Every payee in use, most used first, with how many rules rename other payees to it, and its tags. */
   async listPayees(): Promise<PayeeSummary[]> {
-    const [rows, rules] = await Promise.all([
+    const [rows, rules, tags] = await Promise.all([
       this.db
         .select({
           name: schema.transactions.payee,
@@ -134,8 +150,13 @@ export class RuleStore extends ScheduleStore {
         .groupBy(schema.transactions.payee)
         .orderBy(desc(sql`count(*)`), asc(schema.transactions.payee)),
       this.listRules(),
+      this.payeeTagMap(),
     ]);
-    return rows.map((row) => ({ ...row, renamedFrom: rules.filter((rule) => rule.payee === row.name).length }));
+    return rows.map((row) => ({
+      ...row,
+      renamedFrom: rules.filter((rule) => rule.payee === row.name).length,
+      tags: tags.get(row.name) ?? [],
+    }));
   }
 
   /**
@@ -155,6 +176,11 @@ export class RuleStore extends ScheduleStore {
       : 0;
     if (others.length) {
       await this.db.update(schema.pendingTransactions).set({ payee: name }).where(inArray(schema.pendingTransactions.payee, others));
+      // The payee they become has all their tags.
+      const tagged = await this.payeeTagMap();
+      const tags = [...new Set([name, ...others].flatMap((payee) => tagged.get(payee) ?? []))].sort();
+      await this.db.delete(schema.payeeTags).where(inArray(schema.payeeTags.payee, others));
+      if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
     }
     const rules: Rule[] = [];
     if (addRules) {

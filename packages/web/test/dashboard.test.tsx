@@ -203,11 +203,32 @@ describe('DashboardPage', () => {
 
 describe('PayeesPage', () => {
   const payees = [
-    { name: 'Tesco', count: 10, lastDate: '2026-12-10', renamedFrom: 2 },
-    { name: 'TESCO STORES 123', count: 3, lastDate: '2026-12-01', renamedFrom: 0 },
-    { name: 'Tesco Express', count: 1, lastDate: '2026-11-01', renamedFrom: 1 },
-    { name: 'Coffee', count: 1, lastDate: '2026-11-01', renamedFrom: 0 },
+    { name: 'Tesco', count: 10, lastDate: '2026-12-10', renamedFrom: 2, tags: ['shop'] },
+    { name: 'TESCO STORES 123', count: 3, lastDate: '2026-12-01', renamedFrom: 0, tags: [] },
+    { name: 'Tesco Express', count: 1, lastDate: '2026-11-01', renamedFrom: 1, tags: [] },
+    { name: 'Coffee', count: 1, lastDate: '2026-11-01', renamedFrom: 0, tags: ['cafe'] },
   ];
+
+  it('tags payees, suggesting the tags others have', async () => {
+    let refuse = false;
+    const api = mockApi({
+      'GET /api/payees': payees,
+      'PUT /api/payees/tags': () => (refuse ? { status: 400, body: { error: 'No' } } : { payee: 'Tesco', tags: [] }),
+    });
+    const { user } = renderApp('/payees');
+    const tags = (await screen.findByLabelText('Tags for TESCO STORES 123', { selector: 'input' })) as HTMLElement;
+    await user.type(tags, 'ca');
+    await user.click(await screen.findByRole('option', { name: 'cafe' }));
+    await waitFor(() => expect(api.sent('PUT', '/api/payees/tags')[0]?.body).toEqual({ payee: 'TESCO STORES 123', tags: ['cafe'] }));
+    await user.type(tags, '#Bar,');
+    // Tidied: lower case, without the #.
+    await waitFor(() => expect(api.sent('PUT', '/api/payees/tags')[1]?.body.tags).toContain('bar'));
+    // Refused, the tags go back to what they were.
+    refuse = true;
+    await user.type(screen.getByLabelText('Tags for Coffee', { selector: 'input' }), 'late,');
+    expect(await screen.findByText('No')).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByTestId('payee-Coffee')).queryByText('late')).not.toBeInTheDocument());
+  });
 
   it('searches, then merges the payees chosen', async () => {
     const api = mockApi({

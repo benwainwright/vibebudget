@@ -13,7 +13,7 @@ import { Alert, Button, Flex, Spin, Switch } from 'antd';
 import { startTransition, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { QueryInput } from '../../components/QueryInput.tsx';
-import { useAccounts, useCategories, usePending, useRecurring, useTags, useTransactions } from '../../queries.ts';
+import { useAccounts, useCategories, usePayees, usePending, useRecurring, useTags, useTransactions } from '../../queries.ts';
 import { useQueryValues } from '../../queryValues.ts';
 import { clause } from '../../searchLink.ts';
 import { Muted, PageHeader, SelectField } from '../../ui.tsx';
@@ -58,6 +58,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const tags = useTags();
   const categories = useCategories();
   const recurring = useRecurring();
+  const payees = usePayees();
   const pending = usePending(accountId);
   const transactions = useTransactions(
     { accountId, uncategorised, tag, q, sort, order },
@@ -101,6 +102,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       ...categoryList.map((category) => [category.id, category.name] as const),
     ]),
     schedules: scheduleName,
+    payeeTags: new Map(payees.data?.map((payee) => [payee.name, payee.tags])),
   };
   // A running balance only makes sense for one account, in date order.
   const showBalance = accountId !== undefined && sort === 'date';

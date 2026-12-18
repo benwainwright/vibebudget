@@ -380,7 +380,16 @@ export interface PayeeSummary {
   lastDate: string;
   /** Rules that rename other payees to this one. */
   renamedFrom: number;
+  /** Tags you gave it. */
+  tags: string[];
 }
+
+/** A payee's tags, all of them. */
+export const payeeTagsSchema = z.object({
+  payee: z.string().trim().min(1).max(200),
+  tags: tagsSchema,
+});
+export type PayeeTagsInput = z.infer<typeof payeeTagsSchema>;
 
 const dashboardSection = z.enum(DASHBOARD_SECTIONS);
 /** The home page's layout, saved whole. */

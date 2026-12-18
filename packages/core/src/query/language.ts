@@ -8,6 +8,7 @@ export const QUERY_FIELDS = {
   text: { kind: 'text', description: 'The payee or the memo' },
   note: { kind: 'text', description: 'Your own note' },
   tag: { kind: 'text', description: 'Any of its tags' },
+  'payee.tag': { kind: 'text', description: 'Any of the tags its payee has, from the Payees page' },
   category: { kind: 'text', description: 'Its category, or a split’s; none for no category' },
   account: { kind: 'text', description: 'The account it’s in' },
   schedule: { kind: 'text', description: 'The scheduled transaction it’s linked to; none for none' },

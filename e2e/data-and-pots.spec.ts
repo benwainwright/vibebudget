@@ -63,6 +63,17 @@ test('searches payees', async () => {
   await expect(app.page.getByText('No payees match.')).toBeVisible();
 });
 
+test('tags a payee, and finds its transactions by the tag', async () => {
+  const { payees, shell, transactions } = app;
+  await payees.search('');
+  await payees.tag('Bakery', 'treats');
+  await expect(payees.payee('Bakery')).toContainText('treats');
+  await shell.go('Transactions');
+  await transactions.search.fill('payee.tag = treats');
+  await expect(transactions.transaction('Bakery')).toBeVisible();
+  await expect(transactions.transaction('Starting balance')).toHaveCount(0);
+});
+
 test('shows Monzo pots in the sidebar, each with its own page', async () => {
   const { shell, pot } = app;
   await api.linkBank('monzo');

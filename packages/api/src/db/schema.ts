@@ -259,6 +259,17 @@ export const pendingTransactions = pgTable(
   (table) => [primaryKey({ columns: [table.accountId, table.importId] })],
 );
 
+/** Tags you give a payee, so queries can match all of a kind, such as `payee.tag = bar`. */
+export const payeeTags = pgTable('payee_tags', {
+  /** The payee's name, as transactions have it. */
+  payee: text('payee').primaryKey(),
+  /** Lower-case, like a transaction's tags. */
+  tags: text('tags')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+});
+
 /** App-wide settings, one row per key. */
 export const settings = pgTable('settings', {
   key: text('key').primaryKey(),

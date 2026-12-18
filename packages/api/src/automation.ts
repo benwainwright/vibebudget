@@ -29,14 +29,16 @@ const DISMISSED_KEY = 'dismissedScheduleSuggestions';
 export class Automation {
   constructor(private readonly repository: Repository) {}
 
-  /** What queries call accounts, categories and schedules. */
+  /** What queries call accounts, categories and schedules, and the tags payees have. */
   async names(): Promise<QueryNames> {
-    const [accounts, categories, schedules] = await Promise.all([
+    const [accounts, categories, schedules, payeeTags] = await Promise.all([
       this.repository.listAccounts(),
       this.repository.listCategories(),
       this.repository.listRecurring(),
+      this.repository.payeeTagMap(),
     ]);
     return {
+      payeeTags,
       accounts: new Map(accounts.map((account) => [account.id, account.name])),
       schedules: new Map(schedules.map((schedule) => [schedule.id, schedule.name])),
       categories: new Map([

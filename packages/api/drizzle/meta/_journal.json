@@ -169,6 +169,13 @@
       "when": 1797585236272,
       "tag": "0023_schedule_dates_in_query",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797590994714,
+      "tag": "0024_payee_tags",
+      "breakpoints": true
     }
   ]
 }

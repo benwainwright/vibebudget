@@ -1,12 +1,14 @@
-import type { PayeeSummary } from '@budget/core';
+import { MAX_TAGS, type PayeeSummary } from '@budget/core';
 import { MergeCellsOutlined, SearchOutlined } from '@ant-design/icons';
-import { Alert, AutoComplete, Button, Checkbox, Flex, Input, Modal, Table, Tag, Typography } from 'antd';
+import { Alert, AutoComplete, Button, Checkbox, Flex, Input, Modal, Select, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { formatDate } from '../format.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
-import { IMPORTED_DATA, usePayees } from '../queries.ts';
+import { updateList } from '../cache.ts';
+import { tidyTags } from '../components/EditTransactionForm.tsx';
+import { IMPORTED_DATA, useOptimistic, usePayees } from '../queries.ts';
 import { Field, Muted, PageHeader, rowTestId } from '../ui.tsx';
 
 /** Gives the chosen payees one name, and adds rules so later transactions get it too. */
@@ -60,12 +62,41 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
   );
 }
 
+/** A payee's tags, which queries find with `payee.tag`. */
+function PayeeTags({ payee, known }: { payee: PayeeSummary; known: string[] }) {
+  const save = useOptimistic({
+    mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } })),
+    // A search by payee tag can match other transactions now.
+    affects: [['payees'], ['transactions']],
+    update: (queryClient, tags) =>
+      updateList<PayeeSummary>(queryClient, ['payees'], (list) =>
+        list.map((other) => (other.name === payee.name ? { ...other, tags } : other)),
+      ),
+  });
+  return (
+    <Select
+      aria-label={`Tags for ${payee.name}`}
+      mode="tags"
+      size="small"
+      variant="borderless"
+      tokenSeparators={[',']}
+      placeholder="Add tags"
+      options={known.map((tag) => ({ value: tag, label: tag }))}
+      value={payee.tags}
+      onChange={(value: string[]) => save.mutate(tidyTags(value))}
+      maxCount={MAX_TAGS}
+      style={{ minWidth: 160 }}
+    />
+  );
+}
+
 export function PayeesPage() {
   const payees = usePayees();
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [merging, setMerging] = useState(false);
   const all = payees.data ?? [];
+  const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
   const shown = all.filter((payee) => payee.name.toLowerCase().includes(search.trim().toLowerCase()));
   const chosen = all.filter((payee) => selected.includes(payee.name));
   const toggle = (name: string, on: boolean) =>
@@ -83,7 +114,8 @@ export function PayeesPage() {
       />
       <Muted>
         Choose payees that are really the same one and merge them. Their transactions get one name, and rules rename future ones as they
-        arrive. You can change those rules on the Rules page.
+        arrive. You can change those rules on the Rules page. Tag payees to find or categorise all of a kind, as in{' '}
+        <Typography.Text code>set category = Social where payee.tag = bar</Typography.Text>.
       </Muted>
       {payees.error && <Alert type="error" title={payees.error.message} />}
       <Input
@@ -128,6 +160,7 @@ export function PayeesPage() {
               </Flex>
             ),
           },
+          { title: 'Tags', key: 'tags', render: (_, payee) => <PayeeTags payee={payee} known={knownTags} /> },
           { title: 'Transactions', dataIndex: 'count', key: 'count', align: 'right' },
           { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_, payee) => formatDate(payee.lastDate) },
         ]}

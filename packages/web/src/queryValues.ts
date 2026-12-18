@@ -6,7 +6,7 @@ import { useAccounts, useCategories, usePayees, useRecurring, useTags } from './
 export function searchValues(
   field: ValueField,
   data: {
-    payees?: { name: string }[];
+    payees?: { name: string; tags?: string[] }[];
     categories?: { name: string }[];
     accounts?: Account[];
     tags?: { tag: string }[];
@@ -34,6 +34,8 @@ export function searchValues(
       return ['none', ...(data.schedules ?? []).map((schedule) => schedule.name)];
     case 'tag':
       return (data.tags ?? []).map((tag) => tag.tag);
+    case 'payee.tag':
+      return [...new Set((data.payees ?? []).flatMap((payee) => payee.tags ?? []))].sort();
     case 'direction':
       return ['in', 'out'];
     case 'settled':

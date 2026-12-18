@@ -45,9 +45,45 @@ describe('payees', () => {
     await spend('');
     await m.call('POST', '/rules', { name: 'Tesco', query: q([is('TESCO STORES')]), payee: 'Tesco' });
     expect((await m.call('GET', '/payees')).body).toEqual([
-      { name: 'Tesco', count: 2, lastDate: '2026-12-05', renamedFrom: 1 },
-      { name: 'TESCO STORES', count: 1, lastDate: '2026-12-01', renamedFrom: 0 },
+      { name: 'Tesco', count: 2, lastDate: '2026-12-05', renamedFrom: 1, tags: [] },
+      { name: 'TESCO STORES', count: 1, lastDate: '2026-12-01', renamedFrom: 0, tags: [] },
     ]);
+  });
+
+  it('tags payees, which rules and searches find with payee.tag, and keeps the tags when payees merge', async () => {
+    const { food, spend } = await seed();
+    await spend('The Crown');
+    await spend('Archies');
+    await spend('Tesco');
+    expect((await m.call('PUT', '/payees/tags', { payee: 'The Crown', tags: ['Bar', 'pub', 'bar'] })).body).toEqual({
+      payee: 'The Crown',
+      tags: ['bar', 'pub'],
+    });
+    await m.call('PUT', '/payees/tags', { payee: 'Archies', tags: ['bar'] });
+    await m.call('PUT', '/payees/tags', { payee: 'Tesco', tags: ['shop'] });
+    expect((await m.call('PUT', '/payees/tags', { payee: ' ', tags: [] })).status).toBe(400);
+    const search = async (q: string) =>
+      ((await m.call('GET', `/transactions?q=${encodeURIComponent(q)}`)).body.items as { payee: string }[]).map((tx) => tx.payee).sort();
+    expect(await search('payee.tag = bar')).toEqual(['Archies', 'The Crown']);
+    expect(await search('payee.tag != bar')).toEqual(['Tesco']);
+
+    // A rule by payee tag categorises them.
+    await m.call('POST', '/rules', { name: 'Bars', query: 'payee.tag = bar', categoryId: food });
+    await m.call('POST', '/rules/apply');
+    const categorised = (await m.call('GET', '/transactions')).body.items as { payee: string; categoryId: string | null }[];
+    expect(
+      categorised
+        .filter((tx) => tx.categoryId === food)
+        .map((tx) => tx.payee)
+        .sort(),
+    ).toEqual(['Archies', 'The Crown']);
+
+    // Merged, the payee has all their tags; taking them all off forgets it.
+    await m.call('POST', '/payees/merge', { payees: ['The Crown', 'Tesco'], name: 'Archies', addRules: false });
+    expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Archies', tags: ['bar', 'pub', 'shop'] })]);
+    await m.call('POST', '/payees/merge', { payees: ['Archies'], name: 'Pub', addRules: false });
+    await m.call('PUT', '/payees/tags', { payee: 'Pub', tags: [] });
+    expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Pub', tags: [] })]);
   });
 
   it('merges payees into one name, with rules for those to come', async () => {

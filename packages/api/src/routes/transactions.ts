@@ -9,6 +9,7 @@ import {
   pairSchema,
   pendingCategorySchema,
   mergePayeesSchema,
+  payeeTagsSchema,
   updateTransactionSchema,
 } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
@@ -40,6 +41,11 @@ export function transactionsRoutes({ repository, automation }: AppContext) {
       .get('/tags', async (c) => c.json(await repository.listTags(), 200))
 
       .get('/payees', async (c) => c.json(await repository.listPayees(), 200))
+
+      /** Gives a payee these tags, for queries such as `payee.tag = bar`. */
+      .put('/payees/tags', zValidator('json', payeeTagsSchema), async (c) =>
+        c.json(await repository.setPayeeTags(c.req.valid('json')), 200),
+      )
 
       /** Gives transactions with any of the payees one name, with rules for the ones to come. */
       .post('/payees/merge', zValidator('json', mergePayeesSchema), async (c) =>

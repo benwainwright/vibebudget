@@ -32,6 +32,7 @@ const TABLES = {
   transactionSplits: schema.transactionSplits,
   deletedImports: schema.deletedImports,
   settings: schema.settings,
+  payeeTags: schema.payeeTags,
   potTransfers: schema.potTransfers,
 } as const;
 

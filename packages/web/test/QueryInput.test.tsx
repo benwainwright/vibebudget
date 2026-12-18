@@ -20,11 +20,12 @@ const ruleLabels = (text: string) => suggest(completeStatement(text, text.length
 
 describe('suggest', () => {
   it('suggests fields, not and a bracket to start, filtered by what’s typed', () => {
-    expect(labels('')).toEqual(['payee', 'memo', 'text', 'note', 'tag', 'category', 'account', 'schedule']);
+    expect(labels('')).toEqual(['payee', 'memo', 'text', 'note', 'tag', 'payee.tag', 'category', 'account']);
     expect(labels('n')).toEqual(['note', 'not']);
     expect(labels('(')).toContain('payee');
-    // Nothing to suggest once it's typed in full.
-    expect(labels('payee')).toEqual([]);
+    // Nothing to suggest once it's typed in full, but a longer field it starts.
+    expect(labels('memo')).toEqual([]);
+    expect(labels('payee')).toEqual(['payee.tag']);
   });
 
   it('suggests the field’s operators, then its values, best first and quoted when they need it', () => {
@@ -64,7 +65,7 @@ describe('suggest', () => {
     expect(ruleLabels('set category ')).toEqual(['=']);
     expect(ruleLabels('set category = ')).toEqual(['Eating out', 'Fun']);
     expect(ruleLabels('set category = Fun ')).toEqual(['and', 'where']);
-    expect(ruleLabels('set category = Fun where pay')).toEqual(['payee']);
+    expect(ruleLabels('set category = Fun where pay')).toEqual(['payee', 'payee.tag']);
   });
 });
 
@@ -75,14 +76,16 @@ describe('searchValues', () => {
       { memo: '', note: 'mine' },
     ] as never[];
     const data = {
-      payees: [{ name: 'Tesco' }],
+      payees: [{ name: 'Tesco', tags: ['shop', 'big'] }, { name: 'Bar', tags: ['shop'] }, { name: 'Old' }],
       categories: [{ name: 'Rent' }],
       accounts: [account()] as never[],
       tags: [{ tag: 'shop' }],
       rows,
     };
-    expect(searchValues('payee', data)).toEqual(['Tesco']);
-    expect(searchValues('text', data)).toEqual(['Tesco']);
+    expect(searchValues('payee', data)).toEqual(['Tesco', 'Bar', 'Old']);
+    expect(searchValues('text', data)).toEqual(['Tesco', 'Bar', 'Old']);
+    expect(searchValues('payee.tag', data)).toEqual(['big', 'shop']);
+    expect(searchValues('payee.tag', { rows: [] })).toEqual([]);
     expect(searchValues('memo', data)).toEqual(['CARD']);
     expect(searchValues('note', data)).toEqual(['mine']);
     expect(searchValues('category', data)).toEqual(['none', 'Ready to Assign', 'Transfer', 'Split', 'Rent']);

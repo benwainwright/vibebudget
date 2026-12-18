@@ -228,6 +228,23 @@ describe('helpers', () => {
 });
 
 describe('lists, order and the newer fields', () => {
+  it('matches the tags its payee has, or a split part’s payee has', () => {
+    const tagged = {
+      ...names,
+      payeeTags: new Map([
+        ['LONDIS 1234', ['shop']],
+        ['Cafe', ['cafe']],
+      ]),
+    };
+    const check = (text: string, overrides: Partial<Searchable> = {}) => matchesQuery(query(text), item(overrides), tagged);
+    expect(check('payee.tag = shop')).toBe(true);
+    expect(check('payee.tag = cafe')).toBe(false);
+    expect(check('payee.tag = cafe', { splits: [{ categoryId: 'fun', payee: 'Cafe' }] })).toBe(true);
+    expect(check('payee.tag != shop', { payee: 'Nowhere' })).toBe(true);
+    // Without tags to hand, no payee has any.
+    expect(matches('payee.tag = shop')).toBe(false);
+  });
+
   const all = { ...names, schedules: new Map([['s1', 'Rent']]) };
   const has = (text: string, overrides: Partial<Searchable> = {}) => matchesQuery(query(text), item(overrides), all);
 
