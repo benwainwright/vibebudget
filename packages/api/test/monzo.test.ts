@@ -205,7 +205,8 @@ describe('MonzoProvider', () => {
     vi.spyOn(client, 'balance').mockResolvedValueOnce({ balance: 10000, currency: 'GBP' });
     const transactions = vi
       .spyOn(client, 'transactions')
-      .mockResolvedValueOnce([tx({ settled: '', amount: -500 }), tx({ amount: -200 })])
+      // A move out of a pot that hasn't completed isn't in Monzo's balance yet.
+      .mockResolvedValueOnce([tx({ settled: '', amount: -500 }), tx({ settled: '', amount: 21598 }), tx({ amount: -200 })])
       .mockResolvedValueOnce([tx()]);
     expect(await provider.balance('acc', 'link')).toBe(10500);
     expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-11-30T12:00:00.000Z');

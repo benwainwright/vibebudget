@@ -108,8 +108,10 @@ export class MonzoProvider implements BankProvider {
 
   /**
    * The account without its pots, which are accounts of their own. Monzo's
-   * balance already includes pending card payments, which aren't imported
-   * until they settle, so add them back to get the settled balance.
+   * balance already takes off pending payments, which aren't imported until
+   * they settle, so add them back to get the settled balance. Money still on
+   * its way in, such as a move out of a pot that hasn't completed, isn't in
+   * Monzo's balance yet, so it's left alone.
    */
   async balance(accountId: string, linkId: string) {
     return this.whileApproved(linkId, async (token) => {
@@ -118,7 +120,10 @@ export class MonzoProvider implements BankProvider {
         this.client.balance(token, accountId),
         this.client.transactions(token, accountId, since),
       ]);
-      return balance.balance - sum(recent.filter(isPending).map((transaction) => transaction.amount));
+      return (
+        balance.balance -
+        sum(recent.filter((transaction) => isPending(transaction) && transaction.amount < 0).map((transaction) => transaction.amount))
+      );
     });
   }
 
