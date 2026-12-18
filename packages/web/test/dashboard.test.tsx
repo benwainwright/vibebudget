@@ -232,6 +232,18 @@ describe('PayeesPage', () => {
     expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument();
   });
 
+  it('finds payees by their tags as well as their names', async () => {
+    mockApi({ 'GET /api/payees': payees });
+    const { user } = renderApp('/payees');
+    await user.type(await screen.findByLabelText('Search payees'), 'caf');
+    expect(screen.getByTestId('payee-Coffee')).toBeInTheDocument();
+    expect(screen.queryByTestId('payee-Tesco')).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search payees'));
+    await user.type(screen.getByLabelText('Search payees'), 'SHOP');
+    expect(screen.getByTestId('payee-Tesco')).toBeInTheDocument();
+    expect(screen.queryByTestId('payee-Coffee')).not.toBeInTheDocument();
+  });
+
   it('tags payees, suggesting the tags others have', async () => {
     let refuse = false;
     const api = mockApi({

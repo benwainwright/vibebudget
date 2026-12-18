@@ -97,7 +97,9 @@ export function PayeesPage() {
   const [merging, setMerging] = useState(false);
   const all = payees.data ?? [];
   const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
-  const shown = all.filter((payee) => payee.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const typed = search.trim().toLowerCase();
+  // By name, or by one of its tags.
+  const shown = all.filter((payee) => payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)));
   // A screenful at a time, as on Transactions, starting again for each search.
   const { drawn, showMore } = useDrawnRows(search);
   const chosen = all.filter((payee) => selected.includes(payee.name));
@@ -121,7 +123,7 @@ export function PayeesPage() {
       </Muted>
       {payees.error && <Alert type="error" title={payees.error.message} />}
       <Input
-        placeholder="Search payees"
+        placeholder="Search payees by name or tag"
         aria-label="Search payees"
         prefix={<SearchOutlined aria-hidden />}
         value={search}
