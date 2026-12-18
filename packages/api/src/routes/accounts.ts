@@ -11,8 +11,12 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
+import { DAY_MS } from '../bank-provider.ts';
 import { BadRequestError } from '../errors.ts';
 import { type AppContext, idParam } from './context.ts';
+
+/** Days at the end of an export left to the bank feed, as long as card payments can stay pending. */
+const RECENT_DAYS = 14;
 
 /** Accounts. */
 export function accountsRoutes({ repository, bank, now, autoBudgeter, automation }: AppContext) {
@@ -60,7 +64,8 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
        * starting balance so the balance still matches the bank's last report:
        * the export's history was in that balance all along. Ones you deleted
        * are left out, and so are moves to and from pots the app doesn't have
-       * unless `potMoves=true`. Takes Monzo's CSV export.
+       * unless `potMoves=true`, and so is the last fortnight, which syncing
+       * brings in. Takes Monzo's CSV export.
        */
       .post(
         '/accounts/:id/statement',
@@ -77,7 +82,13 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
           } catch (error) {
             throw new BadRequestError((error as Error).message);
           }
-          const { missing, deleted, potMoves } = await repository.missingFromStatement(accountId, rows);
+          // The last fortnight is the bank feed's: a payment from then may still be
+          // pending, which the bank's balance doesn't count until it settles.
+          const recent = toIsoDate(new Date(now().getTime() - RECENT_DAYS * DAY_MS));
+          const { missing, deleted, potMoves } = await repository.missingFromStatement(
+            accountId,
+            rows.filter((row) => row.date < recent),
+          );
           const memory = await repository.payeeCategories();
           const categorised = await automation.forImport(
             accountId,

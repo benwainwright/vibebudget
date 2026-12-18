@@ -213,10 +213,19 @@ export class BankService {
     }
     const added = new Set(await this.repository.importNew(accountId, booked));
     if (dateFrom) await this.logDifferences(accountId, dateFrom, booked, balance);
+    let alreadyBooked = 0;
     if (provider.pending) {
       const pending = await this.whileLinked(account.bankLinkId, () =>
         (provider.pending as NonNullable<typeof provider.pending>)(account.externalId, account.bankLinkId),
       );
+      // The bank's balance has pending payments added back, as they aren't in
+      // the ledger until they settle. One that is already, settled by hand or
+      // filled in from an export, mustn't be counted twice.
+      const inLedger = await this.repository.knownImports(
+        accountId,
+        pending.filter((payment) => payment.amount < 0).map((payment) => payment.importId),
+      );
+      alreadyBooked = sum(pending.filter((payment) => inLedger.has(payment.importId)).map((payment) => payment.amount));
       // Rules, scheduled transactions and payee memory apply to them as they will once they settle.
       await this.repository.replacePending(
         accountId,
@@ -227,7 +236,7 @@ export class BankService {
     // A new account's starting balance counted the money in its pots, which their opening moves have taken out.
     if (firstSync && openings !== 0) await this.repository.adjustStartingBalance(accountId, openings, toIsoDate(this.now()));
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
-    await this.repository.markSynced(accountId, this.now().toISOString(), balance);
+    await this.repository.markSynced(accountId, this.now().toISOString(), balance === null ? null : balance + alreadyBooked);
     for (const pot of pots) {
       await this.repository.markSynced(potAccounts.get(pot.id) as string, this.now().toISOString(), pot.balance);
     }

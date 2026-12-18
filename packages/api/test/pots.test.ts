@@ -381,6 +381,19 @@ describe('pots', () => {
     expect(await potBalances()).toMatchObject({ Bills: -3000 });
   });
 
+  it('doesn’t count a payment twice once it’s in the ledger while the bank still has it pending', async () => {
+    const accountId = await link();
+    const account = async () => (await m.call('GET', '/accounts')).body.find((item: { id: string }) => item.id === accountId);
+    const before = await account();
+    expect(before.bankBalance).toBe(before.balance);
+    const [pending] = (await m.call('GET', '/pending')).body;
+    expect((await m.call('POST', `/pending/${accountId}/${pending.importId}/settle`)).status).toBe(200);
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    const after = await account();
+    expect(after.balance).toBe(before.balance - 350);
+    expect(after.bankBalance).toBe(after.balance);
+  });
+
   it('keeps a category chosen for a pending payment, and gives it to the transaction when it settles', async () => {
     const accountId = await link();
     const group = (await m.call('POST', '/groups', { name: 'Everyday' })).body;

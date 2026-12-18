@@ -74,6 +74,8 @@ describe('filling gaps from a bank’s export', () => {
       line('tx_pot', '04/01/2026', 'Pot transfer', 'Savings Pot', '-25.00'),
       line('tx_check', '05/01/2026', 'Card payment', 'Hotel', '0.00'),
       line('tx_pending', '13/12/2026', 'Card payment', 'Cafe', '-3.00'),
+      // Recent enough to be pending at the bank still: syncing brings it in.
+      line('tx_recent', '01/12/2026', 'Card payment', 'Aldi', '-1.95'),
     ].join('\n');
     const result = await send(csv);
     expect(result).toEqual({
