@@ -124,6 +124,11 @@ test('reports spending by payee, over the same dates', async () => {
   await expect(app.page.getByText('No spending between these dates.')).toBeVisible();
   await reports.showDates('This month');
   await expect(reports.spendingWith('Supermarket')).toContainText('£130.00');
+  await api.payeeTags('Supermarket', ['food']);
+  await app.reload();
+  await reports.addUpBy('Payee tag');
+  await expect(reports.spendingTagged('food')).toContainText('£130.00');
+  await reports.addUpBy('Payee');
   await reports.spendingWith('Supermarket').getByRole('link', { name: 'Supermarket' }).click();
   await expect(app.transactions.transaction('Supermarket')).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { byTag, UNTAGGED } from '../src/pages/PayeeReport.tsx';
 import { presetRange } from '../src/reportRange.ts';
 import { mockApi, renderApp } from './harness.tsx';
 
@@ -42,6 +43,58 @@ describe('spending by payee', () => {
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: 'Search transactions' })).toHaveValue(
         `payee = Tesco and date >= ${from} and date <= ${to}`,
+      ),
+    );
+  });
+
+  it('adds payees up by their tags, a payee with two in each', () => {
+    const tags = new Map([
+      ['Tesco', ['food']],
+      ['Pub', ['social', 'food']],
+    ]);
+    expect(byTag([row('Tesco', [100, 200], 2), row('Pub', [0, 50]), row('Bus', [30, 0]), row('Taxi', [0, 30])], tags)).toEqual(
+      [
+        { name: 'food', query: 'payee.tag = food', amounts: [100, 250], total: 350, count: 3 },
+        { name: 'social', query: 'payee.tag = social', amounts: [0, 50], total: 50, count: 1 },
+        { name: UNTAGGED, query: null, amounts: [30, 30], total: 60, count: 2 },
+      ].sort((a, b) => b.total - a.total),
+    );
+    expect(
+      byTag(
+        [row('A', [10]), row('B', [10])],
+        new Map([
+          ['A', ['y']],
+          ['B', ['x']],
+        ]),
+      ).map((line) => line.name),
+    ).toEqual(['x', 'y']);
+  });
+
+  it('shows spending by payee tag, opening a tag’s transactions', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/payees': [
+        { name: 'Tesco', count: 3, lastDate: '2026-12-01', renamedFrom: 0, tags: ['food'] },
+        { name: 'Corner shop', count: 1, lastDate: '2026-12-01', renamedFrom: 0, tags: [] },
+      ],
+      'GET /api/reports/payees': { months: ['2026-12'], rows: [row('Tesco', [3500], 3), row('Corner shop', [700])] },
+      'GET /api/transactions': { items: [], nextCursor: null },
+    });
+    const { user } = renderApp('/reports?tab=payees&range=this-month');
+    await screen.findByRole('table', { name: 'Spending by payee and month' });
+    await user.click(screen.getByRole('radio', { name: 'Payee tag' }).closest('label')!);
+    const table = await screen.findByRole('table', { name: 'Spending by tag and month' });
+    expect(screen.getByText(/counts under each/)).toBeInTheDocument();
+    expect(within(table).getByTestId(`tag-${UNTAGGED}`)).toHaveTextContent('£7.00');
+    expect(within(within(table).getByTestId(`tag-${UNTAGGED}`)).queryByRole('link')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Find a tag'), 'nothing');
+    expect(screen.getByText('No tags match.')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Find a tag'));
+    await user.click(within(await screen.findByRole('table', { name: 'Spending by tag and month' })).getByRole('link', { name: 'food' }));
+    const { from, to } = presetRange('this-month');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Search transactions' })).toHaveValue(
+        `payee.tag = food and date >= ${from} and date <= ${to}`,
       ),
     );
   });

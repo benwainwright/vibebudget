@@ -38,6 +38,15 @@ export class ReportsPage extends Component {
     return this.byPayee.getByTestId(`payee-${payee}`);
   }
 
+  /** Adds the payee report up by payee or by payee tag. */
+  async addUpBy(choice: 'Payee' | 'Payee tag') {
+    await this.page.getByRole('radiogroup', { name: 'Add up by' }).getByText(choice, { exact: true }).click();
+  }
+
+  spendingTagged(tag: string): Locator {
+    return this.page.getByRole('table', { name: 'Spending by tag and month' }).getByTestId(`tag-${tag}`);
+  }
+
   /** The bars for how much buffer each month builds. */
   get buffer(): Locator {
     return this.page.getByRole('img', { name: 'Buffer built each month' });

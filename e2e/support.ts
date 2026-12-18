@@ -104,6 +104,11 @@ export class Api {
     await this.mockBank(provider, 'transactions', { amount, name, ...(date ? { date } : {}) });
   }
 
+  /** Gives a payee its tags. */
+  async payeeTags(payee: string, tags: string[]) {
+    return this.call('PUT', '/payees/tags', { payee, tags });
+  }
+
   /** Has the mock bank send a card payment it hasn't settled yet. */
   async bankSendsPending(provider: Provider, amount: string, name: string) {
     await this.mockBank(provider, 'transactions', { amount, name, date: TODAY, pending: true });
