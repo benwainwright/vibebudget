@@ -1,3 +1,4 @@
+import { logEvent } from './log.ts';
 import {
   INCOME_CATEGORY_ID,
   sum,
@@ -211,6 +212,7 @@ export class BankService {
       if (choice) booked[index] = { ...transaction, ...choice };
     }
     const added = new Set(await this.repository.importNew(accountId, booked));
+    if (dateFrom) await this.logDifferences(accountId, dateFrom, booked, balance);
     if (provider.pending) {
       const pending = await this.whileLinked(account.bankLinkId, () =>
         (provider.pending as NonNullable<typeof provider.pending>)(account.externalId, account.bankLinkId),
@@ -232,6 +234,36 @@ export class BankService {
     // A first sync brings in history, not new income.
     const income = firstSync ? 0 : await this.countIncome(booked, added);
     return { accountId, imported: added.size, ...(income > 0 ? { income } : {}) };
+  }
+
+  /**
+   * Logs where the ledger and the bank's list differ since a date, to find
+   * why their balances disagree: what's in one and not the other, or for a
+   * different amount.
+   */
+  private async logDifferences(accountId: string, since: string, booked: readonly ImportedTransaction[], bankBalance: Minor | null) {
+    const ledger = await this.repository.ledgerSince(accountId, since);
+    const bank = new Map(
+      booked.filter((transaction) => transaction.date >= since).map((transaction) => [transaction.importId, transaction]),
+    );
+    const kept = new Set(ledger.map((row) => row.importId));
+    const differences = [
+      ...ledger
+        .filter((row) => row.importId === null || bank.get(row.importId)?.amount !== row.amount)
+        .map(({ importId, date, amount, payee }) => ({
+          in: 'ledger',
+          importId,
+          date,
+          amount,
+          payee,
+          bank: bank.get(importId as string)?.amount ?? null,
+        })),
+      ...[...bank.values()]
+        .filter((transaction) => !kept.has(transaction.importId))
+        .map(({ importId, date, amount, payee }) => ({ in: 'bank', importId, date, amount, payee })),
+    ];
+    const { balance } = await this.repository.getAccount(accountId);
+    logEvent('sync', 'Ledger and bank since', { accountId, since, balance, bankBalance, differences });
   }
 
   /**

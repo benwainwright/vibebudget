@@ -327,6 +327,19 @@ export class TransactionStore extends PendingStore {
     await this.db.delete(schema.transactions).where(eq(schema.transactions.id, transactionId));
   }
 
+  /** An account's transactions from a date on, with the bank's ids, to compare with what the bank lists. */
+  async ledgerSince(accountId: string, date: string): Promise<{ importId: string | null; date: string; amount: number; payee: string }[]> {
+    return this.db
+      .select({
+        importId: schema.transactions.importId,
+        date: schema.transactions.date,
+        amount: schema.transactions.amount,
+        payee: schema.transactions.payee,
+      })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), gte(schema.transactions.date, date)));
+  }
+
   /** Removes bank transactions with a payee, returning how many went. */
   async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
     const deleted = await this.db
