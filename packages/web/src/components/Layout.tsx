@@ -14,7 +14,7 @@ import {
   WalletOutlined,
 } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Divider, Grid, Layout as AntLayout, Menu, Typography, theme } from 'antd';
+import { Button, ConfigProvider, Divider, Grid, Layout as AntLayout, Menu, Typography, theme } from 'antd';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { prefetchEverything, queries, ROUTE_DATA, useAccounts } from '../queries.ts';
@@ -50,8 +50,9 @@ export function SideLink({
         gap: 8,
         padding: '6px 12px',
         borderRadius: token.borderRadius,
-        color: token.colorText,
-        background: active ? token.controlItemBgActive : undefined,
+        // As the menu above shows the page you're on.
+        color: active ? token.colorTextLightSolid : token.colorText,
+        background: active ? token.colorPrimary : undefined,
       }}
     >
       <span>{label}</span>
@@ -73,6 +74,11 @@ const PAGES = [
   { to: '/data', label: 'Import and export', icon: <SwapOutlined aria-hidden /> },
 ];
 
+/** Text and controls on the dark header and sidebar, as Ant Design's layout has them. */
+function OnDark({ children }: { children: ReactNode }) {
+  return <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>{children}</ConfigProvider>;
+}
+
 /** The pages with a tab of their own along the bottom on a phone; the rest are under More. */
 const TABS = ['/', '/budget', '/transactions', '/accounts'];
 /** How tall the phone's tab bar is, above the home indicator. */
@@ -86,7 +92,6 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const accounts = useAccounts();
   const queryClient = useQueryClient();
   const location = useLocation();
-  const { token } = theme.useToken();
   // Only the account whose transactions are showing is highlighted.
   const shownAccount = location.pathname === '/transactions' ? new URLSearchParams(location.search).get('accountId') : null;
   const page = PAGES.filter((item) => (item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))).pop();
@@ -106,8 +111,6 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: token.colorBgContainer,
-          borderBottom: `1px solid ${token.colorBorderSecondary}`,
           padding: '0 16px',
           // Clear of the notch when it runs as an app.
           paddingTop: 'env(safe-area-inset-top)',
@@ -117,12 +120,14 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           zIndex: 10,
         }}
       >
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Budget
-        </Typography.Title>
-        <Button type="text" icon={<LogoutOutlined aria-hidden />} onClick={onSignOut}>
-          Sign out
-        </Button>
+        <OnDark>
+          <Typography.Title level={3} style={{ margin: 0 }}>
+            Budget
+          </Typography.Title>
+          <Button type="text" icon={<LogoutOutlined aria-hidden />} onClick={onSignOut}>
+            Sign out
+          </Button>
+        </OnDark>
       </AntLayout.Header>
       <AntLayout>
         <AntLayout.Sider
@@ -130,9 +135,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           collapsedWidth={0}
           collapsed={narrow && !opened}
           trigger={null}
-          theme="light"
           style={{
-            borderRight: `1px solid ${token.colorBorderSecondary}`,
             overflowY: 'auto',
             // On a phone the menu slides over the page, above the tab bar, rather than squeezing it.
             ...(narrow
@@ -147,44 +150,47 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
               : {}),
           }}
         >
-          <div style={{ padding: 8 }}>
-            <nav aria-label="Main">
-              <Menu
-                mode="inline"
-                style={{ borderInlineEnd: 'none' }}
-                selectedKeys={page ? [page.to] : []}
-                items={PAGES.map((item) => ({
-                  key: item.to,
-                  icon: item.icon,
-                  label: (
-                    <Link to={item.to} onClick={close} onMouseEnter={warm(item.to)} onFocus={warm(item.to)}>
-                      {item.label}
-                    </Link>
-                  ),
-                }))}
-              />
-            </nav>
-            <Divider titlePlacement="start" plain style={{ margin: '12px 0 8px' }}>
-              Accounts
-            </Divider>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {accounts.data
-                // Pots have their own list, below.
-                ?.filter((account) => !account.closed && !account.hidden && !account.pot)
-                .map((account) => (
-                  <SideLink
-                    key={account.id}
-                    to={`/transactions?accountId=${account.id}`}
-                    active={account.id === shownAccount}
-                    label={account.name}
-                    onClick={close}
-                    onMouseEnter={() => void queryClient.prefetchInfiniteQuery(queries.transactions({ accountId: account.id }))}
-                    right={<Amount value={account.balance} currency={account.currency} />}
-                  />
-                ))}
+          <OnDark>
+            <div style={{ padding: 8 }}>
+              <nav aria-label="Main">
+                <Menu
+                  mode="inline"
+                  theme="dark"
+                  style={{ borderInlineEnd: 'none', background: 'transparent' }}
+                  selectedKeys={page ? [page.to] : []}
+                  items={PAGES.map((item) => ({
+                    key: item.to,
+                    icon: item.icon,
+                    label: (
+                      <Link to={item.to} onClick={close} onMouseEnter={warm(item.to)} onFocus={warm(item.to)}>
+                        {item.label}
+                      </Link>
+                    ),
+                  }))}
+                />
+              </nav>
+              <Divider titlePlacement="start" plain style={{ margin: '12px 0 8px' }}>
+                Accounts
+              </Divider>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {accounts.data
+                  // Pots have their own list, below.
+                  ?.filter((account) => !account.closed && !account.hidden && !account.pot)
+                  .map((account) => (
+                    <SideLink
+                      key={account.id}
+                      to={`/transactions?accountId=${account.id}`}
+                      active={account.id === shownAccount}
+                      label={account.name}
+                      onClick={close}
+                      onMouseEnter={() => void queryClient.prefetchInfiniteQuery(queries.transactions({ accountId: account.id }))}
+                      right={<Amount value={account.balance} currency={account.currency} />}
+                    />
+                  ))}
+              </div>
+              <PotsNav onNavigate={close} />
             </div>
-            <PotsNav onNavigate={close} />
-          </div>
+          </OnDark>
         </AntLayout.Sider>
         {narrow && opened && <div className="nav-backdrop" data-testid="nav-backdrop" onClick={close} />}
         <AntLayout.Content
