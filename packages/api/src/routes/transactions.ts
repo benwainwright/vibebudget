@@ -9,6 +9,8 @@ import {
   pairSchema,
   pendingCategorySchema,
   mergePayeesSchema,
+  bulkEditSchema,
+  bulkDeleteSchema,
   payeeTagsSchema,
   updateTransactionSchema,
 } from '@budget/core';
@@ -100,6 +102,15 @@ export function transactionsRoutes({ repository, automation }: AppContext) {
       /** Stops it waiting for the bank's, such as for cash the bank will never see. */
       .post('/transactions/:id/keep', zValidator('param', idParam), async (c) =>
         c.json(await repository.keepWithoutBank(c.req.valid('param').id), 200),
+      )
+
+      /** The same changes to many transactions: a category, a payee, tags to add or take off. */
+      .post('/transactions/bulk', zValidator('json', bulkEditSchema), async (c) =>
+        c.json(await repository.bulkEdit(c.req.valid('json')), 200),
+      )
+
+      .post('/transactions/bulk-delete', zValidator('json', bulkDeleteSchema), async (c) =>
+        c.json(await repository.bulkDelete(c.req.valid('json').ids), 200),
       )
 
       .patch('/transactions/:id', zValidator('param', idParam), zValidator('json', updateTransactionSchema), async (c) =>

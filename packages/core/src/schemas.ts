@@ -110,6 +110,27 @@ export const updateTransactionSchema = z.object({
   transferAccountId: z.string().min(1).nullable().optional(),
 });
 
+const idsSchema = z.array(z.string().min(1)).min(1, 'Choose some transactions').max(2000);
+
+/** Changes to make to many transactions at once; what's left out stays as it is. */
+export const bulkEditSchema = z.object({
+  ids: idsSchema,
+  categoryId: z.string().min(1).nullable().optional(),
+  transferAccountId: z.string().min(1).nullable().optional(),
+  payee: z.string().trim().min(1, 'Give the payee a name').max(200).optional(),
+  addTags: tagsSchema.optional(),
+  removeTags: tagsSchema.optional(),
+});
+export type BulkEditInput = z.infer<typeof bulkEditSchema>;
+
+export const bulkDeleteSchema = z.object({ ids: idsSchema });
+
+/** How a change to many transactions went: those it couldn't make are left as they were. */
+export interface BulkResult {
+  changed: number;
+  skipped: { id: string; reason: string }[];
+}
+
 export const transactionQuerySchema = z.object({
   accountId: z.string().min(1).optional(),
   uncategorised: z.enum(['true', 'false']).optional(),

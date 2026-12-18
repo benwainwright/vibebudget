@@ -15,7 +15,7 @@ import {
   SplitCellsOutlined,
   TagOutlined,
 } from '@ant-design/icons';
-import { Button, Dropdown, Flex, Input, Tag, Typography, type MenuProps } from 'antd';
+import { Button, Checkbox, Dropdown, Flex, Input, Tag, Typography, type MenuProps } from 'antd';
 import { cloneElement, useState } from 'react';
 import { Link } from 'react-router';
 import { fromChoice, LazyCategorySelect, toChoice } from '../../components/CategorySelect.tsx';
@@ -55,6 +55,9 @@ export interface RowContext {
   tag?: string;
   onTag: (tag: string) => void;
   onDialog: (dialog: DialogChoice) => void;
+  /** The transactions ticked to change together. */
+  picked: ReadonlySet<string>;
+  onPick: (id: string, on: boolean) => void;
 }
 
 /** The schedule a transaction was matched to, opening it for editing. */
@@ -128,6 +131,7 @@ function AmountCells({ amount, balance, context }: { amount: number; balance: nu
 export function PendingRow({ payment, balance, context }: { payment: PendingTransaction; balance?: number; context: RowContext }) {
   return (
     <tr data-testid={`pending-${payment.payee}`} className="app-table-muted">
+      <td className="c-pick" />
       <DateCells date={payment.date} accountId={payment.accountId} context={context} />
       <td className="c-payee">
         <Typography.Text>{payment.payee}</Typography.Text>
@@ -233,6 +237,13 @@ export function TransactionRow({ transaction, context }: { transaction: Transact
   const open = (kind: NonNullable<DialogChoice>['kind']) => () => context.onDialog({ kind, transaction });
   return (
     <tr data-testid={`transaction-${transaction.payee}`}>
+      <td className="c-pick">
+        <Checkbox
+          aria-label={`Choose ${transaction.payee}`}
+          checked={context.picked.has(transaction.id)}
+          onChange={(event) => context.onPick(transaction.id, event.target.checked)}
+        />
+      </td>
       <DateCells date={transaction.date} accountId={transaction.accountId} context={context} />
       <PayeeCell transaction={transaction} context={context} />
       <CategoryCell transaction={transaction} context={context} />

@@ -9,7 +9,7 @@ import {
   type TransactionSort,
 } from '@budget/core';
 import { PlusOutlined, TagOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Spin, Switch } from 'antd';
+import { Alert, Button, Checkbox, Flex, Spin, Switch } from 'antd';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { MoreRows, useDrawnRows } from '../../components/MoreRows.tsx';
@@ -19,6 +19,7 @@ import { useQueryValues } from '../../queryValues.ts';
 import { clause } from '../../searchLink.ts';
 import { Muted, PageHeader, SelectField } from '../../ui.tsx';
 import { listOrder, orderedBy } from './order.ts';
+import { BulkActions } from './BulkEdit.tsx';
 import { PendingRow, TransactionRow, type RowContext } from './rows.tsx';
 import { TransactionDialog, type DialogChoice } from './TransactionDialog.tsx';
 import { TransactionTable } from './TransactionTable.tsx';
@@ -69,6 +70,17 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const actions = useTransactionActions();
   const [dialog, setDialog] = useState<DialogChoice>(null);
   const { drawn, showMore } = useDrawnRows();
+  // Transactions ticked to change together. Only those still listed count.
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const pick = (ids: string[], on: boolean) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
 
   const setFilter = (key: string, value: string | null, replace = false) => {
     const next = new URLSearchParams(params);
@@ -113,7 +125,12 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     tag,
     onTag: (name) => setFilter('q', clause('tag', name)),
     onDialog: setDialog,
+    picked,
+    onPick: (id, on) => pick([id], on),
   };
+  const shownRows = rows.slice(0, drawn);
+  const selected = rows.filter((transaction) => picked.has(transaction.id));
+  const allShownPicked = shownRows.length > 0 && shownRows.every((transaction) => picked.has(transaction.id));
 
   // Pending payments go above the rest, so they only show in the usual order, and are never in a pot.
   // A search picks them out too, as payments that aren't settled.
@@ -209,14 +226,43 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       )}
       {transactions.error && <Alert type="error" title={transactions.error.message} />}
 
-      <TransactionTable showAccount={!accountId} showBalance={showBalance} sort={sort} order={order} onSort={sortBy}>
+      <TransactionTable
+        showAccount={!accountId}
+        showBalance={showBalance}
+        sort={sort}
+        order={order}
+        onSort={sortBy}
+        pickAll={
+          <Checkbox
+            aria-label="Choose all shown"
+            checked={allShownPicked}
+            indeterminate={selected.length > 0 && !allShownPicked}
+            disabled={shownRows.length === 0}
+            onChange={(event) =>
+              pick(
+                shownRows.map((transaction) => transaction.id),
+                event.target.checked,
+              )
+            }
+          />
+        }
+      >
         {pendingRows.map(({ payment, balance }) => (
           <PendingRow key={`pending-${payment.importId}`} payment={payment} balance={balance} context={context} />
         ))}
-        {rows.slice(0, drawn).map((transaction) => (
+        {shownRows.map((transaction) => (
           <TransactionRow key={transaction.id} transaction={transaction} context={context} />
         ))}
       </TransactionTable>
+      {/* After the table, so it stays at the bottom of the screen while scrolling it. */}
+      <BulkActions
+        selected={selected}
+        groups={context.groups}
+        categories={categoryList}
+        accounts={accounts.data ?? []}
+        knownTags={(tags.data ?? []).map((item) => item.tag)}
+        onClear={() => setPicked(new Set())}
+      />
       {transactions.isPending && (
         <Flex justify="center">
           <Spin size="small" />

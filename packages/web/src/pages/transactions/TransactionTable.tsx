@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 import { PlainButton } from '../../ui.tsx';
 
 /** Column widths in pixels; the payee takes what's left, at least PAYEE_MIN. */
-const COLUMN_WIDTHS = { date: 120, account: 150, category: 260, amount: 120, balance: 120, actions: 56 };
+const COLUMN_WIDTHS = { pick: 40, date: 120, account: 150, category: 260, amount: 120, balance: 120, actions: 56 };
 const PAYEE_MIN = 200;
 const tableWidth = (withAccount: boolean, withBalance: boolean) =>
+  COLUMN_WIDTHS.pick +
   COLUMN_WIDTHS.date +
   PAYEE_MIN +
   COLUMN_WIDTHS.category +
@@ -50,8 +51,9 @@ export function TransactionTable({
   showAccount,
   showBalance,
   children,
+  pickAll,
   ...sorting
-}: Sorting & { showAccount: boolean; showBalance: boolean; children: ReactNode }) {
+}: Sorting & { showAccount: boolean; showBalance: boolean; children: ReactNode; /** Chooses every row shown. */ pickAll: ReactNode }) {
   const { sort, order } = sorting;
   const ariaSort = (column: TransactionSort) => (column === sort ? (order === 'asc' ? 'ascending' : 'descending') : undefined);
   const heading = (column: TransactionSort, label: string, className: string, align?: 'right') => (
@@ -65,6 +67,7 @@ export function TransactionTable({
       {/* Fixed column widths, so loading more rows never moves the columns. */}
       <table className="app-table tx-table" style={{ minWidth: tableWidth(showAccount, showBalance) }}>
         <colgroup>
+          <col style={{ width: COLUMN_WIDTHS.pick }} />
           <col style={{ width: COLUMN_WIDTHS.date }} />
           {showAccount && <col style={{ width: COLUMN_WIDTHS.account }} />}
           <col />
@@ -75,6 +78,7 @@ export function TransactionTable({
         </colgroup>
         <thead>
           <tr>
+            <th className="c-pick">{pickAll}</th>
             {heading('date', 'Date', 'c-date')}
             {showAccount && heading('account', 'Account', 'hide-narrow')}
             {heading('payee', 'Payee', 'c-payee')}

@@ -1,0 +1,156 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { account, choose, mockApi, page, renderApp } from './harness.tsx';
+
+const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
+const categories = [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
+const tx = (id: string, payee: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  accountId: 'acc-1',
+  date: '2026-12-02',
+  amount: -1000,
+  payee,
+  memo: '',
+  note: '',
+  tags: [],
+  categoryId: null,
+  source: 'bank',
+  ...extra,
+});
+const transactions = [tx('t1', 'Landlord', { tags: ['home'] }), tx('t2', 'Shop', { source: 'manual' }), tx('t3', 'Cafe')];
+
+function setup(extra: Record<string, unknown> = {}) {
+  return mockApi({
+    'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
+    'GET /api/categories': { groups, categories },
+    'GET /api/transactions': page(transactions),
+    'GET /api/tags': [{ tag: 'home', count: 1 }],
+    'POST /api/transactions/bulk': { changed: 2, skipped: [] },
+    'POST /api/transactions/bulk-delete': { changed: 1, skipped: [{ id: 't2', reason: 'Transaction t2 not found' }] },
+    ...extra,
+  });
+}
+
+describe('bulk editing transactions', () => {
+  it('changes the category, payee and tags of those chosen, and only what’s filled in', async () => {
+    const api = setup();
+    const { user } = renderApp('/transactions?accountId=all');
+    await screen.findByTestId('transaction-Landlord');
+    expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Choose Landlord'));
+    await user.click(screen.getByLabelText('Choose Shop'));
+    const toolbar = screen.getByRole('toolbar', { name: 'Chosen transactions' });
+    expect(toolbar).toHaveTextContent('2 transactions chosen');
+    expect(screen.getByLabelText('Choose all shown')).not.toBeChecked();
+
+    await user.click(within(toolbar).getByRole('button', { name: /Edit/ }));
+    const form = await screen.findByRole('form', { name: 'Edit transactions' });
+    const save = within(form).getByRole('button', { name: 'Change 2 transactions' });
+    expect(save).toBeDisabled();
+    await choose(user, form, 'Category', 'Rent');
+    await user.type(within(form).getByLabelText('Payee'), ' Landlords ');
+    await user.type(within(form).getByLabelText('Add tags', { selector: 'input' }), 'Bills,');
+    await choose(user, form, 'Take off tags', 'home');
+    await user.click(save);
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({
+        ids: ['t1', 't2'],
+        categoryId: 'rent',
+        transferAccountId: null,
+        payee: 'Landlords',
+        addTags: ['bills'],
+        removeTags: ['home'],
+      }),
+    );
+    expect(await screen.findByText('Changed 2 transactions')).toBeInTheDocument();
+    // Done, so nothing's chosen any more.
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument());
+  });
+
+  it('can make them uncategorised, or transfers, and closes without changing anything', async () => {
+    const api = setup();
+    const { user } = renderApp('/transactions?accountId=all');
+    await screen.findByTestId('transaction-Cafe');
+    await user.click(screen.getByLabelText('Choose Cafe'));
+    const toolbar = screen.getByRole('toolbar', { name: 'Chosen transactions' });
+    expect(toolbar).toHaveTextContent('1 transaction chosen');
+
+    await user.click(within(toolbar).getByRole('button', { name: /Edit/ }));
+    let form = await screen.findByRole('form', { name: 'Edit transactions' });
+    // None of them has a tag, so there's none to take off.
+    expect(within(form).queryByLabelText('Take off tags')).not.toBeInTheDocument();
+    await choose(user, form, 'Category', 'Uncategorised');
+    await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({ ids: ['t3'], categoryId: null, transferAccountId: null }),
+    );
+
+    await user.click(await screen.findByLabelText('Choose Cafe'));
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
+    form = await screen.findByRole('form', { name: 'Edit transactions' });
+    await choose(user, form, 'Category', 'Transfer: Savings');
+    await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/transactions/bulk')[1]?.body).toEqual({
+        ids: ['t3'],
+        categoryId: 'transfer',
+        transferAccountId: 'acc-2',
+      }),
+    );
+
+    await user.click(await screen.findByLabelText('Choose Cafe'));
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
+    await screen.findByRole('form', { name: 'Edit transactions' });
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit 1 transaction' })).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transactions' })).not.toBeInTheDocument());
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toBeInTheDocument();
+    expect(api.sent('POST', '/api/transactions/bulk')).toHaveLength(2);
+  });
+
+  it('chooses every row shown, and none again', async () => {
+    setup();
+    const { user } = renderApp('/transactions?accountId=all');
+    await screen.findByTestId('transaction-Landlord');
+    await user.click(screen.getByLabelText('Choose all shown'));
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('3 transactions chosen');
+    expect(screen.getByLabelText('Choose Cafe')).toBeChecked();
+    await user.click(screen.getByLabelText('Choose Cafe'));
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('2 transactions chosen');
+    await user.click(screen.getByLabelText('Choose all shown'));
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('3 transactions chosen');
+    await user.click(screen.getByLabelText('Choose all shown'));
+    expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Choose Shop'));
+    await user.click(screen.getByRole('button', { name: 'Choose none' }));
+    expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
+  });
+
+  it('deletes those chosen, warning about ones from the bank, and says which it couldn’t', async () => {
+    const api = setup();
+    const { user } = renderApp('/transactions?accountId=all');
+    await screen.findByTestId('transaction-Landlord');
+    await user.click(screen.getByLabelText('Choose Landlord'));
+    await user.click(screen.getByLabelText('Choose Shop'));
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Delete/ }));
+    expect(await screen.findByText('Delete 2 transactions?')).toBeInTheDocument();
+    expect(screen.getByText(/1 came from the bank and won’t be imported again/)).toBeInTheDocument();
+    await user.click(within(screen.getByRole('tooltip')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.sent('POST', '/api/transactions/bulk-delete')[0]?.body).toEqual({ ids: ['t1', 't2'] }));
+    expect(await screen.findByText('Deleted 1 transaction; left 1 as they were: Transaction t2 not found')).toBeInTheDocument();
+  });
+
+  it('warns about nothing from the bank when none are, and says when it fails', async () => {
+    setup({ 'POST /api/transactions/bulk-delete': { status: 500, body: { error: 'Database gone' } } });
+    const { user } = renderApp('/transactions?accountId=all');
+    await screen.findByTestId('transaction-Shop');
+    await user.click(screen.getByLabelText('Choose Shop'));
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Delete/ }));
+    expect(await screen.findByText('Delete 1 transaction?')).toBeInTheDocument();
+    expect(screen.queryByText(/came from the bank/)).not.toBeInTheDocument();
+    await user.click(within(screen.getByRole('tooltip')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('Database gone')).toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toBeInTheDocument();
+  });
+});

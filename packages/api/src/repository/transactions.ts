@@ -10,6 +10,8 @@ import {
   type SpendingReport,
   type Transaction,
   type UpdateTransactionInput,
+  type BulkEditInput,
+  type BulkResult,
 } from '@budget/core';
 import {
   and,
@@ -29,7 +31,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
-import { BadRequestError } from '../errors.ts';
+import { BadRequestError, NotFoundError } from '../errors.ts';
 import {
   type TransactionRow,
   type TransactionFilter,
@@ -313,6 +315,42 @@ export class TransactionStore extends PendingStore {
         .where(and(eq(schema.transactions.id, current.transferId), eq(schema.transactions.madeForTransfer, true)));
     }
     return this.getTransaction(transactionId);
+  }
+
+  /**
+   * Makes the same changes to many transactions, one at a time as each would
+   * be edited by itself. One that can't take them, such as a transfer to its
+   * own account, or one already gone with the other side of a transfer, is skipped.
+   */
+  async bulkEdit({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
+    // A category that isn't there is wrong for all of them.
+    await this.requireCategory(changes.categoryId, true);
+    return this.eachOf(ids, async (transactionId) => {
+      const tags =
+        addTags || removeTags
+          ? (await this.transactionRow(transactionId)).tags.filter((tag) => !removeTags?.includes(tag)).concat(addTags ?? [])
+          : undefined;
+      await this.updateTransaction(transactionId, { ...changes, ...(tags ? { tags: [...new Set(tags)] } : {}) });
+    });
+  }
+
+  /** Deletes many transactions, as each would be deleted by itself. */
+  async bulkDelete(ids: string[]): Promise<BulkResult> {
+    return this.eachOf(ids, (transactionId) => this.deleteTransaction(transactionId));
+  }
+
+  private async eachOf(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
+    const result: BulkResult = { changed: 0, skipped: [] };
+    for (const transactionId of new Set(ids)) {
+      try {
+        await change(transactionId);
+        result.changed++;
+      } catch (error) {
+        if (!(error instanceof BadRequestError || error instanceof NotFoundError)) throw error;
+        result.skipped.push({ id: transactionId, reason: error.message });
+      }
+    }
+    return result;
   }
 
   /** Deletes a transaction. One from the bank is remembered, so syncing doesn't bring it back. */

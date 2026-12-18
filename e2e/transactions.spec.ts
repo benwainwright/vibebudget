@@ -103,6 +103,29 @@ test('makes a rule from a transaction', async () => {
   await expect(app.rules.rules).toContainText(['Cinema']);
 });
 
+test('changes several transactions at once, then deletes them together', async () => {
+  const { transactions } = app;
+  await transactions.goto(current);
+  await transactions.choose('Gift');
+  await transactions.choose('Cinema');
+  await expect(transactions.chosen).toContainText('2 transactions chosen');
+  await transactions.editChosen({ category: 'Groceries', tags: ['weekend'] });
+  await expect(transactions.chosen).toBeHidden();
+  for (const payee of ['Gift', 'Cinema']) {
+    await expect(transactions.category(payee)).toHaveValue('Groceries');
+    await expect(transactions.tag(payee, 'weekend')).toBeVisible();
+  }
+  await expect(transactions.category('Village Bakery')).toHaveValue('Groceries');
+  await expect(transactions.tag('Village Bakery', 'weekend')).toHaveCount(0);
+
+  await transactions.choose('Gift');
+  await transactions.choose('Cinema');
+  await transactions.deleteChosen();
+  await expect(transactions.transaction('Gift')).toHaveCount(0);
+  await expect(transactions.transaction('Cinema')).toHaveCount(0);
+  await expect(transactions.transaction('Village Bakery')).toBeVisible();
+});
+
 test('categorises a pending card payment, which keeps its category once it settles', async () => {
   const { transactions } = app;
   const [monzo] = (await api.linkBank('monzo')) as [string];

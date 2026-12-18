@@ -248,11 +248,14 @@ body {
     background: none !important;
   }
   .tx-table tbody tr {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'payee amt'
-      'date bal'
-      'cat act';
+      'pick payee amt'
+      'pick date bal'
+      'pick cat act';
+  }
+  .tx-table tbody .c-pick {
+    grid-area: pick;
   }
   .tx-table .c-payee {
     grid-area: payee;
@@ -500,5 +503,22 @@ body {
     flex: 1 1 140px;
     width: auto !important;
     min-width: 0;
+  }
+}
+
+/* What to do with the transactions ticked, kept in reach while scrolling. */
+.bulk-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 8px 12px;
+  background: #e6f4ff;
+  border: 1px solid #91caff;
+  border-radius: 8px;
+}
+@media (max-width: 575px) {
+  /* Above the tabs along the bottom. */
+  .bulk-actions {
+    bottom: calc(56px + 8px + env(safe-area-inset-bottom));
   }
 }

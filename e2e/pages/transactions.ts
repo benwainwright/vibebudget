@@ -105,6 +105,39 @@ export class TransactionsPage extends Component {
     await this.page.getByRole('button', { name: 'Delete', exact: true }).click();
   }
 
+  /** Ticks a transaction, to change it along with others. */
+  async choose(payee: string) {
+    await this.transaction(payee).getByLabel(`Choose ${payee}`).check();
+  }
+
+  /** What to do with the transactions ticked. */
+  get chosen(): Locator {
+    return this.page.getByRole('toolbar', { name: 'Chosen transactions' });
+  }
+
+  /** Changes every transaction ticked at once. */
+  async editChosen(change: { category?: string; tags?: string[] }) {
+    await this.chosen.getByRole('button', { name: 'Edit' }).click();
+    const form = this.page.getByRole('form', { name: 'Edit transactions' });
+    if (change.category) {
+      await form.getByLabel('Category').pressSequentially(change.category.slice(0, 4));
+      await this.option(change.category).click();
+    }
+    for (const tag of change.tags ?? []) {
+      await form.getByLabel('Add tags').pressSequentially(tag);
+      await form.getByLabel('Add tags').press('Enter');
+    }
+    // Closes the tags' suggestions, which would cover the button.
+    if (change.tags) await form.getByText('Only what you fill in changes').click();
+    await form.getByRole('button', { name: /^Change \d+ transactions?$/ }).click();
+    await expect(form).toBeHidden();
+  }
+
+  async deleteChosen() {
+    await this.chosen.getByRole('button', { name: 'Delete' }).click();
+    await this.page.getByRole('tooltip').getByRole('button', { name: 'Delete', exact: true }).click();
+  }
+
   /** Edits a transaction's payee, amount, note and tags. */
   async edit(payee: string, change: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
     await this.menu(payee, 'Edit');
