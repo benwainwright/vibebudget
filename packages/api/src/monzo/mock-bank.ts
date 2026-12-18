@@ -22,6 +22,8 @@ import type { MonzoTransaction, MonzoWebhook } from './client.ts';
  *   as Monzo does, and a repeated dedupe id does nothing.
  * - `POST /mock/pots/:id/minimum` sets what must stay in a pot; like Monzo, a
  *   withdrawal that would go below it is refused as insufficient funds.
+ * - `POST /mock/pots/:id/withdraw-slowly` takes money out of a pot that, like
+ *   a savings pot's, only reaches the account on `POST /mock/arrive`.
  */
 export function createMonzoMock(options: { today?: () => Date } = {}) {
   const today = options.today ?? (() => new Date());
@@ -40,6 +42,8 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     { id: 'pot_mock_old', name: 'Old pot', balance: 0, currency: 'GBP', deleted: true },
   ];
   const minimums = new Map<string, number>();
+  /** Withdrawals from savings pots that have left the pot and not reached the account. */
+  let onItsWay: { potId: string; amount: number }[] = [];
   const dedupeIds = new Set<string>();
   let webhooks: MonzoWebhook[] = [];
 
@@ -145,6 +149,21 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
 
   app.post('/mock/pots/:id/minimum', async (c) => {
     minimums.set(c.req.param('id'), Math.round(Number((await c.req.json<{ minimum: string }>()).minimum) * 100));
+    return c.json({ ok: true });
+  });
+
+  app.post('/mock/pots/:id/withdraw-slowly', async (c) => {
+    const pot = pots.find((candidate) => candidate.id === c.req.param('id')) as (typeof pots)[number];
+    const amount = Math.round(Number((await c.req.json<{ amount: string }>()).amount) * 100);
+    pot.balance -= amount;
+    onItsWay.push({ potId: pot.id, amount });
+    return c.json({ ok: true });
+  });
+
+  app.post('/mock/arrive', (c) => {
+    for (const { potId, amount } of onItsWay)
+      add({ created: at(0), amount, description: potId, scheme: 'uk_retail_pot', metadata: { pot_id: potId } });
+    onItsWay = [];
     return c.json({ ok: true });
   });
 

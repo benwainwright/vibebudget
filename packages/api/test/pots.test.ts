@@ -2,7 +2,7 @@ import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condi
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
-import { createTestApp } from './helpers.ts';
+import { NOW, createTestApp } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -392,6 +392,40 @@ describe('pots', () => {
     const after = await account();
     expect(after.balance).toBe(before.balance - 350);
     expect(after.bankBalance).toBe(after.balance);
+  });
+
+  it('keeps money that has left a pot but not arrived out of the budget until it does', async () => {
+    const accountId = await link();
+    const readyToAssign = async () => (await m.call('GET', `/budget/${NOW.toISOString().slice(0, 7)}`)).body.readyToAssign;
+    const before = await readyToAssign();
+    const withdraw = (amount: string) =>
+      m.monzoMock.request('/mock/pots/pot_mock_holiday/withdraw-slowly', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ amount }),
+      });
+    await withdraw('30.00');
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    const accounts = (await m.call('GET', '/accounts')).body as { name: string; balance: number; onBudget: boolean }[];
+    const onItsWay = accounts.find((account) => account.name.endsWith(': on its way'));
+    expect(onItsWay).toMatchObject({ balance: 3000, onBudget: false });
+    expect(await balances()).toMatchObject({ Holiday: 7000 });
+    expect(await readyToAssign()).toBe(before - 3000);
+    // Syncing again changes nothing; another withdrawal joins it.
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    expect(await readyToAssign()).toBe(before - 3000);
+    await withdraw('10.00');
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    expect(await readyToAssign()).toBe(before - 4000);
+
+    // When it arrives, it comes from the money on its way, and can be spent.
+    await m.monzoMock.request('/mock/arrive', { method: 'POST' });
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    await m.call('POST', `/accounts/${accountId}/sync`);
+    const after = (await m.call('GET', '/accounts')).body as { id: string; name: string; balance: number }[];
+    expect(after.find((account) => account.name.endsWith(': on its way'))?.balance).toBe(0);
+    expect(await balances()).toMatchObject({ Holiday: 6000 });
+    expect(await readyToAssign()).toBe(before);
   });
 
   it('keeps a category chosen for a pending payment, and gives it to the transaction when it settles', async () => {

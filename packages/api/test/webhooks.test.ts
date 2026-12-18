@@ -216,6 +216,11 @@ describe('Monzo webhooks', () => {
     const [side] = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items;
     expect(side).toMatchObject({ payee: 'Holiday', amount: -2000, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: holiday.id });
 
+    // A move out of the pot that hasn't settled waits, as a pending payment does.
+    const pending = { ...move, id: 'tx_waiting', amount: 1500, settled: '', ...pot('pot_mock_holiday') };
+    expect(await (await send({ type: 'transaction.created', data: pending })).json()).toEqual({ imported: 0 });
+    expect((await accounts()).find((account) => account.id === holiday.id)?.balance).toBe(holiday.balance + 2000);
+
     // A pot the app doesn't have an account for yet waits for the hourly sync.
     expect(await (await send({ type: 'transaction.created', data: { ...move, id: 'tx_new', ...pot('pot_new') } })).json()).toEqual({
       ignored: true,
