@@ -142,6 +142,11 @@ export class CoverPage extends Component {
 
   /** Moves the money from a category, or from Ready to Assign. */
   async takeFrom(name: string) {
-    await this.page.getByRole('button', { name: `Take it from ${name}` }).click();
+    await this.source(name).click();
+  }
+
+  /** A category the money could come from; its description says what taking it would do to its bills. */
+  source(name: string): Locator {
+    return this.page.getByRole('button', { name: `Take it from ${name}` });
   }
 }

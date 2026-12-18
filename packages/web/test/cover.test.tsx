@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { billRisk } from '../src/pages/CoverPage.tsx';
 import { emptyBudget, mockApi, renderApp } from './harness.tsx';
 
 const line = (id: string, name: string, available: number, extra: Record<string, unknown> = {}) => ({
@@ -27,9 +28,10 @@ const budget = (readyToAssign: number, lines: ReturnType<typeof line>[]) => ({
   ],
 });
 
-const dashboard = (billsAtRisk: unknown[] = []) => ({
+const dashboard = (billsAtRisk: unknown[] = [], billsDue: unknown[] = []) => ({
   period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
   billsAtRisk,
+  billsDue,
   upcoming: [],
   uncategorised: 0,
   uncategorisedPending: 0,
@@ -49,7 +51,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(readyToAssign: number, lines: ReturnType<typeof line>[], risks: unknown[] = []) {
+const bill = (name: string, date: string, amount: number) => ({ recurringId: name, name, date, amount: -amount, status: 'due' as const });
+
+const due = (categoryId: string, ...payments: ReturnType<typeof bill>[]) => ({
+  categoryId,
+  needed: payments.reduce((sum, payment) => sum - payment.amount, 0),
+  payments,
+});
+
+function setup(readyToAssign: number, lines: ReturnType<typeof line>[], risks: unknown[] = [], dues: unknown[] = []) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
   // Moves change what the budget says next time, as the server's would.
@@ -57,7 +67,7 @@ function setup(readyToAssign: number, lines: ReturnType<typeof line>[], risks: u
   return mockApi({
     'GET /api/accounts': [],
     'GET /api/budget/2026-12': () => budget(state.readyToAssign, state.lines),
-    'GET /api/dashboard': dashboard(risks),
+    'GET /api/dashboard': dashboard(risks, dues),
     'POST /api/budget/2026-12/move': ({ body }: { body: { fromCategoryId: string; toCategoryId: string; amount: number } }) => {
       for (const one of state.lines) {
         if (one.id === body.fromCategoryId) one.available -= body.amount;
@@ -143,6 +153,39 @@ describe('covering a category from the home page', () => {
     expect(await screen.findByTestId('cover-need')).toHaveTextContent(
       'Car is £5.00 overspent, and £10.00 short with its bills still to pay.',
     );
+  });
+
+  it('works out which bill taking money would put at risk', () => {
+    const bills = due('house', bill('Water', '2026-12-20', 1000), bill('Rent', '2026-12-28', 2000));
+    expect(billRisk(5000, 1000, undefined)).toBeNull();
+    expect(billRisk(5000, 2000, bills)).toEqual({ needed: 3000, spare: 2000, short: 0, atRisk: undefined });
+    // £25 left pays the water but not all the rent.
+    expect(billRisk(5000, 2500, bills)).toMatchObject({ short: 500, atRisk: { name: 'Rent' } });
+    // Asking for more than it has takes all of it, and the first bill goes short.
+    expect(billRisk(5000, 9000, bills)).toMatchObject({ short: 3000, atRisk: { name: 'Water' } });
+  });
+
+  it('shows, for each category, whether taking from it would leave its own bills short', async () => {
+    setup(
+      1000,
+      [line('food', 'Food', -1500), line('house', 'House', 4000), line('fun', 'Fun', 6000), line('car', 'Car', 9000)],
+      [],
+      [due('house', bill('Rent', '2026-12-28', 3000)), due('car', bill('Insurance', '2026-12-22', 2000))],
+    );
+    const { user } = renderApp('/cover/food');
+    const house = await screen.findByRole('button', { name: 'Take it from House' });
+    expect(house).toHaveAccessibleDescription('Puts Rent at risk, due 28 Dec 2026: its bills would be £5.00 short');
+    expect(house).toHaveClass('picker-option-risk');
+    const car = screen.getByRole('button', { name: 'Take it from Car' });
+    expect(car).toHaveAccessibleDescription('Its £20.00 of bills stay covered. £70.00 is spare.');
+    expect(car).not.toHaveClass('picker-option-risk');
+    expect(screen.getByRole('button', { name: 'Take it from Fun' })).not.toHaveAccessibleDescription();
+    expect(screen.getByRole('button', { name: 'Take it from Ready to Assign' })).not.toHaveAccessibleDescription();
+    // A smaller amount leaves enough for the rent.
+    const amount = screen.getByLabelText('Amount to move');
+    await user.clear(amount);
+    await user.type(amount, '10');
+    expect(house).toHaveAccessibleDescription('Its £30.00 of bills stay covered. £10.00 is spare.');
   });
 
   it('says when there’s nothing to cover, nothing to take it from, or no such category', async () => {

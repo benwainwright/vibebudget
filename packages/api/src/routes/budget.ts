@@ -6,6 +6,7 @@ import {
   withScheduled,
   payPeriod,
   billsAtRisk,
+  billsDue,
   upcomingPayments,
   type Dashboard,
   moveMoneySchema,
@@ -50,9 +51,11 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
           repository.uncategorisedCounts(monthOf(today)),
         ]);
         const period = payPeriod(recurring, today);
+        const thisMonth = computeBudget(input, monthOf(today));
         const dashboard: Dashboard = {
           period,
-          billsAtRisk: billsAtRisk(computeBudget(input, monthOf(today)), recurring, matches, period, today),
+          billsAtRisk: billsAtRisk(thisMonth, recurring, matches, period, today),
+          billsDue: billsDue(thisMonth, recurring, matches, period, today),
           upcoming: upcomingPayments(recurring, matches, today),
           ...counts,
           month: monthOf(today),

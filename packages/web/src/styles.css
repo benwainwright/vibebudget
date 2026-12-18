@@ -428,6 +428,12 @@ body {
   background: #e6f4ff;
 }
 
+/* Taking from it would leave its own bills short. */
+.picker-option-risk {
+  background: #fff2f0;
+  box-shadow: inset 3px 0 0 #ff4d4f;
+}
+
 /* The round add button above the tabs on a phone. */
 .fab {
   position: fixed;

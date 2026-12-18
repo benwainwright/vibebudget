@@ -46,6 +46,43 @@ export interface BillAtRisk {
   payments: ScheduledPayment[];
 }
 
+/** The bills a category still has to pay this pay period. */
+export interface BillsDue {
+  categoryId: string;
+  /** What they come to. */
+  needed: Minor;
+  /** Soonest first. */
+  payments: ScheduledPayment[];
+}
+
+/** Each category's scheduled bills not yet paid this pay period, soonest first. */
+export function billsDue(
+  budget: BudgetMonth,
+  recurring: readonly RecurringTransaction[],
+  matches: readonly ScheduleMatch[],
+  period: PayPeriod,
+  today: IsoDate,
+): BillsDue[] {
+  const lines = new Set(budget.groups.flatMap((group) => group.categories).map((line) => line.id));
+  const unpaid = new Map<string, ScheduledPayment[]>();
+  for (const schedule of recurring) {
+    if (schedule.categoryId === null || !lines.has(schedule.categoryId) || schedule.amount === null || schedule.amount >= 0) continue;
+    const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
+    for (const date of occurrences(schedule, period.from, period.to)) {
+      if (isPaid(schedule, date, paid)) continue;
+      const status = addDays(date, TOLERANCE_DAYS[schedule.frequency]) < today ? 'late' : 'due';
+      const list = unpaid.get(schedule.categoryId) ?? [];
+      list.push({ recurringId: schedule.id, name: schedule.name, date, amount: schedule.amount, status });
+      unpaid.set(schedule.categoryId, list);
+    }
+  }
+  return [...unpaid].map(([categoryId, payments]) => ({
+    categoryId,
+    needed: payments.reduce((sum, payment) => sum - (payment.amount as Minor), 0),
+    payments: payments.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name)),
+  }));
+}
+
 /**
  * The categories that can't cover the bills still to pay this pay period,
  * going by what each has available in `budget` (this month's).
@@ -58,26 +95,11 @@ export function billsAtRisk(
   today: IsoDate,
 ): BillAtRisk[] {
   const lines = new Map(budget.groups.flatMap((group) => group.categories).map((line) => [line.id, line]));
-  const unpaid = new Map<string, ScheduledPayment[]>();
-  for (const schedule of recurring) {
-    const line = schedule.categoryId === null ? undefined : lines.get(schedule.categoryId);
-    if (!line || schedule.amount === null || schedule.amount >= 0) continue;
-    const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    for (const date of occurrences(schedule, period.from, period.to)) {
-      if (isPaid(schedule, date, paid)) continue;
-      const status = addDays(date, TOLERANCE_DAYS[schedule.frequency]) < today ? 'late' : 'due';
-      const list = unpaid.get(line.id) ?? [];
-      list.push({ recurringId: schedule.id, name: schedule.name, date, amount: schedule.amount, status });
-      unpaid.set(line.id, list);
-    }
-  }
   const risks: BillAtRisk[] = [];
-  for (const [categoryId, payments] of unpaid) {
+  for (const { categoryId, needed, payments } of billsDue(budget, recurring, matches, period, today)) {
     const line = lines.get(categoryId) as NonNullable<ReturnType<typeof lines.get>>;
-    const needed = payments.reduce((sum, payment) => sum - (payment.amount as Minor), 0);
     const short = needed - Math.max(0, line.available);
     if (short <= 0) continue;
-    payments.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
     risks.push({ categoryId, name: line.name, available: line.available, needed, short, payments });
   }
   return risks.sort(
@@ -125,6 +147,8 @@ export function upcomingPayments(
 export interface Dashboard {
   period: PayPeriod;
   billsAtRisk: BillAtRisk[];
+  /** Every category's bills still to pay this pay period, whether it can cover them or not. */
+  billsDue: BillsDue[];
   /** Scheduled payments due in the next week, and ones that are overdue. */
   upcoming: ScheduledPayment[];
   /** On-budget transactions this month with no category yet. */

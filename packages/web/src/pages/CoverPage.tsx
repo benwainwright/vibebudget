@@ -1,14 +1,43 @@
-import { currentMonth, INCOME_CATEGORY_ID, toDecimalString, type BudgetMonth, type Minor } from '@budget/core';
-import { CheckCircleTwoTone } from '@ant-design/icons';
+import { currentMonth, INCOME_CATEGORY_ID, toDecimalString, type BillsDue, type BudgetMonth, type Minor } from '@budget/core';
+import { CheckCircleOutlined, CheckCircleTwoTone, WarningOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Input, Skeleton, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { money, parseMoneyInput } from '../format.ts';
+import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useBudget, useDashboard, useOptimistic } from '../queries.ts';
 import { moveInBudget } from './BudgetPage.tsx';
 import { Amount, Muted, PageHeader } from '../ui.tsx';
+
+/** What taking money from a category does to the bills it still has to pay this pay period. */
+export function billRisk(available: Minor, taking: Minor, due: BillsDue | undefined) {
+  if (!due) return null;
+  const left = available - Math.min(taking, available);
+  const short = due.needed - Math.max(left, 0);
+  // Paid soonest first, so the first bill the money left can't reach is the one at risk.
+  let paid = Math.max(left, 0);
+  const atRisk = due.payments.find((payment) => (paid -= -(payment.amount as Minor)) < 0);
+  return { needed: due.needed, spare: available - due.needed, short, atRisk };
+}
+
+/** Under a category you could take from: whether its bills would still be covered. */
+function RiskNote({ risk }: { risk: ReturnType<typeof billRisk> }) {
+  if (!risk) return null;
+  if (risk.atRisk) {
+    return (
+      <Typography.Text type="danger" style={{ fontSize: 12 }}>
+        <WarningOutlined aria-hidden /> Puts {risk.atRisk.name} at risk, due {formatDate(risk.atRisk.date)}: its bills would be{' '}
+        {money(risk.short)} short
+      </Typography.Text>
+    );
+  }
+  return (
+    <Typography.Text type="success" style={{ fontSize: 12 }}>
+      <CheckCircleOutlined aria-hidden /> Its {money(risk.needed)} of bills stay covered. {money(risk.spare)} is spare.
+    </Typography.Text>
+  );
+}
 
 /**
  * A whole page, for a phone, for covering a category that has spent more
@@ -37,6 +66,7 @@ export function CoverPage() {
 
   // Bills still to pay this period, which the dashboard knows; the rest comes from the budget, so it follows each move at once.
   const bills = dashboard.data?.billsAtRisk.find((risk) => risk.categoryId === categoryId)?.needed ?? 0;
+  const dueIn = new Map(dashboard.data?.billsDue.map((due) => [due.categoryId, due]));
   const over = Math.max(-line.available, 0);
   const short = Math.max(over, bills - Math.max(line.available, 0));
   const amount = text === null ? short : parseMoneyInput(text);
@@ -96,27 +126,39 @@ export function CoverPage() {
               onChange={(event) => setText(event.currentTarget.value)}
               status={amount === null || amount <= 0 ? 'error' : undefined}
             />
-            <Muted small>Tap where it comes from. If that has less, it gives what it has.</Muted>
+            <Muted small>
+              Tap where it comes from. If that has less, it gives what it has. Each says whether its own bills due before your next pay
+              would still be covered.
+            </Muted>
           </Flex>
           {sources.length === 0 ? (
             <Alert type="warning" title="No category has money left to move this month." />
           ) : (
             <div role="list" aria-label="Take it from" className="cover-sources">
-              {sources.map((source, index) => (
-                <div key={source.id} role="listitem">
-                  {(index === 0 || sources[index - 1]?.group !== source.group) && <div className="picker-group">{source.group}</div>}
-                  <button
-                    type="button"
-                    className="picker-option"
-                    disabled={amount === null || amount <= 0}
-                    aria-label={`Take it from ${source.name}`}
-                    onClick={() => take(source)}
-                  >
-                    <span>{source.name}</span>
-                    <Amount value={source.available} />
-                  </button>
-                </div>
-              ))}
+              {sources.map((source, index) => {
+                const risk = billRisk(source.available, amount !== null && amount > 0 ? amount : 0, dueIn.get(source.id));
+                return (
+                  <div key={source.id} role="listitem" data-testid={`source-${source.name}`}>
+                    {(index === 0 || sources[index - 1]?.group !== source.group) && <div className="picker-group">{source.group}</div>}
+                    <button
+                      type="button"
+                      className={risk?.atRisk ? 'picker-option picker-option-risk' : 'picker-option'}
+                      disabled={amount === null || amount <= 0}
+                      aria-label={`Take it from ${source.name}`}
+                      aria-describedby={risk ? `risk-${source.id}` : undefined}
+                      onClick={() => take(source)}
+                    >
+                      <Flex vertical align="start" gap={2} style={{ textAlign: 'left' }}>
+                        <span>{source.name}</span>
+                        <span id={`risk-${source.id}`}>
+                          <RiskNote risk={risk} />
+                        </span>
+                      </Flex>
+                      <Amount value={source.available} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </>
