@@ -7,6 +7,7 @@ import {
   type Transaction,
 } from '@budget/core';
 import {
+  CheckOutlined,
   EditOutlined,
   FilterOutlined,
   MoreOutlined,
@@ -160,7 +161,15 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
         )}
       </td>
       <AmountCells amount={payment.amount} balance={balance} context={context} />
-      <td className="c-act" />
+      <td className="c-act">
+        <Button
+          type="text"
+          icon={<CheckOutlined aria-hidden />}
+          aria-label={`Settle ${payment.payee} now`}
+          title="Settle it now, rather than waiting for the bank. If the bank settles it for a different amount or date, those replace these."
+          onClick={() => context.actions.settle(payment)}
+        />
+      </td>
     </tr>
   );
 }

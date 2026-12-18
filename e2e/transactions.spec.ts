@@ -140,3 +140,26 @@ test('categorises a pending card payment, which keeps its category once it settl
   await expect(transactions.pending('Coffee Cart')).toHaveCount(0);
   await expect(transactions.category('Coffee Cart')).toHaveValue('Fun');
 });
+
+test('settles a pending payment by hand, and the bank’s settling it later doesn’t add it twice', async () => {
+  const { transactions } = app;
+  const monzo = new URL(app.page.url()).searchParams.get('accountId') as string;
+  await api.bankSendsPending('monzo', '-4.50', 'Deli');
+  await api.sync(monzo);
+  await app.reload();
+  await transactions.categorisePending('Deli', 'Fun');
+  await transactions.settle('Deli');
+  await expect(transactions.pending('Deli')).toHaveCount(0);
+  await expect(transactions.category('Deli')).toHaveValue('Fun');
+
+  // Still pending at the bank, then settled there.
+  await api.sync(monzo);
+  await app.reload();
+  await expect(transactions.transaction('Deli')).toHaveCount(1);
+  await expect(transactions.pending('Deli')).toHaveCount(0);
+  await api.settlePending('monzo');
+  await api.sync(monzo);
+  await app.reload();
+  await expect(transactions.transaction('Deli')).toHaveCount(1);
+  await expect(transactions.category('Deli')).toHaveValue('Fun');
+});

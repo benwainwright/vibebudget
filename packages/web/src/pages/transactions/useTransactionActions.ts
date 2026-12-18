@@ -42,6 +42,21 @@ export function useTransactionActions() {
       }
     },
   });
+  const settle = useOptimistic({
+    mutationFn: (payment: PendingTransaction) =>
+      unwrap(
+        client.pending[':accountId'][':importId'].settle.$post({ param: { accountId: payment.accountId, importId: payment.importId } }),
+      ),
+    // It moves from pending to the ledger, so into the balance and the budget.
+    affects: [['pending'], ['transactions'], ['accounts'], ['budget']],
+    update: (queryClient, settled) => {
+      for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
+        updateList<PendingTransaction>(queryClient, queryKey, (list) =>
+          list.filter((item) => item.accountId !== settled.accountId || item.importId !== settled.importId),
+        );
+      }
+    },
+  });
   const remove = useOptimistic({
     mutationFn: (transaction: Transaction) => unwrap(client.transactions[':id'].$delete({ param: { id: transaction.id } })),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags']],
@@ -54,6 +69,7 @@ export function useTransactionActions() {
     categorise: (id: string, choice: Choice) => categorise.mutate({ id, ...choice }),
     split: (id: string, splits: Split[]) => split.mutate({ id, splits }),
     categorisePending: (payment: PendingTransaction, choice: Choice) => categorisePending.mutate({ payment, ...choice }),
+    settle: (payment: PendingTransaction) => settle.mutate(payment),
     remove: (transaction: Transaction) => remove.mutate(transaction),
   };
 }

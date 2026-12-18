@@ -1,4 +1,5 @@
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID } from '@budget/core';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID, type Transaction } from '@budget/core';
+import { NotFoundError } from '../errors.ts';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import {
@@ -55,13 +56,9 @@ export class ImportStore extends TypedInStore {
           .where(eq(schema.deletedImports.accountId, accountId))
       ).map((row) => row.importId),
     );
-    const fresh = await this.claimTypedIn(
-      accountId,
-      await this.claimTransferSides(
-        accountId,
-        imported.filter((transaction) => !deleted.has(transaction.importId)),
-      ),
-    );
+    const wanted = imported.filter((transaction) => !deleted.has(transaction.importId));
+    await this.settleByBank(accountId, wanted);
+    const fresh = await this.claimTypedIn(accountId, await this.claimTransferSides(accountId, wanted));
     const added: string[] = [];
     for (let start = 0; start < fresh.length; start += IMPORT_BATCH) {
       const inserted = await this.db
@@ -86,6 +83,73 @@ export class ImportStore extends TypedInStore {
       }
     }
     return added;
+  }
+
+  /**
+   * Settles a pending payment now, rather than waiting for the bank: it goes
+   * in the ledger as the bank's would, with the category it has, or becomes
+   * the one typed in that it was paired with. When the bank settles it, the
+   * bank's date and amount replace its own.
+   */
+  async settlePending(accountId: string, importId: string): Promise<Transaction> {
+    const payment = (await this.listPending(accountId)).find((candidate) => candidate.importId === importId);
+    if (!payment) throw new NotFoundError('Pending payment', importId);
+    const { date, amount, payee, memo, recurringId } = payment;
+    const typed = payment.typedId !== undefined;
+    await this.importNew(accountId, [
+      {
+        importId,
+        date,
+        amount,
+        payee,
+        memo,
+        recurringId,
+        // One typed in keeps its own payee and category.
+        ...(typed ? {} : { categoryId: payment.categoryId, transferAccountId: payment.transferAccountId }),
+      },
+    ]);
+    await this.removePending(accountId, importId);
+    const where = and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId));
+    const [row] = await this.db
+      .update(schema.transactions)
+      .set({ settledByHand: true })
+      .where(where)
+      .returning({ id: schema.transactions.id });
+    return this.getTransaction((row as { id: string }).id);
+  }
+
+  /** Ones you settled yourself take the date and amount the bank settled them with. */
+  private async settleByBank(accountId: string, imported: readonly ImportedTransaction[]): Promise<void> {
+    if (imported.length === 0) return;
+    const byHand = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          eq(schema.transactions.accountId, accountId),
+          eq(schema.transactions.settledByHand, true),
+          inArray(
+            schema.transactions.importId,
+            imported.map((transaction) => transaction.importId),
+          ),
+        ),
+      );
+    for (const row of byHand) {
+      const bank = imported.find((transaction) => transaction.importId === row.importId) as ImportedTransaction;
+      // A split's parts add up to what it was; changing it is left to you.
+      const amount = row.categoryId === SPLIT_CATEGORY_ID ? row.amount : bank.amount;
+      await this.db
+        .update(schema.transactions)
+        .set({ date: bank.date, amount, settledByHand: false })
+        .where(eq(schema.transactions.id, row.id));
+      if (row.transferId !== null) {
+        // The other side this app made follows it.
+        await this.db
+          .update(schema.transactions)
+          .set({ date: bank.date, amount: -amount })
+          .where(and(eq(schema.transactions.id, row.transferId), eq(schema.transactions.madeForTransfer, true)));
+      }
+    }
   }
 
   /**

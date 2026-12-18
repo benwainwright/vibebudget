@@ -176,6 +176,13 @@
       "when": 1797590994714,
       "tag": "0024_payee_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797599857012,
+      "tag": "0025_settled_by_hand",
+      "breakpoints": true
     }
   ]
 }

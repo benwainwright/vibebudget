@@ -63,6 +63,13 @@ export class TransactionsPage extends Component {
     return this.page.getByTestId(`pending-${payee}`);
   }
 
+  /** Settles a pending payment now, rather than waiting for the bank. */
+  async settle(payee: string) {
+    await this.pending(payee)
+      .getByRole('button', { name: `Settle ${payee} now` })
+      .click();
+  }
+
   pendingCategory(payee: string): Locator {
     return this.pending(payee).getByLabel(`Category for pending ${payee}`);
   }

@@ -187,6 +187,8 @@ export const transactions = pgTable(
     pendingImportId: text('pending_import_id'),
     /** The bank's transaction once paired with one typed in, so it isn't offered for pairing again. */
     paired: boolean('paired').notNull().default(false),
+    /** A pending payment you settled yourself: when the bank settles it, its date and amount become the bank's. */
+    settledByHand: boolean('settled_by_hand').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   },
   (table) => [

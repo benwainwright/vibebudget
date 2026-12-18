@@ -7,7 +7,7 @@ import {
   type Account,
   type PendingTransaction,
 } from '@budget/core';
-import { and, asc, desc, eq, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
 import { type TransactionRow, type ImportedTransaction, pendingKey } from './shared.ts';
@@ -67,7 +67,8 @@ export class PendingStore extends AccountStore {
    * now, categorised by rules and payee memory. One whose category you chose
    * keeps your choice.
    */
-  async replacePending(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
+  async replacePending(accountId: string, incoming: readonly ImportedTransaction[]): Promise<void> {
+    const pending = await this.notYetBooked(accountId, incoming);
     const chosen = new Map((await this.listPending(accountId)).filter((row) => row.chosen).map((row) => [row.importId, row]));
     await this.db.delete(schema.pendingTransactions).where(eq(schema.pendingTransactions.accountId, accountId));
     // One typed in and paired with a payment that went without settling waits for the bank again.
@@ -115,6 +116,7 @@ export class PendingStore extends AccountStore {
    * category you chose keeps it.
    */
   async savePending(accountId: string, payment: ImportedTransaction): Promise<void> {
+    if ((await this.notYetBooked(accountId, [payment])).length === 0) return;
     const where = and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, payment.importId));
     const [existing] = await this.db.select().from(schema.pendingTransactions).where(where);
     const values = {
@@ -130,6 +132,27 @@ export class PendingStore extends AccountStore {
       .values({ accountId, importId: payment.importId, chosen: false, categoryId: null, transferAccountId: null, ...values })
       .onConflictDoUpdate({ target: [schema.pendingTransactions.accountId, schema.pendingTransactions.importId], set: values });
     await this.pairPendingByItself(accountId);
+  }
+
+  /**
+   * Those the ledger doesn't have yet. One you settled yourself is there
+   * already, and one you deleted after that stays gone.
+   */
+  private async notYetBooked(accountId: string, payments: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
+    if (payments.length === 0) return [];
+    const importIds = payments.map((payment) => payment.importId);
+    const [booked, deleted] = await Promise.all([
+      this.db
+        .select({ importId: schema.transactions.importId })
+        .from(schema.transactions)
+        .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, importIds))),
+      this.db
+        .select({ importId: schema.deletedImports.importId })
+        .from(schema.deletedImports)
+        .where(and(eq(schema.deletedImports.accountId, accountId), inArray(schema.deletedImports.importId, importIds))),
+    ]);
+    const known = new Set([...booked, ...deleted].map((row) => row.importId));
+    return payments.filter((payment) => !known.has(payment.importId));
   }
 
   /** Drops a pending payment once it has settled. */

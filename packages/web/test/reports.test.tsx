@@ -388,6 +388,26 @@ describe('pending card payments', () => {
     await waitFor(() => expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true));
   });
 
+  it('settles one now, rather than waiting for the bank', async () => {
+    let settled = false;
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/pending': () => (settled ? [] : [pendingPayment]),
+      'GET /api/transactions': () => page(settled ? [tx('Coffee Cart'), tx('Cafe')] : [tx('Cafe')]),
+      'POST /api/pending/acc-1/p1/settle': () => {
+        settled = true;
+        return tx('Coffee Cart');
+      },
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    await user.click(within(await screen.findByTestId('pending-Coffee Cart')).getByRole('button', { name: 'Settle Coffee Cart now' }));
+    await waitFor(() => expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument());
+    expect(await screen.findByTestId('transaction-Coffee Cart')).toBeInTheDocument();
+    expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
+  });
+
   it('shows ones paired with what was typed in, with its payee and category', async () => {
     mockApi({
       'GET /api/accounts': [account()],

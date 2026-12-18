@@ -13,7 +13,7 @@ import type { MonzoTransaction, MonzoWebhook } from './client.ts';
  *   itself, so the app's "approve in the Monzo app" step can be tested.
  * - `POST /mock/expire` simulates Monzo's 90-day re-approval: existing tokens
  *   stop working until you reconnect.
- * - `POST /mock/transactions` adds a transaction; with `potId`, a bill paid from that pot (and with
+ * - `POST /mock/transactions` adds a transaction (with `pending`, a card payment not settled yet); with `potId`, a bill paid from that pot (and with
  *   `listMove`, the move out of the pot that paid it, listed as its own transaction).
  * - `POST /mock/settle` settles every pending card payment.
  * - `/webhooks` keeps the webhooks registered, but never calls them;
@@ -118,7 +118,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   });
 
   app.post('/mock/transactions', async (c) => {
-    const body = await c.req.json<{ amount: string; name: string; date?: string; potId?: string; listMove?: boolean }>();
+    const body = await c.req.json<{ amount: string; name: string; date?: string; potId?: string; listMove?: boolean; pending?: boolean }>();
     const amount = Math.round(Number(body.amount) * 100);
     // A bill paid from a pot comes out of the pot, as Monzo moves the money to the account to pay it.
     // Monzo may not list that move; with `listMove` it does.
@@ -136,6 +136,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
       merchant: { name: body.name },
       // A bill paid from a pot, as a direct debit.
       ...(body.potId ? { scheme: 'bacs', metadata: { pot_id: body.potId } } : {}),
+      ...(body.pending ? { settled: '' } : {}),
     });
     return c.json({ ok: true }, 201);
   });

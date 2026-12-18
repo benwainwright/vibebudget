@@ -104,6 +104,11 @@ export class Api {
     await this.mockBank(provider, 'transactions', { amount, name, ...(date ? { date } : {}) });
   }
 
+  /** Has the mock bank send a card payment it hasn't settled yet. */
+  async bankSendsPending(provider: Provider, amount: string, name: string) {
+    await this.mockBank(provider, 'transactions', { amount, name, date: TODAY, pending: true });
+  }
+
   /** Has the mock bank settle its pending card payments, which the next sync brings in. */
   async settlePending(provider: Provider) {
     await this.mockBank(provider, 'settle');

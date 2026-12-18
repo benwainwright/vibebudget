@@ -65,6 +65,16 @@ export function transactionsRoutes({ repository, automation }: AppContext) {
         },
       )
 
+      /** Settles a pending payment now, rather than waiting for the bank. */
+      .post(
+        '/pending/:accountId/:importId/settle',
+        zValidator('param', z.object({ accountId: z.string().min(1), importId: z.string().min(1) })),
+        async (c) => {
+          const { accountId, importId } = c.req.valid('param');
+          return c.json(await repository.settlePending(accountId, importId), 200);
+        },
+      )
+
       /** Card payments the bank hasn't settled yet, newest first. */
       .get('/pending', zValidator('query', z.object({ accountId: z.string().min(1).optional() })), async (c) =>
         c.json(await repository.listPending(c.req.valid('query').accountId), 200),
