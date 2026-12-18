@@ -8,6 +8,7 @@ import { formatDate } from '../format.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { updateList } from '../cache.ts';
 import { tidyTags } from '../components/EditTransactionForm.tsx';
+import { MoreRows, useDrawnRows } from '../components/MoreRows.tsx';
 import { IMPORTED_DATA, useOptimistic, usePayees } from '../queries.ts';
 import { Field, Muted, PageHeader, rowTestId } from '../ui.tsx';
 
@@ -97,6 +98,8 @@ export function PayeesPage() {
   const all = payees.data ?? [];
   const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
   const shown = all.filter((payee) => payee.name.toLowerCase().includes(search.trim().toLowerCase()));
+  // A screenful at a time, as on Transactions, starting again for each search.
+  const { drawn, showMore } = useDrawnRows(search);
   const chosen = all.filter((payee) => selected.includes(payee.name));
   const toggle = (name: string, on: boolean) =>
     setSelected((current) => (on ? [...current, name] : current.filter((other) => other !== name)));
@@ -128,9 +131,9 @@ export function PayeesPage() {
       <Table<PayeeSummary>
         scroll={{ x: 'max-content' }}
         rowKey="name"
-        dataSource={shown}
+        dataSource={shown.slice(0, drawn)}
         loading={payees.isPending}
-        pagination={{ pageSize: 100, hideOnSinglePage: true, showSizeChanger: false }}
+        pagination={false}
         onRow={rowTestId((payee) => `payee-${payee.name}`)}
         locale={{ emptyText: payees.data ? (all.length === 0 ? 'No payees yet.' : 'No payees match.') : ' ' }}
         columns={[
@@ -162,6 +165,8 @@ export function PayeesPage() {
           { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_, payee) => formatDate(payee.lastDate) },
         ]}
       />
+
+      <MoreRows more={drawn < shown.length} onMore={showMore} />
 
       <Modal open={merging} onCancel={() => setMerging(false)} title="Merge payees" footer={null} destroyOnHidden>
         {merging && (

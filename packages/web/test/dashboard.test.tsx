@@ -209,6 +209,29 @@ describe('PayeesPage', () => {
     { name: 'Coffee', count: 1, lastDate: '2026-11-01', renamedFrom: 0, tags: ['cafe'] },
   ];
 
+  it('shows a screenful of payees at a time, starting again for each search', async () => {
+    const many = Array.from({ length: 60 }, (_, index) => ({
+      name: `Payee ${String(index).padStart(2, '0')}`,
+      count: 1,
+      lastDate: '2026-12-01',
+      renamedFrom: 0,
+      tags: [],
+    }));
+    mockApi({ 'GET /api/payees': many });
+    const { user } = renderApp('/payees');
+    expect(await screen.findByTestId('payee-Payee 24')).toBeInTheDocument();
+    expect(screen.queryByTestId('payee-Payee 25')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByTestId('payee-Payee 49')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByTestId('payee-Payee 59')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    // A search shows its first screenful.
+    await user.type(screen.getByLabelText('Search payees'), 'payee');
+    expect(screen.queryByTestId('payee-Payee 25')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument();
+  });
+
   it('tags payees, suggesting the tags others have', async () => {
     let refuse = false;
     const api = mockApi({

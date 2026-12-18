@@ -10,14 +10,14 @@ import {
 } from '@budget/core';
 import { PlusOutlined, TagOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Spin, Switch } from 'antd';
-import { startTransition, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { MoreRows, useDrawnRows } from '../../components/MoreRows.tsx';
 import { QueryInput } from '../../components/QueryInput.tsx';
 import { useAccounts, useCategories, usePayees, usePending, useRecurring, useTags, useTransactions } from '../../queries.ts';
 import { useQueryValues } from '../../queryValues.ts';
 import { clause } from '../../searchLink.ts';
 import { Muted, PageHeader, SelectField } from '../../ui.tsx';
-import { MoreRows } from './MoreRows.tsx';
 import { listOrder, orderedBy } from './order.ts';
 import { PendingRow, TransactionRow, type RowContext } from './rows.tsx';
 import { TransactionDialog, type DialogChoice } from './TransactionDialog.tsx';
@@ -25,7 +25,6 @@ import { TransactionTable } from './TransactionTable.tsx';
 import { useTransactionActions } from './useTransactionActions.ts';
 
 /** How many transactions to draw at a time. */
-const ROWS_AT_ONCE = 25;
 
 /** The account filter's value for every account, as no account shows the first. */
 const ALL_ACCOUNTS = 'all';
@@ -69,11 +68,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const valuesFor = useQueryValues(rows);
   const actions = useTransactionActions();
   const [dialog, setDialog] = useState<DialogChoice>(null);
-  // A screenful or so is drawn at first, and more as you scroll, so opening
-  // the page, or leaving it, never waits for every row to be drawn.
-  const [drawn, setDrawn] = useState(ROWS_AT_ONCE);
-  // As a transition, so pressing a link meanwhile goes first.
-  const showMore = () => startTransition(() => setDrawn((count) => count + ROWS_AT_ONCE));
+  const { drawn, showMore } = useDrawnRows();
 
   const setFilter = (key: string, value: string | null, replace = false) => {
     const next = new URLSearchParams(params);
@@ -227,7 +222,12 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           <Spin size="small" />
         </Flex>
       )}
-      <MoreRows transactions={transactions} hiddenRows={drawn < rows.length} onShowMore={showMore} />
+      {/* Rows already loaded first, then the next page from the server. */}
+      <MoreRows
+        more={drawn < rows.length || transactions.hasNextPage}
+        loading={transactions.isFetchingNextPage}
+        onMore={() => (drawn < rows.length ? showMore() : void transactions.fetchNextPage())}
+      />
       {transactions.data && rows.length === 0 && (
         <Muted>{pot ? 'No money has moved in or out of this pot yet.' : 'No transactions.'}</Muted>
       )}
