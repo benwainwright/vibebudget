@@ -1,10 +1,25 @@
 // Budget's service worker. It keeps the app's own files so the app opens fast
 // and works as an installed app. Pages are always fetched fresh when online,
 // so a new version shows at once; the API is never cached.
-const CACHE = 'budget-shell';
+// A new name drops what older versions kept, which once included a page kept
+// in place of a script, so the app showed nothing.
+const CACHE = 'budget-shell-2';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (event) =>
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  ),
+);
+
+/**
+ * A built file worth keeping. While a new version rolls out, asking for one
+ * can be answered with the page instead, which mustn't be kept as the file.
+ */
+const isBuiltFile = (response) => response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
 
 /**
  * Keeps the page. When it's a new version, drops the older version's files;
@@ -43,9 +58,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(request).then(
         (kept) =>
-          kept ??
+          (kept && isBuiltFile(kept) ? kept : null) ??
           fetch(request).then((response) => {
-            if (response.ok) {
+            if (isBuiltFile(response)) {
               const copy = response.clone();
               event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
             }
