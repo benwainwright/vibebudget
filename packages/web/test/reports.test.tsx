@@ -1,9 +1,10 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { queries, reportMonths } from '../src/queries.ts';
+import { queries } from '../src/queries.ts';
+import { DEFAULT_PRESET, presetRange } from '../src/reportRange.ts';
 import { arrange, shortMonth } from '../src/pages/ReportsPage.tsx';
-import { account, mockApi, page, renderApp } from './harness.tsx';
+import { account, choose, mockApi, page, renderApp } from './harness.tsx';
 
 const groups = [
   { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },
@@ -306,7 +307,7 @@ describe('spending report', () => {
       'GET /api/accounts': [],
       'GET /api/categories': { groups, categories },
       'GET /api/reports/spending': ({ query }: { query: URLSearchParams }) => ({
-        months: [query.get('from'), query.get('to')],
+        months: [query.get('from')?.slice(0, 7), query.get('to')?.slice(0, 7)],
         rows: [
           { categoryId: 'rent', amounts: [100000, 100000], total: 200000 },
           { categoryId: 'games', amounts: [0, 3000], total: 3000 },
@@ -315,7 +316,7 @@ describe('spending report', () => {
     });
     const { user } = renderApp('/reports');
     const table = await screen.findByRole('table', { name: 'Spending by category and month' });
-    const { from, to } = reportMonths();
+    const { from, to } = presetRange(DEFAULT_PRESET);
     expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(`from=${from}&to=${to}`);
     const cells = (testId: string) =>
       within(within(table).getByTestId(testId))
@@ -329,8 +330,8 @@ describe('spending report', () => {
         .map((cell) => cell.textContent),
     ).toEqual(['£1,000.00', '£1,030.00', '£2,030.00', '£1,015.00']);
 
-    await user.click(screen.getByRole('radio', { name: '6 months' }).closest('label')!);
-    await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(reportMonths(6).from));
+    await choose(user, document.body, 'Dates shown', 'Last 6 months');
+    await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(presetRange('6').from));
     await user.click(screen.getByRole('tab', { name: 'Spending by category' }));
     expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute('aria-selected', 'true');
   });
@@ -343,9 +344,9 @@ describe('spending report', () => {
         fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] },
     });
     const { user } = renderApp('/reports?tab=spending');
-    expect(await screen.findByText('No spending in these months.')).toBeInTheDocument();
+    expect(await screen.findByText('No spending between these dates.')).toBeInTheDocument();
     fail = true;
-    await user.click(screen.getByRole('radio', { name: '24 months' }).closest('label')!);
+    await choose(user, document.body, 'Dates shown', 'Last 24 months');
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
   });
 });

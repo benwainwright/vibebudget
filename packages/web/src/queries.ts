@@ -1,4 +1,12 @@
-import { currentMonth, addMonths, type ForecastTargets, type Month, type SortOrder, type TransactionSort } from '@budget/core';
+import {
+  addMonths,
+  currentMonth,
+  type ForecastTargets,
+  type IsoDate,
+  type Month,
+  type SortOrder,
+  type TransactionSort,
+} from '@budget/core';
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -14,6 +22,7 @@ import { createElement } from 'react';
 import { client, unwrap } from './api.ts';
 import { PotSyncNotice } from './components/PotSyncNotice.tsx';
 import { money } from './format.ts';
+import { DEFAULT_PRESET, presetRange } from './reportRange.ts';
 import { notices, notifyError, notifySuccess } from './notify.ts';
 
 /** Rows fetched per page of transactions. */
@@ -49,9 +58,6 @@ const normalise = (filters: TransactionFilters): TransactionFilters => {
     ...sortParams(filters),
   };
 };
-
-/** The months the spending report covers by default: this one and the eleven before. */
-export const reportMonths = (count = 12) => ({ from: addMonths(currentMonth(), 1 - count), to: currentMonth() });
 
 /** The data each page reads, keyed so that pages share it and prefetches land where pages look. */
 /**
@@ -158,11 +164,17 @@ export const queries = {
       // Any change to the budget, schedules or balances changes it, so it's worked out each time it shows.
       staleTime: 0,
     }),
-  spending: (from: Month, to: Month) =>
+  spending: (from: IsoDate, to: IsoDate) =>
     queryOptions({
       queryKey: ['reports', 'spending', from, to],
       queryFn: () => unwrap(client.reports.spending.$get({ query: { from, to } })),
       // Any change to a transaction can change a report, so it's checked each time it shows.
+      staleTime: 0,
+    }),
+  payeeSpending: (from: IsoDate, to: IsoDate) =>
+    queryOptions({
+      queryKey: ['reports', 'payees', from, to],
+      queryFn: () => unwrap(client.reports.payees.$get({ query: { from, to } })),
       staleTime: 0,
     }),
   transactions: (filters: TransactionFilters) =>
@@ -202,7 +214,8 @@ export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
-export const useSpending = (from: Month, to: Month) => useQuery(queries.spending(from, to));
+export const useSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.spending(from, to));
+export const usePayeeSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.payeeSpending(from, to));
 export const useAwaiting = () => useQuery(queries.awaiting());
 export const useDashboardLayout = () => useQuery(queries.dashboardLayout());
 export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
@@ -236,7 +249,7 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   '/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
   '/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories()), queryClient.prefetchQuery(queries.pots())],
   '/reports': (queryClient) => {
-    const { from, to } = reportMonths();
+    const { from, to } = presetRange(DEFAULT_PRESET);
     return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
   },
   '/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],

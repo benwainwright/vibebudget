@@ -1,11 +1,14 @@
 import type { Category, CategoryGroup, SpendingRow } from '@budget/core';
-import { LineChartOutlined, TableOutlined } from '@ant-design/icons';
+import { LineChartOutlined, ShopOutlined, TableOutlined } from '@ant-design/icons';
 import { ForecastReport } from '../components/ForecastReport.tsx';
-import { Alert, Flex, Segmented, Spin, Tabs } from 'antd';
-import { Fragment, useState } from 'react';
+import { Alert, Flex, Spin, Tabs } from 'antd';
+import { Fragment } from 'react';
 import { useSearchParams } from 'react-router';
-import { money, shortMonth } from '../format.ts';
-import { reportMonths, useCategories, useSpending } from '../queries.ts';
+import { useReportRange } from '../components/ReportRangePicker.tsx';
+import { ReportHeading, totals } from '../components/ReportTable.tsx';
+import { shortMonth } from '../format.ts';
+import { useCategories, useSpending } from '../queries.ts';
+import { PayeeReport } from './PayeeReport.tsx';
 import { Muted, PageHeader } from '../ui.tsx';
 
 export { shortMonth };
@@ -43,32 +46,11 @@ export function arrange(rows: SpendingRow[], groups: CategoryGroup[], categories
 const add = (rows: SpendingRow[], count: number) =>
   Array.from({ length: count }, (_, index) => rows.reduce((total, row) => total + (row.amounts[index] as number), 0));
 
-const RANGES = ['6', '12', '24'] as const;
-
 /** Money spent in each category, a column for each month. */
 function SpendingTable() {
-  const [range, setRange] = useState<(typeof RANGES)[number]>('12');
-  const { from, to } = reportMonths(Number(range));
-  const report = useSpending(from, to);
+  const { range } = useReportRange();
+  const report = useSpending(range.from, range.to);
   const categories = useCategories();
-
-  const cell = (amount: number, strong = false) => (
-    <td className="num" style={{ fontWeight: strong ? 600 : undefined, color: amount === 0 ? 'rgba(0,0,0,0.45)' : undefined }}>
-      {amount === 0 ? '–' : money(amount)}
-    </td>
-  );
-  const totals = (amounts: number[], strong = false) => {
-    const total = amounts.reduce((sum, amount) => sum + amount, 0);
-    return (
-      <>
-        {amounts.map((amount, index) => (
-          <Fragment key={index}>{cell(amount, strong)}</Fragment>
-        ))}
-        {cell(total, true)}
-        {cell(Math.round(total / amounts.length), strong)}
-      </>
-    );
-  };
 
   const data = report.data ?? { months: [], rows: [] };
   const months = data.months;
@@ -76,22 +58,14 @@ function SpendingTable() {
 
   return (
     <Flex vertical gap={16}>
-      <Flex justify="space-between" align="center" gap={12} wrap>
-        <Muted>What went out of each category, after refunds. Income and transfers between accounts aren’t spending.</Muted>
-        <Segmented
-          aria-label="Months shown"
-          value={range}
-          onChange={(value) => setRange(value as (typeof RANGES)[number])}
-          options={RANGES.map((value) => ({ value, label: `${value} months` }))}
-        />
-      </Flex>
+      <ReportHeading>What went out of each category, after refunds. Income and transfers between accounts aren’t spending.</ReportHeading>
       {report.error && <Alert type="error" title={report.error.message} />}
       {report.isPending && (
         <Flex justify="center">
           <Spin size="small" />
         </Flex>
       )}
-      {report.data && sections.length === 0 && <Muted>No spending in these months.</Muted>}
+      {report.data && sections.length === 0 && <Muted>No spending between these dates.</Muted>}
       {sections.length > 0 && (
         <div className="app-table-wrap">
           <table className="app-table" style={{ minWidth: 600 }} aria-label="Spending by category and month">
@@ -146,7 +120,7 @@ function SpendingTable() {
   );
 }
 
-const TABS = ['spending', 'forecast'] as const;
+const TABS = ['spending', 'payees', 'forecast'] as const;
 
 /** Reports, a tab each. */
 export function ReportsPage() {
@@ -157,7 +131,12 @@ export function ReportsPage() {
       <PageHeader title="Reports" />
       <Tabs
         activeKey={tab}
-        onTabClick={(value) => setParams({ tab: value })}
+        onTabClick={(value) => {
+          // The dates stay as they are, for the other report.
+          const next = new URLSearchParams(params);
+          next.set('tab', value);
+          setParams(next);
+        }}
         destroyOnHidden
         items={[
           {
@@ -165,6 +144,12 @@ export function ReportsPage() {
             label: 'Spending by category',
             icon: <TableOutlined aria-hidden />,
             children: <SpendingTable />,
+          },
+          {
+            key: 'payees',
+            label: 'Spending by payee',
+            icon: <ShopOutlined aria-hidden />,
+            children: <PayeeReport />,
           },
           {
             key: 'forecast',

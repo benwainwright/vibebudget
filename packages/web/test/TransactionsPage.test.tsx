@@ -230,13 +230,14 @@ describe('TransactionsPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Savings' }));
     expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
     await choose(user, document.body, 'Tag', 'holiday (1)');
-    await waitFor(() => expect(api.requests.at(-1)?.query.get('tag')).toBe('holiday'));
+    // Other lists load alongside, so any request for the list, not only the last.
+    await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('holiday'));
     await clearSelect(user, screen.getByLabelText('Tag', { selector: 'input' }));
     await waitFor(() => expect(screen.getByText('Any tag')).toBeInTheDocument());
     await user.click(screen.getAllByLabelText('Account', { selector: 'input' })[0] as HTMLElement);
     await user.click(await findOption('All accounts'));
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
-    expect(api.requests.at(-1)?.query.has('accountId')).toBe(false);
+    await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.has('accountId')).toBe(false));
   });
 
   it('opens on the first account in the sidebar, unless something else narrows it', async () => {

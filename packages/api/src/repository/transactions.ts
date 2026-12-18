@@ -5,8 +5,10 @@ import {
   type Split,
   INCOME_CATEGORY_ID,
   type CreateTransactionInput,
-  type Month,
+  type IsoDate,
+  monthOf,
   monthRange,
+  type PayeeReport,
   type SpendingReport,
   type Transaction,
   type UpdateTransactionInput,
@@ -27,6 +29,7 @@ import {
   lt,
   lte,
   notInArray,
+  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -50,6 +53,22 @@ import {
 import { PendingStore } from './pending.ts';
 
 /** Transactions: listing, searching, reporting on and changing them. */
+/** What isn't spending: money coming in, moving between accounts, and a split as a whole. */
+const NOT_SPENDING = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
+
+/** Sums amounts into a row of months for each key, money out counting up. */
+function byMonth<R extends { month: string; amount: string }, K>(months: string[], rows: R[], keyOf: (row: R) => K) {
+  const sums = new Map<K, number[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const amounts = sums.get(key) ?? months.map(() => 0);
+    const at = months.indexOf(row.month);
+    amounts[at] = (amounts[at] as number) - Number(row.amount);
+    sums.set(key, amounts);
+  }
+  return [...sums].map(([key, amounts]) => ({ key, amounts, total: amounts.reduce((total, amount) => total + amount, 0) }));
+}
+
 export class TransactionStore extends PendingStore {
   protected transactionConditions(filter: TransactionFilter): SQL[] {
     const conditions: SQL[] = [ON_BOOKS];
@@ -158,29 +177,22 @@ export class TransactionStore extends PendingStore {
    * the budget. Transfers and income aren't spending. Without a category,
    * only money going out counts, since money coming in is usually income.
    */
-  async spendingReport(from: Month, to: Month): Promise<SpendingReport> {
-    const months = monthRange(from, to);
-    const month = sql<string>`substr(${schema.transactions.date}, 1, 7)`;
-    const inRange = and(
-      eq(schema.accounts.onBudget, true),
-      ON_BOOKS,
-      gte(schema.transactions.date, `${from}-01`),
-      lte(schema.transactions.date, `${to}-31`),
-    );
-    const notSpending = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
+  /** What went out of each category between two days, a column a month. */
+  async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
+    const { months, month, inRange } = this.reportRange(from, to);
     const [whole, parts, uncategorised] = await Promise.all([
       this.db
         .select({ month, categoryId: schema.transactions.categoryId, amount: sql<string>`sum(${schema.transactions.amount})` })
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-        .where(and(inRange, isNotNull(schema.transactions.categoryId), notInArray(schema.transactions.categoryId, notSpending)))
+        .where(and(inRange, isNotNull(schema.transactions.categoryId), notInArray(schema.transactions.categoryId, NOT_SPENDING)))
         .groupBy(month, schema.transactions.categoryId),
       this.db
         .select({ month, categoryId: schema.transactionSplits.categoryId, amount: sql<string>`sum(${schema.transactionSplits.amount})` })
         .from(schema.transactionSplits)
         .innerJoin(schema.transactions, eq(schema.transactionSplits.transactionId, schema.transactions.id))
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-        .where(and(inRange, notInArray(schema.transactionSplits.categoryId, notSpending)))
+        .where(and(inRange, notInArray(schema.transactionSplits.categoryId, NOT_SPENDING)))
         .groupBy(month, schema.transactionSplits.categoryId),
       this.db
         .select({ month, categoryId: sql<null>`null`, amount: sql<string>`sum(${schema.transactions.amount})` })
@@ -189,20 +201,66 @@ export class TransactionStore extends PendingStore {
         .where(and(inRange, isNull(schema.transactions.categoryId), lt(schema.transactions.amount, 0)))
         .groupBy(month),
     ]);
-    const byCategory = new Map<string | null, number[]>();
-    for (const row of [...whole, ...parts, ...uncategorised]) {
-      const amounts = byCategory.get(row.categoryId) ?? months.map(() => 0);
-      const at = months.indexOf(row.month);
-      amounts[at] = (amounts[at] as number) - Number(row.amount);
-      byCategory.set(row.categoryId, amounts);
-    }
     return {
       months,
-      rows: [...byCategory].map(([categoryId, amounts]) => ({
-        categoryId,
+      rows: byMonth(months, [...whole, ...parts, ...uncategorised], (row) => row.categoryId).map(({ key, amounts, total }) => ({
+        categoryId: key,
         amounts,
-        total: amounts.reduce((total, amount) => total + amount, 0),
+        total,
       })),
+    };
+  }
+
+  /**
+   * What went to each payee between two days, a column a month, the most
+   * first. Counted as the spending report counts it; a split's parts go to
+   * their own payees, if they have them.
+   */
+  async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
+    const { months, month, inRange } = this.reportRange(from, to);
+    const amount = sql<string>`sum(${schema.transactions.amount})`;
+    const count = sql<number>`count(*)::int`;
+    const partPayee = sql<string>`coalesce(nullif(${schema.transactionSplits.payee}, ''), ${schema.transactions.payee})`;
+    const [whole, parts] = await Promise.all([
+      this.db
+        .select({ month, payee: schema.transactions.payee, amount, count })
+        .from(schema.transactions)
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(
+          and(
+            inRange,
+            or(
+              and(isNotNull(schema.transactions.categoryId), notInArray(schema.transactions.categoryId, NOT_SPENDING)),
+              and(isNull(schema.transactions.categoryId), lt(schema.transactions.amount, 0)),
+            ),
+          ),
+        )
+        .groupBy(month, schema.transactions.payee),
+      this.db
+        .select({ month, payee: partPayee, amount: sql<string>`sum(${schema.transactionSplits.amount})`, count })
+        .from(schema.transactionSplits)
+        .innerJoin(schema.transactions, eq(schema.transactionSplits.transactionId, schema.transactions.id))
+        .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
+        .where(and(inRange, notInArray(schema.transactionSplits.categoryId, NOT_SPENDING)))
+        .groupBy(month, partPayee),
+    ]);
+    const rows = [...whole, ...parts];
+    const counts = new Map<string, number>();
+    for (const row of rows) counts.set(row.payee, (counts.get(row.payee) ?? 0) + row.count);
+    return {
+      months,
+      rows: byMonth(months, rows, (row) => row.payee)
+        .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: counts.get(key) as number }))
+        .sort((a, b) => b.total - a.total || a.payee.localeCompare(b.payee)),
+    };
+  }
+
+  /** A report's months, and what picks out the spending between its days. */
+  private reportRange(from: IsoDate, to: IsoDate) {
+    return {
+      months: monthRange(monthOf(from), monthOf(to)),
+      month: sql<string>`substr(${schema.transactions.date}, 1, 7)`,
+      inRange: and(eq(schema.accounts.onBudget, true), ON_BOOKS, gte(schema.transactions.date, from), lte(schema.transactions.date, to)),
     };
   }
 

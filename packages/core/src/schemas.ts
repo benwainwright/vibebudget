@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isIsoDate, isMonth, monthRange } from './month.ts';
+import { isIsoDate, isMonth, lastDayOf, monthOf, monthRange } from './month.ts';
 import { FREQUENCIES } from './matching.ts';
 import { parseQuery } from './query/index.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
@@ -155,10 +155,21 @@ export const transactionQuerySchema = z.object({
 /** The longest stretch a report covers, so one request can't ask for decades. */
 export const MAX_REPORT_MONTHS = 60;
 
+/**
+ * The days a report covers, from and to either dates or whole months (the
+ * first month from its first day, the last to its last).
+ */
 export const reportQuerySchema = z
-  .object({ from: monthSchema, to: monthSchema })
-  .refine(({ from, to }) => from <= to, 'The first month must come before the last')
-  .refine(({ from, to }) => monthRange(from, to).length <= MAX_REPORT_MONTHS, `A report covers at most ${MAX_REPORT_MONTHS} months`);
+  .object({ from: z.union([isoDateSchema, monthSchema]), to: z.union([isoDateSchema, monthSchema]) })
+  .transform(({ from, to }) => ({
+    from: isMonth(from) ? `${from}-01` : from,
+    to: isMonth(to) ? lastDayOf(to) : to,
+  }))
+  .refine(({ from, to }) => from <= to, 'The first day must come before the last')
+  .refine(
+    ({ from, to }) => monthRange(monthOf(from), monthOf(to)).length <= MAX_REPORT_MONTHS,
+    `A report covers at most ${MAX_REPORT_MONTHS} months`,
+  );
 
 /** The longest a forecast looks ahead, in months after this one. */
 export const MAX_FORECAST_MONTHS = 12;

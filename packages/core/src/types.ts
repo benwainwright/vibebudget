@@ -210,6 +210,21 @@ export interface SpendingReport {
   rows: SpendingRow[];
 }
 
+/** What went to each payee, a column a month. */
+export interface PayeeReport {
+  months: string[];
+  rows: PayeeSpendingRow[];
+}
+
+export interface PayeeSpendingRow {
+  payee: string;
+  /** Spent in each of the report's months, in the same order. Positive is money out; a refund takes away. */
+  amounts: Minor[];
+  total: Minor;
+  /** How many payments there were. */
+  count: number;
+}
+
 export interface SpendingRow {
   /** null for transactions without a category yet. */
   categoryId: string | null;

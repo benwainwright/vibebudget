@@ -1,7 +1,7 @@
 import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
-/** Reports: spending by category and month, and the forecast. */
+/** Reports: spending by category or payee and month, and the forecast. */
 export class ReportsPage extends Component {
   get spending(): Locator {
     return this.page.getByRole('table', { name: 'Spending by category and month' });
@@ -15,8 +15,27 @@ export class ReportsPage extends Component {
     return this.spending.locator('thead th');
   }
 
-  async showMonths(choice: string) {
-    await this.page.getByRole('radiogroup', { name: 'Months shown' }).getByText(choice).click();
+  /** Picks the dates a report covers, from those it offers. */
+  async showDates(choice: string) {
+    await this.page.getByLabel('Dates shown').click();
+    await this.option(choice).click();
+  }
+
+  /** The same length of time, just before. */
+  async earlier() {
+    await this.page.getByRole('button', { name: 'Earlier' }).click();
+  }
+
+  async tab(name: string) {
+    await this.page.getByRole('tab', { name }).click();
+  }
+
+  get byPayee(): Locator {
+    return this.page.getByRole('table', { name: 'Spending by payee and month' });
+  }
+
+  spendingWith(payee: string): Locator {
+    return this.byPayee.getByTestId(`payee-${payee}`);
   }
 
   /** The bars for how much buffer each month builds. */

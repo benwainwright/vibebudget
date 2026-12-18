@@ -110,7 +110,20 @@ test('reports spending by category and month', async () => {
   await expect(reports.spendingOn('total')).toContainText('£130.00');
   // A column a month, with the category, total and average.
   await expect(reports.columns).toHaveCount(15);
-  await reports.showMonths('6 months');
+  await reports.showDates('Last 6 months');
   await expect(reports.columns).toHaveCount(9);
   await expect(reports.spendingOn('Groceries')).toContainText('£130.00');
+  // The six months before had nothing.
+  await reports.earlier();
+  await expect(app.page.getByText('No spending between these dates.')).toBeVisible();
+});
+
+test('reports spending by payee, over the same dates', async () => {
+  const { reports } = app;
+  await reports.tab('Spending by payee');
+  await expect(app.page.getByText('No spending between these dates.')).toBeVisible();
+  await reports.showDates('This month');
+  await expect(reports.spendingWith('Supermarket')).toContainText('£130.00');
+  await reports.spendingWith('Supermarket').getByRole('link', { name: 'Supermarket' }).click();
+  await expect(app.transactions.transaction('Supermarket')).toBeVisible();
 });

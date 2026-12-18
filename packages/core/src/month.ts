@@ -52,6 +52,12 @@ export function addMonths(month: Month, delta: number): Month {
   return `${String(nextYear).padStart(4, '0')}-${String(nextMonth).padStart(2, '0')}`;
 }
 
+/** The month's last day. */
+export function lastDayOf(month: Month): IsoDate {
+  const [year, monthNumber] = parts(month);
+  return `${month}-${String(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()).padStart(2, '0')}`;
+}
+
 /** Inclusive list of months from `start` to `end`. Empty if start > end. */
 export function monthRange(start: Month, end: Month): Month[] {
   const months: Month[] = [];

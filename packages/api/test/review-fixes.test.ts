@@ -387,6 +387,44 @@ describe('spending report', () => {
     expect((await t.call('GET', '/reports/spending?from=2026-12&to=2026-10')).status).toBe(400);
     expect((await t.call('GET', '/reports/spending?from=2010-01&to=2026-12')).status).toBe(400);
     expect((await t.call('GET', '/reports/spending?from=2026-13&to=2026-12')).status).toBe(400);
+
+    // Any two days, the months at each end only in part.
+    const days = (await t.call('GET', '/reports/spending?from=2026-10-10&to=2026-12-01')).body;
+    expect(days.months).toEqual(['2026-10', '2026-11', '2026-12']);
+    expect(days.rows).toEqual(expect.arrayContaining([{ categoryId: food.id, amounts: [-500, 2000, 1000], total: 2500 }]));
+    expect(days.rows).toHaveLength(2);
+    expect((await t.call('GET', '/reports/spending?from=2026-12-02&to=2026-12-01')).status).toBe(400);
+  });
+
+  it('adds up spending by payee, the most first, a split’s parts going to their own payees', async () => {
+    const food = await category('Food');
+    const add = (date: string, amount: number, payee: string, extra: Record<string, unknown> = {}) =>
+      t.call('POST', '/transactions', { accountId: current, date, amount, payee, ...extra });
+    await add('2026-11-05', -3000, 'Tesco', { categoryId: food.id });
+    await add('2026-12-05', -1000, 'Tesco', { categoryId: food.id });
+    await add('2026-12-06', 500, 'Tesco', { categoryId: food.id }); // a refund
+    await add('2026-12-07', -700, 'Corner shop'); // no category yet
+    await add('2026-12-07', -2000, 'Bakery', { categoryId: food.id }); // as much as the market, so by name
+    await add('2026-12-08', 9000, 'Someone'); // money in without a category isn't spending
+    await add('2026-12-09', 200000, 'Employer', { categoryId: INCOME });
+    await add('2026-12-10', -5000, 'Savings', { transferAccountId: cash });
+    await add('2027-01-01', -100, 'Tesco', { categoryId: food.id }); // after the report
+    const shared = (await add('2026-12-11', -6000, 'Market')).body;
+    await split(shared.id, [
+      { categoryId: food.id, amount: -2000 },
+      { categoryId: food.id, amount: -4000, payee: 'Cheese stall' },
+    ]);
+
+    const report = (await t.call('GET', '/reports/payees?from=2026-11-01&to=2026-12-31')).body;
+    expect(report.months).toEqual(['2026-11', '2026-12']);
+    expect(report.rows).toEqual([
+      { payee: 'Cheese stall', amounts: [0, 4000], total: 4000, count: 1 },
+      { payee: 'Tesco', amounts: [3000, 500], total: 3500, count: 3 },
+      { payee: 'Bakery', amounts: [0, 2000], total: 2000, count: 1 },
+      { payee: 'Market', amounts: [0, 2000], total: 2000, count: 1 },
+      { payee: 'Corner shop', amounts: [0, 700], total: 700, count: 1 },
+    ]);
+    expect((await t.call('GET', '/reports/payees?from=2026-12&to=2026-11')).status).toBe(400);
   });
 });
 

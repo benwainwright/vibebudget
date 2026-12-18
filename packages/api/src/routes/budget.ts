@@ -123,6 +123,12 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         return c.json(await repository.spendingReport(from, to), 200);
       })
 
+      /** What went to each payee, the most first. */
+      .get('/reports/payees', zValidator('query', reportQuerySchema), async (c) => {
+        const { from, to } = c.req.valid('query');
+        return c.json(await repository.payeeReport(from, to), 200);
+      })
+
       /** Money on hand each day ahead, if the budget and schedules play out. */
       .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
         const { months, targets } = c.req.valid('query');
