@@ -45,6 +45,9 @@ describe('fuzzy matching', () => {
     expect(fuzzyIncludes('NETFLX.COM', 'netflix')).toBe(true);
     expect(fuzzyIncludes('SAINSBURYS', 'sainsbury’s')).toBe(true);
     expect(fuzzyIncludes('foo bar', 'fob')).toBe(false);
+    expect(fuzzyIncludes('Archies - Piccadilly', 'Dilf')).toBe(false);
+    expect(fuzzyIncludes('Archies - Piccadilly', 'Picadilly')).toBe(true);
+    expect(fuzzyIncludes('NOW TV', 'nowtw')).toBe(true);
     expect(fuzzyIncludes('Amazon', 'netflix')).toBe(false);
   });
 });

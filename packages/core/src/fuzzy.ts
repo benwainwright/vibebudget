@@ -1,8 +1,12 @@
 /** Letters and digits only, so "LONDIS-1234 LDN" and "londis" line up. */
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
-/** Typos allowed in a fuzzy match: none for very short words, then one per four characters. */
-export const allowedTypos = (length: number) => Math.floor(length / 4);
+/**
+ * Typos allowed in a fuzzy match: none up to four characters, then one more
+ * for each four after. A short word with a typo turns up inside too many
+ * others, as "dilf" would in "Piccadilly".
+ */
+export const allowedTypos = (length: number) => Math.floor((length - 1) / 4);
 
 /**
  * The fewest edits (insert, delete or change a character, or swap two

@@ -46,6 +46,8 @@ describe('making things from a transaction', () => {
       query: 'direction = in and amount >= 4.50 and amount <= 5.50',
       categoryId: null,
     });
+    // A rule covers any amount to the payee.
+    expect(ruleFrom(shop as never)).toEqual({ name: 'LONDIS', query: 'payee ~~ LONDIS', categoryId: 'groceries' });
     expect(scheduleFrom(tx('ACME', { amount: 300000, categoryId: 'income' }) as never)).toMatchObject({
       name: 'ACME',
       frequency: 'monthly',

@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, similarPayments, SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
+import { INCOME_CATEGORY_ID, quoteValue, similarPayments, SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
 import type { RecurringInput } from './pages/schedules/RecurringForm.tsx';
 import type { RuleStart } from './pages/RulesPage.tsx';
 import { toChoice } from './components/CategorySelect.tsx';
@@ -17,7 +17,8 @@ const usableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATE
 export function ruleFrom(transaction: Transaction): RuleStart {
   return {
     name: transaction.payee || 'New rule',
-    query: queryFor(transaction),
+    // Any amount to the payee; with no payee, ones like it.
+    query: transaction.payee.trim() === '' ? queryFor(transaction) : `payee ~~ ${quoteValue(transaction.payee.trim())}`,
     categoryId: toChoice(usableCategory(transaction.categoryId), transaction.transferAccountId),
   };
 }
