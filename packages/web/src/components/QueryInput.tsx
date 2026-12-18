@@ -61,7 +61,11 @@ export function suggest(completion: QueryCompletion, valuesFor: (field: ValueFie
     return values
       .filter((value) => value.toLowerCase() !== typed)
       .slice(0, MAX_SUGGESTIONS)
-      .map((value) => ({ kind: 'value', label: value, insert: completion.inList ? quoteValue(value) : `${quoteValue(value)} ` }));
+      .map((value) => {
+        // A relative date, such as last week, goes in as words.
+        const written = (field === 'date' || field === 'month') && value.includes(' ') ? value : quoteValue(value);
+        return { kind: 'value', label: value, insert: completion.inList ? written : `${written} ` };
+      });
   }
   switch (expect) {
     case 'term':
@@ -219,7 +223,7 @@ export function QueryInput({
   const open = focused && !dismissed;
   // A date gets a calendar to pick it from, in place of suggestions.
   const picking = open && (completion.expect === 'value' || completion.expect === 'assigned') && isDateField(completion.field);
-  const suggestions = open && !picking ? suggest(completion, valuesFor) : [];
+  const suggestions = open ? suggest(completion, valuesFor) : [];
   const showing = suggestions.length > 0;
 
   const [paused, setPaused] = useState(true);
@@ -368,7 +372,7 @@ export function QueryInput({
             fontFamily: token.fontFamilyCode,
           }}
         />
-        {picking && (
+        {(picking || showing) && (
           <div
             style={{
               position: 'absolute',
@@ -376,72 +380,82 @@ export function QueryInput({
               top: '100%',
               left: 0,
               marginTop: 4,
-              padding: 4,
-              background: token.colorBgElevated,
-              borderRadius: token.borderRadiusLG,
-              boxShadow: token.boxShadowSecondary,
-              fontFamily: token.fontFamily,
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 4,
+              alignItems: 'flex-start',
             }}
           >
-            <DatePanel
-              typed={completion.prefix}
-              onPick={(date) => accept({ kind: 'value', label: date, insert: completion.inList ? date : `${date} ` })}
-            />
-          </div>
-        )}
-        {showing && (
-          <ul
-            id={listId}
-            role="listbox"
-            aria-label="Suggestions"
-            style={{
-              position: 'absolute',
-              zIndex: 1050,
-              top: '100%',
-              left: 0,
-              marginTop: 4,
-              padding: 4,
-              listStyle: 'none',
-              minWidth: 280,
-              maxWidth: '100%',
-              background: token.colorBgElevated,
-              borderRadius: token.borderRadiusLG,
-              boxShadow: token.boxShadowSecondary,
-            }}
-          >
-            {suggestions.map((suggestion, index) => (
-              <li
-                key={`${suggestion.kind}-${suggestion.label}`}
-                id={`${listId}-${index}`}
-                role="option"
-                aria-selected={index === activeIndex}
-                // Before the input loses focus.
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  accept(suggestion);
-                }}
-                onMouseEnter={() => setActive(index)}
+            {/* The suggestions first, so a phone shows them above the calendar. */}
+            {showing && (
+              <ul
+                id={listId}
+                role="listbox"
+                aria-label="Suggestions"
                 style={{
-                  display: 'flex',
-                  gap: 12,
-                  justifyContent: 'space-between',
-                  padding: '4px 8px',
-                  borderRadius: token.borderRadiusSM,
-                  cursor: 'pointer',
-                  background: index === activeIndex ? token.controlItemBgActive : undefined,
+                  margin: 0,
+                  padding: 4,
+                  listStyle: 'none',
+                  minWidth: 280,
+                  maxWidth: '100%',
+                  background: token.colorBgElevated,
+                  borderRadius: token.borderRadiusLG,
+                  boxShadow: token.boxShadowSecondary,
                 }}
               >
-                <span style={{ fontFamily: token.fontFamilyCode, color: colours[suggestion.kind === 'value' ? 'value' : suggestion.kind] }}>
-                  {suggestion.label}
-                </span>
-                {suggestion.detail && (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }} ellipsis>
-                    {suggestion.detail}
-                  </Typography.Text>
-                )}
-              </li>
-            ))}
-          </ul>
+                {suggestions.map((suggestion, index) => (
+                  <li
+                    key={`${suggestion.kind}-${suggestion.label}`}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === activeIndex}
+                    // Before the input loses focus.
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      accept(suggestion);
+                    }}
+                    onMouseEnter={() => setActive(index)}
+                    style={{
+                      display: 'flex',
+                      gap: 12,
+                      justifyContent: 'space-between',
+                      padding: '4px 8px',
+                      borderRadius: token.borderRadiusSM,
+                      cursor: 'pointer',
+                      background: index === activeIndex ? token.controlItemBgActive : undefined,
+                    }}
+                  >
+                    <span
+                      style={{ fontFamily: token.fontFamilyCode, color: colours[suggestion.kind === 'value' ? 'value' : suggestion.kind] }}
+                    >
+                      {suggestion.label}
+                    </span>
+                    {suggestion.detail && (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }} ellipsis>
+                        {suggestion.detail}
+                      </Typography.Text>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {picking && (
+              <div
+                style={{
+                  padding: 4,
+                  background: token.colorBgElevated,
+                  borderRadius: token.borderRadiusLG,
+                  boxShadow: token.boxShadowSecondary,
+                  fontFamily: token.fontFamily,
+                }}
+              >
+                <DatePanel
+                  typed={completion.prefix}
+                  onPick={(date) => accept({ kind: 'value', label: date, insert: completion.inList ? date : `${date} ` })}
+                />
+              </div>
+            )}
+          </div>
         )}
       </div>
       {problem && (

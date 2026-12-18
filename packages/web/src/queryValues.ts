@@ -1,4 +1,4 @@
-import { toIsoDate, type Account, type Transaction } from '@budget/core';
+import { RELATIVE_DATES, toIsoDate, type Account, type Transaction } from '@budget/core';
 import type { ValueField } from './components/QueryInput.tsx';
 import { useAccounts, useCategories, usePayees, useRecurring, useTags } from './queries.ts';
 
@@ -40,9 +40,9 @@ export function searchValues(
     case 'split':
       return ['yes', 'no'];
     case 'date':
-      return [toIsoDate(new Date())];
+      return [...RELATIVE_DATES];
     case 'month':
-      return [toIsoDate(new Date()).slice(0, 7)];
+      return ['this month', 'last month', 'next month', toIsoDate(new Date()).slice(0, 7)];
     default:
       return [];
   }

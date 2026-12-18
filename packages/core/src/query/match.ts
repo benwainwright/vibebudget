@@ -3,6 +3,7 @@ import type { Minor } from '../money.ts';
 import type { IsoDate } from '../month.ts';
 import { lower, type QueryField, type QueryOperator } from './language.ts';
 import { parseQuery, type QueryNode, type QueryValue } from './parse.ts';
+import { currentDay, dateRange, isRelative } from './relative.ts';
 
 /** What a query looks at in a transaction. */
 export interface Searchable {
@@ -26,6 +27,8 @@ export interface QueryNames {
   accounts: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
   schedules?: ReadonlyMap<string, string>;
+  /** The day relative dates count from, if not today. */
+  today?: IsoDate;
 }
 
 /** For when names aren't to hand: accounts and categories are then known only by id. */
@@ -70,6 +73,24 @@ function compareOrdered<T extends QueryValue>(actual: T, operator: QueryOperator
   }
 }
 
+/** How a date compares with the days a date in a query covers: one day, or a few for a relative one. */
+function inRange(date: IsoDate, operator: QueryOperator, range: { from: IsoDate; to: IsoDate }): boolean {
+  switch (operator) {
+    case '<':
+      return date < range.from;
+    case '<=':
+      return date <= range.to;
+    case '>':
+      return date > range.to;
+    case '>=':
+      return date >= range.from;
+    case '!=':
+      return date < range.from || date > range.to;
+    default:
+      return date >= range.from && date <= range.to;
+  }
+}
+
 /** The payee, and any split part's own payee. */
 const payees = (item: Searchable) => [item.payee, ...(item.splits ?? []).flatMap((split) => (split.payee ? [split.payee] : []))];
 
@@ -105,9 +126,11 @@ function matchesCompare(field: QueryField, operator: QueryOperator, value: Query
     case 'direction':
       return compareOrdered(item.amount < 0 ? 'out' : item.amount > 0 ? 'in' : '', operator, value as string);
     case 'date':
-      return compareOrdered(item.date, operator, value as string);
+      return inRange(item.date, operator, dateRange(value as string, names.today ?? currentDay()));
     case 'month':
-      return compareOrdered(item.date.slice(0, 7), operator, value as string);
+      return isRelative(value as string)
+        ? inRange(item.date, operator, dateRange(value as string, names.today ?? currentDay()))
+        : compareOrdered(item.date.slice(0, 7), operator, value as string);
     case 'day':
       return compareOrdered(Number(item.date.slice(8, 10)), operator, value as number);
     case 'settled':

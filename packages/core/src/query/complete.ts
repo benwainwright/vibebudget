@@ -5,6 +5,7 @@ import {
   LIST_WORD_END,
   lower,
   ORDER_FIELDS,
+  QUERY_FIELDS,
   QUERY_KEYWORDS,
   tokenize,
   type QueryField,
@@ -12,6 +13,7 @@ import {
   type RuleSetField,
 } from './language.ts';
 import { parseQuery } from './parse.ts';
+import { readRelative, startsRelative } from './relative.ts';
 
 /** How each token reads, for colouring a query as you type it. */
 export type QueryRole = 'keyword' | 'field' | 'operator' | 'value' | 'text' | 'bracket' | 'error';
@@ -24,6 +26,8 @@ interface Walk {
   state: QueryState;
   field?: QueryField;
   open: number;
+  /** Where a relative date that isn't finished yet starts, such as `last 3`. */
+  phraseStart?: number;
 }
 
 /**
@@ -36,6 +40,18 @@ function walk(tokens: readonly QueryToken[]): Walk {
   let state: QueryState = 'term';
   let field: QueryField | undefined;
   let open = 0;
+  let phraseStart: number | undefined;
+  // Words still to come of a relative date, such as `months` of `last 3 months`.
+  let skip = 0;
+  // A date or month's relative value, such as `last week`, and whether it's still being typed.
+  const relativeFrom = (index: number): { used: number; partial: boolean } | null => {
+    if (field === undefined || !['date', 'month'].includes(QUERY_FIELDS[field].kind)) return null;
+    const words: string[] = [];
+    for (let next = index; tokens[next]?.kind === 'word' && words.length < 3; next++) words.push(lower((tokens[next] as QueryToken).value));
+    const read = readRelative(words);
+    if (read) return { used: read.used, partial: false };
+    return index + words.length === tokens.length && startsRelative(words) ? { used: words.length, partial: true } : null;
+  };
   // A token where a term or what follows one goes.
   const term = (token: QueryToken, next: QueryToken | undefined): QueryRole => {
     if (token.kind === 'open') {
@@ -73,7 +89,16 @@ function walk(tokens: readonly QueryToken[]): Walk {
     const next = tokens[index + 1];
     let role: QueryRole;
     const isValue = token.kind === 'word' || token.kind === 'string';
-    if (state === 'operator' && (token.kind === 'operator' || isKeyword(token, 'in'))) {
+    const relative = (state === 'value' || state === 'list-value') && isValue ? relativeFrom(index) : null;
+    if (skip > 0) {
+      skip--;
+      role = 'value';
+    } else if (relative) {
+      role = 'value';
+      skip = relative.used - 1;
+      if (relative.partial) phraseStart = index;
+      else state = state === 'value' ? 'next' : 'list-next';
+    } else if (state === 'operator' && (token.kind === 'operator' || isKeyword(token, 'in'))) {
       role = 'operator';
       state = token.kind === 'operator' ? 'value' : 'list';
     } else if (state === 'value' && isValue) {
@@ -101,7 +126,7 @@ function walk(tokens: readonly QueryToken[]): Walk {
     } else role = term(token, next);
     roles.push(role);
   });
-  return { roles, state, field, open };
+  return { roles, state, field, open, ...(phraseStart === undefined ? {} : { phraseStart }) };
 }
 
 export function highlightQuery(text: string, offset = 0): { start: number; end: number; role: QueryRole }[] {
@@ -168,8 +193,11 @@ export function atCursor(tokens: readonly QueryToken[], cursor: number) {
 }
 
 export function completeQuery(text: string, cursor: number): QueryCompletion {
-  const { current, before, prefix, from, to } = atCursor(tokenize(text), cursor);
-  const { state, field, open } = walk(before);
+  const { current, before, prefix: typed, from: start, to } = atCursor(tokenize(text), cursor);
+  const { state, field, open, phraseStart } = walk(before);
+  // A relative date being typed is replaced as a whole.
+  const from = phraseStart === undefined ? start : (before[phraseStart] as QueryToken).start;
+  const prefix = phraseStart === undefined ? typed : lower(text.slice(from, cursor));
   const EXPECT: Record<QueryState, QueryCompletion['expect']> = {
     term: 'term',
     next: 'next',

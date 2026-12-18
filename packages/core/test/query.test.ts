@@ -91,8 +91,8 @@ describe('parseQuery', () => {
     expect(query('day >= 28')).toMatchObject({ value: 28 });
     expect(query('direction = OUT')).toMatchObject({ value: 'out' });
     expect(error('amount > lots')).toEqual({ message: 'Expected an amount for amount, like 12.50', start: 9, end: 13 });
-    expect(error('date = 2026-02-30')?.message).toBe('Expected a date for date, like 2026-12-31');
-    expect(error('date = soon')?.message).toBe('Expected a date for date, like 2026-12-31');
+    expect(error('date = 2026-02-30')?.message).toBe('Expected a date for date, like 2026-12-31 or last month');
+    expect(error('date = soon')?.message).toBe('Expected a date for date, like 2026-12-31 or last month');
     expect(error('day = 32')?.message).toBe('Expected a day of the month, 1 to 31');
     expect(error('day = x')?.message).toBe('Expected a day of the month, 1 to 31');
     expect(error('direction = up')?.message).toBe('Expected in or out');
@@ -263,7 +263,7 @@ describe('lists, order and the newer fields', () => {
     expect(has('schedule = rent')).toBe(false);
     expect(matchesQuery(query('schedule = s1'), item({ recurringId: 's1' }), names)).toBe(true);
     expect(has('month = 2026-12 and month > 2026-11')).toBe(true);
-    expect(error('month = 2026-13')?.message).toBe('Expected a month for month, like 2026-12');
+    expect(error('month = 2026-13')?.message).toBe('Expected a month for month, like 2026-12 or last month');
     expect(has('settled = yes')).toBe(true);
     expect(has('settled = no', { pending: true })).toBe(true);
     expect(has('settled = true and split = false')).toBe(true);

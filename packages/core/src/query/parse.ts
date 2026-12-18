@@ -14,6 +14,7 @@ import {
   type QueryOrder,
   type QueryToken,
 } from './language.ts';
+import { readRelative } from './relative.ts';
 
 export type QueryValue = string | number | boolean;
 
@@ -66,9 +67,9 @@ function compareValue(field: QueryField, token: QueryToken): QueryValue {
     case 'money':
       return money(value) ?? fail(`Expected an amount for ${field}, like 12.50`);
     case 'date':
-      return isDate(value) ? value : fail(`Expected a date for ${field}, like 2026-12-31`);
+      return isDate(value) ? value : fail(`Expected a date for ${field}, like 2026-12-31 or last month`);
     case 'month':
-      return /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : fail(`Expected a month for ${field}, like 2026-12`);
+      return /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : fail(`Expected a month for ${field}, like 2026-12 or last month`);
     case 'day': {
       const day = /^\d{1,2}$/.test(value) ? Number(value) : 0;
       return day >= 1 && day <= 31 ? day : fail('Expected a day of the month, 1 to 31');
@@ -99,10 +100,30 @@ export function parseQuery(text: string): ParsedQuery {
     token !== undefined &&
     !orderNext() &&
     (token.kind === 'open' || token.kind === 'string' || (token.kind === 'word' && !isKeyword(token, 'or')));
+  // A date or month can be relative, such as `last 3 months`: a few words, or a string.
+  const relativeAt = (field: QueryField, value: QueryToken): string | null => {
+    const { kind } = QUERY_FIELDS[field];
+    if (kind !== 'date' && kind !== 'month') return null;
+    if (value.kind === 'string') {
+      const words = lower(value.value).trim().split(/\s+/);
+      const read = readRelative(words);
+      if (read?.used !== words.length) return null;
+      at++;
+      return read.phrase;
+    }
+    const words: string[] = [];
+    for (let next = at; tokens[next]?.kind === 'word' && words.length < 3; next++) words.push(lower((tokens[next] as QueryToken).value));
+    const read = readRelative(words);
+    if (!read) return null;
+    at += read.used;
+    return read.phrase;
+  };
   const valueToken = (field: QueryField, after: string) => {
     const value = peek();
     if (value?.kind !== 'word' && value?.kind !== 'string') return fail(`Expected a value for ${field} after ${after}`, value);
     if (value.unterminated) fail('Expected a closing "', value);
+    const relative = relativeAt(field, value);
+    if (relative) return relative;
     at++;
     return compareValue(field, value);
   };

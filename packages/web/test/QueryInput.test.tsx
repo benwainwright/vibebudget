@@ -8,7 +8,13 @@ import { searchValues } from '../src/queryValues.ts';
 import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const values = (field: ValueField) =>
-  field === 'payee' ? ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers'] : field === 'category' ? ['Eating out', 'Fun'] : [];
+  field === 'payee'
+    ? ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers']
+    : field === 'category'
+      ? ['Eating out', 'Fun']
+      : field === 'date' || field === 'month'
+        ? searchValues(field, { rows: [] })
+        : [];
 const labels = (text: string, cursor = text.length) => suggest(completeQuery(text, cursor), values).map((item) => item.label);
 const ruleLabels = (text: string) => suggest(completeStatement(text, text.length), values).map((item) => item.label);
 
@@ -83,8 +89,8 @@ describe('searchValues', () => {
     expect(searchValues('account', data)).toEqual(['Current']);
     expect(searchValues('tag', data)).toEqual(['shop']);
     expect(searchValues('direction', data)).toEqual(['in', 'out']);
-    expect(searchValues('date', data)).toHaveLength(1);
-    expect(searchValues('month', data)).toEqual([expect.stringMatching(/^\d{4}-\d{2}$/)]);
+    expect(searchValues('date', data)).toContain('last month');
+    expect(searchValues('month', data)).toEqual(['this month', 'last month', 'next month', expect.stringMatching(/^\d{4}-\d{2}$/)]);
     expect(searchValues('settled', data)).toEqual(['yes', 'no']);
     expect(searchValues('split', data)).toEqual(['yes', 'no']);
     expect(
@@ -136,6 +142,18 @@ describe('QueryInput', () => {
     expect(box).toHaveValue('date >= 2026-02-14 ');
     expect(box).toHaveFocus();
     expect(screen.queryByRole('group', { name: 'Pick a date' })).not.toBeInTheDocument();
+    // Or a relative one, from the suggestions beside it, which go in as words.
+    await user.clear(box);
+    await user.type(box, 'date >= last w');
+    expect(screen.getByRole('group', { name: 'Pick a date' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'last week' })).toBeInTheDocument();
+    await user.keyboard('{Tab}');
+    expect(box).toHaveValue('date >= last week ');
+    await user.type(box, 'and month = this');
+    await user.keyboard('{Tab}');
+    expect(box).toHaveValue('date >= last week and month = this month ');
+    await user.clear(box);
+    await user.type(box, 'date >= 2026-02-14 ');
     // In a list a date has no space after it; with nothing typed, it opens on this month.
     await user.type(box, 'and date in [[');
     expect(screen.getByRole('group', { name: 'Pick a date' })).toHaveTextContent(

@@ -1,4 +1,5 @@
 import type { IsoDate } from '../month.ts';
+import { isRelative } from './relative.ts';
 import { parseQuery, type QueryNode } from './parse.ts';
 
 export interface DateBounds {
@@ -31,6 +32,8 @@ export function dateBounds(query: string): DateBounds {
   for (const node of parsed.ok ? required(parsed.query) : []) {
     if (node.type !== 'compare' || node.field !== 'date') continue;
     const date = node.value as string;
+    // A relative date moves on each day, so it isn't a fixed start or end.
+    if (isRelative(date)) continue;
     const later = (candidate: string) => (bounds.from = bounds.from === null || candidate > bounds.from ? candidate : bounds.from);
     const earlier = (candidate: string) => (bounds.to = bounds.to === null || candidate < bounds.to ? candidate : bounds.to);
     if (node.operator === '>=' || node.operator === '=') later(date);
