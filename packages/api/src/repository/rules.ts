@@ -42,11 +42,16 @@ export class RuleStore extends ScheduleStore {
     return transferAccountId;
   }
 
-  async createRule(input: RuleInput): Promise<Rule> {
+  /** Adds a rule at the end of the list, or with `first`, at the top. */
+  async createRule(input: RuleInput, { first = false } = {}): Promise<Rule> {
     await this.requireCategory(input.categoryId, true);
     input = { ...input, transferAccountId: await this.ruleTransfer(input.categoryId, input.transferAccountId) };
     const [{ next }] = (await this.db
-      .select({ next: sql<number>`coalesce(max(${schema.rules.sortOrder}), 0) + 1` })
+      .select({
+        next: first
+          ? sql<number>`coalesce(min(${schema.rules.sortOrder}), 1) - 1`
+          : sql<number>`coalesce(max(${schema.rules.sortOrder}), 0) + 1`,
+      })
       .from(schema.rules)) as [{ next: number }];
     const [rule] = (await this.db
       .insert(schema.rules)
@@ -181,7 +186,11 @@ export class RuleStore extends ScheduleStore {
     const all = [...new Set([...(earlier ?? []), ...payees])];
     const query = all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map(quoteValue).join(', ')}]`;
     if (existing && earlier) return this.updateRule(existing.id, { query });
-    return this.createRule({ name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name });
+    // At the top, where it's read first, as the rules below go by the new name.
+    return this.createRule(
+      { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name },
+      { first: true },
+    );
   }
 
   /**

@@ -91,6 +91,7 @@ describe('payees', () => {
     await spend('TESCO STORES 1');
     await spend('TESCO STORES 2');
     await spend('Tesco');
+    const groceries = (await m.call('POST', '/rules', { name: 'Groceries', query: 'payee = Tesco', payee: 'Tesco' })).body;
     const merged = await m.call('POST', '/payees/merge', { payees: ['TESCO STORES 1', 'TESCO STORES 2', 'Tesco', ''], name: ' Tesco ' });
     expect(merged.status).toBe(200);
     expect(merged.body.renamed).toBe(2);
@@ -103,6 +104,9 @@ describe('payees', () => {
         categoryId: null,
       }),
     ]);
+    // At the top, so the rules below see the new name.
+    expect((await m.call('GET', '/rules')).body.map((rule: { name: string }) => rule.name)).toEqual(['Rename to Tesco', 'Groceries']);
+    await m.call('DELETE', `/rules/${groceries.id}`);
     expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 1 })]);
 
     // A later merge into the same name adds to that rule.
