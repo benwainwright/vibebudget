@@ -1,5 +1,5 @@
 import { completeQuery, completeStatement } from '@budget/core';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -119,6 +119,35 @@ function Harness({ onSearch }: { onSearch: (query: string) => void }) {
 }
 
 describe('QueryInput', () => {
+  it('offers a calendar for a date, opening on the one typed so far', async () => {
+    const user = userEvent.setup();
+    render(<Harness onSearch={() => undefined} />);
+    const box = screen.getByRole('combobox', { name: 'Search transactions' });
+    await user.type(box, 'date >= 2026-03-04');
+    const calendar = screen.getByRole('group', { name: 'Pick a date' });
+    expect(calendar).toHaveTextContent('March 2026');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.click(within(calendar).getByRole('button', { name: 'Next month' }));
+    expect(calendar).toHaveTextContent('April 2026');
+    await user.click(within(calendar).getByRole('button', { name: 'Previous month' }));
+    await user.click(within(calendar).getByRole('button', { name: 'Previous month' }));
+    expect(calendar).toHaveTextContent('February 2026');
+    await user.click(calendar.querySelector('td[title="2026-02-14"] .ant-picker-cell-inner') as HTMLElement);
+    expect(box).toHaveValue('date >= 2026-02-14 ');
+    expect(box).toHaveFocus();
+    expect(screen.queryByRole('group', { name: 'Pick a date' })).not.toBeInTheDocument();
+    // In a list a date has no space after it; with nothing typed, it opens on this month.
+    await user.type(box, 'and date in [[');
+    expect(screen.getByRole('group', { name: 'Pick a date' })).toHaveTextContent(
+      new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' }),
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    await user.click(
+      screen.getByRole('group', { name: 'Pick a date' }).querySelector(`td[title="${today}"] .ant-picker-cell-inner`) as HTMLElement,
+    );
+    expect(box).toHaveValue(`date >= 2026-02-14 and date in [${today}`);
+  });
+
   it('picks suggestions with the keyboard or the mouse, and searches when you pause', async () => {
     const onSearch = vi.fn();
     const user = userEvent.setup();

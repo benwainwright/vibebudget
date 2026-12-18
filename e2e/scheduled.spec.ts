@@ -62,9 +62,9 @@ test('adds a schedule that ends, due in a few days', async () => {
   const form = await scheduled.add();
   await form.name.fill('Car loan');
   await form.date.fill(days(3));
-  await form.lastPayment.fill(days(3 + 31 * 5));
   await form.amount.fill('150');
-  await form.query.fill('payee ~ "car finance"');
+  // Its last payment is part of what it matches.
+  await form.query.fill(`payee ~ "car finance" and date <= ${days(3 + 31 * 5)}`);
   await form.setCategory('Loans');
   await form.save();
   await expect(scheduled.schedule('Car loan')).toContainText('Not seen yet');

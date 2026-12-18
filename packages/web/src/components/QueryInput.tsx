@@ -19,6 +19,7 @@ import {
 import { SearchOutlined } from '@ant-design/icons';
 import { theme, Typography } from 'antd';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { DatePanel } from './DatePanel.tsx';
 
 export interface QuerySuggestion {
   kind: 'field' | 'operator' | 'keyword' | 'value';
@@ -37,6 +38,9 @@ const fieldSuggestions = (): QuerySuggestion[] =>
 
 /** A field, or what a rule can set: what values are suggested for. */
 export type ValueField = QueryField | RuleSetField;
+
+const isDateField = (field: ValueField | undefined) =>
+  field !== undefined && field in QUERY_FIELDS && QUERY_FIELDS[field as QueryField].kind === 'date';
 
 const keyword = (label: string, detail: string, insert = `${label} `): QuerySuggestion => ({ kind: 'keyword', label, insert, detail });
 
@@ -212,7 +216,10 @@ export function QueryInput({
 
   const parsed = grammar.parse(text);
   const completion = grammar.complete(text, cursor);
-  const suggestions = focused && !dismissed ? suggest(completion, valuesFor) : [];
+  const open = focused && !dismissed;
+  // A date gets a calendar to pick it from, in place of suggestions.
+  const picking = open && (completion.expect === 'value' || completion.expect === 'assigned') && isDateField(completion.field);
+  const suggestions = open && !picking ? suggest(completion, valuesFor) : [];
   const showing = suggestions.length > 0;
 
   const [paused, setPaused] = useState(true);
@@ -361,6 +368,27 @@ export function QueryInput({
             fontFamily: token.fontFamilyCode,
           }}
         />
+        {picking && (
+          <div
+            style={{
+              position: 'absolute',
+              zIndex: 1050,
+              top: '100%',
+              left: 0,
+              marginTop: 4,
+              padding: 4,
+              background: token.colorBgElevated,
+              borderRadius: token.borderRadiusLG,
+              boxShadow: token.boxShadowSecondary,
+              fontFamily: token.fontFamily,
+            }}
+          >
+            <DatePanel
+              typed={completion.prefix}
+              onPick={(date) => accept({ kind: 'value', label: date, insert: completion.inList ? date : `${date} ` })}
+            />
+          </div>
+        )}
         {showing && (
           <ul
             id={listId}

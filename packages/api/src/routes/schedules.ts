@@ -37,8 +37,7 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
         const { id } = c.req.valid('param');
         const changes = c.req.valid('json');
         await repository.updateRecurring(id, changes);
-        if (changes.query || changes.categoryId || changes.matchFrom !== undefined || changes.endDate !== undefined)
-          await automation.relink(id);
+        if (changes.query || changes.categoryId) await automation.relink(id);
         return c.json(await recurringSummary(id), 200);
       })
 

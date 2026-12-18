@@ -139,10 +139,6 @@ export const recurringTransactions = pgTable('recurring_transactions', {
   anchorDate: text('anchor_date'),
   /** When the payment after the anchor is due, if not one period on. The series follows on from it. */
   nextDate: text('next_date'),
-  /** Transactions before this date aren't matched. */
-  matchFrom: text('match_from'),
-  /** The last payment, for a series that stops. */
-  endDate: text('end_date'),
   /** Marks your pay, which divides the year into budgeting periods. */
   isSalary: boolean('is_salary').notNull().default(false),
   /** What a transaction must match, in the query language. */

@@ -4,8 +4,6 @@ import { forecast, INCOME_CATEGORY_ID, type BudgetInput, type Category, type Rec
 const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
   name: fields.id,
   nextDate: null,
-  matchFrom: null,
-  endDate: null,
   frequency: 'monthly',
   categoryId: null,
   query: '',
@@ -180,7 +178,7 @@ describe('forecast', () => {
         schedule({ id: 'B', amount: -100, anchorDate: '2026-12-20' }),
         schedule({ id: 'A', amount: -100, anchorDate: '2026-12-20' }),
         schedule({ id: 'Gift', amount: 100, anchorDate: '2026-12-21' }),
-        schedule({ id: 'Old', amount: -100, anchorDate: '2026-11-01', matchFrom: '2026-12-15' }),
+        schedule({ id: 'Old', amount: -100, anchorDate: '2026-11-01', query: 'date >= 2026-12-15' }),
         schedule({ id: 'Undated', amount: -100 }),
       ],
       matches: [],

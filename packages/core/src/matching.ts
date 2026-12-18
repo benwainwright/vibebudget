@@ -1,6 +1,6 @@
 import type { Minor } from './money.ts';
 import type { IsoDate } from './month.ts';
-import { matchesQueryText, NO_NAMES, type QueryNames } from './query/index.ts';
+import { dateBounds, matchesQueryText, NO_NAMES, type QueryNames } from './query/index.ts';
 
 /** The parts of a transaction that conditions look at. */
 export interface Matchable {
@@ -53,10 +53,6 @@ export interface RecurringTransaction {
    * when that payment was late. The rest of the series follows on from this.
    */
   nextDate: IsoDate | null;
-  /** Transactions before this date aren't matched to it. */
-  matchFrom: IsoDate | null;
-  /** The last payment's date, for a series that stops; null for one that carries on. */
-  endDate: IsoDate | null;
   /** Your pay. Pay days divide time into the periods auto budget works through. */
   isSalary: boolean;
 }
@@ -68,6 +64,9 @@ export interface RecurringSummary extends RecurringTransaction {
   /** When the next one should arrive, based on the last match. */
   nextDue: IsoDate | null;
 }
+
+/** What working out a schedule's dates needs: its query only for the last date it gives. */
+type Scheduled = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; query?: string };
 
 const MONTHS: Record<'monthly' | 'quarterly' | 'yearly', number> = { monthly: 1, quarterly: 3, yearly: 12 };
 
@@ -88,13 +87,10 @@ export function stepDate(date: IsoDate, frequency: RepeatingFrequency, count: nu
  * counted from the anchor, so a payment on the 31st stays on the 31st (or the
  * month's last day) rather than drifting earlier.
  */
-export function occurrences(
-  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; endDate?: IsoDate | null },
-  from: IsoDate,
-  to: IsoDate,
-): IsoDate[] {
-  const end = schedule.endDate ?? null;
-  if (end !== null && end < to) return occurrences({ ...schedule, endDate: null }, from, end);
+export function occurrences(schedule: Scheduled, from: IsoDate, to: IsoDate): IsoDate[] {
+  // A series that stops has its last date in its query.
+  const end = dateBounds(schedule.query ?? '').to;
+  if (end !== null && end < to) return occurrences({ ...schedule, query: '' }, from, end);
   const anchor = schedule.anchorDate;
   if (anchor === null) return [];
   if (schedule.frequency === 'once') return anchor >= from && anchor <= to ? [anchor] : [];
@@ -139,14 +135,12 @@ export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: I
  * calendar from the last payment seen; one without follows on from the last
  * payment. A one-off is due until it has been paid.
  */
-export function nextDue(
-  schedule: Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; endDate?: IsoDate | null },
-  lastDate: IsoDate | null,
-): IsoDate | null {
+export function nextDue(schedule: Scheduled, lastDate: IsoDate | null): IsoDate | null {
   if (schedule.frequency === 'once') return lastDate === null ? schedule.anchorDate : null;
   if (schedule.anchorDate === null) {
     const next = lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
-    return next !== null && schedule.endDate && next > schedule.endDate ? null : next;
+    const end = dateBounds(schedule.query ?? '').to;
+    return next !== null && end !== null && next > end ? null : next;
   }
   const after = lastDate === null ? addDays(schedule.anchorDate, -1) : addDays(lastDate, TOLERANCE_DAYS[schedule.frequency]);
   // Nothing more is due once a series has ended.
@@ -181,13 +175,7 @@ export function automate(
   const renamed = { ...transaction, payee: payee ?? transaction.payee };
   // By the new name or the bank's, so a rule that renames can still set the category.
   const matches = (query: string) => matchesQueryText(query, renamed, names) || matchesQueryText(query, transaction, names);
-  const series = recurring.find(
-    (candidate) =>
-      (candidate.matchFrom === null || transaction.date >= candidate.matchFrom) &&
-      // A last payment can land a little late.
-      (candidate.endDate === null || transaction.date <= addDays(candidate.endDate, TOLERANCE_DAYS[candidate.frequency])) &&
-      matches(candidate.query),
-  );
+  const series = recurring.find((candidate) => matches(candidate.query));
   if (series?.categoryId) return { payee, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
   const rule = enabled.find(
     (candidate) =>

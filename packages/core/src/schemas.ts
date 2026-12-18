@@ -210,8 +210,6 @@ const recurringFields = z.object({
   amount: amountSchema.nullable().default(null),
   anchorDate: isoDateSchema.nullable().default(null),
   nextDate: isoDateSchema.nullable().default(null),
-  matchFrom: isoDateSchema.nullable().default(null),
-  endDate: isoDateSchema.nullable().default(null),
   isSalary: z.boolean().default(false),
 });
 const oneOffHasDate = (value: { frequency?: string; anchorDate?: string | null }) =>
@@ -221,13 +219,7 @@ const ONE_OFF_DATE = { message: 'Choose the date of a one-off payment', path: ['
 const nextAfterFirst = (value: { anchorDate?: string | null; nextDate?: string | null }) =>
   (value.nextDate ?? null) === null || (value.anchorDate != null && value.nextDate! > value.anchorDate);
 const NEXT_AFTER_FIRST = { message: 'The next payment must come after the first', path: ['nextDate'] };
-const endsAfterStart = (value: { anchorDate?: string | null; endDate?: string | null }) =>
-  value.endDate == null || value.anchorDate == null || value.endDate >= value.anchorDate;
-const ENDS_AFTER_START = { message: 'The last payment can’t come before the first', path: ['endDate'] };
-export const recurringSchema = recurringFields
-  .refine(oneOffHasDate, ONE_OFF_DATE)
-  .refine(nextAfterFirst, NEXT_AFTER_FIRST)
-  .refine(endsAfterStart, ENDS_AFTER_START);
+export const recurringSchema = recurringFields.refine(oneOffHasDate, ONE_OFF_DATE).refine(nextAfterFirst, NEXT_AFTER_FIRST);
 export const updateRecurringSchema = z
   .object({
     name: name.optional(),
@@ -237,8 +229,6 @@ export const updateRecurringSchema = z
     amount: amountSchema.nullable().optional(),
     anchorDate: isoDateSchema.nullable().optional(),
     nextDate: isoDateSchema.nullable().optional(),
-    matchFrom: isoDateSchema.nullable().optional(),
-    endDate: isoDateSchema.nullable().optional(),
     isSalary: z.boolean().optional(),
   })
   .refine(oneOffHasDate, ONE_OFF_DATE);

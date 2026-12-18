@@ -1,4 +1,4 @@
-import { toIsoDate, type RecurringSummary } from '@budget/core';
+import { boundedQuery, dateBounds, toIsoDate, type RecurringSummary } from '@budget/core';
 import { EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Grid, Modal, Popconfirm, Table, Tag, Typography, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
@@ -17,10 +17,13 @@ import { clause, searchLink } from '../../searchLink.ts';
 import { RecurringForm } from './RecurringForm.tsx';
 import { FindSchedules } from './ScheduleSuggestions.tsx';
 
-const inactive = (series: RecurringSummary, today: string) =>
-  // Cancelled: its last payment is today or before, even if one before it never came.
-  (series.endDate !== null && series.endDate <= today) ||
-  (series.nextDue === null && (series.lastDate !== null || series.endDate !== null));
+const inactive = (series: RecurringSummary, today: string) => {
+  // Cancelled: the last date in its query is today or before, even if a payment before it never came.
+  const end = dateBounds(series.query).to;
+  return (end !== null && end <= today) || (series.nextDue === null && (series.lastDate !== null || end !== null));
+};
+
+const endedToday = (query: string) => boundedQuery(query, null, toIsoDate(new Date()));
 
 type SortKey = 'order' | 'name' | 'last' | 'next';
 
@@ -82,11 +85,13 @@ export function RecurringPage() {
   const [sorted, setSorted] = useState<Sorted>({ key: 'order', order: 'ascend' });
   const [showInactive, setShowInactive] = useState(false);
   const cancel = useOptimistic({
-    mutationFn: (id: string) => unwrap(client.recurring[':id'].$patch({ param: { id }, json: { endDate: toIsoDate(new Date()) } })),
-    affects: [['recurring'], ['budget'], ['dashboard']],
-    update: (queryClient, id) =>
+    // Its last payment becomes today, by adding that to its query.
+    mutationFn: (series: RecurringSummary) =>
+      unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: { query: endedToday(series.query) } })),
+    affects: [['recurring'], ['budget'], ['dashboard'], ['transactions']],
+    update: (queryClient, cancelled) =>
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
-        list.map((series) => (series.id === id ? { ...series, endDate: toIsoDate(new Date()), nextDue: null } : series)),
+        list.map((series) => (series.id === cancelled.id ? { ...series, query: endedToday(series.query), nextDue: null } : series)),
       ),
   });
   const remove = useOptimistic({
@@ -142,7 +147,7 @@ export function RecurringPage() {
           description="Its last payment becomes today, so nothing more is due."
           okText="Cancel it"
           cancelText="Keep it"
-          onConfirm={() => cancel.mutate(series.id)}
+          onConfirm={() => cancel.mutate(series)}
         >
           <Button type="text" icon={<StopOutlined aria-hidden />} aria-label={`Cancel ${series.name}`} disabled={isUnsaved(series.id)} />
         </Popconfirm>

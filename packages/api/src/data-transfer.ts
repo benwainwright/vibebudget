@@ -1,3 +1,4 @@
+import { addDays, boundedQuery, TOLERANCE_DAYS, type Frequency } from '@budget/core';
 import { sql, type InferInsertModel } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -122,7 +123,21 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
               setting.key === POT_SETTINGS_KEY ? { ...setting, value: { ...(setting.value as object), enabled: false } } : setting,
             ),
           );
-        } else await insert(table, rows);
+        } else if (name === 'recurringTransactions')
+          await insert(
+            table,
+            // An export from before schedules kept their dates in their queries.
+            rows.map(({ matchFrom, endDate, ...schedule }) => ({
+              ...schedule,
+              query: boundedQuery(
+                (schedule.query as string | undefined) ?? '',
+                (matchFrom as string | null) ?? null,
+                // The last payment could land a little late and still match.
+                endDate ? addDays(endDate as string, TOLERANCE_DAYS[schedule.frequency as Frequency]) : null,
+              ),
+            })),
+          );
+        else await insert(table, rows);
       }
       for (const transaction of tables.transactions.filter((candidate) => typeof candidate.transferId === 'string')) {
         await tx.execute(

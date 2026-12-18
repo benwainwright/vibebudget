@@ -18,8 +18,6 @@ export const scheduleFromSuggestion = (suggestion: ScheduleSuggestion): Recurrin
   amount: suggestion.amount,
   anchorDate: suggestion.lastDate,
   nextDate: null,
-  matchFrom: null,
-  endDate: null,
   isSalary: suggestion.amount > 0 && suggestion.categoryId === INCOME_CATEGORY_ID,
 });
 

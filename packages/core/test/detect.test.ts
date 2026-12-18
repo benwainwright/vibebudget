@@ -29,8 +29,6 @@ const schedule = (query: string): RecurringTransaction => ({
   amount: null,
   anchorDate: null,
   nextDate: null,
-  matchFrom: null,
-  endDate: null,
   isSalary: false,
 });
 

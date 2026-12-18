@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  boundedQuery,
+  dateBounds,
   TRANSFER_CATEGORY_ID,
   addDays,
   addPeriod,
@@ -256,8 +258,6 @@ describe('automate', () => {
     id,
     name: id,
     nextDate: null,
-    matchFrom: null,
-    endDate: null,
     frequency: 'monthly',
     categoryId,
     query: conditionsToQuery(conditions),
@@ -338,26 +338,46 @@ describe('automate', () => {
     });
   });
 
-  it('only matches a recurring transaction from its start date', () => {
-    const fromJan = { ...series('rent', 'bills', [londis]), matchFrom: '2027-01-01' };
+  it('only matches a recurring transaction from the first date in its query', () => {
+    const fromJan = { ...series('rent', 'bills', [londis]) };
+    fromJan.query = boundedQuery(fromJan.query, '2027-01-01', null);
     expect(automate(tx(), [], [fromJan]).recurringId).toBeNull();
     expect(automate(tx({ date: '2027-01-02' }), [], [fromJan]).recurringId).toBe('rent');
   });
 
-  it('stops matching a little after a schedule’s last payment', () => {
-    const ends = { ...series('loan', 'bills', [londis]), endDate: '2026-12-10' };
-    expect(automate(tx(), [], [ends]).recurringId).toBe('loan');
-    expect(automate(tx({ date: '2026-12-25' }), [], [ends]).recurringId).toBeNull();
-    const monthly = { frequency: 'monthly' as const, anchorDate: '2026-10-10', endDate: '2026-12-10' };
+  it('stops at the last date in a schedule’s query', () => {
+    const ends = { ...series('loan', 'bills', [londis]) };
+    ends.query = boundedQuery(ends.query, null, '2026-12-10');
+    expect(automate(tx({ date: '2026-12-10' }), [], [ends]).recurringId).toBe('loan');
+    expect(automate(tx({ date: '2026-12-11' }), [], [ends]).recurringId).toBeNull();
+    const monthly = { frequency: 'monthly' as const, anchorDate: '2026-10-10', query: 'date <= 2026-12-10' };
     expect(occurrences(monthly, '2026-10-01', '2027-03-01')).toEqual(['2026-10-10', '2026-11-10', '2026-12-10']);
     expect(nextDue(monthly, '2026-11-10')).toBe('2026-12-10');
     expect(nextDue(monthly, '2026-12-10')).toBeNull();
-    expect(nextDue({ frequency: 'monthly', anchorDate: null, endDate: '2026-12-10' }, '2026-11-10')).toBe('2026-12-10');
-    expect(nextDue({ frequency: 'monthly', anchorDate: null, endDate: '2026-12-01' }, '2026-11-10')).toBeNull();
-    const base = { name: 'Loan', frequency: 'monthly', query: 'account = a' };
-    expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', endDate: '2026-11-01' }).success).toBe(false);
-    expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', endDate: '2027-11-01' }).success).toBe(true);
-    expect(recurringSchema.safeParse({ ...base, endDate: '2027-11-01' }).success).toBe(true);
+    expect(nextDue({ frequency: 'monthly', anchorDate: null, query: 'date <= 2026-12-10' }, '2026-11-10')).toBe('2026-12-10');
+    expect(nextDue({ frequency: 'monthly', anchorDate: null, query: 'date < 2026-12-02' }, '2026-11-10')).toBeNull();
+    expect(nextDue({ frequency: 'monthly', anchorDate: null }, '2026-11-10')).toBe('2026-12-10');
+  });
+
+  it('reads the dates a query is limited to, and adds them', () => {
+    expect(dateBounds('payee ~ gym and date >= 2026-01-01 and date < 2026-07-01')).toEqual({ from: '2026-01-01', to: '2026-06-30' });
+    expect(
+      dateBounds('date > 2026-01-01 and date <= 2026-03-01 and date <= 2026-02-01 and date > 2025-01-01 and date < 2026-05-01'),
+    ).toEqual({
+      from: '2026-01-02',
+      to: '2026-02-01',
+    });
+    expect(dateBounds('date = 2026-05-05 and date != 2026-05-06 and amount > 3')).toEqual({ from: '2026-05-05', to: '2026-05-05' });
+    // Not every match has to meet a limit inside or or not, nor can a query that doesn't read.
+    expect(dateBounds('payee ~ a or date >= 2026-01-01')).toEqual({ from: null, to: null });
+    expect(dateBounds('not date >= 2026-01-01')).toEqual({ from: null, to: null });
+    expect(dateBounds('payee =')).toEqual({ from: null, to: null });
+    expect(dateBounds('')).toEqual({ from: null, to: null });
+    expect(boundedQuery('payee ~ a', '2026-01-01', '2026-02-01')).toBe('payee ~ a and date >= 2026-01-01 and date <= 2026-02-01');
+    expect(boundedQuery('payee ~ a or payee ~ b', null, '2026-02-01')).toBe('(payee ~ a or payee ~ b) and date <= 2026-02-01');
+    expect(boundedQuery('payee =', '2026-01-01', null)).toBe('(payee =) and date >= 2026-01-01');
+    expect(boundedQuery('', '2026-01-01', null)).toBe('date >= 2026-01-01');
+    expect(boundedQuery('payee ~ a', null, null)).toBe('payee ~ a');
   });
 
   it('turns a match into a transfer, unless it is already in the account it would go to', () => {

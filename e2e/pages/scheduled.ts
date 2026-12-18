@@ -44,7 +44,6 @@ export class ScheduledPage extends Component {
       name: dialog.getByLabel('Name'),
       amount: dialog.getByLabel('Amount', { exact: true }),
       date: dialog.getByLabel('Date of one payment'),
-      lastPayment: dialog.getByLabel('Last payment'),
       query: queryBox(dialog),
       setCategory: (category: string) => this.pick(dialog, 'Category (optional)', category),
       save: async () => {

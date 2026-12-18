@@ -35,9 +35,18 @@ const gym = {
   nextDue: '2026-12-17',
 };
 // Ended before it was ever seen.
-const netflix = { ...gym, id: 's3', name: 'Netflix', matched: 0, lastDate: null, lastAmount: null, nextDue: null, endDate: '2026-11-30' };
+const netflix = {
+  ...gym,
+  id: 's3',
+  name: 'Netflix',
+  matched: 0,
+  lastDate: null,
+  lastAmount: null,
+  nextDue: null,
+  query: 'date <= 2026-11-30',
+};
 // No date, and not seen yet, so still waiting for its first payment.
-const waiting = { ...gym, id: 's4', name: 'Window cleaner', matched: 0, lastDate: null, lastAmount: null, nextDue: null, endDate: null };
+const waiting = { ...gym, id: 's4', name: 'Window cleaner', matched: 0, lastDate: null, lastAmount: null, nextDue: null };
 
 function setup(extra: Record<string, unknown> = {}) {
   return mockApi({
@@ -77,7 +86,7 @@ describe('RecurringPage', () => {
   });
 
   it('sorts by any column, both ways, with schedules not seen or not due last', async () => {
-    setup({ 'GET /api/recurring': [rent, gym, { ...netflix, nextDue: '2027-01-05', endDate: null }] });
+    setup({ 'GET /api/recurring': [rent, gym, { ...netflix, nextDue: '2027-01-05', query: '' }] });
     const { user } = renderApp('/scheduled');
     await screen.findByTestId('recurring-Rent');
     const names = () => screen.getAllByTestId(/^recurring-/).map((row) => row.dataset.testid?.replace('recurring-', ''));
@@ -106,17 +115,23 @@ describe('RecurringPage', () => {
   it('cancels a schedule, once you confirm, by making its last payment today', async () => {
     let cancelled = false;
     const api = setup({
-      'GET /api/recurring': () => [rent, cancelled ? { ...gym, endDate: '2026-12-14', nextDue: '2026-12-10' } : gym, netflix],
+      'GET /api/recurring': () => [
+        rent,
+        cancelled ? { ...gym, query: `${gym.query} and date <= 2026-12-14`, nextDue: '2026-12-10' } : gym,
+        netflix,
+      ],
       'PATCH /api/recurring/s2': () => {
         cancelled = true;
-        return { ...gym, endDate: '2026-12-14', nextDue: '2026-12-10' };
+        return { ...gym, query: `${gym.query} and date <= 2026-12-14`, nextDue: '2026-12-10' };
       },
     });
     const { user } = renderApp('/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Cancel Gym' }));
     expect(await screen.findByText('Its last payment becomes today, so nothing more is due.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel it' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toEqual({ endDate: '2026-12-14' }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toEqual({ query: 'day >= 1 and day <= 3 and date <= 2026-12-14' }),
+    );
     // Now inactive, it's hidden.
     await waitFor(() => expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument());
     // One with nothing due has nothing to cancel.
@@ -201,8 +216,6 @@ describe('RecurringPage', () => {
       amount: null,
       anchorDate: null,
       nextDate: null,
-      matchFrom: null,
-      endDate: null,
       isSalary: false,
     });
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
@@ -246,7 +259,7 @@ describe('RecurringPage', () => {
     expect(await screen.findByText('Scan broke')).toBeInTheDocument();
   });
 
-  it('sets the next payment apart from the first, and when to match from', async () => {
+  it('sets the next payment apart from the first', async () => {
     const api = setup({
       'GET /api/recurring': [],
       'POST /api/recurring': { status: 201, body: rent },
@@ -261,22 +274,17 @@ describe('RecurringPage', () => {
     expect(within(form).getByLabelText('Next payment')).toHaveValue('2026-12-20');
     await user.clear(within(form).getByLabelText('Next payment'));
     await user.type(within(form).getByLabelText('Next payment'), '2026-12-15');
-    await user.type(within(form).getByLabelText('Match transactions from'), '2026-11-01');
-    await user.type(within(form).getByLabelText('Last payment'), '2027-06-15');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() => expect(api.sent('POST', '/api/recurring')).toHaveLength(1));
     expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
       anchorDate: '2026-11-20',
       nextDate: '2026-12-15',
-      matchFrom: '2026-11-01',
-      endDate: '2027-06-15',
     });
     // A one-off has no next payment.
     await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
     const another = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await choose(user, another, 'How often', 'One-off');
     expect(within(another).queryByLabelText('Next payment')).not.toBeInTheDocument();
-    expect(within(another).queryByLabelText('Last payment')).not.toBeInTheDocument();
   }, 30_000);
 
   it('edits a recurring transaction and reports errors', async () => {
@@ -319,7 +327,7 @@ describe('RecurringPage', () => {
 
   it('folds the dates and buttons under each schedule on a phone', async () => {
     onPhone();
-    setup({ 'GET /api/recurring': [rent, { ...netflix, endDate: null }] });
+    setup({ 'GET /api/recurring': [rent, { ...netflix, query: '' }] });
     renderApp('/scheduled');
     const row = await screen.findByTestId('recurring-Rent');
     expect(screen.queryByRole('columnheader', { name: /Next due/ })).not.toBeInTheDocument();

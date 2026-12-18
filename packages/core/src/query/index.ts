@@ -41,3 +41,4 @@ export {
   type RuleStatement,
 } from './statement.ts';
 export { amountClauses, similarPayments } from './build.ts';
+export { boundedQuery, dateBounds, type DateBounds } from './bounds.ts';

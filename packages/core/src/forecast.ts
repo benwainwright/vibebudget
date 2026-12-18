@@ -2,6 +2,7 @@ import { autoBudget } from './autobudget.ts';
 import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
 import { addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
+import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import { ruleOf, targetDates } from './targets.ts';
@@ -135,7 +136,7 @@ export function forecast(input: ForecastInput): Forecast {
     if (schedule.amount === null) continue;
     if (schedule.categoryId !== null && schedule.amount < 0) scheduledCategories.add(schedule.categoryId);
     const paid = input.matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    const from = [addDays(today, -LATE_DAYS), schedule.anchorDate ?? '', schedule.matchFrom ?? ''].sort().pop() as IsoDate;
+    const from = [addDays(today, -LATE_DAYS), schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
     for (const date of occurrences(schedule, from, to)) {
       if (isPaid(schedule, date, paid)) continue;
       const late = date < today;

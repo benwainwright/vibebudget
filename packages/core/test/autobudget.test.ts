@@ -43,8 +43,6 @@ const schedule = (id: string, overrides: Partial<RecurringTransaction>): Recurri
   id,
   name: id,
   nextDate: null,
-  matchFrom: null,
-  endDate: null,
   frequency: 'monthly',
   categoryId: null,
   query: '',

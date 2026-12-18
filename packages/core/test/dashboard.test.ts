@@ -4,8 +4,6 @@ import { billsAtRisk, payPeriod, upcomingPayments, type BudgetMonth, type Recurr
 const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
   name: fields.id,
   nextDate: null,
-  matchFrom: null,
-  endDate: null,
   frequency: 'monthly',
   categoryId: null,
   query: '',
@@ -98,7 +96,7 @@ describe('upcomingPayments', () => {
       schedule({ id: 'Phone', anchorDate: '2026-10-21' }),
       // Starts later, or only matches from later: nothing earlier is overdue.
       schedule({ id: 'New', amount: -100, anchorDate: '2026-12-12', frequency: 'weekly' }),
-      schedule({ id: 'Moved', amount: -100, anchorDate: '2026-01-10', matchFrom: '2026-12-11' }),
+      schedule({ id: 'Moved', amount: -100, anchorDate: '2026-01-10', query: 'date >= 2026-12-11' }),
       schedule({ id: 'Unscheduled', amount: -100 }),
     ];
     const matches = [

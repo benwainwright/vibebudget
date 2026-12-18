@@ -1,5 +1,6 @@
 import { addDays, isPaid, occurrences, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
+import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import type { BudgetMonth, ScheduledPayment } from './types.ts';
@@ -104,8 +105,8 @@ export function upcomingPayments(
   const upcoming: ScheduledPayment[] = [];
   for (const schedule of recurring) {
     const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    // Nothing before the schedule starts, or before it matches from, or more than a month back.
-    const from = [addDays(today, -OVERDUE_DAYS), schedule.anchorDate ?? '', schedule.matchFrom ?? ''].sort().pop() as IsoDate;
+    // Nothing before the schedule starts, or before its query's first date, or more than a month back.
+    const from = [addDays(today, -OVERDUE_DAYS), schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
     for (const date of occurrences(schedule, from, addDays(today, UPCOMING_DAYS))) {
       if (isPaid(schedule, date, paid)) continue;
       upcoming.push({

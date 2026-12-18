@@ -185,7 +185,19 @@ describe('rules and schedules from before the query language', () => {
         { type: 'account', accountId: 'gone' },
       ])}::jsonb)`,
     );
-    expect(await convertConditions(db)).toBe(2);
+    // One whose dates already went into its query.
+    await db.execute(
+      sql`insert into recurring_transactions (id, name, frequency, sort_order, conditions, query) values ('s2', 'Gym', 'monthly', 1, ${legacy(
+        [{ type: 'text', field: 'payee', operator: 'is', value: 'Gym' }],
+      )}::jsonb, 'date >= 2026-01-01'), ('s3', 'Pool', 'monthly', 2, ${legacy([
+        { type: 'text', field: 'payee', operator: 'is', value: 'Pool' },
+        { type: 'text', field: 'payee', operator: 'is', value: 'Swim', join: 'or' },
+      ])}::jsonb, 'date <= 2026-02-01')`,
+    );
+    expect(await convertConditions(db)).toBe(4);
+    const schedules = (await t.call('GET', '/recurring')).body as { name: string; query: string }[];
+    expect(schedules.find((schedule) => schedule.name === 'Gym')?.query).toBe('payee = Gym and date >= 2026-01-01');
+    expect(schedules.find((schedule) => schedule.name === 'Pool')?.query).toBe('(payee = Pool or payee = Swim) and date <= 2026-02-01');
     expect((await t.call('GET', '/rules')).body[0]).toEqual({
       id: 'r1',
       name: 'Coffee',
@@ -207,8 +219,23 @@ describe('rules and schedules from before the query language', () => {
     const [rule] = file.tables.rules as [Record<string, unknown>];
     delete rule.query;
     rule.conditions = [{ type: 'text', field: 'memo', operator: 'is', value: 'Haircut' }];
+    // And schedules whose first and last dates were fields of their own.
+    const [rent, gym, pool] = file.tables.recurringTransactions as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
+    Object.assign(rent, { query: 'payee ~ a or payee ~ b', matchFrom: '2026-01-01', endDate: '2026-06-30' });
+    Object.assign(gym, { frequency: 'weekly', query: 'payee = Gym', matchFrom: null, endDate: '2026-06-30' });
+    delete pool.query;
     expect((await send(JSON.stringify(file))).status).toBe(200);
     expect((await t.call('GET', '/rules')).body[0].query).toBe('memo = Haircut');
+    const imported = (await t.call('GET', '/recurring')).body as { name: string; query: string }[];
+    expect(imported.map((schedule) => [schedule.name, schedule.query])).toEqual([
+      ['Rent', '(payee ~ a or payee ~ b) and date >= 2026-01-01 and date <= 2026-07-07'],
+      ['Gym', 'payee = Gym and date <= 2026-07-03'],
+      ['Pool', ''],
+    ]);
   });
 });
 
