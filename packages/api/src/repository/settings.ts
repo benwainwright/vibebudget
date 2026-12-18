@@ -1,4 +1,12 @@
-import { DASHBOARD_SECTIONS, pairKey, similarPayees, type DashboardLayout, type DashboardSection, type PayeeSummary } from '@budget/core';
+import {
+  DASHBOARD_SECTIONS,
+  pairKey,
+  similarPayees,
+  type DashboardLayout,
+  type DashboardSection,
+  type PayeeSummary,
+  type NotSamePayeesInput,
+} from '@budget/core';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { exportData, importData, type ExportFile, type ImportSummary } from '../data-transfer.ts';
 import * as schema from '../db/schema.ts';
@@ -25,12 +33,17 @@ export class SettingsStore extends RuleStore {
     return similarPayees(payees, new Set(notSame ?? []));
   }
 
-  /** Says these payees aren't one another, so they're no longer suggested together. */
-  async markNotSame(payees: string[]): Promise<void> {
+  /**
+   * Says these payees aren't one another, or that one isn't any of the
+   * others, so they're no longer suggested together.
+   */
+  async markNotSame(input: NotSamePayeesInput): Promise<void> {
     const pairs = new Set((await this.getSetting<string[]>(NOT_SAME)) ?? []);
-    for (const [index, a] of payees.entries()) {
-      for (const b of payees.slice(index + 1)) if (a !== b) pairs.add(pairKey(a, b));
-    }
+    const apart =
+      'payee' in input
+        ? input.others.map((other) => [input.payee, other] as const)
+        : input.payees.flatMap((a, index) => input.payees.slice(index + 1).map((b) => [a, b] as const));
+    for (const [a, b] of apart) if (a !== b) pairs.add(pairKey(a, b));
     await this.setSetting(NOT_SAME, [...pairs]);
   }
 

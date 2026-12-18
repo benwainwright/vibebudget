@@ -279,8 +279,10 @@ describe('PayeesPage', () => {
     const api = mockApi({
       'GET /api/payees': payees,
       'GET /api/payees/similar': () => groups.filter((group) => !dismissed.includes(group[0]?.name as string)),
-      'POST /api/payees/not-same': ({ body }: { body: { payees: string[] } }) => {
-        dismissed.push(body.payees[0] as string);
+      'POST /api/payees/not-same': ({ body }: { body: { payees?: string[]; payee?: string; others: string[] } }) => {
+        if (body.payees) dismissed.push(body.payees[0] as string);
+        else if (body.payee === 'Tesco Express') groups[0] = groups[0]?.slice(0, 2) as PayeeSummary[];
+        else dismissed.push(body.others[0] as string);
         return { ok: true };
       },
       'POST /api/payees/merge': { renamed: 4, rules: [] },
@@ -296,13 +298,23 @@ describe('PayeesPage', () => {
     await waitFor(() => expect(api.sent('POST', '/api/payees/not-same')[0]?.body).toEqual({ payees: ['Cafe 0', 'CAFE 0 LTD'] }));
     expect(within(list).queryByRole('listitem', { name: 'Cafe 0' })).not.toBeInTheDocument();
 
+    // Leaving one name out keeps the rest; leaving out all but one drops the suggestion.
+    await user.click(within(list).getByLabelText('Leave CAFE 1 LTD out'));
+    await waitFor(() => expect(api.sent('POST', '/api/payees/not-same')[1]?.body).toEqual({ payee: 'CAFE 1 LTD', others: ['Cafe 1'] }));
+    expect(within(list).queryByRole('listitem', { name: 'Cafe 1' })).not.toBeInTheDocument();
+    await user.click(within(list).getByLabelText('Leave Tesco Express out'));
+    await waitFor(() =>
+      expect(api.sent('POST', '/api/payees/not-same')[2]?.body).toEqual({ payee: 'Tesco Express', others: ['Tesco', 'TESCO STORES 123'] }),
+    );
+    expect(within(within(list).getByRole('listitem', { name: 'Tesco' })).queryByText('Tesco Express')).not.toBeInTheDocument();
+
     await user.click(within(within(list).getByRole('listitem', { name: 'Tesco' })).getByRole('button', { name: /Merge/ }));
     const form = await screen.findByRole('form', { name: 'Merge payees' });
-    expect(within(form).getByText('Merging Tesco, TESCO STORES 123, Tesco Express.')).toBeInTheDocument();
+    expect(within(form).getByText('Merging Tesco, TESCO STORES 123.')).toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     await waitFor(() =>
       expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
-        payees: ['Tesco', 'TESCO STORES 123', 'Tesco Express'],
+        payees: ['Tesco', 'TESCO STORES 123'],
         name: 'Tesco',
         addRules: true,
       }),

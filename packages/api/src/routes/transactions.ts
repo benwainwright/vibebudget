@@ -50,7 +50,7 @@ export function transactionsRoutes({ repository, automation }: AppContext) {
 
       /** These look alike but aren't the same payee, so stop suggesting them together. */
       .post('/payees/not-same', zValidator('json', notSamePayeesSchema), async (c) => {
-        await repository.markNotSame(c.req.valid('json').payees);
+        await repository.markNotSame(c.req.valid('json'));
         return c.json({ ok: true }, 200);
       })
 

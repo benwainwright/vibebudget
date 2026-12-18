@@ -69,22 +69,44 @@ const SUGGESTIONS_AT_ONCE = 5;
 function SimilarPayees({ onMerge }: { onMerge: (payees: PayeeSummary[]) => void }) {
   const similar = useSimilarPayees();
   const [all, setAll] = useState(false);
+  // The whole group, or only one of its names.
   const notSame = useOptimistic({
-    mutationFn: (group: PayeeSummary[]) => unwrap(client.payees['not-same'].$post({ json: { payees: group.map((payee) => payee.name) } })),
+    mutationFn: ({ group, leaveOut }: { group: PayeeSummary[]; leaveOut?: string }) => {
+      const names = group.map((payee) => payee.name);
+      return unwrap(
+        client.payees['not-same'].$post({
+          json: leaveOut ? { payee: leaveOut, others: names.filter((name) => name !== leaveOut) } : { payees: names },
+        }),
+      );
+    },
     affects: [['payees', 'similar']],
-    update: (queryClient, group) =>
-      updateList<PayeeSummary[]>(queryClient, ['payees', 'similar'], (list) => list.filter((other) => other[0]?.name !== group[0]?.name)),
+    update: (queryClient, { group, leaveOut }) =>
+      updateList<PayeeSummary[]>(queryClient, ['payees', 'similar'], (list) =>
+        list
+          .map((other) => (other[0]?.name !== group[0]?.name ? other : leaveOut ? other.filter((payee) => payee.name !== leaveOut) : []))
+          .filter((other) => other.length > 1),
+      ),
   });
   const groups = similar.data ?? [];
   if (groups.length === 0) return null;
   return (
     <Card size="small" title={`${groups.length} payee${groups.length === 1 ? '' : 's'} may have more than one name`}>
       <Flex vertical gap={8} role="list" aria-label="Payees to merge">
+        <Muted small>Some names not the same as the rest? Leave them out with their ✕, then merge the others.</Muted>
         {(all ? groups : groups.slice(0, SUGGESTIONS_AT_ONCE)).map((group) => (
           <Flex key={group.map((payee) => payee.name).join('\n')} gap={8} align="center" wrap role="listitem" aria-label={group[0]?.name}>
             <Flex gap={4} wrap style={{ flex: 1, minWidth: 200 }}>
               {group.map((payee) => (
-                <Tag key={payee.name}>
+                <Tag
+                  key={payee.name}
+                  closable
+                  closeIcon={<CloseOutlined aria-label={`Leave ${payee.name} out`} />}
+                  onClose={(event) => {
+                    // The list changes itself; the tag isn't to hide on its own.
+                    event.preventDefault();
+                    notSame.mutate({ group, leaveOut: payee.name });
+                  }}
+                >
                   {payee.name} <Muted small>({payee.count})</Muted>
                 </Tag>
               ))}
@@ -92,7 +114,7 @@ function SimilarPayees({ onMerge }: { onMerge: (payees: PayeeSummary[]) => void 
             <Button size="small" type="primary" icon={<MergeCellsOutlined aria-hidden />} onClick={() => onMerge(group)}>
               Merge
             </Button>
-            <Button size="small" icon={<CloseOutlined aria-hidden />} onClick={() => notSame.mutate(group)}>
+            <Button size="small" icon={<CloseOutlined aria-hidden />} onClick={() => notSame.mutate({ group })}>
               Not the same
             </Button>
           </Flex>

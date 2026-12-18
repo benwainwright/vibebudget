@@ -395,7 +395,12 @@ export const mergePayeesSchema = z.object({
 export type MergePayeesInput = z.infer<typeof mergePayeesSchema>;
 
 /** Payees that look alike but aren't the same, so they aren't suggested for merging again. */
-export const notSamePayeesSchema = z.object({ payees: z.array(z.string().max(200)).min(2).max(500) });
+export const notSamePayeesSchema = z.union([
+  z.object({ payees: z.array(z.string().max(200)).min(2).max(500) }),
+  /** Only this one isn't any of the others, which may still be one another. */
+  z.object({ payee: z.string().max(200), others: z.array(z.string().max(200)).min(1).max(500) }),
+]);
+export type NotSamePayeesInput = z.infer<typeof notSamePayeesSchema>;
 
 /** A payee in use, and how often. */
 export interface PayeeSummary {

@@ -51,6 +51,12 @@ describe('payees', () => {
     await m.call('POST', '/payees/not-same', { payees: ['Tesco', 'TESCO STORES 3321'] });
     expect(await similar()).toEqual([]);
     expect((await m.call('POST', '/payees/not-same', { payees: ['Tesco'] })).status).toBe(400);
+
+    // One left out of a group, the rest still together.
+    for (const payee of ['Costa', 'COSTA COFFEE', 'Costa Rica Imports']) await spend(payee);
+    expect(await similar()).toEqual([['Costa', 'COSTA COFFEE', 'Costa Rica Imports']]);
+    await m.call('POST', '/payees/not-same', { payee: 'Costa Rica Imports', others: ['Costa', 'COSTA COFFEE', 'Costa Rica Imports'] });
+    expect(await similar()).toEqual([['Costa', 'COSTA COFFEE']]);
   });
 
   it('lists payees in use, most used first', async () => {
