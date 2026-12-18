@@ -59,13 +59,16 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then(
         (kept) =>
           (kept && isBuiltFile(kept) ? kept : null) ??
-          fetch(request).then((response) => {
-            if (isBuiltFile(response)) {
-              const copy = response.clone();
-              event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
-            }
-            return response;
-          }),
+          fetch(request)
+            // The browser's own cache may hold the page under the file's name: ask the server.
+            .then((response) => (isBuiltFile(response) ? response : fetch(request, { cache: 'reload' })))
+            .then((response) => {
+              if (isBuiltFile(response)) {
+                const copy = response.clone();
+                event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+              }
+              return response;
+            }),
       ),
     );
   }
