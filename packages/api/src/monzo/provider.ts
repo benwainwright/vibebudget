@@ -1,6 +1,7 @@
 import { sum, type Pot } from '@budget/core';
 import type { BankProvider, WebhookChanges } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
+import { logEvent } from '../log.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
 import type { OAuthTokens, TokenStore } from '../token-store.ts';
 import { MonzoError, type MonzoClient, type MonzoTokenResponse } from './client.ts';
@@ -107,11 +108,13 @@ export class MonzoProvider implements BankProvider {
   }
 
   /**
-   * The account without its pots, which are accounts of their own. Monzo's
-   * balance already takes off pending payments, which aren't imported until
-   * they settle, so add them back to get the settled balance. Money still on
-   * its way in, such as a move out of a pot that hasn't completed, isn't in
-   * Monzo's balance yet, so it's left alone.
+   * The account without its pots, which are accounts of their own, as the
+   * app's ledger should have it. Monzo's balance already takes off pending
+   * payments, which aren't imported until they settle, so they're added back.
+   * Money on its way in that Monzo already counts as settled, such as a move
+   * out of a savings pot that completes on a later day, is imported but not
+   * in Monzo's balance until it arrives, so it's added too. Money on its way
+   * in that isn't settled is in neither.
    */
   async balance(accountId: string, linkId: string) {
     return this.whileApproved(linkId, async (token) => {
@@ -120,10 +123,20 @@ export class MonzoProvider implements BankProvider {
         this.client.balance(token, accountId),
         this.client.transactions(token, accountId, since),
       ]);
-      return (
-        balance.balance -
-        sum(recent.filter((transaction) => isPending(transaction) && transaction.amount < 0).map((transaction) => transaction.amount))
+      const owed = recent.filter((transaction) => isPending(transaction) && transaction.amount < 0);
+      const arriving = recent.filter(
+        (transaction) => isBooked(transaction) && Date.parse(transaction.settled as string) > this.now() && transaction.amount > 0,
       );
+      // To check how Monzo reports money moving out of pots, which its app shows greyed out until it arrives.
+      const potMoves = recent.filter(
+        (transaction) => isPotTransfer(transaction) && Date.parse(transaction.created) > this.now() - 2 * DAY_MS,
+      );
+      if (potMoves.length > 0)
+        logEvent('sync', 'Recent Monzo pot moves', {
+          balance: balance.balance,
+          moves: potMoves.map(({ amount, created, settled }) => ({ amount, created, settled: settled ?? null })),
+        });
+      return balance.balance - sum(owed.map((transaction) => transaction.amount)) + sum(arriving.map((transaction) => transaction.amount));
     });
   }
 
