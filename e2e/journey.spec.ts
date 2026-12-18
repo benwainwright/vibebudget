@@ -292,10 +292,10 @@ test('merges payees, with a rule that renames them from then on', async () => {
   const { payees, rules, shell } = app;
   await shell.go('Payees');
   await payees.merge(['Grocer & Co', 'Landlord Ltd'], 'Everything');
-  await expect(app.page.getByText(/^Renamed \d+ transactions? to Everything and added 2 rules$/)).toBeVisible();
-  await expect(payees.payee('Everything')).toContainText('2 rules rename to this');
+  await expect(app.page.getByText(/^Renamed \d+ transactions? to Everything and added a rule$/)).toBeVisible();
+  await expect(payees.payee('Everything')).toContainText('A rule renames to this');
   await shell.go('Rules');
-  await expect(rules.rule('Rename Grocer & Co to Everything')).toContainText('set payee = Everything where');
+  await expect(rules.rule('Rename to Everything')).toContainText('set payee = Everything where payee in ["Grocer & Co", "Landlord Ltd"]');
 });
 
 test('signs out', async () => {

@@ -237,7 +237,7 @@ describe('PayeesPage', () => {
     });
     const { user } = renderApp('/payees');
     expect(within(await screen.findByTestId('payee-Tesco')).getByText('2 rules rename to this')).toBeInTheDocument();
-    expect(within(screen.getByTestId('payee-Tesco Express')).getByText('1 rule rename to this')).toBeInTheDocument();
+    expect(within(screen.getByTestId('payee-Tesco Express')).getByText('A rule renames to this')).toBeInTheDocument();
     const merge = screen.getByRole('button', { name: 'Merge payees' });
     expect(merge).toBeDisabled();
 
@@ -259,7 +259,7 @@ describe('PayeesPage', () => {
         addRules: true,
       }),
     );
-    expect(await screen.findByText('Renamed 4 transactions to Tesco and added 2 rules')).toBeInTheDocument();
+    expect(await screen.findByText('Renamed 4 transactions to Tesco and added a rule')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument());
     expect(screen.getByLabelText('Choose Tesco')).not.toBeChecked();
 
@@ -281,7 +281,7 @@ describe('PayeesPage', () => {
     await user.clear(name);
     expect(within(form).getByRole('button', { name: 'Merge' })).toBeDisabled();
     await user.type(name, 'Costa');
-    await user.click(within(form).getByLabelText(/Add rules/));
+    await user.click(within(form).getByLabelText(/Add a rule/));
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     await waitFor(() =>
       expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
@@ -290,7 +290,7 @@ describe('PayeesPage', () => {
         addRules: false,
       }),
     );
-    expect(await screen.findByText('Renamed 1 transaction to Costa and added 1 rule')).toBeInTheDocument();
+    expect(await screen.findByText('Renamed 1 transaction to Costa and added a rule')).toBeInTheDocument();
 
     reply = { status: 400, body: { error: 'Nope' } };
     await user.click(screen.getByLabelText('Choose Coffee'));

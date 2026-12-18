@@ -21,8 +21,7 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
     mutationFn: () => unwrap(client.payees.merge.$post({ json: { payees: payees.map((payee) => payee.name), name, addRules } })),
     onSuccess: ({ renamed, rules }) => {
       notifySuccess(
-        `Renamed ${renamed} transaction${renamed === 1 ? '' : 's'} to ${name.trim()}` +
-          (rules.length > 0 ? ` and added ${rules.length} rule${rules.length === 1 ? '' : 's'}` : ''),
+        `Renamed ${renamed} transaction${renamed === 1 ? '' : 's'} to ${name.trim()}` + (rules.length > 0 ? ' and added a rule' : ''),
       );
       onDone();
     },
@@ -52,7 +51,7 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
           )}
         </Field>
         <Checkbox checked={addRules} onChange={(event) => setAddRules(event.target.checked)}>
-          Add rules so future transactions with these payees get this name
+          Add a rule so future transactions with these payees get this name
         </Checkbox>
         <Button type="primary" htmlType="submit" loading={merge.isPending} disabled={name.trim() === ''}>
           Merge
@@ -153,9 +152,7 @@ export function PayeesPage() {
               <Flex gap={8} align="center">
                 <Typography.Text>{payee.name}</Typography.Text>
                 {payee.renamedFrom > 0 && (
-                  <Tag color="purple">
-                    {payee.renamedFrom} rule{payee.renamedFrom === 1 ? '' : 's'} rename to this
-                  </Tag>
+                  <Tag color="purple">{payee.renamedFrom === 1 ? 'A rule renames' : `${payee.renamedFrom} rules rename`} to this</Tag>
                 )}
               </Flex>
             ),

@@ -1,4 +1,5 @@
 import {
+  parseQuery,
   quoteValue,
   TRANSFER_CATEGORY_ID,
   TRANSFER_NEEDS_ACCOUNT,
@@ -6,6 +7,7 @@ import {
   type MergePayeesInput,
   type PayeeSummary,
   type PayeeTagsInput,
+  type QueryNode,
   type Month,
   type Rule,
   type RuleInput,
@@ -16,6 +18,15 @@ import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
 import { RULE_COLUMNS, id, ON_BOOKS } from './shared.ts';
 import { ScheduleStore } from './schedules.ts';
+
+/** The payees a query names exactly, if that's all it does: `payee = a` or `payee in [a, b]`. */
+function payeesIn(query: string): string[] | null {
+  // A saved rule's query always reads.
+  const { query: node } = parseQuery(query) as { query: QueryNode | null };
+  if (node?.type === 'compare' && node.field === 'payee' && node.operator === '=') return [node.value as string];
+  if (node?.type === 'in' && node.field === 'payee') return node.values as string[];
+  return null;
+}
 
 /** Rules, payees, and what still needs a category. */
 export class RuleStore extends ScheduleStore {
@@ -160,6 +171,20 @@ export class RuleStore extends ScheduleStore {
   }
 
   /**
+   * One rule renaming all the payees to `name`. A rule already doing that from
+   * an earlier merge takes the new ones too, so each name has one rule.
+   */
+  private async renameRule(payees: string[], name: string): Promise<Rule> {
+    const ruleName = `Rename to ${name}`;
+    const existing = (await this.listRules()).find((rule) => rule.name === ruleName && rule.payee === name);
+    const earlier = existing ? payeesIn(existing.query) : null;
+    const all = [...new Set([...(earlier ?? []), ...payees])];
+    const query = all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map(quoteValue).join(', ')}]`;
+    if (existing && earlier) return this.updateRule(existing.id, { query });
+    return this.createRule({ name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name });
+  }
+
+  /**
    * Gives every transaction (and pending payment) with one of the payees the
    * new name, and, if asked, adds a rule for each, so later ones get it too.
    */
@@ -183,20 +208,8 @@ export class RuleStore extends ScheduleStore {
       if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
     }
     const rules: Rule[] = [];
-    if (addRules) {
-      for (const payee of others.filter((other) => other.trim() !== '')) {
-        rules.push(
-          await this.createRule({
-            name: `Rename ${payee} to ${name}`,
-            enabled: true,
-            query: `payee = ${quoteValue(payee)}`,
-            categoryId: null,
-            transferAccountId: null,
-            payee: name,
-          }),
-        );
-      }
-    }
+    const variants = others.filter((other) => other.trim() !== '');
+    if (addRules && variants.length > 0) rules.push(await this.renameRule(variants, name));
     return { renamed, rules };
   }
 }

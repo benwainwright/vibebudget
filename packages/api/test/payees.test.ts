@@ -94,13 +94,36 @@ describe('payees', () => {
     const merged = await m.call('POST', '/payees/merge', { payees: ['TESCO STORES 1', 'TESCO STORES 2', 'Tesco', ''], name: ' Tesco ' });
     expect(merged.status).toBe(200);
     expect(merged.body.renamed).toBe(2);
-    expect(
-      merged.body.rules.map((rule: { name: string; payee: string; categoryId: null }) => [rule.name, rule.payee, rule.categoryId]),
-    ).toEqual([
-      ['Rename TESCO STORES 1 to Tesco', 'Tesco', null],
-      ['Rename TESCO STORES 2 to Tesco', 'Tesco', null],
+    // One rule for all of them.
+    expect(merged.body.rules).toEqual([
+      expect.objectContaining({
+        name: 'Rename to Tesco',
+        query: 'payee in ["TESCO STORES 1", "TESCO STORES 2"]',
+        payee: 'Tesco',
+        categoryId: null,
+      }),
     ]);
-    expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 2 })]);
+    expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 1 })]);
+
+    // A later merge into the same name adds to that rule.
+    await spend('TESCO EXPRESS');
+    const again = await m.call('POST', '/payees/merge', { payees: ['TESCO EXPRESS', 'TESCO STORES 1'], name: 'Tesco' });
+    expect(again.body.rules).toEqual([
+      expect.objectContaining({ query: 'payee in ["TESCO STORES 1", "TESCO STORES 2", "TESCO EXPRESS"]' }),
+    ]);
+    expect((await m.call('GET', '/rules')).body).toHaveLength(1);
+    // Once you've changed it to do more, a new rule is made instead.
+    const rule = (await m.call('GET', '/rules')).body[0];
+    await m.call('PATCH', `/rules/${rule.id}`, { query: 'payee ~ tesco' });
+    expect((await m.call('POST', '/payees/merge', { payees: ['Lidl'], name: 'Tesco' })).body.rules).toEqual([
+      expect.objectContaining({ name: 'Rename to Tesco', query: 'payee = Lidl' }),
+    ]);
+    expect((await m.call('GET', '/rules')).body).toHaveLength(2);
+    // A rule naming one payee takes more too.
+    await m.call('DELETE', `/rules/${rule.id}`);
+    expect((await m.call('POST', '/payees/merge', { payees: ['Aldi'], name: 'Tesco' })).body.rules).toEqual([
+      expect.objectContaining({ query: 'payee in [Lidl, Aldi]' }),
+    ]);
 
     // Without rules, and with nothing to rename.
     expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: 'Tesco', addRules: false })).body).toEqual({
