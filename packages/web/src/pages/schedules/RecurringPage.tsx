@@ -1,6 +1,6 @@
 import { toIsoDate, type RecurringSummary } from '@budget/core';
 import { EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Modal, Popconfirm, Table, Tag, Typography, type TableProps } from 'antd';
+import { Alert, Button, Flex, Grid, Modal, Popconfirm, Table, Tag, Typography, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -9,10 +9,10 @@ import { inOrder, isUnsaved, updateList, updateTransactions } from '../../cache.
 import { DeleteButton } from '../../components/DeleteButton.tsx';
 import { QueryText } from '../../components/QueryInput.tsx';
 import { categoryName, FREQUENCY_LABELS } from '../../labels.ts';
-import { moved } from '../../forms.ts';
 import { formatDate } from '../../format.ts';
 import { useCategories, useOptimistic, useRecurring } from '../../queries.ts';
-import { Amount, Muted, MoveButtons, PageHeader, rowTestId, SwitchField } from '../../ui.tsx';
+import { DragHandle, SortableList, SortableRow } from '../../components/Sortable.tsx';
+import { Amount, Muted, PageHeader, rowTestId, SwitchField } from '../../ui.tsx';
 import { clause, searchLink } from '../../searchLink.ts';
 import { RecurringForm } from './RecurringForm.tsx';
 import { FindSchedules } from './ScheduleSuggestions.tsx';
@@ -39,7 +39,34 @@ const COMPARE: Record<Exclude<SortKey, 'order'>, (a: RecurringSummary, b: Recurr
   next: (a, b, order) => byDate(a.nextDue, b.nextDue, order),
 };
 
+/** When it was last seen, and the transactions it matched. */
+function LastSeen({ series }: { series: RecurringSummary }) {
+  if (series.lastDate === null || series.lastAmount === null) return <Muted>Not seen yet</Muted>;
+  return (
+    <Flex vertical>
+      <Typography.Text>{formatDate(series.lastDate)}</Typography.Text>
+      <Amount value={series.lastAmount} />
+      <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: 12 }}>
+        {series.matched} match{series.matched === 1 ? '' : 'es'}
+      </Link>
+    </Flex>
+  );
+}
+
+/** When it's next due, and whether that has passed. */
+function NextDue({ series, today }: { series: RecurringSummary; today: string }) {
+  if (!series.nextDue) return null;
+  return (
+    <Flex gap={6} align="center">
+      <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
+      {series.nextDue < today && <Tag color="orange">Late</Tag>}
+    </Flex>
+  );
+}
+
 export function RecurringPage() {
+  // On a phone the dates fold into the schedule's own column.
+  const narrow = Grid.useBreakpoint().sm === false;
   const recurring = useRecurring();
   const categories = useCategories();
   const [params, setParams] = useSearchParams();
@@ -83,25 +110,51 @@ export function RecurringPage() {
   const shown = showInactive ? all : all.filter((series) => !inactive(series, today));
   const list =
     sorted.key === 'order'
-      ? sorted.order === 'ascend'
-        ? shown
-        : [...shown].reverse()
+      ? shown
       : [...shown].sort(
           (a, b) => COMPARE[sorted.key as Exclude<SortKey, 'order'>](a, b, sorted.order) * (sorted.order === 'ascend' ? 1 : -1),
         );
   const sortable = (key: SortKey) => ({
     sorter: true,
     sortOrder: sorted.key === key ? sorted.order : null,
-    sortDirections: ['ascend', 'descend', 'ascend'] as ('ascend' | 'descend')[],
+    sortDirections: ['ascend', 'descend'] as ('ascend' | 'descend')[],
   });
-  // One column at a time, and always one way or the other.
+  // One column at a time; pressed a third time, back to the order they're tried in.
   const onChange: TableProps<RecurringSummary>['onChange'] = (_, __, sorter) => {
     const { columnKey, order } = sorter as SorterResult<RecurringSummary>;
-    setSorted({ key: columnKey as SortKey, order: order as Sorted['order'] });
+    setSorted(order ? { key: columnKey as SortKey, order } : { key: 'order', order: 'ascend' });
   };
-  // Moving a schedule up or down only makes sense in the order they're tried.
-  const inOrderView =
-    sorted.key === 'order' && sorted.order === 'ascend' && (showInactive || !all.some((series) => inactive(series, today)));
+  // Moving a schedule only makes sense in the order they're tried, all of them shown.
+  const inOrderView = sorted.key === 'order' && (showInactive || !all.some((series) => inactive(series, today)));
+  const ids = list.map((series) => series.id);
+  const actions = (series: RecurringSummary) => (
+    <Flex gap={4} justify="flex-end">
+      <Button
+        type="text"
+        icon={<EditOutlined aria-hidden />}
+        aria-label={`Edit ${series.name}`}
+        disabled={isUnsaved(series.id)}
+        onClick={() => setEditing(series)}
+      />
+      {!inactive(series, today) && (
+        <Popconfirm
+          title={`Cancel ${series.name}?`}
+          description="Its last payment becomes today, so nothing more is due."
+          okText="Cancel it"
+          cancelText="Keep it"
+          onConfirm={() => cancel.mutate(series.id)}
+        >
+          <Button type="text" icon={<StopOutlined aria-hidden />} aria-label={`Cancel ${series.name}`} disabled={isUnsaved(series.id)} />
+        </Popconfirm>
+      )}
+      <DeleteButton
+        label={`Delete ${series.name}`}
+        warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
+        disabled={isUnsaved(series.id)}
+        onConfirm={() => remove.mutate(series.id)}
+      />
+    </Flex>
+  );
 
   return (
     <Flex vertical gap={16}>
@@ -131,119 +184,78 @@ export function RecurringPage() {
         onChange={setShowInactive}
       />
 
-      <Table<RecurringSummary>
-        scroll={{ x: 'max-content' }}
-        rowKey="id"
-        dataSource={list}
-        loading={recurring.isPending}
-        pagination={false}
-        onChange={onChange}
-        showSorterTooltip={false}
-        onRow={rowTestId((series) => `recurring-${series.name}`)}
-        locale={{ emptyText: recurring.data ? 'No scheduled transactions yet.' : ' ' }}
-        columns={[
-          {
-            title: 'Order',
-            key: 'order',
-            width: 90,
-            ...sortable('order'),
-            render: (_, series, index) => (
-              <MoveButtons
-                name={series.name}
-                first={index === 0}
-                last={index === list.length - 1}
-                disabled={isUnsaved(series.id) || !inOrderView}
-                onMove={(by) => reorder.mutate(moved(list, index, by).map((item) => item.id))}
-              />
-            ),
-          },
-          {
-            title: 'Scheduled transaction',
-            key: 'name',
-            ...sortable('name'),
-            render: (_, series) => (
-              <>
-                <Flex gap={6} align="center" wrap>
-                  <Typography.Text strong>{series.name}</Typography.Text>
-                  <Tag>{FREQUENCY_LABELS[series.frequency]}</Tag>
-                  {series.isSalary && <Tag color="green">Salary</Tag>}
-                  {series.amount !== null && <Amount value={series.amount} />}
-                  {series.categoryId && <Tag color="blue">{categoryName(series.categoryId, categories.data?.categories ?? [])}</Tag>}
-                </Flex>
-                <div>
-                  <QueryText query={series.query} />
-                </div>
-              </>
-            ),
-          },
-          {
-            title: 'Last seen',
-            key: 'last',
-            ...sortable('last'),
-            render: (_, series) =>
-              series.lastDate !== null && series.lastAmount !== null ? (
-                <Flex vertical>
-                  <Typography.Text>{formatDate(series.lastDate)}</Typography.Text>
-                  <Amount value={series.lastAmount} />
-                  <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: 12 }}>
-                    {series.matched} match{series.matched === 1 ? '' : 'es'}
-                  </Link>
-                </Flex>
-              ) : (
-                <Muted>Not seen yet</Muted>
+      <SortableList ids={ids} onReorder={(order) => reorder.mutate(order)}>
+        <Table<RecurringSummary>
+          {...(narrow ? {} : { scroll: { x: 'max-content' } })}
+          components={{ body: { row: SortableRow } }}
+          size={narrow ? 'small' : undefined}
+          rowKey="id"
+          dataSource={list}
+          loading={recurring.isPending}
+          pagination={false}
+          onChange={onChange}
+          showSorterTooltip={false}
+          onRow={rowTestId((series) => `recurring-${series.name}`)}
+          locale={{ emptyText: recurring.data ? 'No scheduled transactions yet.' : ' ' }}
+          columns={[
+            {
+              key: 'order',
+              width: 40,
+              render: (_, series) => <DragHandle name={series.name} disabled={isUnsaved(series.id) || !inOrderView} />,
+            },
+            {
+              title: 'Scheduled transaction',
+              key: 'name',
+              ...sortable('name'),
+              render: (_, series) => (
+                <>
+                  <Flex gap={6} align="center" wrap>
+                    <Typography.Text strong>{series.name}</Typography.Text>
+                    <Tag>{FREQUENCY_LABELS[series.frequency]}</Tag>
+                    {series.isSalary && <Tag color="green">Salary</Tag>}
+                    {series.amount !== null && <Amount value={series.amount} />}
+                    {series.categoryId && <Tag color="blue">{categoryName(series.categoryId, categories.data?.categories ?? [])}</Tag>}
+                  </Flex>
+                  <div>
+                    <QueryText query={series.query} />
+                  </div>
+                  {narrow && (
+                    <Flex gap={16} wrap align="end" style={{ marginTop: 6 }}>
+                      <LastSeen series={series} />
+                      {series.nextDue && (
+                        <div>
+                          <Muted small>Next due</Muted>
+                          <NextDue series={series} today={today} />
+                        </div>
+                      )}
+                      <div style={{ marginLeft: 'auto' }}>{actions(series)}</div>
+                    </Flex>
+                  )}
+                </>
               ),
-          },
-          {
-            title: 'Next due',
-            key: 'next',
-            ...sortable('next'),
-            render: (_, series) =>
-              series.nextDue && (
-                <Flex gap={6} align="center">
-                  <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
-                  {series.nextDue < today && <Tag color="orange">Late</Tag>}
-                </Flex>
-              ),
-          },
-          {
-            key: 'actions',
-            align: 'right',
-            render: (_, series) => (
-              <Flex gap={4} justify="flex-end">
-                <Button
-                  type="text"
-                  icon={<EditOutlined aria-hidden />}
-                  aria-label={`Edit ${series.name}`}
-                  disabled={isUnsaved(series.id)}
-                  onClick={() => setEditing(series)}
-                />
-                {!inactive(series, today) && (
-                  <Popconfirm
-                    title={`Cancel ${series.name}?`}
-                    description="Its last payment becomes today, so nothing more is due."
-                    okText="Cancel it"
-                    cancelText="Keep it"
-                    onConfirm={() => cancel.mutate(series.id)}
-                  >
-                    <Button
-                      type="text"
-                      icon={<StopOutlined aria-hidden />}
-                      aria-label={`Cancel ${series.name}`}
-                      disabled={isUnsaved(series.id)}
-                    />
-                  </Popconfirm>
-                )}
-                <DeleteButton
-                  label={`Delete ${series.name}`}
-                  warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
-                  disabled={isUnsaved(series.id)}
-                  onConfirm={() => remove.mutate(series.id)}
-                />
-              </Flex>
-            ),
-          },
-        ]}
-      />
+            },
+            ...(narrow
+              ? []
+              : [
+                  {
+                    title: 'Last seen',
+                    key: 'last',
+                    ...sortable('last'),
+                    render: (_: unknown, series: RecurringSummary) => <LastSeen series={series} />,
+                  },
+                  {
+                    title: 'Next due',
+                    key: 'next',
+                    ...sortable('next'),
+                    render: (_: unknown, series: RecurringSummary) => <NextDue series={series} today={today} />,
+                  },
+                ]),
+            ...(narrow
+              ? []
+              : [{ key: 'actions', align: 'right' as const, render: (_: unknown, series: RecurringSummary) => actions(series) }]),
+          ]}
+        />
+      </SortableList>
 
       <Modal
         open={editing !== null}

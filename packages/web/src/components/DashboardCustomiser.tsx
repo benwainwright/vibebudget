@@ -1,21 +1,9 @@
 import type { DashboardLayout, DashboardSection } from '@budget/core';
-import { HolderOutlined } from '@ant-design/icons';
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { Button, Drawer, Flex, Grid, Select, Switch, Typography } from 'antd';
+import { DragHandle, SortableItem, SortableList } from './Sortable.tsx';
+import { Drawer, Flex, Grid, Select, Switch, Typography } from 'antd';
 import { useCategories } from '../queries.ts';
 import { PushSwitch } from './PushSwitch.tsx';
-import { Muted, MoveButtons } from '../ui.tsx';
+import { Muted } from '../ui.tsx';
 
 /** What each section is called. */
 export const SECTION_NAMES: Record<DashboardSection, string> = {
@@ -30,51 +18,23 @@ export const SECTION_NAMES: Record<DashboardSection, string> = {
   summary: 'Budget summary',
 };
 
-/** The order once a section is dropped on another's place. */
-export function dropped(order: readonly DashboardSection[], { active, over }: Pick<DragEndEvent, 'active' | 'over'>): DashboardSection[] {
-  if (!over || active.id === over.id) return [...order];
-  return arrayMove([...order], order.indexOf(active.id as DashboardSection), order.indexOf(over.id as DashboardSection));
-}
-
 function SectionRow({
   id,
-  index,
   layout,
   onChange,
 }: {
   id: DashboardSection;
-  index: number;
   layout: DashboardLayout;
   onChange: (layout: DashboardLayout) => void;
 }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({ id });
   const name = SECTION_NAMES[id];
   const shown = !layout.hidden.includes(id);
   return (
-    <div
-      ref={setNodeRef}
-      className="customise-row"
-      data-testid={`section-${id}`}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-    >
-      <Button
-        ref={setActivatorNodeRef}
-        type="text"
-        icon={<HolderOutlined aria-hidden />}
-        aria-label={`Drag ${name}`}
-        style={{ cursor: 'grab', touchAction: 'none' }}
-        {...attributes}
-        {...listeners}
-      />
+    <SortableItem id={id} role="listitem" className="customise-row" data-testid={`section-${id}`}>
+      <DragHandle name={name} />
       <Typography.Text style={{ flex: 1 }} type={shown ? undefined : 'secondary'}>
         {name}
       </Typography.Text>
-      <MoveButtons
-        name={name}
-        first={index === 0}
-        last={index === layout.order.length - 1}
-        onMove={(by) => onChange({ ...layout, order: arrayMove(layout.order, index, index + by) })}
-      />
       <Switch
         size="small"
         aria-label={`Show ${name}`}
@@ -83,7 +43,7 @@ function SectionRow({
           onChange({ ...layout, hidden: show ? layout.hidden.filter((hidden) => hidden !== id) : [...layout.hidden, id] })
         }
       />
-    </div>
+    </SortableItem>
   );
 }
 
@@ -101,11 +61,6 @@ export function DashboardCustomiser({
 }) {
   const narrow = Grid.useBreakpoint().md === false;
   const categories = useCategories();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
   const groups = [...(categories.data?.groups ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const all = categories.data?.categories ?? [];
   const options = groups.map((group) => ({
@@ -129,21 +84,13 @@ export function DashboardCustomiser({
       <Flex vertical gap={20}>
         <Flex vertical gap={8}>
           <Muted small>Drag the sections into the order you want, and switch off any you don’t.</Muted>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={(event) => onChange({ ...layout, order: dropped(layout.order, event) })}
-          >
-            <SortableContext items={layout.order} strategy={verticalListSortingStrategy}>
-              <div role="list" aria-label="Sections">
-                {layout.order.map((id, index) => (
-                  <div role="listitem" key={id}>
-                    <SectionRow id={id} index={index} layout={layout} onChange={onChange} />
-                  </div>
-                ))}
-              </div>
-            </SortableContext>
-          </DndContext>
+          <SortableList ids={layout.order} onReorder={(order) => onChange({ ...layout, order })}>
+            <div role="list" aria-label="Sections">
+              {layout.order.map((id) => (
+                <SectionRow key={id} id={id} layout={layout} onChange={onChange} />
+              ))}
+            </div>
+          </SortableList>
         </Flex>
         <Flex vertical gap={6}>
           <Typography.Text strong>In the budget summary</Typography.Text>

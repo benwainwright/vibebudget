@@ -120,7 +120,7 @@ export class HomePage extends Component {
   }
 
   async moveSectionUp(name: string) {
-    await this.customiser.getByRole('button', { name: `Move ${name} up` }).click();
+    await this.dragUp(this.customiser, name);
   }
 
   async closeCustomiser() {

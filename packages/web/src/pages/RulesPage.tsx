@@ -1,6 +1,6 @@
 import { parseRuleStatement, ruleSchema, type Rule } from '@budget/core';
 import { EditOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Modal, Switch, Table, Typography } from 'antd';
+import { Alert, Button, Flex, Grid, Modal, Switch, Table, Typography } from 'antd';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -9,11 +9,12 @@ import { fromChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { QueryEditor } from '../components/QueryEditor.tsx';
 import { QueryText } from '../components/QueryInput.tsx';
-import { firstProblem, moved } from '../forms.ts';
+import { firstProblem } from '../forms.ts';
+import { DragHandle, SortableList, SortableRow } from '../components/Sortable.tsx';
 import { readStatement, statementOf } from '../ruleStatements.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
-import { Muted, MoveButtons, PageHeader, rowTestId, SwitchField, TextField } from '../ui.tsx';
+import { Muted, PageHeader, rowTestId, SwitchField, TextField } from '../ui.tsx';
 
 interface RuleFields {
   name: string;
@@ -140,6 +141,8 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
 }
 
 export function RulesPage() {
+  // On a phone the switch and buttons go under each rule, so its text has the width.
+  const narrow = Grid.useBreakpoint().sm === false;
   const rules = useRules();
   const accounts = useAccounts();
   const categories = useCategories();
@@ -165,6 +168,32 @@ export function RulesPage() {
   const queryClient = useQueryClient();
   const apply = useMutation({ mutationFn: () => applyRules(queryClient) });
   const list = rules.data ?? [];
+  const ids = list.map((rule) => rule.id);
+  const onSwitch = (rule: Rule) => (
+    <Switch
+      aria-label={`${rule.name} is on`}
+      disabled={isUnsaved(rule.id)}
+      checked={rule.enabled}
+      onChange={(checked) => toggle.mutate({ id: rule.id, enabled: checked })}
+    />
+  );
+  const actions = (rule: Rule) => (
+    <Flex gap={4} justify="flex-end">
+      <Button
+        type="text"
+        icon={<EditOutlined aria-hidden />}
+        aria-label={`Edit ${rule.name}`}
+        disabled={isUnsaved(rule.id)}
+        onClick={() => setEditing(rule)}
+      />
+      <DeleteButton
+        label={`Delete ${rule.name}`}
+        warning={`Delete the rule ${rule.name}? Transactions it already categorised keep their category.`}
+        disabled={isUnsaved(rule.id)}
+        onConfirm={() => remove.mutate(rule.id)}
+      />
+    </Flex>
+  );
 
   return (
     <Flex vertical gap={16}>
@@ -193,76 +222,50 @@ export function RulesPage() {
       </Muted>
       {rules.error && <Alert type="error" title={rules.error.message} />}
 
-      <Table<Rule>
-        scroll={{ x: 'max-content' }}
-        rowKey="id"
-        dataSource={list}
-        loading={rules.isPending}
-        pagination={false}
-        onRow={rowTestId((rule) => `rule-${rule.name}`)}
-        locale={{ emptyText: rules.data ? 'No rules yet.' : ' ' }}
-        columns={[
-          {
-            title: 'Order',
-            key: 'order',
-            width: 90,
-            render: (_, rule, index) => (
-              <MoveButtons
-                name={rule.name}
-                first={index === 0}
-                last={index === list.length - 1}
-                disabled={isUnsaved(rule.id)}
-                onMove={(by) => reorder.mutate(moved(list, index, by).map((item) => item.id))}
-              />
-            ),
-          },
-          {
-            title: 'Rule',
-            key: 'rule',
-            render: (_, rule) => (
-              <>
-                <Typography.Text strong>{rule.name}</Typography.Text>
-                <div>
-                  <QueryText rule query={statementOf(rule, categories.data?.categories ?? [], accounts.data ?? [])} />
+      <SortableList ids={ids} onReorder={(order) => reorder.mutate(order)}>
+        <Table<Rule>
+          components={{ body: { row: SortableRow } }}
+          rowKey="id"
+          dataSource={list}
+          loading={rules.isPending}
+          pagination={false}
+          showHeader={!narrow}
+          size={narrow ? 'small' : undefined}
+          onRow={rowTestId((rule) => `rule-${rule.name}`)}
+          locale={{ emptyText: rules.data ? 'No rules yet.' : ' ' }}
+          columns={[
+            {
+              key: 'order',
+              width: 40,
+              render: (_, rule) => <DragHandle name={rule.name} disabled={isUnsaved(rule.id)} />,
+            },
+            {
+              title: 'Rule',
+              key: 'rule',
+              render: (_, rule) => (
+                <div style={{ overflowWrap: 'anywhere' }}>
+                  <Typography.Text strong>{rule.name}</Typography.Text>
+                  <div>
+                    <QueryText rule query={statementOf(rule, categories.data?.categories ?? [], accounts.data ?? [])} />
+                  </div>
+                  {narrow && (
+                    <Flex justify="space-between" align="center" style={{ marginTop: 6 }}>
+                      {onSwitch(rule)}
+                      {actions(rule)}
+                    </Flex>
+                  )}
                 </div>
-              </>
-            ),
-          },
-          {
-            title: 'On',
-            key: 'on',
-            render: (_, rule) => (
-              <Switch
-                aria-label={`${rule.name} is on`}
-                disabled={isUnsaved(rule.id)}
-                checked={rule.enabled}
-                onChange={(checked) => toggle.mutate({ id: rule.id, enabled: checked })}
-              />
-            ),
-          },
-          {
-            key: 'actions',
-            align: 'right',
-            render: (_, rule) => (
-              <Flex gap={4} justify="flex-end">
-                <Button
-                  type="text"
-                  icon={<EditOutlined aria-hidden />}
-                  aria-label={`Edit ${rule.name}`}
-                  disabled={isUnsaved(rule.id)}
-                  onClick={() => setEditing(rule)}
-                />
-                <DeleteButton
-                  label={`Delete ${rule.name}`}
-                  warning={`Delete the rule ${rule.name}? Transactions it already categorised keep their category.`}
-                  disabled={isUnsaved(rule.id)}
-                  onConfirm={() => remove.mutate(rule.id)}
-                />
-              </Flex>
-            ),
-          },
-        ]}
-      />
+              ),
+            },
+            ...(narrow
+              ? []
+              : [
+                  { title: 'On', key: 'on', render: (_: unknown, rule: Rule) => onSwitch(rule) },
+                  { key: 'actions', align: 'right' as const, render: (_: unknown, rule: Rule) => actions(rule) },
+                ]),
+          ]}
+        />
+      </SortableList>
 
       <Modal
         open={editing !== null}

@@ -129,7 +129,7 @@ export function PayeesPage() {
             ),
           },
           { title: 'Transactions', dataIndex: 'count', key: 'count', align: 'right' },
-          { title: 'Last seen', key: 'lastDate', render: (_, payee) => formatDate(payee.lastDate) },
+          { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_, payee) => formatDate(payee.lastDate) },
         ]}
       />
 

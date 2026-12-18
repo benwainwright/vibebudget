@@ -171,7 +171,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         />
       )}
       <QueryInput value={q} onSearch={(query) => setFilter('q', query || null, true)} valuesFor={valuesFor} />
-      <Flex align="flex-end" gap={12} wrap>
+      <Flex className="tx-filters" align="flex-end" gap={12} wrap>
         {!pot && (
           <SelectField
             label="Account"

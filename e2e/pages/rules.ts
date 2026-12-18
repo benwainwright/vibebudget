@@ -55,7 +55,7 @@ export class RulesPage extends Component {
   }
 
   async moveUp(name: string) {
-    await this.page.getByRole('button', { name: `Move ${name} up` }).click();
+    await this.dragUp(this.page, name);
   }
 
   async applyRules() {

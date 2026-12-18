@@ -1,6 +1,5 @@
 import type { Minor } from '@budget/core';
-import { ArrowDownOutlined, ArrowUpOutlined } from '@ant-design/icons';
-import { Button, Input, InputNumber, Select, Switch, Typography } from 'antd';
+import { Input, InputNumber, Select, Switch, Typography } from 'antd';
 import { useId, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode, type TableHTMLAttributes } from 'react';
 import { amountType, money } from './format.ts';
 
@@ -233,42 +232,6 @@ export function PageHeader({ title, extra }: { title: ReactNode; extra?: ReactNo
       </Typography.Title>
       {extra && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{extra}</div>}
     </div>
-  );
-}
-
-/** Up and down buttons that move an item in a list. */
-export function MoveButtons({
-  name,
-  first,
-  last,
-  disabled,
-  onMove,
-}: {
-  name: string;
-  first: boolean;
-  last: boolean;
-  disabled?: boolean;
-  onMove: (by: -1 | 1) => void;
-}) {
-  return (
-    <span style={{ display: 'inline-flex', gap: 2 }}>
-      <Button
-        type="text"
-        size="small"
-        icon={<ArrowUpOutlined aria-hidden />}
-        aria-label={`Move ${name} up`}
-        disabled={first || disabled}
-        onClick={() => onMove(-1)}
-      />
-      <Button
-        type="text"
-        size="small"
-        icon={<ArrowDownOutlined aria-hidden />}
-        aria-label={`Move ${name} down`}
-        disabled={last || disabled}
-        onClick={() => onMove(1)}
-      />
-    </span>
   );
 }
 

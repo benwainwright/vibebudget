@@ -107,7 +107,10 @@ test('sorts the schedules by any column', async () => {
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Car loan', 'Netflix', 'Window cleaner']);
   await scheduled.sortBy('Scheduled transaction');
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Window cleaner', 'Netflix', 'Car loan']);
-  await scheduled.sortBy('Order');
+  await expect(scheduled.handle('Netflix')).toBeDisabled();
+  // A third time goes back to the order they're tried in, where they can be moved again.
+  await scheduled.sortBy('Scheduled transaction');
+  await expect(scheduled.handle('Netflix')).toBeEnabled();
 });
 
 test('opens a schedule from a transaction it matched', async () => {

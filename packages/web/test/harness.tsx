@@ -120,3 +120,21 @@ export async function closeDialog(user: UserEvent) {
 export async function clearSelect(user: UserEvent, input: HTMLElement) {
   await user.click(input.closest('.ant-select')?.querySelector('.ant-select-clear') as HTMLElement);
 }
+
+/** Moves an item of a sortable list a place with the arrow keys on its drag handle. */
+export async function moveItem(user: UserEvent, name: string, direction: 'up' | 'down') {
+  (await screen.findByRole('button', { name: `Move ${name}` })).focus();
+  await user.keyboard(direction === 'up' ? '{ArrowUp}' : '{ArrowDown}');
+}
+
+/** Makes the screen as narrow as a phone's, until `vi.unstubAllGlobals()`. */
+export function onPhone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}

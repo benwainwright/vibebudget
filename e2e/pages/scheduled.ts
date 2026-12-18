@@ -60,7 +60,7 @@ export class ScheduledPage extends Component {
   }
 
   async moveUp(name: string) {
-    await this.page.getByRole('button', { name: `Move ${name} up` }).click();
+    await this.dragUp(this.page, name);
   }
 
   /** Ends a schedule today, after confirming. */

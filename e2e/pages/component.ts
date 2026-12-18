@@ -31,6 +31,25 @@ export class Component {
     await this.option(name).click();
   }
 
+  /** The handle an item of a sortable list is dragged by. */
+  handle(name: string, within: Locator | Page = this.page): Locator {
+    return within.getByRole('button', { name: `Move ${name}`, exact: true });
+  }
+
+  /** Drags an item of a sortable list by its handle up a place, as a mouse would. */
+  async dragUp(within: Locator | Page, name: string) {
+    const handle = this.handle(name, within);
+    const item = handle.locator('xpath=ancestor::*[@data-dragging][1]');
+    const [from, box] = await Promise.all([handle.boundingBox(), item.boundingBox()]);
+    const x = from!.x + from!.width / 2;
+    const y = from!.y + from!.height / 2;
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x, y - 10, { steps: 2 });
+    await this.page.mouse.move(x, y - box!.height, { steps: 10 });
+    await this.page.mouse.up();
+  }
+
   /** The notice the app shows after something works. */
   notice(text: string | RegExp): Locator {
     return this.page.locator('.ant-message, .ant-notification').getByText(text);

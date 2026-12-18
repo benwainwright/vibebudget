@@ -173,7 +173,7 @@ export class CategoriesPage extends Component {
   }
 
   async moveUp(name: string) {
-    await this.page.getByRole('button', { name: `Move ${name} up` }).click();
+    await this.dragUp(this.page, name);
   }
 
   async moveToGroup(category: string, group: string) {

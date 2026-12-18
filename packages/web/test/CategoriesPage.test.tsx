@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { mockApi, renderApp } from './harness.tsx';
+import { mockApi, renderApp, moveItem } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
@@ -32,8 +32,6 @@ describe('CategoriesPage', () => {
         .map((input) => (input as HTMLInputElement).value),
     ).toEqual(['Bills', 'Rent', 'Power']);
     expect(screen.queryByLabelText('Target for Rent')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move Bills up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Fun down' })).toBeDisabled();
   });
 
   it('adds, renames, reorders, moves, hides and deletes', async () => {
@@ -97,7 +95,7 @@ describe('CategoriesPage', () => {
     await user.click(screen.getByLabelText('Hide Games'));
     await waitFor(() => expect(api.sent('PATCH', '/api/categories/games')).toHaveLength(1));
 
-    await user.click(screen.getByRole('button', { name: 'Move Fun up' }));
+    await moveItem(user, 'Fun', 'up');
     await waitFor(() => expect(api.sent('PUT', '/api/groups/order')[0]?.body).toEqual({ ids: ['g2', 'g1'] }));
 
     await user.click(screen.getByRole('button', { name: 'Delete Games' }));
@@ -115,9 +113,9 @@ describe('CategoriesPage', () => {
   it('reorders categories within a group', async () => {
     const api = setup({ 'PUT /api/categories/order': categories });
     const { user } = renderApp('/categories');
-    await user.click(await screen.findByRole('button', { name: 'Move Power up' }));
+    await moveItem(user, 'Power', 'up');
     await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body).toEqual({ ids: ['power', 'rent'] }));
-    await user.click(screen.getByRole('button', { name: 'Move Rent down' }));
+    await moveItem(user, 'Rent', 'down');
     await waitFor(() => expect(api.sent('PUT', '/api/categories/order')).toHaveLength(2));
   });
 

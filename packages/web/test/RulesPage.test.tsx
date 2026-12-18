@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { describe, expect, it, vi } from 'vitest';
+import { account, mockApi, renderApp, moveItem, onPhone } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1 }];
 const categories = [
@@ -57,6 +57,17 @@ function setup(extra: Record<string, unknown> = {}) {
 }
 
 describe('RulesPage', () => {
+  it('puts each rule’s switch and buttons under it on a phone', async () => {
+    onPhone();
+    setup();
+    renderApp('/rules');
+    const row = await screen.findByTestId('rule-Londis');
+    expect(screen.queryByRole('columnheader', { name: 'On' })).not.toBeInTheDocument();
+    expect(within(row).getByLabelText('Londis is on')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Edit Londis' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('lists rules in order, written as what they set and where', async () => {
     setup();
     renderApp('/rules');
@@ -66,8 +77,6 @@ describe('RulesPage', () => {
     expect(within(row).getByText('set')).toHaveAttribute('data-role', 'keyword');
     expect(within(row).getByText('direction')).toHaveAttribute('data-role', 'field');
     expect(row).toHaveTextContent('set category = Groceries where payee ~~ londis and direction = out');
-    expect(within(row).getByRole('button', { name: 'Move Londis up' })).toBeDisabled();
-    expect(within(screen.getByTestId('rule-Wages')).getByRole('button', { name: 'Move Wages down' })).toBeDisabled();
     expect(within(screen.getByTestId('rule-Coffee')).getByLabelText('Coffee is on')).not.toBeChecked();
     expect(screen.getByTestId('rule-Tesco')).toHaveTextContent('set payee = Tesco where payee = "TESCO STORES 123"');
     expect(screen.getByTestId('rule-Cash')).toHaveTextContent('set transfer = Savings where payee ~ atm');
@@ -103,9 +112,9 @@ describe('RulesPage', () => {
       'DELETE /api/rules/r2': { ok: true },
     });
     const { user } = renderApp('/rules');
-    await user.click(await screen.findByRole('button', { name: 'Move Londis down' }));
+    await moveItem(user, 'Londis', 'down');
     await waitFor(() => expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3', 'r4', 'r5'] }));
-    await user.click(screen.getByRole('button', { name: 'Move Coffee up' }));
+    await moveItem(user, 'Coffee', 'up');
     await waitFor(() => expect(api.sent('PUT', '/api/rules/order')).toHaveLength(2));
     await user.click(screen.getByLabelText('Londis is on'));
     await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toEqual({ enabled: false }));
@@ -265,7 +274,7 @@ describe('RulesPage', () => {
     await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')).toHaveLength(1));
     expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toMatchObject({ query: `${londis.query} and category = Snacks` });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Move Londis down' }));
+    await moveItem(user, 'Londis', 'down');
     expect(await screen.findByText('Reorder failed')).toBeInTheDocument();
   }, 30_000);
 

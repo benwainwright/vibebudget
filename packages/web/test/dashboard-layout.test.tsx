@@ -2,7 +2,6 @@ import { currentMonth, DASHBOARD_SECTIONS } from '@budget/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dropped } from '../src/components/DashboardCustomiser.tsx';
 import { account, mockApi, renderApp } from './harness.tsx';
 
 const dragEnd = vi.hoisted(() => ({ current: null as ((event: unknown) => void) | null }));
@@ -160,13 +159,16 @@ describe('the home page’s sections', () => {
         .map((row) => row.getAttribute('data-testid'));
     expect(rows()[0]).toBe('section-summary');
     expect(within(drawer).getByRole('switch', { name: 'Show Bills at risk' })).not.toBeChecked();
-    expect(within(drawer).getByRole('button', { name: 'Move Budget summary up' })).toBeDisabled();
-    expect(within(drawer).getByRole('button', { name: 'Move Bills at risk down' })).toBeDisabled();
-
-    await user.click(within(drawer).getByRole('button', { name: 'Move Budget summary down' }));
+    // Moved with the arrow keys on its handle; the first goes no higher.
+    within(drawer).getByRole('button', { name: 'Move Budget summary' }).focus();
+    await user.keyboard('{ArrowUp}');
+    expect(rows()[0]).toBe('section-summary');
+    await user.keyboard('{ArrowDown}');
     await waitFor(() => expect(rows().slice(0, 2)).toEqual(['section-accounts', 'section-summary']));
     await waitFor(() => expect(sectionOrder().slice(0, 2)).toEqual(['accounts', 'summary']));
-    await user.click(within(drawer).getByRole('button', { name: 'Move Budget summary up' }));
+    within(drawer).getByRole('button', { name: 'Move Budget summary' }).focus();
+    await user.keyboard('{ArrowUp}');
+    await waitFor(() => expect(rows()[0]).toBe('section-summary'));
     await user.click(within(drawer).getByRole('switch', { name: 'Show Bills at risk' }));
     await user.click(within(drawer).getByRole('switch', { name: 'Show Forecast' }));
     await waitFor(() => expect(sectionOrder()).not.toContain('forecast'));
@@ -180,9 +182,12 @@ describe('the home page’s sections', () => {
     await waitFor(() => expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ categories: ['food'] }));
     expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ hidden: ['forecast'] });
     // Dragged: jsdom has no layout to drag in, so the drop is made as dnd-kit would make it.
-    expect(within(drawer).getByRole('button', { name: 'Drag Accounts' })).toBeInTheDocument();
     act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'summary' } } as never));
     await waitFor(() => expect(rows().slice(0, 2)).toEqual(['section-forecast', 'section-summary']));
+    // Dropped where it started, nothing changes.
+    const saves = api.sent('PUT', '/api/settings/dashboard').length;
+    act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'forecast' } } as never));
+    expect(api.sent('PUT', '/api/settings/dashboard')).toHaveLength(saves);
 
     await user.click(within(drawer).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Customise the home page' })).not.toBeInTheDocument());
@@ -199,13 +204,6 @@ describe('the home page’s sections', () => {
     });
     renderApp('/');
     await waitFor(() => expect(document.querySelector('[data-section="summary"] .ant-skeleton')).not.toBeNull());
-  });
-
-  it('works out where a dragged section lands', () => {
-    const order = ['accounts', 'waiting', 'forecast'] as const;
-    expect(dropped(order, { active: { id: 'forecast' }, over: { id: 'accounts' } } as never)).toEqual(['forecast', 'accounts', 'waiting']);
-    expect(dropped(order, { active: { id: 'forecast' }, over: { id: 'forecast' } } as never)).toEqual([...order]);
-    expect(dropped(order, { active: { id: 'forecast' }, over: null } as never)).toEqual([...order]);
   });
 
   it('opens the customiser along the bottom on a phone', async () => {

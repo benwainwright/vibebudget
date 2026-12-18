@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { account, choose, mockApi, renderApp } from './harness.tsx';
+import { account, choose, mockApi, renderApp, moveItem, onPhone } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1 }];
 const categories = [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false }];
@@ -86,7 +86,7 @@ describe('RecurringPage', () => {
     await user.click(heading('Scheduled transaction'));
     expect(names()).toEqual(['Gym', 'Netflix', 'Rent']);
     // Moving only works in the order they're tried.
-    expect(screen.getByRole('button', { name: 'Move Netflix up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Netflix' })).toBeDisabled();
     await user.click(heading('Scheduled transaction'));
     expect(names()).toEqual(['Rent', 'Netflix', 'Gym']);
     await user.click(heading('Last seen'));
@@ -97,10 +97,10 @@ describe('RecurringPage', () => {
     expect(names()).toEqual(['Rent', 'Gym', 'Netflix']);
     await user.click(heading('Next due'));
     expect(names()).toEqual(['Netflix', 'Gym', 'Rent']);
-    await user.click(heading('Order'));
+    // A third press goes back to the order they're tried in.
+    await user.click(heading('Next due'));
     expect(names()).toEqual(['Rent', 'Gym', 'Netflix']);
-    await user.click(heading('Order'));
-    expect(names()).toEqual(['Netflix', 'Gym', 'Rent']);
+    expect(screen.getByRole('button', { name: 'Move Netflix' })).toBeEnabled();
   });
 
   it('cancels a schedule, once you confirm, by making its last payment today', async () => {
@@ -164,9 +164,9 @@ describe('RecurringPage', () => {
     });
     const { user } = renderApp('/scheduled');
     await user.click(await screen.findByLabelText('Show inactive'));
-    await user.click(await screen.findByRole('button', { name: 'Move Gym up' }));
+    await moveItem(user, 'Gym', 'up');
     await waitFor(() => expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({ ids: ['s2', 's1', 's3', 's4'] }));
-    await user.click(screen.getByRole('button', { name: 'Move Rent down' }));
+    await moveItem(user, 'Rent', 'down');
     await waitFor(() => expect(api.sent('PUT', '/api/recurring/order')).toHaveLength(2));
     await user.click(screen.getByRole('button', { name: 'Delete Netflix' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
@@ -315,5 +315,19 @@ describe('RecurringPage', () => {
     mockApi({ 'GET /api/recurring': [rent] });
     renderApp('/scheduled');
     expect(await screen.findByText('Unknown category')).toBeInTheDocument();
+  });
+
+  it('folds the dates and buttons under each schedule on a phone', async () => {
+    onPhone();
+    setup({ 'GET /api/recurring': [rent, { ...netflix, endDate: null }] });
+    renderApp('/scheduled');
+    const row = await screen.findByTestId('recurring-Rent');
+    expect(screen.queryByRole('columnheader', { name: /Next due/ })).not.toBeInTheDocument();
+    expect(row).toHaveTextContent('Next due');
+    expect(row).toHaveTextContent('3 matches');
+    expect(screen.getByTestId('recurring-Netflix')).toHaveTextContent('Not seen yet');
+    expect(screen.getByTestId('recurring-Netflix')).not.toHaveTextContent('Next due');
+    expect(within(row).getByRole('button', { name: 'Edit Rent' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

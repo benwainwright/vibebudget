@@ -477,11 +477,6 @@ body {
   background: #fff;
   position: relative;
 }
-/* The one being dragged rides over the others. */
-.customise-row:has([aria-pressed='true']) {
-  z-index: 1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-}
 
 /* The places money can come from when covering a category. */
 .cover-sources {
@@ -489,4 +484,21 @@ body {
   border-radius: 8px;
   overflow: hidden;
   background: #fff;
+}
+
+/* The item being dragged in a sortable list rides over the others. */
+[data-dragging='true'] {
+  position: relative;
+  z-index: 2;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* On a phone, the account and tag share a line, and the switch goes under them. */
+@media (max-width: 575px) {
+  .tx-filters > div:has(.ant-select) {
+    flex: 1 1 140px;
+    width: auto !important;
+    min-width: 0;
+  }
 }
