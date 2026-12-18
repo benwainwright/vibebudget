@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * What every page object shares: the browser page, and the Ant Design
@@ -48,6 +48,18 @@ export class Component {
     await this.page.mouse.move(x, y - 10, { steps: 2 });
     await this.page.mouse.move(x, y - box!.height, { steps: 10 });
     await this.page.mouse.up();
+    // Dropped, and settled in its new place, before anything else: a second
+    // drag or a click straight after can otherwise land mid-animation.
+    await expect(item).toHaveAttribute('data-dragging', 'false');
+    await expect.poll(async () => (await handle.boundingBox())!.y).toBeLessThan(from!.y - box!.height / 2);
+    const top = async () => (await handle.boundingBox())!.y;
+    await expect
+      .poll(async () => {
+        const before = await top();
+        await this.page.waitForTimeout(100);
+        return (await top()) - before;
+      })
+      .toBe(0);
   }
 
   /** The notice the app shows after something works. */
