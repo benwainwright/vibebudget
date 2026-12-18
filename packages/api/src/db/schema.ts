@@ -272,6 +272,18 @@ export const payeeTags = pgTable('payee_tags', {
     .default(sql`'{}'::text[]`),
 });
 
+/** Tokens for reaching the API from other programs. Only a hash of each is kept. */
+export const accessTokens = pgTable('access_tokens', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** SHA-256 of the token, in hex. */
+  hash: text('hash').notNull().unique(),
+  /** False when it can only read. */
+  canChange: boolean('can_change').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'string' }),
+});
+
 /** App-wide settings, one row per key. */
 export const settings = pgTable('settings', {
   key: text('key').primaryKey(),

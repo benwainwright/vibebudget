@@ -19,4 +19,21 @@ export class DataPage extends Component {
     await this.page.getByRole('button', { name: 'Import' }).click();
     return this.dialog('Replace everything here?');
   }
+
+  /** Makes an access token, and returns it as shown, the one time it is. */
+  async makeToken(name: string, canChange = false): Promise<string> {
+    await this.page.getByLabel('Token name').fill(name);
+    if (canChange) await this.page.getByRole('checkbox', { name: 'Can change data' }).check();
+    await this.page.getByRole('button', { name: 'Make a token' }).click();
+    return (await this.page.getByTestId('new-token').innerText()).trim();
+  }
+
+  token(name: string): Locator {
+    return this.page.getByRole('list', { name: 'Access tokens' }).getByRole('listitem', { name });
+  }
+
+  async revokeToken(name: string) {
+    await this.token(name).getByRole('button', { name: 'Revoke' }).click();
+    await this.page.getByRole('tooltip').getByRole('button', { name: 'Revoke' }).click();
+  }
 }

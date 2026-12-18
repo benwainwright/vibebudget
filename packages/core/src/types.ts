@@ -275,3 +275,14 @@ export interface DashboardLayout {
   /** The categories the budget summary shows, in order. */
   categories: string[];
 }
+
+/** A token for reaching the API from another program; the token itself is only shown once, when made. */
+export interface AccessToken {
+  id: string;
+  name: string;
+  /** False when it can only read. */
+  canChange: boolean;
+  createdAt: string;
+  /** When it was last used, or null if it never has been. */
+  lastUsedAt: string | null;
+}

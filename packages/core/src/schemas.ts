@@ -14,6 +14,14 @@ const name = z.string().trim().min(1).max(100);
 
 export const loginSchema = z.object({ password: z.string().min(1) });
 
+/** A token for reaching the API from another program, such as a script. */
+export const createAccessTokenSchema = z.object({
+  name,
+  /** Left off, the token can only read. */
+  canChange: z.boolean().default(false),
+});
+export type CreateAccessTokenInput = z.infer<typeof createAccessTokenSchema>;
+
 export const createGroupSchema = z.object({ name });
 const potId = z.string().min(1).nullable();
 

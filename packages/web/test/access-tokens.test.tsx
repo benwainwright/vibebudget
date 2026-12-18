@@ -1,0 +1,77 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { mockApi, renderApp } from './harness.tsx';
+
+const token = (id: string, name: string, canChange: boolean, lastUsedAt: string | null = null) => ({
+  id,
+  name,
+  canChange,
+  createdAt: '2026-12-10T09:00:00.000Z',
+  lastUsedAt,
+});
+
+function setup() {
+  const state = { tokens: [token('t1', 'Old script', true, '2026-12-17T08:00:00.000Z')] };
+  const api = mockApi({
+    'GET /api/accounts': [],
+    'GET /api/access-tokens': () => state.tokens,
+    'POST /api/access-tokens': ({ body }: { body: { name: string; canChange: boolean } }) => {
+      const made = token('t2', body.name, body.canChange);
+      state.tokens = [...state.tokens, made];
+      return { status: 201, body: { ...made, token: 'budget_pat_secret' } };
+    },
+    'DELETE /api/access-tokens/t1': () => {
+      state.tokens = state.tokens.filter((one) => one.id !== 't1');
+      return { ok: true };
+    },
+  });
+  return { api, ...renderApp('/data') };
+}
+
+describe('access tokens', () => {
+  it('lists tokens, and makes a read-only one, shown once', async () => {
+    const { api, user } = setup();
+    const list = await screen.findByRole('list', { name: 'Access tokens' });
+    const old = within(list).getByRole('listitem', { name: 'Old script' });
+    expect(old).toHaveTextContent('Can change data');
+    expect(old).toHaveTextContent('Made 10 Dec 2026 · last used 17 Dec 2026');
+    const make = screen.getByRole('button', { name: 'Make a token' });
+    expect(make).toBeDisabled();
+    await user.type(screen.getByLabelText('Token name'), 'Statement check');
+    await user.click(make);
+    await waitFor(() => expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Statement check', canChange: false }));
+    expect(await screen.findByTestId('new-token')).toHaveTextContent('budget_pat_secret');
+    expect(screen.getByText('Copy your new token now. It won’t be shown again.')).toBeInTheDocument();
+    const made = await within(list).findByRole('listitem', { name: 'Statement check' });
+    expect(made).toHaveTextContent('Read only');
+    expect(made).toHaveTextContent('never used');
+    expect(screen.getByLabelText('Token name')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: /^close$/i }));
+    expect(screen.queryByTestId('new-token')).not.toBeInTheDocument();
+  });
+
+  it('makes one that can change data, and revokes one once confirmed', async () => {
+    const { api, user } = setup();
+    await screen.findByRole('list', { name: 'Access tokens' });
+    await user.type(screen.getByLabelText('Token name'), 'Fixer');
+    await user.click(screen.getByRole('checkbox', { name: 'Can change data' }));
+    await user.click(screen.getByRole('button', { name: 'Make a token' }));
+    await waitFor(() => expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Fixer', canChange: true }));
+    const old = screen.getByRole('listitem', { name: 'Old script' });
+    await user.click(within(old).getByRole('button', { name: 'Revoke' }));
+    // The confirmation's own Revoke button.
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Revoke' }));
+    expect(await screen.findByText('Revoked Old script')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Old script' })).not.toBeInTheDocument());
+  });
+
+  it('says when there are none, and when they can’t load', async () => {
+    mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': [] });
+    const { unmount } = renderApp('/data');
+    expect(await screen.findByText('No tokens yet.')).toBeInTheDocument();
+    unmount();
+    mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': { status: 500, body: { error: 'Tokens broke' } } });
+    renderApp('/data');
+    expect(await screen.findByText('Tokens broke')).toBeInTheDocument();
+  });
+});

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { AccessTokens } from '../components/AccessTokens.tsx';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { CardTitle, Field, Muted, PageHeader } from '../ui.tsx';
 
@@ -119,6 +120,8 @@ export function DataPage() {
           <li>Moving money between Monzo pots is switched off by the import. Switch it back on in Categories when you’re ready.</li>
         </ul>
       </Card>
+
+      <AccessTokens />
 
       <Modal
         open={confirming}

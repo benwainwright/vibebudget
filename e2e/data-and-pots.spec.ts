@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
+import { API_URL } from '../playwright.config.ts';
 import { Api } from './support.ts';
 
 // Exporting everything and importing it again, Monzo pots in the sidebar,
@@ -26,6 +27,23 @@ test.beforeAll(async ({ browser, playwright }) => {
 test.afterAll(async () => {
   await app.close();
   await api.dispose();
+});
+
+test('makes a read-only access token that another program can use, until revoked', async ({ playwright }) => {
+  const token = await app.data.makeToken('Statement check');
+  expect(token).toMatch(/^budget_pat_/);
+  const other = await playwright.request.newContext({ extraHTTPHeaders: { authorization: `Bearer ${token}` } });
+  const accounts = await other.get(`${API_URL}/accounts`);
+  expect(accounts.ok()).toBe(true);
+  expect(((await accounts.json()) as { name: string }[]).map((account) => account.name)).toContain('Current');
+  expect((await other.post(`${API_URL}/accounts`, { data: { name: 'Cash', type: 'cash' } })).status()).toBe(403);
+  await app.reload();
+  await expect(app.data.token('Statement check')).toContainText('Read only');
+  await expect(app.data.token('Statement check')).toContainText('last used');
+  await app.data.revokeToken('Statement check');
+  await expect(app.data.token('Statement check')).toHaveCount(0);
+  expect((await other.get(`${API_URL}/accounts`)).status()).toBe(401);
+  await other.dispose();
 });
 
 test('exports everything to a file', async () => {

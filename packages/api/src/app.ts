@@ -22,6 +22,8 @@ import { dataRoutes } from './routes/data.ts';
 import { rulesRoutes } from './routes/rules.ts';
 import { schedulesRoutes } from './routes/schedules.ts';
 import { potsRoutes } from './routes/pots.ts';
+import { accessTokenRoutes } from './routes/access-tokens.ts';
+import { ACCESS_TOKEN_PREFIX } from './repository/index.ts';
 
 export type { AppDependencies } from './routes/context.ts';
 export { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from './routes/auth.ts';
@@ -49,13 +51,24 @@ export function createApp(deps: AppDependencies) {
     return c.json({ error: 'Something went wrong' }, 500);
   });
 
-  // Everything except signing in, health checks, the cron job and bank webhooks needs a session.
+  // Everything except signing in, health checks, the cron job and bank webhooks needs a session or an access token.
   app.use('*', async (c, next) => {
     const path = c.req.path;
     if (path === '/api/health' || path === '/api/auth/login' || path === '/api/cron/sync' || path.startsWith(WEBHOOK_PATH)) {
       return next();
     }
-    if (!(await isValidSessionToken(bearer(c.req.header('authorization')), deps.authSecret))) {
+    const token = bearer(c.req.header('authorization'));
+    if (token.startsWith(ACCESS_TOKEN_PREFIX)) {
+      const access = await repository.useAccessToken(token, now());
+      if (!access) return c.json({ error: 'Not signed in' }, 401);
+      // A token can't make or revoke tokens, and one that can only read can't change anything.
+      if (path.startsWith('/api/access-tokens')) return c.json({ error: 'Access tokens are managed from the app' }, 403);
+      if (!access.canChange && c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+        return c.json({ error: 'This access token can only read' }, 403);
+      }
+      return next();
+    }
+    if (!(await isValidSessionToken(token, deps.authSecret))) {
       return c.json({ error: 'Not signed in' }, 401);
     }
     return next();
@@ -72,6 +85,7 @@ export function createApp(deps: AppDependencies) {
     .route('/', pushRoutes(context))
     .route('/', dataRoutes(context))
     .route('/', rulesRoutes(context))
+    .route('/', accessTokenRoutes(context))
     .route('/', schedulesRoutes(context))
     .route('/', potsRoutes(context));
 }
