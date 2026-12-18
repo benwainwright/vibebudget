@@ -127,7 +127,16 @@ describe('bootstrap', () => {
       ],
     ] as const) {
       const { app, close } = await bootstrap(
-        { databaseUrl: 'memory://', appPassword: 'p', authSecret: 's', cronSecret: undefined, gocardless, enableBanking, monzo },
+        {
+          databaseUrl: 'memory://',
+          appPassword: 'p',
+          authSecret: 's',
+          publicUrl: undefined,
+          cronSecret: undefined,
+          gocardless,
+          enableBanking,
+          monzo,
+        },
         migrationsFolder,
       );
       expect((await app.request('/api/health')).status).toBe(200);

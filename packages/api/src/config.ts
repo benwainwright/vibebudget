@@ -7,6 +7,12 @@ export interface Config {
   appPassword: string;
   /** Secret used to sign session tokens. */
   authSecret: string;
+  /**
+   * The app's lasting public address, for Monzo's webhooks: PUBLIC_URL, or else
+   * the production domain Vercel gives. A deployment's own address changes
+   * with each deploy, and Vercel's protection keeps Monzo out of it.
+   */
+  publicUrl: string | undefined;
   /** Vercel sends this as a bearer token when it runs the daily sync cron job. */
   cronSecret: string | undefined;
   monzo: { clientId: string; clientSecret: string; apiUrl: string | undefined; authUrl: string | undefined } | null;
@@ -55,6 +61,7 @@ export function loadConfig(env: Env, { development = false, readFile = (path: st
     databaseUrl: source.DATABASE_URL,
     appPassword: required('APP_PASSWORD'),
     authSecret: required('AUTH_SECRET'),
+    publicUrl: source.PUBLIC_URL || (source.VERCEL_PROJECT_PRODUCTION_URL ? `https://${source.VERCEL_PROJECT_PRODUCTION_URL}` : undefined),
     cronSecret: source.CRON_SECRET || undefined,
     monzo:
       monzoClientId && monzoClientSecret

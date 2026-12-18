@@ -90,6 +90,20 @@ describe('Monzo webhooks', () => {
     expect(logs.join('\n')).not.toContain(webhookSecret('auth-secret'));
   });
 
+  it('keeps the webhook at the app’s lasting address, whichever address the sync came in at', async () => {
+    await m.close();
+    m = await createTestApp({ providers: ['monzo'], cronSecret: 'cron', publicUrl: 'https://lasting.test' });
+    await link('https://deployment-1.test');
+    expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
+    // A deployment's own address, as Vercel's cron uses, doesn't move it.
+    await cron('https://deployment-2.test');
+    expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
+    // Syncing everything checks it too, without waiting for the daily sync.
+    expect((await m.call('POST', '/bank/sync')).status).toBe(200);
+    expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
+    expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Webhook checked \(sync\)/));
+  });
+
   it('records a transaction from what Monzo sends, pending until it settles, without asking Monzo', async () => {
     const accountId = await link();
     const pending = async () =>

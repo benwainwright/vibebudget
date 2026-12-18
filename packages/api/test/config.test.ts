@@ -25,8 +25,10 @@ describe('loadConfig', () => {
         MONZO_CLIENT_SECRET: 'mnzconf.secret',
         MONZO_API_URL: 'http://localhost:4010/monzo',
         MONZO_AUTH_URL: 'http://localhost:4010/monzo/auth',
+        VERCEL_PROJECT_PRODUCTION_URL: 'budget.vercel.app',
       }),
     ).toEqual({
+      publicUrl: 'https://budget.vercel.app',
       monzo: {
         clientId: 'oauth2client_1',
         clientSecret: 'mnzconf.secret',
@@ -46,11 +48,17 @@ describe('loadConfig', () => {
     });
   });
 
+  it('prefers the public address it’s given to Vercel’s production domain', () => {
+    const env = { APP_PASSWORD: 'p', AUTH_SECRET: 's', VERCEL_PROJECT_PRODUCTION_URL: 'budget.vercel.app' };
+    expect(loadConfig({ ...env, PUBLIC_URL: 'https://budget.example' }).publicUrl).toBe('https://budget.example');
+  });
+
   it('uses local defaults in development', () => {
     expect(loadConfig({ CRON_SECRET: '' }, { development: true })).toEqual({
       appPassword: 'budget',
       authSecret: 'local-development-secret-change-me',
       databaseUrl: '.data/budget',
+      publicUrl: undefined,
       cronSecret: undefined,
       monzo: null,
       enableBanking: null,

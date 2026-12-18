@@ -79,7 +79,9 @@ export function mockMonzo(today: () => Date = () => NOW, now: () => number = () 
   return { bank, client };
 }
 
-export async function createTestApp(options: { providers?: ('monzo' | 'enablebanking' | 'gocardless')[]; cronSecret?: string } = {}) {
+export async function createTestApp(
+  options: { providers?: ('monzo' | 'enablebanking' | 'gocardless')[]; cronSecret?: string; publicUrl?: string } = {},
+) {
   const { repository, close } = await createRepository();
   const mock = mockGoCardless();
   const eb = mockEnableBanking();
@@ -108,6 +110,7 @@ export async function createTestApp(options: { providers?: ('monzo' | 'enableban
     appPassword: 'secret',
     authSecret: 'auth-secret',
     cronSecret: options.cronSecret,
+    ...(options.publicUrl ? { publicUrl: options.publicUrl } : {}),
     now: () => now,
   });
   const login = await app.request('/api/auth/login', {

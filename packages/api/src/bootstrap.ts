@@ -29,6 +29,7 @@ export async function bootstrap(config: Config, migrationsFolder: string) {
     appPassword: config.appPassword,
     authSecret: config.authSecret,
     cronSecret: config.cronSecret,
+    publicUrl: config.publicUrl,
   });
   return { app, close: database.close };
 }

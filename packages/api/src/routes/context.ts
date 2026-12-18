@@ -13,6 +13,8 @@ export interface AppDependencies {
   appPassword: string;
   authSecret: string;
   cronSecret: string | undefined;
+  /** The app's lasting public address, when it has one; otherwise the address each request came in at. */
+  publicUrl?: string;
   now?: () => Date;
   /** Sends push notifications; the Web Push protocol unless a test gives another. */
   sendPush?: PushSender;

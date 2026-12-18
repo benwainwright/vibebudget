@@ -1,6 +1,6 @@
 import { completeBankLinkSchema, institutionsQuerySchema, startBankLinkSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { logEvent, maskWebhookUrl } from '../log.ts';
 import { secretsMatch, webhookSecret } from '../auth.ts';
@@ -44,6 +44,8 @@ function webhookUrl(requestUrl: string, authSecret: string): string | null {
 
 /** Linking and syncing banks: the daily cron job and Monzo’s webhooks too. */
 export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warnings }: AppContext) {
+  /** Where the app can be reached from outside: its lasting address, or else the one this request came in at. */
+  const address = (c: Context) => deps.publicUrl ?? publicUrl(c.req.url, c.req.header('x-forwarded-proto'));
   const registerWebhooks = async (requestUrl: string, why: string) => {
     const url = webhookUrl(requestUrl, deps.authSecret);
     if (!url) {
@@ -80,9 +82,9 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
         // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
         const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
         // Daily, so webhooks come back if Monzo drops them or the app moves address.
-        const address = publicUrl(c.req.url, c.req.header('x-forwarded-proto'));
-        const webhooks = await registerWebhooks(address, 'daily sync');
-        const warned = await warnings.check(new URL(address).origin);
+        const origin = address(c);
+        const webhooks = await registerWebhooks(origin, 'daily sync');
+        const warned = await warnings.check(new URL(origin).origin);
         return c.json({ results, pots: potResult, webhooks, warned, ...(autoBudget ? { autoBudget } : {}) }, 200);
       })
 
@@ -146,7 +148,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
               return c.json({ ignored: true }, 200);
             }
             await autoBudgeter.afterSync([result]);
-            await warnings.check(new URL(publicUrl(c.req.url, c.req.header('x-forwarded-proto'))).origin);
+            await warnings.check(new URL(address(c)).origin);
             logEvent('webhook', data.settled ? 'Recorded in the ledger' : 'Recorded as pending', {
               account: account.id,
               ...about,
@@ -175,14 +177,16 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
 
       .post('/bank/links/:id/complete', zValidator('param', idParam), zValidator('json', completeBankLinkSchema), async (c) => {
         const linked = await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code);
-        await registerWebhooks(publicUrl(c.req.url, c.req.header('x-forwarded-proto')), 'bank linked');
+        await registerWebhooks(address(c), 'bank linked');
         return c.json(linked, 200);
       })
 
       .post('/bank/sync', async (c) => {
         const results = await bank.syncAll();
         const autoBudget = await autoBudgeter.afterSync(results);
-        return c.json({ results, ...(autoBudget ? { autoBudget } : {}) }, 200);
+        // So webhooks can be put right without waiting for the daily sync.
+        const webhooks = await registerWebhooks(address(c), 'sync');
+        return c.json({ results, webhooks, ...(autoBudget ? { autoBudget } : {}) }, 200);
       })
   );
 }
