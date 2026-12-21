@@ -434,6 +434,7 @@ export function reportAutoBudget(run: AutoBudgetRun) {
   // You saw this one happen, so it isn't news when the list of runs shows it.
   if (run.id) localStorage.setItem(LAST_RUN_KEY, run.id);
   if (run.assigned > 0) notifySuccess(`Auto budget assigned ${money(run.assigned)}`);
+  else if (run.freed > 0) notifySuccess(`Auto budget put ${money(run.freed)} back in Ready to Assign`);
   else notifySuccess(run.left > 0 ? 'Every payment and target is already funded' : 'There’s no money to assign');
   reportPotSync(run.pots);
 }

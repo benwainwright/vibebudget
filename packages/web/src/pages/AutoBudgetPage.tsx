@@ -7,14 +7,14 @@ import { useAutoBudgetRuns, useMarkAutoBudgetSeen, type AutoBudgetRunRecord } fr
 import { Amount, Muted, PageHeader } from '../ui.tsx';
 
 /** What the middle column says each category got money for. */
-const COLUMN = { overspend: 'Why', payment: 'Payment', target: 'Target' } as const;
+const COLUMN = { overfunded: 'Why', overspend: 'Why', payment: 'Payment', target: 'Target' } as const;
 
 const STATUS = {
   running: <Tag color="processing">Running</Tag>,
   failed: <Tag color="warning">Didn’t finish</Tag>,
 };
 
-/** What one run did: overall, each amount it gave and why, then the pots it moved money between. */
+/** What one run did: overall, each amount it took back or gave and why, then the pots it moved money between. */
 function RunDetails({ run }: { run: AutoBudgetRunRecord }) {
   const { outcome } = run;
   if (run.status === 'running') return <Muted>It’s sharing out your money now. This will fill in when it’s done.</Muted>;
@@ -40,7 +40,7 @@ function RunDetails({ run }: { run: AutoBudgetRunRecord }) {
                 <tr>
                   <th>Category</th>
                   <th>{COLUMN[section.kind]}</th>
-                  <th className="num">Assigned</th>
+                  <th className="num">{section.kind === 'overfunded' ? 'Taken back' : 'Assigned'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -49,7 +49,7 @@ function RunDetails({ run }: { run: AutoBudgetRunRecord }) {
                     <td>{step.categoryName}</td>
                     <td>{detail}</td>
                     <td className="num">
-                      <Amount value={step.amount} />
+                      <Amount value={Math.abs(step.amount)} />
                       {step.amount < short && (
                         <div>
                           <Typography.Text type="warning" style={{ fontSize: 12 }}>
@@ -84,7 +84,7 @@ function RunDetails({ run }: { run: AutoBudgetRunRecord }) {
 
 /**
  * Every recent run of auto budget, newest first: what set it off, and each
- * amount it gave a category and why. Opening it notes you've seen them.
+ * amount it gave a category or took back, and why. Opening it notes you've seen them.
  */
 export function AutoBudgetPage() {
   const runs = useAutoBudgetRuns();
@@ -101,9 +101,9 @@ export function AutoBudgetPage() {
     <Flex vertical gap={16}>
       <PageHeader title="What auto budget did" />
       <Typography.Paragraph style={{ margin: 0 }}>
-        Auto budget runs when you press it on the budget, and when income comes in if that’s switched on in the pot settings. It covers
-        overspending first. Then, one pay period at a time, it funds each scheduled payment before it’s due, and then that month’s targets,
-        until the money runs out.
+        Auto budget runs when you press it on the budget, and when income comes in if that’s switched on in the pot settings. It first takes
+        back what overfunded categories can spare, then covers overspending. Then, one pay period at a time, it funds each scheduled payment
+        before it’s due, and then that month’s targets, until the money runs out.
       </Typography.Paragraph>
       {runs.isPending && <Spin />}
       {runs.error && <Alert type="error" title={runs.error.message} />}

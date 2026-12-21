@@ -43,7 +43,7 @@ export interface AutoBudgetOutcome {
   /** Ready to Assign left over. */
   left: Minor;
   periods: AutoBudgetPeriod[];
-  /** Each amount it gave a category, in the order it gave them, with the category's name then. */
+  /** Each amount it gave a category or took back (negative), in the order it did, with the category's name then. */
   steps: (AutoBudgetStep & { categoryName: string })[];
   /** Money moved between pots afterwards; null when moving money is switched off. */
   pots: { moves: PotMove[]; error: string | null } | null;
@@ -142,7 +142,12 @@ export class AutoBudgeter {
       await this.warnings.notify(
         {
           card: 'autoBudget',
-          title: run.assigned > 0 ? `Auto budget assigned ${formatMoney(run.assigned)}` : 'Auto budget had nothing to assign',
+          title:
+            run.assigned > 0
+              ? `Auto budget assigned ${formatMoney(run.assigned)}`
+              : run.freed > 0
+                ? `Auto budget put ${formatMoney(run.freed)} back in Ready to Assign`
+                : 'Auto budget had nothing to assign',
           body: `${from}. Tap to see what it did and why.`,
           url: `/auto-budget?run=${run.id}`,
         },

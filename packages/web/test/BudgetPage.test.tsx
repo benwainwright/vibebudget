@@ -456,8 +456,9 @@ describe('auto budget', () => {
     const pots = { live: true, plan: null, made: [] };
     const replies: unknown[] = [
       { id: 'run-1', assigned: 50000, left: 0, pots },
-      { assigned: 0, left: 100, pots },
-      { assigned: 0, left: 0, pots: { error: 'Monzo is down' } },
+      { assigned: 0, freed: 0, left: 100, pots },
+      { assigned: 0, freed: 1500, left: 1500, pots },
+      { assigned: 0, freed: 0, left: 0, pots: { error: 'Monzo is down' } },
       { status: 500, body: { error: 'Server fell over' } },
     ];
     const api = setup(budget(), { 'POST /api/budget/auto': () => replies.shift() });
@@ -466,6 +467,7 @@ describe('auto budget', () => {
     for (const message of [
       'Auto budget assigned £500.00',
       'Every payment and target is already funded',
+      'Auto budget put £15.00 back in Ready to Assign',
       'There’s no money to assign',
       'Couldn’t sync pots: Monzo is down',
       'Server fell over',
@@ -473,7 +475,7 @@ describe('auto budget', () => {
       if (!message.startsWith('Couldn’t')) await user.click(button);
       expect(await screen.findByText(message)).toBeInTheDocument();
     }
-    expect(api.sent('POST', '/api/budget/auto')).toHaveLength(4);
+    expect(api.sent('POST', '/api/budget/auto')).toHaveLength(5);
     // You saw that run happen, so it isn't news later.
     expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
     // The budget is reloaded after each run.

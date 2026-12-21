@@ -124,6 +124,9 @@ export const TOLERANCE_DAYS: Record<Frequency, number> = { once: 7, weekly: 3, f
 
 export const addDays = (date: IsoDate, days: number): IsoDate => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 
+/** How far back a scheduled payment that never came is still expected. */
+export const LATE_DAYS = 31;
+
 /** True when one of `paid` (dates of matching transactions) settles the payment due on `due`. */
 export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: IsoDate, paid: readonly IsoDate[]): boolean {
   const tolerance = TOLERANCE_DAYS[schedule.frequency];

@@ -286,6 +286,36 @@ describe('what auto budget did', () => {
     });
   });
 
+  it('takes money back from an overfunded category, saves it, and tells your devices', async () => {
+    t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+    await link();
+    const payroll = (await t.call('GET', '/transactions')).body.items.find(
+      (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
+    );
+    await t.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
+    const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
+    const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
+    await t.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 500 });
+    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 2000 });
+    await t.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+    await t.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
+    await pay('10');
+    await cron();
+    expect(await assigned('2026-12')).toEqual({ Rent: 500 });
+    expect((await runs()).runs[0].outcome.steps).toEqual([
+      {
+        month: '2026-12',
+        categoryId: rent.id,
+        categoryName: 'Rent',
+        amount: -1500,
+        reason: { kind: 'overfunded', rule: expect.objectContaining({ amount: 500 }), goal: 500, had: 2000 },
+      },
+    ]);
+    expect(t.pushes.find((push) => push.payload.card === 'autoBudget')?.payload).toMatchObject({
+      title: 'Auto budget put £15.00 back in Ready to Assign',
+    });
+  });
+
   it('says when one is running, and when one stopped before it finished', async () => {
     t = await createTestApp();
     await t.repository.startAutoBudgetRun({ id: 'run-1', trigger: { kind: 'manual' }, startedAt: '2026-12-14T11:58:00.000Z' }, 30);

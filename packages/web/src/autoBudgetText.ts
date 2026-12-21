@@ -32,20 +32,31 @@ export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
 export function headline(run: AutoBudgetRunRecord): string {
   if (run.status === 'running') return 'Auto budget is running';
   if (run.status === 'failed' || !run.outcome) return 'Auto budget didn’t finish';
-  return run.outcome.assigned > 0 ? `Auto budget assigned ${money(run.outcome.assigned)}` : 'Auto budget had nothing to assign';
+  const { assigned } = run.outcome;
+  const freed = takenBack(run.outcome);
+  if (assigned > 0) return `Auto budget assigned ${money(assigned)}`;
+  return freed > 0 ? `Auto budget put ${money(freed)} back in Ready to Assign` : 'Auto budget had nothing to assign';
 }
+
+/** What a run took back from overfunded categories. */
+const takenBack = (outcome: Outcome) =>
+  outcome.steps.reduce((total, step) => total - (step.reason.kind === 'overfunded' ? step.amount : 0), 0);
 
 /** What a finished run did overall. */
 export function summary(outcome: Outcome): string {
-  if (outcome.available <= 0) return 'There was no money in Ready to Assign, so it changed nothing.';
-  if (outcome.assigned === 0)
-    return `There was ${money(outcome.available)} to share out, but every overspent category, payment and target already had what it needed, so it changed nothing.`;
-  return `There was ${money(outcome.available)} to share out. It assigned ${money(outcome.assigned)}, leaving ${money(outcome.left)} in Ready to Assign.`;
+  const freed = takenBack(outcome);
+  const { available, assigned, left } = outcome;
+  const first = freed > 0 ? `It put ${money(freed)} back in Ready to Assign from overfunded categories. ` : '';
+  if (available <= 0)
+    return freed > 0 ? `${first}That still left no money to share out.` : 'There was no money in Ready to Assign, so it changed nothing.';
+  if (assigned === 0)
+    return `${first}There was ${money(available)} to share out, but every overspent category, payment and target already had what it needed, so it ${freed > 0 ? 'assigned' : 'changed'} nothing.`;
+  return `${first}There was ${money(available)} to share out. It assigned ${money(assigned)}, leaving ${money(left)} in Ready to Assign.`;
 }
 
 type Kind = Step['reason']['kind'];
 
-/** One kind of step auto budget took, for one month, with the categories it gave money to. */
+/** One kind of step auto budget took, for one month, with the categories it gave money to or took it from. */
 export interface Section {
   key: string;
   kind: Kind;
@@ -62,7 +73,10 @@ export interface Section {
 }
 
 const WHY: Record<Kind, string> = {
-  overspend: 'Categories overspent this month are covered first, so the overspending doesn’t come out of next month’s money.',
+  overfunded:
+    'Categories with more than their target asks for give back what they haven’t spent, keeping enough for scheduled payments still to come.',
+  overspend:
+    'Categories overspent this month are covered before anything else, so the overspending doesn’t come out of next month’s money.',
   payment: 'Each scheduled payment due before the next pay day gets what its category is short of to pay it, in date order.',
   target:
     'Then each category’s target for the month is topped up: those that fall due by date, then longer ones a month’s share at a time.',
@@ -71,6 +85,8 @@ const WHY: Record<Kind, string> = {
 function row(step: Step): Section['rows'][number] {
   const { reason } = step;
   switch (reason.kind) {
+    case 'overfunded':
+      return { step, short: step.amount, detail: `Had ${money(reason.had)} towards ${describeTarget(reason.rule)}` };
     case 'overspend':
       return { step, short: reason.overspent, detail: `Overspent by ${money(reason.overspent)}` };
     case 'payment':
@@ -84,15 +100,16 @@ function row(step: Step): Section['rows'][number] {
   }
 }
 
-const ORDER: Record<Kind, number> = { overspend: 0, payment: 1, target: 2 };
+const ORDER = { payment: 1, target: 2 };
 
 /**
- * The steps grouped as auto budget takes them: overspending covered, then
- * for each month its scheduled payments and then its targets. Within each,
+ * The steps grouped as auto budget takes them: money taken back from
+ * overfunded categories, overspending covered, then for each month its scheduled payments and then its targets. Within each,
  * categories are in the order they got their money.
  */
 export function sections(steps: Step[]): Section[] {
-  const rank = (step: Step) => (step.reason.kind === 'overspend' ? '' : `${step.month}${ORDER[step.reason.kind]}`);
+  // Before any month, which starts with its year.
+  const rank = ({ month, reason: { kind } }: Step) => (kind === 'overfunded' ? '0' : kind === 'overspend' ? '1' : `${month}${ORDER[kind]}`);
   const found: Section[] = [];
   // A stable sort keeps the order they were taken in within each section.
   for (const step of [...steps].sort((a, b) => rank(a).localeCompare(rank(b)))) {
@@ -101,7 +118,12 @@ export function sections(steps: Step[]): Section[] {
     let section = found.at(-1);
     if (section?.key !== key) {
       const month = formatMonth(step.month as Month);
-      const title = { overspend: 'Covered overspending', payment: `Scheduled payments in ${month}`, target: `Targets for ${month}` }[kind];
+      const title = {
+        overfunded: 'Took back from overfunded categories',
+        overspend: 'Covered overspending',
+        payment: `Scheduled payments in ${month}`,
+        target: `Targets for ${month}`,
+      }[kind];
       section = { key, kind, title, why: WHY[kind], rows: [] };
       found.push(section);
     }

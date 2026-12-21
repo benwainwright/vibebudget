@@ -191,7 +191,100 @@ describe('autoBudget', () => {
   it('does nothing without money to assign', () => {
     const overspent = budget({ assignments: [{ month: '2026-12', categoryId: 'fun', amount: 900000 }] });
     const result = autoBudget({ budget: overspent, schedules, paid, today: '2026-12-15' });
-    expect(result).toEqual({ assignments: [], steps: [], periods: [], available: 0, assigned: 0, left: -400000 });
+    expect(result).toEqual({ assignments: [], steps: [], periods: [], freed: 0, available: 0, assigned: 0, left: -400000 });
+  });
+
+  describe('taking money back from overfunded categories', () => {
+    const december = (categoryId: string, amount: number) => ({ month: '2026-12', categoryId, amount });
+    const income = { date: '2026-12-01', amount: 100000, categoryId: INCOME_CATEGORY_ID };
+    const run = (overrides: Partial<BudgetInput>, more: Partial<Parameters<typeof autoBudget>[0]> = {}) =>
+      autoBudget({ budget: budget(overrides), schedules: [], paid: new Map(), today: '2026-12-15', ...more });
+    const takenBack = (result: ReturnType<typeof autoBudget>) =>
+      result.steps.filter((step) => step.reason.kind === 'overfunded').map((step) => [step.categoryId, step.amount]);
+
+    it('does it before anything else, so the money covers overspending', () => {
+      // Everything is assigned: £80 to the phone, whose target is £30, and the rest to rent, which has no target.
+      const overrides = {
+        targets: [target('phone', 3000)],
+        assignments: [december('phone', 8000), december('rent', 92000)],
+        transactions: [income, { date: '2026-12-05', amount: -4000, categoryId: 'fun' }],
+      };
+      const result = run(overrides);
+      expect(result.steps).toEqual([
+        {
+          month: '2026-12',
+          categoryId: 'phone',
+          amount: -5000,
+          reason: { kind: 'overfunded', rule: expect.objectContaining({ amount: 3000 }), goal: 3000, had: 8000 },
+        },
+        { month: '2026-12', categoryId: 'fun', amount: 4000, reason: { kind: 'overspend', overspent: 4000 } },
+      ]);
+      expect(result.assignments).toEqual([december('phone', -5000), december('fun', 4000)]);
+      expect(result).toMatchObject({ freed: 5000, available: 5000, assigned: 4000, left: 1000 });
+
+      // Ready to Assign agrees, and running it again takes nothing more.
+      const after = { ...overrides, assignments: [...overrides.assignments, ...result.assignments] };
+      expect(computeBudget(budget(after), '2026-12').readyToAssign).toBe(1000);
+      expect(run(after).steps).toEqual([]);
+    });
+
+    it('takes it back even when that only makes Ready to Assign less negative', () => {
+      const result = run({
+        targets: [target('phone', 3000)],
+        assignments: [december('phone', 8000), december('rent', 102000)],
+        transactions: [income],
+      });
+      expect(result.assignments).toEqual([december('phone', -5000)]);
+      expect(result).toMatchObject({ freed: 5000, available: 0, assigned: 0, left: -5000 });
+    });
+
+    it('only takes back money that hasn’t been spent', () => {
+      const transactions = [income, { date: '2026-12-05', amount: -6000, categoryId: 'phone' }];
+      expect(takenBack(run({ targets: [target('phone', 3000)], assignments: [december('phone', 8000)], transactions }))).toEqual([
+        ['phone', -2000],
+      ]);
+    });
+
+    it('counts last month’s leftovers for a target that refills, not for one that sets more aside', () => {
+      const assignments = [{ month: '2026-11', categoryId: 'phone', amount: 5000 }, december('phone', 3000)];
+      const transactions = [income];
+      expect(takenBack(run({ targets: [target('phone', 3000)], assignments, transactions }))).toEqual([['phone', -5000]]);
+      expect(takenBack(run({ targets: [{ ...target('phone', 3000), mode: 'add' }], assignments, transactions }))).toEqual([]);
+    });
+
+    it('leaves saving ahead for a longer target until it has more than the whole amount', () => {
+      const yearly = { ...target('car', 60000), kind: 'yearly' as const, dueDate: '2027-06-01', unit: 'year' as const };
+      const car = (amount: number) => takenBack(run({ targets: [yearly], assignments: [december('car', amount)], transactions: [income] }));
+      expect(car(60000)).toEqual([]);
+      expect(car(70000)).toEqual([['car', -10000]]);
+    });
+
+    it('leaves hidden categories and ones without a target alone', () => {
+      const assignments = [december('old', 9000), december('fun', 9000)];
+      expect(takenBack(run({ assignments, transactions: [income] }))).toEqual([]);
+    });
+
+    it('keeps enough for payments still to come, and ones that are late', () => {
+      const overrides = { targets: [target('phone', 3000)], assignments: [december('phone', 20000)], transactions: [income] };
+      const bill = (id: string, anchorDate: string, amount = -4000) =>
+        schedule(id, { frequency: 'once', categoryId: 'phone', amount, anchorDate });
+      const free = (...bills: RecurringTransaction[]) =>
+        takenBack(run(overrides, { schedules: bills, paid: new Map([['Paid', ['2026-12-11']]]) }));
+      expect(free()).toEqual([['phone', -17000]]);
+      expect(free(bill('Due', '2026-12-20'))).toEqual([['phone', -16000]]);
+      expect(free(bill('Due', '2026-12-20'), bill('Late', '2026-12-08'))).toEqual([['phone', -12000]]);
+      expect(free(bill('Paid', '2026-12-10'))).toEqual([['phone', -17000]]);
+      expect(free(schedule('Undated', { categoryId: 'phone', amount: -4000 }))).toEqual([['phone', -17000]]);
+      expect(free(bill('Too much', '2026-12-20', -30000))).toEqual([]);
+
+      // Up to the end of the month, or the day before the next pay day when that's later.
+      const january = bill('January', '2027-01-05', -18000);
+      const salary = (anchorDate: string) =>
+        schedule('Salary', { amount: 300000, anchorDate, isSalary: true, categoryId: INCOME_CATEGORY_ID });
+      expect(free(january)).toEqual([['phone', -17000]]);
+      expect(free(january, salary('2026-12-28'))).toEqual([['phone', -17000]]);
+      expect(free(january, salary('2027-01-10'))).toEqual([['phone', -2000]]);
+    });
   });
 
   it('covers overspending this month first, top to bottom, and counts it towards the target', () => {

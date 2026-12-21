@@ -1,7 +1,8 @@
 import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
 import { isShortTarget, ruleOf, targetMonth, type TargetRule } from './targets.ts';
-import { addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
+import { LATE_DAYS, addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
+import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 
 export interface AutoBudgetInput {
@@ -17,14 +18,17 @@ export interface AutoBudgetInput {
 export interface AutoBudgetStep {
   month: Month;
   categoryId: string;
+  /** Negative when it took money back out of the category. */
   amount: Minor;
   /** What the money is for, and what the category had before. */
   reason: AutoBudgetReason;
 }
 
 /**
- * Why auto budget gave a category money:
+ * Why auto budget gave a category money, or took it back:
  *
+ * - `overfunded`: its target asks for `goal` in all and it had `had` towards
+ *   it, so what it could spare went back to Ready to Assign.
  * - `overspend`: it was overspent this month by `overspent`.
  * - `payment`: a scheduled payment of `cost`, `name`, is due on `date`, and
  *   the category had only `had` (after the payments before it) to pay it with.
@@ -32,6 +36,7 @@ export interface AutoBudgetStep {
  *   that comes round at least monthly) and the month had only `had` towards it.
  */
 export type AutoBudgetReason =
+  | { kind: 'overfunded'; rule: TargetRule; goal: Minor; had: Minor }
   | { kind: 'overspend'; overspent: Minor }
   | { kind: 'payment'; name: string; date: IsoDate; cost: Minor; had: Minor }
   | { kind: 'target'; date?: IsoDate; rule: TargetRule; goal: Minor; had: Minor };
@@ -44,11 +49,13 @@ export interface AutoBudgetPeriod {
 }
 
 export interface AutoBudgetResult {
-  /** What to add to each category in each month. */
+  /** What to add to each category in each month; negative to take money back. */
   assignments: { month: Month; categoryId: string; amount: Minor }[];
   steps: AutoBudgetStep[];
   periods: AutoBudgetPeriod[];
-  /** The money there was to share out, counting what covering overspending moves into this month. */
+  /** The money taken back from overfunded categories. */
+  freed: Minor;
+  /** The money there was to share out, counting what was taken back and what covering overspending moves into this month. */
   available: Minor;
   /** The money assigned. */
   assigned: Minor;
@@ -72,7 +79,44 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
 }
 
 /**
- * Assigns Ready to Assign to categories. First it covers any category that's
+ * What each overfunded category can give back to Ready to Assign this month.
+ * A category is overfunded when it has more towards its target than the
+ * target asks for in all, so saving ahead for a longer target isn't.
+ *
+ * It only gives back money it still has, and keeps enough for its unpaid
+ * scheduled payments, late ones included, due before the next pay day or by
+ * the end of the month, whichever is later. Categories without a target, and
+ * hidden ones, are left alone: nothing says how much is too much for them.
+ */
+function overfunded(
+  { budget, schedules, paid, today }: AutoBudgetInput,
+  nextPayDay: IsoDate | undefined,
+): (AutoBudgetStep & { reason: { kind: 'overfunded' } })[] {
+  const month = monthOf(today);
+  const monthEnd = lastDayOfMonth(today);
+  const until = nextPayDay && nextPayDay > monthEnd ? addDays(nextPayDay, -1) : monthEnd;
+  const owed = new Map<string, Minor>();
+  for (const schedule of schedules) {
+    if (schedule.amount === null || schedule.amount >= 0 || schedule.categoryId === null) continue;
+    const from = [addDays(today, -LATE_DAYS), schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
+    const unpaid = occurrences(schedule, from, until).filter((date) => !isPaid(schedule, date, paid.get(schedule.id) ?? []));
+    owed.set(schedule.categoryId, (owed.get(schedule.categoryId) ?? 0) - schedule.amount * unpaid.length);
+  }
+  return computeBudget(budget, month)
+    .groups.flatMap((group) => group.categories)
+    .flatMap((line) => {
+      if (line.hidden || !line.targetRule || !line.targetProgress) return [];
+      const { saved, total } = line.targetProgress;
+      const spare = Math.min(saved - total, line.available - (owed.get(line.id) ?? 0));
+      if (spare <= 0) return [];
+      const reason = { kind: 'overfunded' as const, rule: line.targetRule, goal: total, had: saved };
+      return [{ month, categoryId: line.id, amount: -spare, reason }];
+    });
+}
+
+/**
+ * Assigns Ready to Assign to categories. First it takes back what overfunded
+ * categories can spare this month (see `overfunded`). Next it covers any category that's
  * overspent this month, top to bottom, so the overspending doesn't come out of
  * next month's Ready to Assign. That money is assigned to the category this
  * month, so it counts towards the month's target. Then one pay period at a
@@ -97,8 +141,18 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
  *
  * Without a salary, there is just one period, to the end of this month.
  */
-export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PERIODS }: AutoBudgetInput): AutoBudgetResult {
+export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
+  const { schedules, paid, today, maxPeriods = MAX_PERIODS } = input;
   const startMonth = monthOf(today);
+  const horizon = addDays(today, HORIZON_DAYS);
+  const payDays = [
+    ...new Set(schedules.filter((schedule) => schedule.isSalary).flatMap((schedule) => occurrences(schedule, addDays(today, 1), horizon))),
+  ].sort();
+
+  // Take back what overfunded categories can spare, then plan as if it had never been assigned.
+  const takenBack = overfunded(input, payDays[0]);
+  const freed = takenBack.reduce((total, step) => total - step.amount, 0);
+  const budget: BudgetInput = { ...input.budget, assignments: [...input.budget.assignments, ...takenBack] };
   const now = computeBudget(budget, startMonth);
   const ordered = now.groups.flatMap((group) => group.categories);
 
@@ -151,7 +205,7 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
   const assignedIn = (month: Month, categoryId: string) =>
     month >= startMonth ? (given.get(key(month, categoryId)) as Minor) : (existing.get(key(month, categoryId)) ?? 0);
 
-  const steps: AutoBudgetStep[] = [];
+  const steps: AutoBudgetStep[] = [...takenBack];
   const give = (month: Month, categoryId: string, want: Minor, reason: AutoBudgetStep['reason']) => {
     const amount = Math.min(want, money);
     money -= amount;
@@ -160,7 +214,7 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     steps.push({ month, categoryId, amount, reason });
   };
 
-  // Cover overspending first. The category is then back to zero (or still short, if the money ran out).
+  // Cover overspending before anything else is given out. The category is then back to zero (or still short, if the money ran out).
   for (const line of ordered) {
     if (line.available >= 0) continue;
     give(startMonth, line.id, -line.available, { kind: 'overspend', overspent: -line.available });
@@ -168,7 +222,6 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
   }
 
   // Every unpaid payment from today on, by day.
-  const horizon = addDays(today, HORIZON_DAYS);
   const payments = new Map<IsoDate, { schedule: RecurringTransaction; categoryId: string }[]>();
   for (const schedule of schedules) {
     const categoryId = schedule.categoryId;
@@ -178,9 +231,6 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
       payments.set(date, [...(payments.get(date) ?? []), { schedule, categoryId }]);
     }
   }
-  const payDays = [
-    ...new Set(schedules.filter((schedule) => schedule.isSalary).flatMap((schedule) => occurrences(schedule, addDays(today, 1), horizon))),
-  ].sort();
 
   const funding = (month: Month, categoryId: string) => ({
     assignedIn: (earlier: Month) => assignedIn(earlier, categoryId),
@@ -268,9 +318,10 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     totals.set(key(step.month, step.categoryId), entry);
   }
   return {
-    assignments: [...totals.values()].filter((entry) => entry.amount > 0),
-    steps: steps.filter((step) => step.amount > 0),
+    assignments: [...totals.values()].filter((entry) => entry.amount !== 0),
+    steps: steps.filter((step) => step.amount !== 0),
     periods,
+    freed,
     available: opening,
     assigned: opening - money,
     left: afterCover + cover - (opening - money),

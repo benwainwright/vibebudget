@@ -61,8 +61,11 @@ runs locally with one command and no database to install.
 - **Rules** categorise imports; **scheduled transactions** (repeating or
   one-off, with an expected amount) recognise bills and pay. Mark your pay as
   **salary**. Any transaction's menu can start a rule or a schedule from it.
-- **Auto budget** first covers any category overspent this month, top to
-  bottom, so the overspending doesn't come out of next month. Then it works
+- **Auto budget** first takes money back from overfunded categories: ones
+  with more towards their target than it asks for. What they haven't spent goes
+  back to Ready to Assign, less what their scheduled payments still need;
+  categories without a target are left alone. Next it covers any category overspent
+  this month, top to bottom, so the overspending doesn't come out of next month. Then it works
   one pay period at a time, from today: it funds each
   unpaid scheduled payment up to the day before the next pay day, then tops
   categories up to their targets from the top of the list down. A target is per
@@ -74,7 +77,7 @@ runs locally with one command and no database to install.
   income. Each run is kept: a notice above every page says while one is
   running, and when one has run since you last looked (with a push
   notification too, if they're on), and the **What auto budget did** page
-  lists each amount it gave a category and why, month by month, and the pots
+  lists each amount it took back or gave a category and why, month by month, and the pots
   it moved money between.
 - **Monzo pots** can follow the budget. Link a pot to a group or a category and
   it holds what's available there this month; a **later** pot holds what's

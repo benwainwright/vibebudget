@@ -1,15 +1,12 @@
 import { autoBudget } from './autobudget.ts';
 import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
-import { addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
+import { LATE_DAYS, addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import { ruleOf, targetDates } from './targets.ts';
 import { INCOME_CATEGORY_ID, type BudgetCategoryLine } from './types.ts';
-
-/** How far back a scheduled payment that never came is still expected. */
-const LATE_DAYS = 31;
 
 /**
  * How targets are spent when they fall due.
