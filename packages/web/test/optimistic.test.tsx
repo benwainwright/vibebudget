@@ -1,10 +1,12 @@
 import type { Transaction } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { browserCache, Providers } from '../src/App.tsx';
 import { adjustBalance, inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../src/cache.ts';
 import { assignInBudget } from '../src/pages/BudgetPage.tsx';
+import { useOptimistic } from '../src/queries.ts';
 import { account, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
 const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transaction => ({
@@ -226,6 +228,29 @@ describe('optimistic writes', () => {
 });
 
 describe('more optimistic writes', () => {
+  it('says so when a write fails before it is sent', async () => {
+    const mutationFn = vi.fn(() => Promise.resolve());
+    function Write() {
+      const write = useOptimistic({
+        mutationFn,
+        affects: [['numbers']],
+        update: () => {
+          throw new Error('Unexpected data');
+        },
+      });
+      return <button onClick={() => write.mutate(undefined)}>Write</button>;
+    }
+    mockApi({});
+    render(
+      <Providers env="test">
+        <Write />
+      </Providers>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Write' }));
+    expect(await screen.findByText('Unexpected data')).toBeInTheDocument();
+    expect(mutationFn).not.toHaveBeenCalled();
+  });
+
   it('unlinks transactions from a deleted recurring transaction straight away', async () => {
     let deleted = false;
     const gym = {

@@ -1,10 +1,10 @@
 import type { CategoryExplanation, Transaction } from '@budget/core';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Providers } from '../src/App.tsx';
 import { tokenStore } from '../src/api.ts';
 import { WhyCategory } from '../src/pages/transactions/WhyCategory.tsx';
-import { account, mockApi, page, renderApp } from './harness.tsx';
+import { account, closeDialog, mockApi, page, renderApp } from './harness.tsx';
 
 const categories = [
   { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
@@ -104,6 +104,28 @@ describe('Why this category?', () => {
     );
     expect(dialog).toHaveTextContent('It’s linked to “Old rent”, which doesn’t come first now.');
   });
+
+  it('leaves the category free to change afterwards', async () => {
+    let saved = transaction;
+    const api = mockApi({
+      'GET /api/accounts': accounts,
+      'GET /api/categories': { groups: [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }], categories },
+      'GET /api/transactions': () => page([saved]),
+      'GET /api/transactions/t1/category-explanation': { ...nothing, categoryId: 'rent', source: 'other' },
+      'PATCH /api/transactions/t1': ({ body }: { body: Partial<Transaction> }) => (saved = { ...saved, ...body }),
+    });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByLabelText('More for Landlord'));
+    await user.click(await screen.findByText('Why this category?'));
+    await screen.findByText(/No rule or schedule gives it Rent now/);
+    await closeDialog(user);
+
+    await user.click(screen.getByLabelText('Category for Landlord'));
+    await user.click(await screen.findByRole('option', { name: 'Fun' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')).toHaveLength(1));
+    expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
+    await waitFor(() => expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun'));
+  }, 20_000);
 
   it('says when nothing matches', async () => {
     await explain({});

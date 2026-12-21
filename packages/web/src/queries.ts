@@ -160,7 +160,8 @@ export const queries = {
   // Looked at afresh each time, as any change to rules, schedules or transactions can change it.
   categoryExplanation: (id: string) =>
     queryOptions({
-      queryKey: ['transactions', 'category-explanation', id],
+      // Not under 'transactions', which holds only lists: showing a write straight away edits everything there as one.
+      queryKey: ['category-explanation', id],
       queryFn: () => unwrap(client.transactions[':id']['category-explanation'].$get({ param: { id } })),
       staleTime: 0,
     }),
@@ -313,8 +314,8 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
       return { snapshot };
     },
     onError: (error, _input, context) => {
-      // onMutate only throws on a bug, and then there is nothing to roll back.
-      for (const [queryKey, data] of (context as { snapshot: [QueryKey, unknown][] }).snapshot) {
+      // There's no context if onMutate threw. That's a bug, but the error still has to show.
+      for (const [queryKey, data] of context?.snapshot ?? []) {
         queryClient.setQueryData(queryKey, data);
       }
       notifyError(error);
