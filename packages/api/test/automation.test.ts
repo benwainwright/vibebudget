@@ -189,11 +189,14 @@ describe('rules', () => {
     expect(await names('recent')).toEqual(['Spotify']);
     t.setNow(new Date(Date.parse('2026-12-16T09:00:00Z')));
     expect(await names('recent')).toEqual(['Gym', 'Spotify']);
+    expect(await names('all')).toEqual(['Gym', 'Spotify', 'Insurer']);
 
-    // A new schedule is taken into account straight away.
+    // A new schedule hides what it covers straight away, without scanning again.
     const spotify = (await t.call('GET', '/recurring/suggestions?scope=recent')).body[1];
+    for (const date of ['2026-10-12', '2026-11-12', '2026-12-12']) await spend('Cinema', -1500, date);
     await t.call('POST', '/recurring', { name: 'Spotify', frequency: 'monthly', query: spotify.query, amount: spotify.amount });
     expect(await names('recent')).toEqual(['Gym']);
+    expect(await names('all')).toEqual(['Gym', 'Insurer']);
   });
 
   it('drops rules for a deleted category', async () => {

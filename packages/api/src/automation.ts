@@ -36,10 +36,13 @@ const SUGGESTIONS_CACHE_KEY = 'scheduleSuggestionsCache';
 export type SuggestionScope = 'recent' | 'all';
 export const RECENT_SUGGESTION_DAYS = 183;
 
-/** A scan's result, kept for the rest of the day it was made. */
+/**
+ * A scan's result, kept for the rest of the day it was made, each suggestion
+ * with its newest payment, so a schedule set up since can be seen to cover it.
+ */
 interface CachedSuggestions {
-  date: IsoDate | null;
-  suggestions: ScheduleSuggestion[];
+  date: IsoDate;
+  found: { suggestion: ScheduleSuggestion; latest: Transaction }[];
 }
 
 /** Applies rules and recurring transactions to transactions as they arrive, or on request. */
@@ -189,33 +192,33 @@ export class Automation {
   /**
    * Payments that look like a schedule nobody has set up, leaving out the ones
    * you dismissed. A scan reads a lot of transactions, so its result is kept
-   * until the day changes (or a schedule does) and the next ask scans again.
+   * until the day changes. Whether a schedule covers one is checked afresh
+   * each time from its newest payment, which needs only the schedules.
    */
   async suggestions(today: IsoDate, scope: SuggestionScope = 'all'): Promise<ScheduleSuggestion[]> {
     const key = `${SUGGESTIONS_CACHE_KEY}:${scope}`;
-    const [cached, dismissed] = await Promise.all([
+    const [cached, dismissed, recurring, names] = await Promise.all([
       this.repository.getSetting<CachedSuggestions>(key),
       this.repository.getSetting<string[]>(DISMISSED_KEY),
+      this.repository.listRecurring(),
+      this.names(),
     ]);
-    let found = cached?.date === today ? cached.suggestions : null;
+    let found = cached?.date === today ? cached.found : null;
     if (!found) {
       const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : '0000-01-01';
-      const [transactions, recurring, names] = await Promise.all([
-        this.repository.scheduleCandidates(from, today),
-        this.repository.listRecurring(),
-        this.names(),
-      ]);
-      found = findSchedules(transactions, recurring, today, [], names);
-      await this.repository.setSetting(key, { date: today, suggestions: found } satisfies CachedSuggestions);
+      const transactions = await this.repository.scheduleCandidates(from, today);
+      const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
+      found = findSchedules(transactions, recurring, today, [], names).map((suggestion) => ({
+        suggestion,
+        latest: byId.get((suggestion.examples[0] as { id: string }).id) as Transaction,
+      }));
+      await this.repository.setSetting(key, { date: today, found } satisfies CachedSuggestions);
     }
     const ignored = new Set(dismissed ?? []);
-    return found.filter((suggestion) => !ignored.has(suggestion.key));
-  }
-
-  /** Has the next ask for suggestions scan again, as after a schedule changes what's covered. */
-  async forgetSuggestions(): Promise<void> {
-    const stale: CachedSuggestions = { date: null, suggestions: [] };
-    await Promise.all((['recent', 'all'] as const).map((scope) => this.repository.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, stale)));
+    return found
+      .filter(({ suggestion }) => !ignored.has(suggestion.key))
+      .filter(({ latest }) => !recurring.some((schedule) => matchesQueryText(schedule.query, latest, names)))
+      .map(({ suggestion }) => suggestion);
   }
 
   async dismissSuggestion(key: string): Promise<void> {
