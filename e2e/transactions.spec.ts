@@ -61,6 +61,22 @@ test('shows only the transactions with a tag', async () => {
   await expect.poll(() => transactions.payees()).toHaveLength(4);
 });
 
+test('shows only a payee’s transactions by pressing one, and opens the payee to tag it', async () => {
+  const { transactions, payees } = app;
+  await transactions.showPayee('Village Bakery');
+  await expect.poll(() => transactions.payees()).toEqual(['Village Bakery']);
+  await expect(transactions.search).toHaveValue('payee = "Village Bakery"');
+  await app.page.screenshot({ path: 'test-results/payee-filter.png' });
+  await transactions.openPayee('Village Bakery');
+  await expect(app.page.getByLabel('Tags for Village Bakery')).toBeFocused();
+  await payees.tag('Village Bakery', 'bread');
+  await expect(payees.payee('Village Bakery')).toContainText('bread');
+  await app.page.screenshot({ path: 'test-results/payee-opened.png' });
+  await transactions.goto(current);
+  await expect(transactions.transaction('Village Bakery')).toBeVisible();
+  await app.page.screenshot({ path: 'test-results/payee-list.png' });
+});
+
 test('sorts by a column, both ways', async () => {
   const { transactions } = app;
   await transactions.sortBy('amount');

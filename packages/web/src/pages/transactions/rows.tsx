@@ -16,14 +16,16 @@ import {
   ScheduleOutlined,
   SplitCellsOutlined,
   TagOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import { Button, Checkbox, Dropdown, Flex, Input, Tag, Typography, type MenuProps } from 'antd';
-import { cloneElement, useState } from 'react';
+import { cloneElement, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { fromChoice, LazyCategorySelect, toChoice } from '../../components/CategorySelect.tsx';
 import { DeleteButton } from '../../components/DeleteButton.tsx';
 import { categoryName } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
+import { payeeLink } from '../../searchLink.ts';
 import { Amount, Muted, PlainButton } from '../../ui.tsx';
 import type { DialogChoice } from './TransactionDialog.tsx';
 import type { TransactionActions } from './useTransactionActions.ts';
@@ -56,6 +58,10 @@ export interface RowContext {
   /** The tag searched for, if any, which its tags show picked. */
   tag?: string;
   onTag: (tag: string) => void;
+  /** The payees the Payees page has, by name. */
+  payees: ReadonlyMap<string, unknown>;
+  /** Shows only one payee's transactions. */
+  onPayee: (payee: string) => void;
   onDialog: (dialog: DialogChoice) => void;
   /** The transactions ticked to change together. */
   picked: ReadonlySet<string>;
@@ -129,14 +135,51 @@ function AmountCells({ amount, balance, context }: { amount: number; balance: nu
   );
 }
 
+/** Where pressing a row does something else, or would too easily be meant for a control there. */
+const ROW_CONTROLS = 'a, button, .c-pick, .c-cat, .c-act';
+
+/** Makes pressing a row, anywhere without a control of its own, show only its payee's transactions. */
+function payeeRow(payee: string, context: RowContext) {
+  if (payee === '') return {};
+  return {
+    'data-pressable': true,
+    onClick: (event: MouseEvent<HTMLTableRowElement>) => {
+      const target = event.target as Element;
+      // React also passes on presses in menus the row opened, which aren't in it.
+      if (!event.currentTarget.contains(target) || target.closest(ROW_CONTROLS)) return;
+      // Selecting text to copy it ends in a click too.
+      if (String(window.getSelection()) !== '') return;
+      context.onPayee(payee);
+    },
+  };
+}
+
+/** The payee's name, which shows only its transactions, and a way to it on the Payees page if it's listed there. */
+function PayeeName({ payee, listed, context }: { payee: string; listed: boolean; context: RowContext }) {
+  if (payee === '') return null;
+  return (
+    <span>
+      <PlainButton aria-label={`Show only ${payee}`} title={`Show only ${payee}`} onClick={() => context.onPayee(payee)}>
+        {payee}
+      </PlainButton>
+      {listed && (
+        <Link className="payee-link" to={payeeLink(payee)} aria-label={`Open ${payee} in Payees`} title="Open in Payees, to tag it">
+          <TeamOutlined aria-hidden />
+        </Link>
+      )}
+    </span>
+  );
+}
+
 /** A card payment the bank hasn't settled yet, which can already have a category chosen. */
 export function PendingRow({ payment, balance, context }: { payment: PendingTransaction; balance?: number; context: RowContext }) {
   return (
-    <tr data-testid={`pending-${payment.payee}`} className="app-table-muted">
+    <tr data-testid={`pending-${payment.payee}`} className="app-table-muted" {...payeeRow(payment.payee, context)}>
       <td className="c-pick" />
       <DateCells date={payment.date} accountId={payment.accountId} context={context} />
       <td className="c-payee">
-        <Typography.Text>{payment.payee}</Typography.Text>
+        {/* A payee only on pending payments isn't on the Payees page yet. */}
+        <PayeeName payee={payment.payee} listed={context.payees.has(payment.payee)} context={context} />
         <Flex gap={4} wrap>
           <Tag>Pending</Tag>
           {payment.typedId && (
@@ -179,7 +222,7 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
 function PayeeCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
   return (
     <td className="c-payee">
-      <Typography.Text>{transaction.payee}</Typography.Text>
+      <PayeeName payee={transaction.payee} listed context={context} />
       {transaction.recurringId && (
         <div>
           <ScheduleTag id={transaction.recurringId} name={context.scheduleName.get(transaction.recurringId)} />
@@ -246,7 +289,7 @@ function CategoryCell({ transaction, context }: { transaction: Transaction; cont
 export function TransactionRow({ transaction, context }: { transaction: Transaction; context: RowContext }) {
   const open = (kind: NonNullable<DialogChoice>['kind']) => () => context.onDialog({ kind, transaction });
   return (
-    <tr data-testid={`transaction-${transaction.payee}`}>
+    <tr data-testid={`transaction-${transaction.payee}`} {...payeeRow(transaction.payee, context)}>
       <td className="c-pick">
         <Checkbox
           aria-label={`Choose ${transaction.payee}`}

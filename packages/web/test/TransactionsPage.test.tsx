@@ -68,6 +68,96 @@ describe('categoryOptions', () => {
   });
 });
 
+describe('a transaction’s payee', () => {
+  const payees = [
+    { name: 'Landlord Lettings', count: 9, lastDate: '2026-12-02', renamedFrom: 0, tags: [] },
+    { name: 'Landlord', count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: [] },
+    { name: 'Employer', count: 1, lastDate: '2026-12-01', renamedFrom: 0, tags: [] },
+  ];
+  const nameless = { ...transactions[0], id: 't3', payee: '', memo: 'NO NAME' };
+  const coffee = {
+    importId: 'p1',
+    accountId: 'acc-1',
+    date: '2026-12-03',
+    amount: -350,
+    payee: 'Coffee Cart',
+    categoryId: null,
+    transferAccountId: null,
+  };
+  const start = () =>
+    setup({
+      'GET /api/transactions': page([...transactions, nameless]),
+      'GET /api/pending': [coffee],
+      'GET /api/payees': payees,
+    });
+  const search = () => screen.getByRole('combobox', { name: 'Search transactions' });
+
+  it('is what pressing a row, or its name, shows only the transactions of', async () => {
+    const api = start();
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    await user.click(within(await screen.findByTestId('transaction-Landlord')).getByText('-£1,200.00'));
+    await waitFor(() => expect(search()).toHaveValue('payee = Landlord'));
+    await waitFor(() => {
+      const query = api.sent('GET', '/api/transactions').at(-1)?.query;
+      expect(query?.get('q')).toBe('payee = Landlord');
+      // Still in the account shown.
+      expect(query?.get('accountId')).toBe('acc-1');
+    });
+    // Again changes nothing.
+    await user.click(within(await screen.findByTestId('transaction-Landlord')).getByText('-£1,200.00'));
+    expect(search()).toHaveValue('payee = Landlord');
+    await user.click(await screen.findByRole('button', { name: 'Show only Employer' }));
+    await waitFor(() => expect(search()).toHaveValue('payee = Employer'));
+  });
+
+  it('is what pressing a pending payment shows too, quoted if it needs it', async () => {
+    start();
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    const pending = await screen.findByTestId('pending-Coffee Cart');
+    // Not on the Payees page until it settles.
+    expect(within(pending).queryByRole('link', { name: 'Open Coffee Cart in Payees' })).toBeNull();
+    await user.click(within(pending).getByText('Pending'));
+    await waitFor(() => expect(search()).toHaveValue('payee = "Coffee Cart"'));
+  });
+
+  it('stays unfiltered when pressing a row’s controls, selecting text, or a row with no payee', async () => {
+    start();
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    const landlord = await screen.findByTestId('transaction-Landlord');
+    await user.click(within(landlord).getByLabelText('Choose Landlord'));
+    await user.click(landlord.querySelector('.c-act') as Element);
+    // Its menu opens outside the row, but React passes on its presses.
+    await user.click(within(landlord).getByRole('button', { name: 'More for Landlord' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByText('NO NAME'));
+    const memo = within(landlord).getByText('RENT');
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: memo, offset: 0 },
+      { target: memo, offset: 4 },
+      { keys: '[/MouseLeft]', target: memo, offset: 4 },
+    ]);
+    expect(String(window.getSelection())).toBe('RENT');
+    expect(search()).toHaveValue('');
+  });
+
+  it('opens on the Payees page, above others like it, ready for a tag', async () => {
+    start();
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    await user.click(await screen.findByRole('link', { name: 'Open Landlord in Payees' }));
+    await waitFor(() => expect(screen.getByLabelText('Tags for Landlord')).toHaveFocus());
+    expect(screen.getByLabelText('Search payees')).toHaveValue('Landlord');
+    expect(screen.getAllByTestId(/^payee-/).map((row) => row.dataset.testid)).toEqual(['payee-Landlord', 'payee-Landlord Lettings']);
+    // Searching again, it coming back leaves you typing.
+    await user.clear(screen.getByLabelText('Search payees'));
+    await user.type(screen.getByLabelText('Search payees'), 'emp');
+    expect(screen.queryByTestId('payee-Landlord')).toBeNull();
+    await user.clear(screen.getByLabelText('Search payees'));
+    expect(await screen.findByTestId('payee-Landlord')).toBeInTheDocument();
+    expect(screen.getByLabelText('Search payees')).toHaveFocus();
+  });
+});
+
 describe('TransactionsPage', () => {
   it('lists transactions with their account, memo and category', async () => {
     setup();

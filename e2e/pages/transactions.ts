@@ -50,6 +50,18 @@ export class TransactionsPage extends Component {
     await this.option(category).click();
   }
 
+  /** Presses a transaction, away from its controls, to show only its payee's. */
+  async showPayee(payee: string) {
+    await this.transaction(payee).locator('.c-amt').click();
+  }
+
+  /** Goes to a transaction's payee on the Payees page. */
+  async openPayee(payee: string) {
+    await this.transaction(payee)
+      .getByRole('link', { name: `Open ${payee} in Payees` })
+      .click();
+  }
+
   note(payee: string): Locator {
     return this.transaction(payee).getByTestId('note');
   }

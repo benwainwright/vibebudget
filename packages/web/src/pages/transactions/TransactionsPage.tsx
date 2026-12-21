@@ -100,6 +100,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
 
   const categoryList = categories.data?.categories ?? [];
   const scheduleName = new Map(recurring.data?.map((series) => [series.id, series.name]));
+  const payeeTags = new Map(payees.data?.map((payee) => [payee.name, payee.tags]));
   const names: QueryNames = {
     accounts: new Map(accounts.data?.map((account) => [account.id, account.name])),
     categories: new Map([
@@ -109,7 +110,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       ...categoryList.map((category) => [category.id, category.name] as const),
     ]),
     schedules: scheduleName,
-    payeeTags: new Map(payees.data?.map((payee) => [payee.name, payee.tags])),
+    payeeTags,
   };
   // A running balance only makes sense for one account, in date order.
   const showBalance = accountId !== undefined && sort === 'date';
@@ -124,6 +125,12 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     actions,
     tag,
     onTag: (name) => setFilter('q', clause('tag', name)),
+    payees: payeeTags,
+    onPayee: (name) => {
+      const query = clause('payee', name);
+      // Pressing a row already filtered to its payee changes nothing, so adds nothing to go back through.
+      if (query !== q.trim()) setFilter('q', query);
+    },
     onDialog: setDialog,
     picked,
     onPick: (id, on) => pick([id], on),

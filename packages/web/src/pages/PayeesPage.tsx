@@ -3,6 +3,7 @@ import { CloseOutlined, MergeCellsOutlined, SearchOutlined } from '@ant-design/i
 import { Alert, AutoComplete, Button, Card, Checkbox, Flex, Input, Modal, Select, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { formatDate } from '../format.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
@@ -130,7 +131,7 @@ function SimilarPayees({ onMerge }: { onMerge: (payees: PayeeSummary[]) => void 
 }
 
 /** A payee's tags, which queries find with `payee.tag`. */
-function PayeeTags({ payee, known }: { payee: PayeeSummary; known: string[] }) {
+function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: string[]; autoFocus: boolean }) {
   const save = useOptimistic({
     mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } })),
     // A search by payee tag can match other transactions now.
@@ -144,6 +145,7 @@ function PayeeTags({ payee, known }: { payee: PayeeSummary; known: string[] }) {
     <Select
       aria-label={`Tags for ${payee.name}`}
       mode="tags"
+      autoFocus={autoFocus}
       size="small"
       variant="borderless"
       tokenSeparators={[',']}
@@ -157,9 +159,19 @@ function PayeeTags({ payee, known }: { payee: PayeeSummary; known: string[] }) {
   );
 }
 
+/** The payees, or the one in the address, as a transaction links to. */
 export function PayeesPage() {
+  const [params] = useSearchParams();
+  const linked = params.get('payee') ?? '';
+  // Starts again for another payee, or none.
+  return <Payees key={linked} linked={linked} />;
+}
+
+function Payees({ linked }: { linked: string }) {
   const payees = usePayees();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(linked);
+  // Once you search yourself, the one linked to coming back mustn't take you out of the search box.
+  const [searched, setSearched] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   // The payees being merged: those ticked, or a suggestion's.
   const [merging, setMerging] = useState<PayeeSummary[] | null>(null);
@@ -167,7 +179,10 @@ export function PayeesPage() {
   const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
   const typed = search.trim().toLowerCase();
   // By name, or by one of its tags.
-  const shown = all.filter((payee) => payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)));
+  const matching = all.filter((payee) => payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)));
+  // The one linked to goes above others whose names only contain it.
+  const isLinked = (payee: PayeeSummary) => payee.name === linked;
+  const shown = [...matching.filter(isLinked), ...matching.filter((payee) => !isLinked(payee))];
   // A screenful at a time, as on Transactions, starting again for each search.
   const { drawn, showMore } = useDrawnRows(search);
   const chosen = all.filter((payee) => selected.includes(payee.name));
@@ -196,7 +211,10 @@ export function PayeesPage() {
         aria-label="Search payees"
         prefix={<SearchOutlined aria-hidden />}
         value={search}
-        onChange={(event) => setSearch(event.currentTarget.value)}
+        onChange={(event) => {
+          setSearched(true);
+          setSearch(event.currentTarget.value);
+        }}
         allowClear
       />
       <Table<PayeeSummary>
@@ -231,7 +249,11 @@ export function PayeesPage() {
               </Flex>
             ),
           },
-          { title: 'Tags', key: 'tags', render: (_, payee) => <PayeeTags payee={payee} known={knownTags} /> },
+          {
+            title: 'Tags',
+            key: 'tags',
+            render: (_, payee) => <PayeeTags payee={payee} known={knownTags} autoFocus={isLinked(payee) && !searched} />,
+          },
           { title: 'Transactions', dataIndex: 'count', key: 'count', align: 'right' },
           { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_, payee) => formatDate(payee.lastDate) },
         ]}

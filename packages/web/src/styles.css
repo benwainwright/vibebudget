@@ -195,6 +195,18 @@ body {
 .report-amount:focus-visible {
   text-decoration: underline;
 }
+/* Pressing a transaction shows only its payee's, except on its controls. */
+.tx-table tr[data-pressable] > td:not(.c-pick, .c-cat, .c-act) {
+  cursor: pointer;
+}
+.payee-link {
+  margin-left: 4px;
+  padding: 4px;
+  color: rgba(0, 0, 0, 0.45);
+}
+.payee-link:hover {
+  color: #1677ff;
+}
 
 /*
  * On a phone, wide tables become a list: each row a small card, with its
