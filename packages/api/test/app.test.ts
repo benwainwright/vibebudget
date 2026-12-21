@@ -45,6 +45,25 @@ describe('auth', () => {
   });
 });
 
+describe('browser caching', () => {
+  it('lets the browser keep the home page’s data, and nothing else', async () => {
+    const login = await t.app.request('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'secret' }),
+    });
+    const { token } = (await login.json()) as { token: string };
+    const cacheControl = async (path: string) =>
+      (await t.app.request(path, { headers: { authorization: `Bearer ${token}` } })).headers.get('cache-control');
+    expect(await cacheControl('/api/dashboard?_v=3')).toBe('private, max-age=300, stale-while-revalidate=3600');
+    expect(await cacheControl('/api/budget/2026-12')).toBe('private, max-age=300, stale-while-revalidate=3600');
+    expect(await cacheControl('/api/transactions')).toBeNull();
+    // Not when it went wrong, or without a session.
+    expect(await cacheControl('/api/budget/2026-13')).toBeNull();
+    expect((await t.app.request('/api/dashboard')).headers.get('cache-control')).toBeNull();
+  });
+});
+
 describe('categories', () => {
   it('creates, lists, renames, hides and deletes groups and categories', async () => {
     const { bills, fun, rent, games } = await seedBudget();

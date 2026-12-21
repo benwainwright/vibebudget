@@ -1,3 +1,4 @@
+import { BROWSER_CACHE_CONTROL, isBrowserCached } from '@budget/core';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { Automation } from './automation.ts';
@@ -72,6 +73,14 @@ export function createApp(deps: AppDependencies) {
       return c.json({ error: 'Not signed in' }, 401);
     }
     return next();
+  });
+
+  // The home page's data can be kept by the browser for a while; the app asks afresh after a change.
+  app.use('*', async (c, next) => {
+    await next();
+    if (c.req.method === 'GET' && c.res.status === 200 && isBrowserCached(c.req.path)) {
+      c.res.headers.set('cache-control', BROWSER_CACHE_CONTROL);
+    }
   });
 
   const context: AppContext = { deps, repository, bank, now, automation, pots, autoBudgeter, warnings };

@@ -1,4 +1,5 @@
 import type { AppType } from '@budget/api';
+import { CACHE_VERSION_PARAM, isBrowserCached } from '@budget/core';
 import { hc, type ClientResponse, type parseResponse } from 'hono/client';
 
 const TOKEN_KEY = 'budget.token';
@@ -24,6 +25,24 @@ export class ApiError extends Error {
   }
 }
 
+const CACHE_VERSION_KEY = 'budget.cacheVersion';
+
+/** Counts the changes this browser has made, so what it kept from before one isn't used after it. */
+const cacheVersion = () => localStorage.getItem(CACHE_VERSION_KEY) ?? '0';
+const changed = () => localStorage.setItem(CACHE_VERSION_KEY, String(Number(cacheVersion()) + 1));
+
+/**
+ * The browser keeps the home page's data for a few minutes. Asking for it
+ * with the number of changes made so far means that after a change it is
+ * fetched afresh, while nothing has changed it comes from the browser.
+ */
+function withCacheVersion(input: RequestInfo | URL): RequestInfo | URL {
+  const url = new URL(String(input), window.location.origin);
+  if (!isBrowserCached(url.pathname)) return input;
+  url.searchParams.set(CACHE_VERSION_PARAM, cacheVersion());
+  return url;
+}
+
 /**
  * Fully typed API client: request and response types come straight from the
  * Hono routes in @budget/api, so the frontend and backend can't drift apart.
@@ -33,7 +52,9 @@ export const client = hc<AppType>(window.location.origin, {
     const headers = new Headers(init?.headers);
     const token = tokenStore.get();
     if (token) headers.set('authorization', `Bearer ${token}`);
-    const response = await fetch(input, { ...init, headers });
+    const reading = [undefined, 'GET', 'get'].includes(init?.method);
+    const response = await fetch(reading ? withCacheVersion(input) : input, { ...init, headers });
+    if (!reading && response.ok) changed();
     if (response.status === 401 && token) {
       tokenStore.clear();
       window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
