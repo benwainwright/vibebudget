@@ -61,7 +61,7 @@ describe('suggest', () => {
 
   it('suggests what a rule sets, then its query', () => {
     expect(ruleLabels('')).toEqual(['set']);
-    expect(ruleLabels('set ')).toEqual(['category', 'payee', 'transfer']);
+    expect(ruleLabels('set ')).toEqual(['category', 'payee', 'memo', 'transfer']);
     expect(ruleLabels('set category ')).toEqual(['=']);
     expect(ruleLabels('set category = ')).toEqual(['Eating out', 'Fun']);
     expect(ruleLabels('set category = Fun ')).toEqual(['and', 'where']);

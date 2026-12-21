@@ -301,7 +301,13 @@ export class TransactionStore extends PendingStore {
     await this.requireCategory(fields.categoryId, true);
     const [row] = (await this.db
       .insert(schema.transactions)
-      .values({ id: id(), ...fields, categoryByHand: Boolean(fields.categoryId ?? transferAccountId), source: 'manual' })
+      .values({
+        id: id(),
+        ...fields,
+        categoryByHand: Boolean(fields.categoryId ?? transferAccountId),
+        memoByHand: fields.memo !== '',
+        source: 'manual',
+      })
       .returning()) as [TransactionRow];
     if (!transferAccountId) return toTransaction(row);
     await this.makeTransfer(row.id, transferAccountId);
@@ -376,7 +382,13 @@ export class TransactionStore extends PendingStore {
     }
     // A category you choose stays, whatever rules and schedules say; choosing none hands it back to them.
     const recategorised = fields.categoryId !== undefined || transferAccountId !== undefined;
-    const saved = recategorised ? { ...fields, categoryByHand: fields.categoryId !== null } : fields;
+    // A memo you type stays too; the edit form sends it even when it's unchanged. Clearing it hands it back.
+    const retyped = fields.memo !== undefined && fields.memo !== current.memo;
+    const saved = {
+      ...fields,
+      ...(recategorised ? { categoryByHand: fields.categoryId !== null } : {}),
+      ...(retyped ? { memoByHand: fields.memo !== '' } : {}),
+    };
     // Giving a split transaction one category undoes the split.
     if (recategorised) {
       await this.breakSplitTransfers(transactionId);

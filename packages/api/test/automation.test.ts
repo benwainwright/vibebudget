@@ -80,7 +80,7 @@ describe('rules', () => {
     expect((await t.call('POST', '/rules/preview', { query: 'category = groceries and amount < 2' })).body.count).toBe(1);
     expect((await t.call('POST', '/rules/preview', { query: 'payee = (' })).status).toBe(400);
 
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0, renamed: 0 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0, renamed: 0, memos: 0 });
     const byId = new Map(
       (await t.call('GET', '/transactions')).body.items.map((tx: { id: string; categoryId: string }) => [tx.id, tx.categoryId]),
     );
@@ -89,7 +89,7 @@ describe('rules', () => {
     expect(byId.get(other.id)).toBeNull();
     expect(byId.get(kept.id)).toBe(groceries);
     // Nothing left to do the second time.
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
   });
 
   it('renames and categorises with one rule, renaming ones that already have a category', async () => {
@@ -105,12 +105,47 @@ describe('rules', () => {
       })
     ).body;
     await t.call('POST', '/rules', { name: 'Eats', query: q([fuzzy('Abm Catering LTD - Zen')]), categoryId: snacks, payee: 'Eats' });
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 1, linked: 0, renamed: 2 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 1, linked: 0, renamed: 2, memos: 0 });
     const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string }) => [tx.id, tx]));
     expect(byId.get(plain.id)).toMatchObject({ payee: 'Eats', categoryId: snacks });
     // Its own category stays.
     expect(byId.get(kept.id)).toMatchObject({ payee: 'Eats', categoryId: groceries });
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
+  });
+
+  it('sets memos, apart from ones you typed yourself', async () => {
+    const { groceries, account, spend } = await seed();
+    const memoOf = async (id: string) =>
+      (await t.call('GET', '/transactions')).body.items.find((tx: { id: string }) => tx.id === id) as { memo: string; memoByHand: boolean };
+    const plain = await spend('Odeon', -900);
+    const typed = (
+      await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', payee: 'Odeon', amount: -800, memo: 'With Sam' })
+    ).body;
+    expect([plain.memoByHand, typed.memoByHand]).toEqual([false, true]);
+    const rule = (await t.call('POST', '/rules', { name: 'Film', query: 'payee ~ odeon', memo: 'Film night', categoryId: groceries })).body;
+    expect(rule).toMatchObject({ memo: 'Film night', payee: null });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 2, linked: 0, renamed: 0, memos: 1 });
+    expect(await memoOf(plain.id)).toMatchObject({ memo: 'Film night', memoByHand: false });
+    expect(await memoOf(typed.id)).toMatchObject({ memo: 'With Sam', memoByHand: true });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
+
+    // Saving the edit form without touching the memo leaves it the rule's.
+    await t.call('PATCH', `/transactions/${plain.id}`, { memo: 'Film night', note: 'x' });
+    expect(await memoOf(plain.id)).toMatchObject({ memoByHand: false });
+    await t.call('PATCH', `/transactions/${plain.id}`, { memo: 'Alone' });
+    // Clearing one you typed hands it back to the rules.
+    await t.call('PATCH', `/transactions/${typed.id}`, { memo: '' });
+    expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ memos: 1 });
+    expect(await memoOf(plain.id)).toMatchObject({ memo: 'Alone', memoByHand: true });
+    expect(await memoOf(typed.id)).toMatchObject({ memo: 'Film night', memoByHand: false });
+
+    // The rule still sets the memo once its category is deleted, and has to do something.
+    await t.call('DELETE', `/categories/${groceries}`);
+    expect((await t.call('GET', '/rules')).body).toEqual([expect.objectContaining({ id: rule.id, memo: 'Film night', categoryId: null })]);
+    expect((await t.call('PATCH', `/rules/${rule.id}`, { memo: null })).status).toBe(400);
+    expect((await t.call('PATCH', `/rules/${rule.id}`, { memo: '' })).body).toMatchObject({ memo: '' });
+    expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ memos: 1 });
+    expect(await memoOf(typed.id)).toMatchObject({ memo: '' });
   });
 
   it('changes the category of everything a rule matches, when asked, but not splits or transfers', async () => {
@@ -256,7 +291,7 @@ describe('recurring transactions', () => {
     const renamed = await t.call('PATCH', `/recurring/${created.body.id}`, { name: 'Flat', frequency: 'quarterly' });
     expect(renamed.body).toMatchObject({ name: 'Flat', matched: 2, nextDue: '2027-03-01' });
     // Everything is already linked or categorised, so applying changes nothing.
-    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0 });
+    expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
   });
 
   it('lists, reorders and deletes recurring transactions, keeping the transactions', async () => {

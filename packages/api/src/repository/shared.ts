@@ -80,6 +80,8 @@ export interface TransactionLinks {
   transferAccountId?: string | null;
   /** Renames the payee. */
   payee?: string;
+  /** Sets the memo. */
+  memo?: string;
 }
 
 /** A table's columns, but for the conditions kept only until they're converted to a query. */
@@ -132,6 +134,7 @@ export function toTransaction(row: TransactionRow): Transaction {
     amount: row.amount,
     payee: row.payee,
     memo: row.memo,
+    memoByHand: row.memoByHand,
     note: row.note,
     tags: row.tags,
     categoryId: row.categoryId,

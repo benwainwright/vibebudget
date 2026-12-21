@@ -15,6 +15,7 @@ const londis = {
   query: 'payee ~~ londis and direction = out and amount >= 20.00 and amount <= 30.00',
   categoryId: 'groceries',
   payee: null,
+  memo: null,
 };
 const coffee = {
   id: 'r2',
@@ -24,6 +25,7 @@ const coffee = {
   query: 'payee ~ coffee',
   categoryId: 'snacks',
   payee: null,
+  memo: null,
 };
 const tesco = {
   id: 'r3',
@@ -34,6 +36,7 @@ const tesco = {
   categoryId: null,
   transferAccountId: null,
   payee: 'Tesco',
+  memo: null,
 };
 const atm = {
   id: 'r4',
@@ -44,6 +47,7 @@ const atm = {
   categoryId: 'transfer',
   transferAccountId: 'acc-2',
   payee: null,
+  memo: null,
 };
 const wages = { ...atm, id: 'r5', name: 'Wages', query: 'payee ~ acme', categoryId: 'income', transferAccountId: null };
 
@@ -105,6 +109,26 @@ describe('RulesPage', () => {
     );
   });
 
+  it('sets a memo, or clears it with ""', async () => {
+    const film = { ...tesco, id: 'r6', name: 'Film', query: 'payee ~ odeon', payee: null, memo: 'Film night' };
+    const api = setup({ 'GET /api/rules': [film], 'PATCH /api/rules/r6': film });
+    const { user } = renderApp('/rules');
+    expect(await screen.findByTestId('rule-Film')).toHaveTextContent('set memo = "Film night" where payee ~ odeon');
+    for (const [written, memo] of [
+      ['" Date night "', 'Date night'],
+      ['""', ''],
+    ]) {
+      await user.click(screen.getByRole('button', { name: 'Edit Film' }));
+      const form = await screen.findByRole('form', { name: 'Rule' });
+      const statement = within(form).getByRole('combobox', { name: 'Rule' });
+      await user.clear(statement);
+      await user.type(statement, `set memo = ${written} where payee ~ odeon`);
+      await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+      await waitFor(() => expect(api.sent('PATCH', '/api/rules/r6').at(-1)?.body).toMatchObject({ memo, payee: null, categoryId: null }));
+      await waitFor(() => expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument());
+    }
+  }, 30_000);
+
   it('reorders, switches off and deletes rules', async () => {
     const api = setup({
       'PUT /api/rules/order': [coffee, londis, tesco],
@@ -124,14 +148,14 @@ describe('RulesPage', () => {
   });
 
   it('applies rules to saved transactions', async () => {
-    let result = { categorised: 3, linked: 1, renamed: 0 };
+    let result = { categorised: 3, linked: 1, renamed: 0, memos: 0 };
     const api = setup({ 'POST /api/rules/apply': () => result });
     const { user } = renderApp('/rules');
     await user.click(await screen.findByRole('button', { name: 'Apply rules' }));
     expect(await screen.findByText('Categorised 3 transactions and linked 1 to recurring transactions')).toBeInTheDocument();
-    result = { categorised: 1, linked: 0, renamed: 2 };
+    result = { categorised: 1, linked: 0, renamed: 2, memos: 4 };
     await user.click(screen.getByRole('button', { name: 'Apply rules' }));
-    expect(await screen.findByText('Categorised 1 transaction, renamed 2')).toBeInTheDocument();
+    expect(await screen.findByText('Categorised 1 transaction, renamed 2, set the memo of 4')).toBeInTheDocument();
     expect(api.sent('POST', '/api/rules/apply')).toHaveLength(2);
   });
 
@@ -213,6 +237,7 @@ describe('RulesPage', () => {
       categoryId: 'groceries',
       transferAccountId: null,
       payee: null,
+      memo: null,
       query: 'amount > 20 and account = Savings',
     });
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument());
@@ -221,7 +246,7 @@ describe('RulesPage', () => {
   it('makes transfers and income, and applies a rule as it’s saved, to ones with a category too', async () => {
     const api = setup({
       'POST /api/rules': { ...coffee, id: 'r9' },
-      'POST /api/rules/apply': { categorised: 2, linked: 0, renamed: 0 },
+      'POST /api/rules/apply': { categorised: 2, linked: 0, renamed: 0, memos: 0 },
       'POST /api/rules/r9/recategorise': { recategorised: 3 },
     });
     const { user } = renderApp('/rules');

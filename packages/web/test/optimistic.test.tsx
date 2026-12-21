@@ -16,6 +16,7 @@ const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transac
   amount: -100,
   payee: id,
   memo: '',
+  memoByHand: false,
   note: '',
   tags: [],
   categoryId: null,

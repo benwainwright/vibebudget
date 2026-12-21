@@ -199,8 +199,8 @@ export const querySchema = z
     if (!parsed.ok) context.addIssue({ code: 'custom', message: parsed.error.message });
   });
 
-/** What a rule says when it would neither categorise nor rename. */
-export const RULE_DOES_NOTHING = 'Choose a category for the rule to set, or a name to rename the payee to';
+/** What a rule says when it would change nothing. */
+export const RULE_DOES_NOTHING = 'Choose a category or memo for the rule to set, or a name to rename the payee to';
 
 /** A payee name a rule renames to. Blank means it doesn't rename. */
 const rulePayee = z
@@ -209,6 +209,9 @@ const rulePayee = z
   .max(200)
   .nullable()
   .transform((value) => (value ? value : null));
+
+/** A memo a rule sets. Blank clears the memo; null leaves it alone. */
+const ruleMemo = z.string().trim().max(500).nullable();
 
 export const ruleSchema = z
   .object({
@@ -220,9 +223,14 @@ export const ruleSchema = z
     transferAccountId: z.string().min(1).nullable().default(null),
     /** Renames the payee of matching transactions to this. */
     payee: rulePayee.default(null),
+    /** Gives matching transactions this memo. */
+    memo: ruleMemo.default(null),
   })
   .refine(transferHasAccount, { message: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] })
-  .refine((rule) => rule.categoryId !== null || rule.payee !== null, { message: RULE_DOES_NOTHING, path: ['categoryId'] });
+  .refine((rule) => rule.categoryId !== null || rule.payee !== null || rule.memo !== null, {
+    message: RULE_DOES_NOTHING,
+    path: ['categoryId'],
+  });
 // Changes name only what changes: no defaults, which would quietly reset what's left out.
 export const updateRuleSchema = z.object({
   name: name.optional(),
@@ -231,6 +239,7 @@ export const updateRuleSchema = z.object({
   categoryId: z.string().min(1).nullable().optional(),
   transferAccountId: z.string().min(1).nullable().optional(),
   payee: rulePayee.optional(),
+  memo: ruleMemo.optional(),
 });
 
 export const reorderSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });

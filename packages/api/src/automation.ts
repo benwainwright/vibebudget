@@ -24,6 +24,8 @@ export interface ApplyResult {
   linked: number;
   /** Transactions whose payee a rule renamed. */
   renamed: number;
+  /** Transactions a rule gave a new memo. */
+  memos: number;
 }
 
 const DISMISSED_KEY = 'dismissedScheduleSuggestions';
@@ -95,7 +97,7 @@ export class Automation {
     const prepared = transactions.map((original) => {
       const result = automate({ ...original, accountId }, rules, recurring, names);
       // A rule's new name is used for everything after, the payee's last category included.
-      const transaction = { ...original, payee: result.payee ?? original.payee };
+      const transaction = { ...original, payee: result.payee ?? original.payee, memo: result.memo ?? original.memo };
       const fromRules = (transaction.categoryId ?? null) === null && result.categoryId !== null;
       return {
         ...transaction,
@@ -115,7 +117,8 @@ export class Automation {
   }
 
   /**
-   * Runs the rules over transactions already saved. Renames payees, and
+   * Runs the rules over transactions already saved. Renames payees, sets
+   * memos other than ones you typed yourself, and
    * gives each transaction the category its schedule or rules give, replacing
    * any it has unless you chose it yourself (see `theirsToChange`). A recurring
    * link it already has stays. With `rulesToo` off, only recurring
@@ -133,17 +136,21 @@ export class Automation {
     let categorised = 0;
     let linked = 0;
     let renamed = 0;
+    let memos = 0;
     for (const transaction of transactions) {
       const result = automate(transaction, rules, recurring, names);
       const categoryId = theirsToChange(transaction) ? (result.categoryId ?? transaction.categoryId) : transaction.categoryId;
       const recurringId = transaction.recurringId ?? result.recurringId;
       const payee = result.payee !== null && result.payee !== transaction.payee ? result.payee : undefined;
-      if (categoryId === transaction.categoryId && recurringId === transaction.recurringId && payee === undefined) continue;
+      const memo = result.memo !== null && !transaction.memoByHand && result.memo !== transaction.memo ? result.memo : undefined;
+      if (categoryId === transaction.categoryId && recurringId === transaction.recurringId && payee === undefined && memo === undefined)
+        continue;
       if (categoryId !== transaction.categoryId) categorised++;
       if (recurringId !== transaction.recurringId) linked++;
       if (payee !== undefined) renamed++;
+      if (memo !== undefined) memos++;
       const transferAccountId = categoryId !== transaction.categoryId ? result.transferAccountId : null;
-      changes.push({ id: transaction.id, categoryId, recurringId, transferAccountId, payee });
+      changes.push({ id: transaction.id, categoryId, recurringId, transferAccountId, payee, memo });
     }
     await this.repository.saveLinks(changes);
 
@@ -165,7 +172,7 @@ export class Automation {
       }
       await this.repository.savePendingLinks(pendingChanges);
     }
-    return { categorised, linked, renamed };
+    return { categorised, linked, renamed, memos };
   }
 
   /**

@@ -29,6 +29,7 @@ const rule = (id: string, overrides: Partial<Rule> = {}): Rule => ({
   categoryId: 'fun',
   transferAccountId: null,
   payee: null,
+  memo: null,
   ...overrides,
 });
 
@@ -85,8 +86,8 @@ describe('explaining a category', () => {
     expect(why.schedules).toEqual([{ id: 's1', name: 's1', categoryId: null, outcome: 'links-only' }]);
     expect(why.rules.map(({ id, renamed, outcome }) => [id, renamed, outcome])).toEqual([
       ['off', false, 'disabled'],
-      ['rename', true, 'rename-only'],
-      ['rename-later', false, 'rename-only'],
+      ['rename', true, 'no-category'],
+      ['rename-later', false, 'no-category'],
       ['to-self', false, 'same-account'],
       ['first', false, 'sets-category'],
       ['second', false, 'earlier-rule'],

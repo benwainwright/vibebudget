@@ -207,6 +207,7 @@ describe('rules and schedules from before the query language', () => {
       categoryId: null,
       transferAccountId: null,
       payee: 'Barber',
+      memo: null,
     });
     // A deleted account is kept by its id.
     expect((await t.call('GET', '/recurring')).body[0].query).toBe('payee ~ landlord or ((day >= 28 or day <= 3) and account = gone)');

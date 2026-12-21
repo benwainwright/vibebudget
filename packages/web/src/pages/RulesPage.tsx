@@ -22,6 +22,7 @@ interface RuleFields {
   categoryId: string | null;
   transferAccountId: string | null;
   payee: string | null;
+  memo: string | null;
   enabled: boolean;
 }
 
@@ -41,7 +42,7 @@ export interface RuleStart {
  */
 async function applyRules(queryClient: QueryClient, recategorise = false, ruleId = '') {
   try {
-    const { categorised, linked, renamed } = await unwrap(client.rules.apply.$post());
+    const { categorised, linked, renamed, memos } = await unwrap(client.rules.apply.$post());
     const { recategorised } = recategorise
       ? await unwrap(client.rules[':id'].recategorise.$post({ param: { id: ruleId } }))
       : { recategorised: 0 };
@@ -49,6 +50,7 @@ async function applyRules(queryClient: QueryClient, recategorise = false, ruleId
       `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
         (recategorised > 0 ? `, changed the category of ${recategorised}` : '') +
         (renamed > 0 ? `, renamed ${renamed}` : '') +
+        (memos > 0 ? `, set the memo of ${memos}` : '') +
         (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
     );
   } catch (error) {
@@ -73,7 +75,8 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const accountList = accounts.data ?? [];
   // A rule is written `set … where …`; a new one starts with what it would set.
   const [statement, setStatement] = useState(() => {
-    const action = rule ?? (initial && { query: initial.query, payee: initial.payee ?? null, ...fromChoice(initial.categoryId) });
+    const action =
+      rule ?? (initial && { query: initial.query, payee: initial.payee ?? null, memo: null, ...fromChoice(initial.categoryId) });
     return action ? statementOf(action, categoryList, accountList) : '';
   });
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
@@ -102,7 +105,11 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
     // "Save and apply" runs the rules over uncategorised transactions straight after.
     const apply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
     const read = readStatement(statement, categoryList, accountList);
-    const input = { name, ...(read.ok ? read.rule : { query: '', categoryId: null, transferAccountId: null, payee: null }), enabled };
+    const input = {
+      name,
+      ...(read.ok ? read.rule : { query: '', categoryId: null, transferAccountId: null, payee: null, memo: null }),
+      enabled,
+    };
     // A missing name first, as it comes first in the form.
     const problem = read.ok || name.trim() === '' ? firstProblem(ruleSchema.safeParse(input)) : read.message;
     if (problem) {
@@ -205,7 +212,7 @@ export function RulesPage() {
               icon={<PlayCircleOutlined aria-hidden />}
               loading={apply.isPending}
               onClick={() => apply.mutate()}
-              title="Renames payees, and gives transactions the categories rules and schedules say, apart from ones you chose yourself"
+              title="Renames payees, sets memos, and gives transactions the categories rules and schedules say, apart from any you chose or typed yourself"
             >
               Apply rules
             </Button>
@@ -216,9 +223,9 @@ export function RulesPage() {
         }
       />
       <Muted>
-        New bank transactions are checked against each rule from the top down. The first rule that matches and renames the payee renames it;
-        then the first that matches and sets a category sets it, going by the new name. Rules beat the category you last used for a payee.
-        They never change a category you chose yourself.
+        New bank transactions are checked against each rule from the top down. The first rule that matches and renames the payee renames it.
+        Then, going by the new name, the first that matches and sets a memo sets it, and the first that matches and sets a category sets it.
+        Rules beat the category you last used for a payee. They never change a category you chose, or a memo you typed, yourself.
       </Muted>
       {rules.error && <Alert type="error" title={rules.error.message} />}
 

@@ -160,16 +160,20 @@ describe('payees', () => {
     expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: '  ' })).status).toBe(400);
   });
 
-  it('renames bank payees as they import, before categorising by the new name', async () => {
+  it('renames bank payees and sets memos as they import, before categorising by the new name', async () => {
     const { food } = await seed();
     await m.call('POST', '/rules', { name: 'Grocer', query: q([is('Grocer & Co')]), payee: 'The Grocer' });
-    await m.call('POST', '/rules', { name: 'Food', query: q([is('The Grocer')]), categoryId: food });
-    await m.call('POST', '/rules', { name: 'Coffee', query: q([is('Coffee Cart')]), payee: 'Coffee' });
+    await m.call('POST', '/rules', { name: 'Food', query: q([is('The Grocer')]), categoryId: food, memo: 'Weekly shop' });
+    await m.call('POST', '/rules', { name: 'Coffee', query: q([is('Coffee Cart')]), payee: 'Coffee', memo: 'Flat white' });
     const accountId = await link();
     await m.call('POST', `/accounts/${accountId}/sync`);
     const items = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items;
-    expect(items.find((tx: { payee: string }) => tx.payee === 'The Grocer')).toMatchObject({ categoryId: food });
-    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Coffee' })]);
+    expect(items.find((tx: { payee: string }) => tx.payee === 'The Grocer')).toMatchObject({
+      categoryId: food,
+      memo: 'Weekly shop',
+      memoByHand: false,
+    });
+    expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Coffee', memo: 'Flat white' })]);
 
     // Merging renames pending payments too.
     await m.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop', addRules: false });

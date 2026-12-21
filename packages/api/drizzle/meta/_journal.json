@@ -218,6 +218,13 @@
       "when": 1797870098355,
       "tag": "0030_forget_money_on_its_way",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797884872796,
+      "tag": "0031_rule_memos",
+      "breakpoints": true
     }
   ]
 }

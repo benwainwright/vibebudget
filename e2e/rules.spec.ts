@@ -31,15 +31,16 @@ test('previews what a new rule matches, then saves and applies it', async () => 
   const { rules, transactions } = app;
   const form = await rules.add();
   await form.name.fill('Coffee');
-  await form.statement.fill('set category = "Eating out" and payee = Costa where costa');
+  await form.statement.fill('set category = "Eating out" and payee = Costa and memo = "Flat white" where costa');
   await form.preview();
   await expect(form.matchCount).toHaveText('Matches 2 saved transactions');
   await form.saveAndApply();
-  await expect(rules.notice('Categorised 2 transactions, renamed 2')).toBeVisible();
-  await expect(rules.rule('Coffee')).toContainText('set category = "Eating out" and payee = Costa where costa');
+  await expect(rules.notice('Categorised 2 transactions, renamed 2, set the memo of 2')).toBeVisible();
+  await expect(rules.rule('Coffee')).toContainText('set category = "Eating out" and payee = Costa and memo = "Flat white" where costa');
 
   await transactions.goto(current);
   await expect(transactions.transaction('Costa')).toHaveCount(2);
+  await expect(transactions.transaction('Costa').first()).toContainText('Flat white');
   await expect(transactions.category('Costa').first()).toHaveValue('Eating out');
   await rules.goto();
 });

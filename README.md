@@ -58,7 +58,8 @@ runs locally with one command and no database to install.
   year.
 - A transaction can be **split** across several categories, each part with its
   own payee if you like.
-- **Rules** categorise imports; **scheduled transactions** (repeating or
+- **Rules** categorise imports, rename payees and set memos, such as
+  `set category = Fun and memo = "Film night" where payee ~ cinema`; **scheduled transactions** (repeating or
   one-off, with an expected amount) recognise bills and pay. Mark your pay as
   **salary**. Any transaction's menu can start a rule or a schedule from it.
 - **Auto budget** first takes money back from overfunded categories: ones

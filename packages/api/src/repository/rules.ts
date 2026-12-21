@@ -77,7 +77,7 @@ export class RuleStore extends ScheduleStore {
     const [current] = await this.db.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
     if (!current) throw new NotFoundError('Rule', ruleId);
     const next = { ...current, ...changes };
-    if (next.categoryId === null && next.payee === null) throw new BadRequestError(RULE_DOES_NOTHING);
+    if (next.categoryId === null && next.payee === null && next.memo === null) throw new BadRequestError(RULE_DOES_NOTHING);
     const [rule] = (await this.db.update(schema.rules).set(changes).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS)) as [Rule];
     return rule;
   }
@@ -199,7 +199,7 @@ export class RuleStore extends ScheduleStore {
     if (existing && earlier) return this.updateRule(existing.id, { query });
     // At the top, where it's read first, as the rules below go by the new name.
     return this.createRule(
-      { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name },
+      { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name, memo: null },
       { first: true },
     );
   }

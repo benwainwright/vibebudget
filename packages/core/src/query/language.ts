@@ -61,6 +61,7 @@ export interface QueryOrder {
 export const RULE_SET_FIELDS = {
   category: 'The category to give what matches',
   payee: 'The name to rename the payee to',
+  memo: 'The memo to give it, in place of the bank’s; "" clears it',
   transfer: 'The account to make it a transfer to or from',
 } as const;
 export type RuleSetField = keyof typeof RULE_SET_FIELDS;

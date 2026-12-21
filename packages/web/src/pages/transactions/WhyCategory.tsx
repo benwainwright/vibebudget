@@ -22,7 +22,7 @@ const SCHEDULE_OUTCOMES: Record<ScheduleOutcome, string> = {
 
 const RULE_OUTCOMES: Record<RuleOutcome, string> = {
   disabled: 'matches, but is turned off',
-  'rename-only': 'sets no category',
+  'no-category': 'sets no category',
   'sets-category': 'is the first to match, so it sets the category',
   'schedule-first': 'matches, but the schedule’s category comes first',
   'earlier-rule': 'matches, but an earlier rule set the category',
@@ -50,7 +50,7 @@ export function WhyCategory({
       accounts,
     );
   const renamer = why.rules.find((rule) => rule.renamed);
-  const setters = why.rules.filter((rule) => rule.outcome !== 'rename-only');
+  const setters = why.rules.filter((rule) => rule.outcome !== 'no-category');
 
   return (
     <Flex vertical gap={12}>

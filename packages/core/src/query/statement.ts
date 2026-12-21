@@ -26,7 +26,7 @@ export function parseRuleStatement(text: string): ParsedStatement {
     for (;;) {
       const field = peek();
       const name = lower(field?.value ?? '') as RuleSetField;
-      if (field?.kind !== 'word' || !Object.hasOwn(RULE_SET_FIELDS, name)) fail('Expected category, payee or transfer to set', field);
+      if (field?.kind !== 'word' || !Object.hasOwn(RULE_SET_FIELDS, name)) fail('Expected category, payee, memo or transfer to set', field);
       if (set[name] !== undefined) fail(`${name} is set twice`, field);
       at++;
       if (peek()?.text !== '=') fail(`Expected = after ${name}`);

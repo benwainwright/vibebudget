@@ -251,12 +251,12 @@ export class ImportStore extends TypedInStore {
     return rest;
   }
 
-  /** Saves new categories and recurring links worked out by the rules. */
+  /** Saves new categories, recurring links, payees and memos worked out by the rules. A payee or memo left out stays. */
   async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
-    for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee } of links) {
+    for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee, memo } of links) {
       await this.db
         .update(schema.transactions)
-        .set({ categoryId, recurringId, ...(payee === undefined ? {} : { payee }) })
+        .set({ categoryId, recurringId, payee, memo })
         .where(eq(schema.transactions.id, transactionId));
       if (transferAccountId) await this.makeTransfer(transactionId, transferAccountId);
     }

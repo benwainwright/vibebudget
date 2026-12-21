@@ -9,6 +9,7 @@ const tx = (date: string, payee: string, amount: number, extra: Partial<Transact
   amount,
   payee,
   memo: '',
+  memoByHand: false,
   note: '',
   tags: [],
   categoryId: null,

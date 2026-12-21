@@ -9,7 +9,7 @@ import {
   type RuleStatement,
 } from '@budget/core';
 
-type RuleAction = Pick<Rule, 'query' | 'categoryId' | 'transferAccountId' | 'payee'>;
+type RuleAction = Pick<Rule, 'query' | 'categoryId' | 'transferAccountId' | 'payee' | 'memo'>;
 
 const INCOME_NAME = 'Ready to Assign';
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -25,6 +25,7 @@ export function statementOf(rule: RuleAction, categories: readonly Category[], a
   } else if (rule.categoryId === INCOME_CATEGORY_ID) set.category = INCOME_NAME;
   else if (rule.categoryId !== null) set.category = categories.find((category) => category.id === rule.categoryId)?.name ?? rule.categoryId;
   if (rule.payee !== null) set.payee = rule.payee;
+  if (rule.memo !== null) set.memo = rule.memo;
   return formatRuleStatement({ set, where: rule.query });
 }
 
@@ -52,5 +53,8 @@ export function readStatement(
     categoryId = TRANSFER_CATEGORY_ID;
     transferAccountId = found.id;
   }
-  return { ok: true, rule: { query: where, categoryId, transferAccountId, payee: set.payee?.trim() || null } };
+  return {
+    ok: true,
+    rule: { query: where, categoryId, transferAccountId, payee: set.payee?.trim() || null, memo: set.memo?.trim() ?? null },
+  };
 }

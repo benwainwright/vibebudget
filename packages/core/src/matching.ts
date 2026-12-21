@@ -19,12 +19,14 @@ export interface Rule {
   enabled: boolean;
   /** The query a transaction must match; see query.ts. */
   query: string;
-  /** The category it sets; null for a rule that only renames the payee. */
+  /** The category it sets; null for a rule that sets none. */
   categoryId: string | null;
   /** With the transfer category: the account the money goes to or comes from. */
   transferAccountId: string | null;
-  /** What it renames the payee to; null for a rule that only sets a category. */
+  /** What it renames the payee to; null for a rule that doesn't rename. */
   payee: string | null;
+  /** The memo it sets, blank to clear it; null for a rule that leaves the memo alone. */
+  memo: string | null;
 }
 
 export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
@@ -153,6 +155,8 @@ export function nextDue(schedule: Scheduled, lastDate: IsoDate | null): IsoDate 
 export interface Automation {
   /** The payee as a rule renamed it; null when no rule renames it. */
   payee: string | null;
+  /** The memo a rule sets; null when no rule sets one. */
+  memo: string | null;
   categoryId: string | null;
   recurringId: string | null;
   /** When a rule makes the transaction a transfer, the other account. */
@@ -162,7 +166,8 @@ export interface Automation {
 /**
  * Works out what the rules and recurring transactions say about a transaction.
  * First the first enabled rule that renames a payee and matches renames it.
- * Then, with the new name, the first recurring transaction that matches
+ * Then, with the new name, the first enabled rule that sets a memo and
+ * matches sets it. Then the first recurring transaction that matches
  * claims it and may give it a category; otherwise the first enabled rule
  * that matches and sets a category sets it.
  */
@@ -175,11 +180,15 @@ export function automate(
   const enabled = rules.filter((candidate) => candidate.enabled);
   const rename = enabled.find((candidate) => candidate.payee !== null && matchesQueryText(candidate.query, transaction, names));
   const payee = rename ? rename.payee : null;
-  const renamed = { ...transaction, payee: payee ?? transaction.payee };
-  // By the new name or the bank's, so a rule that renames can still set the category.
-  const matches = (query: string) => matchesQueryText(query, renamed, names) || matchesQueryText(query, transaction, names);
+  // By the new name or the bank's, so a rule that renames can still set the memo and category.
+  const versions = [transaction];
+  if (payee !== null) versions.unshift({ ...transaction, payee });
+  const matches = (query: string) => versions.some((version) => matchesQueryText(query, version, names));
+  const memo = enabled.find((candidate) => candidate.memo !== null && matches(candidate.query))?.memo ?? null;
+  // By the new memo or the bank's too, so what matches now still does once the memo is saved.
+  if (memo !== null) versions.unshift({ ...transaction, payee: payee ?? transaction.payee, memo });
   const series = recurring.find((candidate) => matches(candidate.query));
-  if (series?.categoryId) return { payee, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
+  if (series?.categoryId) return { payee, memo, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
   const rule = enabled.find(
     (candidate) =>
       candidate.categoryId !== null &&
@@ -189,6 +198,7 @@ export function automate(
   );
   return {
     payee,
+    memo,
     categoryId: rule?.categoryId ?? null,
     recurringId: series?.id ?? null,
     transferAccountId: rule?.transferAccountId ?? null,

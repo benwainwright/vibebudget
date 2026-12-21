@@ -15,8 +15,8 @@ export type ScheduleOutcome =
 export type RuleOutcome =
   /** Turned off, so it does nothing. */
   | 'disabled'
-  /** Renames the payee and sets no category. */
-  | 'rename-only'
+  /** Renames the payee or sets the memo, and sets no category. */
+  | 'no-category'
   /** The first to match: it decides the category. */
   | 'sets-category'
   /** Its category is ignored because a matching schedule has one. */
@@ -117,7 +117,7 @@ export function explainCategory(
       if (renamed) renamer = rule;
       let outcome: RuleOutcome;
       if (!rule.enabled) outcome = 'disabled';
-      else if (rule.categoryId === null) outcome = 'rename-only';
+      else if (rule.categoryId === null) outcome = 'no-category';
       else if (rule.transferAccountId === transaction.accountId) outcome = 'same-account';
       else if (scheduleCategory) outcome = 'schedule-first';
       else if (setter) outcome = 'earlier-rule';

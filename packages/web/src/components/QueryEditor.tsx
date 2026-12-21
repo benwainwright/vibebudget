@@ -17,7 +17,7 @@ export function QueryEditor({ value, onChange, rule = false }: { value: string; 
       <Typography.Text strong>{rule ? 'What it does' : 'Matches'}</Typography.Text>
       <Muted small>
         {rule
-          ? 'set category, payee or transfer (to make it a transfer to an account), joined with and; then where, and the transactions it applies to, as you’d search for them.'
+          ? 'set category, payee, memo or transfer (to make it a transfer to an account), joined with and; then where, and the transactions it applies to, as you’d search for them.'
           : 'The same as searching transactions: fields such as payee, amount and category, joined with and, or and not. For a schedule that starts or stops, add date >= or date <= its first or last day.'}{' '}
         “~~” roughly matches, ignoring case, spaces and punctuation and allowing a typo or two. Tab takes a suggestion.
       </Muted>

@@ -119,12 +119,14 @@ export const rules = pgTable('rules', {
   query: text('query').notNull().default(''),
   /** How rules matched before the query language; converted to `query`, then cleared. */
   conditions: jsonb('conditions').$type<Condition[]>(),
-  /** A category id or a reserved id ("income", "transfer"); null when the rule only renames. */
+  /** A category id or a reserved id ("income", "transfer"); null when the rule sets none. */
   categoryId: text('category_id'),
   /** With the transfer category: the account the money goes to or comes from. */
   transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
   /** What the rule renames the payee to, if it does. */
   payee: text('payee'),
+  /** The memo the rule sets, blank to clear it, if it sets one. */
+  memo: text('memo'),
 });
 
 /** Bills, subscriptions and wages you expect to repeat, and how to recognise them. */
@@ -159,6 +161,8 @@ export const transactions = pgTable(
     amount: integer('amount').notNull(),
     payee: text('payee').notNull().default(''),
     memo: text('memo').notNull().default(''),
+    /** True when you typed the memo yourself, so rules leave it alone. */
+    memoByHand: boolean('memo_by_hand').notNull().default(false),
     /** Your own note about the transaction. */
     note: text('note').notNull().default(''),
     /** Lower-case labels for finding transactions again. */

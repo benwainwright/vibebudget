@@ -15,6 +15,7 @@ import {
   conditionsToQuery,
   matchesQueryText,
   recurringSchema,
+  RULE_DOES_NOTHING,
   ruleSchema,
   substringDistance,
   type Condition,
@@ -256,6 +257,7 @@ describe('automate', () => {
     categoryId,
     transferAccountId: null,
     payee: null,
+    memo: null,
   });
   const series = (id: string, categoryId: string | null, conditions: Condition[]): RecurringTransaction => ({
     id,
@@ -272,15 +274,23 @@ describe('automate', () => {
 
   it('uses the first enabled rule that matches', () => {
     const rules = [rule('off', 'x', [londis], false), rule('small', 'snacks', [londis, small]), rule('shop', 'groceries', [londis])];
-    expect(automate(tx(), rules, [])).toEqual({ payee: null, categoryId: 'groceries', recurringId: null, transferAccountId: null });
+    expect(automate(tx(), rules, [])).toEqual({
+      payee: null,
+      memo: null,
+      categoryId: 'groceries',
+      recurringId: null,
+      transferAccountId: null,
+    });
     expect(automate(tx({ amount: -500 }), rules, [])).toEqual({
       payee: null,
+      memo: null,
       categoryId: 'snacks',
       recurringId: null,
       transferAccountId: null,
     });
     expect(automate(tx({ payee: 'Tesco' }), rules, [])).toEqual({
       payee: null,
+      memo: null,
       categoryId: null,
       recurringId: null,
       transferAccountId: null,
@@ -298,12 +308,14 @@ describe('automate', () => {
     const rules = [off, rename, rule('food', 'groceries', [tesco])];
     expect(automate(tx({ payee: 'TESCO STORES 123' }), rules, [])).toEqual({
       payee: 'Tesco',
+      memo: null,
       categoryId: 'groceries',
       recurringId: null,
       transferAccountId: null,
     });
     expect(automate(tx({ payee: 'TESCO STORES 123' }), rules, [series('shop', 'bills', [tesco])])).toEqual({
       payee: 'Tesco',
+      memo: null,
       categoryId: 'bills',
       recurringId: 'shop',
       transferAccountId: null,
@@ -311,6 +323,7 @@ describe('automate', () => {
     // A rule that only renames never sets a category.
     expect(automate(tx({ payee: 'TESCO STORES 123' }), [rename], [])).toEqual({
       payee: 'Tesco',
+      memo: null,
       categoryId: null,
       recurringId: null,
       transferAccountId: null,
@@ -325,16 +338,48 @@ describe('automate', () => {
     expect(automate(tx({ payee: 'Abm Catering LTD - Zen' }), [both], [])).toMatchObject({ payee: 'Eats (Bet365)', categoryId: 'junk' });
   });
 
+  it('sets the memo from the first rule that matches and sets one, whatever sets the category', () => {
+    const memo = (id: string, query: string, text: string | null, extra: Partial<Rule> = {}): Rule => ({
+      ...rule(id, '', []),
+      categoryId: null,
+      query,
+      memo: text,
+      ...extra,
+    });
+    const londis1 = tx({ memo: 'REF 123' });
+    const rules = [
+      memo('off', 'memo ~ ref', 'Off', { enabled: false }),
+      memo('rename', 'payee ~ londis', null, { payee: 'Corner shop' }),
+      memo('first', 'payee = "Corner shop" and memo ~ ref', 'Milk run'),
+      memo('second', 'memo ~ ref', 'Too late'),
+    ];
+    expect(automate(londis1, rules, [series('weekly', 'bills', [londis])])).toEqual({
+      payee: 'Corner shop',
+      memo: 'Milk run',
+      categoryId: 'bills',
+      recurringId: 'weekly',
+      transferAccountId: null,
+    });
+    // A category goes by the new memo, or the bank's with either name.
+    for (const query of ['memo = "Milk run"', 'memo ~ ref', 'payee = "Corner shop" and memo ~ ref', 'payee ~ londis and memo ~ ref']) {
+      expect(automate(londis1, [...rules, memo('c', query, null, { categoryId: 'food' })], []).categoryId).toBe('food');
+    }
+    // Blank clears it.
+    expect(automate(londis1, [memo('clear', 'memo ~ ref', '')], [])).toMatchObject({ payee: null, memo: '' });
+  });
+
   it('lets a recurring transaction claim a match, and its category beats the rules', () => {
     const rules = [rule('shop', 'groceries', [londis])];
     expect(automate(tx(), rules, [series('weekly-shop', 'bills', [londis])])).toEqual({
       payee: null,
+      memo: null,
       categoryId: 'bills',
       recurringId: 'weekly-shop',
       transferAccountId: null,
     });
     expect(automate(tx(), rules, [series('weekly-shop', null, [londis])])).toEqual({
       payee: null,
+      memo: null,
       categoryId: 'groceries',
       recurringId: 'weekly-shop',
       transferAccountId: null,
@@ -387,12 +432,14 @@ describe('automate', () => {
     const cash = { ...rule('atm', TRANSFER_CATEGORY_ID, [londis]), transferAccountId: 'cash' };
     expect(automate(tx(), [cash], [])).toEqual({
       payee: null,
+      memo: null,
       categoryId: TRANSFER_CATEGORY_ID,
       recurringId: null,
       transferAccountId: 'cash',
     });
     expect(automate(tx({ accountId: 'cash' }), [cash], [])).toEqual({
       payee: null,
+      memo: null,
       categoryId: null,
       recurringId: null,
       transferAccountId: null,
@@ -401,6 +448,12 @@ describe('automate', () => {
 });
 
 describe('rule and schedule schemas', () => {
+  it('needs a rule to do something, and clearing the memo is something', () => {
+    expect(ruleSchema.safeParse({ name: 'x', query: 'a' }).error?.issues[0]?.message).toBe(RULE_DOES_NOTHING);
+    expect(ruleSchema.parse({ name: 'x', query: 'a', memo: ' Lunch ' })).toMatchObject({ memo: 'Lunch', payee: null, categoryId: null });
+    expect(ruleSchema.parse({ name: 'x', query: 'a', memo: '' }).memo).toBe('');
+  });
+
   it('needs a query that reads, and fills in defaults', () => {
     expect(ruleSchema.safeParse({ name: 'x', query: ' ', categoryId: 'c' }).error?.issues[0]?.message).toBe(
       'Enter a query to match transactions with',

@@ -40,3 +40,24 @@ describe('moving schedules’ dates into their queries', () => {
     await db.close();
   });
 });
+
+describe('noting which memos you typed', () => {
+  it('counts the ones on transactions typed in, and none from the bank', async () => {
+    const db = new PGlite();
+    const MEMOS = '0031_rule_memos.sql';
+    await run(db, (name) => name < MEMOS);
+    await db.exec(`insert into accounts (id, name, type) values ('a', 'Current', 'current');
+      insert into transactions (id, account_id, date, amount, memo, source) values
+      ('bank', 'a', '2026-12-01', -100, 'REF 1', 'bank'),
+      ('blank', 'a', '2026-12-01', -100, '', 'manual'),
+      ('typed', 'a', '2026-12-01', -100, 'With Sam', 'manual')`);
+    await run(db, (name) => name >= MEMOS);
+    const { rows } = await db.query('select id, memo_by_hand as mine from transactions order by id');
+    expect(rows).toEqual([
+      { id: 'bank', mine: false },
+      { id: 'blank', mine: false },
+      { id: 'typed', mine: true },
+    ]);
+    await db.close();
+  });
+});

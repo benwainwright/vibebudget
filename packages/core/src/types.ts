@@ -78,8 +78,10 @@ export interface Transaction {
   date: IsoDate;
   amount: Minor;
   payee: string;
-  /** Text from the bank, or typed in when adding it. */
+  /** Text from the bank, set by a rule, or typed in. */
   memo: string;
+  /** True when you typed the memo yourself: rules leave it alone. Clearing it hands it back to them. */
+  memoByHand: boolean;
   /** Your own note about it. */
   note: string;
   /** Labels for finding it again, lower case and without duplicates. */

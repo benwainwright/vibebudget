@@ -75,7 +75,7 @@ describe('Why this category?', () => {
           { id: 's2', name: 'Spare', categoryId: null, outcome: 'earlier-schedule' },
         ],
         rules: [
-          rule('Tidy name', 'rename-only', { categoryId: null, payee: 'Landlord', renamed: true }),
+          rule('Tidy name', 'no-category', { categoryId: null, payee: 'Landlord', renamed: true }),
           rule('Fun stuff', 'schedule-first'),
           rule('To savings', 'disabled', { categoryId: 'transfer', transferAccountId: 'acc-2' }),
         ],
