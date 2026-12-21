@@ -165,7 +165,6 @@ export class BankService {
             ),
           ),
         );
-    const memory = await this.repository.payeeCategories();
     const fetched = await this.whileLinked(account.bankLinkId, () =>
       provider.transactions(account.externalId, dateFrom, account.bankLinkId),
     );
@@ -184,7 +183,6 @@ export class BankService {
       ...(await this.automation.forImport(
         accountId,
         fetched.filter((transaction) => !transaction.potTransfer),
-        (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
       )),
       ...moves,
     ];
@@ -231,10 +229,7 @@ export class BankService {
       );
       alreadyBooked = sum(pending.filter((payment) => inLedger.has(payment.importId)).map((payment) => payment.amount));
       // Rules, scheduled transactions and payee memory apply to them as they will once they settle.
-      await this.repository.replacePending(
-        accountId,
-        await this.automation.forImport(accountId, pending, (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null),
-      );
+      await this.repository.replacePending(accountId, await this.automation.forImport(accountId, pending));
     }
     const openings = await this.openPots(accountId, pots, potAccounts);
     // A new account's starting balance counted the money in its pots, which their opening moves have taken out.
@@ -519,12 +514,7 @@ export class BankService {
         settled,
       )) as [ImportedTransaction];
     } else {
-      const memory = await this.repository.payeeCategories();
-      [categorised] = (await this.automation.forImport(
-        accountId,
-        [payment],
-        (transaction) => memory.get(transaction.payee.toLowerCase()) ?? null,
-      )) as [ImportedTransaction];
+      [categorised] = (await this.automation.forImport(accountId, [payment])) as [ImportedTransaction];
     }
     if (!settled) {
       await this.repository.savePending(accountId, categorised);

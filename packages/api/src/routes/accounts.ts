@@ -89,11 +89,9 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
             accountId,
             rows.filter((row) => row.date < recent),
           );
-          const memory = await repository.payeeCategories();
           const categorised = await automation.forImport(
             accountId,
             missing.map(({ potTransfer: _, ...row }) => row),
-            (row) => memory.get(row.payee.toLowerCase()) ?? null,
           );
           const added = new Set(await repository.importNew(accountId, categorised));
           const today = toIsoDate(now());

@@ -173,6 +173,29 @@ describe('rules', () => {
     expect((await t.call('POST', '/recurring/suggestions/dismiss', { key: '' })).status).toBe(400);
   });
 
+  it('keeps each scan for the day, and looks only at the last six months for the home page', async () => {
+    const { spend } = await seed();
+    // A yearly payment that began years ago, and a monthly one that began lately.
+    for (const date of ['2024-11-20', '2025-11-20', '2026-11-20']) await spend('Insurer', -30000, date);
+    for (const date of ['2026-10-03', '2026-11-03', '2026-12-03']) await spend('Spotify', -1199, date);
+    const names = async (scope: string) =>
+      (await t.call('GET', `/recurring/suggestions?scope=${scope}`)).body.map((suggestion: { name: string }) => suggestion.name);
+    expect(await names('recent')).toEqual(['Spotify']);
+    expect(await names('all')).toEqual(['Spotify', 'Insurer']);
+    expect((await t.call('GET', '/recurring/suggestions?scope=soon')).status).toBe(400);
+
+    // What comes in later the same day waits for tomorrow's scan.
+    for (const date of ['2026-10-10', '2026-11-10', '2026-12-10']) await spend('Gym', -3000, date);
+    expect(await names('recent')).toEqual(['Spotify']);
+    t.setNow(new Date(Date.parse('2026-12-16T09:00:00Z')));
+    expect(await names('recent')).toEqual(['Gym', 'Spotify']);
+
+    // A new schedule is taken into account straight away.
+    const spotify = (await t.call('GET', '/recurring/suggestions?scope=recent')).body[1];
+    await t.call('POST', '/recurring', { name: 'Spotify', frequency: 'monthly', query: spotify.query, amount: spotify.amount });
+    expect(await names('recent')).toEqual(['Gym']);
+  });
+
   it('drops rules for a deleted category', async () => {
     const { groceries } = await seed();
     await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: groceries });

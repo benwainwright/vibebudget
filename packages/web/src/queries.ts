@@ -91,9 +91,14 @@ export const queries = {
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
   // Under 'recurring', so anything that changes schedules or brings in transactions looks again.
-  scheduleSuggestions: () =>
-    // Looked for afresh each time, as a scan should see the latest transactions.
-    queryOptions({ queryKey: ['recurring', 'suggestions'], queryFn: () => unwrap(client.recurring.suggestions.$get()), staleTime: 0 }),
+  // The home page looks only at patterns that started lately; the Scheduled page, when asked, at every transaction.
+  // The server keeps each scan for the rest of the day, so asking again each time is cheap.
+  scheduleSuggestions: (scope: 'recent' | 'all') =>
+    queryOptions({
+      queryKey: ['recurring', 'suggestions', scope],
+      queryFn: () => unwrap(client.recurring.suggestions.$get({ query: { scope } })),
+      staleTime: 0,
+    }),
   pots: () =>
     queryOptions({
       queryKey: ['pots'],
@@ -205,7 +210,8 @@ export const useBudget = (month: Month) => useQuery(queries.budget(month));
 export const useBankStatus = () => useQuery(queries.bankStatus());
 export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
-export const useScheduleSuggestions = (enabled = true) => useQuery({ ...queries.scheduleSuggestions(), enabled });
+export const useScheduleSuggestions = (scope: 'recent' | 'all', enabled = true) =>
+  useQuery({ ...queries.scheduleSuggestions(scope), enabled });
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
 export const usePayees = () => useQuery(queries.payees());

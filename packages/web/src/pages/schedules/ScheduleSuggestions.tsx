@@ -28,7 +28,9 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
     mutationFn: (key: string) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } })),
     affects: [['recurring', 'suggestions']],
     update: (queryClient, key) =>
-      updateList<ScheduleSuggestion>(queryClient, ['recurring', 'suggestions'], (list) => list.filter((item) => item.key !== key)),
+      (['recent', 'all'] as const).forEach((scope) =>
+        updateList<ScheduleSuggestion>(queryClient, ['recurring', 'suggestions', scope], (list) => list.filter((item) => item.key !== key)),
+      ),
   });
   return (
     <>
@@ -74,7 +76,7 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
 
 /** Looks through every transaction for payments that repeat without a schedule. */
 export function FindSchedules({ onClose }: { onClose: () => void }) {
-  const suggestions = useScheduleSuggestions();
+  const suggestions = useScheduleSuggestions('all');
   return (
     <Modal open onCancel={onClose} title="Possible scheduled transactions" width={800} footer={null}>
       <Flex vertical gap={12}>

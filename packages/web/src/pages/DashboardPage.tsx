@@ -107,7 +107,7 @@ const NEW_DAYS = 14;
 
 /** Repeating payments that a recent transaction suggests need a schedule. Shows nothing when there are none. */
 function PossibleSchedules() {
-  const suggestions = useScheduleSuggestions();
+  const suggestions = useScheduleSuggestions('recent');
   const since = addDays(toIsoDate(new Date()), -NEW_DAYS);
   const recent = (suggestions.data ?? []).filter((suggestion) => suggestion.lastDate >= since);
   if (recent.length === 0) return null;

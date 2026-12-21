@@ -146,7 +146,7 @@ describe('split transactions', () => {
     expect(budget.uncategorised).toBe(0);
 
     // A split payee isn't remembered as a category for future imports.
-    expect([...(await t.repository.payeeCategories()).keys()]).not.toContain('supermarket');
+    expect([...(await t.repository.payeeCategories(['Supermarket'])).keys()]).not.toContain('supermarket');
 
     // Choosing one category undoes the split.
     const single = (await t.call('PATCH', `/transactions/${shop.id}`, { categoryId: rent.id })).body;

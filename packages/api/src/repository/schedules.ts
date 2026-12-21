@@ -1,8 +1,15 @@
-import { type RecurringInput, type RecurringTransaction, type Transaction, type UpdateRecurringInput } from '@budget/core';
+import { type RecurringInput, type RecurringTransaction, type UpdateRecurringInput } from '@budget/core';
 import { and, asc, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { NotFoundError } from '../errors.ts';
-import { RECURRING_COLUMNS, id, toTransaction, ON_BOOKS } from './shared.ts';
+import { RECURRING_COLUMNS, id, ON_BOOKS } from './shared.ts';
+
+/** A payment a schedule recognised: which schedule, when and how much. */
+export interface RecurringMatch {
+  recurringId: string | null;
+  date: string;
+  amount: number;
+}
 import { ImportStore } from './imports.ts';
 
 /** Scheduled transactions, and the transactions they matched. */
@@ -54,13 +61,16 @@ export class ScheduleStore extends ImportStore {
     await this.db.update(schema.transactions).set({ recurringId: null }).where(eq(schema.transactions.recurringId, recurringId));
   }
 
-  /** Every transaction linked to a recurring transaction, newest first. */
-  async recurringMatches(): Promise<Transaction[]> {
-    const rows = await this.db
-      .select()
+  /**
+   * The date and amount of every transaction a schedule recognised, newest
+   * first. Only these columns, as this is read on every budget and home page
+   * load and the whole rows would be most of what the database sends.
+   */
+  async recurringMatches(): Promise<RecurringMatch[]> {
+    return this.db
+      .select({ recurringId: schema.transactions.recurringId, date: schema.transactions.date, amount: schema.transactions.amount })
       .from(schema.transactions)
       .where(and(isNotNull(schema.transactions.recurringId), ON_BOOKS))
       .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt));
-    return rows.map(toTransaction);
   }
 }

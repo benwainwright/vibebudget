@@ -109,6 +109,33 @@ export class TransactionStore extends PendingStore {
   }
 
   /**
+   * The transactions a scan for repeating payments looks at: from `from` to
+   * `to`, not already part of a schedule, a transfer or a split, and with a
+   * payee and an amount. Picked out here rather than after reading every
+   * transaction, as the home page runs this scan each time it shows.
+   */
+  async scheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {
+    const rows = await this.db
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          ON_BOOKS,
+          gte(schema.transactions.date, from),
+          lte(schema.transactions.date, to),
+          isNull(schema.transactions.recurringId),
+          isNull(schema.transactions.transferAccountId),
+          sql`${schema.transactions.categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`,
+          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
+          sql`${schema.transactions.amount} <> 0`,
+          sql`${schema.transactions.payee} <> ''`,
+        ),
+      )
+      .orderBy(...NEWEST_FIRST);
+    return rows.map(toTransaction);
+  }
+
+  /**
    * One page of transactions, newest first unless another order is given.
    * Each has the balance of its account once it is counted.
    */

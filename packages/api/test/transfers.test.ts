@@ -188,13 +188,13 @@ describe('transfer rules', () => {
       { importId: 'b2', date: '2026-12-12', amount: -900, payee: 'Cafe', memo: '' },
       { importId: 'b3', date: '2026-12-12', amount: -500, payee: 'ATM fee', memo: '', categoryId: 'income' },
     ];
-    const prepared = await automation.forImport(current, incoming, () => null);
+    const prepared = await automation.forImport(current, incoming, { payeeMemory: false });
     expect(prepared.map((tx) => tx.transferAccountId)).toEqual([cash, null, null]);
     expect(await t.repository.importTransactions(current, prepared)).toBe(3);
     const cashSides = await inAccount(cash);
     expect(cashSides.map((tx: { amount: number }) => tx.amount).sort()).toEqual([1000, 2000]);
     // Transfers aren't remembered by payee: the rule, which knows the account, decides.
-    expect((await t.repository.payeeCategories()).has('atm high st')).toBe(false);
+    expect((await t.repository.payeeCategories(['ATM High St'])).has('atm high st')).toBe(false);
   });
 
   it('let the bank take over a side the app made, when it arrives', async () => {

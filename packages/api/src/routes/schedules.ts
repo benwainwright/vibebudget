@@ -14,7 +14,9 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
       .get('/recurring', async (c) => c.json(await automation.recurringSummaries(), 200))
 
       /** Payments that repeat but have no schedule yet, newest first. */
-      .get('/recurring/suggestions', async (c) => c.json(await automation.suggestions(toIsoDate(now())), 200))
+      .get('/recurring/suggestions', zValidator('query', z.object({ scope: z.enum(['recent', 'all']).optional() })), async (c) =>
+        c.json(await automation.suggestions(toIsoDate(now()), c.req.valid('query').scope), 200),
+      )
 
       /** Stops suggesting a schedule for a pattern. */
       .post('/recurring/suggestions/dismiss', zValidator('json', z.object({ key: z.string().min(1).max(500) })), async (c) => {
@@ -24,7 +26,7 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
 
       .post('/recurring', zValidator('json', recurringSchema), async (c) => {
         const created = await repository.createRecurring(c.req.valid('json'));
-        await automation.relink(created.id);
+        await Promise.all([automation.relink(created.id), automation.forgetSuggestions()]);
         return c.json(await recurringSummary(created.id), 201);
       })
 
@@ -38,11 +40,13 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
         const changes = c.req.valid('json');
         await repository.updateRecurring(id, changes);
         if (changes.query || changes.categoryId) await automation.relink(id);
+        await automation.forgetSuggestions();
         return c.json(await recurringSummary(id), 200);
       })
 
       .delete('/recurring/:id', zValidator('param', idParam), async (c) => {
         await repository.deleteRecurring(c.req.valid('param').id);
+        await automation.forgetSuggestions();
         return c.json({ ok: true }, 200);
       })
   );

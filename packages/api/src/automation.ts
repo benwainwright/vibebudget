@@ -1,4 +1,5 @@
 import {
+  addDays,
   automate,
   findSchedules,
   matchesQueryText,
@@ -24,6 +25,22 @@ export interface ApplyResult {
 }
 
 const DISMISSED_KEY = 'dismissedScheduleSuggestions';
+
+const SUGGESTIONS_CACHE_KEY = 'scheduleSuggestionsCache';
+
+/**
+ * Which transactions a scan for repeating payments looks through: the last
+ * `RECENT_SUGGESTION_DAYS` (for the home page, which shows patterns that
+ * started lately), or all of them (on the Scheduled page, when asked).
+ */
+export type SuggestionScope = 'recent' | 'all';
+export const RECENT_SUGGESTION_DAYS = 183;
+
+/** A scan's result, kept for the rest of the day it was made. */
+interface CachedSuggestions {
+  date: IsoDate | null;
+  suggestions: ScheduleSuggestion[];
+}
 
 /** Applies rules and recurring transactions to transactions as they arrive, or on request. */
 export class Automation {
@@ -52,27 +69,35 @@ export class Automation {
 
   /**
    * Categorises and links bank transactions about to be imported. Rules and
-   * recurring transactions come first; `fallback` (the category last used for
-   * the payee) fills any gap.
+   * recurring transactions come first; then, with `payeeMemory` on, the
+   * category last used for the payee fills any gap.
    */
   async forImport<T extends ImportedTransaction>(
     accountId: string,
     transactions: readonly T[],
-    fallback: (transaction: T) => string | null,
+    { payeeMemory = true }: { payeeMemory?: boolean } = {},
   ): Promise<T[]> {
     const [rules, recurring, names] = await Promise.all([this.repository.listRules(), this.repository.listRecurring(), this.names()]);
-    return transactions.map((original) => {
+    const prepared = transactions.map((original) => {
       const result = automate({ ...original, accountId }, rules, recurring, names);
       // A rule's new name is used for everything after, the payee's last category included.
       const transaction = { ...original, payee: result.payee ?? original.payee };
       const fromRules = (transaction.categoryId ?? null) === null && result.categoryId !== null;
       return {
         ...transaction,
-        categoryId: transaction.categoryId ?? result.categoryId ?? fallback(transaction),
+        categoryId: transaction.categoryId ?? result.categoryId ?? null,
         recurringId: result.recurringId,
         transferAccountId: fromRules ? result.transferAccountId : null,
       };
     });
+    if (!payeeMemory) return prepared;
+    // Only the payees still without a category are looked up.
+    const memory = await this.repository.payeeCategories(
+      prepared.filter((transaction) => transaction.categoryId === null).map((transaction) => transaction.payee),
+    );
+    return prepared.map((transaction) =>
+      transaction.categoryId === null ? { ...transaction, categoryId: memory.get(transaction.payee.toLowerCase()) ?? null } : transaction,
+    );
   }
 
   /**
@@ -161,14 +186,36 @@ export class Automation {
     return this.apply({ rulesToo: false });
   }
 
-  /** Payments that look like a schedule nobody has set up, leaving out the ones you dismissed. */
-  async suggestions(today: IsoDate): Promise<ScheduleSuggestion[]> {
-    const [transactions, recurring, dismissed] = await Promise.all([
-      this.repository.listTransactions(),
-      this.repository.listRecurring(),
+  /**
+   * Payments that look like a schedule nobody has set up, leaving out the ones
+   * you dismissed. A scan reads a lot of transactions, so its result is kept
+   * until the day changes (or a schedule does) and the next ask scans again.
+   */
+  async suggestions(today: IsoDate, scope: SuggestionScope = 'all'): Promise<ScheduleSuggestion[]> {
+    const key = `${SUGGESTIONS_CACHE_KEY}:${scope}`;
+    const [cached, dismissed] = await Promise.all([
+      this.repository.getSetting<CachedSuggestions>(key),
       this.repository.getSetting<string[]>(DISMISSED_KEY),
     ]);
-    return findSchedules(transactions, recurring, today, dismissed ?? [], await this.names());
+    let found = cached?.date === today ? cached.suggestions : null;
+    if (!found) {
+      const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : '0000-01-01';
+      const [transactions, recurring, names] = await Promise.all([
+        this.repository.scheduleCandidates(from, today),
+        this.repository.listRecurring(),
+        this.names(),
+      ]);
+      found = findSchedules(transactions, recurring, today, [], names);
+      await this.repository.setSetting(key, { date: today, suggestions: found } satisfies CachedSuggestions);
+    }
+    const ignored = new Set(dismissed ?? []);
+    return found.filter((suggestion) => !ignored.has(suggestion.key));
+  }
+
+  /** Has the next ask for suggestions scan again, as after a schedule changes what's covered. */
+  async forgetSuggestions(): Promise<void> {
+    const stale: CachedSuggestions = { date: null, suggestions: [] };
+    await Promise.all((['recent', 'all'] as const).map((scope) => this.repository.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, stale)));
   }
 
   async dismissSuggestion(key: string): Promise<void> {

@@ -17,22 +17,30 @@ import { TypedInStore } from './typed-in.ts';
 
 /** Bringing in transactions from the bank, and what rules chose for them. */
 export class ImportStore extends TypedInStore {
-  /** The category most recently used for each payee, for auto-categorising imports. */
-  async payeeCategories(): Promise<Map<string, string>> {
+  /**
+   * The category most recently used for each of these payees (in lower case),
+   * for auto-categorising imports. Only the payees asked about, one row each,
+   * so a sync or webhook doesn't read every transaction there has ever been.
+   */
+  async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
+    const wanted = [...new Set(payees.map((payee) => payee.toLowerCase()).filter((payee) => payee !== ''))];
+    if (wanted.length === 0) return new Map();
     const rows = await this.db
-      .select({ payee: schema.transactions.payee, categoryId: schema.transactions.categoryId })
+      .selectDistinctOn([sql`lower(${schema.transactions.payee})`], {
+        payee: sql<string>`lower(${schema.transactions.payee})`,
+        categoryId: schema.transactions.categoryId,
+      })
       .from(schema.transactions)
       .where(
-        // A transfer needs its other account, which a payee's last category doesn't say.
-        sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID}) and ${schema.transactions.payee} <> ''`,
+        and(
+          // A transfer needs its other account, which a payee's last category doesn't say.
+          sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID})`,
+          // One parameter however many there are, written as a Postgres array.
+          sql`lower(${schema.transactions.payee}) = any(${`{${wanted.map((payee) => `"${payee.replace(/["\\]/g, '\\$&')}"`).join(',')}}`}::text[])`,
+        ),
       )
-      .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt));
-    const memory = new Map<string, string>();
-    for (const row of rows) {
-      const key = row.payee.toLowerCase();
-      if (!memory.has(key)) memory.set(key, row.categoryId as string);
-    }
-    return memory;
+      .orderBy(sql`lower(${schema.transactions.payee})`, desc(schema.transactions.date), desc(schema.transactions.createdAt));
+    return new Map(rows.map((row) => [row.payee, row.categoryId as string]));
   }
 
   /**
