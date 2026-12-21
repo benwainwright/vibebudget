@@ -19,11 +19,11 @@ export interface AutoBudgetStep {
   categoryId: string;
   amount: Minor;
   /**
-   * What the money is for: a scheduled payment (with its name and date), or
-   * the category's target, with the date it's due for one that comes round
-   * at least monthly.
+   * What the money is for: overspending this month, a scheduled payment (with
+   * its name and date), or the category's target, with the date it's due for
+   * one that comes round at least monthly.
    */
-  reason: { kind: 'payment'; name: string; date: IsoDate } | { kind: 'target'; date?: IsoDate };
+  reason: { kind: 'overspend' } | { kind: 'payment'; name: string; date: IsoDate } | { kind: 'target'; date?: IsoDate };
 }
 
 export interface AutoBudgetPeriod {
@@ -60,7 +60,11 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
 }
 
 /**
- * Assigns Ready to Assign to categories one pay period at a time:
+ * Assigns Ready to Assign to categories. First it covers any category that's
+ * overspent this month, top to bottom, so the overspending doesn't come out of
+ * next month's Ready to Assign. That money is assigned to the category this
+ * month, so it counts towards the month's target. Then one pay period at a
+ * time:
  *
  * 1. From today until the day before the next pay day, each unpaid scheduled
  *    payment gets enough in its category to cover it, day by day.
@@ -125,6 +129,13 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     add(given, key(month, categoryId), amount);
     steps.push({ month, categoryId, amount, reason });
   };
+
+  // Cover overspending first. The category is then back to zero (or still short, if the money ran out).
+  for (const line of ordered) {
+    if (line.available >= 0) continue;
+    give(startMonth, line.id, -line.available, { kind: 'overspend' });
+    balance.set(line.id, 0);
+  }
 
   // Every unpaid payment from today on, by day.
   const horizon = addDays(today, HORIZON_DAYS);

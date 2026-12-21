@@ -179,6 +179,32 @@ describe('autoBudget', () => {
     expect(result).toEqual({ assignments: [], steps: [], periods: [], assigned: 0, left: -400000 });
   });
 
+  it('covers overspending this month first, top to bottom, and counts it towards the target', () => {
+    const transactions = (income: number) => [
+      { date: '2026-12-01', amount: income, categoryId: INCOME_CATEGORY_ID },
+      // £200 assigned to groceries and £350 spent; £20 spent on fun with nothing assigned.
+      { date: '2026-12-05', amount: -35000, categoryId: 'groceries' },
+      { date: '2026-12-06', amount: -2000, categoryId: 'fun' },
+    ];
+    const overspent = budget({ transactions: transactions(500000) });
+    const result = autoBudget({ budget: overspent, schedules: [], paid: new Map(), today: '2026-12-15' });
+    expect(result.steps).toEqual([
+      { month: '2026-12', categoryId: 'groceries', amount: 15000, reason: { kind: 'overspend' } },
+      { month: '2026-12', categoryId: 'fun', amount: 2000, reason: { kind: 'overspend' } },
+      // Groceries' £350 now covers its £300 target, so only the phone's is left.
+      { month: '2026-12', categoryId: 'phone', amount: 3000, reason: { kind: 'target', date: '2026-12-01' } },
+    ]);
+    expect(result.left).toBe(500000 - 20000 - 20000);
+    // Nothing is left to come out of January.
+    const after = { ...overspent, assignments: [...overspent.assignments, ...result.assignments] };
+    expect(computeBudget(after, '2027-01').readyToAssign).toBe(result.left);
+
+    // With only £100 to assign, groceries gets it all and is still £50 short.
+    const short = autoBudget({ budget: budget({ transactions: transactions(30000) }), schedules: [], paid: new Map(), today: '2026-12-15' });
+    expect(short.steps).toEqual([{ month: '2026-12', categoryId: 'groceries', amount: 10000, reason: { kind: 'overspend' } }]);
+    expect(short.left).toBe(0);
+  });
+
   it('names the month a period spends most of its days in', () => {
     expect(periodMonth('2026-12-15', '2027-01-14')).toBe('2026-12');
     expect(periodMonth('2026-12-28', '2027-01-27')).toBe('2027-01');

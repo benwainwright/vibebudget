@@ -61,7 +61,9 @@ runs locally with one command and no database to install.
 - **Rules** categorise imports; **scheduled transactions** (repeating or
   one-off, with an expected amount) recognise bills and pay. Mark your pay as
   **salary**. Any transaction's menu can start a rule or a schedule from it.
-- **Auto budget** works one pay period at a time, from today: it funds each
+- **Auto budget** first covers any category overspent this month, top to
+  bottom, so the overspending doesn't come out of next month. Then it works
+  one pay period at a time, from today: it funds each
   unpaid scheduled payment up to the day before the next pay day, then tops
   categories up to their targets from the top of the list down. A target is per
   calendar month, so planning next month while this one runs funds both months'
