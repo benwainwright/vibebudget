@@ -31,7 +31,8 @@ export function AutoBudgetNotice() {
   }
 
   if (data.unseen === 0) return null;
-  const newest = data.runs.find((run) => run.trigger.kind === 'income') as (typeof data.runs)[number];
+  const newest = data.runs.find((run) => run.trigger.kind === 'income');
+  if (!newest) return null;
   const failed = newest.status === 'failed';
   return (
     <Alert

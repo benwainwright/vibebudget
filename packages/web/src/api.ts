@@ -38,11 +38,13 @@ export const changedElsewhere = changed;
  * The browser keeps the home page's data for a few minutes. Asking for it
  * with the number of changes made so far means that after a change it is
  * fetched afresh, while nothing has changed it comes from the browser.
+ * The build's id goes in too: a new version of the app may expect data of a
+ * new shape, so it never gets what the browser kept for an older one.
  */
 function withCacheVersion(input: RequestInfo | URL): RequestInfo | URL {
   const url = new URL(String(input), window.location.origin);
   if (!isBrowserCached(url.pathname)) return input;
-  url.searchParams.set(CACHE_VERSION_PARAM, cacheVersion());
+  url.searchParams.set(CACHE_VERSION_PARAM, `${__BUILD_ID__}.${cacheVersion()}`);
   return url;
 }
 

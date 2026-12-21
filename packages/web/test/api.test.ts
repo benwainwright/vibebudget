@@ -10,15 +10,15 @@ describe('api client', () => {
     expect(api.requests[0]?.headers.get('authorization')).toBe('Bearer abc');
   });
 
-  it('asks afresh for the home page’s data after a change, even one that failed, and for nothing else', async () => {
+  it('asks afresh for the home page’s data after a change, even one that failed, or in a new build, and for nothing else', async () => {
     const api = mockApi({ 'GET /api/dashboard': {}, 'GET /api/transactions': { items: [], nextCursor: null }, 'POST /api/groups': {} });
     localStorage.removeItem('budget.cacheVersion');
     await unwrap(client.dashboard.$get());
     await unwrap(client.transactions.$get({ query: {} }));
-    expect(api.requests.map((request) => request.cacheVersion)).toEqual(['0', null]);
+    expect(api.requests.map((request) => request.cacheVersion)).toEqual([`${__BUILD_ID__}.0`, null]);
     await unwrap(client.groups.$post({ json: { name: 'Bills' } }));
     await unwrap(client.dashboard.$get());
-    expect(api.requests.at(-1)?.cacheVersion).toBe('1');
+    expect(api.requests.at(-1)?.cacheVersion).toBe(`${__BUILD_ID__}.1`);
     mockApi({ 'POST /api/groups': { status: 400, body: { error: 'No' } } });
     await expect(unwrap(client.groups.$post({ json: { name: 'Bills' } }))).rejects.toThrow('No');
     expect(localStorage.getItem('budget.cacheVersion')).toBe('2');

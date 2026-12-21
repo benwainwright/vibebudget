@@ -20,6 +20,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { prefetchEverything, queries, ROUTE_DATA, useAccounts } from '../queries.ts';
 import { Amount } from '../ui.tsx';
 import { AutoBudgetNotice } from './AutoBudgetNotice.tsx';
+import { ErrorBoundary, Failed } from './ErrorBoundary.tsx';
 import { PotsNav } from './PotsNav.tsx';
 
 /** A link in the sidebar, with something on the right such as a balance. */
@@ -202,8 +203,13 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             minWidth: 0,
           }}
         >
-          <AutoBudgetNotice />
-          <Outlet />
+          {/* A notice or page that can't be drawn says so, and the menu still works to go elsewhere. */}
+          <ErrorBoundary fallback={null}>
+            <AutoBudgetNotice />
+          </ErrorBoundary>
+          <ErrorBoundary fallback={<Failed title="This page couldn’t be shown" />} resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </AntLayout.Content>
       </AntLayout>
       {narrow && location.pathname !== '/add' && (

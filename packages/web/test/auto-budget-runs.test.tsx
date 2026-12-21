@@ -111,6 +111,14 @@ describe('telling you what auto budget did', () => {
     expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
   });
 
+  it('says nothing when the runs you missed were none that income set off', async () => {
+    setUp({ runs: [run('run-1', { trigger: { kind: 'manual' } })], running: false, unseen: 1 });
+    renderApp('/budget/2026-12');
+    expect(await screen.findByRole('link', { name: 'What it did' })).toBeInTheDocument();
+    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1'));
+    expect(screen.queryByRole('button', { name: 'See what it did' })).not.toBeInTheDocument();
+  });
+
   it('says when it can’t note that you’ve seen them', async () => {
     setUp(
       { runs: [run('run-1')], running: false, unseen: 1 },

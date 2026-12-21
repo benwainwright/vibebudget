@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { AppRoutes, browserCache, Providers } from './App.tsx';
+import { ErrorBoundary, Failed } from './components/ErrorBoundary.tsx';
 
 /**
  * Cached data from another build is thrown away, since its shape may have
@@ -17,7 +18,9 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <Providers persist={browserCache(window.localStorage, CACHE_ID)}>
       {/* Pages change at once when a link is pressed, rather than as a transition that waits on other drawing. */}
       <BrowserRouter useTransitions={false}>
-        <AppRoutes />
+        <ErrorBoundary fallback={<Failed title="Budget couldn’t be shown" />}>
+          <AppRoutes />
+        </ErrorBoundary>
       </BrowserRouter>
     </Providers>
   </StrictMode>,

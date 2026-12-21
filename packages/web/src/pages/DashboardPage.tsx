@@ -13,6 +13,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
+import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
 import { useForecastTargets } from '../components/ForecastReport.tsx';
 import { WaitingForBank } from '../components/WaitingForBank.tsx';
 import { formatDate, money } from '../format.ts';
@@ -387,7 +388,8 @@ export function DashboardPage() {
           .filter((id) => !layout.hidden.includes(id))
           .map((id) => (
             <div key={id} className="dashboard-section" data-section={id}>
-              {sections[id]()}
+              {/* One card that can't be drawn shows a notice, and the rest of the page still shows. */}
+              <ErrorBoundary fallback={<Failed title="This card couldn’t be shown" />}>{sections[id]()}</ErrorBoundary>
             </div>
           ))}
       </div>
