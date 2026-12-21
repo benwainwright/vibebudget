@@ -35,6 +35,14 @@ export interface PushSubscriptionRecord {
   keys: { p256dh: string; auth: string };
 }
 
+/** What a push notification says, and the page it opens. */
+export interface PushMessage {
+  card: string;
+  title: string;
+  body: string;
+  url: string;
+}
+
 /** Sends one push message; rejects with a statusCode of 404 or 410 when the subscription has gone. */
 export type PushSender = (subscription: PushSubscriptionRecord, payload: string, origin: string) => Promise<void>;
 
@@ -142,6 +150,34 @@ export class Warnings {
     );
   }
 
+  /** Sends a notification to every subscribed device. A device that can't be reached doesn't stop the rest. */
+  async notify(message: PushMessage, origin: string): Promise<void> {
+    await this.sendAll(await this.subscriptions(), message, origin);
+  }
+
+  /**
+   * Sends to each device, and stops sending to one whose browser dropped it,
+   * or that the app was removed from. Returns the devices still subscribed.
+   */
+  private async sendAll(subscriptions: PushSubscriptionRecord[], message: PushMessage, origin: string): Promise<PushSubscriptionRecord[]> {
+    const payload = JSON.stringify(message);
+    const kept: PushSubscriptionRecord[] = [];
+    for (const subscription of subscriptions) {
+      try {
+        await this.send(subscription, payload, origin);
+        kept.push(subscription);
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) await this.unsubscribe(subscription.endpoint);
+        else {
+          kept.push(subscription);
+          logEvent('push', 'Couldn’t send a notification', { card: message.card, error: (error as Error).message });
+        }
+      }
+    }
+    return kept;
+  }
+
   /**
    * Compares the warnings with last time, and for each card with something
    * new wrong, notifies every subscribed device. Returns the cards sent.
@@ -158,23 +194,11 @@ export class Warnings {
       // The first check only notes where things stand.
       if (before === null) return [];
       const turned = WARNING_CARDS.filter((card) => warnings[card].keys.some((key) => !(before[card] ?? []).includes(key)));
-      const dropped = new Set<string>();
+      let devices = subscriptions;
       for (const card of turned) {
         const { title, body } = warnings[card];
         // Each opens the home page, where the card says what to do.
-        const payload = JSON.stringify({ card, title, body, url: '/' });
-        for (const subscription of subscriptions.filter((candidate) => !dropped.has(candidate.endpoint))) {
-          try {
-            await this.send(subscription, payload, origin);
-          } catch (error) {
-            const status = (error as { statusCode?: number }).statusCode;
-            // The browser dropped it, or the app was removed: stop sending there.
-            if (status === 404 || status === 410) {
-              dropped.add(subscription.endpoint);
-              await this.unsubscribe(subscription.endpoint);
-            } else logEvent('push', 'Couldn’t send a notification', { card, error: (error as Error).message });
-          }
-        }
+        devices = await this.sendAll(devices, { card, title, body, url: '/' }, origin);
         logEvent('push', 'Warning turned red', { card, devices: subscriptions.length });
       }
       return turned;

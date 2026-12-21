@@ -19,6 +19,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { prefetchEverything, queries, ROUTE_DATA, useAccounts } from '../queries.ts';
 import { Amount } from '../ui.tsx';
+import { AutoBudgetNotice } from './AutoBudgetNotice.tsx';
 import { PotsNav } from './PotsNav.tsx';
 
 /** A link in the sidebar, with something on the right such as a balance. */
@@ -201,6 +202,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             minWidth: 0,
           }}
         >
+          <AutoBudgetNotice />
           <Outlet />
         </AntLayout.Content>
       </AntLayout>

@@ -207,7 +207,7 @@ describe('Monzo webhooks', () => {
     await settled('tx_bonus', 'BONUS');
     expect(await Promise.all(recorded.mock.results.map((result) => result.value))).toEqual([
       { accountId, imported: 1 },
-      { accountId, imported: 1, income: 1 },
+      { accountId, imported: 1, income: [{ date: '2026-12-14', payee: 'BONUS', amount: 10000 }] },
     ]);
   });
 

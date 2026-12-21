@@ -34,8 +34,8 @@ export function createApp(deps: AppDependencies) {
   const now = deps.now ?? (() => new Date());
   const automation = new Automation(repository);
   const pots = new PotSync(repository, bank, now);
-  const autoBudgeter = new AutoBudgeter(repository, pots, now);
   const warnings = new Warnings(repository, now, deps.sendPush ?? webPushSender(deps.authSecret));
+  const autoBudgeter = new AutoBudgeter(repository, pots, now, warnings);
 
   const app = new Hono().basePath('/api');
 

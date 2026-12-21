@@ -10,7 +10,7 @@ import {
   type PayeeSummary,
   type NotSamePayeesInput,
 } from '@budget/core';
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, notInArray, sql } from 'drizzle-orm';
 import { exportData, importData, type ExportFile, type ImportSummary } from '../data-transfer.ts';
 import * as schema from '../db/schema.ts';
 import { type PotTransferRecord, id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
@@ -265,6 +265,31 @@ export class SettingsStore extends RuleStore {
       .from(schema.potTransfers)
       .orderBy(desc(schema.potTransfers.createdAt), desc(schema.potTransfers.id))
       .limit(limit)) as PotTransferRecord[];
+  }
+
+  /** Notes that auto budget has started, keeping only the most recent runs. */
+  async startAutoBudgetRun(run: { id: string; trigger: unknown; startedAt: string }, keep: number): Promise<void> {
+    await this.db.insert(schema.autoBudgetRuns).values(run);
+    const kept = this.db
+      .select({ id: schema.autoBudgetRuns.id })
+      .from(schema.autoBudgetRuns)
+      .orderBy(desc(schema.autoBudgetRuns.startedAt), desc(schema.autoBudgetRuns.id))
+      .limit(keep);
+    await this.db.delete(schema.autoBudgetRuns).where(notInArray(schema.autoBudgetRuns.id, kept));
+  }
+
+  /** Notes that a run of auto budget has finished: what it did, or what went wrong. */
+  async finishAutoBudgetRun(id: string, finish: { finishedAt: string; outcome: unknown; error: string | null }): Promise<void> {
+    await this.db.update(schema.autoBudgetRuns).set(finish).where(eq(schema.autoBudgetRuns.id, id));
+  }
+
+  /** The most recent runs of auto budget, newest first. */
+  async recentAutoBudgetRuns(limit: number) {
+    return this.db
+      .select()
+      .from(schema.autoBudgetRuns)
+      .orderBy(desc(schema.autoBudgetRuns.startedAt), desc(schema.autoBudgetRuns.id))
+      .limit(limit);
   }
 
   /** Everything in the app, for moving it to another copy. */

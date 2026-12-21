@@ -104,7 +104,16 @@ describe('autoBudget', () => {
     expect(result.assigned).toBe(480000);
     expect(result.left).toBe(0);
     expect(result.assignments).toContainEqual({ month: '2027-01', categoryId: 'rent', amount: 100000 });
-    expect(result.steps[0]?.reason).toEqual({ kind: 'payment', name: 'Rent', date: '2026-12-20' });
+    // Each step says why: rent had nothing towards its £1,000; groceries had £200 of its £300 target.
+    expect(result.steps[0]?.reason).toEqual({ kind: 'payment', name: 'Rent', date: '2026-12-20', cost: 100000, had: 0 });
+    expect(result.steps[2]?.reason).toEqual({
+      kind: 'target',
+      date: '2026-12-31',
+      rule: expect.objectContaining({ kind: 'monthly', amount: 30000 }),
+      goal: 30000,
+      had: 20000,
+    });
+    expect(result.available).toBe(480000);
   });
 
   it('counts money already assigned to later months', () => {
@@ -182,7 +191,7 @@ describe('autoBudget', () => {
   it('does nothing without money to assign', () => {
     const overspent = budget({ assignments: [{ month: '2026-12', categoryId: 'fun', amount: 900000 }] });
     const result = autoBudget({ budget: overspent, schedules, paid, today: '2026-12-15' });
-    expect(result).toEqual({ assignments: [], steps: [], periods: [], assigned: 0, left: -400000 });
+    expect(result).toEqual({ assignments: [], steps: [], periods: [], available: 0, assigned: 0, left: -400000 });
   });
 
   it('covers overspending this month first, top to bottom, and counts it towards the target', () => {
@@ -195,10 +204,15 @@ describe('autoBudget', () => {
     const overspent = budget({ transactions: transactions(500000) });
     const result = autoBudget({ budget: overspent, schedules: [], paid: new Map(), today: '2026-12-15' });
     expect(result.steps).toEqual([
-      { month: '2026-12', categoryId: 'groceries', amount: 15000, reason: { kind: 'overspend' } },
-      { month: '2026-12', categoryId: 'fun', amount: 2000, reason: { kind: 'overspend' } },
+      { month: '2026-12', categoryId: 'groceries', amount: 15000, reason: { kind: 'overspend', overspent: 15000 } },
+      { month: '2026-12', categoryId: 'fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
       // Groceries' £350 now covers its £300 target, so only the phone's is left.
-      { month: '2026-12', categoryId: 'phone', amount: 3000, reason: { kind: 'target', date: '2026-12-31' } },
+      {
+        month: '2026-12',
+        categoryId: 'phone',
+        amount: 3000,
+        reason: { kind: 'target', date: '2026-12-31', rule: expect.objectContaining({ amount: 3000 }), goal: 3000, had: 0 },
+      },
     ]);
     expect(result.left).toBe(500000 - 20000 - 20000);
     // Nothing is left to come out of January.
@@ -212,7 +226,9 @@ describe('autoBudget', () => {
       paid: new Map(),
       today: '2026-12-15',
     });
-    expect(short.steps).toEqual([{ month: '2026-12', categoryId: 'groceries', amount: 10000, reason: { kind: 'overspend' } }]);
+    expect(short.steps).toEqual([
+      { month: '2026-12', categoryId: 'groceries', amount: 10000, reason: { kind: 'overspend', overspent: 15000 } },
+    ]);
     expect(short.left).toBe(0);
   });
 

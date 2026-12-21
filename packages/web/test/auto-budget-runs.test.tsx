@@ -1,0 +1,255 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { emptyBudget, mockApi, renderApp } from './harness.tsx';
+
+const rule = (overrides: Record<string, unknown> = {}) => ({
+  kind: 'monthly',
+  mode: 'add',
+  amount: 30000,
+  dueDate: null,
+  repeat: true,
+  every: 1,
+  unit: 'month',
+  ...overrides,
+});
+
+const payroll = { kind: 'income', via: 'webhook', income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 250000 }] };
+
+const run = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  trigger: payroll,
+  status: 'done',
+  startedAt: '2026-12-14T12:00:00.000Z',
+  finishedAt: '2026-12-14T12:00:01.000Z',
+  outcome: {
+    available: 250000,
+    assigned: 50000,
+    left: 200000,
+    periods: [{ start: '2026-12-14', end: '2027-01-13', month: '2026-12' }],
+    steps: [],
+    pots: null,
+  },
+  error: null,
+  ...overrides,
+});
+
+/** The home page, with auto budget's runs as given. */
+function setUp(runs: unknown, more: Record<string, unknown> = {}) {
+  return mockApi({
+    'GET /api/accounts': [],
+    'GET /api/budget/2026-12': emptyBudget('2026-12'),
+    'GET /api/budget/auto/runs': runs,
+    'POST /api/budget/auto/runs/seen': { ok: true },
+    ...more,
+  });
+}
+
+describe('telling you what auto budget did', () => {
+  it('says while it runs, and fetches the budget afresh once a run you didn’t see finishes', async () => {
+    localStorage.setItem('budget.lastAutoBudgetRun', 'old');
+    const replies = [
+      { runs: [run('new', { status: 'running', finishedAt: null, outcome: null }), run('old')], running: true, unseen: 0 },
+      { runs: [run('new'), run('old')], running: false, unseen: 0 },
+    ];
+    const api = setUp(() => (replies.length > 1 ? replies.shift() : replies[0]));
+    renderApp('/budget/2026-12');
+    expect(await screen.findByText('Auto budget is running')).toBeInTheDocument();
+    expect(screen.getByText('ACME Payroll paid in £2,500.00 as it arrived. The budget will update when it’s done.')).toBeInTheDocument();
+    const before = api.sent('GET', '/api/budget/2026-12').length;
+    // It looks again a few seconds later.
+    await waitFor(() => expect(screen.queryByText('Auto budget is running')).not.toBeInTheDocument(), { timeout: 6000 });
+    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('new'));
+    await waitFor(() => expect(api.sent('GET', '/api/budget/2026-12').length).toBeGreaterThan(before));
+    // Nothing new was set off by income, so there's nothing more to say.
+    expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
+  }, 20_000);
+
+  it('says what ran since you last looked, until you dismiss it', async () => {
+    const api = setUp({ runs: [run('run-1')], running: false, unseen: 1 });
+    const { user } = renderApp('/budget/2026-12');
+    expect(await screen.findByText('Auto budget assigned £500.00')).toBeInTheDocument();
+    expect(screen.getByText(/^ACME Payroll paid in £2,500\.00 as it arrived, Mon 14 Dec/)).toBeInTheDocument();
+    // The first run this device sees isn't news to its cache.
+    expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(1));
+    expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: '2026-12-14T12:00:00.000Z' });
+    await waitFor(() => expect(screen.queryByText('Auto budget assigned £500.00')).not.toBeInTheDocument());
+  });
+
+  it('counts the runs you missed, and opens what they did', async () => {
+    const twice = {
+      kind: 'income',
+      via: 'daily sync',
+      income: [
+        { date: '2026-12-14', payee: 'ACME Payroll', amount: 100000 },
+        { date: '2026-12-14', payee: 'Bonus Ltd', amount: 5000 },
+      ],
+    };
+    const runs = [
+      run('run-2', { trigger: twice, status: 'failed', outcome: null, error: 'Database is down' }),
+      run('run-1', { trigger: { kind: 'manual' } }),
+      run('run-0', { startedAt: '2026-12-13T12:00:00.000Z' }),
+    ];
+    const api = setUp({ runs, running: false, unseen: 2 });
+    const { user } = renderApp('/budget/2026-12');
+    expect(await screen.findByText('Auto budget ran 2 times since you last looked')).toBeInTheDocument();
+    expect(screen.getByText(/^Last: 2 payments came in, £1,050\.00 in all at the daily sync/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'See what it did' }));
+    // The page says it all itself, and notes you've seen them.
+    expect(await screen.findByRole('heading', { name: 'What auto budget did' })).toBeInTheDocument();
+    expect(screen.queryByText('Auto budget ran 2 times since you last looked')).not.toBeInTheDocument();
+    expect(screen.getByText('It stopped part of the way through: Database is down')).toBeInTheDocument();
+    await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: runs[0]?.startedAt }));
+  });
+
+  it('says nothing when there’s nothing new, or the runs can’t be read', async () => {
+    setUp({ runs: [run('run-1')], running: false, unseen: 0 });
+    renderApp('/budget/2026-12');
+    expect(await screen.findByRole('link', { name: 'What it did' })).toHaveAttribute('href', '/auto-budget');
+    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1'));
+    expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
+  });
+
+  it('says when it can’t note that you’ve seen them', async () => {
+    setUp(
+      { runs: [run('run-1')], running: false, unseen: 1 },
+      { 'POST /api/budget/auto/runs/seen': { status: 500, body: { error: 'No' } } },
+    );
+    renderApp('/auto-budget');
+    expect(await screen.findByText('No')).toBeInTheDocument();
+  });
+});
+
+describe('what auto budget did', () => {
+  const steps = [
+    { month: '2026-12', categoryId: 'fun', categoryName: 'Fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
+    { month: '2026-12', categoryId: 'food', categoryName: 'Food', amount: 1000, reason: { kind: 'overspend', overspent: 1500 } },
+    {
+      month: '2027-01',
+      categoryId: 'rent',
+      categoryName: 'Rent',
+      amount: 100000,
+      reason: { kind: 'payment', name: 'Landlord', date: '2027-01-01', cost: 100000, had: 0 },
+    },
+    {
+      month: '2026-12',
+      categoryId: 'phone',
+      categoryName: 'Phone',
+      amount: 2000,
+      reason: { kind: 'target', date: '2026-12-31', rule: rule({ amount: 3000 }), goal: 3000, had: 1000 },
+    },
+    {
+      month: '2027-01',
+      categoryId: 'car',
+      categoryName: 'Car',
+      amount: 500,
+      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12000, dueDate: '2027-06-01', unit: 'year' }), goal: 1000, had: 0 },
+    },
+    {
+      month: '2027-01',
+      categoryId: 'gym',
+      categoryName: 'Gym',
+      amount: 1000,
+      reason: { kind: 'payment', name: 'PureGym', date: '2027-01-05', cost: 3500, had: 500 },
+    },
+  ];
+  const full = run('full', {
+    outcome: {
+      available: 106500,
+      assigned: 106500,
+      left: 0,
+      periods: [
+        { start: '2026-12-14', end: '2026-12-27', month: '2026-12' },
+        { start: '2026-12-28', end: '2027-01-27', month: '2027-01' },
+      ],
+      steps,
+      pots: {
+        moves: [
+          { name: 'Bills', amount: 100000, error: null },
+          { name: 'Holiday', amount: -2000, error: 'Refused' },
+        ],
+        error: null,
+      },
+    },
+  });
+
+  it('explains each amount it gave, month by month, and the pots it moved money between', async () => {
+    setUp({ runs: [full], running: false, unseen: 0 });
+    renderApp('/auto-budget');
+    expect(
+      await screen.findByText('There was £1,065.00 to share out. It assigned £1,065.00, leaving £0.00 in Ready to Assign.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan\./)).toBeInTheDocument();
+
+    const december = screen.getByRole('region', { name: 'For December 2026' });
+    expect(
+      within(december)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'FunIt was overspent by £20.00 this month. Overspending is covered first, so it doesn’t come out of next month’s money.£20.00',
+      'FoodIt was overspent by £15.00 this month. Overspending is covered first, so it doesn’t come out of next month’s money. The money ran out here, leaving it £5.00 short.£10.00',
+      'PhoneIts target is £30.00 by the last day of each month. December 2026 needed £30.00 for it, due 31 Dec, and had £10.00.£20.00',
+    ]);
+    const january = screen.getByRole('region', { name: 'For January 2027' });
+    expect(
+      within(january)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'RentLandlord (£1,000.00) is due on 1 Jan, and Rent had £0.00 towards it.£1,000.00',
+      'CarIts target is £120.00 by 1 Jun each year. January 2027 needed £10.00 for it, and had £0.00. The money ran out here, leaving it £5.00 short.£5.00',
+      'GymPureGym (£35.00) is due on 5 Jan, and Gym had £5.00 towards it. The money ran out here, leaving it £20.00 short.£10.00',
+    ]);
+    const pots = screen.getByRole('region', { name: 'Pots' });
+    expect(within(pots).getByText('£1,000.00 into Bills')).toBeInTheDocument();
+    expect(within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused')).toBeInTheDocument();
+  });
+
+  it('lists each run, opening the one asked for', async () => {
+    const runs = [
+      run('running', { status: 'running', finishedAt: null, outcome: null, trigger: { ...payroll, via: 'sync' } }),
+      run('nothing', {
+        outcome: { ...full.outcome, available: 5000, assigned: 0, left: 5000, steps: [], periods: [], pots: { moves: [], error: null } },
+      }),
+      run('empty', {
+        outcome: { ...full.outcome, available: 0, assigned: 0, left: 0, steps: [], pots: { moves: [], error: 'Monzo is down' } },
+      }),
+      run('stopped', { status: 'failed', outcome: null, error: 'It stopped before it finished' }),
+    ];
+    setUp({ runs, running: true, unseen: 0 });
+    const { user } = renderApp('/auto-budget?run=nothing');
+    expect(
+      await screen.findByText(
+        'There was £50.00 to share out, but every overspent category, payment and target already had what it needed, so it changed nothing.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('The pots already held the right amounts.')).toBeInTheDocument();
+    expect(screen.queryByText(/It planned one pay period/)).not.toBeInTheDocument();
+    expect(screen.getByText('Running')).toBeInTheDocument();
+    expect(screen.getByText('Didn’t finish')).toBeInTheDocument();
+    expect(screen.getAllByText('Auto budget had nothing to assign')).toHaveLength(2);
+    expect(screen.getByText(/ACME Payroll paid in £2,500\.00 when you synced\./)).toBeInTheDocument();
+
+    await user.click(screen.getByText('Auto budget is running'));
+    expect(await screen.findByText('It’s sharing out your money now. This will fill in when it’s done.')).toBeInTheDocument();
+    await user.click(screen.getAllByText('Auto budget had nothing to assign')[1] as HTMLElement);
+    expect(await screen.findByText('There was no money in Ready to Assign, so it changed nothing.')).toBeInTheDocument();
+    expect(screen.getByText('Couldn’t move money between pots: Monzo is down')).toBeInTheDocument();
+    await user.click(screen.getByText('Auto budget didn’t finish'));
+    expect(await screen.findByText('It stopped part of the way through: It stopped before it finished')).toBeInTheDocument();
+  });
+
+  it('says when it hasn’t run yet, or the runs can’t be read', async () => {
+    setUp({ runs: [], running: false, unseen: 0 });
+    renderApp('/auto-budget');
+    expect(await screen.findByText('Auto budget hasn’t run yet.')).toBeInTheDocument();
+  });
+
+  it('says when the runs can’t be read', async () => {
+    setUp({ status: 500, body: { error: 'Database is down' } });
+    renderApp('/auto-budget');
+    expect(await screen.findByText('Database is down')).toBeInTheDocument();
+  });
+});

@@ -31,6 +31,9 @@ const CACHE_VERSION_KEY = 'budget.cacheVersion';
 const cacheVersion = () => localStorage.getItem(CACHE_VERSION_KEY) ?? '0';
 const changed = () => localStorage.setItem(CACHE_VERSION_KEY, String(Number(cacheVersion()) + 1));
 
+/** Notes a change made away from this browser, such as auto budget run when income came in, so kept data isn't used. */
+export const changedElsewhere = changed;
+
 /**
  * The browser keeps the home page's data for a few minutes. Asking for it
  * with the number of changes made so far means that after a change it is

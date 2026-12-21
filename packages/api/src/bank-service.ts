@@ -34,11 +34,18 @@ export const potOpeningId = (potId: string) => `pot-opening:${potId}`;
 const FROM_POT = ':from-pot';
 const fromPotId = (billId: string) => `${billId}${FROM_POT}`;
 
+/** Money that came in, as a sync found it. */
+export interface IncomeArrived {
+  date: string;
+  payee: string;
+  amount: number;
+}
+
 export interface SyncResult {
   accountId: string;
   imported: number;
-  /** How many of the new transactions are income: categorised as income, or matched to your salary. Left out when none. */
-  income?: number;
+  /** The new transactions that are income: categorised as income, or matched to your salary. Left out when none. */
+  income?: IncomeArrived[];
   error?: string;
 }
 
@@ -241,8 +248,8 @@ export class BankService {
       await this.repository.markSynced(potAccounts.get(pot.id) as string, this.now().toISOString(), pot.balance);
     }
     // A first sync brings in history, not new income.
-    const income = firstSync ? 0 : await this.countIncome(booked, added);
-    return { accountId, imported: added.size, ...(income > 0 ? { income } : {}) };
+    const income = firstSync ? [] : await this.incomeIn(booked, added);
+    return { accountId, imported: added.size, ...(income.length > 0 ? { income } : {}) };
   }
 
   /**
@@ -523,20 +530,22 @@ export class BankService {
     const booked = { ...categorised, ...(await this.repository.pendingChoices(accountId)).get(payment.importId) };
     const added = new Set(await this.repository.importNew(accountId, [booked]));
     await this.repository.removePending(accountId, payment.importId);
-    const income = await this.countIncome([booked], added);
-    return { accountId, imported: added.size, ...(income > 0 ? { income } : {}) };
+    const income = await this.incomeIn([booked], added);
+    return { accountId, imported: added.size, ...(income.length > 0 ? { income } : {}) };
   }
 
-  /** How many of the transactions just added are income: categorised as income, or matched to your salary. */
-  private async countIncome(booked: readonly ImportedTransaction[], added: ReadonlySet<string>): Promise<number> {
+  /** The transactions just added that are income: categorised as income, or matched to your salary. */
+  private async incomeIn(booked: readonly ImportedTransaction[], added: ReadonlySet<string>): Promise<IncomeArrived[]> {
     const salaries = new Set(
       (await this.repository.listRecurring()).filter((schedule) => schedule.isSalary).map((schedule) => schedule.id),
     );
-    return booked.filter(
-      (transaction) =>
-        added.has(transaction.importId) &&
-        (transaction.categoryId === INCOME_CATEGORY_ID || salaries.has(transaction.recurringId as string)),
-    ).length;
+    return booked
+      .filter(
+        (transaction) =>
+          added.has(transaction.importId) &&
+          (transaction.categoryId === INCOME_CATEGORY_ID || salaries.has(transaction.recurringId as string)),
+      )
+      .map(({ date, payee, amount }) => ({ date, payee, amount }));
   }
 
   /**

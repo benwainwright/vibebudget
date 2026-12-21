@@ -21,8 +21,11 @@ import {
 } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { BadRequestError } from '../errors.ts';
 import { type AppContext, idParam, monthParam } from './context.ts';
+
+const autoBudgetSeenSchema = z.object({ startedAt: z.iso.datetime() });
 
 /** The budget, the home page and reports. */
 export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
@@ -75,6 +78,15 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
 
       /** Assigns Ready to Assign to scheduled payments and targets, one pay period at a time. */
       .post('/budget/auto', async (c) => c.json(await autoBudgeter.run(), 200))
+
+      /** The most recent runs of auto budget, what each did and why, and whether one is running now. */
+      .get('/budget/auto/runs', async (c) => c.json(await autoBudgeter.recent(), 200))
+
+      /** Notes that you've seen what auto budget did, up to the run started at `startedAt`. */
+      .post('/budget/auto/runs/seen', zValidator('json', autoBudgetSeenSchema), async (c) => {
+        await autoBudgeter.markSeen(c.req.valid('json').startedAt);
+        return c.json({ ok: true }, 200);
+      })
 
       /** Sets a category's target from this month on, until a later month's. */
       .put(

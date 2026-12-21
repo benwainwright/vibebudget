@@ -419,7 +419,7 @@ describe('auto budget', () => {
   it('runs auto budget and says what it did', async () => {
     const pots = { live: true, plan: null, made: [] };
     const replies: unknown[] = [
-      { assigned: 50000, left: 0, pots },
+      { id: 'run-1', assigned: 50000, left: 0, pots },
       { assigned: 0, left: 100, pots },
       { assigned: 0, left: 0, pots: { error: 'Monzo is down' } },
       { status: 500, body: { error: 'Server fell over' } },
@@ -438,6 +438,8 @@ describe('auto budget', () => {
       expect(await screen.findByText(message)).toBeInTheDocument();
     }
     expect(api.sent('POST', '/api/budget/auto')).toHaveLength(4);
+    // You saw that run happen, so it isn't news later.
+    expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
     // The budget is reloaded after each run.
     await waitFor(() => expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1));
   }, 20_000);

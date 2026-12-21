@@ -303,3 +303,18 @@ export const potTransfers = pgTable('pot_transfers', {
   error: text('error'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 });
+
+/**
+ * Each time auto budget ran, and what it did, so the app can say so. While it
+ * runs, `finishedAt` is null; `outcome` is what it assigned and why, and
+ * `error` what went wrong if it didn't finish.
+ */
+export const autoBudgetRuns = pgTable('auto_budget_runs', {
+  id: text('id').primaryKey(),
+  /** What started it: you, or income arriving. */
+  trigger: jsonb('trigger').notNull(),
+  startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).notNull(),
+  finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+  outcome: jsonb('outcome'),
+  error: text('error'),
+});

@@ -71,7 +71,11 @@ runs locally with one command and no database to install.
   towards them, and a month's payments stand in for its target when larger. Then
   it moves on to the next pay period until
   Ready to Assign runs out. It can run by itself whenever a sync brings in
-  income.
+  income. Each run is kept: a notice above every page says while one is
+  running, and when one has run since you last looked (with a push
+  notification too, if they're on), and the **What auto budget did** page
+  lists each amount it gave a category and why, month by month, and the pots
+  it moved money between.
 - **Monzo pots** can follow the budget. Link a pot to a group or a category and
   it holds what's available there this month; a **later** pot holds what's
   assigned to future months, and moves into the other pots a chosen number of

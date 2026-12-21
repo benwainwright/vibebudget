@@ -284,6 +284,7 @@ export function BudgetPage() {
           >
             Auto budget
           </Button>
+          <Link to="/auto-budget">What it did</Link>
           <Popconfirm
             title={`Put everything assigned in ${formatMonth(month)} back in Ready to Assign?`}
             okText="Reset"

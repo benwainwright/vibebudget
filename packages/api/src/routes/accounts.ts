@@ -126,7 +126,7 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
 
       .post('/accounts/:id/sync', zValidator('param', idParam), async (c) => {
         const result = await bank.syncAccount(c.req.valid('param').id);
-        const autoBudget = await autoBudgeter.afterSync([result]);
+        const autoBudget = await autoBudgeter.afterSync([result], 'sync', new URL(c.req.url).origin);
         return c.json({ ...result, ...(autoBudget ? { autoBudget } : {}) }, 200);
       })
   );

@@ -18,13 +18,23 @@ export interface AutoBudgetStep {
   month: Month;
   categoryId: string;
   amount: Minor;
-  /**
-   * What the money is for: overspending this month, a scheduled payment (with
-   * its name and date), or the category's target, with the date it's due for
-   * one that comes round at least monthly.
-   */
-  reason: { kind: 'overspend' } | { kind: 'payment'; name: string; date: IsoDate } | { kind: 'target'; date?: IsoDate };
+  /** What the money is for, and what the category had before. */
+  reason: AutoBudgetReason;
 }
+
+/**
+ * Why auto budget gave a category money:
+ *
+ * - `overspend`: it was overspent this month by `overspent`.
+ * - `payment`: a scheduled payment of `cost`, `name`, is due on `date`, and
+ *   the category had only `had` (after the payments before it) to pay it with.
+ * - `target`: the month's target asks for `goal` by now (by `date`, for one
+ *   that comes round at least monthly) and the month had only `had` towards it.
+ */
+export type AutoBudgetReason =
+  | { kind: 'overspend'; overspent: Minor }
+  | { kind: 'payment'; name: string; date: IsoDate; cost: Minor; had: Minor }
+  | { kind: 'target'; date?: IsoDate; rule: TargetRule; goal: Minor; had: Minor };
 
 export interface AutoBudgetPeriod {
   start: IsoDate;
@@ -38,6 +48,8 @@ export interface AutoBudgetResult {
   assignments: { month: Month; categoryId: string; amount: Minor }[];
   steps: AutoBudgetStep[];
   periods: AutoBudgetPeriod[];
+  /** The money there was to share out, counting what covering overspending moves into this month. */
+  available: Minor;
   /** The money assigned. */
   assigned: Minor;
   /** Ready to Assign that is left. */
@@ -151,7 +163,7 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
   // Cover overspending first. The category is then back to zero (or still short, if the money ran out).
   for (const line of ordered) {
     if (line.available >= 0) continue;
-    give(startMonth, line.id, -line.available, { kind: 'overspend' });
+    give(startMonth, line.id, -line.available, { kind: 'overspend', overspent: -line.available });
     balance.set(line.id, 0);
   }
 
@@ -193,11 +205,12 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
       // The first `count` times, less what the month has for them so far.
       const { funded } = targetMonth(target.rule, target.setIn, month, target.funding);
       const want = target.rule.amount * count - funded;
-      if (want > 0) give(month, target.id, want, { kind: 'target', date });
+      if (want > 0)
+        give(month, target.id, want, { kind: 'target', date, rule: target.rule, goal: target.rule.amount * count, had: funded });
     }
     for (const target of targets.filter(({ rule }) => !isShortTarget(rule))) {
       const { need, funded } = targetMonth(target.rule, target.setIn, month, target.funding);
-      if (need > funded) give(month, target.id, need - funded, { kind: 'target' });
+      if (need > funded) give(month, target.id, need - funded, { kind: 'target', rule: target.rule, goal: need, had: funded });
     }
   };
 
@@ -233,8 +246,9 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
       }
       for (const { schedule, categoryId } of payments.get(day) ?? []) {
         const cost = -(schedule.amount as Minor);
-        const short = cost - (balance.get(categoryId) as Minor);
-        if (short > 0) give(month, categoryId, short, { kind: 'payment', name: schedule.name, date: day });
+        const had = balance.get(categoryId) as Minor;
+        const short = cost - had;
+        if (short > 0) give(month, categoryId, short, { kind: 'payment', name: schedule.name, date: day, cost, had: Math.max(had, 0) });
         add(balance, categoryId, -cost);
         add(due, key(month, categoryId), cost);
       }
@@ -257,6 +271,7 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     assignments: [...totals.values()].filter((entry) => entry.amount > 0),
     steps: steps.filter((step) => step.amount > 0),
     periods,
+    available: opening,
     assigned: opening - money,
     left: afterCover + cover - (opening - money),
   };

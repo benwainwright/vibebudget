@@ -18,8 +18,8 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { createElement } from 'react';
-import { client, unwrap } from './api.ts';
+import { createElement, useEffect } from 'react';
+import { changedElsewhere, client, unwrap } from './api.ts';
 import { PotSyncNotice } from './components/PotSyncNotice.tsx';
 import { money } from './format.ts';
 import { DEFAULT_PRESET, presetRange } from './reportRange.ts';
@@ -414,6 +414,8 @@ export type AutoBudgetRun = Awaited<ReturnType<typeof autoBudgetRequest>>;
 
 /** Says what auto budget did, and what the pot sync after it did. */
 export function reportAutoBudget(run: AutoBudgetRun) {
+  // You saw this one happen, so it isn't news when the list of runs shows it.
+  if (run.id) localStorage.setItem(LAST_RUN_KEY, run.id);
   if (run.assigned > 0) notifySuccess(`Auto budget assigned ${money(run.assigned)}`);
   else notifySuccess(run.left > 0 ? 'Every payment and target is already funded' : 'There’s no money to assign');
   reportPotSync(run.pots);
@@ -426,7 +428,56 @@ export function useAutoBudget() {
     mutationFn: autoBudgetRequest,
     onSuccess: reportAutoBudget,
     onError: notifyError,
-    onSettled: () => Promise.all([['budget'], ['pots']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSettled: () =>
+      Promise.all([['budget'], ['pots'], ['auto-budget-runs']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
+}
+
+const autoBudgetRunsRequest = () => unwrap(client.budget.auto.runs.$get());
+export type AutoBudgetRuns = Awaited<ReturnType<typeof autoBudgetRunsRequest>>;
+export type AutoBudgetRunRecord = AutoBudgetRuns['runs'][number];
+
+/** How often to look again while auto budget is running. */
+export const RUNNING_POLL_MS = 3000;
+/** The newest run of auto budget this device knows has finished. */
+const LAST_RUN_KEY = 'budget.lastAutoBudgetRun';
+
+/**
+ * Auto budget's recent runs, looked at again every few seconds while one is
+ * running. When one this device didn't know of has finished, the budget it
+ * changed is fetched afresh.
+ */
+export function useAutoBudgetRuns() {
+  const queryClient = useQueryClient();
+  const runs = useQuery({
+    queryKey: ['auto-budget-runs'],
+    queryFn: autoBudgetRunsRequest,
+    refetchInterval: (query) => (query.state.data?.running ? RUNNING_POLL_MS : false),
+  });
+  const newest = runs.data?.runs.find((run) => run.status !== 'running')?.id;
+  useEffect(() => {
+    if (!newest) return;
+    const known = localStorage.getItem(LAST_RUN_KEY);
+    localStorage.setItem(LAST_RUN_KEY, newest);
+    if (known === null || known === newest) return;
+    changedElsewhere();
+    void Promise.all([...IMPORTED_DATA, ['pots']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  }, [newest, queryClient]);
+  return runs;
+}
+
+/** Notes that you've seen what auto budget did, up to the run started at `startedAt`. */
+export function useMarkAutoBudgetSeen() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (startedAt: string) => unwrap(client.budget.auto.runs.seen.$post({ json: { startedAt } })),
+    // Only asked once the runs have loaded.
+    onMutate: (startedAt) => {
+      const current = queryClient.getQueryData<AutoBudgetRuns>(['auto-budget-runs']) as AutoBudgetRuns;
+      const unseen = current.runs.filter((run) => run.trigger.kind === 'income' && run.startedAt > startedAt).length;
+      queryClient.setQueryData<AutoBudgetRuns>(['auto-budget-runs'], { ...current, unseen });
+    },
+    onError: notifyError,
   });
 }
 

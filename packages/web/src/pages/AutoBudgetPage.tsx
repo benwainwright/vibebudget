@@ -1,0 +1,115 @@
+import { formatMonth } from '@budget/core';
+import { Alert, Card, Collapse, Flex, Spin, Tag, Typography } from 'antd';
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router';
+import { byMonth, formatRunTime, headline, periodsText, reasonText, summary, triggerText } from '../autoBudgetText.ts';
+import { money } from '../format.ts';
+import { useAutoBudgetRuns, useMarkAutoBudgetSeen, type AutoBudgetRunRecord } from '../queries.ts';
+import { Amount, Muted, PageHeader } from '../ui.tsx';
+
+const STATUS = {
+  running: <Tag color="processing">Running</Tag>,
+  failed: <Tag color="warning">Didn’t finish</Tag>,
+};
+
+/** What one run did: overall, each amount it gave and why, then the pots it moved money between. */
+function RunDetails({ run }: { run: AutoBudgetRunRecord }) {
+  const { outcome } = run;
+  if (run.status === 'running') return <Muted>It’s sharing out your money now. This will fill in when it’s done.</Muted>;
+  if (!outcome) return <Alert type="warning" title={`It stopped part of the way through: ${run.error}`} />;
+  return (
+    <Flex vertical gap={16}>
+      <Typography.Text>{summary(outcome)}</Typography.Text>
+      {outcome.periods.length > 0 && (
+        <Muted small>
+          It planned one pay period at a time: {periodsText(outcome.periods)}. Each period’s scheduled payments come before its month’s
+          targets.
+        </Muted>
+      )}
+      {byMonth(outcome.steps).map(({ month, steps }) => (
+        <section key={month} aria-label={`For ${formatMonth(month)}`}>
+          <Typography.Title level={4} style={{ fontSize: 15 }}>
+            For {formatMonth(month)}
+          </Typography.Title>
+          <Flex vertical gap={10} role="list">
+            {steps.map((step, index) => (
+              <Flex key={index} role="listitem" justify="space-between" gap={12} align="flex-start">
+                <div>
+                  <Typography.Text strong>{step.categoryName}</Typography.Text>
+                  <div>
+                    <Muted small>{reasonText(step)}</Muted>
+                  </div>
+                </div>
+                <Amount value={step.amount} strong />
+              </Flex>
+            ))}
+          </Flex>
+        </section>
+      ))}
+      {outcome.pots && (
+        <section aria-label="Pots">
+          <Typography.Title level={4} style={{ fontSize: 15 }}>
+            Then it moved money between pots
+          </Typography.Title>
+          {outcome.pots.error && <Alert type="warning" title={`Couldn’t move money between pots: ${outcome.pots.error}`} />}
+          {!outcome.pots.error && outcome.pots.moves.length === 0 && <Muted small>The pots already held the right amounts.</Muted>}
+          {outcome.pots.moves.map((move, index) => {
+            const what = `${money(Math.abs(move.amount))} ${move.amount > 0 ? 'into' : 'out of'} ${move.name}`;
+            return <div key={index}>{move.error ? `Couldn’t move ${what}: ${move.error}` : what}</div>;
+          })}
+        </section>
+      )}
+    </Flex>
+  );
+}
+
+/**
+ * Every recent run of auto budget, newest first: what set it off, and each
+ * amount it gave a category and why. Opening it notes you've seen them.
+ */
+export function AutoBudgetPage() {
+  const runs = useAutoBudgetRuns();
+  const { mutate: markSeen } = useMarkAutoBudgetSeen();
+  const [params] = useSearchParams();
+  const latest = runs.data?.runs.find((run) => run.status !== 'running')?.startedAt;
+  const unseen = runs.data?.unseen ?? 0;
+
+  useEffect(() => {
+    if (latest && unseen > 0) markSeen(latest);
+  }, [latest, unseen, markSeen]);
+
+  return (
+    <Flex vertical gap={16}>
+      <PageHeader title="What auto budget did" />
+      <Typography.Paragraph style={{ margin: 0 }}>
+        Auto budget runs when you press it on the budget, and when income comes in if that’s switched on in the pot settings. It covers
+        overspending first. Then, one pay period at a time, it funds each scheduled payment before it’s due, and then that month’s targets,
+        until the money runs out.
+      </Typography.Paragraph>
+      {runs.isPending && <Spin />}
+      {runs.error && <Alert type="error" title={runs.error.message} />}
+      {runs.data?.runs.length === 0 && <Muted>Auto budget hasn’t run yet.</Muted>}
+      {runs.data && runs.data.runs.length > 0 && (
+        <Card styles={{ body: { padding: 0 } }}>
+          <Collapse
+            bordered={false}
+            defaultActiveKey={[params.get('run') ?? (runs.data.runs[0] as AutoBudgetRunRecord).id]}
+            items={runs.data.runs.map((run) => ({
+              key: run.id,
+              label: (
+                <Flex vertical>
+                  <Typography.Text strong>{headline(run)}</Typography.Text>
+                  <Muted small>
+                    {formatRunTime(run.startedAt)}. {triggerText(run.trigger)}.
+                  </Muted>
+                </Flex>
+              ),
+              extra: run.status === 'done' ? null : STATUS[run.status],
+              children: <RunDetails run={run} />,
+            }))}
+          />
+        </Card>
+      )}
+    </Flex>
+  );
+}

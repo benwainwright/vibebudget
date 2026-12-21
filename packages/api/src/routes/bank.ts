@@ -101,11 +101,11 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
         }
         if (!bank.enabled) return c.json({ results: [] }, 200);
         const results = await bank.syncAll();
-        const autoBudget = await autoBudgeter.afterSync(results);
+        const origin = address(c);
+        const autoBudget = await autoBudgeter.afterSync(results, 'daily sync', new URL(origin).origin);
         // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
         const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
         // Daily, so webhooks come back if Monzo drops them or the app moves address.
-        const origin = address(c);
         const webhooks = await registerWebhooks(origin, 'daily sync');
         const warned = await warnings.check(new URL(origin).origin);
         return c.json({ results, pots: potResult, webhooks, warned, ...(autoBudget ? { autoBudget } : {}) }, 200);
@@ -175,8 +175,9 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
               await heard('Left for syncing: a pot the app doesn’t have yet');
               return c.json({ ignored: true }, 200);
             }
-            await autoBudgeter.afterSync([result]);
-            await warnings.check(new URL(address(c)).origin);
+            const origin = new URL(address(c)).origin;
+            await autoBudgeter.afterSync([result], 'webhook', origin);
+            await warnings.check(origin);
             logEvent('webhook', data.settled ? 'Recorded in the ledger' : 'Recorded as pending', {
               account: account.id,
               ...about,
@@ -222,7 +223,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
 
       .post('/bank/sync', async (c) => {
         const results = await bank.syncAll();
-        const autoBudget = await autoBudgeter.afterSync(results);
+        const autoBudget = await autoBudgeter.afterSync(results, 'sync', new URL(address(c)).origin);
         // So webhooks can be put right without waiting for the daily sync.
         const webhooks = await registerWebhooks(address(c), 'sync');
         return c.json({ results, webhooks, ...(autoBudget ? { autoBudget } : {}) }, 200);
