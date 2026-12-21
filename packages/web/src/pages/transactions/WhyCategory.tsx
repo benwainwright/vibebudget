@@ -94,8 +94,9 @@ export function WhyCategory({
         </li>
       </ol>
       <Muted small>
-        This uses the rules and schedules as they are now. A category you choose, or choose while a payment is pending, beats all of them,
-        and applying rules never changes a category a transaction already has.
+        This uses the rules and schedules as they are now. Applying rules gives a transaction what they say, replacing its category, unless
+        you chose that category yourself (here or while the payment was pending), or it’s a split or a transfer. Choosing no category hands
+        it back to them.
       </Muted>
     </Flex>
   );
@@ -115,6 +116,8 @@ function verdict(
       return `The rule “${(why.rules.find((rule) => rule.outcome === 'sets-category') as RuleStep).name}” gave it ${current}.`;
     case 'payee':
       return `No schedule or rule gives it a category, so it took ${current}, the category last used for “${transaction.payee}”.`;
+    case 'hand':
+      return `You chose ${current} yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.`;
     case 'split':
       return 'It was split across categories by hand.';
     case 'none':
@@ -122,6 +125,8 @@ function verdict(
         ? `It has no category. The rules and schedules would now give it ${name(why.automaticCategoryId)}: Apply rules on the Rules page fills it in.`
         : 'It has no category: no schedule or rule matches, and its payee had no earlier category when it came in.';
     case 'other':
-      return `${current} isn’t what the rules and schedules give it now (${why.automaticCategoryId ? name(why.automaticCategoryId) : 'nothing'}). It was chosen by hand, or while the payment was pending, or came from a rule or schedule that has since changed.`;
+      return why.automaticCategoryId
+        ? `${current} isn’t what the rules and schedules give it now (${name(why.automaticCategoryId)}): they have changed since it got it. Apply rules on the Rules page changes it.`
+        : `No rule or schedule gives it ${current} now. It came from one that has since changed, from a move to or from a savings pot, or was chosen before the app noted who chose a category.`;
   }
 }

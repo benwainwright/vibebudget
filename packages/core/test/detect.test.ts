@@ -12,6 +12,7 @@ const tx = (date: string, payee: string, amount: number, extra: Partial<Transact
   note: '',
   tags: [],
   categoryId: null,
+  categoryByHand: false,
   source: 'bank',
   recurringId: null,
   splits: [],

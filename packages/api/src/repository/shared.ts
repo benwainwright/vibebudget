@@ -18,6 +18,8 @@ export interface ImportedTransaction {
   recurringId?: string | null;
   /** Makes it a transfer to or from this account once imported. */
   transferAccountId?: string | null;
+  /** True when you chose its category yourself, such as while it was pending. */
+  categoryByHand?: boolean;
   /** Money moved between the account and one of its savings pots (`potId`), not spent. */
   potTransfer?: boolean;
   /** The bank's savings pot it was paid from or into. */
@@ -138,6 +140,7 @@ export function toTransaction(row: TransactionRow): Transaction {
     note: row.note,
     tags: row.tags,
     categoryId: row.categoryId,
+    categoryByHand: row.categoryByHand,
     source: row.source,
     recurringId: row.recurringId,
     splits: [],

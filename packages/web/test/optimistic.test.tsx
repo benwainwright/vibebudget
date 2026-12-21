@@ -17,6 +17,7 @@ const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transac
   note: '',
   tags: [],
   categoryId: null,
+  categoryByHand: false,
   source: 'bank',
   recurringId: null,
   splits: [],

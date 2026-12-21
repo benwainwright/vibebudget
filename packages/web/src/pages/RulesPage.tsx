@@ -122,7 +122,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
         {setsCategory(statement) && (
           <SwitchField
             label="Apply to transactions that already have a category"
-            description="With “Save and apply”, everything this rule matches gets its category, apart from splits and transfers."
+            description="With “Save and apply”, everything this rule matches gets its category, even where a schedule or an earlier rule gave another, apart from splits, transfers and categories you chose yourself."
             checked={overwrite}
             onChange={setOverwrite}
           />
@@ -205,7 +205,7 @@ export function RulesPage() {
               icon={<PlayCircleOutlined aria-hidden />}
               loading={apply.isPending}
               onClick={() => apply.mutate()}
-              title="Renames payees, and sets categories on transactions that don’t have one"
+              title="Renames payees, and gives transactions the categories rules and schedules say, apart from ones you chose yourself"
             >
               Apply rules
             </Button>

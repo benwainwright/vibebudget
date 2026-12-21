@@ -301,7 +301,7 @@ export class TransactionStore extends PendingStore {
     await this.requireCategory(fields.categoryId, true);
     const [row] = (await this.db
       .insert(schema.transactions)
-      .values({ id: id(), ...fields, source: 'manual' })
+      .values({ id: id(), ...fields, categoryByHand: Boolean(fields.categoryId ?? transferAccountId), source: 'manual' })
       .returning()) as [TransactionRow];
     if (!transferAccountId) return toTransaction(row);
     await this.makeTransfer(row.id, transferAccountId);
@@ -356,7 +356,7 @@ export class TransactionStore extends PendingStore {
     }
     const [row] = (await this.db
       .update(schema.transactions)
-      .set({ categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null })
+      .set({ categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null, categoryByHand: splits.length > 0 })
       .where(eq(schema.transactions.id, transactionId))
       .returning()) as [TransactionRow];
     return (await this.withSplits([toTransaction(row)]))[0] as Transaction;
@@ -374,8 +374,11 @@ export class TransactionStore extends PendingStore {
         throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
       }
     }
+    // A category you choose stays, whatever rules and schedules say; choosing none hands it back to them.
+    const recategorised = fields.categoryId !== undefined || transferAccountId !== undefined;
+    const saved = recategorised ? { ...fields, categoryByHand: fields.categoryId !== null } : fields;
     // Giving a split transaction one category undoes the split.
-    if (fields.categoryId !== undefined || transferAccountId !== undefined) {
+    if (recategorised) {
       await this.breakSplitTransfers(transactionId);
       await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
     } else if (current.categoryId === SPLIT_CATEGORY_ID && fields.date !== undefined) {
@@ -387,8 +390,8 @@ export class TransactionStore extends PendingStore {
     }
     const stopsTransfer = transferAccountId === null || (fields.categoryId !== undefined && fields.categoryId !== TRANSFER_CATEGORY_ID);
     if (stopsTransfer) await this.breakTransfer(current);
-    if (Object.keys(fields).length > 0) {
-      await this.db.update(schema.transactions).set(fields).where(eq(schema.transactions.id, transactionId));
+    if (Object.keys(saved).length > 0) {
+      await this.db.update(schema.transactions).set(saved).where(eq(schema.transactions.id, transactionId));
     }
     if (transferAccountId) {
       await this.makeTransfer(transactionId, transferAccountId);

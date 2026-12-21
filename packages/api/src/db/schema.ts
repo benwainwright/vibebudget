@@ -168,6 +168,8 @@ export const transactions = pgTable(
       .default(sql`'{}'::text[]`),
     /** A category id, or one of the reserved ids ("income", "transfer"), or null. */
     categoryId: text('category_id'),
+    /** True when you chose the category yourself, so rules and schedules leave it alone. */
+    categoryByHand: boolean('category_by_hand').notNull().default(false),
     source: text('source', { enum: ['manual', 'bank'] }).notNull(),
     /** The bank's id for the transaction, used to avoid importing it twice. */
     importId: text('import_id'),

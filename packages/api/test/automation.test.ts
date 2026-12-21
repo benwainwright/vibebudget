@@ -117,7 +117,12 @@ describe('rules', () => {
     const { groceries, snacks, rent, account, spend } = await seed();
     const categorised = async (payee: string, categoryId: string) =>
       (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-02', payee, amount: -1200, categoryId })).body;
-    const wrong = await categorised('Bee Barbers', groceries);
+    // Given groceries by a rule since gone; one you chose yourself stays.
+    const wrong = await spend('Bee Barbers', -1200);
+    const old = (await t.call('POST', '/rules', { name: 'Old', query: q([fuzzy('bee barbers')]), categoryId: groceries })).body;
+    await t.call('POST', '/rules/apply');
+    await t.call('DELETE', `/rules/${old.id}`);
+    const mine = await categorised('Bee Barbers', groceries);
     const right = await categorised('Bee Barbers', snacks);
     const other = await categorised('Bee Network', groceries);
     const split = await spend('Bee Barbers', -3000);
@@ -142,6 +147,7 @@ describe('rules', () => {
     const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string }) => [tx.id, tx]));
     expect(byId.get(wrong.id)).toMatchObject({ categoryId: snacks });
     expect(byId.get(right.id)).toMatchObject({ categoryId: snacks });
+    expect(byId.get(mine.id)).toMatchObject({ categoryId: groceries, categoryByHand: true });
     expect(byId.get(other.id)).toMatchObject({ categoryId: groceries });
     expect(byId.get(split.id)).toMatchObject({ categoryId: 'split' });
     expect(byId.get(moved.id)).toMatchObject({ transferAccountId: savings.id });
@@ -324,9 +330,72 @@ describe('explaining a category', () => {
     await t.call('PATCH', `/transactions/${corner.id}`, { categoryId: rent });
     expect((await t.call('GET', `/transactions/${corner.id}/category-explanation`)).body).toMatchObject({
       payeeCategoryId: rent,
-      source: 'payee',
+      source: 'hand',
     });
     expect((await t.call('GET', `/transactions/${earlier.id}/category-explanation`)).body).toMatchObject({ payeeCategoryId: null });
     expect((await t.call('GET', '/transactions/missing/category-explanation')).status).toBe(404);
+  });
+});
+
+describe('categories you choose and categories rules give', () => {
+  it('lets rules and schedules replace any category but one you chose, until you choose none', async () => {
+    const { groceries, snacks, rent, account, spend } = await seed();
+    const ruled = await spend('Londis', -400);
+    const mine = (
+      await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', payee: 'Londis', amount: -500, categoryId: rent })
+    ).body;
+    expect(mine.categoryByHand).toBe(true);
+    const rule = (await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: snacks })).body;
+    expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ categorised: 1 });
+
+    // A schedule's category comes first, and replaces the rule's straight away.
+    await t.call('POST', '/recurring', { name: 'Shop', frequency: 'weekly', categoryId: groceries, query: q([fuzzy('londis')]) });
+    const get = async (id: string) => (await t.call('GET', `/transactions/${id}/category-explanation`)).body;
+    expect(await get(ruled.id)).toMatchObject({ categoryId: groceries, source: 'schedule' });
+    expect(await get(mine.id)).toMatchObject({ categoryId: rent, source: 'hand' });
+
+    // Changing nothing changes nothing.
+    expect((await t.call('PATCH', `/transactions/${ruled.id}`, {})).body).toMatchObject({ categoryId: groceries, categoryByHand: false });
+
+    // Changed by hand, it stays; choosing no category hands it back.
+    await t.call('PATCH', `/transactions/${ruled.id}`, { categoryId: rent });
+    await t.call('PATCH', `/rules/${rule.id}`, { categoryId: groceries });
+    await t.call('POST', '/rules/apply');
+    expect(await get(ruled.id)).toMatchObject({ categoryId: rent, source: 'hand' });
+    await t.call('POST', '/transactions/bulk', { ids: [ruled.id, mine.id], categoryId: null });
+    expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ categorised: 2 });
+    expect(await get(mine.id)).toMatchObject({ categoryId: groceries, source: 'schedule' });
+
+    // A split is yours too; undoing it hands it back.
+    await t.call('PUT', `/transactions/${mine.id}/splits`, {
+      splits: [
+        { categoryId: rent, amount: -200 },
+        { categoryId: snacks, amount: -300 },
+      ],
+    });
+    expect((await t.call('GET', `/transactions/${mine.id}/category-explanation`)).body).toMatchObject({ source: 'split' });
+    await t.call('PUT', `/transactions/${mine.id}/splits`, { splits: [] });
+    await t.call('POST', '/rules/apply');
+    expect(await get(mine.id)).toMatchObject({ categoryId: groceries, source: 'schedule' });
+  });
+
+  it('gives pending payments the rules’ category in place of another, but not one you chose', async () => {
+    const { groceries, snacks, account } = await seed();
+    await t.repository.replacePending(account.id, [
+      { importId: 'p1', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: groceries },
+      { importId: 'p2', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: snacks },
+      { importId: 'p3', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: null },
+    ]);
+    await t.call('PUT', `/pending/${account.id}/p3`, { categoryId: groceries, transferAccountId: null });
+    await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: snacks });
+    expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ categorised: 1 });
+    const pending = (await t.call('GET', '/pending')).body;
+    expect(
+      Object.fromEntries(pending.map((payment: { importId: string; categoryId: string }) => [payment.importId, payment.categoryId])),
+    ).toEqual({
+      p1: snacks,
+      p2: snacks,
+      p3: groceries,
+    });
   });
 });

@@ -47,6 +47,15 @@ interface CachedSuggestions {
   found: { suggestion: ScheduleSuggestion; latest: Transaction }[];
 }
 
+/**
+ * Whether rules and schedules may change a transaction's category: one with
+ * none, or one they gave it. A category you chose yourself stays, as do
+ * splits and transfers, which need more than a category to undo.
+ */
+const theirsToChange = (transaction: Transaction): boolean =>
+  transaction.categoryId === null ||
+  (!transaction.categoryByHand && transaction.categoryId !== SPLIT_CATEGORY_ID && transaction.categoryId !== TRANSFER_CATEGORY_ID);
+
 /** Applies rules and recurring transactions to transactions as they arrive, or on request. */
 export class Automation {
   constructor(private readonly repository: Repository) {}
@@ -107,9 +116,11 @@ export class Automation {
 
   /**
    * Runs the rules over transactions already saved. Renames payees, and
-   * otherwise only fills gaps: a transaction keeps a category or recurring
-   * link it already has. With `rulesToo` off, only recurring transactions
-   * are matched.
+   * gives each transaction the category its schedule or rules give, replacing
+   * any it has unless you chose it yourself (see `theirsToChange`). A recurring
+   * link it already has stays. With `rulesToo` off, only recurring
+   * transactions are matched. Pending payments you haven't chosen a category
+   * for get the rules' category too.
    */
   async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
     const [rules, recurring, transactions, names] = await Promise.all([
@@ -124,7 +135,7 @@ export class Automation {
     let renamed = 0;
     for (const transaction of transactions) {
       const result = automate(transaction, rules, recurring, names);
-      const categoryId = transaction.categoryId ?? result.categoryId;
+      const categoryId = theirsToChange(transaction) ? (result.categoryId ?? transaction.categoryId) : transaction.categoryId;
       const recurringId = transaction.recurringId ?? result.recurringId;
       const payee = result.payee !== null && result.payee !== transaction.payee ? result.payee : undefined;
       if (categoryId === transaction.categoryId && recurringId === transaction.recurringId && payee === undefined) continue;
@@ -140,9 +151,9 @@ export class Automation {
     if (rulesToo) {
       const pendingChanges = [];
       for (const payment of await this.repository.listPending()) {
-        if (payment.chosen || payment.categoryId !== null) continue;
+        if (payment.chosen) continue;
         const result = automate(payment, rules, recurring, names);
-        if (result.categoryId === null) continue;
+        if (result.categoryId === null || result.categoryId === payment.categoryId) continue;
         categorised++;
         pendingChanges.push({
           accountId: payment.accountId,
@@ -159,8 +170,9 @@ export class Automation {
 
   /**
    * Gives every saved transaction a rule matches the rule's category, even
-   * one that already has another. Splits and transfers are left as they are,
-   * as is anything with no category, which `apply` fills in.
+   * one a schedule or an earlier rule gave another. Splits, transfers and
+   * categories you chose yourself are left as they are, as is anything with
+   * no category, which `apply` fills in.
    */
   async recategorise(ruleId: string): Promise<number> {
     const rule = (await this.repository.listRules()).find((candidate) => candidate.id === ruleId);
@@ -170,6 +182,7 @@ export class Automation {
       .filter(
         (transaction) =>
           transaction.categoryId !== null &&
+          !transaction.categoryByHand &&
           transaction.categoryId !== rule.categoryId &&
           transaction.categoryId !== SPLIT_CATEGORY_ID &&
           transaction.transferAccountId === null &&

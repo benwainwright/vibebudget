@@ -14,6 +14,9 @@ import { type TransactionRow, type ImportedTransaction, pendingKey } from './sha
 import { AccountStore } from './accounts.ts';
 
 /** Card payments the bank hasn’t settled yet. */
+/** A category you chose for a pending payment, which it keeps when it settles. */
+type PendingChoice = { categoryId: string; transferAccountId: string | null; categoryByHand: true };
+
 export class PendingStore extends AccountStore {
   /**
    * Pending payments, newest first, in one account or all of them. One paired
@@ -44,19 +47,19 @@ export class PendingStore extends AccountStore {
   }
 
   /**
-   * The categories you chose for an account's pending payments, by the bank's id.
+   * The categories you chose for an account's pending payments, by the bank's id. They stay yours once settled.
    * A category deleted since, or a transfer whose other account went, is left out.
    */
-  async pendingChoices(accountId: string): Promise<Map<string, { categoryId: string; transferAccountId: string | null }>> {
+  async pendingChoices(accountId: string): Promise<Map<string, PendingChoice>> {
     const categoryIds = new Set((await this.listCategories()).map((category) => category.id));
-    const choices = new Map<string, { categoryId: string; transferAccountId: string | null }>();
+    const choices = new Map<string, PendingChoice>();
     for (const row of await this.listPending(accountId)) {
       const { categoryId, transferAccountId } = row;
       // Rules choose again when it settles; only your own choice is carried over.
       if (!row.chosen || categoryId === null) continue;
       const known = categoryIds.has(categoryId) || (RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
       if (!known || (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId)) continue;
-      choices.set(row.importId, { categoryId, transferAccountId });
+      choices.set(row.importId, { categoryId, transferAccountId, categoryByHand: true });
     }
     return choices;
   }
@@ -179,7 +182,10 @@ export class PendingStore extends AccountStore {
     if (typed) {
       if (typed.categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('Change the split on the home page’s list, once it settles');
       if (transferAccountId) throw new BadRequestError('A payment typed in can’t be a transfer');
-      await this.db.update(schema.transactions).set({ categoryId }).where(eq(schema.transactions.id, typed.id));
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId, categoryByHand: categoryId !== null })
+        .where(eq(schema.transactions.id, typed.id));
       return (await this.listPending(accountId)).find((payment) => payment.importId === importId) as PendingTransaction;
     }
     const [updated] = await this.db

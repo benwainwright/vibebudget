@@ -155,7 +155,7 @@ export class ImportStore extends TypedInStore {
         memo,
         recurringId,
         // One typed in keeps its own payee and category.
-        ...(typed ? {} : { categoryId: payment.categoryId, transferAccountId: payment.transferAccountId }),
+        ...(typed ? {} : { categoryId: payment.categoryId, transferAccountId: payment.transferAccountId, categoryByHand: payment.chosen }),
       },
     ]);
     await this.removePending(accountId, importId);

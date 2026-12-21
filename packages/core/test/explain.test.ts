@@ -15,6 +15,7 @@ const tx = (overrides: Partial<Explainable> = {}): Explainable => ({
   payee: 'Netflix',
   memo: '',
   categoryId: null,
+  categoryByHand: false,
   recurringId: null,
   ...overrides,
 });
@@ -103,6 +104,7 @@ describe('explaining a category', () => {
     expect(explainCategory(tx({ categoryId: SPLIT_CATEGORY_ID }), [], [], null).source).toBe('split');
     expect(explainCategory(tx(), [rule('r1')], [], null)).toMatchObject({ source: 'none', automaticCategoryId: 'fun' });
     expect(explainCategory(tx({ categoryId: 'chosen' }), [], [], null).source).toBe('other');
+    expect(explainCategory(tx({ categoryId: 'chosen', categoryByHand: true }), [rule('r1')], [], 'chosen').source).toBe('hand');
   });
 
   it('names the schedule it is linked to when another matches first now', () => {

@@ -22,6 +22,7 @@ const transaction = {
   note: '',
   tags: [],
   categoryId: 'rent',
+  categoryByHand: false,
   recurringId: null,
   transferAccountId: null,
   source: 'bank',
@@ -128,9 +129,14 @@ describe('Why this category?', () => {
     [
       { source: 'other', categoryId: 'transfer' },
       { categoryId: 'transfer', transferAccountId: 'acc-2' },
-      'Transfer: Savings isn’t what the rules and schedules give it now (nothing). It was chosen by hand, or while the payment was pending, or came from a rule or schedule that has since changed.',
+      'No rule or schedule gives it Transfer: Savings now.',
     ],
-    [{ source: 'other', automaticCategoryId: 'fun' }, {}, 'Rent isn’t what the rules and schedules give it now (Fun).'],
+    [
+      { source: 'other', automaticCategoryId: 'fun' },
+      {},
+      'Rent isn’t what the rules and schedules give it now (Fun): they have changed since it got it. Apply rules on the Rules page changes it.',
+    ],
+    [{ source: 'hand' }, {}, 'You chose Rent yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.'],
   ] as const)('explains a category from %o', async (why, shown, text) => {
     expect(await explain({ categoryId: 'rent', ...why } as never, shown as never)).toContain(text);
   });

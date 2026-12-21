@@ -1,0 +1,1 @@
+ALTER TABLE "transactions" ADD COLUMN "category_by_hand" boolean DEFAULT false NOT NULL;

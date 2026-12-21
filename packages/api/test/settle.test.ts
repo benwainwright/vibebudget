@@ -47,7 +47,15 @@ describe('settling a pending payment by hand', () => {
     await t.call('PUT', `/pending/${bank}/p1`, { categoryId: food, transferAccountId: null });
     const settled = await settle('p1');
     expect(settled.status).toBe(200);
-    expect(settled.body).toMatchObject({ payee: 'PRET', amount: -1250, categoryId: food, source: 'bank', memo: 'card' });
+    // Chosen while pending, so it stays yours.
+    expect(settled.body).toMatchObject({
+      payee: 'PRET',
+      amount: -1250,
+      categoryId: food,
+      categoryByHand: true,
+      source: 'bank',
+      memo: 'card',
+    });
     expect(await listPending()).toEqual(['p2']);
     expect((await t.call('GET', '/accounts')).body.find((a: { id: string }) => a.id === bank).balance).toBe(-1250);
 

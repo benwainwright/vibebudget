@@ -86,6 +86,8 @@ export interface Transaction {
   tags: string[];
   /** A category id, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, or null when not yet categorised. */
   categoryId: string | null;
+  /** True when you chose the category yourself: rules and schedules leave it alone. Choosing no category hands it back to them. */
+  categoryByHand: boolean;
   source: 'manual' | 'bank';
   /** The recurring transaction this one was recognised as, if any. */
   recurringId: string | null;

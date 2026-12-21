@@ -48,11 +48,13 @@ export interface RuleStep {
 /**
  * Where the transaction's category most likely came from:
  * - `schedule`, `rule` or `payee`: what that step gives now is its category.
+ * - `hand`: you chose it yourself, so rules and schedules leave it alone.
  * - `split` and `none`: split by hand, or no category at all.
- * - `other`: nothing gives it now, so it was chosen by hand (now or while
- *   pending), made a transfer, or came from a rule or schedule since changed.
+ * - `other`: not what rules and schedules give now. Either they have changed
+ *   since they last ran, or it came some other way, such as a move to or from
+ *   a savings pot or a rule or schedule that no longer matches.
  */
-export type CategorySource = 'schedule' | 'rule' | 'payee' | 'split' | 'none' | 'other';
+export type CategorySource = 'schedule' | 'rule' | 'payee' | 'hand' | 'split' | 'none' | 'other';
 
 /** Why a transaction has the category it has: each step automatic categorising takes, in order. */
 export interface CategoryExplanation {
@@ -68,7 +70,7 @@ export interface CategoryExplanation {
   rules: RuleStep[];
   /** The category of the last earlier transaction to the same payee, used when no schedule or rule gives one. */
   payeeCategoryId: string | null;
-  /** What a schedule or rule gives the transaction now; null when neither does. */
+  /** What a schedule or rule gives the transaction now; null when neither does. Unless you chose its category, applying rules gives it this. */
   automaticCategoryId: string | null;
   source: CategorySource;
 }
@@ -76,12 +78,13 @@ export interface CategoryExplanation {
 /** The parts of a saved transaction an explanation needs. */
 export interface Explainable extends Matchable {
   categoryId: string | null;
+  categoryByHand: boolean;
   recurringId: string | null;
 }
 
 /**
  * Explains a transaction's category with the rules and schedules as they are
- * now, tried in the order importing and "Run rules" try them: rules that
+ * now, tried in the order importing and applying rules try them: rules that
  * rename the payee, then schedules, then rules that set a category, then the
  * category last used for the payee (`payeeCategoryId`, on import only).
  * The payee is matched as saved, which is after any renaming.
@@ -138,6 +141,7 @@ export function explainCategory(
   let source: CategorySource;
   if (current === null) source = 'none';
   else if (current === SPLIT_CATEGORY_ID) source = 'split';
+  else if (transaction.categoryByHand) source = 'hand';
   else if (current === automaticCategoryId) source = scheduleCategory ? 'schedule' : 'rule';
   // The payee's last category is used only when no schedule or rule gives one.
   else if (automaticCategoryId === null && current === payeeCategoryId) source = 'payee';
