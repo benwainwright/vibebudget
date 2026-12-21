@@ -9,11 +9,13 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A newer push to the same branch cancels the run in progress (deploys are
-# serialised separately below, so a deploy is never cancelled half way).
+# A newer push to the same branch, main included, cancels the run in progress,
+# deploy and all: there is no point deploying change N-1 once change N is in.
+# A cancelled vercel deploy never goes live, so production stays on the last
+# finished deploy until the newer run deploys.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -163,7 +165,7 @@ jobs:
     environment: production
     concurrency:
       group: deploy-production
-      cancel-in-progress: false
+      cancel-in-progress: true
     env:
       VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
