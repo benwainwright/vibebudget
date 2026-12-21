@@ -29,6 +29,7 @@ const TABLES = {
   rules: schema.rules,
   recurringTransactions: schema.recurringTransactions,
   transactions: schema.transactions,
+  settledPayments: schema.settledPayments,
   transactionSplits: schema.transactionSplits,
   deletedImports: schema.deletedImports,
   settings: schema.settings,

@@ -134,3 +134,27 @@ test('deletes a schedule', async () => {
   await app.scheduled.delete('Car loan');
   await expect(app.scheduled.schedule('Car loan')).toHaveCount(0);
 });
+
+test('matches an overdue payment to the transaction that paid it, and dismisses another', async () => {
+  const { home, scheduled } = app;
+  const [account] = await api.call<{ id: string }[]>('GET', '/accounts');
+  await api.schedule({ name: 'Boiler cover', amount: -1800, anchorDate: days(-4), query: 'payee = boiler' });
+  await api.schedule({ name: 'Magazine', amount: -600, anchorDate: days(-3), query: 'payee = magazine' });
+  await api.transaction(account!.id, 'BC Services', -18.5, { date: days(-2) });
+  await home.goto();
+  await home.openOverdue('Boiler cover');
+  await home.matchOverdue('Boiler cover', 'BC Services');
+  await expect(home.upcoming).not.toContainText('Boiler cover');
+  await home.openOverdue('Magazine');
+  await home.dismissOverdue('Magazine');
+  await expect(home.upcoming.getByText('Magazine')).toHaveCount(0);
+
+  await scheduled.goto();
+  await expect(scheduled.schedule('Boiler cover')).toContainText('1 match');
+  await expect(scheduled.schedule('Magazine')).toContainText('dismissed');
+  await scheduled.schedule('Magazine').getByRole('button', { name: 'Undo for Magazine' }).click();
+  await expect(scheduled.schedule('Magazine')).not.toContainText('dismissed');
+  await home.goto();
+  await expect(home.upcoming).toContainText('Magazine');
+  await expect(home.upcoming).not.toContainText('Boiler cover');
+});

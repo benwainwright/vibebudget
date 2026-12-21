@@ -117,7 +117,7 @@ export const OVERDUE_DAYS = 31;
  * Scheduled payments, in or out, due in the next week and not yet seen, then
  * ones whose date has passed without a matching transaction (up to a month
  * back, and not from before a schedule starts or matches from), by date.
- * A payment leaves the list once a transaction matches it.
+ * A payment leaves the list once a transaction matches it, or you dismiss it.
  */
 export function upcomingPayments(
   recurring: readonly RecurringTransaction[],

@@ -64,6 +64,30 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('RecurringPage', () => {
+  it('shows the payment you last matched or dismissed, and undoes it', async () => {
+    let undone = false;
+    const api = setup({
+      'GET /api/recurring': () => [
+        { ...rent, settledByHand: undone ? null : { date: '2026-11-01', dismissed: false } },
+        { ...waiting, settledByHand: { date: '2026-12-01', dismissed: true }, nextDue: '2027-01-01' },
+        // A one-off that was dismissed has nothing more to come.
+        { ...waiting, id: 's5', name: 'Deposit', settledByHand: { date: '2026-12-02', dismissed: true } },
+      ],
+      'DELETE /api/recurring/s1/payments/2026-11-01': () => {
+        undone = true;
+        return { ok: true };
+      },
+    });
+    const { user } = renderApp('/scheduled');
+    const row = await screen.findByTestId('recurring-Rent');
+    expect(row).toHaveTextContent('1 Nov 2026 matched by you');
+    expect(screen.getByTestId('recurring-Window cleaner')).toHaveTextContent('1 Dec 2026 dismissed');
+    expect(screen.queryByTestId('recurring-Deposit')).not.toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'Undo for Rent' }));
+    await waitFor(() => expect(row).not.toHaveTextContent('matched by you'));
+    expect(api.sent('DELETE', '/api/recurring/s1/payments/2026-11-01')).toHaveLength(1);
+  });
+
   it('lists recurring transactions with when they were last seen and are next due', async () => {
     setup();
     const { user } = renderApp('/scheduled');

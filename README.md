@@ -41,6 +41,10 @@ runs locally with one command and no database to install.
   it has been paid, is still due, or hasn't been seen around its date. A red
   **"£x short"** badge means the category's available money won't cover the
   payments still to come that month.
+- When a scheduled payment is **overdue** on the home page, **Match or dismiss**
+  settles that one payment: pick the transaction that paid it if the schedule
+  didn't recognise it, or dismiss it if it isn't coming. Later payments stay
+  scheduled, and the Scheduled page can undo it.
 - Imported transactions are categorised automatically when you've categorised
   the same payee before.
 - Linking a bank imports its full history (as far back as the bank allows), plus

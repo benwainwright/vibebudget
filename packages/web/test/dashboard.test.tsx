@@ -156,7 +156,7 @@ describe('DashboardPage', () => {
     });
     renderApp('/');
     const upcoming = await screen.findByTestId('upcoming');
-    expect(upcoming).toHaveTextContent('10 Dec 2026GymOverdue-£35.00');
+    expect(upcoming).toHaveTextContent('10 Dec 2026GymOverdueMatch or dismiss-£35.00');
     expect(upcoming).toHaveTextContent('18 Dec 2026Pay£2,500.00');
     expect(upcoming).toHaveTextContent('20 Dec 2026PhoneAny amount');
     expect(within(upcoming).getAllByText('Overdue')).toHaveLength(1);

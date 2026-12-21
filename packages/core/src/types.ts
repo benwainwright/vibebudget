@@ -187,8 +187,8 @@ export interface ScheduledPayment {
   date: IsoDate;
   /** Signed like a transaction; null when the schedule has no expected amount. */
   amount: Minor | null;
-  /** paid: a matching transaction was seen; due: still to come; late: its date has passed without one. */
-  status: 'paid' | 'due' | 'late';
+  /** paid: a matching transaction was seen; due: still to come; late: its date has passed without one; dismissed: you said it isn't coming. */
+  status: 'paid' | 'due' | 'late' | 'dismissed';
 }
 
 export interface BudgetGroupLine {

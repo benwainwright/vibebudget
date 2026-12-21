@@ -15,6 +15,7 @@ import { client, unwrap } from '../api.ts';
 import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
 import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
 import { useForecastTargets } from '../components/ForecastReport.tsx';
+import { OverduePayment } from '../components/OverduePayment.tsx';
 import { WaitingForBank } from '../components/WaitingForBank.tsx';
 import { formatDate, money } from '../format.ts';
 import {
@@ -296,9 +297,12 @@ export function DashboardPage() {
                   <Typography.Text style={{ minWidth: 90 }}>{formatDate(payment.date)}</Typography.Text>
                   <Link to={searchLink(clause('schedule', payment.name))}>{payment.name}</Link>
                   {payment.status === 'late' && (
-                    <Tag color="red" title="Its date has passed and no transaction has matched it yet">
-                      Overdue
-                    </Tag>
+                    <>
+                      <Tag color="red" title="Its date has passed and no transaction has matched it yet">
+                        Overdue
+                      </Tag>
+                      <OverduePayment payment={payment} />
+                    </>
                   )}
                 </Flex>
                 {payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}

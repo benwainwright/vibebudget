@@ -208,6 +208,26 @@ export const transactions = pgTable(
   ],
 );
 
+/**
+ * Scheduled payments you settled yourself, by the date each was due: matched to
+ * a transaction the schedule's query missed or, with no transaction, dismissed.
+ */
+export const settledPayments = pgTable(
+  'settled_payments',
+  {
+    recurringId: text('recurring_id')
+      .notNull()
+      .references(() => recurringTransactions.id, { onDelete: 'cascade' }),
+    /** The date it was due. */
+    date: text('date').notNull(),
+    /** The transaction that paid it; deleting that makes the payment unpaid again. Null when dismissed. */
+    transactionId: text('transaction_id')
+      .unique()
+      .references(() => transactions.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.recurringId, table.date] })],
+);
+
 /** A transaction spread across several categories. The parts add up to the transaction's amount. */
 export const transactionSplits = pgTable(
   'transaction_splits',

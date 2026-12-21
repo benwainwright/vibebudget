@@ -63,8 +63,10 @@ export interface RecurringSummary extends RecurringTransaction {
   matched: number;
   lastDate: IsoDate | null;
   lastAmount: Minor | null;
-  /** When the next one should arrive, based on the last match. */
+  /** When the next one should arrive, based on the last match or the last you dismissed. */
   nextDue: IsoDate | null;
+  /** The latest payment you settled yourself: matched to a transaction its query missed, or dismissed. */
+  settledByHand: { date: IsoDate; dismissed: boolean } | null;
 }
 
 /** What working out a schedule's dates needs: its query only for the last date it gives. */
@@ -120,7 +122,6 @@ export function addPeriod(date: IsoDate, frequency: RepeatingFrequency): IsoDate
   return stepDate(date, frequency, 1);
 }
 
-/** How far a payment can land from its due date and still count as that payment. */
 /** How far either side of its date a payment can arrive and still count. */
 export const TOLERANCE_DAYS: Record<Frequency, number> = { once: 7, weekly: 3, fortnightly: 5, monthly: 7, quarterly: 14, yearly: 14 };
 

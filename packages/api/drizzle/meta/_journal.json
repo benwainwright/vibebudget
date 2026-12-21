@@ -225,6 +225,13 @@
       "when": 1797884872796,
       "tag": "0031_rule_memos",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797887016199,
+      "tag": "0032_settled_payments",
+      "breakpoints": true
     }
   ]
 }

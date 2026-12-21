@@ -255,6 +255,23 @@ export class Automation {
       .map(({ suggestion }) => suggestion);
   }
 
+  /**
+   * Takes back matching or dismissing a scheduled payment, which is unpaid
+   * again. A transaction matched to it goes back to the schedule that
+   * recognises it, if any, and keeps its category.
+   */
+  async unsettlePayment(recurringId: string, due: IsoDate): Promise<void> {
+    const transactionId = await this.repository.unsettlePayment(recurringId, due);
+    if (transactionId === null) return;
+    const [transaction, recurring, names] = await Promise.all([
+      this.repository.getTransaction(transactionId),
+      this.repository.listRecurring(),
+      this.names(),
+    ]);
+    const { recurringId: recognised } = automate(transaction, [], recurring, names);
+    await this.repository.saveLinks([{ id: transactionId, categoryId: transaction.categoryId, recurringId: recognised }]);
+  }
+
   async dismissSuggestion(key: string): Promise<void> {
     const dismissed = (await this.repository.getSetting<string[]>(DISMISSED_KEY)) ?? [];
     if (!dismissed.includes(key)) await this.repository.setSetting(DISMISSED_KEY, [...dismissed, key]);
@@ -271,14 +288,17 @@ export class Automation {
   async recurringSummaries(): Promise<RecurringSummary[]> {
     const [recurring, matches] = await Promise.all([this.repository.listRecurring(), this.repository.recurringMatches()]);
     return recurring.map((series) => {
-      const own = matches.filter((transaction) => transaction.recurringId === series.id);
-      const last = own[0];
+      const own = matches.filter((match) => match.recurringId === series.id);
+      const seen = own.flatMap((match) => (match.transaction ? [match.transaction] : []));
+      const latest = (settled: typeof own) => [...settled].sort((a, b) => b.date.localeCompare(a.date))[0];
+      const byHand = latest(own.filter((match) => match.byHand));
       return {
         ...series,
-        matched: own.length,
-        lastDate: last?.date ?? null,
-        lastAmount: last?.amount ?? null,
-        nextDue: nextDue(series, last?.date ?? null),
+        matched: seen.length,
+        lastDate: seen[0]?.date ?? null,
+        lastAmount: seen[0]?.amount ?? null,
+        nextDue: nextDue(series, latest(own)?.date ?? null),
+        settledByHand: byHand ? { date: byHand.date, dismissed: byHand.dismissed } : null,
       };
     });
   }

@@ -1,8 +1,11 @@
-import { recurringSchema, reorderSchema, toIsoDate, updateRecurringSchema } from '@budget/core';
+import { isoDateSchema, recurringSchema, reorderSchema, toIsoDate, updateRecurringSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AppContext, idParam } from './context.ts';
+
+/** One payment of a schedule, by the date it was due. */
+const paymentParam = idParam.extend({ date: isoDateSchema });
 
 /** Scheduled transactions. */
 export function schedulesRoutes({ repository, now, automation }: AppContext) {
@@ -41,6 +44,31 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
         await repository.updateRecurring(id, changes);
         if (changes.query || changes.categoryId) await automation.relink(id);
         return c.json(await recurringSummary(id), 200);
+      })
+
+      /** The transactions an overdue payment could be, likeliest first. */
+      .get('/recurring/:id/payments/:date/options', zValidator('param', paymentParam), async (c) => {
+        const { id, date } = c.req.valid('param');
+        return c.json(await repository.overdueOptions(id, date, toIsoDate(now())), 200);
+      })
+
+      /** Settles an overdue payment with the transaction that paid it, or with null dismisses it. */
+      .post(
+        '/recurring/:id/payments/:date',
+        zValidator('param', paymentParam),
+        zValidator('json', z.object({ transactionId: z.string().min(1).nullable() })),
+        async (c) => {
+          const { id, date } = c.req.valid('param');
+          await repository.settlePayment(id, date, toIsoDate(now()), c.req.valid('json').transactionId);
+          return c.json({ ok: true }, 200);
+        },
+      )
+
+      /** Takes back matching or dismissing a payment. */
+      .delete('/recurring/:id/payments/:date', zValidator('param', paymentParam), async (c) => {
+        const { id, date } = c.req.valid('param');
+        await automation.unsettlePayment(id, date);
+        return c.json({ ok: true }, 200);
       })
 
       .delete('/recurring/:id', zValidator('param', idParam), async (c) => {

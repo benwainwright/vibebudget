@@ -160,6 +160,8 @@ export class TypedInStore extends TransactionStore {
     if (typed.categoryId === SPLIT_CATEGORY_ID && parts.reduce((total, part) => total + part.amount, 0) !== bank.amount) {
       throw new BadRequestError('Change the parts of the split so they add up to the bank’s amount');
     }
+    // A scheduled payment matched to the bank's is now paid by the one typed in.
+    await this.db.update(schema.settledPayments).set({ transactionId: typedId }).where(eq(schema.settledPayments.transactionId, bank.id));
     // Removed outright, not remembered as deleted: its id lives on in the one typed in.
     await this.db.delete(schema.transactions).where(eq(schema.transactions.id, bank.id));
     await this.db

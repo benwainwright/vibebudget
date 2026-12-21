@@ -69,6 +69,22 @@ export class HomePage extends Component {
     return this.page.getByTestId('upcoming');
   }
 
+  /** Opens an overdue payment, to match it to a transaction or dismiss it. */
+  async openOverdue(name: string) {
+    await this.upcoming.getByRole('button', { name: `Match or dismiss ${name}` }).click();
+  }
+
+  /** Matches an overdue payment, open, with the transaction that paid it. */
+  async matchOverdue(name: string, payee: string) {
+    await this.dialog(`Overdue: ${name}`).getByTestId(`option-${payee}`).click();
+  }
+
+  async dismissOverdue(name: string) {
+    await this.dialog(`Overdue: ${name}`)
+      .getByRole('button', { name: /^Dismiss/ })
+      .click();
+  }
+
   get forecast(): Locator {
     return this.page.getByTestId('forecast-summary');
   }

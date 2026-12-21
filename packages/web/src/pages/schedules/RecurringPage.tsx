@@ -7,12 +7,13 @@ import { Link, useSearchParams } from 'react-router';
 import { client, unwrap } from '../../api.ts';
 import { inOrder, isUnsaved, updateList, updateTransactions } from '../../cache.ts';
 import { DeleteButton } from '../../components/DeleteButton.tsx';
+import { SETTLING_AFFECTS } from '../../components/OverduePayment.tsx';
 import { QueryText } from '../../components/QueryInput.tsx';
 import { categoryName, FREQUENCY_LABELS } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
 import { useCategories, useOptimistic, useRecurring } from '../../queries.ts';
 import { DragHandle, SortableList, SortableRow } from '../../components/Sortable.tsx';
-import { Amount, Muted, PageHeader, rowTestId, SwitchField } from '../../ui.tsx';
+import { Amount, Muted, PageHeader, PlainButton, rowTestId, SwitchField } from '../../ui.tsx';
 import { clause, searchLink } from '../../searchLink.ts';
 import { RecurringForm } from './RecurringForm.tsx';
 import { FindSchedules } from './ScheduleSuggestions.tsx';
@@ -20,7 +21,10 @@ import { FindSchedules } from './ScheduleSuggestions.tsx';
 const inactive = (series: RecurringSummary, today: string) => {
   // Cancelled: the last date in its query is today or before, even if a payment before it never came.
   const end = dateBounds(series.query).to;
-  return (end !== null && end <= today) || (series.nextDue === null && (series.lastDate !== null || end !== null));
+  return (
+    (end !== null && end <= today) ||
+    (series.nextDue === null && (series.lastDate !== null || end !== null || series.settledByHand?.dismissed === true))
+  );
 };
 
 const endedToday = (query: string) => boundedQuery(query, null, toIsoDate(new Date()));
@@ -42,9 +46,40 @@ const COMPARE: Record<Exclude<SortKey, 'order'>, (a: RecurringSummary, b: Recurr
   next: (a, b, order) => byDate(a.nextDue, b.nextDue, order),
 };
 
+/** The latest payment you matched or dismissed yourself, with a way to take that back. */
+function SettledByHand({ series }: { series: RecurringSummary }) {
+  const undo = useOptimistic({
+    mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id: series.id, date } })),
+    affects: SETTLING_AFFECTS,
+    update: (queryClient) =>
+      updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
+        list.map((other) => (other.id === series.id ? { ...other, settledByHand: null } : other)),
+      ),
+  });
+  const settled = series.settledByHand;
+  if (!settled) return null;
+  return (
+    <Flex gap={6} align="center">
+      <Muted small>
+        {formatDate(settled.date)} {settled.dismissed ? 'dismissed' : 'matched by you'}
+      </Muted>
+      <PlainButton aria-label={`Undo for ${series.name}`} onClick={() => undo.mutate(settled.date)}>
+        <Typography.Link style={{ fontSize: 12 }}>Undo</Typography.Link>
+      </PlainButton>
+    </Flex>
+  );
+}
+
 /** When it was last seen, and the transactions it matched. */
 function LastSeen({ series }: { series: RecurringSummary }) {
-  if (series.lastDate === null || series.lastAmount === null) return <Muted>Not seen yet</Muted>;
+  if (series.lastDate === null || series.lastAmount === null) {
+    return (
+      <Flex vertical>
+        <Muted>Not seen yet</Muted>
+        <SettledByHand series={series} />
+      </Flex>
+    );
+  }
   return (
     <Flex vertical>
       <Typography.Text>{formatDate(series.lastDate)}</Typography.Text>
@@ -52,6 +87,7 @@ function LastSeen({ series }: { series: RecurringSummary }) {
       <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: 12 }}>
         {series.matched} match{series.matched === 1 ? '' : 'es'}
       </Link>
+      <SettledByHand series={series} />
     </Flex>
   );
 }

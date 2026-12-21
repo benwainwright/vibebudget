@@ -44,6 +44,22 @@ const schedule = (id: string, categoryId: string | null, extra: Partial<Recurrin
 });
 
 describe('withScheduled', () => {
+  it('shows payments you dismissed as such, needing no money, unless one came after all', () => {
+    const result = withScheduled(
+      budget([line('cleaning', 0)]),
+      [schedule('Cleaner', 'cleaning')],
+      [
+        { recurringId: 'Cleaner', date: '2026-12-02', dismissed: true },
+        { recurringId: 'Cleaner', date: '2026-12-09', dismissed: true },
+        { recurringId: 'Cleaner', date: '2026-12-10' },
+      ],
+      '2026-12-15',
+    );
+    const [category] = result.groups[0]?.categories ?? [];
+    expect(category?.scheduled.map((payment) => payment.status)).toEqual(['dismissed', 'paid', 'due', 'due', 'due']);
+    expect(category?.billsShort).toBe(9000);
+  });
+
   it('lists each payment that falls in the month, and whether it was seen', () => {
     const result = withScheduled(
       budget([line('cleaning', 10000), line('rent', 0)]),

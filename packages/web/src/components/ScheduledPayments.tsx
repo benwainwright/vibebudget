@@ -8,6 +8,7 @@ const STATUS = {
   paid: { label: 'Paid', color: 'green' },
   due: { label: 'Due', color: 'default' },
   late: { label: 'Not seen', color: 'orange' },
+  dismissed: { label: 'Dismissed', color: 'default' },
 } as const;
 
 /**
@@ -17,7 +18,7 @@ const STATUS = {
 export function ScheduledPayments({ name, payments }: { name: string; payments: ScheduledPayment[] }) {
   if (payments.length === 0) return null;
   const late = payments.filter((payment) => payment.status === 'late').length;
-  const toCome = payments.filter((payment) => payment.status !== 'paid').length;
+  const toCome = payments.filter((payment) => payment.status === 'due' || payment.status === 'late').length;
   return (
     <Popover
       trigger="click"

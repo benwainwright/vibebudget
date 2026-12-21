@@ -182,6 +182,13 @@ export const queries = {
       queryFn: () => unwrap(client.transactions[':id']['category-explanation'].$get({ param: { id } })),
       staleTime: 0,
     }),
+  /** The transactions an overdue scheduled payment could be. Under 'recurring', so whatever changes schedules looks again. */
+  overdueOptions: (id: string, date: IsoDate) =>
+    queryOptions({
+      queryKey: ['recurring', 'overdue-options', id, date],
+      queryFn: () => unwrap(client.recurring[':id'].payments[':date'].options.$get({ param: { id, date } })),
+      staleTime: 0,
+    }),
   pendingPairOptions: (id: string) =>
     queryOptions({
       queryKey: ['awaiting', 'pending-options', id],
@@ -268,6 +275,7 @@ export const useSimilarPayees = () => useQuery(queries.similarPayees());
 export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
+export const useOverdueOptions = (id: string, date: IsoDate) => useQuery(queries.overdueOptions(id, date));
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const useSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.spending(from, to));
 export const useReportActivity = (filter: ReportActivityFilter) => useQuery(queries.reportActivity(filter));
