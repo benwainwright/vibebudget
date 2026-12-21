@@ -1,6 +1,20 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { createElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { mockApi, renderApp, moveItem } from './harness.tsx';
+
+// The props of the category groups' DndContext, to send it the events a drag would.
+const lanes = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
+vi.mock('@dnd-kit/core', async (original) => {
+  const real = await original<typeof import('@dnd-kit/core')>();
+  return {
+    ...real,
+    DndContext: (props: Parameters<typeof real.DndContext>[0]) => {
+      if (props.onDragOver) lanes.current = props as never;
+      return createElement(real.DndContext, props);
+    },
+  };
+});
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
@@ -86,11 +100,12 @@ describe('CategoriesPage', () => {
     await user.type(screen.getByLabelText('Name of Rent'), 'Mortgage{Enter}');
     await waitFor(() => expect(api.sent('PATCH', '/api/categories/rent')[0]?.body).toEqual({ name: 'Mortgage' }));
 
-    await user.click(screen.getByLabelText('Group of Power', { selector: 'input' }));
-    await user.click(await screen.findByRole('option', { name: 'Fun' }));
+    // Past the bottom of its group, a category steps into the next one.
+    await moveItem(user, 'Power', 'down');
     await waitFor(() =>
       expect(api.sent('PATCH', '/api/categories/power').map((request) => request.body)).toContainEqual({ groupId: 'g2' }),
     );
+    await waitFor(() => expect(within(screen.getByTestId('group-Fun')).getByLabelText('Name of Power')).toBeInTheDocument());
 
     await user.click(screen.getByLabelText('Hide Games'));
     await waitFor(() => expect(api.sent('PATCH', '/api/categories/games')).toHaveLength(1));
@@ -110,11 +125,32 @@ describe('CategoriesPage', () => {
     await waitFor(() => expect(screen.queryByTestId('group-Fun')).not.toBeInTheDocument());
   }, 60_000);
 
+  it('drags a category into another group', async () => {
+    const api = setup({
+      'PATCH /api/categories/rent': cat('rent', 'g2', 'Rent', 1),
+      'PUT /api/categories/order': categories,
+      'POST /api/categories': () => new Promise(() => undefined),
+    });
+    const { user } = renderApp('/categories');
+    await screen.findByTestId('group-Fun');
+    // A category still being saved keeps its place, and is left out of the order sent.
+    await user.type(screen.getByLabelText('Category in Fun name'), 'Films{Enter}');
+    await screen.findByLabelText('Name of Films');
+    const send = (name: string, event: unknown) => act(() => (lanes.current![name] as (event: unknown) => void)(event));
+    send('onDragStart', { active: { id: 'rent' } });
+    send('onDragOver', { active: { id: 'rent' }, over: { id: 'games' } });
+    // Once it is in the group, it is over its own place there.
+    send('onDragEnd', { active: { id: 'rent' }, over: { id: 'rent' } });
+    await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body).toEqual({ ids: ['power', 'rent', 'games'] }));
+    expect(api.sent('PATCH', '/api/categories/rent')[0]?.body).toEqual({ groupId: 'g2' });
+  });
+
   it('reorders categories within a group', async () => {
     const api = setup({ 'PUT /api/categories/order': categories });
     const { user } = renderApp('/categories');
     await moveItem(user, 'Power', 'up');
-    await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body).toEqual({ ids: ['power', 'rent'] }));
+    await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body).toEqual({ ids: ['power', 'rent', 'games'] }));
+    expect(api.sent('PATCH', '/api/categories/power')).toHaveLength(0);
     await moveItem(user, 'Rent', 'down');
     await waitFor(() => expect(api.sent('PUT', '/api/categories/order')).toHaveLength(2));
   });

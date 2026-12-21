@@ -1,11 +1,11 @@
 import { type BudgetMonth, type Category, type CategoryGroup } from '@budget/core';
-import { PlusOutlined } from '@ant-design/icons';
+import { HolderOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Input, Select, Switch, Tag } from 'antd';
 import type { QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { inOrder, isUnsaved, tempId } from '../cache.ts';
-import { DragHandle, SortableItem, SortableList, SortableRow } from '../components/Sortable.tsx';
+import { DragHandle, SortableItem, SortableLane, SortableLanes, SortableRow, type Lane } from '../components/Sortable.tsx';
 import { money } from '../format.ts';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { PotSelect, PotsPanel, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
@@ -158,7 +158,11 @@ export function CategoriesPage() {
   const categories = useCategories();
   const groups = [...(categories.data?.groups ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const all = [...(categories.data?.categories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
-  const groupIds = groups.map((group) => group.id);
+  const byId = new Map(all.map((category) => [category.id, category]));
+  const lanes: Lane[] = groups.map((group) => ({
+    id: group.id,
+    items: all.filter((category) => category.groupId === group.id).map((category) => category.id),
+  }));
   const potStatus = usePots().data;
   // Pots can be chosen once there is an account that has them.
   const pots = potStatus?.settings.accountId ? potStatus.pots : null;
@@ -228,18 +232,13 @@ export function CategoriesPage() {
     },
   });
   const updateCategory = useOptimistic({
-    mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<Category, 'name' | 'groupId' | 'hidden' | 'potId'>>) =>
+    mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<Category, 'name' | 'hidden' | 'potId'>>) =>
       unwrap(client.categories[':id'].$patch({ param: { id }, json: changes })),
     affects: [...AFFECTS, ['pots']],
     update: (queryClient, { id, ...changes }) =>
       changeCategories(queryClient, (data) => ({
         ...data,
-        categories: data.categories.map((category) =>
-          category.id === id
-            ? // Moved to another group: it goes to the end of that group.
-              { ...category, ...changes, ...(changes.groupId ? { sortOrder: Number.MAX_SAFE_INTEGER } : {}) }
-            : category,
-        ),
+        categories: data.categories.map((category) => (category.id === id ? { ...category, ...changes } : category)),
       })),
   });
   const removeCategory = useOptimistic({
@@ -249,18 +248,34 @@ export function CategoriesPage() {
     update: (queryClient, { id }) =>
       changeCategories(queryClient, (data) => ({ ...data, categories: data.categories.filter((category) => category.id !== id) })),
   });
-  const reorderCategories = useOptimistic({
-    mutationFn: (ids: string[]) => unwrap(client.categories.order.$put({ json: { ids } })),
-    affects: AFFECTS,
-    update: (queryClient, ids) =>
+  // A category dragged within its group, or into another: its new group, if it changed, then the new order of them all.
+  const moveCategory = useOptimistic({
+    mutationFn: async ({ id, groupId, ids }: { id: string; groupId: string | null; ids: string[] }) => {
+      if (groupId) await unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId } }));
+      return unwrap(client.categories.order.$put({ json: { ids } }));
+    },
+    affects: [...AFFECTS, ['pots']],
+    update: (queryClient, { id, groupId, ids }) =>
       changeCategories(queryClient, (data) => {
-        const order = new Map(ids.map((id, index) => [id, index + 1]));
+        const order = new Map(ids.map((categoryId, index) => [categoryId, index + 1]));
         return {
           ...data,
-          categories: data.categories.map((category) => ({ ...category, sortOrder: order.get(category.id) ?? category.sortOrder })),
+          categories: data.categories.map((category) => ({
+            ...category,
+            sortOrder: order.get(category.id) ?? category.sortOrder,
+            ...(groupId && category.id === id ? { groupId } : {}),
+          })),
         };
       }),
   });
+  const onMoveCategory = (id: string, moved: Lane[]) => {
+    const groupId = moved.find((lane) => lane.items.includes(id))!.id;
+    moveCategory.mutate({
+      id,
+      groupId: groupId === byId.get(id)!.groupId ? null : groupId,
+      ids: moved.flatMap((lane) => lane.items).filter((categoryId) => !isUnsaved(categoryId)),
+    });
+  };
 
   return (
     <Flex vertical gap={16}>
@@ -270,128 +285,126 @@ export function CategoriesPage() {
       </Muted>
       {categories.error && <Alert type="error" title={categories.error.message} />}
 
-      <SortableList ids={groupIds} onReorder={(order) => reorderGroups.mutate(order)}>
-        {groups.map((group) => {
-          const own = all.filter((category) => category.groupId === group.id);
-          const ownIds = own.map((category) => category.id);
-          const unsavedGroup = isUnsaved(group.id);
-          return (
-            <SortableItem key={group.id} id={group.id} disabled={unsavedGroup}>
-              <Card size="small" data-testid={`group-${group.name}`}>
-                <Flex justify="space-between" align="center" gap={8} wrap style={{ marginBottom: 8 }}>
-                  <Flex gap={8} align="center">
-                    <DragHandle name={group.name} disabled={unsavedGroup} />
-                    <NameInput
-                      key={group.name}
-                      label={`Name of ${group.name}`}
-                      value={group.name}
-                      onSave={(name) => updateGroup.mutate({ id: group.id, name })}
-                    />
-                  </Flex>
-                  <Flex gap={8} align="center">
-                    {pots && !unsavedGroup && (
-                      <PotSelect
-                        label={`Pot for ${group.name}`}
-                        placeholder="No pot"
-                        value={group.potId}
-                        pots={pots}
-                        problem={problem}
-                        onChange={(potId) => updateGroup.mutate({ id: group.id, potId })}
+      <SortableLanes
+        lanes={lanes}
+        onReorderLanes={(order) => reorderGroups.mutate(order)}
+        onMoveItem={onMoveCategory}
+        overlay={(id) => (
+          <div className="drag-overlay">
+            <HolderOutlined aria-hidden />
+            {byId.get(id)!.name}
+          </div>
+        )}
+      >
+        {(shown) =>
+          groups.map((group) => {
+            const own = shown.find((lane) => lane.id === group.id)!.items.map((id) => byId.get(id)!);
+            const unsavedGroup = isUnsaved(group.id);
+            return (
+              <SortableItem key={group.id} id={group.id} disabled={unsavedGroup}>
+                <Card size="small" data-testid={`group-${group.name}`}>
+                  <Flex justify="space-between" align="center" gap={8} wrap style={{ marginBottom: 8 }}>
+                    <Flex gap={8} align="center">
+                      <DragHandle name={group.name} disabled={unsavedGroup} />
+                      <NameInput
+                        key={group.name}
+                        label={`Name of ${group.name}`}
+                        value={group.name}
+                        onSave={(name) => updateGroup.mutate({ id: group.id, name })}
                       />
-                    )}
-                    {held(group.potId)}
-                    <DeleteWithMove
-                      label={`Delete ${group.name}`}
-                      warning={`Delete ${group.name} and its ${own.length} categor${own.length === 1 ? 'y' : 'ies'}?`}
-                      disabled={unsavedGroup}
-                      exclude={(category) => category.groupId === group.id}
-                      groups={groups}
-                      categories={all}
-                      onConfirm={(moveTo) => removeGroup.mutate({ id: group.id, moveTo })}
-                    />
+                    </Flex>
+                    <Flex gap={8} align="center">
+                      {pots && !unsavedGroup && (
+                        <PotSelect
+                          label={`Pot for ${group.name}`}
+                          placeholder="No pot"
+                          value={group.potId}
+                          pots={pots}
+                          problem={problem}
+                          onChange={(potId) => updateGroup.mutate({ id: group.id, potId })}
+                        />
+                      )}
+                      {held(group.potId)}
+                      <DeleteWithMove
+                        label={`Delete ${group.name}`}
+                        warning={`Delete ${group.name} and its ${own.length} categor${own.length === 1 ? 'y' : 'ies'}?`}
+                        disabled={unsavedGroup}
+                        exclude={(category) => category.groupId === group.id}
+                        groups={groups}
+                        categories={all}
+                        onConfirm={(moveTo) => removeGroup.mutate({ id: group.id, moveTo })}
+                      />
+                    </Flex>
                   </Flex>
-                </Flex>
-                <table className="app-table cat-table" style={{ marginBottom: 8 }}>
-                  <SortableList ids={ownIds} onReorder={(order) => reorderCategories.mutate(order)}>
-                    <tbody>
-                      {own.map((category) => {
-                        const unsaved = isUnsaved(category.id);
-                        return (
-                          <SortableRow key={category.id} data-row-key={category.id} data-testid={`category-${category.name}`}>
-                            <td className="c-move" style={{ width: 40 }}>
-                              <DragHandle name={category.name} disabled={unsaved} />
-                            </td>
-                            <td className="c-name" style={{ minWidth: 160 }}>
-                              <NameInput
-                                key={category.name}
-                                label={`Name of ${category.name}`}
-                                value={category.name}
-                                onSave={(name) => updateCategory.mutate({ id: category.id, name })}
-                              />
-                            </td>
-                            <td className="c-group" style={{ width: 170 }}>
-                              <Select
-                                aria-label={`Group of ${category.name}`}
-                                size="small"
-                                options={groups
-                                  .filter((candidate) => !isUnsaved(candidate.id))
-                                  .map((candidate) => ({ value: candidate.id, label: candidate.name }))}
-                                value={category.groupId}
-                                onChange={(groupId: string) => updateCategory.mutate({ id: category.id, groupId })}
-                                disabled={unsaved}
-                                style={{ width: '100%' }}
-                              />
-                            </td>
-                            {pots && (
-                              <td className="c-pot" style={{ width: 170 }}>
-                                <PotSelect
-                                  label={`Pot for ${category.name}`}
-                                  placeholder={potName(group.potId) ? `${potName(group.potId)} (group’s pot)` : 'No pot'}
-                                  value={category.potId}
-                                  pots={pots}
-                                  problem={problem}
-                                  onChange={(potId) => updateCategory.mutate({ id: category.id, potId })}
-                                />
-                                {held(category.potId)}
+                  <table className="app-table cat-table" style={{ marginBottom: 8 }}>
+                    <SortableLane id={group.id}>
+                      <tbody>
+                        {own.map((category) => {
+                          const unsaved = isUnsaved(category.id);
+                          return (
+                            <SortableRow key={category.id} data-row-key={category.id} data-testid={`category-${category.name}`}>
+                              <td className="c-move" style={{ width: 40 }}>
+                                <DragHandle name={category.name} disabled={unsaved} />
                               </td>
-                            )}
-                            <td className="c-hide" style={{ width: 90, whiteSpace: 'nowrap' }}>
-                              <Flex gap={6} align="center">
-                                <Switch
-                                  size="small"
-                                  aria-label={`Hide ${category.name}`}
-                                  checked={category.hidden}
-                                  disabled={unsaved}
-                                  onChange={(hidden) => updateCategory.mutate({ id: category.id, hidden })}
+                              <td className="c-name" style={{ minWidth: 160 }}>
+                                <NameInput
+                                  key={category.name}
+                                  label={`Name of ${category.name}`}
+                                  value={category.name}
+                                  onSave={(name) => updateCategory.mutate({ id: category.id, name })}
                                 />
-                                <Muted small>Hide</Muted>
-                              </Flex>
-                            </td>
-                            <td className="c-del" style={{ width: 40 }}>
-                              <DeleteWithMove
-                                label={`Delete ${category.name}`}
-                                warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead.`}
-                                disabled={unsaved}
-                                exclude={(candidate) => candidate.id === category.id}
-                                groups={groups}
-                                categories={all}
-                                onConfirm={(moveTo) => removeCategory.mutate({ id: category.id, moveTo })}
-                              />
-                            </td>
-                          </SortableRow>
-                        );
-                      })}
-                    </tbody>
-                  </SortableList>
-                </table>
-                {!unsavedGroup && (
-                  <AddForm label={`Category in ${group.name}`} onAdd={(name) => addCategory.mutate({ groupId: group.id, name })} />
-                )}
-              </Card>
-            </SortableItem>
-          );
-        })}
-      </SortableList>
+                              </td>
+                              {pots && (
+                                <td className="c-pot" style={{ width: 170 }}>
+                                  <PotSelect
+                                    label={`Pot for ${category.name}`}
+                                    placeholder={potName(group.potId) ? `${potName(group.potId)} (group’s pot)` : 'No pot'}
+                                    value={category.potId}
+                                    pots={pots}
+                                    problem={problem}
+                                    onChange={(potId) => updateCategory.mutate({ id: category.id, potId })}
+                                  />
+                                  {held(category.potId)}
+                                </td>
+                              )}
+                              <td className="c-hide" style={{ width: 90, whiteSpace: 'nowrap' }}>
+                                <Flex gap={6} align="center">
+                                  <Switch
+                                    size="small"
+                                    aria-label={`Hide ${category.name}`}
+                                    checked={category.hidden}
+                                    disabled={unsaved}
+                                    onChange={(hidden) => updateCategory.mutate({ id: category.id, hidden })}
+                                  />
+                                  <Muted small>Hide</Muted>
+                                </Flex>
+                              </td>
+                              <td className="c-del" style={{ width: 40 }}>
+                                <DeleteWithMove
+                                  label={`Delete ${category.name}`}
+                                  warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead.`}
+                                  disabled={unsaved}
+                                  exclude={(candidate) => candidate.id === category.id}
+                                  groups={groups}
+                                  categories={all}
+                                  onConfirm={(moveTo) => removeCategory.mutate({ id: category.id, moveTo })}
+                                />
+                              </td>
+                            </SortableRow>
+                          );
+                        })}
+                      </tbody>
+                    </SortableLane>
+                  </table>
+                  {!unsavedGroup && (
+                    <AddForm label={`Category in ${group.name}`} onAdd={(name) => addCategory.mutate({ groupId: group.id, name })} />
+                  )}
+                </Card>
+              </SortableItem>
+            );
+          })
+        }
+      </SortableLanes>
       {categories.data?.groups.length === 0 && <Muted>Start by adding a category group, such as “Bills” or “Everyday spending”.</Muted>}
       <Card size="small">
         <AddForm label="Category group" onAdd={(name) => addGroup.mutate(name)} />

@@ -183,9 +183,19 @@ export class CategoriesPage extends Component {
     await this.dragUp(this.page, name);
   }
 
+  /** Drags a category by its handle onto another group's first category, as a mouse would. */
   async moveToGroup(category: string, group: string) {
-    await this.page.getByLabel(`Group of ${category}`).click();
-    await this.option(group).click();
+    const handle = this.handle(category);
+    const target = this.group(group).locator('[data-testid^="category-"]').first();
+    const [from, to] = await Promise.all([handle.boundingBox(), target.boundingBox()]);
+    const x = from!.x + from!.width / 2;
+    const y = from!.y + from!.height / 2;
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x, y + 10, { steps: 2 });
+    await this.page.mouse.move(x, to!.y + to!.height / 2, { steps: 15 });
+    await this.page.mouse.up();
+    await expect(this.group(group).getByTestId(`category-${category}`)).toBeVisible();
   }
 
   hidden(name: string): Locator {

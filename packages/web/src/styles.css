@@ -287,7 +287,7 @@ body {
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas:
       'move name name del'
-      'group group pot pot'
+      'pot pot pot pot'
       'hide hide hide hide';
   }
   .cat-table .c-move {
@@ -298,9 +298,6 @@ body {
   }
   .cat-table .c-del {
     grid-area: del;
-  }
-  .cat-table .c-group {
-    grid-area: group;
   }
   .cat-table .c-pot {
     grid-area: pot;
@@ -505,6 +502,23 @@ body {
   z-index: 2;
   background: #fff;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Where a category dragged between groups will land, while a copy of it follows the pointer. */
+.cat-table [data-dragging='true'] {
+  opacity: 0.4;
+  box-shadow: none;
+}
+.drag-overlay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  font-weight: 500;
+  cursor: grabbing;
 }
 
 /* On a phone, the account and tag share a line, and the switch goes under them. */
