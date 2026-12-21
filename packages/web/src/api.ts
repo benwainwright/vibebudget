@@ -54,7 +54,8 @@ export const client = hc<AppType>(window.location.origin, {
     if (token) headers.set('authorization', `Bearer ${token}`);
     const reading = [undefined, 'GET', 'get'].includes(init?.method);
     const response = await fetch(reading ? withCacheVersion(input) : input, { ...init, headers });
-    if (!reading && response.ok) changed();
+    // Even a change that fails can change something: a failed sync records that the bank needs reconnecting.
+    if (!reading) changed();
     if (response.status === 401 && token) {
       tokenStore.clear();
       window.dispatchEvent(new Event(SIGNED_OUT_EVENT));

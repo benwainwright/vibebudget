@@ -69,7 +69,15 @@ export class App {
     return new App(await context.newPage());
   }
 
+  /**
+   * Reloads after the test changed data through the API, which the browser
+   * didn't see: as on another device, it would show what it kept for a few
+   * minutes. Counting a change makes it ask afresh.
+   */
   async reload() {
+    await this.page.evaluate(() => {
+      localStorage.setItem('budget.cacheVersion', String(Number(localStorage.getItem('budget.cacheVersion') ?? '0') + 1));
+    });
     await this.page.reload();
   }
 
