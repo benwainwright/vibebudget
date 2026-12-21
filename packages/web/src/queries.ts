@@ -88,6 +88,7 @@ export const queries = {
   budget: (month: Month) =>
     queryOptions({ queryKey: ['budget', month], queryFn: () => unwrap(client.budget[':month'].$get({ param: { month } })) }),
   bankStatus: () => queryOptions({ queryKey: ['bank-status'], queryFn: () => unwrap(client.bank.status.$get()) }),
+  webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: () => unwrap(client.bank.webhooks.$get()) }),
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
   // Under 'recurring', so anything that changes schedules or brings in transactions looks again.
@@ -208,6 +209,17 @@ export const useAccounts = () => useQuery(queries.accounts());
 export const useCategories = () => useQuery(queries.categories());
 export const useBudget = (month: Month) => useQuery(queries.budget(month));
 export const useBankStatus = () => useQuery(queries.bankStatus());
+export const useWebhooks = () => useQuery(queries.webhooks());
+
+/** Makes sure the bank has each account's webhook, now rather than at the daily sync. */
+export function useCheckWebhooks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(client.bank.webhooks.check.$post()),
+    onSuccess: (statuses) => queryClient.setQueryData(queries.webhooks().queryKey, statuses),
+    onError: notifyError,
+  });
+}
 export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
 export const useScheduleSuggestions = (scope: 'recent' | 'all', enabled = true) =>

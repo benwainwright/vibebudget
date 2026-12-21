@@ -1,4 +1,4 @@
-import { completeBankLinkSchema, institutionsQuerySchema, startBankLinkSchema } from '@budget/core';
+import { completeBankLinkSchema, institutionsQuerySchema, startBankLinkSchema, type WebhookStatus } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
@@ -43,7 +43,25 @@ function webhookUrl(requestUrl: string, authSecret: string): string | null {
 }
 
 /** Linking and syncing banks: the daily cron job and Monzo’s webhooks too. */
-export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warnings }: AppContext) {
+/** The setting keeping an account's webhook status. */
+const statusKey = (accountId: string) => `webhook-status:${accountId}`;
+
+export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warnings, now }: AppContext) {
+  const webhookStatus = async (accountId: string): Promise<WebhookStatus> => ({
+    accountId,
+    checkedAt: null,
+    address: null,
+    error: null,
+    lastMessage: null,
+    ...(await repository.getSetting<Partial<WebhookStatus>>(statusKey(accountId))),
+  });
+  const webhookStatuses = async () =>
+    Promise.all(
+      (await repository.linkedAccounts()).filter((account) => account.provider === 'monzo').map((account) => webhookStatus(account.id)),
+    );
+  /** Keeps what's new about an account's webhook, for the accounts page. */
+  const noteWebhook = async (accountId: string, change: Partial<WebhookStatus>) =>
+    repository.setSetting(statusKey(accountId), { ...(await webhookStatus(accountId)), ...change });
   /** Where the app can be reached from outside: its lasting address, or else the one this request came in at. */
   const address = (c: Context) => deps.publicUrl ?? publicUrl(c.req.url, c.req.header('x-forwarded-proto'));
   const registerWebhooks = async (requestUrl: string, why: string) => {
@@ -57,6 +75,11 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
     const results = await bank.ensureWebhooks(url);
     const masked = (urls: string[] | undefined) => urls?.map(maskWebhookUrl);
     for (const result of results) {
+      await noteWebhook(result.accountId, {
+        checkedAt: now().toISOString(),
+        address: result.error ? null : maskWebhookUrl(url),
+        error: result.error ?? null,
+      });
       logEvent('webhook', result.error ? `Couldn’t register the webhook (${why})` : `Webhook checked (${why})`, {
         account: result.accountId,
         url: maskWebhookUrl(url),
@@ -121,20 +144,24 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
             amount: data.amount ?? null,
             settled: Boolean(data.settled),
           };
-          // Declined payments and card checks are never imported.
-          if (data.decline_reason || data.amount === 0) {
-            logEvent('webhook', 'Ignored: a transaction the app leaves out', { type, ...about });
-            return c.json({ ignored: true }, 200);
-          }
-          if (!data.id || !data.created || !data.description || data.amount === undefined) {
-            logEvent('webhook', 'Ignored: the transaction’s details are missing; the hourly sync will bring it in', { type, ...about });
-            return c.json({ ignored: true }, 200);
-          }
           const account = (await repository.linkedAccounts()).find(
             (candidate) => candidate.provider === 'monzo' && candidate.externalId === data.account_id,
           );
           if (!account) {
             logEvent('webhook', 'Ignored: no linked account has that Monzo id', { monzoAccount: data.account_id });
+            return c.json({ ignored: true }, 200);
+          }
+          const heard = (outcome: string) =>
+            noteWebhook(account.id, { lastMessage: { at: now().toISOString(), outcome, amount: data.amount ?? null } });
+          // Declined payments and card checks are never imported.
+          if (data.decline_reason || data.amount === 0) {
+            logEvent('webhook', 'Ignored: a transaction the app leaves out', { type, ...about });
+            await heard('Left out: declined, or a card check');
+            return c.json({ ignored: true }, 200);
+          }
+          if (!data.id || !data.created || !data.description || data.amount === undefined) {
+            logEvent('webhook', 'Ignored: the transaction’s details are missing; the hourly sync will bring it in', { type, ...about });
+            await heard('Left out: details missing, so syncing brings it in');
             return c.json({ ignored: true }, 200);
           }
           try {
@@ -145,6 +172,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
                 'Ignored: money moved to or from a pot the app doesn’t have yet; the hourly sync will bring it in',
                 about,
               );
+              await heard('Left for syncing: a pot the app doesn’t have yet');
               return c.json({ ignored: true }, 200);
             }
             await autoBudgeter.afterSync([result]);
@@ -154,10 +182,12 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
               ...about,
               imported: result.imported,
             });
+            await heard(data.settled ? 'Recorded' : 'Recorded as pending');
             return c.json({ imported: result.imported }, 200);
           } catch (error) {
             // An error makes Monzo send it again later, which is safe: recording it twice changes nothing.
             logEvent('webhook', 'Recording failed, so Monzo will try again', { ...about, error: (error as Error).message });
+            await heard('Recording failed, so Monzo will send it again');
             return c.json({ error: (error as Error).message }, 500);
           }
         },
@@ -179,6 +209,15 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
         const linked = await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code);
         await registerWebhooks(address(c), 'bank linked');
         return c.json(linked, 200);
+      })
+
+      /** How each Monzo account's webhook stands. */
+      .get('/bank/webhooks', async (c) => c.json(await webhookStatuses(), 200))
+
+      /** Makes sure Monzo has each account's webhook, at the app's address, without waiting for the daily sync. */
+      .post('/bank/webhooks/check', async (c) => {
+        await registerWebhooks(address(c), 'checked by hand');
+        return c.json(await webhookStatuses(), 200);
       })
 
       .post('/bank/sync', async (c) => {

@@ -53,6 +53,55 @@ describe('AccountsPage', () => {
     expect(screen.queryByText('Reconnect needed')).not.toBeInTheDocument();
   });
 
+  it('shows whether Monzo is sending payments as they happen, and checks on request', async () => {
+    const id = 'acc-Monzo Current Account ••1234';
+    const status = {
+      accountId: id,
+      checkedAt: '2026-12-14T12:00:00.000Z',
+      address: 'https://budget.test/api/webhooks/monzo/…',
+      error: null,
+      lastMessage: { at: '2026-12-14T12:30:00.000Z', outcome: 'Recorded as pending', amount: -2600 },
+    };
+    const api = mockApi({
+      'GET /api/accounts': [monzo('linked')],
+      'GET /api/bank/status': { enabled: true, providers: ['monzo'] },
+      'GET /api/bank/webhooks': [status],
+      'POST /api/bank/webhooks/check': [{ ...status, checkedAt: null, address: null, error: 'Monzo is down', lastMessage: null }],
+    });
+    const { user } = renderApp('/accounts');
+    const [line] = await screen.findAllByTestId(`webhook-${id}`);
+    expect(within(line as HTMLElement).getByText(/^Live updates to budget\.test, checked 14 Dec/)).toBeInTheDocument();
+    expect(within(line as HTMLElement).getByText(/^Last from the bank 14 Dec.*: Recorded as pending, -£26\.00$/)).toBeInTheDocument();
+    await user.click(within(line as HTMLElement).getByRole('button', { name: 'Check live updates' }));
+    expect((await screen.findAllByText('Live updates failing: Monzo is down'))[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Nothing from the bank yet')[0]).toBeInTheDocument();
+    expect(api.sent('POST', '/api/bank/webhooks/check')).toHaveLength(1);
+  });
+
+  it('says when live updates aren’t set up, and reports a failed check', async () => {
+    const id = 'acc-Monzo Current Account ••1234';
+    mockApi({
+      'GET /api/accounts': [monzo('linked')],
+      'GET /api/bank/status': { enabled: true, providers: ['monzo'] },
+      'GET /api/bank/webhooks': [
+        {
+          accountId: id,
+          checkedAt: null,
+          address: null,
+          error: null,
+          lastMessage: { at: '2026-12-14T12:30:00.000Z', outcome: 'Left out: details missing', amount: null },
+        },
+      ],
+      'POST /api/bank/webhooks/check': { status: 502, body: { error: 'Monzo is down' } },
+    });
+    const { user } = renderApp('/accounts');
+    const [line] = await screen.findAllByTestId(`webhook-${id}`);
+    expect(within(line as HTMLElement).getByText('Live updates not set up')).toBeInTheDocument();
+    expect(within(line as HTMLElement).getByText(/: Left out: details missing$/)).toBeInTheDocument();
+    await user.click(within(line as HTMLElement).getByRole('button', { name: 'Check live updates' }));
+    expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
+  });
+
   it('reconnects a bank that stopped sharing data', async () => {
     const go = vi.spyOn(browser, 'go').mockImplementation(() => undefined);
     const api = mockApi({

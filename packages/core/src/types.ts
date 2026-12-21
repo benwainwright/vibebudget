@@ -48,6 +48,19 @@ export interface Account {
   pot: { accountId: string; potId: string } | null;
 }
 
+/** How a bank account's webhook stands: where the bank sends news of payments, and what it sent last. */
+export interface WebhookStatus {
+  accountId: string;
+  /** When the app last made sure the bank has the webhook, or null if it never has. */
+  checkedAt: string | null;
+  /** Where the bank sends it, with the secret part hidden. */
+  address: string | null;
+  /** Why the last check failed, if it did. */
+  error: string | null;
+  /** The last message the bank sent, and what the app did with it. */
+  lastMessage: { at: string; outcome: string; amount: Minor | null } | null;
+}
+
 export interface LinkedBank {
   provider: BankProviderId;
   institutionId: string;

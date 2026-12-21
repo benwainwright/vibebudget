@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { webhookSecret } from '../src/auth.ts';
-import { createTestApp } from './helpers.ts';
+import { NOW, createTestApp } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -301,6 +301,39 @@ describe('Monzo webhooks', () => {
     const daily = (await (await cron(SITE)).json()) as { webhooks: { error?: string }[] };
     expect(daily.webhooks[0]?.error).toMatch(/re-approve access every 90 days/);
     expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Couldn’t register the webhook \(daily sync\) .*re-approve access/));
+
+    // The accounts page shows both: the failed check, and the last message and what became of it.
+    const [status] = (await m.call('GET', '/bank/webhooks')).body;
+    expect(status).toEqual({
+      accountId: expect.any(String),
+      checkedAt: NOW.toISOString(),
+      address: null,
+      error: expect.stringMatching(/re-approve access/),
+      lastMessage: { at: NOW.toISOString(), outcome: 'Recording failed, so Monzo will send it again', amount: -100 },
+    });
+  });
+
+  it('shows where Monzo sends news of payments and what it sent last, and checks it on request', async () => {
+    const accountId = await link();
+    const statuses = async () => (await m.call('GET', '/bank/webhooks')).body;
+    expect(await statuses()).toEqual([
+      { accountId, checkedAt: NOW.toISOString(), address: `${SITE}/api/webhooks/monzo/…`, error: null, lastMessage: null },
+    ]);
+    const payment = { account_id: 'acc_mock_monzo', id: 'tx_card', amount: -2600, created: '2026-12-14T09:00:00Z', description: 'BARBER' };
+    await send({ type: 'transaction.created', data: payment });
+    expect((await statuses())[0].lastMessage).toEqual({ at: NOW.toISOString(), outcome: 'Recorded as pending', amount: -2600 });
+    await send({ type: 'transaction.updated', data: { ...payment, settled: '2026-12-14T10:00:00Z' } });
+    expect((await statuses())[0].lastMessage.outcome).toBe('Recorded');
+    await send({ type: 'transaction.created', data: { ...payment, id: 'tx_check', amount: 0 } });
+    expect((await statuses())[0].lastMessage).toMatchObject({ outcome: 'Left out: declined, or a card check', amount: 0 });
+
+    // Checking by hand puts back a webhook Monzo dropped.
+    const checked = await m.app.request(`${SITE}/api/bank/webhooks/check`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(((await checked.json()) as { address: string }[])[0]?.address).toBe(`${SITE}/api/webhooks/monzo/…`);
+    expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Webhook checked \(checked by hand\)/));
   });
 
   it('skips accounts whose bank has no webhooks', async () => {
