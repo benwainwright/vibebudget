@@ -268,16 +268,18 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
   await expect(categories.potHistory).toContainText('Done');
 });
 
-test('auto budget tops categories up to their targets', async () => {
+test('auto budget covers overspending first, which here takes Rent past its target', async () => {
   const { budget, shell } = app;
   await shell.go('Budget');
   await budget.setTarget('Rent', '1500');
   await expect(budget.category('Rent')).toContainText('Target £1,500.00');
   await budget.autoBudget();
-  // £300 tops Rent up to its target. The PureGym payment scheduled earlier gets its £35 too
-  // when it falls before the next pay day, which depends on today's date.
-  await expect(app.page.getByText(/^Auto budget assigned £3(00|35)\.00$/)).toBeVisible();
-  await expect(budget.assigned('Rent')).toHaveValue('1500.00');
+  // £3,350 went on Rent this month against £1,200 assigned: covering the £2,150 over
+  // takes it past its target, and £49.19 covers the rest of the month's overspending.
+  // The PureGym payment scheduled earlier gets its £35 too when it falls before the
+  // next pay day, which depends on today's date.
+  await expect(app.page.getByText(/^Auto budget assigned £2,(199|234)\.19$/)).toBeVisible();
+  await expect(budget.assigned('Rent')).toHaveValue('3350.00');
 });
 
 test('shows a summary on the home page', async () => {
