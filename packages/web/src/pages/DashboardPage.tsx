@@ -91,8 +91,6 @@ function Balances() {
   );
 }
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
 function AllGood({ children }: { children: string }) {
   return (
     <Flex gap={8} align="center">
@@ -144,6 +142,39 @@ function Overspent() {
           </Flex>
         </Flex>
       ))}
+    </Flex>
+  );
+}
+
+/** How many still to categorise the home page lists; the rest are a tap away. */
+const CATEGORISE_ROWS = 5;
+
+/** Transactions this month and pending payments with no category, each a tap from its own page. */
+function ToCategoriseList() {
+  const dashboard = useDashboard();
+  if (!dashboard.data) return <Skeleton active paragraph={{ rows: 1 }} />;
+  const list = dashboard.data.toCategorise;
+  if (list.length === 0) return <AllGood>Every transaction has a category.</AllGood>;
+  return (
+    <Flex vertical gap={8} data-testid="to-categorise">
+      {list.slice(0, CATEGORISE_ROWS).map((item) => (
+        <Flex key={item.key} justify="space-between" gap={8} align="center">
+          <Flex vertical style={{ minWidth: 0 }}>
+            <Typography.Text ellipsis>{item.payee}</Typography.Text>
+            <Muted small>
+              {formatDate(item.date)}
+              {item.importId !== null && ' · Pending'}
+            </Muted>
+          </Flex>
+          <Flex gap={12} align="center">
+            <Amount value={item.amount} />
+            <Link to={`/categorise/${encodeURIComponent(item.key)}`} aria-label={`Categorise ${item.payee}`}>
+              Categorise
+            </Link>
+          </Flex>
+        </Flex>
+      ))}
+      {list.length > CATEGORISE_ROWS && <Link to="/categorise">{`Categorise all ${list.length}`}</Link>}
     </Flex>
   );
 }
@@ -249,30 +280,7 @@ export function DashboardPage() {
         <BudgetSummary categories={layout.categories} onChoose={() => setCustomising(true)} />,
         <Muted small>Left this month</Muted>,
       ),
-    uncategorised: () => (
-      <Card title={<CardTitle>To categorise</CardTitle>}>
-        {!data ? (
-          <Skeleton active paragraph={{ rows: 1 }} />
-        ) : data.uncategorised === 0 && data.uncategorisedPending === 0 ? (
-          <AllGood>Every transaction has a category.</AllGood>
-        ) : (
-          <Flex vertical gap={4}>
-            {data.uncategorised > 0 && (
-              <Typography.Text>
-                {plural(data.uncategorised, 'transaction this month needs', 'transactions this month need')} a category.{' '}
-                <Link to={searchLink(`category = none and month = ${data.month}`)}>Categorise them</Link>
-              </Typography.Text>
-            )}
-            {data.uncategorisedPending > 0 && (
-              <Typography.Text>
-                {plural(data.uncategorisedPending, 'pending payment has', 'pending payments have')} no category yet.{' '}
-                <Link to="/transactions">See them</Link>
-              </Typography.Text>
-            )}
-          </Flex>
-        )}
-      </Card>
-    ),
+    uncategorised: () => card('To categorise', <ToCategoriseList />),
     upcoming: () => (
       <Card title={<CardTitle>Coming up</CardTitle>} extra={<Muted small>Scheduled for the next 7 days</Muted>}>
         {!data ? (

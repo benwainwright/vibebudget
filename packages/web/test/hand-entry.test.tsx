@@ -58,9 +58,8 @@ const base = (extra: Record<string, unknown> = {}) =>
       period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
       billsAtRisk: [],
       upcoming: [],
-      uncategorised: 0,
+      toCategorise: [],
       month: '2026-12',
-      uncategorisedPending: 0,
     },
     'GET /api/transactions/awaiting': [],
     ...extra,
@@ -457,9 +456,8 @@ describe('transactions waiting for the bank', () => {
         period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
         billsAtRisk: [],
         upcoming: [],
-        uncategorised: 0,
+        toCategorise: [],
         month: '2026-12',
-        uncategorisedPending: 0,
       },
     });
     renderApp('/');

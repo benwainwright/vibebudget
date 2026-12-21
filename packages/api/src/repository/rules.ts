@@ -11,6 +11,7 @@ import {
   type Month,
   type Rule,
   type RuleInput,
+  type ToCategorise,
   type UpdateRuleInput,
 } from '@budget/core';
 import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
@@ -92,21 +93,22 @@ export class RuleStore extends ScheduleStore {
     return this.listRules();
   }
 
-  /** How many on-budget transactions this month, and pending payments, have no category yet. */
-  async uncategorisedCounts(month: Month): Promise<{ uncategorised: number; uncategorisedPending: number }> {
-    const { transactions, pending } = await this.uncategorised(month);
-    return { uncategorised: transactions.length, uncategorisedPending: pending.length };
-  }
-
   /**
-   * On-budget transactions in the month with no category, and pending card
-   * payments with none: the transaction ids, and each pending one's account
-   * and the bank's id for it.
+   * On-budget transactions in the month with no category, oldest first, then
+   * pending card payments with none. A pending payment's key is "pending:",
+   * its account and the bank's id for it.
    */
-  async uncategorised(month: Month): Promise<{ transactions: string[]; pending: string[] }> {
+  async toCategorise(month: Month): Promise<ToCategorise[]> {
     const [transactions, pending] = await Promise.all([
       this.db
-        .select({ id: schema.transactions.id })
+        .select({
+          id: schema.transactions.id,
+          accountId: schema.transactions.accountId,
+          date: schema.transactions.date,
+          amount: schema.transactions.amount,
+          payee: schema.transactions.payee,
+          memo: schema.transactions.memo,
+        })
         .from(schema.transactions)
         .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
         .where(
@@ -116,9 +118,17 @@ export class RuleStore extends ScheduleStore {
             isNull(schema.transactions.categoryId),
             like(schema.transactions.date, `${month}-%`),
           ),
-        ),
+        )
+        .orderBy(asc(schema.transactions.date), asc(schema.transactions.id)),
       this.db
-        .select({ accountId: schema.pendingTransactions.accountId, importId: schema.pendingTransactions.importId })
+        .select({
+          accountId: schema.pendingTransactions.accountId,
+          importId: schema.pendingTransactions.importId,
+          date: schema.pendingTransactions.date,
+          amount: schema.pendingTransactions.amount,
+          payee: schema.pendingTransactions.payee,
+          memo: schema.pendingTransactions.memo,
+        })
         .from(schema.pendingTransactions)
         .innerJoin(schema.accounts, eq(schema.pendingTransactions.accountId, schema.accounts.id))
         .where(
@@ -129,12 +139,13 @@ export class RuleStore extends ScheduleStore {
             sql`not exists (select 1 from ${schema.transactions} typed where typed.account_id = ${schema.pendingTransactions.accountId}
               and typed.pending_import_id = ${schema.pendingTransactions.importId} and typed.awaiting_bank)`,
           ),
-        ),
+        )
+        .orderBy(asc(schema.pendingTransactions.date), asc(schema.pendingTransactions.importId)),
     ]);
-    return {
-      transactions: transactions.map((row) => row.id),
-      pending: pending.map((row) => `${row.accountId}:${row.importId}`),
-    };
+    return [
+      ...transactions.map(({ id, ...row }) => ({ key: id, importId: null, ...row }) as ToCategorise),
+      ...pending.map((row) => ({ key: `pending:${row.accountId}:${row.importId}`, ...row }) as ToCategorise),
+    ];
   }
 
   /** Each payee you've tagged, by name, with its tags. */

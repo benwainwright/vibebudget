@@ -212,7 +212,7 @@ describe('typed in and waiting, off the books', () => {
     expect((await t.call('GET', '/reports/spending?from=2026-12&to=2026-12')).body.rows).toEqual([
       expect.objectContaining({ categoryId: food, amounts: [500] }),
     ]);
-    expect((await t.call('GET', '/dashboard')).body.uncategorised).toBe(0);
+    expect((await t.call('GET', '/dashboard')).body.toCategorise).toEqual([]);
 
     await bankSends('b1');
     expect(await balance()).toBe(-1750);
@@ -263,7 +263,26 @@ describe('pairing with a pending payment', () => {
       'far',
     ]);
     // Only the two not paired have no category.
-    expect((await t.call('GET', '/dashboard')).body.uncategorisedPending).toBe(2);
+    expect((await t.call('GET', '/dashboard')).body.toCategorise).toEqual([
+      {
+        key: `pending:${bankAccount}:far`,
+        accountId: bankAccount,
+        importId: 'far',
+        date: '2026-12-01',
+        amount: -1990,
+        payee: 'COSTA',
+        memo: '',
+      },
+      {
+        key: `pending:${bankAccount}:refund`,
+        accountId: bankAccount,
+        importId: 'refund',
+        date: '2026-12-15',
+        amount: 2000,
+        payee: 'PRET A MANGER',
+        memo: '',
+      },
+    ]);
     expect(await inAccount()).toEqual([]);
 
     // Still pending at the next sync, it stays paired.

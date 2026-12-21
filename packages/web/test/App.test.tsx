@@ -56,8 +56,7 @@ describe('layout', () => {
         period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
         billsAtRisk: [],
         upcoming: [],
-        uncategorised: 0,
-        uncategorisedPending: 0,
+        toCategorise: [],
       },
     });
     const { user } = renderApp('/nowhere');
@@ -110,8 +109,7 @@ describe('layout', () => {
         period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
         billsAtRisk: [],
         upcoming: [],
-        uncategorised: 0,
-        uncategorisedPending: 0,
+        toCategorise: [],
       },
     });
     const { user } = renderApp('/');

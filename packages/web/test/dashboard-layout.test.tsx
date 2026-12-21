@@ -20,8 +20,7 @@ const dashboard = {
   period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
   billsAtRisk: [],
   upcoming: [],
-  uncategorised: 0,
-  uncategorisedPending: 0,
+  toCategorise: [],
   month: '2026-12',
 };
 const groups = [

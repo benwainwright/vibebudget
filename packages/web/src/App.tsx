@@ -11,6 +11,7 @@ import { NotificationHolder } from './notify.ts';
 import { AccountsPage } from './pages/accounts/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
+import { CategorisePage } from './pages/CategorisePage.tsx';
 import { CoverPage } from './pages/CoverPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { PayeesPage } from './pages/PayeesPage.tsx';
@@ -110,6 +111,7 @@ export function AppRoutes() {
         <Route path="budget" element={<BudgetPage />} />
         <Route path="budget/:month" element={<BudgetPage />} />
         <Route path="cover/:categoryId" element={<CoverPage />} />
+        <Route path="categorise/:key?" element={<CategorisePage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="accounts/link" element={<LinkBankPage />} />
         <Route path="bank/callback" element={<BankCallbackPage />} />

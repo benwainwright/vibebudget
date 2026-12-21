@@ -151,10 +151,21 @@ export interface Dashboard {
   billsDue: BillsDue[];
   /** Scheduled payments due in the next week, and ones that are overdue. */
   upcoming: ScheduledPayment[];
-  /** On-budget transactions this month with no category yet. */
-  uncategorised: number;
-  /** The month those are in ("YYYY-MM"). */
+  /** On-budget transactions this month, then pending card payments, with no category yet; oldest first. */
+  toCategorise: ToCategorise[];
+  /** The month those transactions are in ("YYYY-MM"). */
   month: string;
-  /** Pending card payments with no category yet. */
-  uncategorisedPending: number;
+}
+
+/** A transaction, or a pending card payment, that still needs a category. */
+export interface ToCategorise {
+  /** The transaction's id, or "pending:" then a pending payment's account and the bank's id for it. */
+  key: string;
+  accountId: string;
+  /** A pending payment's id at the bank; null for a transaction. */
+  importId: string | null;
+  date: IsoDate;
+  amount: Minor;
+  payee: string;
+  memo: string;
 }

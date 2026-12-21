@@ -33,8 +33,7 @@ const dashboard = (billsAtRisk: unknown[] = [], billsDue: unknown[] = []) => ({
   billsAtRisk,
   billsDue,
   upcoming: [],
-  uncategorised: 0,
-  uncategorisedPending: 0,
+  toCategorise: [],
   month: '2026-12',
 });
 

@@ -44,11 +44,11 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
       /** The home page: bills this pay period that their categories can't cover, and what's left to categorise. */
       .get('/dashboard', async (c) => {
         const today = toIsoDate(now());
-        const [input, recurring, matches, counts] = await Promise.all([
+        const [input, recurring, matches, toCategorise] = await Promise.all([
           repository.budgetInput(today),
           repository.listRecurring(),
           repository.recurringMatches(),
-          repository.uncategorisedCounts(monthOf(today)),
+          repository.toCategorise(monthOf(today)),
         ]);
         const period = payPeriod(recurring, today);
         const thisMonth = computeBudget(input, monthOf(today));
@@ -57,7 +57,7 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
           billsAtRisk: billsAtRisk(thisMonth, recurring, matches, period, today),
           billsDue: billsDue(thisMonth, recurring, matches, period, today),
           upcoming: upcomingPayments(recurring, matches, today),
-          ...counts,
+          toCategorise,
           month: monthOf(today),
         };
         return c.json(dashboard, 200);

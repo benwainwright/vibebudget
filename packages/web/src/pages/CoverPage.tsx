@@ -10,19 +10,24 @@ import { useBudget, useDashboard, useOptimistic } from '../queries.ts';
 import { moveInBudget } from './BudgetPage.tsx';
 import { Amount, Muted, PageHeader } from '../ui.tsx';
 
-/** What taking money from a category does to the bills it still has to pay this pay period. */
-export function billRisk(available: Minor, taking: Minor, due: BillsDue | undefined) {
+/** Whether what a category has left still pays its bills this pay period, paid soonest first. */
+export function billsLeft(left: Minor, due: BillsDue | undefined) {
   if (!due) return null;
-  const left = available - Math.min(taking, available);
   const short = due.needed - Math.max(left, 0);
   // Paid soonest first, so the first bill the money left can't reach is the one at risk.
   let paid = Math.max(left, 0);
   const atRisk = due.payments.find((payment) => (paid -= -(payment.amount as Minor)) < 0);
-  return { needed: due.needed, spare: available - due.needed, short, atRisk };
+  return { needed: due.needed, spare: left - due.needed, short, atRisk };
 }
 
-/** Under a category you could take from: whether its bills would still be covered. */
-function RiskNote({ risk }: { risk: ReturnType<typeof billRisk> }) {
+/** What taking money from a category does to the bills it still has to pay this pay period. */
+export function billRisk(available: Minor, taking: Minor, due: BillsDue | undefined) {
+  const risk = billsLeft(available - Math.min(taking, available), due);
+  return risk && { ...risk, spare: available - risk.needed };
+}
+
+/** Under a category you could take from or spend in: whether its bills would still be covered. */
+export function RiskNote({ risk }: { risk: ReturnType<typeof billRisk> }) {
   if (!risk) return null;
   if (risk.atRisk) {
     return (

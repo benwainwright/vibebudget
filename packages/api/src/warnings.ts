@@ -86,13 +86,13 @@ export class Warnings {
   async current(): Promise<Record<WarningCard, Warning>> {
     const today = toIsoDate(this.now());
     const month = monthOf(today);
-    const [input, recurring, matches, accounts, recent, uncategorised] = await Promise.all([
+    const [input, recurring, matches, accounts, recent, toCategorise] = await Promise.all([
       this.repository.budgetInput(today),
       this.repository.listRecurring(),
       this.repository.recurringMatches(),
       this.repository.listAccounts(),
       this.repository.budgetChangesSince(`${addMonths(month, -1)}-01`),
-      this.repository.uncategorised(month),
+      this.repository.toCategorise(month),
     ]);
     const budget = computeBudget(input, month);
 
@@ -119,8 +119,8 @@ export class Warnings {
         body: firstShortDay ? `Your money drops below zero on ${day(firstShortDay)}. Tap to see the forecast.` : '',
       },
       uncategorised: {
-        keys: [...uncategorised.transactions, ...uncategorised.pending.map((key) => `pending:${key}`)],
-        title: `${count(uncategorised.transactions.length + uncategorised.pending.length, 'transaction needs', 'transactions need')} a category`,
+        keys: toCategorise.map((item) => item.key),
+        title: `${count(toCategorise.length, 'transaction needs', 'transactions need')} a category`,
         body: 'No rule matched them. Tap to categorise them.',
       },
     };

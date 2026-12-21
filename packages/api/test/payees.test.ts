@@ -232,9 +232,11 @@ describe('dashboard', () => {
         expect.objectContaining({ name: 'Pay', date: '2026-11-28', amount: 250000, status: 'late' }),
         expect.objectContaining({ name: 'Big shop', date: '2026-12-20', amount: -5000, status: 'due' }),
       ],
-      uncategorised: 2,
-      uncategorisedPending: 0,
+      toCategorise: expect.any(Array),
       month: '2026-12',
     });
+    // This month's, on budget, with what they are.
+    expect(dashboard.toCategorise.map((item: { payee: string }) => item.payee).sort()).toEqual(['Shop', 'Unknown']);
+    expect(dashboard.toCategorise[0]).toMatchObject({ importId: null, date: '2026-12-01', amount: -100, memo: '' });
   });
 });
