@@ -238,6 +238,25 @@ export interface CategoryActivityItem {
 export interface SpendingReport {
   months: string[];
   rows: SpendingRow[];
+  /** What came in, a row for each income category. Unlike spending, positive is money in. */
+  income: SpendingRow[];
+}
+
+/** The two halves of the spending report. */
+export type ReportKind = 'spending' | 'income';
+
+/** A transaction, or a part of a split one, behind an amount in the spending report. */
+export interface ReportActivity {
+  /** The transaction's id, or the split part's. */
+  id: string;
+  transactionId: string;
+  date: IsoDate;
+  payee: string;
+  memo: string;
+  /** null for a transaction without a category yet. */
+  categoryId: string | null;
+  /** Counted as the report counts it: positive is money out for spending, and money in for income. */
+  amount: Minor;
 }
 
 /** What went to each payee, a column a month. */

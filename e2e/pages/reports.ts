@@ -11,6 +11,16 @@ export class ReportsPage extends Component {
     return this.spending.getByTestId(`row-${category}`);
   }
 
+  /** Opens what an amount is made of, named by its category or group, then its month or "total". */
+  async openAmount(name: string) {
+    await this.spending.getByRole('button', { name }).click();
+  }
+
+  /** The transactions that make up the amount opened. */
+  get activity(): Locator {
+    return this.page.getByRole('dialog').getByTestId('activity');
+  }
+
   get columns(): Locator {
     return this.spending.locator('thead th');
   }

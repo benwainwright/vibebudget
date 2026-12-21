@@ -16,6 +16,7 @@ import {
   addMonths,
   monthOf,
   reportQuerySchema,
+  reportActivityQuerySchema,
   forecastQuerySchema,
   forecast,
 } from '@budget/core';
@@ -143,6 +144,11 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         const { from, to } = c.req.valid('query');
         return c.json(await repository.spendingReport(from, to), 200);
       })
+
+      /** The transactions behind amounts in the spending report, newest first. */
+      .get('/reports/spending/activity', zValidator('query', reportActivityQuerySchema), async (c) =>
+        c.json(await repository.reportActivity(c.req.valid('query')), 200),
+      )
 
       /** What went to each payee, the most first. */
       .get('/reports/payees', zValidator('query', reportQuerySchema), async (c) => {

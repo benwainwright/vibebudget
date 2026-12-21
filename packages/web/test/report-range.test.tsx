@@ -48,11 +48,11 @@ describe('the reports’ dates', () => {
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/categories': { groups: [], categories: [] },
-      'GET /api/reports/spending': { months: [], rows: [] },
-      'GET /api/reports/payees': { months: [], rows: [] },
+      'GET /api/reports/spending': { months: [], rows: [], income: [] },
+      'GET /api/reports/payees': { months: [], rows: [], income: [] },
     });
     const { user } = renderApp('/reports?range=this-year');
-    await screen.findByText('No spending between these dates.');
+    await screen.findByText('No spending or income between these dates.');
     const year = presetRange('this-year');
     expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(year.from);
 
@@ -74,10 +74,10 @@ describe('the reports’ dates', () => {
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/categories': { groups: [], categories: [] },
-      'GET /api/reports/spending': { months: [], rows: [] },
+      'GET /api/reports/spending': { months: [], rows: [], income: [] },
     });
     const { user } = renderApp('/reports?from=2026-11-03&to=2026-11-09');
-    await screen.findByText('No spending between these dates.');
+    await screen.findByText('No spending or income between these dates.');
     expect(screen.getByText('Your own dates')).toBeInTheDocument();
     expect(api.sent('GET', '/api/reports/spending').map((request) => request.query.toString())).toContain('from=2026-11-03&to=2026-11-09');
     // Choosing your own again changes nothing.

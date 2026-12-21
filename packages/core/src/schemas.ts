@@ -179,6 +179,21 @@ export const reportQuerySchema = z
     `A report covers at most ${MAX_REPORT_MONTHS} months`,
   );
 
+/** Stands for transactions without a category in a list of category ids. */
+export const NO_CATEGORY = 'none';
+
+/** Which of a spending report's amounts to list the transactions of: its days, and categories separated by commas. */
+export const reportActivityQuerySchema = z.intersection(
+  reportQuerySchema,
+  z.object({
+    kind: z.enum(['spending', 'income']),
+    categories: z
+      .string()
+      .min(1)
+      .transform((ids) => ids.split(',').map((id) => (id === NO_CATEGORY ? null : id))),
+  }),
+);
+
 /** The longest a forecast looks ahead, in months after this one. */
 export const MAX_FORECAST_MONTHS = 12;
 

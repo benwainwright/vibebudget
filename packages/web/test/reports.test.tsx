@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { queries } from '../src/queries.ts';
 import { DEFAULT_PRESET, presetRange } from '../src/reportRange.ts';
 import { arrange, shortMonth } from '../src/pages/ReportsPage.tsx';
-import { account, choose, mockApi, page, renderApp } from './harness.tsx';
+import { account, choose, closeDialog, mockApi, page, renderApp } from './harness.tsx';
 
 const groups = [
   { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },
@@ -312,6 +312,10 @@ describe('spending report', () => {
           { categoryId: 'rent', amounts: [100000, 100000], total: 200000 },
           { categoryId: 'games', amounts: [0, 3000], total: 3000 },
         ],
+        income: [
+          { categoryId: null, amounts: [0, 500], total: 500 },
+          { categoryId: 'income', amounts: [250000, 250000], total: 500000 },
+        ],
       }),
     });
     const { user } = renderApp('/reports');
@@ -329,6 +333,11 @@ describe('spending report', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual(['£1,000.00', '£1,030.00', '£2,030.00', '£1,015.00']);
+    // Money in comes first, then what's left of it once spending is taken off.
+    expect(cells('income-Income')).toEqual(['Income', '£2,500.00', '£2,505.00', '£5,005.00', '£2,502.50']);
+    expect(cells('income-Ready to Assign')).toEqual(['Ready to Assign', '£2,500.00', '£2,500.00', '£5,000.00', '£2,500.00']);
+    expect(cells('income-Uncategorised')).toEqual(['Uncategorised', '–', '£5.00', '£5.00', '£2.50']);
+    expect(cells('row-left')).toEqual(['£1,500.00', '£1,475.00', '£2,975.00', '£1,487.50']);
 
     await choose(user, document.body, 'Dates shown', 'Last 6 months');
     await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(presetRange('6').from));
@@ -336,15 +345,99 @@ describe('spending report', () => {
     expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('lists the transactions behind an amount, by category for a group', async () => {
+    const line = (id: string, categoryId: string | null, amount: number, extra: Record<string, unknown> = {}) => ({
+      id,
+      transactionId: id,
+      date: '2026-11-20',
+      payee: id,
+      memo: '',
+      categoryId,
+      amount,
+      ...extra,
+    });
+    let fail = false;
+    const api = mockApi({
+      'GET /api/accounts': [],
+      'GET /api/categories': { groups, categories },
+      'GET /api/reports/spending': {
+        months: ['2026-10', '2026-11', '2026-12'],
+        rows: [
+          { categoryId: 'rent', amounts: [0, 100000, 0], total: 100000 },
+          { categoryId: 'water', amounts: [2000, 2500, 0], total: 4500 },
+          { categoryId: 'games', amounts: [0, 0, 3000], total: 3000 },
+          { categoryId: null, amounts: [0, 0, 700], total: 700 },
+        ],
+        income: [{ categoryId: 'income', amounts: [0, 250000, 0], total: 250000 }],
+      },
+      'GET /api/reports/spending/activity': ({ query }: { query: URLSearchParams }) => {
+        if (fail) return { status: 500, body: { error: 'Database asleep' } };
+        switch (query.get('categories')) {
+          case 'rent,water':
+            return [line('Landlord', 'rent', 100000), line('Thames', 'water', 3000, { memo: 'Bill' }), line('', 'water', -500)];
+          case 'games':
+            return Array.from({ length: 30 }, (_, index) => line(`Game ${index}`, 'games', 100));
+          default:
+            return [];
+        }
+      },
+    });
+    const { user } = renderApp('/reports?from=2026-10-10&to=2026-12-05');
+    const asked = () => api.sent('GET', '/api/reports/spending/activity').at(-1)?.query.toString();
+    const table = await screen.findByRole('table', { name: 'Spending by category and month' });
+
+    // A group's, for one month, under each category.
+    await user.click(within(table).getByRole('button', { name: 'Bills, Nov 26: £1,025.00' }));
+    const bills = within(await screen.findByRole('table', { name: 'Bills, November 2026' }));
+    expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=spending&categories=rent%2Cwater');
+    expect(bills.getByTestId('activity-category-Rent')).toHaveTextContent('£1,000.00');
+    expect(bills.getByTestId('activity-category-Water')).toHaveTextContent('£25.00');
+    expect(bills.getAllByTestId('activity').map((row) => row.textContent)).toEqual([
+      '20 Nov 2026Landlord£1,000.00',
+      '20 Nov 2026ThamesBill£30.00',
+      '20 Nov 2026No payee-£5.00',
+    ]);
+    expect(bills.getByTestId('activity-total')).toHaveTextContent('£1,025.00');
+    expect(bills.getByRole('link', { name: 'Landlord' })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('payee = Landlord and date = 2026-11-20')}`,
+    );
+    await closeDialog(user);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // A month the report only partly covers is asked for only in part, at either end.
+    await user.click(within(table).getByRole('button', { name: 'Water, Oct 26: £20.00' }));
+    await waitFor(() => expect(asked()).toBe('from=2026-10-10&to=2026-10-31&kind=spending&categories=water'));
+    await closeDialog(user);
+    await user.click(within(table).getByRole('button', { name: 'Uncategorised, Dec 26: £7.00' }));
+    await waitFor(() => expect(asked()).toBe('from=2026-12-01&to=2026-12-05&kind=spending&categories=none'));
+    await closeDialog(user);
+
+    // A total covers all the report's days. One category needs no heading, and a long list grows.
+    await user.click(within(table).getByRole('button', { name: 'Games, total: £30.00' }));
+    const games = within(await screen.findByRole('table', { name: 'Games, 10 Oct 2026 to 5 Dec 2026' }));
+    expect(asked()).toBe('from=2026-10-10&to=2026-12-05&kind=spending&categories=games');
+    expect(games.queryByTestId('activity-category-Games')).not.toBeInTheDocument();
+    expect(games.getAllByTestId('activity')).toHaveLength(25);
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    await waitFor(() => expect(games.getAllByTestId('activity')).toHaveLength(30));
+    await closeDialog(user);
+
+    fail = true;
+    await user.click(within(table).getByRole('button', { name: 'Ready to Assign, Nov 26: £2,500.00' }));
+    expect(await screen.findByText('Database asleep')).toBeInTheDocument();
+    expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=income&categories=income');
+  }, 30_000);
+
   it('says when nothing was spent, and when the report fails', async () => {
     let fail = false;
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/spending': () =>
-        fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] },
+        fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [], income: [] },
     });
     const { user } = renderApp('/reports?tab=spending');
-    expect(await screen.findByText('No spending between these dates.')).toBeInTheDocument();
+    expect(await screen.findByText('No spending or income between these dates.')).toBeInTheDocument();
     fail = true;
     await choose(user, document.body, 'Dates shown', 'Last 24 months');
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();

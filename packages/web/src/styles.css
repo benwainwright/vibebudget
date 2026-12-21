@@ -190,6 +190,11 @@ body {
 .plain-button:disabled {
   cursor: default;
 }
+/* An amount in a report that opens what it's made of. */
+.report-amount:hover,
+.report-amount:focus-visible {
+  text-decoration: underline;
+}
 
 /*
  * On a phone, wide tables become a list: each row a small card, with its

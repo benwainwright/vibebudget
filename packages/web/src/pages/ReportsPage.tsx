@@ -1,12 +1,21 @@
-import type { Category, CategoryGroup, SpendingRow } from '@budget/core';
+import {
+  type Category,
+  type CategoryGroup,
+  formatMonth,
+  INCOME_CATEGORY_ID,
+  lastDayOf,
+  type ReportKind,
+  type SpendingRow,
+} from '@budget/core';
 import { LineChartOutlined, ShopOutlined, TableOutlined } from '@ant-design/icons';
 import { ForecastReport } from '../components/ForecastReport.tsx';
 import { Alert, Flex, Spin, Tabs } from 'antd';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { ActivityModal, type ActivityOf } from '../components/ActivityModal.tsx';
 import { useReportRange } from '../components/ReportRangePicker.tsx';
 import { ReportHeading, totals } from '../components/ReportTable.tsx';
-import { shortMonth } from '../format.ts';
+import { formatDate, shortMonth } from '../format.ts';
 import { useCategories, useSpending } from '../queries.ts';
 import { PayeeReport } from './PayeeReport.tsx';
 import { Muted, PageHeader } from '../ui.tsx';
@@ -46,27 +55,80 @@ export function arrange(rows: SpendingRow[], groups: CategoryGroup[], categories
 const add = (rows: SpendingRow[], count: number) =>
   Array.from({ length: count }, (_, index) => rows.reduce((total, row) => total + (row.amounts[index] as number), 0));
 
-/** Money spent in each category, a column for each month. */
+/** The report's income: what went to Ready to Assign, then money in without a category yet. */
+const incomeRows = (rows: SpendingRow[]) =>
+  [
+    { name: 'Ready to Assign', row: rows.find((row) => row.categoryId === INCOME_CATEGORY_ID) },
+    { name: 'Uncategorised', row: rows.find((row) => row.categoryId === null) },
+  ].filter((item): item is Section['rows'][number] => item.row !== undefined);
+
+/** Money in, and money spent in each category, a column for each month. Pressing an amount lists what it's made of. */
 function SpendingTable() {
   const { range } = useReportRange();
   const report = useSpending(range.from, range.to);
   const categories = useCategories();
 
-  const data = report.data ?? { months: [], rows: [] };
+  const [opened, setOpened] = useState<ActivityOf | null>(null);
+
+  const data = report.data ?? { months: [], rows: [], income: [] };
   const months = data.months;
+  const income = incomeRows(data.income);
   const sections = arrange(data.rows, categories.data?.groups ?? [], categories.data?.categories ?? []);
+  const any = income.length + sections.length > 0;
+  const cameIn = add(data.income, months.length);
+  const spent = add(data.rows, months.length);
+
+  /** Lists what a row's amounts are made of, only on the report's days in the month pressed. */
+  const drill = (kind: ReportKind, name: string, items: Section['rows']) => ({
+    name,
+    months,
+    open: (month: string | null) =>
+      setOpened({
+        kind,
+        title: `${name}, ${month === null ? `${formatDate(range.from)} to ${formatDate(range.to)}` : formatMonth(month)}`,
+        from: month !== null && `${month}-01` > range.from ? `${month}-01` : range.from,
+        to: month !== null && lastDayOf(month) < range.to ? lastDayOf(month) : range.to,
+        categories: items.map((item) => ({ id: item.row.categoryId, name: item.name })),
+      }),
+  });
+  const sectionRows = (kind: ReportKind, section: Section) => (
+    <Fragment key={`${kind}-${section.name}`}>
+      <tr className="app-table-group" data-testid={`${kind === 'income' ? 'income' : 'group'}-${section.name}`}>
+        <td className="sticky-left">{section.name}</td>
+        {totals(
+          add(
+            section.rows.map((item) => item.row),
+            months.length,
+          ),
+          true,
+          drill(kind, section.name, section.rows),
+        )}
+      </tr>
+      {section.rows.map((item) => (
+        <tr key={String(item.row.categoryId)} data-testid={`${kind === 'income' ? 'income' : 'row'}-${item.name}`}>
+          <td className="sticky-left" style={{ paddingLeft: 24 }}>
+            {item.name}
+          </td>
+          {totals(item.row.amounts, false, drill(kind, item.name, [item]))}
+        </tr>
+      ))}
+    </Fragment>
+  );
 
   return (
     <Flex vertical gap={16}>
-      <ReportHeading>What went out of each category, after refunds. Income and transfers between accounts aren’t spending.</ReportHeading>
+      <ReportHeading>
+        What came in, and what went out of each category after refunds. Transfers between accounts and accounts’ starting balances aren’t
+        counted. Press an amount to see what it’s made of.
+      </ReportHeading>
       {report.error && <Alert type="error" title={report.error.message} />}
       {report.isPending && (
         <Flex justify="center">
           <Spin size="small" />
         </Flex>
       )}
-      {report.data && sections.length === 0 && <Muted>No spending between these dates.</Muted>}
-      {sections.length > 0 && (
+      {report.data && !any && <Muted>No spending or income between these dates.</Muted>}
+      {any && (
         <div className="app-table-wrap">
           <table className="app-table" style={{ minWidth: 600 }} aria-label="Spending by category and month">
             <thead>
@@ -84,38 +146,26 @@ function SpendingTable() {
               </tr>
             </thead>
             <tbody>
-              {sections.map((section) => (
-                <Fragment key={section.name}>
-                  <tr className="app-table-group" data-testid={`group-${section.name}`}>
-                    <td className="sticky-left">{section.name}</td>
-                    {totals(
-                      add(
-                        section.rows.map((item) => item.row),
-                        months.length,
-                      ),
-                      true,
-                    )}
-                  </tr>
-                  {section.rows.map((item) => (
-                    <tr key={String(item.row.categoryId)} data-testid={`row-${item.name}`}>
-                      <td className="sticky-left" style={{ paddingLeft: 24 }}>
-                        {item.name}
-                      </td>
-                      {totals(item.row.amounts)}
-                    </tr>
-                  ))}
-                </Fragment>
-              ))}
+              {income.length > 0 && sectionRows('income', { name: 'Income', rows: income })}
+              {sections.map((section) => sectionRows('spending', section))}
             </tbody>
             <tfoot>
               <tr data-testid="row-total">
                 <th className="sticky-left">Total spent</th>
-                {totals(add(data.rows, months.length), true)}
+                {totals(spent, true)}
+              </tr>
+              <tr data-testid="row-left">
+                <th className="sticky-left">Income less spending</th>
+                {totals(
+                  cameIn.map((amount, index) => amount - (spent[index] as number)),
+                  true,
+                )}
               </tr>
             </tfoot>
           </table>
         </div>
       )}
+      <ActivityModal of={opened} onClose={() => setOpened(null)} />
     </Flex>
   );
 }

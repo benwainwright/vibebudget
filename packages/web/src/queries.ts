@@ -4,6 +4,8 @@ import {
   type ForecastTargets,
   type IsoDate,
   type Month,
+  NO_CATEGORY,
+  type ReportKind,
   type SortOrder,
   type TransactionSort,
 } from '@budget/core';
@@ -38,6 +40,14 @@ export interface TransactionFilters {
   /** Newest first unless given. */
   sort?: TransactionSort;
   order?: SortOrder;
+}
+
+/** An amount in the spending report: its half, days and categories, null for no category. */
+export interface ReportActivityFilter {
+  kind: ReportKind;
+  from: IsoDate;
+  to: IsoDate;
+  categoryIds: (string | null)[];
 }
 
 /** True when a list is in the usual order: newest first. */
@@ -192,6 +202,17 @@ export const queries = {
       // Any change to a transaction can change a report, so it's checked each time it shows.
       staleTime: 0,
     }),
+  reportActivity: ({ from, to, kind, categoryIds }: ReportActivityFilter) =>
+    queryOptions({
+      queryKey: ['reports', 'activity', kind, from, to, categoryIds],
+      queryFn: () =>
+        unwrap(
+          client.reports.spending.activity.$get({
+            query: { from, to, kind, categories: categoryIds.map((id) => id ?? NO_CATEGORY).join(',') },
+          }),
+        ),
+      staleTime: 0,
+    }),
   payeeSpending: (from: IsoDate, to: IsoDate) =>
     queryOptions({
       queryKey: ['reports', 'payees', from, to],
@@ -249,6 +270,7 @@ export const usePotList = () => useQuery(queries.potList());
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 export const useSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.spending(from, to));
+export const useReportActivity = (filter: ReportActivityFilter) => useQuery(queries.reportActivity(filter));
 export const usePayeeSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.payeeSpending(from, to));
 export const useAwaiting = () => useQuery(queries.awaiting());
 export const useDashboardLayout = () => useQuery(queries.dashboardLayout());

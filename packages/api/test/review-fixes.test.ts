@@ -353,7 +353,7 @@ describe('sorting and running balances', () => {
 });
 
 describe('spending report', () => {
-  it('adds up spending by category and month, leaving out income and transfers', async () => {
+  it('adds up spending by category and month, with income apart, leaving out transfers', async () => {
     const food = await category('Food');
     const fun = await category('Fun');
     const add = (accountId: string, date: string, amount: number, extra: Record<string, unknown> = {}) =>
@@ -383,6 +383,13 @@ describe('spending report', () => {
       ]),
     );
     expect(report.rows).toHaveLength(3);
+    expect(report.income).toEqual(
+      expect.arrayContaining([
+        { categoryId: INCOME, amounts: [0, 0, 200000], total: 200000 },
+        { categoryId: null, amounts: [0, 0, 9000], total: 9000 },
+      ]),
+    );
+    expect(report.income).toHaveLength(2);
 
     expect((await t.call('GET', '/reports/spending?from=2026-12&to=2026-10')).status).toBe(400);
     expect((await t.call('GET', '/reports/spending?from=2010-01&to=2026-12')).status).toBe(400);
@@ -394,6 +401,84 @@ describe('spending report', () => {
     expect(days.rows).toEqual(expect.arrayContaining([{ categoryId: food.id, amounts: [-500, 2000, 1000], total: 2500 }]));
     expect(days.rows).toHaveLength(2);
     expect((await t.call('GET', '/reports/spending?from=2026-12-02&to=2026-12-01')).status).toBe(400);
+  });
+
+  it('lists the transactions behind its amounts, adding up to them', async () => {
+    const food = await category('Food');
+    const fun = await category('Fun');
+    const add = async (date: string, amount: number, payee: string, extra: Record<string, unknown> = {}) =>
+      (await t.call('POST', '/transactions', { accountId: current, date, amount, payee, ...extra })).body;
+    await add('2026-12-05', -3000, 'Tesco', { categoryId: food.id, memo: 'Weekly shop' });
+    await add('2026-12-06', 500, 'Tesco', { categoryId: food.id }); // a refund
+    await add('2026-12-07', -900, 'Cinema', { categoryId: fun.id });
+    await add('2026-12-07', -700, 'Corner shop'); // no category yet
+    await add('2026-12-08', 9000, 'Someone'); // nor this, but money in
+    await add('2026-12-10', -5000, 'Savings', { transferAccountId: cash });
+    await add('2026-11-30', -100, 'Tesco', { categoryId: food.id }); // before the days asked for
+    await add('2026-12-09', -100, 'Off budget', { categoryId: food.id, accountId: savings });
+    const shared = await add('2026-12-11', -6000, 'Market');
+    await split(shared.id, [
+      { categoryId: food.id, amount: -2000 },
+      { categoryId: fun.id, amount: -4000, payee: 'Toy stall' },
+    ]);
+    const paid = await add('2026-12-12', 100000, 'Employer');
+    await split(paid.id, [
+      { categoryId: INCOME, amount: 99000 },
+      { categoryId: food.id, amount: 1000, payee: 'Canteen' },
+    ]);
+    // Money already in an account when it was added isn't income.
+    await t.call('POST', '/accounts', { name: 'New', type: 'current', onBudget: true, startingBalance: 5000, startingDate: '2026-12-03' });
+
+    const activity = async (kind: string, categories: string) =>
+      (await t.call('GET', `/reports/spending/activity?from=2026-12&to=2026-12&kind=${kind}&categories=${categories}`)).body;
+    const lines = async (kind: string, categories: string) =>
+      (await activity(kind, categories)).map((line: { payee: string; amount: number }) => [line.payee, line.amount]);
+    expect((await activity('spending', food.id)).at(-1)).toEqual({
+      id: expect.any(String),
+      transactionId: expect.any(String),
+      date: '2026-12-05',
+      payee: 'Tesco',
+      memo: 'Weekly shop',
+      categoryId: food.id,
+      amount: 3000,
+    });
+    expect(await lines('spending', food.id)).toEqual([
+      ['Canteen', -1000],
+      ['Market', 2000],
+      ['Tesco', -500],
+      ['Tesco', 3000],
+    ]);
+    expect(await lines('spending', `${fun.id},none`)).toEqual([
+      ['Toy stall', 4000],
+      ['Cinema', 900],
+      ['Corner shop', 700],
+    ]);
+    expect(await lines('income', `${INCOME},none`)).toEqual([
+      ['Employer', 99000],
+      ['Someone', 9000],
+    ]);
+
+    const report = (await t.call('GET', '/reports/spending?from=2026-12&to=2026-12')).body;
+    for (const [kind, rows] of [
+      ['spending', report.rows],
+      ['income', report.income],
+    ] as const) {
+      expect(rows.length).toBeGreaterThan(1);
+      for (const row of rows) {
+        const items = await activity(kind, row.categoryId ?? 'none');
+        expect(items.reduce((total: number, item: { amount: number }) => total + item.amount, 0)).toBe(row.total);
+      }
+    }
+
+    // Two on one day for the same amount stay in one order.
+    await add('2026-12-20', -300, 'Kiosk', { categoryId: fun.id });
+    await add('2026-12-20', -300, 'Kiosk', { categoryId: fun.id });
+    const kiosk = (await activity('spending', fun.id)).slice(0, 2).map((line: { id: string }) => line.id);
+    expect(kiosk).toEqual([...kiosk].sort());
+
+    expect((await t.call('GET', '/reports/spending/activity?from=2026-12&to=2026-12&kind=spending')).status).toBe(400);
+    expect((await t.call('GET', '/reports/spending/activity?from=2026-12&to=2026-12&kind=other&categories=none')).status).toBe(400);
+    expect((await t.call('GET', '/reports/spending/activity?from=2026-12&to=2026-11&kind=spending&categories=none')).status).toBe(400);
   });
 
   it('adds up spending by payee, the most first, a split’s parts going to their own payees', async () => {

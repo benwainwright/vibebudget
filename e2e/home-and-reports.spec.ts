@@ -111,9 +111,12 @@ test('reports spending by category and month', async () => {
   await reports.showDates('Last 6 months');
   await expect(reports.columns).toHaveCount(9);
   await expect(reports.spendingOn('Groceries')).toContainText('£130.00');
+  await reports.openAmount('Groceries, total');
+  await expect(reports.activity.filter({ hasText: 'Supermarket' }).first()).toBeVisible();
+  await app.page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   // The six months before had nothing.
   await reports.earlier();
-  await expect(app.page.getByText('No spending between these dates.')).toBeVisible();
+  await expect(app.page.getByText('No spending or income between these dates.')).toBeVisible();
 });
 
 test('reports spending by payee, over the same dates', async () => {

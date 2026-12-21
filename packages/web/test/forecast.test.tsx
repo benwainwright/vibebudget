@@ -81,7 +81,7 @@ describe('forecast report', () => {
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/categories': { groups: [], categories: [] },
-      'GET /api/reports/spending': { months: [], rows: [] },
+      'GET /api/reports/spending': { months: [], rows: [], income: [] },
       'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
         query.get('months') === '3'
           ? short
