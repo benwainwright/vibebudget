@@ -1,11 +1,13 @@
-import { formatMonth } from '@budget/core';
 import { Alert, Card, Collapse, Flex, Spin, Tag, Typography } from 'antd';
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
-import { byMonth, formatRunTime, headline, periodsText, reasonText, summary, triggerText } from '../autoBudgetText.ts';
+import { formatRunTime, headline, periodsText, sections, summary, triggerText } from '../autoBudgetText.ts';
 import { money } from '../format.ts';
 import { useAutoBudgetRuns, useMarkAutoBudgetSeen, type AutoBudgetRunRecord } from '../queries.ts';
 import { Amount, Muted, PageHeader } from '../ui.tsx';
+
+/** What the middle column says each category got money for. */
+const COLUMN = { overspend: 'Why', payment: 'Payment', target: 'Target' } as const;
 
 const STATUS = {
   running: <Tag color="processing">Running</Tag>,
@@ -26,24 +28,41 @@ function RunDetails({ run }: { run: AutoBudgetRunRecord }) {
           targets.
         </Muted>
       )}
-      {byMonth(outcome.steps).map(({ month, steps }) => (
-        <section key={month} aria-label={`For ${formatMonth(month)}`}>
-          <Typography.Title level={4} style={{ fontSize: 15 }}>
-            For {formatMonth(month)}
+      {sections(outcome.steps).map((section) => (
+        <section key={section.key} aria-label={section.title}>
+          <Typography.Title level={4} style={{ fontSize: 15, marginBottom: 4 }}>
+            {section.title}
           </Typography.Title>
-          <Flex vertical gap={10} role="list">
-            {steps.map((step, index) => (
-              <Flex key={index} role="listitem" justify="space-between" gap={12} align="flex-start">
-                <div>
-                  <Typography.Text strong>{step.categoryName}</Typography.Text>
-                  <div>
-                    <Muted small>{reasonText(step)}</Muted>
-                  </div>
-                </div>
-                <Amount value={step.amount} strong />
-              </Flex>
-            ))}
-          </Flex>
+          <Muted small>{section.why}</Muted>
+          <div className="app-table-wrap" style={{ marginTop: 8 }}>
+            <table className="app-table" aria-label={section.title}>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>{COLUMN[section.kind]}</th>
+                  <th className="num">Assigned</th>
+                </tr>
+              </thead>
+              <tbody>
+                {section.rows.map(({ step, short, detail }, index) => (
+                  <tr key={index}>
+                    <td>{step.categoryName}</td>
+                    <td>{detail}</td>
+                    <td className="num">
+                      <Amount value={step.amount} />
+                      {step.amount < short && (
+                        <div>
+                          <Typography.Text type="warning" style={{ fontSize: 12 }}>
+                            {money(short - step.amount)} still short
+                          </Typography.Text>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       ))}
       {outcome.pots && (

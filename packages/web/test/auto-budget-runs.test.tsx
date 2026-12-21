@@ -190,26 +190,34 @@ describe('what auto budget did', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan\./)).toBeInTheDocument();
 
-    const december = screen.getByRole('region', { name: 'For December 2026' });
-    expect(
-      within(december)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual([
-      'FunIt was overspent by £20.00 this month. Overspending is covered first, so it doesn’t come out of next month’s money.£20.00',
-      'FoodIt was overspent by £15.00 this month. Overspending is covered first, so it doesn’t come out of next month’s money. The money ran out here, leaving it £5.00 short.£10.00',
-      'PhoneIts target is £30.00 by the last day of each month. December 2026 needed £30.00 for it, due 31 Dec, and had £10.00.£20.00',
+    // Grouped by step: why each step is taken is said once, above the categories it gave money to.
+    const rows = (name: string) =>
+      within(screen.getByRole('table', { name }))
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) =>
+          within(row)
+            .getAllByRole('cell')
+            .map((cell) => cell.textContent),
+        );
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
+      'Covered overspending',
+      'Targets for December 2026',
+      'Scheduled payments in January 2027',
+      'Targets for January 2027',
+      'Pots',
     ]);
-    const january = screen.getByRole('region', { name: 'For January 2027' });
-    expect(
-      within(january)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual([
-      'RentLandlord (£1,000.00) is due on 1 Jan, and Rent had £0.00 towards it.£1,000.00',
-      'CarIts target is £120.00 by 1 Jun each year. January 2027 needed £10.00 for it, and had £0.00. The money ran out here, leaving it £5.00 short.£5.00',
-      'GymPureGym (£35.00) is due on 5 Jan, and Gym had £5.00 towards it. The money ran out here, leaving it £20.00 short.£10.00',
+    expect(screen.getAllByText(/Overspending doesn’t come out of next month’s money|overspending doesn’t come out/)).toHaveLength(1);
+    expect(rows('Covered overspending')).toEqual([
+      ['Fun', 'Overspent by £20.00', '£20.00'],
+      ['Food', 'Overspent by £15.00', '£10.00£5.00 still short'],
     ]);
+    expect(rows('Targets for December 2026')).toEqual([['Phone', '£30.00 by the last day of each month, due 31 Dec', '£20.00']]);
+    expect(rows('Scheduled payments in January 2027')).toEqual([
+      ['Rent', 'Landlord, £1,000.00 due 1 Jan', '£1,000.00'],
+      ['Gym', 'PureGym, £35.00 due 5 Jan', '£10.00£20.00 still short'],
+    ]);
+    expect(rows('Targets for January 2027')).toEqual([['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short']]);
     const pots = screen.getByRole('region', { name: 'Pots' });
     expect(within(pots).getByText('£1,000.00 into Bills')).toBeInTheDocument();
     expect(within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused')).toBeInTheDocument();

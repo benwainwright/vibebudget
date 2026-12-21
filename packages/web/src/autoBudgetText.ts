@@ -43,35 +43,73 @@ export function summary(outcome: Outcome): string {
   return `There was ${money(outcome.available)} to share out. It assigned ${money(outcome.assigned)}, leaving ${money(outcome.left)} in Ready to Assign.`;
 }
 
-const shortBy = (wanted: number, got: number) => (got < wanted ? ` The money ran out here, leaving it ${money(wanted - got)} short.` : '');
+type Kind = Step['reason']['kind'];
 
-/** Why a category got its money. */
-export function reasonText(step: Step): string {
+/** One kind of step auto budget took, for one month, with the categories it gave money to. */
+export interface Section {
+  key: string;
+  kind: Kind;
+  title: string;
+  /** Why it takes this step, said once for every category under it. */
+  why: string;
+  rows: {
+    step: Step;
+    /** What the category was short of: the overspending, the payment or the target. */
+    short: number;
+    /** What it was for, such as "Council Tax, £145.00 due 23 Dec". */
+    detail: string;
+  }[];
+}
+
+const WHY: Record<Kind, string> = {
+  overspend: 'Categories overspent this month are covered first, so the overspending doesn’t come out of next month’s money.',
+  payment: 'Each scheduled payment due before the next pay day gets what its category is short of to pay it, in date order.',
+  target:
+    'Then each category’s target for the month is topped up: those that fall due by date, then longer ones a month’s share at a time.',
+};
+
+function row(step: Step): Section['rows'][number] {
   const { reason } = step;
   switch (reason.kind) {
     case 'overspend':
-      return `It was overspent by ${money(reason.overspent)} this month. Overspending is covered first, so it doesn’t come out of next month’s money.${shortBy(reason.overspent, step.amount)}`;
+      return { step, short: reason.overspent, detail: `Overspent by ${money(reason.overspent)}` };
     case 'payment':
-      return `${reason.name} (${money(reason.cost)}) is due on ${day(reason.date)}, and ${step.categoryName} had ${money(reason.had)} towards it.${shortBy(reason.cost - reason.had, step.amount)}`;
-    case 'target': {
-      const due = reason.date ? `, due ${day(reason.date)}` : '';
-      return `Its target is ${describeTarget(reason.rule)}. ${formatMonth(step.month as Month)} needed ${money(reason.goal)} for it${due}, and had ${money(reason.had)}.${shortBy(reason.goal - reason.had, step.amount)}`;
-    }
+      return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${day(reason.date)}` };
+    case 'target':
+      return {
+        step,
+        short: reason.goal - reason.had,
+        detail: `${describeTarget(reason.rule)}${reason.date ? `, due ${day(reason.date)}` : ''}`,
+      };
   }
+}
+
+const ORDER: Record<Kind, number> = { overspend: 0, payment: 1, target: 2 };
+
+/**
+ * The steps grouped as auto budget takes them: overspending covered, then
+ * for each month its scheduled payments and then its targets. Within each,
+ * categories are in the order they got their money.
+ */
+export function sections(steps: Step[]): Section[] {
+  const rank = (step: Step) => (step.reason.kind === 'overspend' ? '' : `${step.month}${ORDER[step.reason.kind]}`);
+  const found: Section[] = [];
+  // A stable sort keeps the order they were taken in within each section.
+  for (const step of [...steps].sort((a, b) => rank(a).localeCompare(rank(b)))) {
+    const { kind } = step.reason;
+    const key = rank(step);
+    let section = found.at(-1);
+    if (section?.key !== key) {
+      const month = formatMonth(step.month as Month);
+      const title = { overspend: 'Covered overspending', payment: `Scheduled payments in ${month}`, target: `Targets for ${month}` }[kind];
+      section = { key, kind, title, why: WHY[kind], rows: [] };
+      found.push(section);
+    }
+    section.rows.push(row(step));
+  }
+  return found;
 }
 
 /** The pay periods a run planned, such as "15 Dec to 27 Dec, then 28 Dec to 27 Jan". */
 export const periodsText = (periods: Outcome['periods']) =>
   periods.map((period) => `${day(period.start)} to ${day(period.end)}`).join(', then ');
-
-/** The steps, grouped by the month whose budget they went into, each month's in the order they were taken. */
-export function byMonth(steps: Step[]): { month: Month; steps: Step[] }[] {
-  const months: { month: Month; steps: Step[] }[] = [];
-  // A stable sort keeps them in the order they were taken within each month.
-  for (const step of [...steps].sort((a, b) => a.month.localeCompare(b.month))) {
-    const last = months.at(-1);
-    if (last?.month === step.month) last.steps.push(step);
-    else months.push({ month: step.month as Month, steps: [step] });
-  }
-  return months;
-}
