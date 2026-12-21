@@ -306,7 +306,6 @@ export function BudgetPage() {
       <Flex justify="space-between" align="center" gap={8} wrap data-testid="budget-actions">
         <Flex gap={8} align="center" wrap>
           <Button
-            type="primary"
             icon={<SyncOutlined aria-hidden />}
             loading={rebudget.isPending}
             disabled={auto.isPending}
