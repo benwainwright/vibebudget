@@ -108,24 +108,30 @@ describe('autoBudget', () => {
   });
 
   it('counts money already assigned to later months', () => {
+    const later = budget({ assignments: [{ month: '2027-01', categoryId: 'rent', amount: 60000 }] });
     const result = autoBudget({
-      budget: budget({ assignments: [{ month: '2027-01', categoryId: 'rent', amount: 60000 }] }),
+      budget: later,
       schedules: schedules.slice(0, 2),
       paid,
       today: '2026-12-15',
       maxPeriods: 2,
     });
     expect(result.assignments).toEqual([
+      // Groceries' £100 overspend is covered first, and counts towards its target.
+      { month: '2026-12', categoryId: 'groceries', amount: 30000 },
       { month: '2026-12', categoryId: 'rent', amount: 100000 },
       { month: '2026-12', categoryId: 'phone', amount: 3000 },
-      { month: '2026-12', categoryId: 'groceries', amount: 30000 },
       { month: '2027-01', categoryId: 'rent', amount: 40000 },
       { month: '2027-01', categoryId: 'phone', amount: 3000 },
-      // December's £300 refill is taken to cover the £100 already spent, so £100 is left for January.
-      { month: '2027-01', categoryId: 'groceries', amount: 20000 },
+      // December's £300 refill is taken to be spent in December, £100 of it already, so January needs another £300.
+      { month: '2027-01', categoryId: 'groceries', amount: 30000 },
     ]);
-    // December's grocery overspend comes out of what's left.
     expect(result.left).toBe(500000 - 60000 - 10000 - 196000);
+    // Ready to Assign held back December's £100 grocery overspend for January. Covering it frees that,
+    // so it isn't counted twice and what's left is right.
+    expect(computeBudget(later, '2026-12').readyToAssign).toBe(500000 - 60000 - 10000);
+    const after = { ...later, assignments: [...later.assignments, ...result.assignments] };
+    expect(computeBudget(after, '2026-12').readyToAssign).toBe(result.left);
   });
 
   it('counts money left over from last month towards the target', () => {
@@ -192,7 +198,7 @@ describe('autoBudget', () => {
       { month: '2026-12', categoryId: 'groceries', amount: 15000, reason: { kind: 'overspend' } },
       { month: '2026-12', categoryId: 'fun', amount: 2000, reason: { kind: 'overspend' } },
       // Groceries' £350 now covers its £300 target, so only the phone's is left.
-      { month: '2026-12', categoryId: 'phone', amount: 3000, reason: { kind: 'target', date: '2026-12-01' } },
+      { month: '2026-12', categoryId: 'phone', amount: 3000, reason: { kind: 'target', date: '2026-12-31' } },
     ]);
     expect(result.left).toBe(500000 - 20000 - 20000);
     // Nothing is left to come out of January.
@@ -200,9 +206,21 @@ describe('autoBudget', () => {
     expect(computeBudget(after, '2027-01').readyToAssign).toBe(result.left);
 
     // With only £100 to assign, groceries gets it all and is still £50 short.
-    const short = autoBudget({ budget: budget({ transactions: transactions(30000) }), schedules: [], paid: new Map(), today: '2026-12-15' });
+    const short = autoBudget({
+      budget: budget({ transactions: transactions(30000) }),
+      schedules: [],
+      paid: new Map(),
+      today: '2026-12-15',
+    });
     expect(short.steps).toEqual([{ month: '2026-12', categoryId: 'groceries', amount: 10000, reason: { kind: 'overspend' } }]);
     expect(short.left).toBe(0);
+  });
+
+  it('leaves a payment the category already has the money for', () => {
+    const shop = schedule('Shop', { amount: -5000, anchorDate: '2026-12-20', frequency: 'once', categoryId: 'groceries' });
+    const result = autoBudget({ budget: budget(), schedules: [shop], paid: new Map(), today: '2026-12-15' });
+    // Groceries has £100 of its £200 left, so the £50 shop needs nothing; only the targets get more.
+    expect(result.steps.map((step) => step.reason.kind)).toEqual(['target', 'target']);
   });
 
   it('names the month a period spends most of its days in', () => {

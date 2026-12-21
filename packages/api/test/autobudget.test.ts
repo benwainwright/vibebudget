@@ -69,13 +69,14 @@ describe('auto budget', () => {
     ]);
 
     const run = (await t.call('POST', '/budget/auto')).body;
-    // £2,000 less November's unbudgeted gym: rent this month, the gym target, then most of January's rent.
+    // £2,000 less November's unbudgeted gym: rent this month, December's overspent gym and the rest of
+    // its target, January's gym payment, then most of January's rent.
     expect(run.assigned).toBe(196500);
     expect(run.left).toBe(0);
     expect(run.periods).toHaveLength(2);
     expect(run.pots).toEqual({ live: false, plan: null, made: [] });
     expect(await assigned('2026-12')).toEqual({ Rent: 100000, Gym: 4000 });
-    expect(await assigned('2027-01')).toEqual({ Rent: 92500, Gym: 0 });
+    expect(await assigned('2027-01')).toEqual({ Rent: 89000, Gym: 3500 });
   });
 });
 

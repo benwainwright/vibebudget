@@ -88,10 +88,28 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
 export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PERIODS }: AutoBudgetInput): AutoBudgetResult {
   const startMonth = monthOf(today);
   const now = computeBudget(budget, startMonth);
-  let money = Math.max(now.readyToAssign, 0);
+  const ordered = now.groups.flatMap((group) => group.categories);
+
+  // Covering this month's overspending moves it out of next month's Ready to Assign and into this
+  // month's. So what there is to share out is what Ready to Assign would be with it all covered,
+  // plus the cover itself.
+  const overspent = ordered.filter((line) => line.available < 0);
+  const cover = overspent.reduce((total, line) => total - line.available, 0);
+  const afterCover = overspent.length
+    ? computeBudget(
+        {
+          ...budget,
+          assignments: [
+            ...budget.assignments,
+            ...overspent.map((line) => ({ month: startMonth, categoryId: line.id, amount: -line.available })),
+          ],
+        },
+        startMonth,
+      ).readyToAssign
+    : now.readyToAssign;
+  let money = Math.max(afterCover + cover, 0);
   const opening = money;
 
-  const ordered = now.groups.flatMap((group) => group.categories);
   const known = new Set(ordered.map((line) => line.id));
   const targetFor = (categoryId: string, month: Month): { rule: TargetRule; setIn: Month } | null => {
     const set = targetIn(budget.targets, categoryId, month);
@@ -240,6 +258,6 @@ export function autoBudget({ budget, schedules, paid, today, maxPeriods = MAX_PE
     steps: steps.filter((step) => step.amount > 0),
     periods,
     assigned: opening - money,
-    left: now.readyToAssign - (opening - money),
+    left: afterCover + cover - (opening - money),
   };
 }

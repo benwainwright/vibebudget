@@ -158,7 +158,9 @@ describe('forecast', () => {
       'food 2027-01-16',
       'food 2027-01-23',
     ]);
-    expect(full.unfunded).toBe(272900);
+    // January's pay first covers the car and food overspent before it, so the food after it goes unfunded too.
+    expect(full.events.find((event) => event.date === '2027-01-30')).toMatchObject({ name: 'food', funded: 0 });
+    expect(full.unfunded).toBe(277900);
   });
 
   it('shares out several incomes on one day once they’re all in', () => {
