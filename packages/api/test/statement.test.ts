@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -27,6 +27,8 @@ beforeEach(async () => {
   bank = await t.repository.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
   const group = (await t.call('POST', '/groups', { name: 'Everyday' })).body;
   food = (await t.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id;
+  // The mock bank has no account behind this link: syncing first changes nothing.
+  vi.spyOn(t.bank, 'syncAccount').mockImplementation(async (accountId) => ({ accountId, imported: 0 }));
 });
 afterEach(async () => {
   await t.close();
@@ -88,6 +90,24 @@ describe('filling gaps from a bank’s export', () => {
     expect(items.find((row: any) => row.payee === 'Starting balance').amount).toBe(12_720);
     // Again, nothing more to add.
     expect((await send(csv, true)).body).toMatchObject({ added: 0, addedTotal: 0, startingBalanceChange: 0 });
+  });
+
+  it('syncs first, so it matches the bank’s balance as it is now, not as it was at the last sync', async () => {
+    await t.repository.importTransactions(bank, [
+      { importId: 'starting-balance', date: '2026-01-01', amount: 10_000, payee: 'Starting balance', memo: '', categoryId: 'income' },
+    ]);
+    await t.repository.markSynced(bank, '2026-12-14T09:00:00.000Z', 10_000);
+    // Since that sync, £60 went on clothes, and Monzo's balance says so.
+    vi.mocked(t.bank.syncAccount).mockImplementationOnce(async (accountId) => {
+      await t.repository.importTransactions(bank, [
+        { importId: 'tx_zara', date: '2026-12-14', amount: -6_000, payee: 'Zara', memo: '', categoryId: food },
+      ]);
+      await t.repository.markSynced(bank, '2026-12-14T12:00:00.000Z', 4_000);
+      return { accountId, imported: 1 };
+    });
+    const result = await send([HEADER, line('tx_zara', '14/12/2026', 'Card payment', 'Zara', '-60.00')].join('\n'));
+    expect(result.body).toMatchObject({ added: 0, startingBalanceChange: 0, balance: 4_000 });
+    expect(t.bank.syncAccount).toHaveBeenCalledWith(bank);
   });
 
   it('adds earlier pot moves as transfers to a closed account, changing neither the balance nor the budget', async () => {
@@ -161,6 +181,11 @@ describe('filling gaps from a bank’s export', () => {
       body: 'not gzip',
     });
     expect(response.status).toBe(400);
-    expect((await t.call('POST', '/accounts/nope/statement')).status).toBe(404);
+    const missing = await t.app.request('/api/accounts/nope/statement', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${await login()}`, 'content-type': 'text/csv' },
+      body: HEADER,
+    });
+    expect(missing.status).toBe(404);
   });
 });

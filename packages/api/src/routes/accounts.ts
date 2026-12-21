@@ -61,7 +61,7 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
       /**
        * Adds what's in a bank's export of the account and not in the app, with
        * rules and payee memory choosing categories as for a sync, then moves the
-       * starting balance so the balance still matches the bank's last report:
+       * starting balance so the balance matches the bank's, from a sync first:
        * the export's history was in that balance all along. Ones you deleted
        * are left out, and so are moves to and from pots the app doesn't have
        * unless `potMoves=true`, and so is the last fortnight, which syncing
@@ -73,7 +73,6 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
         zValidator('query', z.object({ potMoves: z.enum(['true', 'false']).optional() })),
         async (c) => {
           const accountId = c.req.valid('param').id;
-          const account = await repository.getAccount(accountId);
           let rows: StatementRow[];
           try {
             const raw = Buffer.from(await c.req.arrayBuffer());
@@ -82,6 +81,9 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
           } catch (error) {
             throw new BadRequestError((error as Error).message);
           }
+          // Synced first, so the bank's balance it matches is today's, and so is the ledger's.
+          await bank.syncAccount(accountId);
+          const account = await repository.getAccount(accountId);
           // The last fortnight is the bank feed's: a payment from then may still be
           // pending, which the bank's balance doesn't count until it settles.
           const recent = toIsoDate(new Date(now().getTime() - RECENT_DAYS * DAY_MS));
