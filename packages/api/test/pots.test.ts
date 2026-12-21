@@ -2,7 +2,7 @@ import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condi
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
-import { NOW, createTestApp } from './helpers.ts';
+import { createTestApp } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -178,66 +178,6 @@ describe('pots', () => {
     });
   });
 
-  it('waits for a move the bank took but hasn’t carried out, instead of making it again', async () => {
-    const accountId = await link();
-    const { rent } = await setUpBudget();
-    await m.call('PATCH', '/pots/settings', { enabled: true });
-    await m.call('POST', '/pots/sync');
-    expect(await potBalances()).toMatchObject({ Bills: 50000 });
-
-    // Monzo takes the withdrawal, but the pot pays out days later.
-    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 40000 });
-    const slow = vi.spyOn(m.bank, 'movePot').mockResolvedValueOnce(undefined as never);
-    let run = (await m.call('POST', '/pots/sync')).body;
-    expect(run.made).toMatchObject([{ amount: -10000, status: 'done', balanceBefore: 50000 }]);
-    slow.mockRestore();
-    expect(await potBalances()).toMatchObject({ Bills: 50000 });
-    // Later syncs plan as if it had happened, and the pots page says it's waiting.
-    run = (await m.call('POST', '/pots/sync')).body;
-    expect(run.made).toEqual([]);
-    expect(run.plan.transfers).toEqual([]);
-    let status = (await m.call('GET', '/pots')).body;
-    expect(status.recent[0]).toMatchObject({ amount: -10000, waiting: true });
-    expect(status.recent[1]).toMatchObject({ waiting: false });
-
-    // Interest nudging the balance doesn't count as the move landing; the money arriving does.
-    await m.bank.movePot(accountId, 'pot_mock_bills', 12, 'interest');
-    expect((await m.call('GET', '/pots')).body.recent[0].waiting).toBe(true);
-    await m.bank.movePot(accountId, 'pot_mock_bills', -10000, 'paid-out');
-    status = (await m.call('GET', '/pots')).body;
-    expect(status.recent[0].waiting).toBe(false);
-    expect(status.plan.transfers).toEqual([{ potId: 'pot_mock_bills', name: 'Bills', amount: -12 }]);
-  });
-
-  it('keeps count of several moves waiting on one pot, as they land in turn', async () => {
-    const accountId = await link();
-    const { rent } = await setUpBudget();
-    await m.call('PATCH', '/pots/settings', { enabled: true });
-    await m.call('POST', '/pots/sync');
-    const slow = vi.spyOn(m.bank, 'movePot').mockResolvedValue(undefined as never);
-    // £100 out, then the budget changes again: only the next £50 is asked for, not £150.
-    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 40000 });
-    await m.call('POST', '/pots/sync');
-    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 35000 });
-    expect((await m.call('POST', '/pots/sync')).body.made).toMatchObject([{ amount: -5000, balanceBefore: 40000 }]);
-    // A deposit lands straight away, and doesn't hide the withdrawals still waiting.
-    await m.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 36000 });
-    expect((await m.call('POST', '/pots/sync')).body.made).toMatchObject([{ amount: 1000 }]);
-    slow.mockRestore();
-    await m.bank.movePot(accountId, 'pot_mock_bills', 1000, 'deposit-landed');
-    const waiting = async () => (await m.call('GET', '/pots')).body.recent.filter((move: { waiting: boolean }) => move.waiting).length;
-    expect(await waiting()).toBe(2);
-    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
-    // The first withdrawal lands; the second is still waiting.
-    await m.bank.movePot(accountId, 'pot_mock_bills', -10000, 'first-landed');
-    expect(await waiting()).toBe(1);
-    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
-    await m.bank.movePot(accountId, 'pot_mock_bills', -5000, 'second-landed');
-    expect(await waiting()).toBe(0);
-    expect(await potBalances()).toMatchObject({ Bills: 36000 });
-    expect((await m.call('GET', '/pots')).body.plan.transfers).toEqual([]);
-  });
-
   it('runs one sync at a time, so two at once don’t both move the money', async () => {
     await link();
     await setUpBudget();
@@ -392,40 +332,6 @@ describe('pots', () => {
     const after = await account();
     expect(after.balance).toBe(before.balance - 350);
     expect(after.bankBalance).toBe(after.balance);
-  });
-
-  it('keeps money that has left a pot but not arrived out of the budget until it does', async () => {
-    const accountId = await link();
-    const readyToAssign = async () => (await m.call('GET', `/budget/${NOW.toISOString().slice(0, 7)}`)).body.readyToAssign;
-    const before = await readyToAssign();
-    const withdraw = (amount: string) =>
-      m.monzoMock.request('/mock/pots/pot_mock_holiday/withdraw-slowly', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amount }),
-      });
-    await withdraw('30.00');
-    await m.call('POST', `/accounts/${accountId}/sync`);
-    const accounts = (await m.call('GET', '/accounts')).body as { name: string; balance: number; onBudget: boolean }[];
-    const onItsWay = accounts.find((account) => account.name.endsWith(': on its way'));
-    expect(onItsWay).toMatchObject({ balance: 3000, onBudget: false });
-    expect(await balances()).toMatchObject({ Holiday: 7000 });
-    expect(await readyToAssign()).toBe(before - 3000);
-    // Syncing again changes nothing; another withdrawal joins it.
-    await m.call('POST', `/accounts/${accountId}/sync`);
-    expect(await readyToAssign()).toBe(before - 3000);
-    await withdraw('10.00');
-    await m.call('POST', `/accounts/${accountId}/sync`);
-    expect(await readyToAssign()).toBe(before - 4000);
-
-    // When it arrives, it comes from the money on its way, and can be spent.
-    await m.monzoMock.request('/mock/arrive', { method: 'POST' });
-    await m.call('POST', `/accounts/${accountId}/sync`);
-    await m.call('POST', `/accounts/${accountId}/sync`);
-    const after = (await m.call('GET', '/accounts')).body as { id: string; name: string; balance: number }[];
-    expect(after.find((account) => account.name.endsWith(': on its way'))?.balance).toBe(0);
-    expect(await balances()).toMatchObject({ Holiday: 6000 });
-    expect(await readyToAssign()).toBe(before);
   });
 
   it('keeps a category chosen for a pending payment, and gives it to the transaction when it settles', async () => {

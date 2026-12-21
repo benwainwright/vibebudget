@@ -12,11 +12,6 @@ import type { BankService } from './bank-service.ts';
 import type { PotTransferRecord, Repository } from './repository/index.ts';
 
 const SETTINGS_KEY = 'pots';
-/**
- * How long a move can take to show in its pot. Monzo can hold a savings pot's
- * withdrawal back, by up to 95 days for a notice account.
- */
-export const WAITING_DAYS = 100;
 const LOCK_KEY = 'potSyncLock';
 /**
  * Only one sync moves money at a time: two planning from the same balances
@@ -93,41 +88,14 @@ export class PotSync {
     return this.settings();
   }
 
-  /**
-   * Plans as if moves the bank has taken but not yet carried out were done,
-   * so a pot that pays out slowly isn't asked for the same money again. Each
-   * pot's latest move is waiting while its balance is still nearer where it
-   * started than where the move leaves it (interest can nudge it either way).
-   */
-  private async plan(settings: PotSettings): Promise<{ pots: Pot[]; plan: PotPlan; waiting: Set<string> }> {
+  private async plan(settings: PotSettings): Promise<{ pots: Pot[]; plan: PotPlan }> {
     const accountId = settings.accountId as string;
-    const since = new Date(this.now().getTime() - WAITING_DAYS * 86_400_000).toISOString();
-    const [pots, mainBalance, budget, moves] = await Promise.all([
+    const [pots, mainBalance, budget] = await Promise.all([
       this.bank.pots(accountId),
       this.bank.mainBalance(accountId),
       this.repository.budgetInput(toIsoDate(this.now())),
-      this.repository.potTransfersSince(since),
     ]);
-    const waiting = new Set<string>();
-    const planned = pots.map((pot) => {
-      // Newest first. Deposits land straight away; withdrawals from a pot are taken to land in
-      // the order they were made, so once one has, the ones before it have too. Each move's
-      // starting balance already counts the moves still waiting when it was made.
-      let landedSince = 0;
-      let pending = 0;
-      for (const move of moves.filter((candidate) => candidate.potId === pot.id)) {
-        if (move.amount > 0 || move.balanceBefore === null) {
-          landedSince += move.amount;
-          continue;
-        }
-        const balance = pot.balance - landedSince;
-        if (Math.abs(balance - move.balanceBefore) >= Math.abs(balance - (move.balanceBefore + move.amount))) break;
-        waiting.add(move.id);
-        pending += move.amount;
-      }
-      return { ...pot, balance: pot.balance + pending };
-    });
-    return { pots, waiting, plan: planPots({ budget, pots: planned, settings, mainBalance, today: toIsoDate(this.now()) }) };
+    return { pots, plan: planPots({ budget, pots, settings, mainBalance, today: toIsoDate(this.now()) }) };
   }
 
   async status(): Promise<PotStatus> {
@@ -147,9 +115,9 @@ export class PotSync {
     };
     if (settings.accountId === null) return status;
     try {
-      const { pots, plan, waiting } = await this.plan(settings);
+      const { pots, plan } = await this.plan(settings);
       if (pots.length === 0) console.warn(`The bank returned no pots for account ${settings.accountId}`);
-      Object.assign(status, { pots, plan, recent: recent.map((move) => ({ ...move, waiting: waiting.has(move.id) })) });
+      Object.assign(status, { pots, plan });
     } catch (error) {
       console.error(`Couldn’t read the pots for account ${settings.accountId}: ${(error as Error).message}`);
       status.error = (error as Error).message;

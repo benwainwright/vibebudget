@@ -63,11 +63,6 @@ export interface PotTransferRecord {
   status: 'done' | 'failed';
   error: string | null;
   createdAt: string;
-  /**
-   * The bank took the move but the pot doesn't show it yet, as when a
-   * savings pot takes days to pay out. Worked out when read, not stored.
-   */
-  waiting?: boolean;
 }
 
 /** What automation decided for one transaction. */

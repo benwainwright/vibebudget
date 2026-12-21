@@ -181,10 +181,7 @@ export class BankService {
       accountId,
       fetched.filter((transaction) => transaction.potId && !transaction.potTransfer).map((bill) => fromPotId(bill.importId)),
     );
-    const moves = await this.fromOnItsWay(
-      accountId,
-      this.potMoves(fetched, potAccounts, new Map(pots.map((pot) => [pot.id, pot.name])), covered),
-    );
+    const moves = this.potMoves(fetched, potAccounts, new Map(pots.map((pot) => [pot.id, pot.name])), covered);
     // Rules and recurring transactions first, then the category last used for the payee.
     const booked = [
       ...(await this.automation.forImport(
@@ -242,7 +239,6 @@ export class BankService {
     // A new account's starting balance counted the money in its pots, which their opening moves have taken out.
     if (firstSync && openings !== 0) await this.repository.adjustStartingBalance(accountId, openings, toIsoDate(this.now()));
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
-    if (!firstSync) await this.sendOnItsWay(accountId, pots, potAccounts);
     await this.repository.markSynced(accountId, this.now().toISOString(), balance === null ? null : balance + alreadyBooked);
     for (const pot of pots) {
       await this.repository.markSynced(potAccounts.get(pot.id) as string, this.now().toISOString(), pot.balance);
@@ -280,53 +276,6 @@ export class BankService {
     ];
     const { balance } = await this.repository.getAccount(accountId);
     logEvent('sync', 'Ledger and bank since', { accountId, since, balance, bankBalance, differences });
-  }
-
-  /**
-   * Money a pot's bank balance no longer has, though the app's still does,
-   * has left the pot without reaching the account yet, as a withdrawal from a
-   * savings pot can take a day. It's moved out of the budget until it arrives.
-   */
-  private async sendOnItsWay(
-    accountId: string,
-    pots: readonly (Pot & { deleted: boolean })[],
-    potAccounts: ReadonlyMap<string, string>,
-  ): Promise<void> {
-    for (const pot of pots) {
-      const potAccountId = potAccounts.get(pot.id);
-      if (!potAccountId) continue;
-      const { balance } = await this.repository.getAccount(potAccountId);
-      if (balance > pot.balance) {
-        await this.repository.sendOnItsWay(
-          accountId,
-          { id: potAccountId, potId: pot.id, name: pot.name },
-          balance - pot.balance,
-          toIsoDate(this.now()),
-        );
-      }
-    }
-  }
-
-  /**
-   * Money arriving from a pot that already left it comes from the money on its
-   * way, not the pot. Moves the app adds for bills paid from a pot don't.
-   */
-  private async fromOnItsWay(accountId: string, moves: ImportedTransaction[], settled = true): Promise<ImportedTransaction[]> {
-    const arriving = settled ? moves.filter((move) => move.amount > 0 && !move.importId.endsWith(FROM_POT)) : [];
-    const known = await this.repository.knownImports(
-      accountId,
-      arriving.map((move) => move.importId),
-    );
-    for (const move of arriving) {
-      if (known.has(move.importId)) continue;
-      move.transferAccountId = await this.repository.arrivingFrom(
-        accountId,
-        move.potId as string,
-        move.amount,
-        move.transferAccountId as string,
-      );
-    }
-    return moves;
   }
 
   /**
@@ -515,11 +464,7 @@ export class BankService {
       // A move to or from a pot is a transfer to or from its account; a pot the app doesn't have yet waits for the next sync.
       const pot = (await this.repository.potAccounts(accountId)).get(payment.potId as string);
       if (!pot) return null;
-      [categorised] = (await this.fromOnItsWay(
-        accountId,
-        this.potMoves([payment], new Map([[pot.potId, pot.id]]), new Map([[pot.potId, pot.name]])),
-        settled,
-      )) as [ImportedTransaction];
+      [categorised] = this.potMoves([payment], new Map([[pot.potId, pot.id]]), new Map([[pot.potId, pot.name]])) as [ImportedTransaction];
     } else {
       [categorised] = (await this.automation.forImport(accountId, [payment])) as [ImportedTransaction];
     }

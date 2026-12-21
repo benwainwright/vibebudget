@@ -10,7 +10,7 @@ import {
   type PayeeSummary,
   type NotSamePayeesInput,
 } from '@budget/core';
-import { and, desc, eq, gte, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
 import { exportData, importData, type ExportFile, type ImportSummary } from '../data-transfer.ts';
 import * as schema from '../db/schema.ts';
 import { type PotTransferRecord, id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
@@ -18,15 +18,6 @@ import { RuleStore } from './rules.ts';
 
 /** The setting naming, for each bank account, the account its earlier pot moves went to. */
 const EARLIER_POTS = 'earlier-pot-moves';
-
-/** The setting keeping, for each bank account, money that has left its pots and not yet arrived. */
-const ON_ITS_WAY = 'money-on-its-way';
-
-/** Money that has left an account's pots and not arrived: the account holding it, and how much from each pot. */
-interface OnItsWay {
-  accountId: string;
-  pots: Record<string, number>;
-}
 
 /** The setting keeping the pairs of payees you said aren't the same. */
 const NOT_SAME = 'payees-not-same';
@@ -118,59 +109,6 @@ export class SettingsStore extends RuleStore {
     return moves.length;
   }
 
-  /**
-   * Moves money that has left a pot but not reached the account, such as a
-   * withdrawal from a savings pot that takes a day, to an account outside the
-   * budget, as it can't be spent yet. It's made the first time, named after
-   * the account.
-   */
-  async sendOnItsWay(accountId: string, pot: { id: string; potId: string; name: string }, amount: number, date: string) {
-    const all = (await this.getSetting<Record<string, OnItsWay>>(ON_ITS_WAY)) ?? {};
-    let mine = all[accountId];
-    if (!mine) {
-      const account = await this.getAccount(accountId);
-      mine = { accountId: id(), pots: {} };
-      await this.db.insert(schema.accounts).values({
-        id: mine.accountId,
-        name: `${account.name}: on its way`,
-        type: 'savings',
-        onBudget: false,
-        currency: account.currency,
-      });
-    }
-    const [out, into] = [id(), id()];
-    const side = { date, memo: 'Left the pot, not arrived yet', categoryId: TRANSFER_CATEGORY_ID, source: 'manual' as const };
-    await this.db.insert(schema.transactions).values([
-      { ...side, id: out, accountId: pot.id, amount: -amount, payee: 'On its way', transferAccountId: mine.accountId, transferId: into },
-      {
-        ...side,
-        id: into,
-        accountId: mine.accountId,
-        amount,
-        payee: pot.name,
-        transferAccountId: pot.id,
-        transferId: out,
-        madeForTransfer: true,
-      },
-    ]);
-    mine.pots[pot.potId] = (mine.pots[pot.potId] ?? 0) + amount;
-    await this.setSetting(ON_ITS_WAY, { ...all, [accountId]: mine });
-  }
-
-  /**
-   * Where money arriving from a pot comes from: the money on its way, when
-   * that much left the pot already, or else `fallback`, the pot's own account.
-   */
-  async arrivingFrom(accountId: string, potId: string, amount: number, fallback: string): Promise<string> {
-    const all = (await this.getSetting<Record<string, OnItsWay>>(ON_ITS_WAY)) ?? {};
-    const mine = all[accountId];
-    const waiting = mine?.pots[potId] ?? 0;
-    if (!mine || amount <= 0 || waiting < amount) return fallback;
-    mine.pots[potId] = waiting - amount;
-    await this.setSetting(ON_ITS_WAY, all);
-    return mine.accountId;
-  }
-
   /** The count of changes to the budget's data so far, which database triggers keep. */
   async dataVersion(): Promise<number> {
     // The migration that adds the table puts in its one row.
@@ -254,15 +192,6 @@ export class SettingsStore extends RuleStore {
       .values({ id: id(), ...transfer })
       .returning();
     return row as PotTransferRecord;
-  }
-
-  /** Moves the bank took since `since`, newest first. */
-  async potTransfersSince(since: string): Promise<PotTransferRecord[]> {
-    return (await this.db
-      .select()
-      .from(schema.potTransfers)
-      .where(and(eq(schema.potTransfers.status, 'done'), gte(schema.potTransfers.createdAt, since)))
-      .orderBy(desc(schema.potTransfers.createdAt), desc(schema.potTransfers.id))) as PotTransferRecord[];
   }
 
   /** The most recent transfers, newest first. */

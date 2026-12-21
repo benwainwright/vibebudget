@@ -211,6 +211,13 @@
       "when": 1797867859248,
       "tag": "0029_category_by_hand",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797870098355,
+      "tag": "0030_forget_money_on_its_way",
+      "breakpoints": true
     }
   ]
 }

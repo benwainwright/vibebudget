@@ -233,14 +233,7 @@ export function PotsPanel() {
                         {potName(transfer.potId)}
                       </td>
                       <td style={{ padding: '2px 0' }}>
-                        {transfer.waiting ? (
-                          <Tag
-                            color="gold"
-                            title="Monzo took this but the pot doesn’t show it yet. Syncs won’t move this money again meanwhile."
-                          >
-                            Waiting for Monzo
-                          </Tag>
-                        ) : transfer.status === 'done' ? (
+                        {transfer.status === 'done' ? (
                           <Tag color="green">Done</Tag>
                         ) : (
                           <Tag color="red" title={transfer.error ?? ''}>

@@ -54,7 +54,6 @@ const status = (overrides: Record<string, unknown> = {}) => ({
       status: 'done',
       error: null,
       createdAt: '2026-12-13T08:00:00Z',
-      waiting: true,
     },
   ],
   ...overrides,
@@ -184,8 +183,6 @@ describe('pots on the Categories page', () => {
     expect(history).toHaveTextContent('£20.00 into Holiday');
     expect(history).toHaveTextContent('£3.00 out of a deleted pot');
     expect(within(history).getAllByText('Failed')).toHaveLength(2);
-    // Monzo took it, but the pot hasn't paid out yet.
-    expect(within(history).getByText('Waiting for Monzo')).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: 'Sync pots now' })).not.toBeInTheDocument();
 
     // A category without a pot of its own uses its group's.
