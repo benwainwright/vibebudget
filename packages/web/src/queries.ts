@@ -157,6 +157,13 @@ export const queries = {
       queryFn: () => unwrap(client.transactions[':id']['pair-options'].$get({ param: { id } })),
       staleTime: 0,
     }),
+  // Looked at afresh each time, as any change to rules, schedules or transactions can change it.
+  categoryExplanation: (id: string) =>
+    queryOptions({
+      queryKey: ['transactions', 'category-explanation', id],
+      queryFn: () => unwrap(client.transactions[':id']['category-explanation'].$get({ param: { id } })),
+      staleTime: 0,
+    }),
   pendingPairOptions: (id: string) =>
     queryOptions({
       queryKey: ['awaiting', 'pending-options', id],
@@ -236,6 +243,7 @@ export const useSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.spen
 export const usePayeeSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.payeeSpending(from, to));
 export const useAwaiting = () => useQuery(queries.awaiting());
 export const useDashboardLayout = () => useQuery(queries.dashboardLayout());
+export const useCategoryExplanation = (id: string) => useQuery(queries.categoryExplanation(id));
 export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
 export const useForecast = (months: number, targets: ForecastTargets) => useQuery(queries.forecast(months, targets));
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>

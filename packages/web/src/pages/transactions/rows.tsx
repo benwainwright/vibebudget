@@ -11,6 +11,7 @@ import {
   EditOutlined,
   FilterOutlined,
   MoreOutlined,
+  QuestionCircleOutlined,
   RetweetOutlined,
   ScheduleOutlined,
   SplitCellsOutlined,
@@ -266,6 +267,7 @@ export function TransactionRow({ transaction, context }: { transaction: Transact
               { key: 'rule', icon: <FilterOutlined aria-hidden />, label: 'Create a rule from this', onClick: open('rule') },
               { key: 'schedule', icon: <ScheduleOutlined aria-hidden />, label: 'Schedule this', onClick: open('schedule') },
               { key: 'split', icon: <SplitCellsOutlined aria-hidden />, label: 'Split across categories', onClick: open('split') },
+              { key: 'why', icon: <QuestionCircleOutlined aria-hidden />, label: 'Why this category?', onClick: open('why') },
             ]}
           />
           <DeleteButton

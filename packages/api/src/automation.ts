@@ -1,6 +1,8 @@
 import {
   addDays,
   automate,
+  explainCategory,
+  type CategoryExplanation,
   findSchedules,
   matchesQueryText,
   INCOME_CATEGORY_ID,
@@ -181,6 +183,18 @@ export class Automation {
       }));
     await this.repository.saveLinks(changes);
     return changes.length;
+  }
+
+  /** Why a saved transaction has its category: what each rule and schedule, and the payee's last category, give it now. */
+  async explain(transactionId: string): Promise<CategoryExplanation> {
+    const transaction = await this.repository.getTransaction(transactionId);
+    const [rules, recurring, names, payeeCategoryId] = await Promise.all([
+      this.repository.listRules(),
+      this.repository.listRecurring(),
+      this.names(),
+      this.repository.previousPayeeCategory(transaction),
+    ]);
+    return explainCategory(transaction, rules, recurring, payeeCategoryId, names);
   }
 
   /** Links past transactions to a recurring transaction after it is created or its conditions change. */

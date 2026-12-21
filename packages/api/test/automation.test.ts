@@ -298,3 +298,35 @@ describe('bank imports', () => {
     expect(find('Starting balance')).toMatchObject({ categoryId: INCOME_CATEGORY_ID, recurringId: null });
   });
 });
+
+describe('explaining a category', () => {
+  it('says which schedule, rule or earlier payment to the payee gave a transaction its category', async () => {
+    const { groceries, snacks, rent, spend } = await seed();
+    await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: snacks });
+    await t.call('POST', '/recurring', { name: 'Big shop', frequency: 'weekly', categoryId: groceries, query: q([between(5000, 10000)]) });
+    const shop = await spend('Londis', -6000);
+    await t.call('POST', '/rules/apply');
+    const shopWhy = (await t.call('GET', `/transactions/${shop.id}/category-explanation`)).body;
+    expect(shopWhy).toMatchObject({
+      categoryId: groceries,
+      source: 'schedule',
+      schedules: [{ name: 'Big shop', outcome: 'sets-category' }],
+      rules: [{ name: 'Londis', outcome: 'schedule-first' }],
+    });
+
+    // The payee's last category, from an earlier payment, but not from a later one or itself.
+    await spend('Corner Shop', -300, '2026-11-01');
+    const earlier = await spend('Corner Shop', -300, '2026-11-02');
+    await t.call('PATCH', `/transactions/${earlier.id}`, { categoryId: rent });
+    const later = await spend('Corner Shop', -300, '2026-12-05');
+    await t.call('PATCH', `/transactions/${later.id}`, { categoryId: snacks });
+    const corner = await spend('corner shop', -300);
+    await t.call('PATCH', `/transactions/${corner.id}`, { categoryId: rent });
+    expect((await t.call('GET', `/transactions/${corner.id}/category-explanation`)).body).toMatchObject({
+      payeeCategoryId: rent,
+      source: 'payee',
+    });
+    expect((await t.call('GET', `/transactions/${earlier.id}/category-explanation`)).body).toMatchObject({ payeeCategoryId: null });
+    expect((await t.call('GET', '/transactions/missing/category-explanation')).status).toBe(404);
+  });
+});

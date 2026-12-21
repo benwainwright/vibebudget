@@ -44,6 +44,27 @@ export class ImportStore extends TypedInStore {
   }
 
   /**
+   * The category of the last other transaction to this transaction's payee,
+   * up to its date: what auto-categorising by payee would have given it.
+   */
+  async previousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
+    const [row] = await this.db
+      .select({ categoryId: schema.transactions.categoryId })
+      .from(schema.transactions)
+      .where(
+        and(
+          sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID})`,
+          sql`lower(${schema.transactions.payee}) = ${transaction.payee.toLowerCase()}`,
+          sql`${schema.transactions.id} <> ${transaction.id}`,
+          sql`${schema.transactions.date} <= ${transaction.date}`,
+        ),
+      )
+      .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt))
+      .limit(1);
+    return row?.categoryId ?? null;
+  }
+
+  /**
    * What's in a bank's export of the account and not in the app: those you
    * deleted from the app, moves to and from pots (which the app keeps as
    * accounts of their own), and the rest, still pending or not.

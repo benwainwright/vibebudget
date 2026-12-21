@@ -3,6 +3,7 @@ export * from './conditions.ts';
 export * from './fuzzy.ts';
 export * from './similar.ts';
 export * from './matching.ts';
+export * from './explain.ts';
 export * from './money.ts';
 export * from './month.ts';
 export * from './schemas.ts';

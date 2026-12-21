@@ -6,18 +6,20 @@ import { ruleFrom, scheduleFrom } from '../../fromTransaction.ts';
 import { RecurringForm } from '../schedules/RecurringForm.tsx';
 import { RuleForm } from '../RulesPage.tsx';
 import { transferTargets } from './rows.tsx';
+import { WhyCategory } from './WhyCategory.tsx';
 
 const TITLES = {
   split: 'Split across categories',
   rule: 'Create a rule',
   schedule: 'Schedule this',
   edit: 'Edit transaction',
+  why: 'Why this category?',
 } as const;
 
 /** A dialog opened from a transaction's row, and the transaction it's for. */
 export type DialogChoice = { kind: keyof typeof TITLES; transaction: Transaction } | null;
 
-/** Splitting, editing, or making a rule or schedule from a transaction. */
+/** Splitting, editing, making a rule or schedule from a transaction, or seeing why it has its category. */
 export function TransactionDialog({
   dialog,
   accounts,
@@ -56,6 +58,7 @@ export function TransactionDialog({
       )}
       {dialog?.kind === 'edit' && <EditTransactionForm transaction={dialog.transaction} accounts={accounts ?? []} onDone={onClose} />}
       {dialog?.kind === 'rule' && <RuleForm rule={null} initial={ruleFrom(dialog.transaction)} onDone={onClose} />}
+      {dialog?.kind === 'why' && <WhyCategory transaction={dialog.transaction} categories={categories} accounts={accounts} />}
       {dialog?.kind === 'schedule' && <RecurringForm series={null} initial={scheduleFrom(dialog.transaction)} onDone={onClose} />}
     </Modal>
   );

@@ -110,6 +110,11 @@ export function transactionsRoutes({ repository, automation }: AppContext) {
         return c.json(await repository.pair(c.req.valid('param').id, bankTransactionId, splits), 200);
       })
 
+      /** Why it has its category: which rules and schedules match it, and in what order they apply. */
+      .get('/transactions/:id/category-explanation', zValidator('param', idParam), async (c) =>
+        c.json(await automation.explain(c.req.valid('param').id), 200),
+      )
+
       .get('/transactions/:id/pending-options', zValidator('param', idParam), async (c) =>
         c.json(await repository.pendingPairOptions(c.req.valid('param').id), 200),
       )
