@@ -421,6 +421,9 @@ export function reportAutoBudget(run: AutoBudgetRun) {
   reportPotSync(run.pots);
 }
 
+/** What auto budget changes, fetched afresh once it has run. */
+const AUTO_BUDGET_CHANGES = [['budget'], ['pots'], ['auto-budget-runs']];
+
 /** Runs auto budget, then refreshes the budget and pots it changed. */
 export function useAutoBudget() {
   const queryClient = useQueryClient();
@@ -428,8 +431,24 @@ export function useAutoBudget() {
     mutationFn: autoBudgetRequest,
     onSuccess: reportAutoBudget,
     onError: notifyError,
-    onSettled: () =>
-      Promise.all([['budget'], ['pots'], ['auto-budget-runs']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSettled: () => Promise.all(AUTO_BUDGET_CHANGES.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
+}
+
+/**
+ * Re-budget: puts the money `month` hasn't spent back in Ready to Assign, then
+ * runs auto budget to share it out again.
+ */
+export function useRebudget() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (month: string) => {
+      await unwrap(client.budget[':month']['reset-available'].$post({ param: { month } }));
+      return autoBudgetRequest();
+    },
+    onSuccess: reportAutoBudget,
+    onError: notifyError,
+    onSettled: () => Promise.all(AUTO_BUDGET_CHANGES.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }
 

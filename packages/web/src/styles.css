@@ -89,6 +89,10 @@ body {
   .hide-narrow {
     display: none;
   }
+  /* On a phone, Ready to Assign takes the row under the month. */
+  .ready-to-assign {
+    width: 100%;
+  }
 }
 
 /* A plain input that looks like a small Ant Design one, for fields repeated on every row. */

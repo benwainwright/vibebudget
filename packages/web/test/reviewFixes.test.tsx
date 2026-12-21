@@ -139,9 +139,10 @@ describe('the budget', () => {
       },
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Reset assigned' }));
+    await user.click(await screen.findByRole('button', { name: 'Reset' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Reset assigned' }));
     expect(await screen.findByText('Put everything assigned in December 2026 back in Ready to Assign?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^Reset$/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset' }));
     expect(await screen.findByLabelText('Assigned to Rent')).toHaveValue('0.00');
     await waitFor(() => expect(api.sent('POST', '/api/budget/2026-12/reset')).toHaveLength(1));
   });
@@ -160,9 +161,10 @@ describe('the budget', () => {
       },
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Reset available' }));
+    await user.click(await screen.findByRole('button', { name: 'Reset' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Reset available' }));
     expect(await screen.findByText('Put the money not yet spent in December 2026 back in Ready to Assign?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^Reset$/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset' }));
     expect(await screen.findByLabelText('Assigned to Rent')).toHaveValue('30.00');
     expect(screen.getByLabelText('Assigned to Power')).toHaveValue('10.00');
     await waitFor(() => expect(api.sent('POST', '/api/budget/2026-12/reset-available')).toHaveLength(1));

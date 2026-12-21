@@ -106,7 +106,7 @@ describe('telling you what auto budget did', () => {
   it('says nothing when there’s nothing new, or the runs can’t be read', async () => {
     setUp({ runs: [run('run-1')], running: false, unseen: 0 });
     renderApp('/budget/2026-12');
-    expect(await screen.findByRole('link', { name: 'What it did' })).toHaveAttribute('href', '/auto-budget');
+    expect(await screen.findByRole('link', { name: 'What auto budget did' })).toHaveAttribute('href', '/auto-budget');
     await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1'));
     expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
   });
@@ -114,7 +114,7 @@ describe('telling you what auto budget did', () => {
   it('says nothing when the runs you missed were none that income set off', async () => {
     setUp({ runs: [run('run-1', { trigger: { kind: 'manual' } })], running: false, unseen: 1 });
     renderApp('/budget/2026-12');
-    expect(await screen.findByRole('link', { name: 'What it did' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'What auto budget did' })).toBeInTheDocument();
     await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1'));
     expect(screen.queryByRole('button', { name: 'See what it did' })).not.toBeInTheDocument();
   });

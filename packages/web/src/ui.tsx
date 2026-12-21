@@ -146,8 +146,9 @@ export function SelectField<T extends string>({
 }
 
 /** A button that looks like what it holds, such as an amount you can press. */
-export function PlainButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className="plain-button" {...props} />;
+export function PlainButton({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  // Popovers add a class of their own while open, which mustn't drop ours.
+  return <button type="button" className={className ? `plain-button ${className}` : 'plain-button'} {...props} />;
 }
 
 /** A labelled on/off switch, with help under it. */

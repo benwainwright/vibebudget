@@ -8,10 +8,10 @@ import {
   type BudgetMonth,
   type TargetRule,
 } from '@budget/core';
-import { LeftOutlined, RightOutlined, ThunderboltOutlined, UndoOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Flex, Popconfirm, Spin, Tag, Typography } from 'antd';
+import { DownOutlined, LeftOutlined, RightOutlined, SyncOutlined, ThunderboltOutlined, UndoOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Dropdown, Flex, Modal, Spin, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { MoneyInput } from '../components/MoneyInput.tsx';
@@ -21,7 +21,7 @@ import { TargetEditor } from '../components/TargetEditor.tsx';
 import { TargetProgressBar } from '../components/TargetProgressBar.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
-import { queries, useAutoBudget, useBudget, useOptimistic } from '../queries.ts';
+import { queries, useAutoBudget, useBudget, useOptimistic, useRebudget } from '../queries.ts';
 import { Muted } from '../ui.tsx';
 import { clause, searchLink } from '../searchLink.ts';
 
@@ -30,7 +30,7 @@ function ReadyToAssign({ amount }: { amount: number }) {
   const background = amount > 0 ? '#f6ffed' : amount < 0 ? '#fff5f5' : '#f5f5f5';
   const caption = amount > 0 ? 'Give these pounds a job' : amount < 0 ? 'You have assigned more than you have' : 'All money assigned';
   return (
-    <Card size="small" style={{ background }} data-testid="ready-to-assign">
+    <Card size="small" style={{ background }} className="ready-to-assign" data-testid="ready-to-assign">
       <Typography.Text type={type} strong style={{ fontSize: 20, display: 'block' }}>
         {money(amount)}
       </Typography.Text>
@@ -224,6 +224,9 @@ function GroupRows({
   );
 }
 
+/** What the page is asking you to confirm. */
+type Confirming = 'rebudget' | 'assigned' | 'available';
+
 export function BudgetPage() {
   const params = useParams();
   const navigate = useNavigate();
@@ -237,6 +240,7 @@ export function BudgetPage() {
 
   const go = (delta: number) => navigate(`/budget/${addMonths(month, delta)}`);
   const auto = useAutoBudget();
+  const rebudget = useRebudget();
   const reset = useOptimistic({
     mutationFn: () => unwrap(client.budget[':month'].reset.$post({ param: { month } })),
     // Later months carry the change forward.
@@ -265,9 +269,31 @@ export function BudgetPage() {
       ),
   });
 
+  const [confirming, setConfirming] = useState<Confirming | null>(null);
+  const confirm = {
+    rebudget: {
+      title: `Re-budget ${formatMonth(currentMonth())}?`,
+      description: 'Puts the money not yet spent back in Ready to Assign, then runs auto budget to share it out again.',
+      okText: 'Re-budget',
+      run: () => rebudget.mutate(currentMonth()),
+    },
+    assigned: {
+      title: `Put everything assigned in ${formatMonth(month)} back in Ready to Assign?`,
+      description: null,
+      okText: 'Reset',
+      run: () => reset.mutate(),
+    },
+    available: {
+      title: `Put the money not yet spent in ${formatMonth(month)} back in Ready to Assign?`,
+      description: 'What’s been spent stays assigned. Every category is left with nothing available, apart from overspent ones.',
+      okText: 'Reset',
+      run: () => resetAvailable.mutate(),
+    },
+  }[confirming ?? 'rebudget'];
+
   return (
     <Flex vertical gap={16}>
-      <Flex justify="space-between" align="flex-start" gap={12} wrap>
+      <Flex justify="space-between" align="center" gap={12} wrap>
         <Flex gap={8} align="center">
           <Button icon={<LeftOutlined aria-hidden />} aria-label="Previous month" onClick={() => go(-1)} />
           <Typography.Title level={2} style={{ margin: 0, minWidth: 220, textAlign: 'center' }}>
@@ -275,36 +301,59 @@ export function BudgetPage() {
           </Typography.Title>
           <Button icon={<RightOutlined aria-hidden />} aria-label="Next month" onClick={() => go(1)} />
         </Flex>
+        {budget.data && <ReadyToAssign amount={budget.data.readyToAssign} />}
+      </Flex>
+      <Flex justify="space-between" align="center" gap={8} wrap data-testid="budget-actions">
         <Flex gap={8} align="center" wrap>
+          <Button
+            type="primary"
+            icon={<SyncOutlined aria-hidden />}
+            loading={rebudget.isPending}
+            disabled={auto.isPending}
+            onClick={() => setConfirming('rebudget')}
+            title="Resets what’s available this month, then runs auto budget"
+          >
+            Re-budget
+          </Button>
           <Button
             icon={<ThunderboltOutlined aria-hidden />}
             loading={auto.isPending}
+            disabled={rebudget.isPending}
             onClick={() => auto.mutate()}
             title="Funds scheduled payments, then targets, one pay period at a time until the money runs out"
           >
             Auto budget
           </Button>
-          <Link to="/auto-budget">What it did</Link>
-          <Popconfirm
-            title={`Put everything assigned in ${formatMonth(month)} back in Ready to Assign?`}
-            okText="Reset"
-            cancelText="Keep"
-            onConfirm={() => reset.mutate()}
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                { key: 'assigned', label: 'Reset assigned', onClick: () => setConfirming('assigned') },
+                { key: 'available', label: 'Reset available', onClick: () => setConfirming('available') },
+              ],
+            }}
           >
-            <Button icon={<UndoOutlined aria-hidden />}>Reset assigned</Button>
-          </Popconfirm>
-          <Popconfirm
-            title={`Put the money not yet spent in ${formatMonth(month)} back in Ready to Assign?`}
-            description="What’s been spent stays assigned. Every category is left with nothing available, apart from overspent ones."
-            okText="Reset"
-            cancelText="Keep"
-            onConfirm={() => resetAvailable.mutate()}
-          >
-            <Button icon={<UndoOutlined aria-hidden />}>Reset available</Button>
-          </Popconfirm>
-          {budget.data && <ReadyToAssign amount={budget.data.readyToAssign} />}
+            <Button icon={<UndoOutlined aria-hidden />} aria-label="Reset">
+              <span className="hide-narrow">Reset</span>
+              <DownOutlined aria-hidden style={{ fontSize: 10 }} />
+            </Button>
+          </Dropdown>
         </Flex>
+        <Link to="/auto-budget">What auto budget did</Link>
       </Flex>
+      <Modal
+        open={confirming !== null}
+        title={confirm.title}
+        okText={confirm.okText}
+        cancelText="Keep"
+        onOk={() => {
+          confirm.run();
+          setConfirming(null);
+        }}
+        onCancel={() => setConfirming(null)}
+      >
+        {confirm.description}
+      </Modal>
 
       {budget.isPending && <Spin />}
       {budget.error && <Alert type="error" title={budget.error.message} />}

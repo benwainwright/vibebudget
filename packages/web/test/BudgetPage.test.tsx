@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { currentMonth } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { emptyBudget, mockApi, renderApp } from './harness.tsx';
 
@@ -187,6 +188,8 @@ describe('BudgetPage', () => {
     const summary = within(power).getByRole('button', { name: 'Scheduled payments for Power' });
     expect(summary).toHaveTextContent('3 scheduled, 2 to come, 1 not seen');
     await user.click(summary);
+    // The popover's own class mustn't replace the button's, or the row jumps as it opens.
+    expect(summary).toHaveClass('plain-button', 'ant-popover-open');
     const rows = await screen.findAllByTestId('scheduled-payment');
     expect(rows.map((row) => row.textContent)).toEqual([
       'Wed 2 Dec' + 'Cleaner' + '-£30.00' + 'Paid',
@@ -443,4 +446,45 @@ describe('auto budget', () => {
     // The budget is reloaded after each run.
     await waitFor(() => expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1));
   }, 20_000);
+
+  it('re-budgets: resets what this month has available, then runs auto budget', async () => {
+    const order: string[] = [];
+    const pots = { live: true, plan: null, made: [] };
+    const api = setup(budget(), {
+      [`POST /api/budget/${currentMonth()}/reset-available`]: () => {
+        order.push('reset');
+        return { ok: true };
+      },
+      'POST /api/budget/auto': () => {
+        order.push('auto');
+        return { id: 'run-2', assigned: 1200, left: 0, pots };
+      },
+    });
+    const { user } = renderApp(`/budget/${month}`);
+    const button = await screen.findByRole('button', { name: 'Re-budget' });
+
+    // Changing your mind does nothing.
+    await user.click(button);
+    await user.click(await screen.findByRole('button', { name: 'Keep' }));
+    expect(api.sent('POST', '/api/budget/auto')).toHaveLength(0);
+
+    await user.click(button);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/then runs auto budget to share it out again/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Re-budget' }));
+    expect(await screen.findByText('Auto budget assigned £12.00')).toBeInTheDocument();
+    expect(order).toEqual(['reset', 'auto']);
+    await waitFor(() => expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1));
+  });
+
+  it('doesn’t run auto budget when re-budget couldn’t reset', async () => {
+    const api = setup(budget(), {
+      [`POST /api/budget/${currentMonth()}/reset-available`]: { status: 500, body: { error: 'Database is down' } },
+    });
+    const { user } = renderApp(`/budget/${month}`);
+    await user.click(await screen.findByRole('button', { name: 'Re-budget' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Re-budget' }));
+    expect(await screen.findByText('Database is down')).toBeInTheDocument();
+    expect(api.sent('POST', '/api/budget/auto')).toHaveLength(0);
+  });
 });

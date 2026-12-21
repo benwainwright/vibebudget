@@ -3,7 +3,7 @@ import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
 // The budget page's tools: moving money, covering overspending, targets of
-// each kind, and putting money back in Ready to Assign.
+// each kind, putting money back in Ready to Assign, and re-budgeting.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -78,6 +78,14 @@ test('puts everything assigned back in Ready to Assign', async () => {
   for (const name of ['Rent', 'Groceries', 'Fun']) await expect(budget.assigned(name)).toHaveValue('0.00');
   await expect(budget.available('Groceries')).toHaveText('-£250.00');
   await expect(budget.readyToAssign).toContainText('£1,000.00');
+});
+
+test('re-budgets, sharing the money out again with auto budget', async () => {
+  const { budget } = app;
+  await budget.rebudget();
+  await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
+  // Rent's target is funded again.
+  await expect(budget.assigned('Rent')).not.toHaveValue('0.00');
 });
 
 test('opens the month’s transactions in a category', async () => {

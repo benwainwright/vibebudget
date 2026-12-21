@@ -101,10 +101,17 @@ export class BudgetPage extends Component {
 
   /** Puts money back in Ready to Assign: what's not yet spent, or everything assigned. */
   async reset(what: 'available' | 'assigned') {
-    await this.page.getByRole('button', { name: `Reset ${what}` }).click();
-    await this.popover(what === 'available' ? 'money not yet spent' : 'everything assigned')
-      .getByRole('button', { name: 'Reset', exact: true })
-      .click();
+    await this.page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await this.page.getByRole('menuitem', { name: `Reset ${what}` }).click();
+    const dialog = this.page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  /** Resets what this month has available, then runs auto budget. */
+  async rebudget() {
+    await this.page.getByRole('button', { name: 'Re-budget' }).click();
+    await this.page.getByRole('dialog').getByRole('button', { name: 'Re-budget' }).click();
   }
 
   async autoBudget() {
