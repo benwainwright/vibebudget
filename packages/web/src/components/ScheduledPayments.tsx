@@ -1,7 +1,7 @@
 import type { ScheduledPayment } from '@budget/core';
 import { CalendarOutlined, WarningOutlined } from '@ant-design/icons';
 import { Flex, Popover, Tag, Typography } from 'antd';
-import { money } from '../format.ts';
+import { dayOf, money } from '../format.ts';
 import { Amount, Muted, PlainButton } from '../ui.tsx';
 
 const STATUS = {
@@ -9,11 +9,6 @@ const STATUS = {
   due: { label: 'Due', color: 'default' },
   late: { label: 'Not seen', color: 'orange' },
 } as const;
-
-const dayOf = (date: string) =>
-  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
 
 /**
  * Under a category on the budget: how many scheduled payments fall in the

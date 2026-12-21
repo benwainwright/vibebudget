@@ -5,6 +5,7 @@ import {
   type Assignment,
   type BudgetInput,
   type Category,
+  type CategoryActivityItem,
   type CategoryGroup,
   type CategoryTarget,
   type Month,
@@ -13,7 +14,7 @@ import {
   type UpdateCategoryInput,
   type UpdateGroupInput,
 } from '@budget/core';
-import { and, asc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
 import { id, ON_BOOKS } from './shared.ts';
@@ -300,5 +301,43 @@ export class CategoryStore extends SplitStore {
         count: Number(row.count),
       })),
     };
+  }
+
+  /**
+   * What a category's activity in a month is made of, newest first. Counted
+   * as `budgetInput` counts it, so it adds up to the amount on the budget:
+   * nothing from before the budget starts, which is part of its opening money.
+   */
+  async categoryActivity(month: Month, categoryId: string, today: IsoDate): Promise<CategoryActivityItem[]> {
+    await this.requireCategory(categoryId, false);
+    if (month < (await this.budgetStart(today))) return [];
+    const { transactions, transactionSplits, accounts } = schema;
+    const counted = and(eq(accounts.onBudget, true), ON_BOOKS, sql`substr(${transactions.date}, 1, 7) = ${month}`);
+    const newest = [desc(transactions.date), desc(transactions.createdAt), desc(transactions.id)];
+    const columns = { date: transactions.date, createdAt: transactions.createdAt, account: accounts.name };
+    const [whole, parts] = await Promise.all([
+      this.db
+        .select({ ...columns, id: transactions.id, payee: transactions.payee, amount: transactions.amount })
+        .from(transactions)
+        .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+        .where(and(counted, eq(transactions.categoryId, categoryId)))
+        .orderBy(...newest),
+      this.db
+        .select({
+          ...columns,
+          id: transactionSplits.id,
+          // A part without a payee of its own has the whole transaction's.
+          payee: sql<string>`coalesce(nullif(${transactionSplits.payee}, ''), ${transactions.payee})`,
+          amount: transactionSplits.amount,
+        })
+        .from(transactionSplits)
+        .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
+        .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+        .where(and(counted, eq(transactionSplits.categoryId, categoryId)))
+        .orderBy(...newest, asc(transactionSplits.sortOrder)),
+    ]);
+    return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+      .map(({ createdAt: _, ...item }) => item);
   }
 }

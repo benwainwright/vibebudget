@@ -76,6 +76,12 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         },
       )
 
+      /** The transactions a category's activity in a month is made of. */
+      .get('/budget/:month/categories/:id/activity', zValidator('param', monthParam.extend(idParam.shape)), async (c) => {
+        const { month, id } = c.req.valid('param');
+        return c.json(await repository.categoryActivity(month, id, toIsoDate(now())), 200);
+      })
+
       /** Assigns Ready to Assign to scheduled payments and targets, one pay period at a time. */
       .post('/budget/auto', async (c) => c.json(await autoBudgeter.run(), 200))
 

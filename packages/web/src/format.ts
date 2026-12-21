@@ -19,6 +19,12 @@ export function formatDate(isoDate: string): string {
   );
 }
 
+/** "Fri 4 Dec": a day in a month that's already plain. */
+export const dayOf = (isoDate: string) =>
+  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${isoDate}T00:00:00Z`),
+  );
+
 /** How an amount is shown: red when negative, green when positive. */
 export function amountType(amount: Minor): 'danger' | 'success' | 'secondary' {
   if (amount < 0) return 'danger';

@@ -199,6 +199,39 @@ describe('BudgetPage', () => {
     expect(screen.getByText(/may be late, or paid in a way/)).toBeInTheDocument();
   });
 
+  it('lists the transactions a category’s activity is made of, from its amount', async () => {
+    const path = `GET /api/budget/${month}/categories/power/activity`;
+    const item = { id: 'a', date: '2026-12-04', payee: 'Power Co', amount: -700, account: 'Current', split: false };
+    const api = setup(budget(), {
+      [path]: [item, { ...item, id: 'b', date: '2026-12-02', payee: 'Big shop', amount: 200, split: true }],
+      [`GET /api/budget/${month}/categories/phone/activity`]: [],
+      [`GET /api/budget/${month}/categories/rent/activity`]: { status: 500, body: { error: 'Nope' } },
+    });
+    const { user } = renderApp(`/budget/${month}`);
+    const open = async (name: string) =>
+      user.click(await screen.findByRole('button', { name: new RegExp(`^What makes up activity in ${name}`) }));
+    await screen.findByTestId('category-Power');
+    // Nothing is fetched until it's asked for.
+    expect(api.sent('GET', path.slice(4))).toHaveLength(0);
+
+    await open('Power');
+    const rows = await screen.findAllByTestId('activity-item');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Fri 4 Dec' + 'Power Co ' + 'Current' + '-£7.00',
+      'Wed 2 Dec' + 'Big shop Split' + 'Current' + '£2.00',
+    ]);
+    expect(screen.getByText('Activity in Power, December 2026')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in Transactions' })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('category = Power and month = 2026-12')}`,
+    );
+
+    await open('Phone');
+    expect(await screen.findByText('No transactions this month.')).toBeInTheDocument();
+    await open('Rent');
+    expect(await screen.findByText('Nope')).toBeInTheDocument();
+  });
+
   it('shows targets, and links to the categories page', async () => {
     const [bills] = budget().groups;
     const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };

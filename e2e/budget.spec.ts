@@ -88,6 +88,15 @@ test('re-budgets, sharing the money out again with auto budget', async () => {
   await expect(budget.assigned('Rent')).not.toHaveValue('0.00');
 });
 
+test('lists what a category’s activity is made of, from its amount', async () => {
+  const { budget, page } = app;
+  const activity = await budget.openActivity('Groceries');
+  await expect(activity).toContainText('Big shop');
+  await expect(activity).toContainText('-£250.00');
+  await page.keyboard.press('Escape');
+  await expect(activity).toHaveCount(0);
+});
+
 test('opens the month’s transactions in a category', async () => {
   await app.budget.activity('Groceries').click();
   await expect(app.page).toHaveURL(/\/transactions\?q=category/);

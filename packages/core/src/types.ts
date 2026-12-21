@@ -219,6 +219,19 @@ export const TRANSACTION_SORTS = ['date', 'account', 'payee', 'category', 'amoun
 export type TransactionSort = (typeof TRANSACTION_SORTS)[number];
 export type SortOrder = 'asc' | 'desc';
 
+/** One transaction, or one part of a split one, that a category's activity in a month is made of. */
+export interface CategoryActivityItem {
+  /** The transaction's id, or the part's. */
+  id: string;
+  date: IsoDate;
+  payee: string;
+  amount: Minor;
+  /** The name of the account it's in. */
+  account: string;
+  /** True for a part of a split transaction. */
+  split: boolean;
+}
+
 /** Money spent in each category, month by month. */
 export interface SpendingReport {
   months: string[];

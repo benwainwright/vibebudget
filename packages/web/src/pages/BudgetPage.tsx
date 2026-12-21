@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { CategoryActivity } from '../components/CategoryActivity.tsx';
 import { MoneyInput } from '../components/MoneyInput.tsx';
 import { MoveMoney } from '../components/MoveMoney.tsx';
 import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
@@ -23,7 +24,7 @@ import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
 import { queries, useAutoBudget, useBudget, useOptimistic, useRebudget } from '../queries.ts';
 import { Muted } from '../ui.tsx';
-import { clause, searchLink } from '../searchLink.ts';
+import { categoryMonthLink, searchLink } from '../searchLink.ts';
 
 function ReadyToAssign({ amount }: { amount: number }) {
   const type = amount > 0 ? 'success' : amount < 0 ? 'danger' : 'secondary';
@@ -163,7 +164,7 @@ function GroupRows({
             <Flex gap={4} align="center">
               {/* Its transactions this month. */}
               <Link
-                to={searchLink(`${clause('category', category.name)} and month = ${month}`)}
+                to={categoryMonthLink(category.name, month)}
                 aria-label={`Activity in ${category.name}`}
                 className="category-link"
                 style={category.hidden ? { opacity: 0.6 } : undefined}
@@ -197,7 +198,9 @@ function GroupRows({
               onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
             />
           </td>
-          <td className="num hide-narrow">{money(category.activity)}</td>
+          <td className="num hide-narrow">
+            <CategoryActivity month={month} category={category} disabled={isUnsaved(category.id)} />
+          </td>
           <td className="num">
             <Flex vertical gap={4} align="flex-end">
               <MoveMoney

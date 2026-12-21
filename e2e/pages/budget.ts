@@ -122,6 +122,12 @@ export class BudgetPage extends Component {
     return this.page.getByRole('link', { name: `Activity in ${name}` });
   }
 
+  /** Opens the list of what a category's activity this month is made of, from the amount. */
+  async openActivity(name: string): Promise<Locator> {
+    await this.page.getByRole('button', { name: `What makes up activity in ${name}` }).click();
+    return this.openPopover();
+  }
+
   async nextMonth() {
     await this.page.getByRole('button', { name: 'Next month' }).click();
   }

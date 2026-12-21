@@ -87,6 +87,13 @@ export const queries = {
   categories: () => queryOptions({ queryKey: ['categories'], queryFn: () => unwrap(client.categories.$get()) }),
   budget: (month: Month) =>
     queryOptions({ queryKey: ['budget', month], queryFn: () => unwrap(client.budget[':month'].$get({ param: { month } })) }),
+  // Under the transactions' key, as any change to them can change it. Looked at afresh each time it's opened.
+  categoryActivity: (month: Month, id: string) =>
+    queryOptions({
+      queryKey: ['transactions', 'category-activity', month, id],
+      queryFn: () => unwrap(client.budget[':month'].categories[':id'].activity.$get({ param: { month, id } })),
+      staleTime: 0,
+    }),
   bankStatus: () => queryOptions({ queryKey: ['bank-status'], queryFn: () => unwrap(client.bank.status.$get()) }),
   webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: () => unwrap(client.bank.webhooks.$get()) }),
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
@@ -216,6 +223,7 @@ export const queries = {
 export const useAccounts = () => useQuery(queries.accounts());
 export const useCategories = () => useQuery(queries.categories());
 export const useBudget = (month: Month) => useQuery(queries.budget(month));
+export const useCategoryActivity = (month: Month, id: string) => useQuery(queries.categoryActivity(month, id));
 export const useBankStatus = () => useQuery(queries.bankStatus());
 export const useWebhooks = () => useQuery(queries.webhooks());
 

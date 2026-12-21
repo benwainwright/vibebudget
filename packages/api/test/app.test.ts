@@ -182,6 +182,45 @@ describe('budget', () => {
     expect(budget.groups[0].categories[1]).toMatchObject({ assigned: 0, available: -4000 });
   });
 
+  it('lists the transactions a category’s activity is made of, adding up to it', async () => {
+    const { rent, power, games, account } = await seedBudget();
+    const outside = (await t.call('POST', '/accounts', { name: 'House', type: 'current', onBudget: false })).body;
+    const add = async (payee: string, amount: number, date: string, extra: Record<string, unknown> = {}) =>
+      (await t.call('POST', '/transactions', { accountId: account.id, date, amount, payee, categoryId: power.id, ...extra })).body;
+    const activity = (month: string, id: string = power.id) => t.call('GET', `/budget/${month}/categories/${id}/activity`);
+
+    await add('Before the budget', -100, '2026-11-20');
+    await add('Power Co', -4000, '2026-12-05');
+    await add('Refund', 500, '2026-12-09');
+    await add('Rent', -9000, '2026-12-06', { categoryId: rent.id });
+    await add('Next month', -300, '2027-01-02');
+    await add('Not on the budget', -200, '2026-12-07', { accountId: outside.id });
+    const shop = await add('Big shop', -1000, '2026-12-07');
+    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+      splits: [
+        { categoryId: power.id, amount: -600 },
+        { categoryId: power.id, amount: -100, payee: 'Top-up' },
+        { categoryId: games.id, amount: -300 },
+      ],
+    });
+
+    const { status, body } = await activity('2026-12');
+    expect(status).toBe(200);
+    const item = { id: expect.any(String), account: 'Current', split: false };
+    expect(body).toEqual([
+      { ...item, date: '2026-12-09', payee: 'Refund', amount: 500 },
+      { ...item, date: '2026-12-07', payee: 'Big shop', amount: -600, split: true },
+      { ...item, date: '2026-12-07', payee: 'Top-up', amount: -100, split: true },
+      { ...item, date: '2026-12-05', payee: 'Power Co', amount: -4000 },
+    ]);
+    const budget = (await t.call('GET', '/budget/2026-12')).body;
+    expect(budget.groups[0].categories[1].activity).toBe(-4200);
+    // Budgeting starts this month, so what came before is only part of the opening money.
+    expect((await activity('2026-11')).body).toEqual([]);
+    expect((await activity('2026-12', games.id)).body).toHaveLength(1);
+    expect((await activity('2026-12', 'missing')).status).toBe(404);
+  });
+
   it('moves money between categories', async () => {
     const { rent, games } = await seedBudget();
     await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100000 });
