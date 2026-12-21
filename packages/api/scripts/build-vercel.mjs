@@ -20,6 +20,9 @@ await build({
   external: ['@electric-sql/pglite', 'pg-native'],
   // Some bundled dependencies are CommonJS and call require().
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  // Written to server.mjs.map; api/index.js turns on Node's sourcemap support so
+  // stack traces in the Vercel logs point at the TypeScript sources.
+  sourcemap: true,
   logLevel: 'warning',
 });
 await cp(fileURLToPath(new URL('../drizzle', import.meta.url)), `${out}drizzle`, { recursive: true });

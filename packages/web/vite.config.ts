@@ -9,6 +9,9 @@ export default defineConfig({
   // Each build gets its own id, so data cached by an older build is thrown away.
   define: { __BUILD_ID__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())) },
   build: {
+    // Ship sourcemaps so errors in production show the original file and line,
+    // both in the browser's dev tools and in the stack traces the app reports.
+    sourcemap: true,
     // Ant Design arrives as one chunk of about 270 kB gzipped, cached across deploys.
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {
