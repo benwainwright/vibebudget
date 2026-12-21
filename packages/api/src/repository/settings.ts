@@ -171,6 +171,13 @@ export class SettingsStore extends RuleStore {
     return mine.accountId;
   }
 
+  /** The count of changes to the budget's data so far, which database triggers keep. */
+  async dataVersion(): Promise<number> {
+    // The migration that adds the table puts in its one row.
+    const [row] = (await this.db.select({ version: schema.dataVersion.version }).from(schema.dataVersion)) as [{ version: number }];
+    return row.version;
+  }
+
   async getSetting<T>(key: string): Promise<T | null> {
     const [row] = await this.db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
     return (row?.value as T | undefined) ?? null;

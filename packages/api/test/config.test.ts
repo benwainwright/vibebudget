@@ -26,9 +26,11 @@ describe('loadConfig', () => {
         MONZO_API_URL: 'http://localhost:4010/monzo',
         MONZO_AUTH_URL: 'http://localhost:4010/monzo/auth',
         VERCEL_PROJECT_PRODUCTION_URL: 'budget.vercel.app',
+        VERCEL_DEPLOYMENT_ID: 'dpl_1',
       }),
     ).toEqual({
       publicUrl: 'https://budget.vercel.app',
+      buildId: 'dpl_1',
       monzo: {
         clientId: 'oauth2client_1',
         clientSecret: 'mnzconf.secret',
@@ -59,6 +61,7 @@ describe('loadConfig', () => {
       authSecret: 'local-development-secret-change-me',
       databaseUrl: '.data/budget',
       publicUrl: undefined,
+      buildId: undefined,
       cronSecret: undefined,
       monzo: null,
       enableBanking: null,

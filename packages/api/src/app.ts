@@ -1,4 +1,4 @@
-import { BROWSER_CACHE_CONTROL, isBrowserCached } from '@budget/core';
+import { REVALIDATE_CACHE_CONTROL, isRevalidated, toIsoDate } from '@budget/core';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { Automation } from './automation.ts';
@@ -32,6 +32,8 @@ export { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from './routes/auth.ts';
 export function createApp(deps: AppDependencies) {
   const { repository, bank } = deps;
   const now = deps.now ?? (() => new Date());
+  // Without a deployment's id, as in development, each start of the server counts as a new one.
+  const buildId = deps.buildId ?? String(Date.now());
   const automation = new Automation(repository);
   const pots = new PotSync(repository, bank, now);
   const warnings = new Warnings(repository, now, deps.sendPush ?? webPushSender(deps.authSecret));
@@ -75,12 +77,15 @@ export function createApp(deps: AppDependencies) {
     return next();
   });
 
-  // The home page's data can be kept by the browser for a while; the app asks afresh after a change.
+  // The home page's data can be kept by the browser, which checks with each request that nothing has
+  // changed since: if not, the answer is "not modified" and its data isn't read from the database.
   app.use('*', async (c, next) => {
+    if (c.req.method !== 'GET' || !isRevalidated(c.req.path)) return next();
+    const etag = `W/"${buildId}.${await repository.dataVersion()}.${toIsoDate(now())}"`;
+    const headers = { etag, 'cache-control': REVALIDATE_CACHE_CONTROL };
+    if (c.req.header('if-none-match') === etag) return c.body(null, 304, headers);
     await next();
-    if (c.req.method === 'GET' && c.res.status === 200 && isBrowserCached(c.req.path)) {
-      c.res.headers.set('cache-control', BROWSER_CACHE_CONTROL);
-    }
+    if (c.res.status === 200) for (const [name, value] of Object.entries(headers)) c.res.headers.set(name, value);
   });
 
   const context: AppContext = { deps, repository, bank, now, automation, pots, autoBudgeter, warnings };

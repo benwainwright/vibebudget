@@ -9,8 +9,6 @@ export interface ApiRequest {
   method: string;
   path: string;
   query: URLSearchParams;
-  /** The count of changes the app sent, so the browser's kept copy isn't used, if it sent one. */
-  cacheVersion: string | null;
   body: any;
   headers: Headers;
 }
@@ -24,14 +22,10 @@ export function mockApi(routes: Record<string, Handler>) {
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = (init?.method ?? 'GET').toUpperCase();
-    // Kept apart, so tests of what was asked for needn't mention it.
-    const cacheVersion = url.searchParams.get('_v');
-    url.searchParams.delete('_v');
     const request: ApiRequest = {
       method,
       path: url.pathname,
       query: url.searchParams,
-      cacheVersion,
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
       headers: new Headers(init?.headers),
     };

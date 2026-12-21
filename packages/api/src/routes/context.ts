@@ -16,6 +16,8 @@ export interface AppDependencies {
   /** The app's lasting public address, when it has one; otherwise the address each request came in at. */
   publicUrl?: string;
   now?: () => Date;
+  /** Which deployment this is, in each ETag, so a new version, whose data may have a new shape, never answers "not modified" to an older one's. */
+  buildId?: string;
   /** Sends push notifications; the Web Push protocol unless a test gives another. */
   sendPush?: PushSender;
 }

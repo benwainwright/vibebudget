@@ -290,6 +290,17 @@ export const settings = pgTable('settings', {
   value: jsonb('value').notNull(),
 });
 
+/**
+ * A count that goes up with every change to the budget's data, from the app,
+ * a sync or a bank webhook alike: database triggers on each table keep it
+ * (see the data_version migration). Its one row lets a request check whether
+ * anything has changed without reading the data itself.
+ */
+export const dataVersion = pgTable('data_version', {
+  id: integer('id').primaryKey(),
+  version: integer('version').notNull(),
+});
+
 /** Every transfer the app made between the account and a pot, for the record. */
 export const potTransfers = pgTable('pot_transfers', {
   id: text('id').primaryKey(),

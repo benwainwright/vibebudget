@@ -19,7 +19,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { createElement, useEffect } from 'react';
-import { changedElsewhere, client, unwrap } from './api.ts';
+import { client, unwrap } from './api.ts';
 import { PotSyncNotice } from './components/PotSyncNotice.tsx';
 import { money } from './format.ts';
 import { DEFAULT_PRESET, presetRange } from './reportRange.ts';
@@ -460,7 +460,6 @@ export function useAutoBudgetRuns() {
     const known = localStorage.getItem(LAST_RUN_KEY);
     localStorage.setItem(LAST_RUN_KEY, newest);
     if (known === null || known === newest) return;
-    changedElsewhere();
     void Promise.all([...IMPORTED_DATA, ['pots']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }, [newest, queryClient]);
   return runs;

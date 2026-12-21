@@ -132,6 +132,7 @@ describe('bootstrap', () => {
           appPassword: 'p',
           authSecret: 's',
           publicUrl: undefined,
+          buildId: undefined,
           cronSecret: undefined,
           gocardless,
           enableBanking,

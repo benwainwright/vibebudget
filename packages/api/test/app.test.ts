@@ -46,21 +46,66 @@ describe('auth', () => {
 });
 
 describe('browser caching', () => {
-  it('lets the browser keep the home page’s data, and nothing else', async () => {
-    const login = await t.app.request('/api/auth/login', {
+  async function signedIn(app: TestApp) {
+    const login = await app.app.request('/api/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ password: 'secret' }),
     });
     const { token } = (await login.json()) as { token: string };
-    const cacheControl = async (path: string) =>
-      (await t.app.request(path, { headers: { authorization: `Bearer ${token}` } })).headers.get('cache-control');
-    expect(await cacheControl('/api/dashboard?_v=3')).toBe('private, max-age=300, stale-while-revalidate=3600');
-    expect(await cacheControl('/api/budget/2026-12')).toBe('private, max-age=300, stale-while-revalidate=3600');
-    expect(await cacheControl('/api/transactions')).toBeNull();
-    // Not when it went wrong, or without a session.
-    expect(await cacheControl('/api/budget/2026-13')).toBeNull();
-    expect((await t.app.request('/api/dashboard')).headers.get('cache-control')).toBeNull();
+    return (path: string, etag?: string) =>
+      app.app.request(path, { headers: { authorization: `Bearer ${token}`, ...(etag ? { 'if-none-match': etag } : {}) } });
+  }
+
+  it('answers "not modified" until the data or the day changes, from the app or the bank alike', async () => {
+    const get = await signedIn(t);
+    const first = await get('/api/dashboard');
+    const etag = first.headers.get('etag') as string;
+    expect(first.status).toBe(200);
+    expect(first.headers.get('cache-control')).toBe('private, no-cache');
+    const unchanged = await get('/api/dashboard', etag);
+    expect(unchanged.status).toBe(304);
+    expect(await unchanged.text()).toBe('');
+    // Looking for schedules keeps its result, which changes nothing shown.
+    expect((await get('/api/recurring/suggestions?scope=recent')).status).toBe(200);
+    expect((await get('/api/dashboard', etag)).status).toBe(304);
+
+    // A change through the app.
+    await t.call('POST', '/groups', { name: 'Bills' });
+    const afterChange = await get('/api/dashboard', etag);
+    expect(afterChange.status).toBe(200);
+    const next = afterChange.headers.get('etag') as string;
+    expect(next).not.toBe(etag);
+
+    // One made away from the app's routes, as a sync or a bank's webhook makes it.
+    const account = (await t.call('POST', '/accounts', { name: 'Current', type: 'current' })).body;
+    const before = (await get('/api/accounts')).headers.get('etag') as string;
+    await t.repository.importTransactions(account.id, [{ importId: 'w1', date: '2026-12-14', amount: -500, payee: 'Cafe', memo: '' }]);
+    const afterImport = await get('/api/accounts', before);
+    expect(afterImport.status).toBe(200);
+    const accountsEtag = afterImport.headers.get('etag') as string;
+
+    // A new day.
+    t.setNow(new Date('2026-12-15T09:00:00Z'));
+    expect((await get('/api/accounts', accountsEtag)).status).toBe(200);
+  });
+
+  it('lets the browser keep only the home page’s data, and only when it was sent', async () => {
+    const get = await signedIn(t);
+    expect((await get('/api/budget/2026-12')).headers.get('etag')).toMatch(/^W\/"/);
+    expect((await get('/api/transactions')).headers.get('etag')).toBeNull();
+    expect((await get('/api/budget/2026-13')).headers.get('etag')).toBeNull();
+    expect((await t.app.request('/api/dashboard')).headers.get('etag')).toBeNull();
+  });
+
+  it('never answers "not modified" to another deployment', async () => {
+    const other = await createTestApp({ buildId: 'dpl_2' });
+    try {
+      const etag = (await (await signedIn(other))('/api/dashboard')).headers.get('etag');
+      expect(etag).toMatch(/^W\/"dpl_2\./);
+    } finally {
+      await other.close();
+    }
   });
 });
 
