@@ -130,6 +130,47 @@ describe('warnings that turn red', () => {
     ]);
   });
 
+  it('says when bills are forecast to need money set aside for a longer target', async () => {
+    const { account, category } = await seed();
+    await m.call('POST', '/push/subscriptions', phone);
+    await m.call('POST', '/transactions', {
+      accountId: account.id,
+      date: '2026-12-01',
+      payee: 'Pay',
+      amount: 100000,
+      categoryId: 'income',
+    });
+    const fun = await category('Fun');
+    // Due after the year the forecast looks at.
+    const target = { amount: 100000, kind: 'custom', mode: 'add', dueDate: '2028-03-01', repeat: false, every: 1, unit: 'month' };
+    await m.call('PUT', `/budget/2026-12/categories/${fun}/target`, target);
+    await m.call('PUT', `/budget/2026-12/categories/${fun}`, { amount: 90000 });
+    await sync();
+    m.pushes.length = 0;
+    // £300 to pay, with £100 of the £1,000 not set aside.
+    await m.call('POST', '/recurring', {
+      name: 'Tax',
+      frequency: 'yearly',
+      categoryId: null,
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'hmrc' }]),
+      amount: -30000,
+      anchorDate: '2027-01-20',
+    });
+    expect(await sync()).toEqual(['forecast']);
+    expect(m.pushes[0]?.payload).toMatchObject({
+      title: 'Bills are forecast to need money you set aside',
+      body: 'You’d be using money set aside for longer targets from 20 Jan. Tap to see the forecast.',
+    });
+    // Due sooner, there isn't enough left for it: news, though the bill still needs what's set aside first.
+    m.pushes.length = 0;
+    await m.call('PUT', `/budget/2026-12/categories/${fun}/target`, { ...target, dueDate: '2027-12-01' });
+    expect(await sync()).toEqual(['forecast']);
+    expect(m.pushes[0]?.payload).toMatchObject({
+      title: 'Money is forecast to run out',
+      body: 'You’d be using money set aside for longer targets from 20 Jan. Your money drops below zero on 1 Dec. Tap to see the forecast.',
+    });
+  });
+
   it('forgets a device the push service has dropped, and carries on past other failures', async () => {
     const { category, spend } = await seed();
     await m.call('POST', '/push/subscriptions', phone);

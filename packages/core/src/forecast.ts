@@ -5,7 +5,7 @@ import type { Minor } from './money.ts';
 import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 import type { ScheduleMatch } from './scheduled.ts';
-import { ruleOf, targetDates } from './targets.ts';
+import { isShortTarget, ruleOf, targetDates } from './targets.ts';
 import { INCOME_CATEGORY_ID, type BudgetCategoryLine } from './types.ts';
 
 /**
@@ -33,19 +33,25 @@ export interface ForecastEvent {
   target: Minor | null;
   /** For a target: how much of it the budget has by then. */
   funded: Minor | null;
-  /** Money on hand once it's gone through. */
+  /** How much of it comes out of what's set aside for longer targets, which `balance` already leaves out. */
+  fromSetAside: Minor;
+  /** Money on hand once it's gone through, less what's set aside for longer targets. */
   balance: Minor;
+  /** What's then set aside for longer targets. */
+  setAside: Minor;
 }
 
 export interface ForecastDay {
   date: IsoDate;
-  /** Money on hand at the end of the day. */
+  /** Money on hand at the end of the day, less what's set aside for longer targets. */
   balance: Minor;
+  /** What's set aside for longer targets: with `balance`, all the money in the accounts. */
+  setAside: Minor;
 }
 
 export interface ForecastMonth {
   month: Month;
-  /** Money on hand at the start (today, for this month). */
+  /** Money on hand at the start (today, for this month), less what's set aside for longer targets. */
   opening: Minor;
   /** Scheduled money coming in. */
   income: Minor;
@@ -54,6 +60,8 @@ export interface ForecastMonth {
   /** What targets falling due asked for that the budget didn't have for them. */
   unfunded: Minor;
   closing: Minor;
+  /** What's set aside for longer targets at the end. */
+  setAside: Minor;
   /** The month's lowest point. This month's counts the days already gone, when what happened in them is known. */
   lowest: ForecastDay;
   /**
@@ -68,15 +76,17 @@ export interface Forecast {
   from: IsoDate;
   to: IsoDate;
   targets: ForecastTargets;
-  /** Money on hand now: what's in the accounts on the budget. */
+  /** Everything in the accounts on the budget now. */
   opening: Minor;
   days: ForecastDay[];
   events: ForecastEvent[];
   months: ForecastMonth[];
   lowest: ForecastDay;
-  /** The first day money on hand drops below zero, or null if it never does. */
+  /** The first day bills would need money set aside for longer targets, or null if they never do. */
   firstShortDay: IsoDate | null;
-  /** Payments that would leave less than nothing on hand. */
+  /** The first day the accounts drop below zero, counting what's set aside too, or null if they never do. */
+  firstEmptyDay: IsoDate | null;
+  /** Payments there wouldn't be enough for without using what's set aside for longer targets. */
   shortPayments: ForecastEvent[];
   /** What targets falling due asked for that the budget didn't have for them, in all. */
   unfunded: Minor;
@@ -104,7 +114,7 @@ export interface ForecastInput {
 
 const lastDay = (month: Month): IsoDate => addDays(`${addMonths(month, 1)}-01`, -1);
 
-type Planned = Omit<ForecastEvent, 'balance' | 'funded'> & { due: IsoDate };
+type Planned = Omit<ForecastEvent, 'balance' | 'funded' | 'setAside' | 'fromSetAside'> & { due: IsoDate };
 
 /**
  * Money on hand each day from today, if every scheduled payment is made and
@@ -121,6 +131,11 @@ type Planned = Omit<ForecastEvent, 'balance' | 'funded'> & { due: IsoDate };
  *   as the category has by then, or with `targets: 'full'` all of it.
  *
  * On a day, money in comes before money out.
+ *
+ * What categories hold for longer targets (those that come round less than
+ * monthly, or once) is left out of the balances. It's spoken for, so saving
+ * for something a year away isn't a buffer for the bills: only money for
+ * bills, shorter targets and Ready to Assign is.
  */
 export function forecast(input: ForecastInput): Forecast {
   const { today, recurring } = input;
@@ -187,28 +202,38 @@ export function forecast(input: ForecastInput): Forecast {
     if (match.recurringId !== null) paid.set(match.recurringId, [...(paid.get(match.recurringId) ?? []), match.date]);
   }
   const shareOut = (date: IsoDate) => assignments.push(...autoBudget({ budget, schedules: recurring, paid, today: date }).assignments);
+  // What's set aside before today's sharing out, for the days already gone.
+  const longNow = longTargets(budget, thisMonth);
+  const past = pastDays(input, (month) => setAsideFor(budget, longNow, month));
+  let onHand = input.opening;
+  let setAside = setAsideFor(budget, longNow, thisMonth);
+  const starting = onHand - setAside;
   shareOut(today);
 
   const placed: ForecastEvent[] = [];
   const days: ForecastDay[] = [];
   const summaries: ForecastMonth[] = [];
-  let balance = input.opening;
   let next = 0;
+  let long = longNow;
   for (let date = today; date <= to; date = addDays(date, 1)) {
     const month = monthOf(date);
     let summary = summaries.at(-1);
     if (summary?.month !== month) {
       summary = {
         month,
-        opening: balance,
+        opening: summaries.at(-1)?.closing ?? starting,
         income: 0,
         bills: 0,
         unfunded: 0,
-        closing: balance,
-        lowest: { date, balance: Number.POSITIVE_INFINITY },
+        closing: 0,
+        setAside: 0,
+        lowest: { date, balance: Number.POSITIVE_INFINITY, setAside: 0 },
         growth: null,
       };
       summaries.push(summary);
+      // What's assigned to a month is set aside once the month comes.
+      long = longTargets(budget, month);
+      setAside = setAsideFor(budget, long, month);
     }
     for (; next < planned.length && (planned[next] as Planned).date === date; next++) {
       const { due, ...event } = planned[next] as Planned;
@@ -224,23 +249,31 @@ export function forecast(input: ForecastInput): Forecast {
       } else {
         paid.set(event.recurringId as string, [...(paid.get(event.recurringId as string) ?? []), due]);
       }
-      balance += event.amount;
+      onHand += event.amount;
       const category = event.categoryId ?? (event.amount > 0 ? INCOME_CATEGORY_ID : null);
       transactions.push({ date, amount: event.amount, categoryId: category });
-      placed.push({ ...event, funded, balance });
+      const before = setAside;
+      if (category !== null && long.has(category)) setAside = setAsideFor(budget, long, month);
+      const fromSetAside = Math.max(before - setAside, 0);
       if (event.amount > 0) summary.income += event.amount;
       else summary.bills += event.amount;
       // Once the day's money is all in, it's shared out.
       const following = planned[next + 1];
-      if (event.amount > 0 && !(following?.date === date && following.amount > 0)) shareOut(date);
+      if (event.amount > 0 && !(following?.date === date && following.amount > 0)) {
+        shareOut(date);
+        setAside = setAsideFor(budget, long, month);
+      }
+      placed.push({ ...event, funded, fromSetAside, balance: onHand - setAside, setAside });
     }
-    summary.closing = balance;
-    if (balance < summary.lowest.balance) summary.lowest = { date, balance };
-    days.push({ date, balance });
+    const day = { date, balance: onHand - setAside, setAside };
+    summary.closing = day.balance;
+    summary.setAside = setAside;
+    if (day.balance < summary.lowest.balance) summary.lowest = day;
+    days.push(day);
   }
 
   const lowest = lowestOf(days) as ForecastDay;
-  const lastMonthLowest = buildBuffer(input, summaries);
+  const lastMonthLowest = buildBuffer(thisMonth, past, summaries);
   return {
     from: today,
     to,
@@ -251,10 +284,31 @@ export function forecast(input: ForecastInput): Forecast {
     months: summaries,
     lowest,
     firstShortDay: days.find((day) => day.balance < 0)?.date ?? null,
-    shortPayments: placed.filter((event) => event.amount < 0 && event.balance < 0),
+    firstEmptyDay: days.find((day) => day.balance + day.setAside < 0)?.date ?? null,
+    // One paid for by what was set aside for it isn't short, unless the accounts are empty.
+    shortPayments: placed.filter(
+      (event) => event.amount < 0 && event.balance < 0 && (event.fromSetAside < -event.amount || event.balance + event.setAside < 0),
+    ),
     unfunded: summaries.reduce((total, month) => total + month.unfunded, 0),
     lastMonthLowest,
   };
+}
+
+/** The categories whose target in the month is saved for over several: it comes round less than monthly, or once. */
+function longTargets(budget: BudgetInput, month: Month): Set<string> {
+  const long = budget.categories.filter((category) => {
+    const set = targetIn(budget.targets, category.id, month);
+    return set?.amount != null && !isShortTarget(ruleOf({ ...set, amount: set.amount }));
+  });
+  return new Set(long.map((category) => category.id));
+}
+
+/** What those categories hold in the month. */
+function setAsideFor(budget: BudgetInput, categories: ReadonlySet<string>, month: Month): Minor {
+  if (categories.size === 0) return 0;
+  return computeBudget(budget, month)
+    .groups.flatMap((group) => group.categories)
+    .reduce((total, line) => (categories.has(line.id) ? total + Math.max(line.available, 0) : total), 0);
 }
 
 const lowestOf = (days: readonly ForecastDay[]): ForecastDay | null =>
@@ -262,22 +316,24 @@ const lowestOf = (days: readonly ForecastDay[]): ForecastDay | null =>
 
 /**
  * What was on hand at the end of each day from the start of last month to
- * yesterday: what's on hand now, less what came in and went out since.
+ * yesterday: what's on hand now, less what came in and went out since. What
+ * was set aside is only known a month at a time, so it's as the month ended.
  */
-function pastDays({ today, opening, recent }: ForecastInput): ForecastDay[] {
+function pastDays({ today, opening, recent }: ForecastInput, setAsideIn: (month: Month) => Minor): ForecastDay[] {
   if (!recent) return [];
+  const thisMonth = monthOf(today);
+  const [last, current] = [setAsideIn(addMonths(thisMonth, -1)), setAsideIn(thisMonth)];
   const days: ForecastDay[] = [];
-  for (let date = `${addMonths(monthOf(today), -1)}-01`; date < today; date = addDays(date, 1)) {
+  for (let date = `${addMonths(thisMonth, -1)}-01`; date < today; date = addDays(date, 1)) {
     const since = recent.reduce((total, change) => (change.date > date ? total + change.amount : total), 0);
-    days.push({ date, balance: opening - since });
+    const setAside = monthOf(date) === thisMonth ? current : last;
+    days.push({ date, balance: opening - since - setAside, setAside });
   }
   return days;
 }
 
 /** Works out each month's growth in its lowest point, and returns last month's lowest. */
-function buildBuffer(input: ForecastInput, months: ForecastMonth[]): ForecastDay | null {
-  const thisMonth = monthOf(input.today);
-  const past = pastDays(input);
+function buildBuffer(thisMonth: Month, past: readonly ForecastDay[], months: ForecastMonth[]): ForecastDay | null {
   const lastMonthLowest = lowestOf(past.filter((day) => monthOf(day.date) !== thisMonth));
   let previous = lastMonthLowest;
   for (const month of months) {

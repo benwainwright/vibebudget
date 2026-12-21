@@ -53,7 +53,7 @@ export function chartScale(days: readonly ForecastDay[], WIDTH = WIDE) {
   return { x, y, top, bottom };
 }
 
-/** Money on hand each day as a line, red where it's below zero. */
+/** Money on hand each day, less what's set aside for longer targets, as a line, red where it's below zero. */
 function BalanceChart({ days }: { days: ForecastDay[] }) {
   const WIDTH = Grid.useBreakpoint().sm === false ? NARROW : WIDE;
   const { x, y, top, bottom } = chartScale(days, WIDTH);
@@ -95,7 +95,7 @@ function BalanceChart({ days }: { days: ForecastDay[] }) {
       <path d={line} fill="none" stroke="url(#forecast-line)" strokeWidth="2" />
       {days.map((day, index) => (
         <rect key={day.date} x={x(index) - width / 2} y={PAD.top} width={width} height={HEIGHT - PAD.top - PAD.bottom} fill="transparent">
-          <title>{`${dayMonth(day.date)}: ${money(day.balance)}`}</title>
+          <title>{`${dayMonth(day.date)}: ${money(day.balance)}${day.setAside > 0 ? `, and ${money(day.setAside)} set aside` : ''}`}</title>
         </rect>
       ))}
     </svg>
@@ -130,7 +130,7 @@ function BufferChart({ forecast }: { forecast: Forecast }) {
         {forecast.lastMonthLowest
           ? `. Last month’s was ${money(forecast.lastMonthLowest.balance)}, on ${dayMonth(forecast.lastMonthLowest.date)}`
           : ''}
-        .
+        . Money set aside for longer targets isn’t counted.
       </Muted>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%" role="img" aria-label="Buffer built each month" style={{ display: 'block' }}>
         <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(0)} y2={y(0)} stroke="rgba(0,0,0,0.25)" />
@@ -162,31 +162,44 @@ function BufferChart({ forecast }: { forecast: Forecast }) {
 }
 
 function Verdict({ forecast }: { forecast: Forecast }) {
-  const { lowest, firstShortDay, shortPayments } = forecast;
+  const { lowest, firstShortDay, firstEmptyDay } = forecast;
   if (firstShortDay === null) {
     return (
       <Alert
         type="success"
         showIcon
         title="There’s enough to pay every bill"
-        description={`At its lowest, on ${formatDate(lowest.date)}, you’d have ${money(lowest.balance)}.`}
+        description={`At its lowest, on ${formatDate(lowest.date)}, you’d have ${money(lowest.balance)}${
+          lowest.setAside > 0 ? `, and ${money(lowest.setAside)} more set aside for longer targets` : ''
+        }.`}
       />
     );
   }
+  const empty = firstEmptyDay !== null;
+  // Once the accounts are empty, the payments that matter are the ones nothing is left for.
+  const payments = forecast.shortPayments.filter((event) => !empty || event.balance + event.setAside < 0);
   return (
     <Alert
-      type="error"
+      type={empty ? 'error' : 'warning'}
       showIcon
-      title={`Money runs out on ${formatDate(firstShortDay)}`}
+      title={
+        empty
+          ? `Money runs out on ${formatDate(firstEmptyDay)}`
+          : `You’d need money set aside for longer targets on ${formatDate(firstShortDay)}`
+      }
       description={
         <Flex vertical gap={4}>
           <span>
-            At its lowest, on {formatDate(lowest.date)}, you’d be {money(-lowest.balance)} short.
+            At its lowest, on {formatDate(lowest.date)}, you’d be {money(-lowest.balance)} short
+            {lowest.setAside > 0 ? `, with ${money(lowest.setAside)} set aside` : ''}.
           </span>
-          {shortPayments.length > 0 && (
+          {empty && firstShortDay < firstEmptyDay && (
+            <span>You’d be using money set aside for longer targets from {formatDate(firstShortDay)}.</span>
+          )}
+          {payments.length > 0 && (
             <span>
-              Payments that couldn’t be covered:{' '}
-              {shortPayments.map((event) => `${event.name} on ${dayMonth(event.date)} (${money(-event.amount)})`).join(', ')}.
+              {empty ? 'Payments that couldn’t be covered' : 'Payments that would use it'}:{' '}
+              {payments.map((event) => `${event.name} on ${dayMonth(event.date)} (${money(-event.amount)})`).join(', ')}.
             </span>
           )}
         </Flex>
@@ -208,6 +221,7 @@ export function ForecastReport() {
         <Muted>
           What you’d have on hand each day if every scheduled payment in and out happens on time, each income is shared out with auto budget
           when it comes in, and each target is spent when it’s due: {targets === 'funded' ? 'as much as it has by then' : 'all of it'}.
+          Money set aside for longer targets is left out, as it isn’t there for your bills.
         </Muted>
         <Segmented
           aria-label="How far ahead"
@@ -246,7 +260,7 @@ export function ForecastReport() {
           <BalanceChart days={data.days} />
           <BufferChart forecast={data} />
           <div className="app-table-wrap">
-            <table className="app-table" style={{ minWidth: 640 }} aria-label="Forecast by month">
+            <table className="app-table" style={{ minWidth: 720 }} aria-label="Forecast by month">
               <thead>
                 <tr>
                   <th className="sticky-left">Month</th>
@@ -255,6 +269,7 @@ export function ForecastReport() {
                   <th className="num">Bills</th>
                   <th className="num">Targets not funded</th>
                   <th className="num">End</th>
+                  <th className="num">Set aside</th>
                   <th className="num">Lowest</th>
                   <th className="num">Buffer built</th>
                 </tr>
@@ -272,6 +287,7 @@ export function ForecastReport() {
                     <td className="num">
                       <Amount value={month.closing} strong />
                     </td>
+                    <td className="num">{month.setAside > 0 ? money(month.setAside) : '–'}</td>
                     <td className="num">
                       <Amount value={month.lowest.balance} /> <Muted small>{dayMonth(month.lowest.date)}</Muted>
                     </td>
@@ -299,12 +315,17 @@ export function ForecastReport() {
                     <tr
                       key={index}
                       data-testid={`event-${event.name}-${event.date}`}
-                      style={event.balance < 0 && event.amount < 0 ? { background: '#fff1f0' } : undefined}
+                      style={
+                        data.shortPayments.some((short) => short.date === event.date && short.name === event.name)
+                          ? { background: '#fff1f0' }
+                          : undefined
+                      }
                     >
                       <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(event.date)}</td>
                       <td>
                         {event.name} {event.late && <Tag color="orange">Late</Tag>}
                         {event.kind === 'target' && <Tag>Target</Tag>}
+                        {event.fromSetAside > 0 && <Tag color="blue">{money(event.fromSetAside)} from set aside</Tag>}
                         {event.target !== null && (event.funded as number) < -event.target && (
                           <Tag color="orange">
                             {money(event.funded as number)} of {money(-event.target)} funded
@@ -324,8 +345,10 @@ export function ForecastReport() {
             </div>
           )}
           <Muted small>
-            Starts from the balances of your accounts on the budget. Scheduled payments that are overdue are expected today. A category with
-            schedules spends only those, so its target isn’t counted twice. Ready to Assign is shared out today, as auto budget would.
+            Starts from the balances of your accounts on the budget, less what’s set aside for longer targets: those that come round less
+            than monthly, or only once. Each month’s end and what’s set aside then add up to everything in those accounts. Scheduled
+            payments that are overdue are expected today. A category with schedules spends only those, so its target isn’t counted twice.
+            Ready to Assign is shared out today, as auto budget would.
           </Muted>
         </>
       )}

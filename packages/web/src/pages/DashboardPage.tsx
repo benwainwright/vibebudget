@@ -221,28 +221,36 @@ function BudgetSummary({ categories, onChoose }: { categories: readonly string[]
 /** How far ahead the home page looks. */
 const FORECAST_MONTHS = 12;
 
-/** Whether money on hand drops below zero in the year ahead. */
+/** Whether money runs out in the year ahead, or bills need what's set aside for longer targets. */
 function ForecastSummary() {
   const [targets] = useForecastTargets();
   const forecast = useForecast(FORECAST_MONTHS, targets);
   const link = <Link to={`/reports?tab=forecast&months=${FORECAST_MONTHS}`}>See the forecast</Link>;
   if (forecast.error) return <Alert type="error" title={forecast.error.message} />;
   if (!forecast.data) return <Skeleton active paragraph={{ rows: 1 }} />;
-  const { firstShortDay, lowest } = forecast.data;
+  const { firstShortDay, firstEmptyDay, lowest } = forecast.data;
   return (
     <Flex vertical gap={6} data-testid="forecast-summary">
       {firstShortDay === null ? (
         <AllGood>{`Money stays above zero for the next ${FORECAST_MONTHS} months.`}</AllGood>
       ) : (
         <Flex gap={8} align="center">
-          <WarningTwoTone aria-hidden twoToneColor="#ff4d4f" />
-          <Typography.Text strong type="danger">
-            Money drops below zero on {formatDate(firstShortDay)}
+          <WarningTwoTone aria-hidden twoToneColor={firstEmptyDay ? '#ff4d4f' : '#faad14'} />
+          <Typography.Text strong type={firstEmptyDay ? 'danger' : 'warning'}>
+            {firstEmptyDay
+              ? `Money drops below zero on ${formatDate(firstEmptyDay)}`
+              : `You’d need money set aside for longer targets on ${formatDate(firstShortDay)}`}
           </Typography.Text>
         </Flex>
       )}
+      {firstShortDay !== null && firstEmptyDay !== null && firstShortDay < firstEmptyDay && (
+        <Typography.Text type="warning">
+          You’d be using money set aside for longer targets from {formatDate(firstShortDay)}.
+        </Typography.Text>
+      )}
       <Muted small>
-        At its lowest, on {formatDate(lowest.date)}, you’d have <Amount value={lowest.balance} />. Targets spend{' '}
+        At its lowest, on {formatDate(lowest.date)}, you’d have <Amount value={lowest.balance} />
+        {lowest.setAside > 0 ? `, and ${money(lowest.setAside)} set aside for longer targets` : ''}. Targets spend{' '}
         {targets === 'funded' ? 'what’s funded for them' : 'in full'}.
       </Muted>
       {link}

@@ -65,7 +65,8 @@ const budget = {
 };
 const forecast = (fields: Record<string, unknown> = {}) => ({
   firstShortDay: null,
-  lowest: { date: '2027-03-01', balance: 4200 },
+  firstEmptyDay: null,
+  lowest: { date: '2027-03-01', balance: 4200, setAside: 0 },
   ...fields,
 });
 const layout = (fields: Record<string, unknown> = {}) => ({ order: [...DASHBOARD_SECTIONS], hidden: [], categories: [], ...fields });
@@ -108,14 +109,31 @@ describe('the home page’s sections', () => {
   it('says when money runs out, with targets in full when that was last chosen, and when nothing is overspent', async () => {
     localStorage.setItem('forecast-targets', 'full');
     const api = base({
-      'GET /api/reports/forecast': forecast({ firstShortDay: '2027-02-01', lowest: { date: '2027-02-03', balance: -500 } }),
+      'GET /api/reports/forecast': forecast({
+        firstShortDay: '2027-01-20',
+        firstEmptyDay: '2027-02-01',
+        lowest: { date: '2027-02-03', balance: -500, setAside: 0 },
+      }),
       [`GET /api/budget/${currentMonth()}`]: { ...budget, groups: [{ categories: [line('food', 'Groceries', 100)] }] },
     });
     renderApp('/');
     expect(await screen.findByText('Money drops below zero on 1 Feb 2027')).toBeInTheDocument();
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent('Targets spend in full.');
+    expect(screen.getByText('You’d be using money set aside for longer targets from 20 Jan 2027.')).toBeInTheDocument();
     expect(screen.getByText('No category has spent more than it had this month.')).toBeInTheDocument();
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=12&targets=full');
+  });
+
+  it('says when bills would need money set aside for longer targets', async () => {
+    base({
+      'GET /api/reports/forecast': forecast({
+        firstShortDay: '2027-02-01',
+        lowest: { date: '2027-02-03', balance: -500, setAside: 90000 },
+      }),
+    });
+    renderApp('/');
+    expect(await screen.findByText('You’d need money set aside for longer targets on 1 Feb 2027')).toBeInTheDocument();
+    expect(screen.getByTestId('forecast-summary')).toHaveTextContent('you’d have -£5.00, and £900.00 set aside for longer targets.');
   });
 
   it('shows why the forecast or budget couldn’t load', async () => {

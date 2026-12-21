@@ -108,7 +108,20 @@ export class Warnings {
     const risks = billsAtRisk(budget, recurring, matches, payPeriod(recurring, today), today);
     const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
     const targets: ForecastTargets = 'funded';
-    const { firstShortDay } = forecast({ today, months: FORECAST_MONTHS, opening, recurring, matches, budget: input, targets, recent });
+    const { firstShortDay, firstEmptyDay } = forecast({
+      today,
+      months: FORECAST_MONTHS,
+      opening,
+      recurring,
+      matches,
+      budget: input,
+      targets,
+      recent,
+    });
+
+    // Bills needing what's set aside for longer targets comes first when it isn't the same day the money runs out.
+    const dips = firstShortDay !== null && firstShortDay !== firstEmptyDay;
+    const dipping = dips ? `You’d be using money set aside for longer targets from ${day(firstShortDay)}. ` : '';
 
     return {
       overspent: {
@@ -122,9 +135,10 @@ export class Warnings {
         body: `${list(risks.map((risk) => `${risk.name} is ${formatMoney(risk.short)} short`))}. Tap to fund it.`,
       },
       forecast: {
-        keys: firstShortDay ? [firstShortDay] : [],
-        title: 'Money is forecast to run out',
-        body: firstShortDay ? `Your money drops below zero on ${day(firstShortDay)}. Tap to see the forecast.` : '',
+        // Told apart, so either is news after the other.
+        keys: [...(dips ? [`set-aside:${firstShortDay}`] : []), ...(firstEmptyDay ? [firstEmptyDay] : [])],
+        title: firstEmptyDay ? 'Money is forecast to run out' : 'Bills are forecast to need money you set aside',
+        body: `${dipping}${firstEmptyDay ? `Your money drops below zero on ${day(firstEmptyDay)}. ` : ''}Tap to see the forecast.`,
       },
       uncategorised: {
         keys: toCategorise.map((item) => item.key),

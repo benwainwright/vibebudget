@@ -536,7 +536,7 @@ describe('forecast report', () => {
       expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80000, balance: -58000 }),
     ]);
     // Nothing was on hand in November, so December builds a buffer up to its lowest, and January loses some.
-    expect(result.lastMonthLowest).toEqual({ date: '2026-11-01', balance: 0 });
+    expect(result.lastMonthLowest).toEqual({ date: '2026-11-01', balance: 0, setAside: 0 });
     expect(result.months.slice(0, 2).map((month: { growth: number }) => month.growth)).toEqual([22000, -80000]);
     expect((await t.call('GET', '/reports/forecast?months=0')).body.to).toBe('2026-12-31');
     // A target spends what's funded for it, once Ready to Assign is shared out, or with targets=full, all of it.

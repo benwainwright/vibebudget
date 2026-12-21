@@ -86,21 +86,22 @@ describe('forecast', () => {
       ['2026-12-17', 'Gym', -3000, 'scheduled', true, null, null, 17000],
       // Ready to Assign was shared out today, which funds food's weeks this month.
       ['2026-12-19', 'food', -5000, 'target', false, -5000, 5000, 12000],
-      ['2026-12-25', 'Pay', 300000, 'scheduled', false, null, null, 312000],
-      ['2026-12-26', 'food', -5000, 'target', false, -5000, 5000, 307000],
-      ['2026-12-28', 'Netflix', -1000, 'scheduled', false, null, null, 306000],
-      ['2027-01-01', 'Rent', -150000, 'scheduled', false, null, null, 156000],
+      // £1,371 of the pay is set aside for the car, a yearly target, so it isn't on hand for bills.
+      ['2026-12-25', 'Pay', 300000, 'scheduled', false, null, null, 174900],
+      ['2026-12-26', 'food', -5000, 'target', false, -5000, 5000, 169900],
+      ['2026-12-28', 'Netflix', -1000, 'scheduled', false, null, null, 168900],
+      ['2027-01-01', 'Rent', -150000, 'scheduled', false, null, null, 18900],
       // What food had left over from December.
-      ['2027-01-02', 'food', -5000, 'target', false, -5000, 5000, 151000],
-      ['2027-01-09', 'food', -5000, 'target', false, -5000, 5000, 146000],
-      ['2027-01-10', 'Gym', -3000, 'scheduled', false, null, null, 143000],
+      ['2027-01-02', 'food', -5000, 'target', false, -5000, 5000, 13900],
+      ['2027-01-09', 'food', -5000, 'target', false, -5000, 5000, 8900],
+      ['2027-01-10', 'Gym', -3000, 'scheduled', false, null, null, 5900],
       // December's pay went on January's bills, then on December's share of the car, until it ran out.
       ['2027-01-15', 'car', -137100, 'target', false, -400000, 137100, 5900],
       ['2027-01-16', 'food', 0, 'target', false, -5000, 0, 5900],
       ['2027-01-23', 'food', 0, 'target', false, -5000, 0, 5900],
-      ['2027-01-25', 'Pay', 300000, 'scheduled', false, null, null, 305900],
-      ['2027-01-28', 'Netflix', -1000, 'scheduled', false, null, null, 304900],
-      ['2027-01-30', 'food', -5000, 'target', false, -5000, 5000, 299900],
+      ['2027-01-25', 'Pay', 300000, 'scheduled', false, null, null, 184900],
+      ['2027-01-28', 'Netflix', -1000, 'scheduled', false, null, null, 183900],
+      ['2027-01-30', 'food', -5000, 'target', false, -5000, 5000, 178900],
     ]);
     expect(funded.months).toEqual([
       {
@@ -109,18 +110,20 @@ describe('forecast', () => {
         income: 300000,
         bills: -14000,
         unfunded: 0,
-        closing: 306000,
-        lowest: { date: '2026-12-19', balance: 12000 },
+        closing: 168900,
+        setAside: 137100,
+        lowest: { date: '2026-12-19', balance: 12000, setAside: 0 },
         growth: null,
       },
       {
         month: '2027-01',
-        opening: 306000,
+        opening: 168900,
         income: 300000,
         bills: -306100,
         unfunded: 272900,
-        closing: 299900,
-        lowest: { date: '2027-01-15', balance: 5900 },
+        closing: 178900,
+        setAside: 121000,
+        lowest: { date: '2027-01-10', balance: 5900, setAside: 137100 },
         // Without what happened last month, only later months say how their lowest point moved.
         growth: -6100,
       },
@@ -138,10 +141,10 @@ describe('forecast', () => {
         { date: '2026-12-10', amount: 15000 },
       ],
     });
-    expect(built.lastMonthLowest).toEqual({ date: '2026-11-01', balance: -45000 });
+    expect(built.lastMonthLowest).toEqual({ date: '2026-11-01', balance: -45000, setAside: 0 });
     // December was lowest on the 1st, before today, at £50; January at £59.
     expect(built.months.map((month) => month.growth)).toEqual([50000, 900]);
-    expect(built.months[0]?.lowest).toEqual({ date: '2026-12-01', balance: 5000 });
+    expect(built.months[0]?.lowest).toEqual({ date: '2026-12-01', balance: 5000, setAside: 0 });
     expect(funded.lastMonthLowest).toBeNull();
   });
 
@@ -152,7 +155,7 @@ describe('forecast', () => {
       { name: 'food', amount: -5000, funded: 0, balance: -262000 },
     ]);
     expect(full.firstShortDay).toBe('2027-01-15');
-    expect(full.lowest).toEqual({ date: '2027-01-23', balance: -267000 });
+    expect(full.lowest).toEqual({ date: '2027-01-23', balance: -267000, setAside: 0 });
     expect(full.shortPayments.map((event) => `${event.name} ${event.date}`)).toEqual([
       'car 2027-01-15',
       'food 2027-01-16',
@@ -161,6 +164,76 @@ describe('forecast', () => {
     // January's pay first covers the car and food overspent before it, so the food after it goes unfunded too.
     expect(full.events.find((event) => event.date === '2027-01-30')).toMatchObject({ name: 'food', funded: 0 });
     expect(full.unfunded).toBe(277900);
+  });
+
+  describe('saving for something a year away', () => {
+    // Paid £3,000 a month, £1,300 of it rent, saving £20,000 for next December.
+    const saving = (fields: { rent?: number; targets?: 'funded' | 'full'; saved?: boolean; bill?: number } = {}) =>
+      forecast({
+        today: '2026-12-21',
+        months: 12,
+        opening: 200000,
+        recurring: [
+          schedule({ id: 'Pay', isSalary: true, amount: 300000, anchorDate: '2026-12-25', categoryId: INCOME_CATEGORY_ID }),
+          schedule({ id: 'Rent', categoryId: 'rent', amount: -(fields.rent ?? 130000), anchorDate: '2026-12-28' }),
+          ...(fields.bill ? [schedule({ id: 'Bill', amount: -fields.bill, anchorDate: '2026-12-23', frequency: 'once' })] : []),
+        ],
+        matches: [],
+        budget: {
+          groups: budget.groups,
+          categories: [category('rent', 1), category('house', 2)],
+          targets:
+            fields.saved === false
+              ? []
+              : [
+                  {
+                    categoryId: 'house',
+                    month: '2026-12',
+                    amount: 2000000,
+                    kind: 'custom',
+                    dueDate: '2027-12-15',
+                    repeat: false,
+                    mode: 'add',
+                  },
+                ],
+          assignments: [],
+          transactions: [{ date: '2026-12-01', amount: 200000, categoryId: INCOME_CATEGORY_ID }],
+        },
+        targets: fields.targets ?? 'funded',
+        recent: [{ date: '2026-11-01', amount: 200000 }],
+      });
+
+    it('doesn’t count what’s saved as a buffer, and doesn’t drop when it’s spent', () => {
+      const months = saving().months;
+      // Without the target, £1,700 a month is left to build up; with it, only what it doesn't take.
+      expect(
+        saving({ saved: false })
+          .months.slice(1)
+          .every((month) => month.growth === 170000),
+      ).toBe(true);
+      expect(months.slice(1).every((month) => Math.abs((month.growth as number) - 16154) <= 1)).toBe(true);
+      expect(months.slice(0, 2).map((month) => month.setAside)).toEqual([153847, 307694]);
+      expect(months.at(-1)?.setAside).toBe(0);
+      const spent = saving().events.find((event) => event.kind === 'target');
+      expect(spent).toMatchObject({ date: '2027-12-15', amount: -2000000, fromSetAside: 2000000, setAside: 0 });
+      const days = saving().days;
+      const on = (date: string) => days.find((day) => day.date === date)?.balance;
+      expect(on('2027-12-15')).toBe(on('2027-12-14'));
+    });
+
+    it('drops only by what wasn’t saved when it’s spent in full', () => {
+      const full = saving({ rent: 160000, targets: 'full' });
+      const spent = full.events.find((event) => event.kind === 'target');
+      expect(spent).toMatchObject({ amount: -2000000, fromSetAside: 1880000, balance: -120000 });
+      expect([full.firstShortDay, full.firstEmptyDay]).toEqual(['2027-12-15', '2027-12-15']);
+    });
+
+    it('says when bills would need what’s set aside, though the accounts aren’t empty', () => {
+      const dips = saving({ bill: 100000 });
+      expect([dips.firstShortDay, dips.firstEmptyDay]).toEqual(['2026-12-23', null]);
+      expect(dips.shortPayments.map((event) => event.name)).toEqual(['Bill']);
+      expect(dips.days[2]).toEqual({ date: '2026-12-23', balance: -53847, setAside: 153847 });
+    });
   });
 
   it('shares out several incomes on one day once they’re all in', () => {

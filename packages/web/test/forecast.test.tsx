@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chartScale } from '../src/components/ForecastReport.tsx';
 import { mockApi, renderApp } from './harness.tsx';
 
-const day = (date: string, balance: number) => ({ date, balance });
+const day = (date: string, balance: number, setAside = 0) => ({ date, balance, setAside });
 const event = (fields: Record<string, unknown>) => ({
   kind: 'scheduled',
   recurringId: 'r',
@@ -11,6 +11,8 @@ const event = (fields: Record<string, unknown>) => ({
   late: false,
   target: null,
   funded: null,
+  fromSetAside: 0,
+  setAside: 0,
   ...fields,
 });
 const short = {
@@ -26,7 +28,17 @@ const short = {
     event({ date: '2027-01-02', name: 'Pay', amount: 300000, balance: 290000 }),
   ],
   months: [
-    { month: '2026-12', opening: 5000, income: 0, bills: -3000, unfunded: 0, closing: 1000, lowest: day('2026-12-31', 1000), growth: 400 },
+    {
+      month: '2026-12',
+      opening: 5000,
+      income: 0,
+      bills: -3000,
+      unfunded: 0,
+      closing: 1000,
+      setAside: 0,
+      lowest: day('2026-12-31', 1000),
+      growth: 400,
+    },
     {
       month: '2027-01',
       opening: 1000,
@@ -34,6 +46,7 @@ const short = {
       bills: -10500,
       unfunded: 1500,
       closing: 290000,
+      setAside: 0,
       lowest: day('2027-01-01', -9500),
       growth: -10500,
     },
@@ -41,6 +54,7 @@ const short = {
   lowest: day('2027-01-01', -9500),
   lastMonthLowest: day('2026-11-28', 600),
   firstShortDay: '2027-01-01',
+  firstEmptyDay: '2027-01-01',
   shortPayments: [event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000 })],
 };
 
@@ -88,6 +102,7 @@ describe('forecast report', () => {
           : {
               ...short,
               firstShortDay: null,
+              firstEmptyDay: null,
               shortPayments: [],
               lowest: day('2026-12-31', 1000),
               events: [],
@@ -110,7 +125,7 @@ describe('forecast report', () => {
       within(within(months).getByTestId('month-2027-01'))
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Jan 27', '£10.00', '£3,000.00', '£105.00', '£15.00', '£2,900.00', '-£95.00 1 Jan', '-£105.00']);
+    ).toEqual(['Jan 27', '£10.00', '£3,000.00', '£105.00', '£15.00', '£2,900.00', '–', '-£95.00 1 Jan', '-£105.00']);
     expect(within(within(months).getByTestId('month-2026-12')).getAllByRole('cell')[4]).toHaveTextContent('–');
 
     // A bar a month for the buffer each builds or loses.
@@ -133,12 +148,59 @@ describe('forecast report', () => {
     expect(await screen.findByTestId('buffer-2027-01')).toBeInTheDocument();
     expect(screen.queryByTestId('buffer-2026-12')).not.toBeInTheDocument();
     expect(screen.queryByText(/Last month’s was/)).not.toBeInTheDocument();
-    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[7]).toHaveTextContent('–');
+    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[8]).toHaveTextContent('–');
     expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual([
       'months=3&targets=funded',
       'months=3&targets=full',
       'months=1&targets=full',
     ]);
+  });
+
+  it('leaves out what’s set aside for longer targets, and warns when bills would need it', async () => {
+    const rent = event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000, setAside: 40000 });
+    const house = event({
+      date: '2027-01-02',
+      name: 'House',
+      amount: -40000,
+      kind: 'target',
+      target: -40000,
+      funded: 40000,
+      fromSetAside: 40000,
+    });
+    const dips = {
+      ...short,
+      days: [day('2026-12-30', 1000, 40000), day('2027-01-01', -9000, 40000), day('2027-01-02', -9000)],
+      events: [rent, { ...house, balance: -9000 }],
+      months: short.months.map((month) => (month.month === '2026-12' ? { ...month, setAside: 40000 } : month)),
+      lowest: day('2027-01-01', -9000, 40000),
+      firstEmptyDay: null,
+      shortPayments: [rent],
+    };
+    const all = { ...dips, firstEmptyDay: '2027-01-02', shortPayments: [rent, { ...house, balance: -9000 }] };
+    const fine = { ...dips, firstShortDay: null, shortPayments: [], lowest: day('2026-12-30', 1000, 40000) };
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
+        query.get('months') === '3' ? dips : query.get('months') === '6' ? all : fine,
+    });
+    const { user } = renderApp('/reports?tab=forecast');
+    expect(await screen.findByText('You’d need money set aside for longer targets on 1 Jan 2027')).toBeInTheDocument();
+    expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £90.00 short, with £400.00 set aside.')).toBeInTheDocument();
+    expect(screen.getByText('Payments that would use it: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
+    expect(screen.getByText('£400.00 from set aside')).toBeInTheDocument();
+    expect(screen.getByText('30 Dec: £10.00, and £400.00 set aside')).toBeInTheDocument();
+    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[6]).toHaveTextContent('£400.00');
+
+    // Once the accounts themselves run out, it says so first, and lists only what nothing is left for.
+    await user.click(screen.getByText('6 months'));
+    expect(await screen.findByText('Money runs out on 2 Jan 2027')).toBeInTheDocument();
+    expect(screen.getByText('You’d be using money set aside for longer targets from 1 Jan 2027.')).toBeInTheDocument();
+    expect(screen.getByText('Payments that couldn’t be covered: House on 2 Jan (£400.00).')).toBeInTheDocument();
+
+    await user.click(screen.getByText('12 months'));
+    expect(
+      await screen.findByText('At its lowest, on 30 Dec 2026, you’d have £10.00, and £400.00 more set aside for longer targets.'),
+    ).toBeInTheDocument();
   });
 
   it('draws no buffer chart when no month can say how its lowest point moved', async () => {
