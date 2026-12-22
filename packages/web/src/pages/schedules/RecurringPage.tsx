@@ -232,7 +232,8 @@ export function RecurringPage() {
 
       <SortableList ids={ids} onReorder={(order) => reorder.mutate(order)}>
         <Table<RecurringSummary>
-          {...(narrow ? {} : { scroll: { x: 'max-content' } })}
+          // Long queries wrap rather than widen it. Where it still can't fit, the buttons stay in view as it scrolls.
+          {...(narrow ? {} : { scroll: { x: 800 }, tableLayout: 'auto' as const })}
           components={{ body: { row: SortableRow } }}
           size={narrow ? 'small' : undefined}
           rowKey="id"
@@ -286,19 +287,29 @@ export function RecurringPage() {
                   {
                     title: 'Last seen',
                     key: 'last',
+                    width: 130,
                     ...sortable('last'),
                     render: (_: unknown, series: RecurringSummary) => <LastSeen series={series} />,
                   },
                   {
                     title: 'Next due',
                     key: 'next',
+                    width: 215,
                     ...sortable('next'),
                     render: (_: unknown, series: RecurringSummary) => <NextDue series={series} today={today} />,
                   },
                 ]),
             ...(narrow
               ? []
-              : [{ key: 'actions', align: 'right' as const, render: (_: unknown, series: RecurringSummary) => actions(series) }]),
+              : [
+                  {
+                    key: 'actions',
+                    width: 136,
+                    align: 'right' as const,
+                    fixed: 'right' as const,
+                    render: (_: unknown, series: RecurringSummary) => actions(series),
+                  },
+                ]),
           ]}
         />
       </SortableList>

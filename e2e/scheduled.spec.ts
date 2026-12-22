@@ -83,6 +83,16 @@ test('edits a schedule, and reorders the list', async () => {
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Car loan', 'Netflix']);
 });
 
+test('keeps each schedule’s buttons in view, however long its query', async () => {
+  const { page, scheduled } = app;
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 1024, height: size.height });
+  for (const label of ['Edit', 'Cancel', 'Delete']) {
+    await expect(scheduled.schedule('Car loan').getByRole('button', { name: `${label} Car loan` })).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize(size);
+});
+
 test('repeats a schedule every four weeks', async () => {
   const { scheduled } = app;
   const form = await scheduled.edit('Netflix');
