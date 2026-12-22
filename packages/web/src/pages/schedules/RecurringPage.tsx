@@ -10,7 +10,7 @@ import { ChangedNote, ChangePayment } from '../../components/ChangePayment.tsx';
 import { DeleteButton } from '../../components/DeleteButton.tsx';
 import { SETTLING_AFFECTS } from '../../components/OverduePayment.tsx';
 import { QueryText } from '../../components/QueryInput.tsx';
-import { categoryName, FREQUENCY_LABELS } from '../../labels.ts';
+import { categoryName, frequencyLabel } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
 import { useCategories, useOptimistic, useRecurring } from '../../queries.ts';
 import { DragHandle, SortableList, SortableRow } from '../../components/Sortable.tsx';
@@ -257,7 +257,7 @@ export function RecurringPage() {
                 <>
                   <Flex gap={6} align="center" wrap>
                     <Typography.Text strong>{series.name}</Typography.Text>
-                    <Tag>{FREQUENCY_LABELS[series.frequency]}</Tag>
+                    <Tag>{frequencyLabel(series.frequency)}</Tag>
                     {series.isSalary && <Tag color="green">Salary</Tag>}
                     {series.amount !== null && <Amount value={series.amount} />}
                     {series.categoryId && <Tag color="blue">{categoryName(series.categoryId, categories.data?.categories ?? [])}</Tag>}

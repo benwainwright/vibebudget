@@ -1,12 +1,17 @@
 import {
   addPeriod,
   FREQUENCIES,
+  isCustom,
+  MAX_REPEAT,
+  REPEAT_UNITS,
+  repeatOf,
   recurringSchema,
   toDecimalString,
   type Frequency,
   type IsoDate,
   type Minor,
   type RecurringSummary,
+  type RepeatUnit,
 } from '@budget/core';
 import { Button, Flex, Segmented } from 'antd';
 import { useState, type FormEvent } from 'react';
@@ -19,7 +24,7 @@ import { firstProblem } from '../../forms.ts';
 import { parseMoneyInput } from '../../format.ts';
 import { notifyError } from '../../notify.ts';
 import { useCategories, useOptimistic } from '../../queries.ts';
-import { SelectField, SwitchField, TextField } from '../../ui.tsx';
+import { NumberField, SelectField, SwitchField, TextField } from '../../ui.tsx';
 
 export interface RecurringInput {
   name: string;
@@ -63,6 +68,8 @@ export function RecurringForm({
   const [anchorDate, setAnchorDate] = useState(start.anchorDate ?? '');
   // Until you change it, the next payment is one period after the first.
   const [nextText, setNextText] = useState<string | null>(start.nextDate);
+  const custom = isCustom(frequency);
+  const repeat = repeatOf(frequency === 'once' ? 'monthly' : frequency);
   const followsOn = frequency !== 'once' && anchorDate ? addPeriod(anchorDate, frequency) : '';
   const nextShown = frequency === 'once' ? '' : (nextText ?? followsOn);
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(start.amount !== null && start.amount > 0 ? 'inflow' : 'outflow');
@@ -131,11 +138,32 @@ export function RecurringForm({
           <TextField label="Name" placeholder="e.g. Rent" value={name} onChange={setName} style={{ flex: 1, minWidth: 160 }} />
           <SelectField
             label="How often"
-            options={FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABELS[value] }))}
-            value={frequency}
-            onChange={(value) => setFrequency(value as Frequency)}
+            options={[...FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABELS[value] })), { value: 'custom', label: 'Custom' }]}
+            value={custom ? 'custom' : frequency}
+            // A custom one starts from how often it was.
+            onChange={(value) => setFrequency(value === 'custom' ? `every ${repeat.count} ${repeat.unit}` : (value as Frequency))}
             style={{ flex: 1, minWidth: 160 }}
           />
+          {custom && (
+            <Flex gap={12} style={{ flex: 1, minWidth: 220 }}>
+              <NumberField
+                label="Every"
+                min={1}
+                max={MAX_REPEAT}
+                precision={0}
+                value={repeat.count}
+                onChange={(count) => setFrequency(`every ${count} ${repeat.unit}`)}
+                style={{ flex: 1 }}
+              />
+              <SelectField<RepeatUnit>
+                label="Unit"
+                options={REPEAT_UNITS.map((value) => ({ value, label: `${value[0]!.toUpperCase()}${value.slice(1)}` }))}
+                value={repeat.unit}
+                onChange={(unit) => setFrequency(`every ${repeat.count} ${unit as RepeatUnit}`)}
+                style={{ flex: 1 }}
+              />
+            </Flex>
+          )}
           <TextField
             label={frequency === 'once' ? 'Date' : 'Date of one payment'}
             description={frequency === 'once' ? undefined : 'Such as the last one'}

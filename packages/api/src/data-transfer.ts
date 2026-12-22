@@ -1,4 +1,4 @@
-import { addDays, boundedQuery, TOLERANCE_DAYS, type Frequency } from '@budget/core';
+import { addDays, boundedQuery, toleranceDays, type Frequency } from '@budget/core';
 import { sql, type InferInsertModel } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -137,7 +137,7 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
                 (schedule.query as string | undefined) ?? '',
                 (matchFrom as string | null) ?? null,
                 // The last payment could land a little late and still match.
-                endDate ? addDays(endDate as string, TOLERANCE_DAYS[schedule.frequency as Frequency]) : null,
+                endDate ? addDays(endDate as string, toleranceDays(schedule.frequency as Frequency)) : null,
               ),
             })),
           );

@@ -9,6 +9,7 @@ import {
   nextDue,
   occurrences,
   stepDate,
+  toleranceDays,
   updateRecurringSchema,
   automate,
   fuzzyIncludes,
@@ -242,6 +243,39 @@ describe('addPeriod', () => {
     expect(addPeriod('2026-12-15', 'monthly')).toBe('2027-01-15');
     expect(addPeriod('2026-11-30', 'quarterly')).toBe('2027-02-28');
     expect(addPeriod('2028-02-29', 'yearly')).toBe('2029-02-28');
+  });
+});
+
+describe('custom repeats', () => {
+  it('repeats every so many days, weeks, months or years', () => {
+    expect(addPeriod('2026-12-11', 'every 4 weeks')).toBe('2027-01-08');
+    expect(addPeriod('2026-12-11', 'every 10 days')).toBe('2026-12-21');
+    expect(addPeriod('2026-12-31', 'every 2 months')).toBe('2027-02-28');
+    expect(addPeriod('2026-12-11', 'every 2 years')).toBe('2028-12-11');
+    // Twice in a month when it fits.
+    expect(occurrences({ frequency: 'every 4 weeks', anchorDate: '2026-12-11' }, '2027-04-01', '2027-04-30')).toEqual([
+      '2027-04-02',
+      '2027-04-30',
+    ]);
+  });
+
+  it('finds the next payment however far off it is', () => {
+    expect(nextDue({ frequency: 'every 4 weeks', anchorDate: '2026-12-11' }, '2026-12-11')).toBe('2027-01-08');
+    expect(nextDue({ frequency: 'every 3 years', anchorDate: '2026-12-11' }, '2026-12-11')).toBe('2029-12-11');
+  });
+
+  it('never lets one payment count as two', () => {
+    const named = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
+    expect(named.map(toleranceDays)).toEqual([7, 3, 5, 7, 14, 14]);
+    const days = [1, 2, 3, 6, 13, 27, 28, 83, 84];
+    expect(days.map((count) => toleranceDays(`every ${count} days`))).toEqual([0, 0, 1, 2, 5, 5, 7, 7, 14]);
+  });
+
+  it('takes only whole repeats up to the most allowed', () => {
+    const valid = (frequency: string) => recurringSchema.safeParse({ name: 'Gym', query: 'payee = a', frequency }).success;
+    expect(['every 1 days', 'every 4 weeks', 'every 365 days', 'monthly'].map(valid)).toEqual([true, true, true, true]);
+    const wrong = ['every 0 weeks', 'every 366 days', 'every 1.5 months', 'every 4 hours', 'every -1 days', 'often'];
+    expect(wrong.map(valid)).toEqual(wrong.map(() => false));
   });
 });
 

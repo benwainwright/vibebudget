@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate, isMonth, lastDayOf, monthOf, monthRange } from './month.ts';
-import { FREQUENCIES } from './matching.ts';
+import { FREQUENCIES, MAX_REPEAT, REPEAT_UNITS, type CustomFrequency } from './matching.ts';
 import { parseQuery } from './query/index.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
 import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from './targets.ts';
@@ -266,9 +266,15 @@ const scheduleCategory = z
   .refine((id) => id !== TRANSFER_CATEGORY_ID, 'A scheduled transaction can’t be a transfer; use a rule for that')
   .nullable();
 
+const customFrequency = z.custom<CustomFrequency>((value) => {
+  const [, count, unit] = /^every ([1-9]\d{0,2}) (\w+)$/.exec(String(value)) ?? [];
+  return Number(count) <= MAX_REPEAT && (REPEAT_UNITS as readonly string[]).includes(unit as string);
+}, `Choose how often it repeats, up to every ${MAX_REPEAT}`);
+const frequencySchema = z.union([z.enum(FREQUENCIES), customFrequency]);
+
 const recurringFields = z.object({
   name,
-  frequency: z.enum(FREQUENCIES),
+  frequency: frequencySchema,
   categoryId: scheduleCategory.default(null),
   query: querySchema,
   amount: amountSchema.nullable().default(null),
@@ -287,7 +293,7 @@ export const recurringSchema = recurringFields.refine(oneOffHasDate, ONE_OFF_DAT
 export const updateRecurringSchema = z
   .object({
     name: name.optional(),
-    frequency: z.enum(FREQUENCIES).optional(),
+    frequency: frequencySchema.optional(),
     categoryId: scheduleCategory.optional(),
     query: querySchema.optional(),
     amount: amountSchema.nullable().optional(),

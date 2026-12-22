@@ -5,7 +5,8 @@ import {
   addPeriod,
   isPaid,
   occurrences,
-  TOLERANCE_DAYS,
+  longestPeriod,
+  toleranceDays,
   type PaymentChange,
   type PaymentPart,
   type RecurringTransaction,
@@ -66,13 +67,16 @@ export function shares(
  */
 export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): PaymentChange | null {
   const { anchorDate, frequency } = schedule;
-  if (anchorDate === null || (frequency === 'once' && lastDate !== null)) return null;
+  if (anchorDate === null) return null;
   // The first could have been brought forward, to before the series starts.
   if (lastDate === null) {
     return payments(schedule, addDays(anchorDate, -400), addDays(anchorDate, 400)).find((payment) => payment.due >= anchorDate) ?? null;
   }
-  const after = addDays(lastDate, TOLERANCE_DAYS[frequency]);
-  return payments(schedule, addDays(after, 1), addDays(after, 400))[0] ?? null;
+  if (frequency === 'once') return null;
+  const after = addDays(lastDate, toleranceDays(frequency));
+  // Far enough ahead for the next one, however long that is.
+  const ahead = Math.max(400, longestPeriod(frequency) + 34);
+  return payments(schedule, addDays(after, 1), addDays(after, ahead))[0] ?? null;
 }
 
 /** When the next payment is due. A series without a known date follows on from the last payment. */

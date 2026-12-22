@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { client, unwrap } from '../../api.ts';
 import { SlideIn } from '../../components/SlideIn.tsx';
 import { updateList } from '../../cache.ts';
-import { FREQUENCY_LABELS } from '../../labels.ts';
+import { frequencyLabel } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
 import { useOptimistic, useScheduleSuggestions } from '../../queries.ts';
 import { Amount, Muted } from '../../ui.tsx';
@@ -41,7 +41,7 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
             <Flex vertical gap={2}>
               <Flex gap={6} align="center" wrap>
                 <Typography.Text strong>{suggestion.name}</Typography.Text>
-                <Tag>{FREQUENCY_LABELS[suggestion.frequency]}</Tag>
+                <Tag>{frequencyLabel(suggestion.frequency)}</Tag>
                 <Amount value={suggestion.amount} />
                 {!suggestion.fixedAmount && <Muted small>(varies)</Muted>}
               </Flex>

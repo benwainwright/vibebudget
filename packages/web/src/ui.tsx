@@ -203,6 +203,7 @@ export function NumberField({
           min={min}
           max={max}
           precision={precision}
+          inputMode={precision === 0 ? 'numeric' : 'decimal'}
           prefix={prefix}
           style={{ width: '100%' }}
           onChange={(next) => typeof next === 'number' && onChange(next)}

@@ -44,7 +44,13 @@ export class ScheduledPage extends Component {
       name: dialog.getByLabel('Name'),
       amount: dialog.getByLabel('Amount', { exact: true }),
       date: dialog.getByLabel('Date of one payment'),
+      next: dialog.getByLabel('Next payment'),
       query: queryBox(dialog),
+      repeatEvery: async (count: string, unit: string) => {
+        await this.pick(dialog, 'How often', 'Custom');
+        await dialog.getByLabel('Every', { exact: true }).fill(count);
+        await this.pick(dialog, 'Unit', unit);
+      },
       setCategory: (category: string) => this.pick(dialog, 'Category (optional)', category),
       save: async () => {
         await dialog.getByRole('button', { name: 'Save scheduled transaction' }).click();

@@ -31,8 +31,37 @@ export interface Rule {
 }
 
 export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
-export type Frequency = (typeof FREQUENCIES)[number];
+export type NamedFrequency = (typeof FREQUENCIES)[number];
+export const REPEAT_UNITS = ['days', 'weeks', 'months', 'years'] as const;
+export type RepeatUnit = (typeof REPEAT_UNITS)[number];
+/** Every so many days, weeks, months or years, such as "every 4 weeks" (and "every 1 weeks"). */
+export type CustomFrequency = `every ${number} ${RepeatUnit}`;
+export type Frequency = NamedFrequency | CustomFrequency;
 export type RepeatingFrequency = Exclude<Frequency, 'once'>;
+/** The most days, weeks, months or years there can be between payments. */
+export const MAX_REPEAT = 365;
+
+/** How many of which unit there are between payments. */
+export interface Repeat {
+  count: number;
+  unit: RepeatUnit;
+}
+
+const NAMED_REPEATS: Record<Exclude<NamedFrequency, 'once'>, Repeat> = {
+  weekly: { count: 1, unit: 'weeks' },
+  fortnightly: { count: 2, unit: 'weeks' },
+  monthly: { count: 1, unit: 'months' },
+  quarterly: { count: 3, unit: 'months' },
+  yearly: { count: 1, unit: 'years' },
+};
+
+export const isCustom = (frequency: Frequency): frequency is CustomFrequency => frequency.startsWith('every ');
+
+export function repeatOf(frequency: RepeatingFrequency): Repeat {
+  if (!isCustom(frequency)) return NAMED_REPEATS[frequency];
+  const [, count, unit] = frequency.split(' ') as [string, string, RepeatUnit];
+  return { count: Number(count), unit };
+}
 
 /**
  * A scheduled transaction: a one-off or repeating bill, subscription or wage,
@@ -95,18 +124,26 @@ export interface RecurringSummary extends RecurringTransaction {
 /** What working out a schedule's dates needs: its query only for the last date it gives. */
 type Scheduled = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; query?: string };
 
-const MONTHS: Record<'monthly' | 'quarterly' | 'yearly', number> = { monthly: 1, quarterly: 3, yearly: 12 };
-
 /** The date `count` periods after `date`. Month ends are clamped, so 31 Jan + 1 month is 28 Feb. */
 export function stepDate(date: IsoDate, frequency: RepeatingFrequency, count: number): IsoDate {
   const [year, month, day] = date.split('-').map(Number) as [number, number, number];
-  if (frequency === 'weekly' || frequency === 'fortnightly') {
-    const days = (frequency === 'weekly' ? 7 : 14) * count;
+  const repeat = repeatOf(frequency);
+  const steps = repeat.count * count;
+  if (repeat.unit === 'days' || repeat.unit === 'weeks') {
+    const days = repeat.unit === 'weeks' ? steps * 7 : steps;
     return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
   }
-  const months = MONTHS[frequency] * count;
+  const months = repeat.unit === 'years' ? steps * 12 : steps;
   const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
   return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+const LONGEST: Record<RepeatUnit, number> = { days: 1, weeks: 7, months: 31, years: 366 };
+
+/** The most days there can be between one payment and the next. */
+export function longestPeriod(frequency: RepeatingFrequency): number {
+  const { count, unit } = repeatOf(frequency);
+  return count * LONGEST[unit];
 }
 
 /**
@@ -130,7 +167,7 @@ export function occurrences(schedule: Scheduled, from: IsoDate, to: IsoDate): Is
   const frequency = schedule.frequency;
   // Start a little before `from`, then step forward.
   // At least as long as a real period, so the estimate never starts past `from`.
-  const approximate = { weekly: 7, fortnightly: 14, monthly: 31, quarterly: 92, yearly: 366 }[frequency];
+  const approximate = longestPeriod(frequency);
   const gap = Math.floor((Date.parse(from) - Date.parse(anchor)) / 86_400_000 / approximate) - 1;
   const dates: IsoDate[] = [];
   for (let count = gap; ; count++) {
@@ -146,7 +183,14 @@ export function addPeriod(date: IsoDate, frequency: RepeatingFrequency): IsoDate
 }
 
 /** How far either side of its date a payment can arrive and still count. */
-export const TOLERANCE_DAYS: Record<Frequency, number> = { once: 7, weekly: 3, fortnightly: 5, monthly: 7, quarterly: 14, yearly: 14 };
+export function toleranceDays(frequency: Frequency): number {
+  if (frequency === 'once') return 7;
+  const days = longestPeriod(frequency);
+  if (days >= 84) return 14;
+  if (days >= 28) return 7;
+  // Less than half the time between payments, so one can't count as two.
+  return Math.min(5, Math.floor((days - 1) / 2));
+}
 
 export const addDays = (date: IsoDate, days: number): IsoDate => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -155,7 +199,7 @@ export const LATE_DAYS = 31;
 
 /** True when one of `paid` (dates of matching transactions) settles the payment due on `due`. */
 export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: IsoDate, paid: readonly IsoDate[]): boolean {
-  const tolerance = TOLERANCE_DAYS[schedule.frequency];
+  const tolerance = toleranceDays(schedule.frequency);
   return paid.some((date) => date >= addDays(due, -tolerance) && date <= addDays(due, tolerance));
 }
 

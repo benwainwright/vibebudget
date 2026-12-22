@@ -1,5 +1,5 @@
 import { billsAtRisk, type PayPeriod } from './dashboard.ts';
-import { addDays, isPaid, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
+import { addDays, isPaid, toleranceDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
 import { payments, shares } from './payments.ts';
@@ -54,7 +54,7 @@ export function withScheduled(
         ? 'paid'
         : isPaid(schedule, date, dismissed)
           ? 'dismissed'
-          : addDays(date, TOLERANCE_DAYS[schedule.frequency]) < today
+          : addDays(date, toleranceDays(schedule.frequency)) < today
             ? 'late'
             : 'due';
       for (const { categoryId, amount } of shares(schedule, payment)) {

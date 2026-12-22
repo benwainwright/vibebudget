@@ -88,6 +88,39 @@ describe('RecurringPage', () => {
     expect(api.sent('DELETE', '/api/recurring/s1/payments/2026-11-01')).toHaveLength(1);
   });
 
+  it('sets a custom repeat, starting from how often it was', async () => {
+    let frequency = 'monthly';
+    const api = setup({
+      'GET /api/recurring': () => [
+        { ...rent, frequency },
+        { ...waiting, frequency: 'every 1 months' },
+        { ...gym, frequency: 'every 10 days' },
+      ],
+      'PATCH /api/recurring/s1': () => {
+        frequency = 'every 4 weeks';
+        return {};
+      },
+    });
+    const { user } = renderApp('/scheduled');
+    const row = await screen.findByTestId('recurring-Rent');
+    expect(within(screen.getByTestId('recurring-Gym')).getByText('Every 10 days')).toBeInTheDocument();
+    expect(within(screen.getByTestId('recurring-Window cleaner')).getByText('Every month')).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'Edit Rent' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText('Every')).not.toBeInTheDocument();
+    await choose(user, dialog, 'How often', 'Custom');
+    const every = within(dialog).getByLabelText('Every');
+    expect(every).toHaveValue('1');
+    await user.clear(every);
+    await user.type(every, '4');
+    await choose(user, dialog, 'Unit', 'Weeks');
+    expect(within(dialog).getByLabelText('Next payment')).toHaveValue('2026-11-29');
+    await user.click(within(dialog).getByRole('button', { name: 'Save scheduled transaction' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1));
+    expect(api.sent('PATCH', '/api/recurring/s1')[0]).toMatchObject({ body: { frequency: 'every 4 weeks', nextDate: null } });
+    expect(within(await screen.findByTestId('recurring-Rent')).getByText('Every 4 weeks')).toBeInTheDocument();
+  });
+
   it('lists recurring transactions with when they were last seen and are next due', async () => {
     setup();
     const { user } = renderApp('/scheduled');

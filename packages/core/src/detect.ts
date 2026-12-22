@@ -1,15 +1,17 @@
-import { addDays, addPeriod, TOLERANCE_DAYS, type RecurringTransaction, type RepeatingFrequency } from './matching.ts';
+import { addDays, addPeriod, toleranceDays, type NamedFrequency, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { matchesQueryText, NO_NAMES, similarPayments, type QueryNames } from './query/index.ts';
 import type { IsoDate } from './month.ts';
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Transaction } from './types.ts';
+
+type Repeating = Exclude<NamedFrequency, 'once'>;
 
 /** A run of transactions that looks like a schedule nobody has set up yet. */
 export interface ScheduleSuggestion {
   /** Stays the same while the pattern does, so it can be dismissed. */
   key: string;
   name: string;
-  frequency: RepeatingFrequency;
+  frequency: Repeating;
   /** Signed like a transaction: the latest amount when it barely changes, otherwise the middle one. */
   amount: Minor;
   /** Whether the amount barely changes. */
@@ -29,7 +31,7 @@ export interface ScheduleSuggestion {
 }
 
 /** The usual gap between payments, and how far one can stray and still fit. */
-const GAPS: Record<RepeatingFrequency, { min: number; max: number }> = {
+const GAPS: Record<Repeating, { min: number; max: number }> = {
   weekly: { min: 5, max: 9 },
   fortnightly: { min: 11, max: 17 },
   monthly: { min: 25, max: 36 },
@@ -60,9 +62,9 @@ const daysBetween = (from: IsoDate, to: IsoDate) => Math.round((Date.parse(to) -
 const median = (values: readonly number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)] as number;
 
 /** The frequency the gaps between `dates` (oldest first) fit, if they fit one well enough. The ranges don't overlap. */
-function frequencyOf(dates: readonly IsoDate[]): RepeatingFrequency | null {
+function frequencyOf(dates: readonly IsoDate[]): Repeating | null {
   const gaps = dates.slice(1).map((date, index) => daysBetween(dates[index] as IsoDate, date));
-  const fitting = (Object.keys(GAPS) as RepeatingFrequency[]).find((frequency) => {
+  const fitting = (Object.keys(GAPS) as Repeating[]).find((frequency) => {
     const { min, max } = GAPS[frequency];
     const fits = gaps.filter((gap) => gap >= min && gap <= max).length;
     return fits >= MIN_PAYMENTS - 1 && fits / gaps.length >= FIT;
@@ -91,7 +93,7 @@ function suggest(payee: string, payments: readonly Transaction[], today: IsoDate
   const last = recent.at(-1) as Transaction;
   const nextDate = addPeriod(last.date, frequency);
   // One that has stopped needs no schedule.
-  if (today > addDays(nextDate, TOLERANCE_DAYS[frequency])) return null;
+  if (today > addDays(nextDate, toleranceDays(frequency))) return null;
 
   const sizes = recent.map((transaction) => Math.abs(transaction.amount));
   const [smallest, largest] = [Math.min(...sizes), Math.max(...sizes)];

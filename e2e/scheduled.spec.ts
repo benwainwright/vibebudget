@@ -83,6 +83,18 @@ test('edits a schedule, and reorders the list', async () => {
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Car loan', 'Netflix']);
 });
 
+test('repeats a schedule every four weeks', async () => {
+  const { scheduled } = app;
+  const form = await scheduled.edit('Netflix');
+  await form.date.fill(days(-2));
+  await form.repeatEvery('4', 'Weeks');
+  await expect(form.next).toHaveValue(days(26));
+  await form.save();
+  await expect(scheduled.schedule('Netflix')).toContainText('Every 4 weeks');
+  await app.page.reload();
+  await expect(scheduled.schedule('Netflix')).toContainText('Every 4 weeks');
+});
+
 test('shows what’s coming up this week, and what’s overdue, on the home page', async () => {
   const { home, scheduled, shell } = app;
   await api.schedule({

@@ -6,7 +6,7 @@ import {
   pairDistance,
   payments,
   SPLIT_CATEGORY_ID,
-  TOLERANCE_DAYS,
+  toleranceDays,
   TRANSFER_CATEGORY_ID,
   type IsoDate,
   type PaymentChange,
@@ -139,7 +139,7 @@ export class ScheduleStore extends ImportStore {
     const { schedule, settled } = await this.changeable(recurringId, due);
     for (const { categoryId } of change.splits) await this.requireCategory(categoryId, true);
     // Any closer, and one transaction would count as both payments.
-    const tolerance = TOLERANCE_DAYS[schedule.frequency];
+    const tolerance = toleranceDays(schedule.frequency);
     const clash = payments(schedule, addDays(change.date, -tolerance), addDays(change.date, tolerance)).find(
       (payment) => payment.due !== due,
     );
@@ -187,7 +187,7 @@ export class ScheduleStore extends ImportStore {
           lte(schema.transactions.date, today),
         ),
       );
-    const tolerance = TOLERANCE_DAYS[schedule.frequency];
+    const tolerance = toleranceDays(schedule.frequency);
     const distance = (transaction: Transaction) =>
       pairDistance({ date: due, amount: amount ?? transaction.amount, payee: schedule.name }, transaction);
     return (

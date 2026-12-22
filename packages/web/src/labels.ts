@@ -1,6 +1,15 @@
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type Frequency } from '@budget/core';
+import {
+  INCOME_CATEGORY_ID,
+  isCustom,
+  repeatOf,
+  TRANSFER_CATEGORY_ID,
+  type Account,
+  type Category,
+  type Frequency,
+  type NamedFrequency,
+} from '@budget/core';
 
-export const FREQUENCY_LABELS: Record<Frequency, string> = {
+export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
   once: 'One-off',
   weekly: 'Weekly',
   fortnightly: 'Fortnightly',
@@ -8,6 +17,13 @@ export const FREQUENCY_LABELS: Record<Frequency, string> = {
   quarterly: 'Quarterly',
   yearly: 'Yearly',
 };
+
+/** How often a schedule repeats, such as "Monthly" or "Every 4 weeks". */
+export function frequencyLabel(frequency: Frequency): string {
+  if (!isCustom(frequency)) return FREQUENCY_LABELS[frequency];
+  const { count, unit } = repeatOf(frequency);
+  return count === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${count} ${unit}`;
+}
 
 /** A category's name; `transfer:<account>` names a transfer to or from that account. */
 export function categoryName(categoryId: string | null, categories: Category[], accounts: Account[] = []): string {

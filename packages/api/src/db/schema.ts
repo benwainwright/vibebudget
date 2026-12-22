@@ -1,4 +1,4 @@
-import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, type Condition, type PaymentPart } from '@budget/core';
+import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, type Condition, type Frequency, type PaymentPart } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
@@ -145,7 +145,7 @@ export const rules = pgTable('rules', {
 export const recurringTransactions = pgTable('recurring_transactions', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  frequency: text('frequency', { enum: ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] }).notNull(),
+  frequency: text('frequency').$type<Frequency>().notNull(),
   categoryId: text('category_id'),
   /** The expected amount, signed like a transaction. */
   amount: integer('amount'),
