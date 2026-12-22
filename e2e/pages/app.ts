@@ -3,7 +3,8 @@ import type { Api } from '../support.ts';
 import { AccountsPage } from './accounts.ts';
 import { BudgetPage, CategoriesPage } from './budget.ts';
 import { DataPage } from './data.ts';
-import { ComingUpPage, CoverPage, HomePage } from './home.ts';
+import { AutoBudgetPage } from './autobudget.ts';
+import { CategorisePage, ComingUpPage, CoverPage, HomePage } from './home.ts';
 import { PayeesPage } from './payees.ts';
 import { PotPage } from './pots.ts';
 import { ReportsPage } from './reports.ts';
@@ -23,6 +24,8 @@ export class App {
   readonly home: HomePage;
   readonly comingUp: ComingUpPage;
   readonly cover: CoverPage;
+  readonly categorise: CategorisePage;
+  readonly autoBudget: AutoBudgetPage;
   readonly budget: BudgetPage;
   readonly categories: CategoriesPage;
   readonly accounts: AccountsPage;
@@ -41,6 +44,8 @@ export class App {
     this.home = new HomePage(page);
     this.comingUp = new ComingUpPage(page);
     this.cover = new CoverPage(page);
+    this.categorise = new CategorisePage(page);
+    this.autoBudget = new AutoBudgetPage(page);
     this.budget = new BudgetPage(page);
     this.categories = new CategoriesPage(page);
     this.accounts = new AccountsPage(page);

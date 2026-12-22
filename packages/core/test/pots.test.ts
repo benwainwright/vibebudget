@@ -92,6 +92,27 @@ describe('pots', () => {
     ]);
   });
 
+  it('makes only the moves asked for, holding nothing back for the rest', () => {
+    const plan = (include: (move: { potId: string; amount: number }) => boolean, mainBalance = 0) =>
+      planPots({
+        budget: budget(),
+        pots,
+        settings: { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 0 },
+        mainBalance,
+        today: '2026-12-15',
+        include,
+      });
+    expect(plan(({ potId }) => potId === 'pot-holiday')).toMatchObject({
+      transfers: [{ potId: 'pot-holiday', name: 'Holiday', amount: -10000 }],
+      heldBack: 0,
+    });
+    expect(plan(({ amount }) => amount > 0, 50000)).toMatchObject({
+      transfers: [{ potId: 'pot-bills', name: 'Bills', amount: 50000 }],
+      heldBack: 105000,
+    });
+    expect(plan(() => false).transfers).toEqual([]);
+  });
+
   it('moves next month out of the later pot when the month is about to turn', () => {
     const plan = planPots({
       budget: budget(),

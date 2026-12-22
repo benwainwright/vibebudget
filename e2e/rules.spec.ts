@@ -56,6 +56,30 @@ test('applies saved rules to transactions without a category', async () => {
   await expect(app.rules.notice('Categorised 1 transaction')).toBeVisible();
 });
 
+test('explains where a transaction’s category came from', async () => {
+  const { rules, transactions, page } = app;
+  await transactions.goto(current);
+  const why = await transactions.whyCategory('Shell');
+  await expect(why).toContainText('The rule “Fuel” gave it Fuel.');
+  await expect(why).toContainText('none match.');
+  await page.keyboard.press('Escape');
+  await expect(why).toHaveCount(0);
+
+  // Chosen by hand, it's left alone, even when rules are applied again.
+  await transactions.categorise('Shell', 'Eating out');
+  await expect(transactions.category('Shell')).toHaveValue('Eating out');
+  await expect(await transactions.whyCategory('Shell')).toContainText(
+    'You chose Eating out yourself, so rules and schedules leave it alone.',
+  );
+  await page.keyboard.press('Escape');
+  await rules.goto();
+  await rules.applyRules();
+  await expect(rules.notice(/./).first()).toBeVisible();
+  await transactions.goto(current);
+  await expect(transactions.category('Shell')).toHaveValue('Eating out');
+  await rules.goto();
+});
+
 test('reorders rules', async () => {
   const { rules } = app;
   await expect.poll(() => rules.ruleNames()).toEqual(['Coffee', 'Fuel']);

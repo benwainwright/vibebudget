@@ -101,11 +101,17 @@ export class BudgetPage extends Component {
   /**
    * Sets a category's target: monthly unless a kind is given. A custom
    * target takes an amount and a date it's due, and can be due just once.
+   * Refilling counts what's left over towards the next one.
    */
-  async setTarget(name: string, amount: string, { kind, due, once }: { kind?: 'Weekly' | 'Custom'; due?: string; once?: boolean } = {}) {
+  async setTarget(
+    name: string,
+    amount: string,
+    { kind, due, once, refill }: { kind?: 'Weekly' | 'Custom'; due?: string; once?: boolean; refill?: boolean } = {},
+  ) {
     const dialog = await this.openTarget(name);
     if (kind) await dialog.getByText(kind, { exact: true }).click();
     await dialog.getByLabel(kind === 'Custom' ? 'Amount' : 'I need').fill(amount);
+    if (refill) await this.pick(dialog, 'Next month I want to', /^Refill up to/);
     if (due) await dialog.getByLabel('Due on').fill(due);
     if (once) await dialog.getByRole('switch', { name: 'Repeat' }).click();
     await dialog.getByRole('button', { name: 'Save target' }).click();
@@ -250,9 +256,12 @@ export class CategoriesPage extends Component {
     await popover.getByRole('button', { name: 'Delete' }).click();
   }
 
-  async deleteGroup(name: string, categories = 0) {
+  /** Deletes a group, moving what its categories have to another when it has any. */
+  async deleteGroup(name: string, categories = 0, moveTo?: string) {
     await this.page.getByRole('button', { name: `Delete ${name}` }).click();
-    await this.popover(`Delete ${name} and its ${categories} categories?`).getByRole('button', { name: 'Delete' }).click();
+    const popover = this.popover(`Delete ${name} and its ${categories} categories?`);
+    if (moveTo) await this.pick(popover, 'Move its transactions and money to', moveTo);
+    await popover.getByRole('button', { name: 'Delete' }).click();
   }
 
   get pots(): Locator {
@@ -269,6 +278,10 @@ export class CategoriesPage extends Component {
 
   get moveMoneySwitch(): Locator {
     return this.pots.getByRole('switch', { name: /^Move money between pots/ });
+  }
+
+  get autoBudgetSwitch(): Locator {
+    return this.pots.getByRole('switch', { name: /^Auto budget by itself/ });
   }
 
   async keepInPot(group: string, pot: string) {

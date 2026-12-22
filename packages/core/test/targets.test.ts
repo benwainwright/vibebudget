@@ -44,12 +44,22 @@ describe('targetDates', () => {
     ]);
     expect(targetDates(rule({ repeat: false }), '2026-12-01', '2026-12-31')).toEqual(['2026-12-05']);
     expect(targetDates(rule({ repeat: false }), '2027-01-01', '2027-01-31')).toEqual([]);
+    // Both ends count.
+    for (const [from, to] of [
+      ['2026-12-05', '2026-12-08'],
+      ['2026-12-01', '2026-12-05'],
+    ] as const) {
+      expect(targetDates(rule({}), from, to)).toEqual(['2026-12-05']);
+      expect(targetDates(rule({ repeat: false }), from, to)).toEqual(['2026-12-05']);
+      expect(targetDates(rule({ unit: 'month' }), from, to)).toEqual(['2026-12-05']);
+    }
     // Targets from before kinds were monthly, due on the last day.
     expect(targetDates(ruleOf({ amount: 100 }), '2026-02-01', '2026-02-28')).toEqual(['2026-02-28']);
   });
 
   it('knows which targets come round at least monthly', () => {
     expect(isShortTarget(rule({}))).toBe(true);
+    expect(isShortTarget(rule({ unit: 'week', every: 4 }))).toBe(true);
     expect(isShortTarget(rule({ unit: 'week', every: 5 }))).toBe(false);
     expect(isShortTarget(rule({ unit: 'day', every: 31 }))).toBe(true);
     expect(isShortTarget(rule({ unit: 'day', every: 32 }))).toBe(false);
@@ -97,6 +107,17 @@ describe('targetMonth', () => {
     const refill = targetMonth({ ...yearly, mode: 'refill' }, '2020-01', '2027-12', { assignedIn: () => 0, leftover: 10000 });
     expect(refill.need).toBe(1000);
     expect(refill.progress).toEqual({ saved: 10000, total: 12000, steps: 12, step: 11, due: 11000 });
+  });
+
+  it('counts only what was assigned since it was last due, every few months as well as yearly', () => {
+    // Due 15 December, then 15 March: what November had went on December's.
+    const quarterly = rule({ unit: 'month', every: 3, dueDate: '2026-12-15', amount: 9000 });
+    const funding = { assignedIn: (month: string) => ({ '2026-11': 9000, '2027-01': 2000 })[month] ?? 0, leftover: 0 };
+    expect(targetMonth(quarterly, '2020-01', '2027-01', funding).need).toBe(3000);
+    expect(targetMonth(quarterly, '2020-01', '2027-02', funding)).toMatchObject({
+      need: 3500,
+      progress: { saved: 2000, steps: 3, step: 2 },
+    });
   });
 
   it('spreads every few months, and stops once a one-off is past', () => {
@@ -314,6 +335,8 @@ describe('nextYearlyDate', () => {
     expect(nextYearlyDate(yearly('2027-04-01'), '2027-04')).toBe('2027-04-01');
     expect(nextYearlyDate(yearly('2027-04-01'), '2027-05')).toBe('2028-04-01');
     expect(nextYearlyDate(yearly('2027-04-01'), '2029-05')).toBe('2030-04-01');
+    // One that starts more than a year from now isn't brought forward.
+    expect(nextYearlyDate(yearly('2029-04-01'), '2027-03')).toBe('2029-04-01');
   });
 
   it('uses the end of February in years without a 29th', () => {

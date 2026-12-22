@@ -9,8 +9,8 @@ export class AccountsPage extends Component {
     await this.page.goto('/accounts');
   }
 
-  account(name: string): Locator {
-    return this.page.getByTestId(`account-${name}`);
+  account(name: string | RegExp): Locator {
+    return this.page.getByTestId(typeof name === 'string' ? `account-${name}` : new RegExp(`^account-.*${name.source}`));
   }
 
   balanceCheck(name: string): Locator {
@@ -100,6 +100,15 @@ export class AccountsPage extends Component {
   /** The text that says which provider a bank will be linked through. */
   through(provider: string): Locator {
     return this.page.getByText(`through ${provider}`);
+  }
+
+  /** Refuses access at Monzo rather than allowing it, the next time it asks. */
+  async refuseAtMonzo() {
+    await this.page.route(
+      (url) => url.pathname === '/monzo/auth',
+      (route) => route.continue({ url: `${route.request().url()}&deny=1` }),
+      { times: 1 },
+    );
   }
 
   /** On the page the bank sends the browser back to, says it's done and goes back to the accounts. */

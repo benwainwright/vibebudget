@@ -76,6 +76,15 @@ describe('finding schedules', () => {
     ]);
   });
 
+  it('keeps money in from a payee apart from money out to them', () => {
+    const rent = ['2026-10-01', '2026-11-01', '2026-12-01'].map((date) => tx(date, 'Flatmate', 40000));
+    const bills = ['2026-10-10', '2026-11-10', '2026-12-10'].map((date) => tx(date, 'Flatmate', -40000));
+    expect(findSchedules([...rent, ...bills], [], today).map(({ key, amount, count }) => [key, amount, count])).toEqual([
+      ['out:flatmate:monthly:400', -40000, 3],
+      ['in:flatmate:monthly:400', 40000, 3],
+    ]);
+  });
+
   it('spots a bill whose amount changes, and income', () => {
     const power = ['2026-08-15', '2026-09-15', '2026-10-15', '2026-11-16'].map((date, index) => tx(date, 'Octopus', -4000 - index * 1500));
     const pay = ['2026-11-07', '2026-11-21', '2026-12-05'].map((date) => tx(date, 'Employer', 150000, { categoryId: 'income' }));

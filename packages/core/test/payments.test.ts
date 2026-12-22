@@ -4,6 +4,7 @@ import {
   automate,
   billsDue,
   computeBudget,
+  expectedPayment,
   explainCategory,
   fitSplits,
   forecast,
@@ -205,5 +206,25 @@ describe('paymentChangeSchema', () => {
     expect(problem({ splits: parts(540000, -100000) })).toMatch(/^Each part needs an amount/);
     expect(problem({ splits: parts(440000, 0) })).toMatch(/^Each part needs an amount/);
     expect(problem({ splits: [...parts(300000), { categoryId: 'transfer', amount: 140000 }] })).toMatch(/can’t be a transfer$/);
+  });
+});
+
+describe('the ends of a range', () => {
+  it('counts payments on its first and last days, changed or not', () => {
+    const due = (schedule: RecurringTransaction, from: string, to: string) => payments(schedule, from, to).map((payment) => payment.date);
+    // The changed one moved from the 27th to the 23rd.
+    expect(due(pay(), '2026-12-23', '2026-12-26')).toEqual(['2026-12-23']);
+    expect(due(pay(), '2026-12-20', '2026-12-23')).toEqual(['2026-12-23']);
+    // A first payment that stands alone, before the rest of the series.
+    const first = pay({ changes: [], anchorDate: '2026-12-05', nextDate: '2027-01-15' });
+    expect(due(first, '2026-12-05', '2026-12-31')).toEqual(['2026-12-05']);
+    expect(due(first, '2026-12-01', '2026-12-05')).toEqual(['2026-12-05']);
+    expect(due(first, '2027-01-15', '2027-01-15')).toEqual(['2027-01-15']);
+  });
+
+  it('counts a payment due today as due, and one from yesterday as late', () => {
+    const [payment] = payments(pay({ changes: [] }), '2026-12-27', '2026-12-27');
+    expect(expectedPayment(pay(), payment!, '2026-12-27').status).toBe('due');
+    expect(expectedPayment(pay(), payment!, '2026-12-28').status).toBe('late');
   });
 });

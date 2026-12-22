@@ -70,6 +70,18 @@ test('deletes a category, moving its transactions and money to another', async (
   await shell.go('Categories');
 });
 
+test('deletes a group with categories in it, moving what they had to another', async () => {
+  const { categories, budget, shell } = app;
+  const { categories: before } = await api.call<{ categories: { id: string; name: string }[] }>('GET', '/categories');
+  await api.assign(before.find((category) => category.name === 'Mobile')!.id, 12);
+  await categories.deleteGroup('Bills', 2, 'Groceries');
+  await expect(categories.group('Bills')).toHaveCount(0);
+  await shell.go('Budget');
+  await expect(budget.available('Groceries')).toHaveText('£37.00');
+  await expect(budget.category('Mobile')).toHaveCount(0);
+  await shell.go('Categories');
+});
+
 test('deletes an empty group', async () => {
   await app.categories.deleteGroup('Old');
   await expect(app.categories.group('Old')).toHaveCount(0);

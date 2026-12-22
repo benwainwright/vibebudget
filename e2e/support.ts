@@ -1,11 +1,15 @@
 import { expect, type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test';
-import { API_URL, E2E_PASSWORD, MOCK_BANK_URL } from '../playwright.config.ts';
+import { webhookSecret } from '../packages/api/src/auth.ts';
+import { API_URL, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from '../playwright.config.ts';
 
 /** This month, as the app and the mock bank see it. */
 export const MONTH = new Date().toISOString().slice(0, 7);
 export const TODAY = new Date().toISOString().slice(0, 10);
 /** Pence, as the API takes them. */
 export const pounds = (amount: number) => Math.round(amount * 100);
+
+/** A transaction as Monzo's webhook sends it. */
+type MonzoPayment = Record<string, unknown> & { settled: string };
 
 type Provider = 'enablebanking' | 'gocardless' | 'monzo';
 
@@ -102,6 +106,32 @@ export class Api {
    */
   async bankSends(provider: Provider, amount: string, name: string, date: string | null = TODAY) {
     await this.mockBank(provider, 'transactions', { amount, name, ...(date ? { date } : {}) });
+  }
+
+  /**
+   * Makes a payment on Monzo and has Monzo tell the app at once through its
+   * webhook, as it does while you're still at the till: no sync needed.
+   */
+  async monzoPayment(amount: string, name: string, options: { pending?: boolean; potId?: string } = {}): Promise<MonzoPayment> {
+    const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/transactions`, {
+      data: { amount, name, date: TODAY, ...options },
+    });
+    expect(response.ok()).toBe(true);
+    const { transaction } = (await response.json()) as { transaction: MonzoPayment };
+    await this.monzoTells('transaction.created', transaction);
+    return transaction;
+  }
+
+  /** Settles a payment Monzo had pending, which it also tells the app at once. */
+  async monzoSettles(payment: MonzoPayment) {
+    await this.settlePending('monzo');
+    await this.monzoTells('transaction.updated', { ...payment, settled: new Date().toISOString() });
+  }
+
+  /** Has Monzo call the app's webhook. */
+  async monzoTells(type: string, data: MonzoPayment) {
+    const response = await this.request.post(`${API_URL}/webhooks/monzo/${webhookSecret(E2E_AUTH_SECRET)}`, { data: { type, data } });
+    expect(response.ok()).toBe(true);
   }
 
   /** Gives a payee its tags. */

@@ -105,6 +105,22 @@ test('suggests payees to merge, and merges one in a tap', async () => {
   await expect(app.rules.rules).toContainText(['Rename to Bakery']);
 });
 
+test('stops suggesting payees said not to be the same, or only the one left out', async () => {
+  const { payees } = app;
+  for (const payee of ['Greenway', 'Greenways', 'Greenway Ltd', 'Harbour', 'Harbours']) await api.transaction(current, payee, -1);
+  await payees.goto();
+  await payees.notTheSame('Harbour');
+  await expect(payees.suggestion('Harbour')).toHaveCount(0);
+  await payees.notTheSame('Greenway', 'Greenways');
+  await expect(payees.suggestion('Greenway')).not.toContainText('Greenways');
+  await expect(payees.suggestion('Greenway')).toContainText('Greenway Ltd');
+  // Remembered, not only taken off the page.
+  await app.reload();
+  await expect(payees.suggestion('Greenway')).toContainText('Greenway Ltd');
+  await expect(payees.suggestion('Greenway')).not.toContainText('Greenways');
+  await expect(payees.suggestion('Harbour')).toHaveCount(0);
+});
+
 test('shows Monzo pots in the sidebar, each with its own page', async () => {
   const { shell, pot } = app;
   await api.linkBank('monzo');

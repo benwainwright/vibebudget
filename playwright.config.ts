@@ -13,6 +13,8 @@ const { privateKey } = generateKeyPairSync('rsa', {
 });
 
 export const E2E_PASSWORD = 'e2e-password';
+/** Signs sessions, and makes the secret in the address Monzo's webhooks are sent to. */
+export const E2E_AUTH_SECRET = 'e2e-secret';
 export const MOCK_BANK_URL = `http://localhost:${BANK_PORT}`;
 export const API_URL = `http://localhost:${API_PORT}/api`;
 
@@ -53,7 +55,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATABASE_URL: 'memory://',
         APP_PASSWORD: E2E_PASSWORD,
-        AUTH_SECRET: 'e2e-secret',
+        AUTH_SECRET: E2E_AUTH_SECRET,
         MONZO_API_URL: `${MOCK_BANK_URL}/monzo`,
         MONZO_AUTH_URL: `${MOCK_BANK_URL}/monzo/auth`,
         MONZO_CLIENT_ID: 'mock',

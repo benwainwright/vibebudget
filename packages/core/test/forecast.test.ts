@@ -398,3 +398,109 @@ describe('forecast', () => {
     expect(events.filter((event) => event.kind === 'target').map((event) => event.date)).toEqual(['2027-02-28']);
   });
 });
+
+describe('forecast, playing the budget forward', () => {
+  type Target = BudgetInput['targets'][number];
+  const setup = (fields: {
+    categories: string[];
+    targets?: Target[];
+    assigned?: Record<string, number>;
+    income?: number;
+    transactions?: BudgetInput['transactions'];
+  }): BudgetInput => ({
+    groups: budget.groups,
+    categories: fields.categories.map((id, index) => category(id, index)),
+    targets: fields.targets ?? [],
+    assignments: Object.entries(fields.assigned ?? {}).map(([at, amount]) => {
+      const [categoryId, month] = at.split(' ') as [string, string];
+      return { categoryId, month, amount };
+    }),
+    transactions: [{ date: '2026-11-01', amount: fields.income ?? 0, categoryId: INCOME_CATEGORY_ID }, ...(fields.transactions ?? [])],
+  });
+  const yearly = (categoryId: string, amount: number, dueDate: string): Target => ({
+    categoryId,
+    month: '2026-01',
+    amount,
+    kind: 'yearly',
+    dueDate,
+    unit: 'year',
+    mode: 'add',
+  });
+
+  it('doesn’t set money aside again for a payment already made', () => {
+    const rent = schedule({ id: 'Rent', categoryId: 'rent', amount: -10000, anchorDate: '2026-12-17' });
+    const events = (matches: Parameters<typeof forecast>[0]['matches']) =>
+      forecast({
+        today: '2026-12-17',
+        months: 0,
+        opening: 10000,
+        recurring: [rent],
+        matches,
+        targets: 'funded',
+        // £100 left to share out: food's, unless rent still needs it.
+        budget: setup({ categories: ['rent', 'food'], targets: [{ categoryId: 'food', month: '2026-12', amount: 10000 }], income: 10000 }),
+      }).events.map((event) => [event.name, event.amount]);
+    expect(events([{ recurringId: 'Rent', date: '2026-12-16' }])).toEqual([['food', -10000]]);
+    expect(events([])).toEqual([
+      ['Rent', -10000],
+      ['food', 0],
+    ]);
+  });
+
+  it('shares out money due in that has no category, as income', () => {
+    const { events } = forecast({
+      today: '2026-12-17',
+      months: 0,
+      opening: 0,
+      recurring: [schedule({ id: 'Refund', amount: 8000, anchorDate: '2026-12-20', frequency: 'once' })],
+      matches: [],
+      targets: 'funded',
+      budget: setup({ categories: ['food'], targets: [{ categoryId: 'food', month: '2026-12', amount: 8000 }] }),
+    });
+    expect(events.map((event) => [event.name, event.funded, event.balance])).toEqual([
+      ['Refund', null, 8000],
+      ['food', 8000, 0],
+    ]);
+  });
+
+  it('doesn’t call a payment short when what was saved for it pays it, even with too little on hand', () => {
+    const result = forecast({
+      today: '2026-12-17',
+      months: 0,
+      // £50 less than the £400 set aside between them.
+      opening: 35000,
+      recurring: [],
+      matches: [],
+      targets: 'funded',
+      budget: setup({
+        categories: ['mot', 'house'],
+        targets: [yearly('mot', 10000, '2026-12-22'), yearly('house', 30000, '2027-01-20')],
+        assigned: { 'mot 2026-11': 10000, 'house 2026-11': 30000 },
+        income: 40000,
+      }),
+    });
+    expect(result.events).toMatchObject([{ name: 'mot', amount: -10000, fromSetAside: 10000, balance: -5000, setAside: 30000 }]);
+    expect(result.firstShortDay).toBe('2026-12-17');
+    expect(result.shortPayments).toEqual([]);
+  });
+
+  it('leaves what was set aside then out of the days already gone, a month at a time', () => {
+    const result = forecast({
+      today: '2026-12-17',
+      months: 0,
+      opening: 50000,
+      recurring: [],
+      matches: [],
+      targets: 'funded',
+      recent: [],
+      budget: setup({
+        categories: ['house'],
+        targets: [yearly('house', 100000, '2027-08-20')],
+        assigned: { 'house 2026-11': 10000, 'house 2026-12': 5000 },
+        income: 15000,
+      }),
+    });
+    expect(result.lastMonthLowest).toEqual({ date: '2026-11-01', balance: 40000, setAside: 10000 });
+    expect(result.months[0]).toMatchObject({ lowest: { date: '2026-12-01', balance: 35000, setAside: 15000 }, growth: -5000 });
+  });
+});

@@ -307,3 +307,17 @@ test('signs out', async () => {
   await app.shell.signOut();
   await expect(app.signIn.signInButton).toBeVisible();
 });
+
+test('asks for the password again once a session has ended, then carries on from the same page', async () => {
+  const { signIn, budget, page } = app;
+  await budget.goto('2025-01');
+  await signIn.signIn();
+  await expect(app.shell.heading('January 2025')).toBeVisible();
+  // As when it runs out: the token's still in the browser, but the app no longer takes it.
+  await page.evaluate("localStorage.setItem('budget.token', 'run-out')");
+  await app.reload();
+  await expect(signIn.signInButton).toBeVisible();
+  await signIn.signIn();
+  await expect(app.shell.heading('January 2025')).toBeVisible();
+  await expect(page).toHaveURL(/\/budget\/2025-01$/);
+});

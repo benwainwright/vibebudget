@@ -110,6 +110,23 @@ test('moves money to another account by choosing it as the category', async () =
   await expect(app.shell.account('Savings')).toContainText('£21.00');
 });
 
+test('splits a transaction, then undoes the split', async () => {
+  const { transactions, budget } = app;
+  await transactions.split('Cinema', [{ amount: '7.00' }, { amount: '5.00', category: 'Groceries' }]);
+  await expect(transactions.category('Cinema')).toHaveValue('Split: Fun, Groceries');
+  await budget.goto();
+  await expect(budget.available('Fun')).toHaveText('-£7.00');
+  await expect(budget.available('Groceries')).toHaveText('-£9.20');
+
+  await transactions.goto(current);
+  await transactions.undoSplit('Cinema');
+  await transactions.categorise('Cinema', 'Fun');
+  await budget.goto();
+  await expect(budget.available('Fun')).toHaveText('-£12.00');
+  await expect(budget.available('Groceries')).toHaveText('-£4.20');
+  await transactions.goto(current);
+});
+
 test('makes a rule from a transaction', async () => {
   const { dialog, statement } = await app.transactions.ruleFrom('Cinema');
   await expect(statement).toHaveValue(/^set category = \w+ where payee = Cinema$/);

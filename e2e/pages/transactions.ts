@@ -185,6 +185,20 @@ export class TransactionsPage extends Component {
     await expect(form).toBeHidden();
   }
 
+  /** Puts a split transaction back in one piece. */
+  async undoSplit(payee: string) {
+    await this.menu(payee, 'Split across categories');
+    const form = this.page.getByRole('form', { name: 'Split' });
+    await form.getByRole('button', { name: 'Undo split' }).click();
+    await expect(form).toBeHidden();
+  }
+
+  /** Opens the explanation of where a transaction's category came from. */
+  async whyCategory(payee: string): Promise<Locator> {
+    await this.menu(payee, 'Why this category?');
+    return this.page.getByRole('dialog');
+  }
+
   /** Schedules a transaction, starting from what it is. */
   async schedule(payee: string, name: string): Promise<Locator> {
     await this.menu(payee, 'Schedule this');

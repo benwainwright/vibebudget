@@ -65,6 +65,16 @@ export class HomePage extends Component {
       .click();
   }
 
+  /** Transactions with no category yet. */
+  get toCategorise(): Locator {
+    return this.page.getByTestId('to-categorise');
+  }
+
+  /** Opens the panel for giving one a category. */
+  async categorise(payee: string) {
+    await this.toCategorise.getByRole('link', { name: `Categorise ${payee}` }).click();
+  }
+
   get upcoming(): Locator {
     return this.page.getByTestId('upcoming');
   }
@@ -198,5 +208,31 @@ export class CoverPage extends Component {
   /** A category the money could come from; its description says what taking it would do to its bills. */
   source(name: string): Locator {
     return this.page.getByRole('button', { name: `Take it from ${name}` });
+  }
+}
+
+/** The panel for giving the home page's transactions a category, one after another. */
+export class CategorisePage extends Component {
+  /** The panel, for one transaction or whichever is next. */
+  panel(payee: string | RegExp): Locator {
+    return this.page.getByRole('dialog', { name: typeof payee === 'string' ? `Categorise ${payee}` : payee });
+  }
+
+  /** The transaction being categorised: its amount, date and account, and how many there are. */
+  get item(): Locator {
+    return this.page.getByTestId('categorise-item');
+  }
+
+  get search(): Locator {
+    return this.page.getByLabel('Find a category');
+  }
+
+  /** A category to put it in; its description says what that would leave. */
+  choice(name: string): Locator {
+    return this.page.getByRole('button', { name: `Put it in ${name}` });
+  }
+
+  async skip() {
+    await this.page.getByRole('button', { name: 'Skip this one' }).click();
   }
 }

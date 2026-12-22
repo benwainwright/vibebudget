@@ -93,6 +93,37 @@ test('changes a target from a later month, then resets it to what it was', async
   await budget.deleteTarget('Fun');
 });
 
+test('refills a target up to its amount, asking for all of it again next month', async () => {
+  const { budget } = app;
+  await budget.setTarget('Fun', '80', { refill: true });
+  // £50 there already.
+  await expect(budget.category('Fun')).toContainText('£30.00 to go');
+  await budget.assign('Fun', '80');
+  await expect(budget.category('Fun')).not.toContainText('to go');
+  await budget.nextMonth();
+  await expect(budget.category('Fun')).toContainText('£80.00 to go');
+  await budget.previousMonth();
+  await budget.assign('Fun', '50');
+  await budget.deleteTarget('Fun');
+});
+
+test('saves up for a target due once a year, asking when it’s due first', async () => {
+  const { budget } = app;
+  const due = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 4, 15)).toISOString().slice(0, 10);
+  const dialog = await budget.openTarget('Fun');
+  await dialog.getByText('Yearly', { exact: true }).click();
+  await dialog.getByLabel('I need').fill('300');
+  await dialog.getByRole('button', { name: 'Save target' }).click();
+  await expect(dialog).toContainText('Choose when it’s due');
+  await dialog.getByLabel('By').fill(due);
+  await dialog.getByRole('button', { name: 'Save target' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(budget.category('Fun')).toContainText('each year');
+  // £50 of the £300 is there, and the rest is found over this month and the four after.
+  await expect(budget.category('Fun')).toContainText('£10.00 to add this month');
+  await budget.deleteTarget('Fun');
+});
+
 test('puts unspent money back in Ready to Assign', async () => {
   const { budget } = app;
   await budget.reset('available');

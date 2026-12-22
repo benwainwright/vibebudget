@@ -3,6 +3,10 @@ import { Component } from './component.ts';
 
 /** Payees: searching them, tagging them, and merging some into one. */
 export class PayeesPage extends Component {
+  async goto() {
+    await this.page.goto('/payees');
+  }
+
   payee(name: string): Locator {
     return this.page.getByTestId(`payee-${name}`);
   }
@@ -28,6 +32,13 @@ export class PayeesPage extends Component {
   async mergeSuggestion(name: string) {
     await this.suggestion(name).getByRole('button', { name: 'Merge' }).click();
     await this.page.getByRole('form', { name: 'Merge payees' }).getByRole('button', { name: 'Merge', exact: true }).click();
+  }
+
+  /** Says a suggestion's payees aren't one, or that only one of its names isn't. */
+  async notTheSame(name: string, leaveOut?: string) {
+    await this.suggestion(name)
+      .getByRole('button', { name: leaveOut ? `Leave ${leaveOut} out` : 'Not the same' })
+      .click();
   }
 
   /** Merges payees into one, with a name to keep. */

@@ -15,6 +15,7 @@ import type { MonzoTransaction, MonzoWebhook } from './client.ts';
  *   stop working until you reconnect.
  * - `POST /mock/transactions` adds a transaction (with `pending`, a card payment not settled yet); with `potId`, a bill paid from that pot (and with
  *   `listMove`, the move out of the pot that paid it, listed as its own transaction).
+ *   Replies with the transaction, as Monzo's webhook would send it.
  * - `POST /mock/settle` settles every pending card payment.
  * - `/webhooks` keeps the webhooks registered, but never calls them;
  *   `GET /mock/webhooks` lists them.
@@ -139,7 +140,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
       ...(body.potId ? { scheme: 'bacs', metadata: { pot_id: body.potId } } : {}),
       ...(body.pending ? { settled: '' } : {}),
     });
-    return c.json({ ok: true }, 201);
+    return c.json({ ok: true, transaction: { account_id: accountId, ...transactions.at(-1) } }, 201);
   });
 
   app.get('/mock/webhooks', (c) => c.json({ webhooks }));

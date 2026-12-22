@@ -95,6 +95,18 @@ test('linking the same bank account again picks it back up', async () => {
   await expect(accounts.account(GOCARDLESS)).toContainText('£1,732.81');
 });
 
+test('says so when access is refused at the bank, linking nothing', async () => {
+  const { accounts, page } = app;
+  await accounts.goto();
+  await accounts.refuseAtMonzo();
+  await accounts.linkBank('Monzo');
+  await expect(page.getByText('Linking failed')).toBeVisible();
+  await expect(page.getByText('You declined access in Monzo')).toBeVisible();
+  await page.getByRole('link', { name: 'Go to accounts' }).click();
+  await expect(accounts.account('Household')).toBeVisible();
+  await expect(accounts.account(/Monzo/)).toHaveCount(0);
+});
+
 test('deletes an account and its transactions', async () => {
   await app.accounts.delete('Household');
   await expect(app.accounts.account('Household')).toHaveCount(0);
