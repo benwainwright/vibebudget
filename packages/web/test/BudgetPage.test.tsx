@@ -479,6 +479,64 @@ describe('BudgetPage', () => {
     expect(await within(screen.getByTestId('category-Phone')).findByText(/£600\.00 to go$/)).toBeInTheDocument();
   });
 
+  it('collapses and expands a group, and remembers it on this device', async () => {
+    setup();
+    const { unmount } = renderApp(`/budget/${month}`);
+    const bills = await screen.findByRole('button', { name: 'Bills' });
+    expect(bills).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(bills);
+    expect(bills).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('category-Rent')).not.toBeInTheDocument();
+    // Its totals still show.
+    expect(within(screen.getByTestId('group-Bills')).getByText('£1,000.00')).toBeInTheDocument();
+    unmount();
+
+    renderApp(`/budget/${month}`);
+    const again = await screen.findByRole('button', { name: 'Bills' });
+    expect(again).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(again);
+    expect(screen.getByTestId('category-Rent')).toBeInTheDocument();
+  });
+
+  it('searches categories by their name or their group’s, looking inside collapsed groups', async () => {
+    const [bills] = budget().groups;
+    const fun = { ...bills!, id: 'g2', name: 'Fun', categories: [{ ...bills!.categories[0]!, id: 'games', name: 'Games' }] };
+    setup(budget({ groups: [bills, fun] }));
+    renderApp(`/budget/${month}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Bills' }));
+    const search = screen.getByLabelText('Search categories');
+
+    fireEvent.change(search, { target: { value: ' reNT ' } });
+    expect(screen.getByTestId('category-Rent')).toBeInTheDocument();
+    expect(screen.queryByTestId('category-Phone')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('group-Fun')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bills' })).toBeDisabled();
+
+    fireEvent.change(search, { target: { value: 'bill' } });
+    expect(screen.getByTestId('category-Rent')).toBeInTheDocument();
+    expect(screen.getByTestId('category-Phone')).toBeInTheDocument();
+
+    // Hidden categories stay hidden.
+    fireEvent.change(search, { target: { value: 'water' } });
+    expect(screen.getByText('No categories match.')).toBeInTheDocument();
+
+    // Cleared, the group that was collapsed is collapsed again.
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.queryByTestId('category-Rent')).not.toBeInTheDocument();
+    expect(screen.getByTestId('category-Games')).toBeInTheDocument();
+  });
+
+  it('keeps the search when moving between months', async () => {
+    const next = { ...budget(), month: '2027-01' };
+    setup(budget(), { 'GET /api/budget/2027-01': next });
+    renderApp(`/budget/${month}`);
+    fireEvent.change(await screen.findByLabelText('Search categories'), { target: { value: 'rent' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Search categories')).toHaveValue('rent');
+    expect(screen.queryByTestId('category-Phone')).not.toBeInTheDocument();
+  });
+
   it('suggests adding categories when there are none', async () => {
     setup(emptyBudget(month));
     renderApp(`/budget/${month}`);

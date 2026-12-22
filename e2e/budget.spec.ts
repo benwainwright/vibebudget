@@ -103,6 +103,22 @@ test('re-budgets, sharing the money out again with auto budget', async () => {
   await expect(budget.assigned('Rent')).not.toHaveValue('0.00');
 });
 
+test('collapses a group, and finds categories inside it by searching', async () => {
+  const { budget, page } = app;
+  await budget.groupToggle('Everyday').click();
+  await expect(budget.category('Groceries')).toHaveCount(0);
+  await page.reload();
+  await expect(budget.category('Rent')).toBeVisible();
+  await expect(budget.category('Groceries')).toHaveCount(0);
+  await budget.search.fill('groc');
+  await expect(budget.category('Groceries')).toBeVisible();
+  await expect(budget.category('Fun')).toHaveCount(0);
+  await expect(budget.category('Rent')).toHaveCount(0);
+  await budget.search.fill('');
+  await budget.groupToggle('Everyday').click();
+  await expect(budget.category('Fun')).toBeVisible();
+});
+
 test('lists what a category’s activity is made of, from its amount', async () => {
   const { budget, page } = app;
   const activity = await budget.openActivity('Groceries');

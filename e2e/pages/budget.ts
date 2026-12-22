@@ -33,6 +33,15 @@ export class BudgetPage extends Component {
     return this.page.getByTestId(/^group-/).first();
   }
 
+  /** A group's name, which expands or collapses it. */
+  groupToggle(name: string): Locator {
+    return this.page.getByTestId(`group-${name}`).getByRole('button', { name });
+  }
+
+  get search(): Locator {
+    return this.page.getByLabel('Search categories');
+  }
+
   get uncategorisedLink(): Locator {
     return this.page.getByRole('link', { name: 'Categorise them' });
   }

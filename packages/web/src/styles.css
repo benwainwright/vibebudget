@@ -167,6 +167,28 @@ body {
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+/* A budget group's name, which expands or collapses it. The whole cell can be pressed. */
+.group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 24px);
+  margin: -8px -12px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.group-toggle:disabled {
+  cursor: default;
+}
+.group-toggle .anticon {
+  font-size: 10px;
+}
+
 /* A budget category's name, which opens its transactions. */
 .category-link {
   color: inherit;

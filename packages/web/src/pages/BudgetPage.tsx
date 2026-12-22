@@ -8,12 +8,21 @@ import {
   type BudgetMonth,
   type TargetRule,
 } from '@budget/core';
-import { DownOutlined, LeftOutlined, RightOutlined, SyncOutlined, ThunderboltOutlined, UndoOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Dropdown, Flex, Modal, Spin, Tag, Typography } from 'antd';
+import {
+  DownOutlined,
+  LeftOutlined,
+  RightOutlined,
+  SearchOutlined,
+  SyncOutlined,
+  ThunderboltOutlined,
+  UndoOutlined,
+} from '@ant-design/icons';
+import { Alert, Button, Card, Dropdown, Flex, Input, Modal, Spin, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { searchGroups, useCollapsedGroups } from '../budgetGroups.ts';
 import { CategoryActivity } from '../components/CategoryActivity.tsx';
 import { MoneyInput } from '../components/MoneyInput.tsx';
 import { MoveMoney } from '../components/MoveMoney.tsx';
@@ -163,11 +172,16 @@ function GroupRows({
   group,
   groups,
   readyToAssign,
+  expanded,
+  onToggle,
 }: {
   month: string;
   group: BudgetGroupLine;
   groups: BudgetGroupLine[];
   readyToAssign: number;
+  expanded: boolean;
+  /** Expands or collapses the group. Missing while searching, when every group shown is expanded. */
+  onToggle?: () => void;
 }) {
   const assign = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number }) =>
@@ -218,12 +232,17 @@ function GroupRows({
   return (
     <>
       <tr className="app-table-group" data-testid={`group-${group.name}`}>
-        <td>{group.name}</td>
+        <td>
+          <button type="button" className="group-toggle" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle}>
+            <RightOutlined aria-hidden rotate={expanded ? 90 : 0} />
+            {group.name}
+          </button>
+        </td>
         <td className="num">{money(group.assigned)}</td>
         <td className="num hide-narrow">{money(group.activity)}</td>
         <td className="num">{money(group.available)}</td>
       </tr>
-      {group.categories.map((category) => (
+      {(expanded ? group.categories : []).map((category) => (
         <tr key={category.id} data-testid={`category-${category.name}`}>
           <td style={{ paddingLeft: 24 }}>
             <Flex gap={4} align="center">
@@ -326,6 +345,12 @@ export function BudgetPage() {
             .reduce((next, category) => assignInBudget(next, category.id, category.assigned - category.available), current),
       ),
   });
+
+  const [collapsed, toggleGroup] = useCollapsedGroups();
+  const [search, setSearch] = useState('');
+  const searching = search.trim() !== '';
+  const visible = shownGroups(budget.data?.groups ?? []);
+  const found = searchGroups(visible, search);
 
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const confirm = {
@@ -435,6 +460,16 @@ export function BudgetPage() {
               }
             />
           )}
+          {visible.length > 0 && (
+            <Input
+              placeholder="Search categories"
+              aria-label="Search categories"
+              prefix={<SearchOutlined aria-hidden />}
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+              allowClear
+            />
+          )}
           <div className="app-table-wrap">
             <table className="app-table">
               <thead>
@@ -446,18 +481,21 @@ export function BudgetPage() {
                 </tr>
               </thead>
               <tbody>
-                {shownGroups(budget.data.groups).map((group) => (
+                {found.map((group) => (
                   <GroupRows
                     key={group.id}
                     month={month}
                     group={group}
                     groups={budget.data.groups}
                     readyToAssign={budget.data.readyToAssign}
+                    expanded={searching || !collapsed.has(group.id)}
+                    onToggle={searching ? undefined : () => toggleGroup(group.id)}
                   />
                 ))}
               </tbody>
             </table>
           </div>
+          {searching && found.length === 0 && <Muted>No categories match.</Muted>}
           {budget.data.groups.length === 0 && (
             <Muted>
               Start by <Link to="/categories">adding some categories</Link>, such as “Rent” and “Groceries”.
