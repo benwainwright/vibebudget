@@ -221,7 +221,7 @@ describe('what auto budget did', () => {
       'Covered overspending',
       'Targets for December 2026',
       'Scheduled payments in January 2027',
-      'Targets for January 2027',
+      'Savings targets in January 2027',
       'Pots',
     ]);
     expect(screen.getAllByText(/Overspending doesn’t come out of next month’s money|overspending doesn’t come out/)).toHaveLength(1);
@@ -234,10 +234,74 @@ describe('what auto budget did', () => {
       ['Rent', 'Landlord, £1,000.00 due 1 Jan', '£1,000.00'],
       ['Gym', 'PureGym, £35.00 due 5 Jan', '£10.00£20.00 still short'],
     ]);
-    expect(rows('Targets for January 2027')).toEqual([['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short']]);
+    expect(rows('Savings targets in January 2027')).toEqual([['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short']]);
     const pots = screen.getByRole('region', { name: 'Pots' });
     expect(within(pots).getByText('£1,000.00 into Bills')).toBeInTheDocument();
     expect(within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused')).toBeInTheDocument();
+  });
+
+  it('gives a weekly target one row for the whole month', async () => {
+    const weekly = (
+      id: string,
+      categoryName: string,
+      target: Record<string, unknown>,
+      date: string,
+      amount: number,
+      goal: number,
+      had: number,
+    ) => ({
+      month: '2026-12',
+      categoryId: id,
+      categoryName,
+      amount,
+      reason: { kind: 'target', date, rule: rule({ kind: 'weekly', unit: 'week', amount: 1000, ...target }), goal, had },
+    });
+    const food = { dueDate: '2026-12-05' };
+    const coffee = { kind: 'custom', unit: 'day', amount: 200, dueDate: '2026-12-01' };
+    const steps = [
+      // The first week already had its money.
+      weekly('food', 'Food', food, '2026-12-12', 1000, 2000, 1000),
+      weekly('coffee', 'Coffee', coffee, '2026-12-01', 200, 200, 0),
+      weekly('food', 'Food', food, '2026-12-19', 1000, 3000, 2000),
+      weekly('coffee', 'Coffee', coffee, '2026-12-02', 200, 400, 200),
+      weekly('food', 'Food', food, '2026-12-26', 1000, 4000, 3000),
+    ];
+    setUp({ runs: [run('weeks', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
+    renderApp('/auto-budget');
+    const table = await screen.findByRole('table', { name: 'Targets for December 2026' });
+    expect(
+      within(table)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Food',
+      '£40.00 by the 1st of each month, due on 5th, 12th, 19th, 26th of December',
+      '£30.00',
+      'Coffee',
+      '£62.00 by the 1st of each month, due 31 times in December',
+      '£4.00£58.00 still short',
+    ]);
+  });
+
+  it('splits targets due in the month from those being saved up for', async () => {
+    const yearly = (id: string, categoryName: string, dueDate: string) => ({
+      month: '2026-12',
+      categoryId: id,
+      categoryName,
+      amount: 1000,
+      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12000, dueDate, unit: 'year' }), goal: 1000, had: 0 },
+    });
+    const outcome = { ...full.outcome, steps: [yearly('car', 'Car', '2026-06-01'), yearly('gifts', 'Gifts', '2025-12-20'), steps[3]] };
+    setUp({ runs: [run('split', { outcome })], running: false, unseen: 0 });
+    renderApp('/auto-budget');
+    const names = (table: HTMLElement) =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
+    // A yearly target sits with the monthly ones in the month it's due.
+    expect(names(await screen.findByRole('table', { name: 'Targets for December 2026' }))).toEqual(['Gifts', 'Phone']);
+    expect(names(screen.getByRole('table', { name: 'Savings targets in December 2026' }))).toEqual(['Car']);
   });
 
   it('shows what it took back from overfunded categories, before the rest', async () => {

@@ -36,7 +36,7 @@ const UNITS: { value: TargetUnit; label: string }[] = [
 ];
 /** The last day of the month: the 31st, clamped to shorter months. */
 const LAST_DAY = 31;
-const ordinal = (day: number) =>
+export const ordinal = (day: number) =>
   `${day}${day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'}`;
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const pad = (value: number) => String(value).padStart(2, '0');

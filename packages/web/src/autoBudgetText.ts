@@ -1,5 +1,5 @@
-import { formatMonth, type Month } from '@budget/core';
-import { describeTarget } from './components/TargetEditor.tsx';
+import { addDays, addMonths, formatMonth, isShortTarget, targetDates, type IsoDate, type Month, type TargetRule } from '@budget/core';
+import { describeTarget, ordinal } from './components/TargetEditor.tsx';
 import { formatDate, money } from './format.ts';
 import type { AutoBudgetRunRecord } from './queries.ts';
 
@@ -82,15 +82,54 @@ export interface Section {
   }[];
 }
 
-const WHY: Record<Kind, string> = {
+const WHY: Record<Kind | 'savings', string> = {
   overfunded:
     'Categories with more than their target asks for give back what they haven’t spent, keeping enough for scheduled payments still to come.',
   overspend:
     'Categories overspent this month are covered before anything else, so the overspending doesn’t come out of next month’s money.',
   payment: 'Each scheduled payment due before the next pay day gets what its category is short of to pay it, in date order.',
-  target:
-    'Then each category’s target for the month is topped up: those that fall due by date, then longer ones a month’s share at a time.',
+  target: 'Then each category with a target due in the month is topped up, in date order.',
+  savings: 'Then targets due in a later month get the month’s share of what they still need.',
 };
+
+/** Whether a target can fall due more than once in a month, as a weekly one does. */
+const comesRoundInMonth = (rule: TargetRule) => isShortTarget(rule) && rule.unit !== 'month';
+
+const datesIn = (rule: TargetRule, month: Month): IsoDate[] => targetDates(rule, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1));
+
+/** More dates than this in a month are counted rather than listed. */
+const MOST_DATES = 5;
+
+/** A weekly target as what it needs for the whole month, such as "£40.00 by the 1st of each month, due on 5th, 12th, 19th, 26th of December". */
+function describeMonth(rule: TargetRule, month: Month): string {
+  const dates = datesIn(rule, month);
+  const name = formatMonth(month).replace(/ \d{4}$/, '');
+  const due =
+    dates.length > MOST_DATES
+      ? `${dates.length} times in ${name}`
+      : `on ${dates.map((date) => ordinal(Number(date.slice(8)))).join(', ')} of ${name}`;
+  return `${money(rule.amount * dates.length)} by the 1st of each month, due ${due}`;
+}
+
+/**
+ * Auto budget funds a weekly target a week at a time. This joins those steps
+ * into one for the category's whole month, where it got its first.
+ */
+function joinWeeks(steps: Step[]): Step[] {
+  const joined = new Map<string, Step>();
+  steps.forEach((step, index) => {
+    const { reason, month, categoryId, amount } = step;
+    if (reason.kind !== 'target' || !comesRoundInMonth(reason.rule)) {
+      joined.set(String(index), step);
+      return;
+    }
+    const key = `${month}|${categoryId}`;
+    const first = joined.get(key);
+    const goal = reason.rule.amount * datesIn(reason.rule, month as Month).length;
+    joined.set(key, first ? { ...first, amount: first.amount + amount } : { ...step, reason: { ...reason, goal } });
+  });
+  return [...joined.values()];
+}
 
 function row(step: Step): Section['rows'][number] {
   const { reason } = step;
@@ -105,25 +144,36 @@ function row(step: Step): Section['rows'][number] {
       return {
         step,
         short: reason.goal - reason.had,
-        detail: `${describeTarget(reason.rule)}${reason.date ? `, due ${day(reason.date)}` : ''}`,
+        detail: comesRoundInMonth(reason.rule)
+          ? describeMonth(reason.rule, step.month as Month)
+          : `${describeTarget(reason.rule)}${reason.date ? `, due ${day(reason.date)}` : ''}`,
       };
   }
 }
 
-const ORDER = { payment: 1, target: 2 };
+const ORDER = { payment: 1, target: 2, savings: 3 };
+
+/** A step's kind, telling targets due in a later month (being saved up for) from those due in the step's own. */
+const groupOf = ({ month, reason }: Step) =>
+  reason.kind === 'target' && datesIn(reason.rule, month as Month).length === 0 ? 'savings' : reason.kind;
 
 /**
  * The steps grouped as auto budget takes them: money taken back from
- * overfunded categories, overspending covered, then for each month its scheduled payments and then its targets. Within each,
- * categories are in the order they got their money.
+ * overfunded categories, overspending covered, then for each month its
+ * scheduled payments, the targets due in it and those being saved up for.
+ * Within each, categories are in the order they got their money, with a
+ * weekly target's weeks in one row.
  */
 export function sections(steps: Step[]): Section[] {
   // Before any month, which starts with its year.
-  const rank = ({ month, reason: { kind } }: Step) => (kind === 'overfunded' ? '0' : kind === 'overspend' ? '1' : `${month}${ORDER[kind]}`);
+  const rank = (step: Step) => {
+    const group = groupOf(step);
+    return group === 'overfunded' ? '0' : group === 'overspend' ? '1' : `${step.month}${ORDER[group]}`;
+  };
   const found: Section[] = [];
   // A stable sort keeps the order they were taken in within each section.
-  for (const step of [...steps].sort((a, b) => rank(a).localeCompare(rank(b)))) {
-    const { kind } = step.reason;
+  for (const step of joinWeeks(steps).sort((a, b) => rank(a).localeCompare(rank(b)))) {
+    const group = groupOf(step);
     const key = rank(step);
     let section = found.at(-1);
     if (section?.key !== key) {
@@ -133,8 +183,9 @@ export function sections(steps: Step[]): Section[] {
         overspend: 'Covered overspending',
         payment: `Scheduled payments in ${month}`,
         target: `Targets for ${month}`,
-      }[kind];
-      section = { key, kind, title, why: WHY[kind], rows: [] };
+        savings: `Savings targets in ${month}`,
+      }[group];
+      section = { key, kind: step.reason.kind, title, why: WHY[group], rows: [] };
       found.push(section);
     }
     section.rows.push(row(step));
