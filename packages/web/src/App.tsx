@@ -19,6 +19,7 @@ import { CoverPage } from './pages/CoverPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { PayeesPage } from './pages/PayeesPage.tsx';
 import { CategoriesPage } from './pages/CategoriesPage.tsx';
+import { ComingUpPage } from './pages/schedules/ComingUpPage.tsx';
 import { PotPage } from './pages/PotPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
 import { DataPage } from './pages/DataPage.tsx';
@@ -124,6 +125,7 @@ export function AppRoutes() {
           <Route path="rules" element={<RulesPage />} />
           <Route path="payees" element={<PayeesPage />} />
           <Route path="scheduled" element={<RecurringPage />} />
+          <Route path="scheduled/coming-up" element={<ComingUpPage />} />
           <Route path="recurring" element={<Navigate to="/scheduled" replace />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="reports" element={<ReportsPage />} />

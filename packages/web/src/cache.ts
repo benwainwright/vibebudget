@@ -1,4 +1,4 @@
-import type { Account, Transaction } from '@budget/core';
+import { soonestFirst, type Account, type Dashboard, type ExpectedPayment, type Transaction } from '@budget/core';
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
 import type { TransactionFilters } from './queries.ts';
 
@@ -66,6 +66,16 @@ export function adjustBalance(queryClient: QueryClient, accountId: string, delta
 /** Changes a cached list, if it has loaded. */
 export function updateList<T>(queryClient: QueryClient, queryKey: QueryKey, change: (list: T[]) => T[]) {
   queryClient.setQueryData<T[]>(queryKey, (list) => (list ? change(list) : list));
+}
+
+/** Where lists of payments coming up are kept, by the days they cover. */
+export const UPCOMING_LISTS = ['recurring', 'upcoming'] as const;
+
+/** Changes the cached payments coming up, on the home page and on their own page. Returning null removes one. */
+export function updateUpcoming(queryClient: QueryClient, change: (payment: ExpectedPayment) => ExpectedPayment | null) {
+  const changed = (list: ExpectedPayment[]) => list.flatMap((payment) => change(payment) ?? []).sort(soonestFirst);
+  queryClient.setQueryData<Dashboard>(['dashboard'], (dashboard) => dashboard && { ...dashboard, upcoming: changed(dashboard.upcoming) });
+  queryClient.setQueriesData<ExpectedPayment[]>({ queryKey: UPCOMING_LISTS }, (list) => list && changed(list));
 }
 
 /** Puts items in the order of the ids given. */

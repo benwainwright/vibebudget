@@ -55,6 +55,9 @@ runs locally with one command and no database to install.
   transaction is still recognised when it arrives, and split as you planned
   before auto budget shares it out; if it comes to a different amount, the part
   marked "the rest" takes the difference.
+- **View all**, under Coming up on the home page, lists scheduled payments
+  further ahead: the next month, unless you pick another stretch or your own
+  dates. Each can be changed there, however far off it is.
 - Imported transactions are categorised automatically when you've categorised
   the same payee before.
 - Linking a bank imports its full history (as far back as the bank allows), plus

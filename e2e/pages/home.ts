@@ -69,6 +69,11 @@ export class HomePage extends Component {
     return this.page.getByTestId('upcoming');
   }
 
+  /** Opens the page of payments further ahead. */
+  async viewAllUpcoming() {
+    await this.page.getByRole('link', { name: 'View all' }).click();
+  }
+
   /** Opens an overdue payment, to match it to a transaction or dismiss it. */
   async openOverdue(name: string) {
     await this.upcoming.getByRole('button', { name: `Match or dismiss ${name}` }).click();
@@ -154,6 +159,27 @@ export class HomePage extends Component {
   async closeCustomiser() {
     // Its close button: Escape can arrive before the drawer listens for it.
     await this.customiser.getByRole('button', { name: 'Close' }).click();
+  }
+}
+
+/** Scheduled payments further ahead than the home page shows. They're listed and changed as they are there. */
+export class ComingUpPage extends HomePage {
+  override get heading(): Locator {
+    return this.page.getByRole('heading', { name: 'Coming up' });
+  }
+
+  /** Every month's payments. */
+  override get upcoming(): Locator {
+    return this.page.getByTestId('coming-up');
+  }
+
+  async show(period: string) {
+    await this.pick(this.page, 'Show', period);
+  }
+
+  async between(from: string, to: string) {
+    await this.page.getByLabel('To', { exact: true }).fill(to);
+    await this.page.getByLabel('From', { exact: true }).fill(from);
   }
 }
 

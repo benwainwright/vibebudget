@@ -79,6 +79,26 @@ describe('changing one payment', () => {
   });
 });
 
+describe('payments further ahead', () => {
+  const between = (from: string, to: string) => t.call('GET', `/recurring/upcoming?from=${from}&to=${to}`);
+
+  it('are listed between two days, and changed like any other', async () => {
+    expect((await between('2026-12-14', '2027-02-18')).body.map((payment: { date: string }) => payment.date)).toEqual([
+      DUE,
+      '2027-01-18',
+      '2027-02-18',
+    ]);
+    await change({ date: '2027-02-15' }, '2027-02-18');
+    expect((await between('2027-02-01', '2027-02-28')).body).toMatchObject([{ date: '2027-02-15', due: '2027-02-18', amount: 440000 }]);
+  });
+
+  it('are refused for days the wrong way round, or too far apart', async () => {
+    expect((await between('2027-01-02', '2027-01-01')).status).toBe(400);
+    expect((await between('2027-01-02', '2032-01-01')).status).toBe(200);
+    expect((await between('2027-01-02', '2032-01-02')).status).toBe(400);
+  });
+});
+
 describe('when a changed payment arrives', () => {
   it('is recognised and split, the rest taking the difference, and only once', async () => {
     await change();

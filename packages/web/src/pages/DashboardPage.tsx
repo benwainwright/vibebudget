@@ -12,12 +12,11 @@ import { Alert, Button, Card, Flex, Grid, Skeleton, Table, Tag, Typography } fro
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { ChangedNote, ChangePayment } from '../components/ChangePayment.tsx';
 import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
 import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
 import { useForecastTargets } from '../components/ForecastReport.tsx';
-import { OverduePayment } from '../components/OverduePayment.tsx';
 import { PanelLink, usePanelState } from '../components/SlideIn.tsx';
+import { UpcomingPayments } from '../components/UpcomingPayments.tsx';
 import { WaitingForBank } from '../components/WaitingForBank.tsx';
 import { formatDate, money } from '../format.ts';
 import {
@@ -32,7 +31,6 @@ import {
 } from '../queries.ts';
 import { ScheduleSuggestions } from './schedules/ScheduleSuggestions.tsx';
 import { Amount, CardTitle, Muted, PageHeader, tableLabel } from '../ui.tsx';
-import { clause, searchLink } from '../searchLink.ts';
 
 /** Adds up balances, as long as they're in one currency. */
 function total(accounts: readonly Account[]): string | null {
@@ -301,30 +299,11 @@ export function DashboardPage() {
         ) : data.upcoming.length === 0 ? (
           <AllGood>Nothing scheduled in the next 7 days.</AllGood>
         ) : (
-          <Flex vertical gap={6} data-testid="upcoming">
-            {data.upcoming.map((payment) => (
-              <Flex key={`${payment.recurringId}-${payment.due}`} vertical>
-                <Flex justify="space-between" gap={8} align="center">
-                  <Flex gap={6} align="center" wrap>
-                    <Typography.Text style={{ minWidth: 90 }}>{formatDate(payment.date)}</Typography.Text>
-                    <Link to={searchLink(clause('schedule', payment.name))}>{payment.name}</Link>
-                    {payment.status === 'late' && (
-                      <>
-                        <Tag color="red" title="Its date has passed and no transaction has matched it yet">
-                          Overdue
-                        </Tag>
-                        <OverduePayment payment={payment} />
-                      </>
-                    )}
-                    <ChangePayment payment={payment} />
-                  </Flex>
-                  {payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
-                </Flex>
-                <ChangedNote payment={payment} />
-              </Flex>
-            ))}
-          </Flex>
+          <UpcomingPayments payments={data.upcoming} />
         )}
+        <div style={{ marginTop: 12 }}>
+          <Link to="/scheduled/coming-up">View all</Link>
+        </div>
       </Card>
     ),
     schedules: () => <PossibleSchedules />,

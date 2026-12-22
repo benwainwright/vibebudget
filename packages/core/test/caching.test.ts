@@ -10,6 +10,7 @@ describe('caching', () => {
       '/api/accounts',
       '/api/settings/dashboard',
       '/api/recurring/suggestions',
+      '/api/recurring/upcoming',
     ]) {
       expect(isRevalidated(path)).toBe(true);
     }

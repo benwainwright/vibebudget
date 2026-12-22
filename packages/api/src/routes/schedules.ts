@@ -1,4 +1,13 @@
-import { isoDateSchema, paymentChangeSchema, recurringSchema, reorderSchema, toIsoDate, updateRecurringSchema } from '@budget/core';
+import {
+  isoDateSchema,
+  paymentChangeSchema,
+  recurringSchema,
+  reorderSchema,
+  toIsoDate,
+  upcomingPayments,
+  upcomingQuerySchema,
+  updateRecurringSchema,
+} from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -17,6 +26,12 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
   return (
     new Hono()
       .get('/recurring', async (c) => c.json(await automation.recurringSummaries(toIsoDate(now())), 200))
+
+      /** Scheduled payments due between two days and not yet seen, and, when that takes in today, ones that are overdue. */
+      .get('/recurring/upcoming', zValidator('query', upcomingQuerySchema), async (c) => {
+        const [recurring, matches] = await Promise.all([repository.listRecurring(), repository.recurringMatches()]);
+        return c.json(upcomingPayments(recurring, matches, toIsoDate(now()), c.req.valid('query')), 200);
+      })
 
       /** Payments that repeat but have no schedule yet, newest first. */
       .get('/recurring/suggestions', zValidator('query', z.object({ scope: z.enum(['recent', 'all']).optional() })), async (c) =>

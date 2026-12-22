@@ -113,4 +113,21 @@ describe('upcomingPayments', () => {
       ['2026-12-21', 'Phone', 'due'],
     ]);
   });
+
+  it('looks as far ahead as asked, with overdue ones only when that takes in today', () => {
+    const changes = [{ due: '2027-02-18', date: '2027-02-10', amount: -4000, splits: [] }];
+    const recurring = [schedule({ id: 'Gym', amount: -3500, anchorDate: '2026-11-18', changes })];
+    const dates = (from: string, to: string) =>
+      upcomingPayments(recurring, [], '2026-12-15', { from, to }).map((payment) => [payment.date, payment.status]);
+    expect(dates('2026-12-15', '2027-01-18')).toEqual([
+      ['2026-11-18', 'late'],
+      ['2026-12-18', 'due'],
+      ['2027-01-18', 'due'],
+    ]);
+    expect(dates('2026-12-16', '2027-02-17')).toEqual([
+      ['2026-12-18', 'due'],
+      ['2027-01-18', 'due'],
+      ['2027-02-10', 'due'],
+    ]);
+  });
 });

@@ -1,7 +1,8 @@
-import type { Dashboard, ScheduledPayment, Transaction } from '@budget/core';
+import type { ScheduledPayment, Transaction } from '@budget/core';
 import { Alert, Button, Flex, Input, Spin, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
+import { updateUpcoming } from '../cache.ts';
 import { formatDate, money } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useAccounts, useOptimistic, useOverdueOptions } from '../queries.ts';
@@ -36,14 +37,7 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
     },
     affects: SETTLING_AFFECTS,
     update: (queryClient) =>
-      queryClient.setQueryData<Dashboard>(
-        ['dashboard'],
-        (dashboard) =>
-          dashboard && {
-            ...dashboard,
-            upcoming: dashboard.upcoming.filter((other) => other.recurringId !== payment.recurringId || other.date !== payment.date),
-          },
-      ),
+      updateUpcoming(queryClient, (other) => (other.recurringId === payment.recurringId && other.date === payment.date ? null : other)),
   });
   const choose = (transactionId: string | null) => {
     onDone();
@@ -115,7 +109,7 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
   );
 }
 
-/** Beside an overdue payment on the home page: opens a drawer to match it to a transaction, or dismiss it. */
+/** Beside an overdue payment that's coming up: opens a drawer to match it to a transaction, or dismiss it. */
 export function OverduePayment({ payment }: { payment: ScheduledPayment }) {
   const [open, setOpen] = useState(false);
   return (

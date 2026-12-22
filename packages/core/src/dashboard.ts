@@ -117,25 +117,33 @@ export const UPCOMING_DAYS = 7;
 /** How long a payment that never came stays on the home page as overdue. */
 export const OVERDUE_DAYS = 31;
 
+/** Puts payments in date order, and those on the same day by name. */
+export const soonestFirst = (a: Pick<ExpectedPayment, 'date' | 'name'>, b: Pick<ExpectedPayment, 'date' | 'name'>) =>
+  a.date.localeCompare(b.date) || a.name.localeCompare(b.name);
+
 /**
- * Scheduled payments, in or out, due in the next week and not yet seen, then
- * ones whose date has passed without a matching transaction (up to a month
- * back, and not from before a schedule starts or matches from), by date.
- * A payment leaves the list once a transaction matches it, or you dismiss it.
+ * Scheduled payments, in or out, due from `from` to `to` (the next week,
+ * unless told otherwise) and not yet seen, by date. When that takes in
+ * today, ones whose date has passed without a matching transaction come
+ * first (up to a month back, and not from before a schedule starts or
+ * matches from). A payment leaves the list once a transaction matches it,
+ * or you dismiss it.
  */
 export function upcomingPayments(
   recurring: readonly RecurringTransaction[],
   matches: readonly ScheduleMatch[],
   today: IsoDate,
+  { from, to }: { from: IsoDate; to: IsoDate } = { from: today, to: addDays(today, UPCOMING_DAYS) },
 ): ExpectedPayment[] {
+  const start = from <= today ? addDays(today, -OVERDUE_DAYS) : from;
   const upcoming: ExpectedPayment[] = [];
   for (const schedule of recurring) {
     const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    for (const payment of unpaidPayments(schedule, paid, addDays(today, -OVERDUE_DAYS), addDays(today, UPCOMING_DAYS))) {
+    for (const payment of unpaidPayments(schedule, paid, start, to)) {
       upcoming.push(expectedPayment(schedule, payment, today));
     }
   }
-  return upcoming.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+  return upcoming.sort(soonestFirst);
 }
 
 /** What the home page shows, besides account balances. */

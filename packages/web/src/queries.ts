@@ -22,11 +22,12 @@ import {
 } from '@tanstack/react-query';
 import { createElement, useEffect } from 'react';
 import { client, unwrap } from './api.ts';
-import { TRANSACTION_LISTS } from './cache.ts';
+import { TRANSACTION_LISTS, UPCOMING_LISTS } from './cache.ts';
 import { PotSyncNotice } from './components/PotSyncNotice.tsx';
 import { money } from './format.ts';
 import { DEFAULT_PRESET, presetRange } from './reportRange.ts';
 import { notices, notifyError, notifySuccess } from './notify.ts';
+import type { UpcomingRange } from './upcomingRange.ts';
 
 /** Rows fetched per page of transactions. */
 export const TRANSACTION_PAGE_SIZE = 100;
@@ -109,6 +110,14 @@ export const queries = {
   webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: () => unwrap(client.bank.webhooks.$get()) }),
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
+  /** Scheduled payments due between two days. Under 'recurring', so whatever changes schedules looks again. */
+  upcoming: ({ from, to }: UpcomingRange) =>
+    queryOptions({
+      queryKey: [...UPCOMING_LISTS, from, to],
+      queryFn: () => unwrap(client.recurring.upcoming.$get({ query: { from, to } })),
+      // A transaction arriving takes its payment off the list, so it's checked each time it shows.
+      staleTime: 0,
+    }),
   // Under 'recurring', so anything that changes schedules or brings in transactions looks again.
   // The home page looks only at patterns that started lately; the Scheduled page, when asked, at every transaction.
   // The server keeps each scan for the rest of the day, so asking again each time is cheap.
@@ -266,6 +275,7 @@ export function useCheckWebhooks() {
 }
 export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
+export const useUpcoming = (range: UpcomingRange) => useQuery(queries.upcoming(range));
 export const useScheduleSuggestions = (scope: 'recent' | 'all', enabled = true) =>
   useQuery({ ...queries.scheduleSuggestions(scope), enabled });
 export const usePots = () => useQuery(queries.pots());

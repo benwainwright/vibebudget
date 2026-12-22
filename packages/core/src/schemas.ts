@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isIsoDate, isMonth, lastDayOf, monthOf, monthRange } from './month.ts';
+import { addMonths, isIsoDate, isMonth, lastDayOf, monthOf, monthRange } from './month.ts';
 import { FREQUENCIES, MAX_REPEAT, REPEAT_UNITS, type CustomFrequency } from './matching.ts';
 import { parseQuery } from './query/index.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
@@ -177,6 +177,18 @@ export const reportQuerySchema = z
   .refine(
     ({ from, to }) => monthRange(monthOf(from), monthOf(to)).length <= MAX_REPORT_MONTHS,
     `A report covers at most ${MAX_REPORT_MONTHS} months`,
+  );
+
+/** The longest stretch of payments coming up to list at once. */
+export const MAX_UPCOMING_MONTHS = 60;
+
+/** The days to list scheduled payments for, both included. */
+export const upcomingQuerySchema = z
+  .object({ from: isoDateSchema, to: isoDateSchema })
+  .refine(({ from, to }) => from <= to, 'The first day must come before the last')
+  .refine(
+    ({ from, to }) => to < addMonths(monthOf(from), MAX_UPCOMING_MONTHS) + from.slice(7),
+    `Pick dates less than ${MAX_UPCOMING_MONTHS / 12} years apart`,
   );
 
 /** Stands for transactions without a category in a list of category ids. */

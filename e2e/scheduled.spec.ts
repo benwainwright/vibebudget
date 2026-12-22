@@ -196,3 +196,26 @@ test('changes the date and split of one payment coming up, and puts it back', as
   await app.page.getByRole('button', { name: 'Put back as scheduled' }).click();
   await expect(row).not.toContainText('Just this once');
 });
+
+test('changes a payment months ahead, from the page of everything coming up', async () => {
+  const { home, comingUp } = app;
+  const { categories } = await api.call<{ categories: { id: string; name: string }[] }>('GET', '/categories');
+  const categoryId = categories.find((category) => category.name === 'Subscriptions')!.id;
+  await api.schedule({ name: 'Insurance', amount: -42000, anchorDate: days(100), frequency: 'once', categoryId, query: 'payee = insurer' });
+  await home.goto();
+  await home.viewAllUpcoming();
+  await expect(comingUp.heading).toBeVisible();
+  // The next month, to start with.
+  await expect(comingUp.upcoming.getByText('Salary').first()).toBeVisible();
+  await expect(app.page.getByText('Insurance')).toHaveCount(0);
+  await comingUp.show('Next 6 months');
+  await expect(app.page.getByText('Insurance')).toBeVisible();
+
+  await comingUp.between(days(95), days(105));
+  await expect(comingUp.upcoming).toContainText('-£420.00');
+  await comingUp.changeUpcoming('Insurance', { date: days(98), onTop: '30', category: 'Loans' });
+  await expect(comingUp.upcoming).toContainText('-£450.00');
+  await app.reload();
+  await expect(comingUp.upcoming).toContainText('Just this once');
+  await expect(comingUp.upcoming).toContainText('£30.00 to Loans');
+});

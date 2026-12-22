@@ -1,16 +1,9 @@
-import {
-  INCOME_CATEGORY_ID,
-  toDecimalString,
-  type Dashboard,
-  type ExpectedPayment,
-  type PaymentChangeInput,
-  type RecurringSummary,
-} from '@budget/core';
+import { INCOME_CATEGORY_ID, toDecimalString, type ExpectedPayment, type PaymentChangeInput, type RecurringSummary } from '@budget/core';
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
-import { updateList } from '../cache.ts';
+import { updateList, updateUpcoming } from '../cache.ts';
 import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { categoryName } from '../labels.ts';
 import { useCategories, useOptimistic } from '../queries.ts';
@@ -78,14 +71,7 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
     affects: SETTLING_AFFECTS,
     update: (queryClient, change) => {
       const changed = { ...payment, ...(change ?? { date: due, amount: usual.amount, splits: [] }) };
-      queryClient.setQueryData<Dashboard>(
-        ['dashboard'],
-        (dashboard) =>
-          dashboard && {
-            ...dashboard,
-            upcoming: dashboard.upcoming.map((other) => (other.recurringId === payment.recurringId && other.due === due ? changed : other)),
-          },
-      );
+      updateUpcoming(queryClient, (other) => (other.recurringId === payment.recurringId && other.due === due ? changed : other));
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
         list.map((series) =>
           series.id === payment.recurringId && series.next?.due === due ? { ...series, nextDue: changed.date, next: changed } : series,
