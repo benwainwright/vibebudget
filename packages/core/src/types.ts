@@ -183,6 +183,8 @@ export interface BudgetCategoryLine {
   assigned: Minor;
   activity: Minor;
   available: Minor;
+  /** How much of `available` is left over from the month before, and doesn't count towards this month's target or bills. */
+  leftoverNotCounted?: Minor;
   /** Scheduled payments into or out of the category that fall in this month, by date. */
   scheduled: ScheduledPayment[];
   /** How much more the category needs to cover the payments still to come before the next pay day; 0 when it has enough. */

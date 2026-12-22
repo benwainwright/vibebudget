@@ -41,7 +41,13 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
           repository.recurringMatches(),
         ]);
         return c.json(
-          withScheduled(computeBudget(input, c.req.valid('param').month), recurring, matches, today, payPeriod(recurring, today)),
+          withScheduled(
+            computeBudget(input, c.req.valid('param').month, monthOf(today)),
+            recurring,
+            matches,
+            today,
+            payPeriod(recurring, today),
+          ),
           200,
         );
       })

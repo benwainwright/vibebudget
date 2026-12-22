@@ -84,14 +84,13 @@ describe('autoBudget', () => {
       ['2026-12', 'rent', 100000, 'Rent'],
       ['2026-12', 'phone', 3000, 'target'],
       ['2026-12', 'groceries', 10000, 'target'],
-      // December's targets are taken to be spent in December, so January starts again: the
-      // phone bill, then the rest of the phone's £30 refill, and groceries' £300.
-      ['2027-01', 'phone', 2000, 'Phone'],
+      // Nothing has been spent from the phone's £30 refill, so it does for January too, bill and all.
+      // Some of groceries' has, so January needs its own £300.
       ['2027-01', 'car', 15000, 'Car tax'],
       ['2027-01', 'subs', 1000, 'Netflix'],
       ['2027-01', 'rent', 100000, 'Rent'],
-      ['2027-01', 'phone', 1000, 'target'],
       ['2027-01', 'groceries', 30000, 'target'],
+      // By February, January's is taken to be spent.
       ['2027-02', 'phone', 2000, 'Phone'],
       ['2027-02', 'subs', 1000, 'Netflix'],
       ['2027-02', 'rent', 100000, 'Rent'],
@@ -100,7 +99,7 @@ describe('autoBudget', () => {
       ['2027-03', 'phone', 2000, 'Phone'],
       ['2027-03', 'subs', 1000, 'Netflix'],
       // The money runs out part of the way through March's rent.
-      ['2027-03', 'rent', 81000, 'Rent'],
+      ['2027-03', 'rent', 84000, 'Rent'],
     ]);
     expect(result.assigned).toBe(480000);
     expect(result.left).toBe(0);
@@ -132,11 +131,10 @@ describe('autoBudget', () => {
       { month: '2026-12', categoryId: 'rent', amount: 100000 },
       { month: '2026-12', categoryId: 'phone', amount: 3000 },
       { month: '2027-01', categoryId: 'rent', amount: 40000 },
-      { month: '2027-01', categoryId: 'phone', amount: 3000 },
-      // December's £300 refill is taken to be spent in December, £100 of it already, so January needs another £300.
+      // Nothing's been spent from the phone's refill, so it does for January. December's £300 refill is taken to be spent in December, £100 of it already, so January needs another £300.
       { month: '2027-01', categoryId: 'groceries', amount: 30000 },
     ]);
-    expect(result.left).toBe(500000 - 60000 - 10000 - 196000);
+    expect(result.left).toBe(500000 - 60000 - 10000 - 193000);
     // Ready to Assign held back December's £100 grocery overspend for January. Covering it frees that,
     // so it isn't counted twice and what's left is right.
     expect(computeBudget(later, '2026-12').readyToAssign).toBe(500000 - 60000 - 10000);
@@ -170,7 +168,10 @@ describe('autoBudget', () => {
       // January's lower target; from February there's none.
       { month: '2027-01', categoryId: 'groceries', amount: 10000 },
     ]);
-    expect(result.assignments.filter((entry) => entry.categoryId === 'phone').map((entry) => entry.amount)).toEqual([3000, 3000, 3000]);
+    expect(result.assignments.filter((entry) => entry.categoryId === 'phone').map((entry) => entry.amount)).toEqual([
+      // December's refill, unspent, does for January.
+      3000, 3000,
+    ]);
 
     const month = (m: string) => computeBudget(budget({ targets }), m).groups[0]?.categories.find((line) => line.id === 'groceries');
     expect(month('2026-12')).toMatchObject({ target: 30000, targetSetHere: false });
@@ -179,6 +180,75 @@ describe('autoBudget', () => {
     expect(computeBudget(budget({ targets: [] }), '2026-12').groups[0]?.categories[0]).toMatchObject({
       target: null,
       targetSetHere: false,
+    });
+  });
+
+  describe('money left over from this month, for the next', () => {
+    const dec = '2026-12';
+    const jan = '2027-01';
+    const feb = '2027-02';
+    const rent = (amount: number) => schedule('Rent', { amount, anchorDate: '2027-01-10', categoryId: 'rent' });
+    const setup = (overrides: Partial<BudgetInput>) =>
+      budget({ targets: [], assignments: [{ month: dec, categoryId: 'rent', amount: 10000 }], ...overrides });
+    const income = { date: '2026-12-01', amount: 500000, categoryId: INCOME_CATEGORY_ID };
+    const spent = { date: '2026-12-05', amount: -1000, categoryId: 'rent' };
+    const refill = [target('rent', 10000)];
+    const add = [{ ...target('rent', 10000), mode: 'add' as const }];
+    const line = (input: BudgetInput, month: string) =>
+      computeBudget(input, month, dec).groups[0]!.categories.find((found) => found.id === 'rent')!;
+    /** What auto budget gives rent in each month. */
+    const gives = (input: BudgetInput, bills = [rent(-10000)]) =>
+      autoBudget({ budget: input, schedules: [schedules[0]!, ...bills], paid: new Map(), today: '2026-12-15', maxPeriods: 3 })
+        .assignments.filter((entry) => entry.categoryId === 'rent')
+        .map((entry) => [entry.month, entry.amount]);
+
+    it('counts for a refill nothing has been spent from, for that one month', () => {
+      const input = setup({ targets: refill, transactions: [income] });
+      expect(line(input, jan)).toMatchObject({ available: 10000, targetFunded: 10000, leftoverNotCounted: 0 });
+      expect(line(input, feb)).toMatchObject({ available: 10000, targetFunded: 0, leftoverNotCounted: 10000 });
+      expect(gives(input, [])).toEqual([[feb, 10000]]);
+      expect(gives(input)).toEqual([[feb, 10000]]);
+    });
+
+    it('doesn’t count for a refill that’s been spent from, even with enough left', () => {
+      const input = setup({
+        targets: refill,
+        transactions: [income, spent],
+        assignments: [{ month: '2026-11', categoryId: 'rent', amount: 11000 }],
+      });
+      expect(line(input, dec)).toMatchObject({ available: 10000, targetFunded: 11000, leftoverNotCounted: 0 });
+      expect(line(input, jan)).toMatchObject({ available: 10000, targetFunded: 0, leftoverNotCounted: 10000 });
+      expect(gives(input, [])).toContainEqual([jan, 10000]);
+    });
+
+    it('doesn’t count towards bills without a refill target', () => {
+      for (const targets of [[], add]) {
+        const input = setup({ targets, transactions: [income] });
+        expect(line(input, jan)).toMatchObject({ available: 10000, targetFunded: 0, leftoverNotCounted: 10000 });
+        expect(gives(input)).toEqual([
+          [jan, 10000],
+          [feb, 10000],
+        ]);
+      }
+    });
+
+    it('counts what was there before a longer target starts', () => {
+      const targets = [{ ...target('rent', 20000, jan), kind: 'yearly' as const, dueDate: '2027-01-10', unit: 'year' as const }];
+      const input = setup({ targets, transactions: [income] });
+      expect(line(input, jan)).toMatchObject({ target: 10000, targetFunded: 0, leftoverNotCounted: 0 });
+      expect(gives(input, [])).toContainEqual([jan, 10000]);
+    });
+
+    it('counts for a longer target, which is saved up on purpose', () => {
+      const targets = [
+        { ...target('rent', 20000, dec), mode: 'add' as const, kind: 'yearly' as const, dueDate: '2027-01-10', unit: 'year' as const },
+      ];
+      const input = setup({ targets, transactions: [income] });
+      expect(line(input, jan)).toMatchObject({ target: 10000, targetFunded: 0, leftoverNotCounted: 0 });
+      // The £200 bill takes January's £100 and the £100 saved.
+      expect(
+        gives(input, [schedule('Rent', { frequency: 'yearly', amount: -20000, anchorDate: '2027-01-10', categoryId: 'rent' })]),
+      ).toContainEqual([jan, 10000]);
     });
   });
 

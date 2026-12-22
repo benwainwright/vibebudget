@@ -132,15 +132,15 @@ export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
 /**
  * How much more a category that holds some money needs to be fully funded
  * for the month: to meet its target, or to cover the scheduled payments
- * still to come, on either side of pay day. 0 when it's fully funded, or
- * holds nothing.
+ * still to come, on either side of pay day. Money that's still for an
+ * earlier month doesn't count. 0 when it's fully funded, or holds nothing.
  */
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
   if (category.available <= 0) return 0;
   // Snoozed, its target asks for nothing.
   const toTarget = category.targetSnoozed ? 0 : (category.target ?? 0) - category.targetFunded;
   // A month that's over has no bills still to come.
-  const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available);
+  const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available - (category.leftoverNotCounted ?? 0));
   return Math.max(toTarget, toBills, 0);
 }
 

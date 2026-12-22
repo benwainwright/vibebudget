@@ -1,5 +1,5 @@
 import { computeBudget, isSnoozed, targetIn, type BudgetInput } from './budget.ts';
-import { isShortTarget, ruleOf, targetMonth, type TargetRule } from './targets.ts';
+import { isShortTarget, leftoverCounts, ruleOf, targetMonth, type TargetRule } from './targets.ts';
 import { LATE_DAYS, addDays, isPaid, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
@@ -169,7 +169,9 @@ export function newlyOverfunded(
  *    Money assigned to a category in the month counts towards its target, so
  *    a month's scheduled payments stand in for it when they come to more:
  *    £10 of payments and a £20 target add another £10. A refill target also
- *    counts what was left over from last month. A target snoozed in the month
+ *    counts what was left over from last month. For months still to come,
+ *    leftover money mostly doesn't count, towards targets or payments (see
+ *    `leftoverCounts`): each month gets money of its own. A target snoozed in the month
  *    gets nothing, though the category's scheduled payments are still funded.
  * 3. Then the next pay period, from that pay day, and so on until the money
  *    runs out.
@@ -323,9 +325,17 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     for (let day = start; day <= end && money > 0; day = addDays(day, 1)) {
       const month = monthOf(day);
       if (month !== walked) {
-        // A new month. A target's money is taken to be spent when it falls due, as far as
-        // payments and this month's spending so far don't already account for it.
         for (const line of ordered) {
+          // A new month needs money of its own: what's left over is taken to be spent by then.
+          const next = targetFor(line.id, month)?.rule ?? null;
+          if (!leftoverCounts(next, month, startMonth, line.activity < 0)) {
+            balance.set(line.id, 0);
+            continue;
+          }
+          // Refilled already, with nothing spent from it.
+          if (next && isShortTarget(next)) continue;
+          // A longer target's money is taken to be spent when it falls due, as far as payments
+          // and this month's spending so far don't already account for it.
           const found = targetFor(line.id, walked);
           if (!found) continue;
           const { dates } = targetMonth(found.rule, found.setIn, walked, funding(walked, line.id));

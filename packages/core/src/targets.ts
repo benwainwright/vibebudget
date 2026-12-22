@@ -83,6 +83,23 @@ export function isShortTarget(rule: Pick<TargetRule, 'repeat' | 'every' | 'unit'
 }
 
 /**
+ * Whether what a category has left over going into `month` counts towards
+ * that month's target and bills, seen from the `current` month.
+ *
+ * Once a month has come, it does. Before then the money is taken to be for
+ * the month it's in, so a later month needs money of its own. That is unless
+ * the target is a refill with nothing spent from it yet this month, which
+ * leaves next month's already topped up, or a longer one, whose money is
+ * saved up over the months on purpose.
+ */
+export function leftoverCounts(rule: TargetRule | null, month: Month, current: Month, spent: boolean): boolean {
+  if (month <= current) return true;
+  if (rule === null) return false;
+  if (!isShortTarget(rule)) return true;
+  return rule.mode === 'refill' && month === addMonths(current, 1) && !spent;
+}
+
+/**
  * How far through funding a target is. For one that comes round at least
  * monthly, that's the month's share; for a longer one, the whole amount,
  * found over a run of months.

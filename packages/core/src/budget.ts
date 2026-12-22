@@ -1,6 +1,6 @@
 import { sum, type Minor } from './money.ts';
 import { monthOf, monthRange, type Month } from './month.ts';
-import { ruleOf, targetMonth } from './targets.ts';
+import { leftoverCounts, ruleOf, targetMonth } from './targets.ts';
 import {
   INCOME_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
@@ -72,8 +72,11 @@ function lookup(ledger: Ledger, month: Month, key: string): Minor {
  *   it never shows money that has already gone.
  *   It also never shows more than you could assign without making a later
  *   month negative, so money assigned in a future month is accounted for.
+ *
+ * `current` is the month today is in, for a later `month`: what's left over
+ * by then may not count towards its targets (see `leftoverCounts`).
  */
-export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
+export function computeBudget(input: BudgetInput, month: Month, current: Month = month): BudgetMonth {
   const categoryIds = new Set(input.categories.map((category) => category.id));
 
   const activity: Ledger = new Map();
@@ -151,10 +154,12 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
     const available = snapshot.get(category.id) as Minor;
     const assignedHere = lookup(assigned, month, category.id);
     const activityHere = lookup(activity, month, category.id);
+    const leftover = available - assignedHere - activityHere;
+    const counts = leftoverCounts(rule, month, current, lookup(activity, current, category.id) < 0);
     const need = rule
       ? targetMonth(rule, (set as CategoryTarget).month, month, {
           assignedIn: (earlier) => lookup(assigned, earlier, category.id),
-          leftover: available - assignedHere - activityHere,
+          leftover: counts ? leftover : 0,
           snoozedIn: (other) => isSnoozed(input.snoozes, category.id, other),
         })
       : null;
@@ -171,6 +176,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
       assigned: assignedHere,
       activity: activityHere,
       available,
+      leftoverNotCounted: counts ? 0 : leftover,
       scheduled: [],
       billsShort: 0,
     };
