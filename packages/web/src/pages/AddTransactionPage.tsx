@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { CategoryPicker } from '../components/CategoryPicker.tsx';
 import { PayeeField } from '../components/PayeeField.tsx';
-import { SlideIn, useRoutePanel } from '../components/SlideIn.tsx';
+import { FocusOnceOpen, SlideIn, useRoutePanel } from '../components/SlideIn.tsx';
 import { money, parseMoneyInput } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useAccounts, useAwaiting, useOptimistic, usePairOptions } from '../queries.ts';
@@ -184,16 +184,17 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
           />
         )}
         <div className="big-amount">
-          <TextField
-            label="Amount"
-            value={amount}
-            onChange={setAmount}
-            inputMode="decimal"
-            placeholder="0.00"
-            disabled={pairing !== undefined}
-            autoFocus={!pairing}
-            error={show(problems.amount)}
-          />
+          <FocusOnceOpen>
+            <TextField
+              label="Amount"
+              value={amount}
+              onChange={setAmount}
+              inputMode="decimal"
+              placeholder="0.00"
+              disabled={pairing !== undefined}
+              error={show(problems.amount)}
+            />
+          </FocusOnceOpen>
         </div>
         {pairing ? (
           <TextField label="Paid to" value={payee} onChange={setPayee} disabled />

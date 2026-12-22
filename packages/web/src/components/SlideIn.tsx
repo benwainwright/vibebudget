@@ -1,7 +1,10 @@
 import { Drawer, Grid, Typography, type DrawerProps } from 'antd';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, matchPath, useLocation, useNavigate, type LinkProps, type Location } from 'react-router';
 import { Failed } from './ErrorBoundary.tsx';
+
+/** Whether the panel this is in has finished sliding in. */
+const Settled = createContext(false);
 
 /**
  * An editor that slides in over the page it was opened from: a sidebar on a
@@ -27,12 +30,16 @@ export function SlideIn({
   styles?: DrawerProps['styles'];
   children: ReactNode;
 }) {
+  const [settled, setSettled] = useState(false);
   const narrow = Grid.useBreakpoint().md === false;
   return (
     <Drawer
       open={open}
       onClose={onClose}
-      afterOpenChange={(opened) => !opened && onClosed?.()}
+      afterOpenChange={(opened) => {
+        setSettled(opened);
+        if (!opened) onClosed?.();
+      }}
       placement={narrow ? 'bottom' : 'right'}
       size={narrow ? '85%' : width}
       title={
@@ -45,9 +52,23 @@ export function SlideIn({
       destroyOnHidden
       styles={styles}
     >
-      {children}
+      <Settled.Provider value={settled}>{children}</Settled.Provider>
     </Drawer>
   );
+}
+
+/**
+ * Puts the cursor in the field inside once the panel has finished sliding in.
+ * An iPhone scrolls the page to reach a field that takes focus while it's
+ * still off the screen, so in a panel use this rather than autoFocus.
+ */
+export function FocusOnceOpen({ children }: { children: ReactNode }) {
+  const settled = useContext(Settled);
+  const field = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (settled) field.current?.querySelector('input')?.focus({ preventScroll: true });
+  }, [settled]);
+  return <div ref={field}>{children}</div>;
 }
 
 /** The addresses that slide in over the page they were opened from, instead of replacing it. */

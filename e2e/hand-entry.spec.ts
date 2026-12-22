@@ -37,6 +37,25 @@ async function addByHand(amount: string, payee: string, category: string) {
   await app.addTransaction.closed();
 }
 
+test('only puts the cursor in a field once it’s on the screen, so an iPhone has no need to scroll the page', async () => {
+  const { home, addTransaction, page } = app;
+  // How far below the screen each field was when it took the cursor.
+  await page.evaluate(`
+    window.below = [];
+    document.addEventListener('focusin', ({ target }) => {
+      if (target.matches('input')) window.below.push(target.getBoundingClientRect().bottom - window.innerHeight);
+    });
+  `);
+  await home.add();
+  await expect(addTransaction.amount).toBeFocused();
+  await page.getByRole('button', { name: 'Category', exact: true }).click();
+  await expect(page.getByLabel('Search categories')).toBeFocused();
+  const below = await page.evaluate<number[]>('window.below');
+  expect(below).toHaveLength(2);
+  expect(Math.max(...below)).toBeLessThan(0);
+  await home.goto();
+});
+
 test('adds a transaction from the round button, with a category found by searching', async () => {
   const { home, addTransaction, shell } = app;
   await home.add();

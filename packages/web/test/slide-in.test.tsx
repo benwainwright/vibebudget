@@ -91,4 +91,13 @@ describe('editors that slide in over the page they were opened from', () => {
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
     await closed();
   });
+
+  it('puts the cursor in the first field once it has slid in, not on the way', async () => {
+    setup();
+    const { user } = renderApp('/add');
+    const amount = await screen.findByLabelText('Amount');
+    await waitFor(() => expect(amount).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Category' }));
+    await waitFor(() => expect(screen.getByLabelText('Search categories')).toHaveFocus());
+  });
 });

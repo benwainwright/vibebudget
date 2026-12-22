@@ -4,7 +4,7 @@ import { Empty, Input, Typography } from 'antd';
 import { useId, useMemo, useState } from 'react';
 import { useBudget, useCategories } from '../queries.ts';
 import { Amount, Muted } from '../ui.tsx';
-import { SlideIn } from './SlideIn.tsx';
+import { FocusOnceOpen, SlideIn } from './SlideIn.tsx';
 
 interface Choice {
   id: string;
@@ -101,14 +101,15 @@ export function CategoryPicker({
         styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
       >
         <div style={{ padding: '12px 16px' }}>
-          <Input
-            aria-label="Search categories"
-            placeholder="Search categories"
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            allowClear
-            autoFocus
-          />
+          <FocusOnceOpen>
+            <Input
+              aria-label="Search categories"
+              placeholder="Search categories"
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+              allowClear
+            />
+          </FocusOnceOpen>
         </div>
         <div role="listbox" aria-label="Categories" style={{ overflowY: 'auto', flex: 1, overscrollBehavior: 'contain' }}>
           {shown.length === 0 && <Empty description="No category matches" />}
