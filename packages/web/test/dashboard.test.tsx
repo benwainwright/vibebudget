@@ -39,6 +39,14 @@ const suggestion = (name: string, lastDate: string, extra: Record<string, unknow
   ...extra,
 });
 
+/** A payment coming up as its schedule has it. */
+const upcoming = (payment: { date: string; amount: number | null; [field: string]: unknown }) => ({
+  ...payment,
+  due: payment.date,
+  splits: [],
+  usual: { amount: payment.amount, categoryId: null, isSalary: false },
+});
+
 describe('DashboardPage', () => {
   it('suggests schedules for recent payments that repeat, to set up or dismiss', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -148,19 +156,19 @@ describe('DashboardPage', () => {
       'GET /api/accounts': [],
       'GET /api/dashboard': dashboard({
         upcoming: [
-          { recurringId: 'gym', name: 'Gym', date: '2026-12-10', amount: -3500, status: 'late' },
-          { recurringId: 'pay', name: 'Pay', date: '2026-12-18', amount: 250000, status: 'due' },
-          { recurringId: 'phone', name: 'Phone', date: '2026-12-20', amount: null, status: 'due' },
+          upcoming({ recurringId: 'gym', name: 'Gym', date: '2026-12-10', amount: -3500, status: 'late' }),
+          upcoming({ recurringId: 'pay', name: 'Pay', date: '2026-12-18', amount: 250000, status: 'due' }),
+          upcoming({ recurringId: 'phone', name: 'Phone', date: '2026-12-20', amount: null, status: 'due' }),
         ],
       }),
     });
     renderApp('/');
-    const upcoming = await screen.findByTestId('upcoming');
-    expect(upcoming).toHaveTextContent('10 Dec 2026GymOverdueMatch or dismiss-£35.00');
-    expect(upcoming).toHaveTextContent('18 Dec 2026Pay£2,500.00');
-    expect(upcoming).toHaveTextContent('20 Dec 2026PhoneAny amount');
-    expect(within(upcoming).getAllByText('Overdue')).toHaveLength(1);
-    expect(within(upcoming).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Gym');
+    const list = await screen.findByTestId('upcoming');
+    expect(list).toHaveTextContent('10 Dec 2026GymOverdueMatch or dismissChange-£35.00');
+    expect(list).toHaveTextContent('18 Dec 2026PayChange£2,500.00');
+    expect(list).toHaveTextContent('20 Dec 2026PhoneChangeAny amount');
+    expect(within(list).getAllByText('Overdue')).toHaveLength(1);
+    expect(within(list).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Gym');
   });
 
   it('says when all is well, and when there are no accounts', async () => {

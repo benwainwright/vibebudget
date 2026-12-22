@@ -1,6 +1,7 @@
 import type { Minor } from './money.ts';
 import type { IsoDate } from './month.ts';
 import { dateBounds, matchesQueryText, NO_NAMES, type QueryNames } from './query/index.ts';
+import type { ExpectedPayment } from './types.ts';
 
 /** The parts of a transaction that conditions look at. */
 export interface Matchable {
@@ -57,6 +58,26 @@ export interface RecurringTransaction {
   nextDate: IsoDate | null;
   /** Your pay. Pay days divide time into the periods auto budget works through. */
   isSalary: boolean;
+  /** Payments you changed, each just the once; the rest stay as scheduled. */
+  changes?: PaymentChange[];
+}
+
+/** One part of a payment you plan to split. */
+export interface PaymentPart {
+  categoryId: string;
+  amount: Minor;
+}
+
+/** One payment of a schedule as it's now expected: on another date, for another amount, or split. */
+export interface PaymentChange {
+  /** The date the schedule gives it, which says which payment it is. */
+  due: IsoDate;
+  /** When it's now expected. */
+  date: IsoDate;
+  /** The expected amount, signed like a transaction; null for any amount. */
+  amount: Minor | null;
+  /** How it's split between categories; empty to give it all to the schedule's. If it comes to another amount, the first part takes the difference. */
+  splits: PaymentPart[];
 }
 
 export interface RecurringSummary extends RecurringTransaction {
@@ -65,6 +86,8 @@ export interface RecurringSummary extends RecurringTransaction {
   lastAmount: Minor | null;
   /** When the next one should arrive, based on the last match or the last you dismissed. */
   nextDue: IsoDate | null;
+  /** That payment, to change it; null when none is due, or the schedule has no date to count from. */
+  next: ExpectedPayment | null;
   /** The latest payment you settled yourself: matched to a transaction its query missed, or dismissed. */
   settledByHand: { date: IsoDate; dismissed: boolean } | null;
 }
@@ -136,21 +159,29 @@ export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: I
   return paid.some((date) => date >= addDays(due, -tolerance) && date <= addDays(due, tolerance));
 }
 
+/** How far a changed payment's amount can be from what you expected and still be recognised by the amount. */
+const AMOUNT_LEEWAY = 0.1;
+
 /**
- * When the next payment is due. A series with a known date follows its
- * calendar from the last payment seen; one without follows on from the last
- * payment. A one-off is due until it has been paid.
+ * True when a transaction is one of a schedule's: its query matches, or it
+ * would but for a change you made to one payment. A query often names the
+ * usual amount or dates, so one arriving around a changed payment's date is
+ * tried on the date it was due and, if it's about the amount you expect
+ * instead, for the usual amount.
  */
-export function nextDue(schedule: Scheduled, lastDate: IsoDate | null): IsoDate | null {
-  if (schedule.frequency === 'once') return lastDate === null ? schedule.anchorDate : null;
-  if (schedule.anchorDate === null) {
-    const next = lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
-    const end = dateBounds(schedule.query ?? '').to;
-    return next !== null && end !== null && next > end ? null : next;
-  }
-  const after = lastDate === null ? addDays(schedule.anchorDate, -1) : addDays(lastDate, TOLERANCE_DAYS[schedule.frequency]);
-  // Nothing more is due once a series has ended.
-  return occurrences(schedule, addDays(after, 1), addDays(after, 400))[0] ?? null;
+export function recognises(
+  schedule: Pick<RecurringTransaction, 'query' | 'frequency' | 'amount' | 'changes'>,
+  transaction: Matchable,
+  names: QueryNames = NO_NAMES,
+): boolean {
+  if (matchesQueryText(schedule.query, transaction, names)) return true;
+  return (schedule.changes ?? []).some((change) => {
+    if (!isPaid(schedule, change.date, [transaction.date])) return false;
+    const { amount: expected } = change;
+    const near = expected !== null && Math.abs(transaction.amount - expected) <= Math.abs(expected) * AMOUNT_LEEWAY;
+    const amount = near && schedule.amount !== null ? schedule.amount : transaction.amount;
+    return matchesQueryText(schedule.query, { ...transaction, date: change.due, amount }, names);
+  });
 }
 
 export interface Automation {
@@ -188,7 +219,7 @@ export function automate(
   const memo = enabled.find((candidate) => candidate.memo !== null && matches(candidate.query))?.memo ?? null;
   // By the new memo or the bank's too, so what matches now still does once the memo is saved.
   if (memo !== null) versions.unshift({ ...transaction, payee: payee ?? transaction.payee, memo });
-  const series = recurring.find((candidate) => matches(candidate.query));
+  const series = recurring.find((candidate) => versions.some((version) => recognises(candidate, version, names)));
   if (series?.categoryId) return { payee, memo, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
   const rule = enabled.find(
     (candidate) =>

@@ -100,6 +100,7 @@ export class CategoryStore extends SplitStore {
         .update(schema.recurringTransactions)
         .set({ categoryId: moveTo })
         .where(eq(schema.recurringTransactions.categoryId, categoryId));
+      await this.replanSplits(categoryId, moveTo);
       for (const assignment of await this.db.select().from(schema.assignments).where(eq(schema.assignments.categoryId, categoryId))) {
         await this.db
           .insert(schema.assignments)
@@ -126,12 +127,26 @@ export class CategoryStore extends SplitStore {
         .update(schema.recurringTransactions)
         .set({ categoryId: null })
         .where(eq(schema.recurringTransactions.categoryId, categoryId));
+      await this.replanSplits(categoryId, null);
     }
     const deleted = await this.db
       .delete(schema.categories)
       .where(eq(schema.categories.id, categoryId))
       .returning({ id: schema.categories.id });
     if (deleted.length === 0) throw new NotFoundError('Category', categoryId);
+  }
+
+  /** Moves parts of splits planned for scheduled payments to another category or, as they'd no longer add up, drops those splits. */
+  private async replanSplits(categoryId: string, moveTo: string | null): Promise<void> {
+    for (const { recurringId, due, splits } of await this.db.select().from(schema.paymentChanges)) {
+      if (!splits.some((part) => part.categoryId === categoryId)) continue;
+      await this.db
+        .update(schema.paymentChanges)
+        .set({
+          splits: moveTo === null ? [] : splits.map((part) => (part.categoryId === categoryId ? { ...part, categoryId: moveTo } : part)),
+        })
+        .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
+    }
   }
 
   protected async requireGroup(groupId: string): Promise<void> {

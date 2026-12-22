@@ -1,7 +1,8 @@
 import { billsAtRisk, type PayPeriod } from './dashboard.ts';
-import { addDays, isPaid, occurrences, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
+import { addDays, isPaid, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
+import { payments, shares } from './payments.ts';
 import type { BudgetCategoryLine, BudgetMonth, ScheduledPayment } from './types.ts';
 
 /** What settles a payment of a schedule: a transaction recognised as it, or you dismissing it. */
@@ -42,11 +43,11 @@ export function withScheduled(
   const to = addDays(`${addMonths(budget.month, 1)}-01`, -1);
   const byCategory = new Map<string, ScheduledPayment[]>();
   for (const schedule of recurring) {
-    if (schedule.categoryId === null) continue;
     const own = matches.filter((match) => match.recurringId === schedule.id);
     const paid = own.filter((match) => !match.dismissed).map((match) => match.date);
     const dismissed = own.filter((match) => match.dismissed).map((match) => match.date);
-    for (const date of occurrences(schedule, from, to)) {
+    for (const payment of payments(schedule, from, to)) {
+      const { date } = payment;
       const status = isPaid(schedule, date, paid)
         ? 'paid'
         : isPaid(schedule, date, dismissed)
@@ -54,9 +55,12 @@ export function withScheduled(
           : addDays(date, TOLERANCE_DAYS[schedule.frequency]) < today
             ? 'late'
             : 'due';
-      const list = byCategory.get(schedule.categoryId) ?? [];
-      list.push({ recurringId: schedule.id, name: schedule.name, date, amount: schedule.amount, status });
-      byCategory.set(schedule.categoryId, list);
+      for (const { categoryId, amount } of shares(schedule, payment)) {
+        if (categoryId === null) continue;
+        const list = byCategory.get(categoryId) ?? [];
+        list.push({ recurringId: schedule.id, name: schedule.name, date, amount, status });
+        byCategory.set(categoryId, list);
+      }
     }
   }
   const thisPeriod =

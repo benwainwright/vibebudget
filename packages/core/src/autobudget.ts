@@ -1,9 +1,9 @@
 import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
 import { isShortTarget, ruleOf, targetMonth, type TargetRule } from './targets.ts';
-import { LATE_DAYS, addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
+import { LATE_DAYS, addDays, isPaid, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
-import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
+import { payments, shares, unpaidPayments } from './payments.ts';
 
 export interface AutoBudgetInput {
   budget: BudgetInput;
@@ -97,10 +97,11 @@ function overfunded(
   const until = nextPayDay && nextPayDay > monthEnd ? addDays(nextPayDay, -1) : monthEnd;
   const owed = new Map<string, Minor>();
   for (const schedule of schedules) {
-    if (schedule.amount === null || schedule.amount >= 0 || schedule.categoryId === null) continue;
-    const from = [addDays(today, -LATE_DAYS), schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
-    const unpaid = occurrences(schedule, from, until).filter((date) => !isPaid(schedule, date, paid.get(schedule.id) ?? []));
-    owed.set(schedule.categoryId, (owed.get(schedule.categoryId) ?? 0) - schedule.amount * unpaid.length);
+    for (const payment of unpaidPayments(schedule, paid.get(schedule.id) ?? [], addDays(today, -LATE_DAYS), until)) {
+      for (const { categoryId, amount } of shares(schedule, payment)) {
+        if (categoryId !== null && amount !== null && amount < 0) owed.set(categoryId, (owed.get(categoryId) ?? 0) - amount);
+      }
+    }
   }
   return computeBudget(budget, month)
     .groups.flatMap((group) => group.categories)
@@ -120,7 +121,8 @@ const payDaysAfter = (schedules: readonly RecurringTransaction[], today: IsoDate
     ...new Set(
       schedules
         .filter((schedule) => schedule.isSalary)
-        .flatMap((schedule) => occurrences(schedule, addDays(today, 1), addDays(today, HORIZON_DAYS))),
+        .flatMap((schedule) => payments(schedule, addDays(today, 1), addDays(today, HORIZON_DAYS)))
+        .map((payment) => payment.date),
     ),
   ].sort();
 
@@ -250,13 +252,15 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   }
 
   // Every unpaid payment from today on, by day.
-  const payments = new Map<IsoDate, { schedule: RecurringTransaction; categoryId: string }[]>();
+  const bills = new Map<IsoDate, { name: string; categoryId: string; cost: Minor }[]>();
   for (const schedule of schedules) {
-    const categoryId = schedule.categoryId;
-    if (schedule.amount === null || schedule.amount >= 0 || categoryId === null || !known.has(categoryId)) continue;
-    for (const date of occurrences(schedule, today, horizon)) {
+    for (const payment of payments(schedule, today, horizon)) {
+      const { date } = payment;
       if (isPaid(schedule, date, paid.get(schedule.id) ?? [])) continue;
-      payments.set(date, [...(payments.get(date) ?? []), { schedule, categoryId }]);
+      for (const { categoryId, amount } of shares(schedule, payment)) {
+        if (amount === null || amount >= 0 || categoryId === null || !known.has(categoryId)) continue;
+        bills.set(date, [...(bills.get(date) ?? []), { name: schedule.name, categoryId, cost: -amount }]);
+      }
     }
   }
 
@@ -322,11 +326,10 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
           balance.set(id, Math.max(balance.get(id) as Minor, 0) + (existing.get(key(month, id)) ?? 0));
         }
       }
-      for (const { schedule, categoryId } of payments.get(day) ?? []) {
-        const cost = -(schedule.amount as Minor);
+      for (const { name, categoryId, cost } of bills.get(day) ?? []) {
         const had = balance.get(categoryId) as Minor;
         const short = cost - had;
-        if (short > 0) give(month, categoryId, short, { kind: 'payment', name: schedule.name, date: day, cost, had: Math.max(had, 0) });
+        if (short > 0) give(month, categoryId, short, { kind: 'payment', name, date: day, cost, had: Math.max(had, 0) });
         add(balance, categoryId, -cost);
         add(due, key(month, categoryId), cost);
       }

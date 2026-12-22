@@ -2,8 +2,17 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { account, mockApi, onPhone, renderApp } from './harness.tsx';
 
-const gym = { recurringId: 'gym', name: 'Gym', date: '2026-12-10', amount: -3500 as number | null, status: 'late' };
-const nextGym = { ...gym, date: '2026-12-17', status: 'due' };
+const gym = {
+  recurringId: 'gym',
+  name: 'Gym',
+  date: '2026-12-10',
+  amount: -3500 as number | null,
+  status: 'late',
+  due: '2026-12-10',
+  splits: [],
+  usual: { amount: -3500, categoryId: null, isSalary: false },
+};
+const nextGym = { ...gym, date: '2026-12-17', due: '2026-12-17', status: 'due' };
 const option = (id: string, payee: string, amount: number) => ({
   id,
   accountId: 'acc-1',

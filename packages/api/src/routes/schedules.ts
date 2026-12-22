@@ -1,4 +1,4 @@
-import { isoDateSchema, recurringSchema, reorderSchema, toIsoDate, updateRecurringSchema } from '@budget/core';
+import { isoDateSchema, paymentChangeSchema, recurringSchema, reorderSchema, toIsoDate, updateRecurringSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -6,15 +6,17 @@ import { type AppContext, idParam } from './context.ts';
 
 /** One payment of a schedule, by the date it was due. */
 const paymentParam = idParam.extend({ date: isoDateSchema });
+/** One payment of a schedule, by the date the schedule gives it, whenever it's now expected. */
+const changeParam = idParam.extend({ due: isoDateSchema });
 
 /** Scheduled transactions. */
 export function schedulesRoutes({ repository, now, automation }: AppContext) {
   const recurringSummary = async (recurringId: string) =>
-    (await automation.recurringSummaries()).find((summary) => summary.id === recurringId);
+    (await automation.recurringSummaries(toIsoDate(now()))).find((summary) => summary.id === recurringId);
 
   return (
     new Hono()
-      .get('/recurring', async (c) => c.json(await automation.recurringSummaries(), 200))
+      .get('/recurring', async (c) => c.json(await automation.recurringSummaries(toIsoDate(now())), 200))
 
       /** Payments that repeat but have no schedule yet, newest first. */
       .get('/recurring/suggestions', zValidator('query', z.object({ scope: z.enum(['recent', 'all']).optional() })), async (c) =>
@@ -35,7 +37,7 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
 
       .put('/recurring/order', zValidator('json', reorderSchema), async (c) => {
         await repository.reorderRecurring(c.req.valid('json').ids);
-        return c.json(await automation.recurringSummaries(), 200);
+        return c.json(await automation.recurringSummaries(toIsoDate(now())), 200);
       })
 
       .patch('/recurring/:id', zValidator('param', idParam), zValidator('json', updateRecurringSchema), async (c) => {
@@ -68,6 +70,20 @@ export function schedulesRoutes({ repository, now, automation }: AppContext) {
       .delete('/recurring/:id/payments/:date', zValidator('param', paymentParam), async (c) => {
         const { id, date } = c.req.valid('param');
         await automation.unsettlePayment(id, date);
+        return c.json({ ok: true }, 200);
+      })
+
+      /** Changes one payment's date, amount or split, leaving the rest of the schedule as it is. */
+      .put('/recurring/:id/changes/:due', zValidator('param', changeParam), zValidator('json', paymentChangeSchema), async (c) => {
+        const { id, due } = c.req.valid('param');
+        await repository.changePayment(id, due, c.req.valid('json'));
+        return c.json({ ok: true }, 200);
+      })
+
+      /** Puts a changed payment back to what the schedule says. */
+      .delete('/recurring/:id/changes/:due', zValidator('param', changeParam), async (c) => {
+        const { id, due } = c.req.valid('param');
+        await repository.unchangePayment(id, due);
         return c.json({ ok: true }, 200);
       })
 

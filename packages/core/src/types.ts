@@ -1,3 +1,4 @@
+import type { PaymentPart } from './matching.ts';
 import type { TargetProgress, TargetRule } from './targets.ts';
 import type { Minor } from './money.ts';
 import type { IsoDate, Month } from './month.ts';
@@ -189,6 +190,16 @@ export interface ScheduledPayment {
   amount: Minor | null;
   /** paid: a matching transaction was seen; due: still to come; late: its date has passed without one; dismissed: you said it isn't coming. */
   status: 'paid' | 'due' | 'late' | 'dismissed';
+}
+
+/** A scheduled payment still to come, which you can change just this once. */
+export interface ExpectedPayment extends ScheduledPayment {
+  /** The date the schedule gives it; `date` is when it's now expected. */
+  due: IsoDate;
+  /** How you plan to split it; empty to give it all to the schedule's category. */
+  splits: PaymentPart[];
+  /** What the schedule says, before any change to this payment. */
+  usual: { amount: Minor | null; categoryId: string | null; isSalary: boolean };
 }
 
 export interface BudgetGroupLine {

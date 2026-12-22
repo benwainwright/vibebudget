@@ -1,0 +1,111 @@
+import type { Minor } from './money.ts';
+import type { IsoDate } from './month.ts';
+import {
+  addDays,
+  addPeriod,
+  isPaid,
+  occurrences,
+  TOLERANCE_DAYS,
+  type PaymentChange,
+  type PaymentPart,
+  type RecurringTransaction,
+} from './matching.ts';
+import { dateBounds } from './query/index.ts';
+import type { ExpectedPayment } from './types.ts';
+
+/** What working out a schedule's payments needs. */
+type Schedule = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> &
+  Partial<Pick<RecurringTransaction, 'amount' | 'changes' | 'nextDate' | 'query'>>;
+
+/**
+ * A schedule's payments from `from` to `to`, inclusive, by date: as the
+ * schedule has them, but for any you changed, which have the date, amount
+ * and split you gave them.
+ */
+export function payments(schedule: Schedule, from: IsoDate, to: IsoDate): PaymentChange[] {
+  // A change to a date the schedule no longer falls on, as it has been edited since, means nothing now.
+  const changes = (schedule.changes ?? []).filter((change) => occurrences(schedule, change.due, change.due).length > 0);
+  const changed = new Set(changes.map((change) => change.due));
+  return [
+    ...occurrences(schedule, from, to)
+      .filter((date) => !changed.has(date))
+      .map((date) => ({ due: date, date, amount: schedule.amount ?? null, splits: [] })),
+    ...changes.filter((change) => change.date >= from && change.date <= to),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * A schedule's payments from `from` to `to` that nothing in `paid` settles.
+ * None from before it starts, or before its query's first date.
+ */
+export function unpaidPayments(
+  schedule: Schedule & { query: string },
+  paid: readonly IsoDate[],
+  from: IsoDate,
+  to: IsoDate,
+): PaymentChange[] {
+  const start = [schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
+  return payments(schedule, from, to).filter((payment) => payment.due >= start && !isPaid(schedule, payment.date, paid));
+}
+
+/** What a payment gives, or takes from, each category: the schedule's own one, unless you split it. */
+export function shares(
+  schedule: Pick<RecurringTransaction, 'categoryId'>,
+  payment: Pick<PaymentChange, 'amount' | 'splits'>,
+): { categoryId: string | null; amount: Minor | null }[] {
+  if (payment.splits.length === 0) return [{ categoryId: schedule.categoryId, amount: payment.amount }];
+  const totals = new Map<string, Minor>();
+  for (const part of payment.splits) totals.set(part.categoryId, (totals.get(part.categoryId) ?? 0) + part.amount);
+  return [...totals].map(([categoryId, amount]) => ({ categoryId, amount }));
+}
+
+/**
+ * The next payment. A series with a known date follows its calendar from the
+ * last payment seen. A one-off is next until it has been paid. Null for a
+ * series without a date, which has no calendar: see `nextDue`.
+ */
+export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): PaymentChange | null {
+  const { anchorDate, frequency } = schedule;
+  if (anchorDate === null || (frequency === 'once' && lastDate !== null)) return null;
+  // The first could have been brought forward, to before the series starts.
+  if (lastDate === null) {
+    return payments(schedule, addDays(anchorDate, -400), addDays(anchorDate, 400)).find((payment) => payment.due >= anchorDate) ?? null;
+  }
+  const after = addDays(lastDate, TOLERANCE_DAYS[frequency]);
+  return payments(schedule, addDays(after, 1), addDays(after, 400))[0] ?? null;
+}
+
+/** When the next payment is due. A series without a known date follows on from the last payment. */
+export function nextDue(schedule: Schedule, lastDate: IsoDate | null): IsoDate | null {
+  if (schedule.anchorDate !== null || schedule.frequency === 'once') return nextPayment(schedule, lastDate)?.date ?? null;
+  const next = lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
+  const end = dateBounds(schedule.query ?? '').to;
+  // Nothing more is due once a series has ended.
+  return next !== null && end !== null && next > end ? null : next;
+}
+
+/** A payment still to come, with what changing it needs to know. */
+export function expectedPayment(schedule: RecurringTransaction, payment: PaymentChange, today: IsoDate): ExpectedPayment {
+  return {
+    recurringId: schedule.id,
+    name: schedule.name,
+    date: payment.date,
+    amount: payment.amount,
+    status: payment.date < today ? 'late' : 'due',
+    due: payment.due,
+    splits: payment.splits,
+    usual: { amount: schedule.amount, categoryId: schedule.categoryId, isSalary: schedule.isSalary },
+  };
+}
+
+/**
+ * The split you planned for a payment, for the amount it really came to: the
+ * first part takes up the difference. Null when that would leave the first
+ * part nothing, or going the other way.
+ */
+export function fitSplits(splits: readonly PaymentPart[], amount: Minor): PaymentPart[] | null {
+  const [first, ...others] = splits;
+  if (!first) return null;
+  const rest = others.reduce((left, part) => left - part.amount, amount);
+  return rest !== 0 && rest > 0 === first.amount > 0 ? [{ ...first, amount: rest }, ...others] : null;
+}

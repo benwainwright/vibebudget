@@ -1,9 +1,9 @@
-import { addDays, isPaid, occurrences, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
+import { addDays, isPaid, TOLERANCE_DAYS, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
-import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
+import { expectedPayment, payments, shares, unpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
-import type { BudgetMonth, ScheduledPayment } from './types.ts';
+import type { BudgetMonth, ExpectedPayment, ScheduledPayment } from './types.ts';
 
 /** How far either side of today to look for pay days. */
 const PAY_LOOKAROUND_DAYS = 62;
@@ -21,7 +21,8 @@ export function payPeriod(recurring: readonly RecurringTransaction[], today: Iso
     ...new Set(
       recurring
         .filter((schedule) => schedule.isSalary)
-        .flatMap((schedule) => occurrences(schedule, addDays(today, -PAY_LOOKAROUND_DAYS), addDays(today, PAY_LOOKAROUND_DAYS))),
+        .flatMap((schedule) => payments(schedule, addDays(today, -PAY_LOOKAROUND_DAYS), addDays(today, PAY_LOOKAROUND_DAYS)))
+        .map((payment) => payment.date),
     ),
   ].sort();
   const last = days.filter((day) => day <= today).pop();
@@ -66,14 +67,17 @@ export function billsDue(
   const lines = new Set(budget.groups.flatMap((group) => group.categories).map((line) => line.id));
   const unpaid = new Map<string, ScheduledPayment[]>();
   for (const schedule of recurring) {
-    if (schedule.categoryId === null || !lines.has(schedule.categoryId) || schedule.amount === null || schedule.amount >= 0) continue;
     const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    for (const date of occurrences(schedule, period.from, period.to)) {
+    for (const payment of payments(schedule, period.from, period.to)) {
+      const { date } = payment;
       if (isPaid(schedule, date, paid)) continue;
       const status = addDays(date, TOLERANCE_DAYS[schedule.frequency]) < today ? 'late' : 'due';
-      const list = unpaid.get(schedule.categoryId) ?? [];
-      list.push({ recurringId: schedule.id, name: schedule.name, date, amount: schedule.amount, status });
-      unpaid.set(schedule.categoryId, list);
+      for (const { categoryId, amount } of shares(schedule, payment)) {
+        if (categoryId === null || !lines.has(categoryId) || amount === null || amount >= 0) continue;
+        const list = unpaid.get(categoryId) ?? [];
+        list.push({ recurringId: schedule.id, name: schedule.name, date, amount, status });
+        unpaid.set(categoryId, list);
+      }
     }
   }
   return [...unpaid].map(([categoryId, payments]) => ({
@@ -123,21 +127,12 @@ export function upcomingPayments(
   recurring: readonly RecurringTransaction[],
   matches: readonly ScheduleMatch[],
   today: IsoDate,
-): ScheduledPayment[] {
-  const upcoming: ScheduledPayment[] = [];
+): ExpectedPayment[] {
+  const upcoming: ExpectedPayment[] = [];
   for (const schedule of recurring) {
     const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    // Nothing before the schedule starts, or before its query's first date, or more than a month back.
-    const from = [addDays(today, -OVERDUE_DAYS), schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
-    for (const date of occurrences(schedule, from, addDays(today, UPCOMING_DAYS))) {
-      if (isPaid(schedule, date, paid)) continue;
-      upcoming.push({
-        recurringId: schedule.id,
-        name: schedule.name,
-        date,
-        amount: schedule.amount,
-        status: date < today ? 'late' : 'due',
-      });
+    for (const payment of unpaidPayments(schedule, paid, addDays(today, -OVERDUE_DAYS), addDays(today, UPCOMING_DAYS))) {
+      upcoming.push(expectedPayment(schedule, payment, today));
     }
   }
   return upcoming.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
@@ -150,7 +145,7 @@ export interface Dashboard {
   /** Every category's bills still to pay this pay period, whether it can cover them or not. */
   billsDue: BillsDue[];
   /** Scheduled payments due in the next week, and ones that are overdue. */
-  upcoming: ScheduledPayment[];
+  upcoming: ExpectedPayment[];
   /** On-budget transactions this month, then pending card payments, with no category yet; oldest first. */
   toCategorise: ToCategorise[];
   /** The month those transactions are in ("YYYY-MM"). */

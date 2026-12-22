@@ -1,4 +1,4 @@
-import type { Matchable, RecurringTransaction, Rule } from './matching.ts';
+import { recognises, type Matchable, type RecurringTransaction, type Rule } from './matching.ts';
 import { matchesQueryText, NO_NAMES, type QueryNames } from './query/index.ts';
 import { SPLIT_CATEGORY_ID } from './types.ts';
 
@@ -98,7 +98,7 @@ export function explainCategory(
 ): CategoryExplanation {
   const matches = (query: string) => matchesQueryText(query, transaction, names);
 
-  const matchingSchedules = recurring.filter((schedule) => matches(schedule.query));
+  const matchingSchedules = recurring.filter((schedule) => recognises(schedule, transaction, names));
   const first = matchingSchedules[0];
   const scheduleCategory = first?.categoryId ?? null;
   const schedules = matchingSchedules.map((schedule): ScheduleStep => ({

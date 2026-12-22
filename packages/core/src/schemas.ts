@@ -297,6 +297,34 @@ export const updateRecurringSchema = z
   })
   .refine(oneOffHasDate, ONE_OFF_DATE);
 
+/** One payment of a schedule, changed just this once. */
+export const paymentChangeSchema = z
+  .object({
+    date: isoDateSchema,
+    amount: amountSchema.nullable(),
+    splits: z
+      .array(
+        z.object({
+          categoryId: z
+            .string()
+            .min(1)
+            .refine((id) => id !== TRANSFER_CATEGORY_ID, 'Part of a scheduled payment can’t be a transfer'),
+          amount: amountSchema,
+        }),
+      )
+      .max(20)
+      .refine((splits) => splits.length !== 1, 'Split across at least two categories')
+      .default([]),
+  })
+  .refine(({ amount, splits }) => splits.length === 0 || splits.reduce((total, part) => total + part.amount, 0) === amount, {
+    message: 'The parts must add up to the amount',
+    path: ['splits'],
+  })
+  .refine(({ amount, splits }) => splits.every((part) => part.amount !== 0 && part.amount > 0 === (amount as number) > 0), {
+    message: 'Each part needs an amount, going the same way as the payment',
+    path: ['splits'],
+  });
+
 /** Splits a transaction across categories. An empty list puts it back to a single category (none). */
 /** A part of a transaction typed in by hand: a category and an amount, and who was paid if it's someone else. */
 const handPartSchema = z.object({
@@ -415,6 +443,7 @@ export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
 export type RuleInput = z.infer<typeof ruleSchema>;
 export type UpdateRuleInput = z.infer<typeof updateRuleSchema>;
 export type RecurringInput = z.infer<typeof recurringSchema>;
+export type PaymentChangeInput = z.infer<typeof paymentChangeSchema>;
 export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;
 
 /** Deleting a category or group: where its transactions and assigned money go. Left out, they become uncategorised. */

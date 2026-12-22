@@ -12,6 +12,7 @@ import { Alert, Button, Card, Flex, Grid, Skeleton, Table, Tag, Typography } fro
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { ChangedNote, ChangePayment } from '../components/ChangePayment.tsx';
 import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
 import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
 import { useForecastTargets } from '../components/ForecastReport.tsx';
@@ -300,20 +301,24 @@ export function DashboardPage() {
         ) : (
           <Flex vertical gap={6} data-testid="upcoming">
             {data.upcoming.map((payment) => (
-              <Flex key={`${payment.recurringId}-${payment.date}`} justify="space-between" gap={8} align="center">
-                <Flex gap={6} align="center" wrap>
-                  <Typography.Text style={{ minWidth: 90 }}>{formatDate(payment.date)}</Typography.Text>
-                  <Link to={searchLink(clause('schedule', payment.name))}>{payment.name}</Link>
-                  {payment.status === 'late' && (
-                    <>
-                      <Tag color="red" title="Its date has passed and no transaction has matched it yet">
-                        Overdue
-                      </Tag>
-                      <OverduePayment payment={payment} />
-                    </>
-                  )}
+              <Flex key={`${payment.recurringId}-${payment.due}`} vertical>
+                <Flex justify="space-between" gap={8} align="center">
+                  <Flex gap={6} align="center" wrap>
+                    <Typography.Text style={{ minWidth: 90 }}>{formatDate(payment.date)}</Typography.Text>
+                    <Link to={searchLink(clause('schedule', payment.name))}>{payment.name}</Link>
+                    {payment.status === 'late' && (
+                      <>
+                        <Tag color="red" title="Its date has passed and no transaction has matched it yet">
+                          Overdue
+                        </Tag>
+                        <OverduePayment payment={payment} />
+                      </>
+                    )}
+                    <ChangePayment payment={payment} />
+                  </Flex>
+                  {payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
                 </Flex>
-                {payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
+                <ChangedNote payment={payment} />
               </Flex>
             ))}
           </Flex>

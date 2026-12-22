@@ -88,6 +88,7 @@ export function RecurringForm({
                 lastDate: null,
                 lastAmount: null,
                 nextDue: input.nextDate ?? input.anchorDate,
+                next: null,
                 settledByHand: null,
                 ...input,
               },

@@ -190,6 +190,17 @@ body {
 .plain-button:disabled {
   cursor: default;
 }
+/* A small link in a row, with more room to tap than its text. */
+.row-action {
+  padding: 8px 6px;
+  margin: -8px -6px;
+}
+/* One part of a payment being split, in a sheet. */
+.sheet-part {
+  padding: 12px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
 /* An amount in a report that opens what it's made of. */
 .report-amount:hover,
 .report-amount:focus-visible {

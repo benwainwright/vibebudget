@@ -85,6 +85,19 @@ export class HomePage extends Component {
       .click();
   }
 
+  /** Changes one payment that's coming up: its date, and an amount on top of the usual for another category. */
+  async changeUpcoming(name: string, { date, onTop, category }: { date: string; onTop: string; category: string }) {
+    await this.upcoming.getByRole('button', { name: `Change ${name}` }).click();
+    const sheet = this.dialog(`Change ${name}`);
+    await sheet.getByLabel('Date').fill(date);
+    await sheet.getByRole('button', { name: 'Split it' }).click();
+    await sheet.getByLabel('Part 1 amount').fill(onTop);
+    await sheet.getByRole('button', { name: /On top of the usual/ }).click();
+    await sheet.getByLabel('Part 1 goes to').click();
+    await this.page.locator('.ant-select-dropdown:visible').getByText(category, { exact: true }).click();
+    await sheet.getByRole('button', { name: 'Save for this payment' }).click();
+  }
+
   get forecast(): Locator {
     return this.page.getByTestId('forecast-summary');
   }

@@ -1,4 +1,4 @@
-import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, type Condition } from '@budget/core';
+import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, type Condition, type PaymentPart } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
@@ -226,6 +226,24 @@ export const settledPayments = pgTable(
       .references(() => transactions.id, { onDelete: 'cascade' }),
   },
   (table) => [primaryKey({ columns: [table.recurringId, table.date] })],
+);
+
+/** One payment of a schedule that you expect on another date, for another amount, or split. The rest stay as scheduled. */
+export const paymentChanges = pgTable(
+  'payment_changes',
+  {
+    recurringId: text('recurring_id')
+      .notNull()
+      .references(() => recurringTransactions.id, { onDelete: 'cascade' }),
+    /** The date the schedule gives it. */
+    due: text('due').notNull(),
+    /** When it's now expected. */
+    date: text('date').notNull(),
+    /** Null for any amount. */
+    amount: integer('amount'),
+    splits: jsonb('splits').$type<PaymentPart[]>().notNull().default([]),
+  },
+  (table) => [primaryKey({ columns: [table.recurringId, table.due] })],
 );
 
 /** A transaction spread across several categories. The parts add up to the transaction's amount. */

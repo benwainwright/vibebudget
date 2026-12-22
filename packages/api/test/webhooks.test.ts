@@ -276,6 +276,53 @@ describe('Monzo webhooks', () => {
     expect(logs).toContain('[webhook] Monzo’s message wasn’t in the shape expected {"body":"{\\"nope\\":1}"}');
   });
 
+  it('splits pay that comes early with expenses in it, before auto budget shares out the rest', async () => {
+    await link();
+    const { id: groupId } = (await m.call('POST', '/groups', { name: 'All' })).body;
+    const category = async (name: string) => (await m.call('POST', '/categories', { groupId, name })).body.id as string;
+    const [expenses, savings] = [await category('Expenses'), await category('Savings')];
+    await m.call('PUT', `/budget/2026-12/categories/${savings}/target`, { amount: 100_000_000 });
+    await m.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+    const { id } = (
+      await m.call('POST', '/recurring', {
+        name: 'Salary',
+        frequency: 'monthly',
+        amount: 300000,
+        anchorDate: '2026-12-18',
+        categoryId: INCOME_CATEGORY_ID,
+        isSalary: true,
+        query: 'payee ~ "acme payroll" and amount >= 2700 and amount <= 3300',
+      })
+    ).body;
+    const splits = [
+      { categoryId: INCOME_CATEGORY_ID, amount: 300000 },
+      { categoryId: expenses, amount: 140000 },
+    ];
+    expect((await m.call('PUT', `/recurring/${id}/changes/2026-12-18`, { date: '2026-12-14', amount: 440000, splits })).status).toBe(200);
+    const before = (await m.call('GET', '/budget/2026-12')).body.readyToAssign;
+
+    const data = {
+      account_id: 'acc_mock_monzo',
+      id: 'tx_pay',
+      amount: 441250,
+      created: '2026-12-14T06:00:00Z',
+      description: 'ACME PAYROLL',
+    };
+    await send({ type: 'transaction.created', data: { ...data, settled: '2026-12-14T06:00:00Z' } });
+    const [salary] = (await m.call('GET', '/transactions?q=payee ~ "acme payroll"')).body.items;
+    expect(salary).toMatchObject({
+      categoryId: 'split',
+      recurringId: id,
+      splits: [{ amount: 301250 }, { categoryId: expenses, amount: 140000 }],
+    });
+    const budget = (await m.call('GET', '/budget/2026-12')).body;
+    const available = Object.fromEntries(
+      budget.groups[0].categories.map((line: { name: string; available: number }) => [line.name, line.available]),
+    );
+    expect(available).toEqual({ Expenses: 140000, Savings: before + 301250 });
+    expect(budget.readyToAssign).toBe(0);
+  });
+
   it('ignores other events and unknown accounts, and has Monzo try again when recording fails', async () => {
     await link();
     expect(await (await send({ type: 'balance.updated' })).json()).toEqual({ ignored: true });

@@ -1,9 +1,9 @@
 import { autoBudget } from './autobudget.ts';
 import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
-import { LATE_DAYS, addDays, isPaid, occurrences, type RecurringTransaction } from './matching.ts';
+import { LATE_DAYS, addDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
-import { dateBounds } from './query/index.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
+import { shares, unpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import { isShortTarget, ruleOf, targetDates } from './targets.ts';
 import { INCOME_CATEGORY_ID, type BudgetCategoryLine } from './types.ts';
@@ -114,7 +114,12 @@ export interface ForecastInput {
 
 const lastDay = (month: Month): IsoDate => addDays(`${addMonths(month, 1)}-01`, -1);
 
-type Planned = Omit<ForecastEvent, 'balance' | 'funded' | 'setAside' | 'fromSetAside'> & { due: IsoDate };
+type Planned = Omit<ForecastEvent, 'balance' | 'funded' | 'setAside' | 'fromSetAside'> & {
+  /** When it was expected, if that has passed. */
+  expected: IsoDate;
+  /** For a scheduled payment, what it gives or takes from each category. */
+  parts: { categoryId: string | null; amount: Minor }[];
+};
 
 /**
  * Money on hand each day from today, if every scheduled payment is made and
@@ -145,18 +150,18 @@ export function forecast(input: ForecastInput): Forecast {
   const planned: Planned[] = [];
   const scheduledCategories = new Set<string>();
   for (const schedule of recurring) {
-    if (schedule.amount === null) continue;
-    if (schedule.categoryId !== null && schedule.amount < 0) scheduledCategories.add(schedule.categoryId);
+    if (schedule.categoryId !== null && schedule.amount !== null && schedule.amount < 0) scheduledCategories.add(schedule.categoryId);
     const paid = input.matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    const from = [addDays(today, -LATE_DAYS), schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
-    for (const date of occurrences(schedule, from, to)) {
-      if (isPaid(schedule, date, paid)) continue;
+    for (const payment of unpaidPayments(schedule, paid, addDays(today, -LATE_DAYS), to)) {
+      const { date, amount } = payment;
+      if (amount === null) continue;
       const late = date < today;
       planned.push({
         date: late ? today : date,
-        due: date,
+        expected: date,
+        parts: shares(schedule, payment) as Planned['parts'],
         name: schedule.name,
-        amount: schedule.amount,
+        amount,
         kind: 'scheduled',
         recurringId: schedule.id,
         categoryId: schedule.categoryId,
@@ -177,7 +182,8 @@ export function forecast(input: ForecastInput): Forecast {
       for (const date of targetDates(rule, start, lastDay(month))) {
         planned.push({
           date,
-          due: date,
+          expected: date,
+          parts: [],
           name: category.name,
           amount: -rule.amount,
           kind: 'target',
@@ -236,7 +242,7 @@ export function forecast(input: ForecastInput): Forecast {
       setAside = setAsideFor(budget, long, month);
     }
     for (; next < planned.length && (planned[next] as Planned).date === date; next++) {
-      const { due, ...event } = planned[next] as Planned;
+      const { expected, parts, ...event } = planned[next] as Planned;
       let funded: Minor | null = null;
       if (event.kind === 'target') {
         // Every category with a target is in the budget, in its group.
@@ -247,13 +253,15 @@ export function forecast(input: ForecastInput): Forecast {
         summary.unfunded += -event.amount - funded;
         if (input.targets === 'funded') event.amount = 0 - funded;
       } else {
-        paid.set(event.recurringId as string, [...(paid.get(event.recurringId as string) ?? []), due]);
+        paid.set(event.recurringId as string, [...(paid.get(event.recurringId as string) ?? []), expected]);
       }
       onHand += event.amount;
-      const category = event.categoryId ?? (event.amount > 0 ? INCOME_CATEGORY_ID : null);
-      transactions.push({ date, amount: event.amount, categoryId: category });
       const before = setAside;
-      if (category !== null && long.has(category)) setAside = setAsideFor(budget, long, month);
+      for (const part of event.kind === 'target' ? [event] : parts) {
+        const category = part.categoryId ?? (part.amount > 0 ? INCOME_CATEGORY_ID : null);
+        transactions.push({ date, amount: part.amount, categoryId: category });
+        if (category !== null && long.has(category)) setAside = setAsideFor(budget, long, month);
+      }
       const fromSetAside = Math.max(before - setAside, 0);
       if (event.amount > 0) summary.income += event.amount;
       else summary.bills += event.amount;

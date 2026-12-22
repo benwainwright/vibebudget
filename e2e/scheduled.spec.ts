@@ -158,3 +158,19 @@ test('matches an overdue payment to the transaction that paid it, and dismisses 
   await expect(home.upcoming).toContainText('Magazine');
   await expect(home.upcoming).not.toContainText('Boiler cover');
 });
+
+test('changes the date and split of one payment coming up, and puts it back', async () => {
+  const { home, scheduled } = app;
+  await api.schedule({ name: 'Salary', amount: 300000, anchorDate: days(5), categoryId: 'income', isSalary: true, query: 'payee = acme' });
+  await home.goto();
+  await home.changeUpcoming('Salary', { date: days(1), onTop: '1400', category: 'Subscriptions' });
+  await expect(home.upcoming).toContainText('£4,400.00');
+  await expect(home.upcoming).toContainText('£3,000.00 to Ready to Assign, £1,400.00 to Subscriptions');
+
+  await scheduled.goto();
+  const row = scheduled.schedule('Salary');
+  await expect(row).toContainText('£1,400.00 to Subscriptions');
+  await row.getByRole('button', { name: /^Change Salary/ }).click();
+  await app.page.getByRole('button', { name: 'Put back as scheduled' }).click();
+  await expect(row).not.toContainText('Just this once');
+});

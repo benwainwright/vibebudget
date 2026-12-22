@@ -1,12 +1,14 @@
 import {
   addDays,
   automate,
+  expectedPayment,
   explainCategory,
   type CategoryExplanation,
   findSchedules,
   matchesQueryText,
   INCOME_CATEGORY_ID,
   nextDue,
+  nextPayment,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   type IsoDate,
@@ -285,19 +287,22 @@ export class Automation {
   }
 
   /** Each recurring transaction with what has matched it so far and when the next is due. */
-  async recurringSummaries(): Promise<RecurringSummary[]> {
+  async recurringSummaries(today: IsoDate): Promise<RecurringSummary[]> {
     const [recurring, matches] = await Promise.all([this.repository.listRecurring(), this.repository.recurringMatches()]);
     return recurring.map((series) => {
       const own = matches.filter((match) => match.recurringId === series.id);
       const seen = own.flatMap((match) => (match.transaction ? [match.transaction] : []));
       const latest = (settled: typeof own) => [...settled].sort((a, b) => b.date.localeCompare(a.date))[0];
       const byHand = latest(own.filter((match) => match.byHand));
+      const lastSettled = latest(own)?.date ?? null;
+      const next = nextPayment(series, lastSettled);
       return {
         ...series,
         matched: seen.length,
         lastDate: seen[0]?.date ?? null,
         lastAmount: seen[0]?.amount ?? null,
-        nextDue: nextDue(series, latest(own)?.date ?? null),
+        nextDue: nextDue(series, lastSettled),
+        next: next && expectedPayment(series, next, today),
         settledByHand: byHand ? { date: byHand.date, dismissed: byHand.dismissed } : null,
       };
     });

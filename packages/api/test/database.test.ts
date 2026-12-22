@@ -168,6 +168,7 @@ describe('schema', () => {
       schema.deletedImports,
       schema.pendingTransactions,
       schema.settledPayments,
+      schema.paymentChanges,
     ].flatMap((table) => getTableConfig(table).foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name));
     expect(references).toEqual([
       'bank_links',
@@ -190,6 +191,7 @@ describe('schema', () => {
       'recurring_transactions',
       'recurring_transactions',
       'transactions',
+      'recurring_transactions',
     ]);
   });
 });

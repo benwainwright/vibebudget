@@ -28,6 +28,7 @@ const TABLES = {
   categoryTargets: schema.categoryTargets,
   rules: schema.rules,
   recurringTransactions: schema.recurringTransactions,
+  paymentChanges: schema.paymentChanges,
   transactions: schema.transactions,
   settledPayments: schema.settledPayments,
   transactionSplits: schema.transactionSplits,

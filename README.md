@@ -45,6 +45,13 @@ runs locally with one command and no database to install.
   settles that one payment: pick the transaction that paid it if the schedule
   didn't recognise it, or dismiss it if it isn't coming. Later payments stay
   scheduled, and the Scheduled page can undo it.
+- **Change**, beside a payment coming up on the home page or next due on the
+  Scheduled page, changes just that one: its date, its amount, and how it's
+  split between categories, such as pay that comes early with expenses in it.
+  The budget, forecast, pay periods and auto budget all go by the change. The
+  transaction is still recognised when it arrives, and split as you planned
+  before auto budget shares it out; if it comes to a different amount, the part
+  marked "the rest" takes the difference.
 - Imported transactions are categorised automatically when you've categorised
   the same payee before.
 - Linking a bank imports its full history (as far back as the bank allows), plus

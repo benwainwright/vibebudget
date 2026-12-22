@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { client, unwrap } from '../../api.ts';
 import { inOrder, isUnsaved, updateList, updateTransactions } from '../../cache.ts';
+import { ChangedNote, ChangePayment } from '../../components/ChangePayment.tsx';
 import { DeleteButton } from '../../components/DeleteButton.tsx';
 import { SETTLING_AFFECTS } from '../../components/OverduePayment.tsx';
 import { QueryText } from '../../components/QueryInput.tsx';
@@ -96,9 +97,13 @@ function LastSeen({ series }: { series: RecurringSummary }) {
 function NextDue({ series, today }: { series: RecurringSummary; today: string }) {
   if (!series.nextDue) return null;
   return (
-    <Flex gap={6} align="center">
-      <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
-      {series.nextDue < today && <Tag color="orange">Late</Tag>}
+    <Flex vertical style={{ maxWidth: 260 }}>
+      <Flex gap={6} align="center">
+        <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
+        {series.nextDue < today && <Tag color="orange">Late</Tag>}
+        {series.next && <ChangePayment payment={series.next} />}
+      </Flex>
+      {series.next && <ChangedNote payment={series.next} />}
     </Flex>
   );
 }

@@ -1,13 +1,16 @@
 import {
   addDays,
+  fitSplits,
   isPaid,
-  occurrences,
   OVERDUE_DAYS,
   pairDistance,
+  payments,
   SPLIT_CATEGORY_ID,
   TOLERANCE_DAYS,
   TRANSFER_CATEGORY_ID,
   type IsoDate,
+  type PaymentChange,
+  type PaymentChangeInput,
   type RecurringInput,
   type RecurringTransaction,
   type Transaction,
@@ -17,7 +20,7 @@ import { and, asc, desc, eq, gt, gte, isNotNull, isNull, lt, lte, notInArray, or
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
 import { RECURRING_COLUMNS, id, ON_BOOKS, STARTING_BALANCE_ID, toTransaction } from './shared.ts';
-import { ImportStore } from './imports.ts';
+import { ImportStore, wholePart } from './imports.ts';
 
 /** A payment of a schedule that is settled: by a transaction, or because you dismissed it. */
 export interface RecurringMatch {
@@ -34,10 +37,17 @@ export interface RecurringMatch {
 /** Scheduled transactions, and the transactions they matched. */
 export class ScheduleStore extends ImportStore {
   async listRecurring(): Promise<RecurringTransaction[]> {
-    return this.db
-      .select(RECURRING_COLUMNS)
-      .from(schema.recurringTransactions)
-      .orderBy(asc(schema.recurringTransactions.sortOrder), asc(schema.recurringTransactions.id));
+    const [schedules, changes] = await Promise.all([
+      this.db
+        .select(RECURRING_COLUMNS)
+        .from(schema.recurringTransactions)
+        .orderBy(asc(schema.recurringTransactions.sortOrder), asc(schema.recurringTransactions.id)),
+      this.db.select().from(schema.paymentChanges).orderBy(asc(schema.paymentChanges.due)),
+    ]);
+    return schedules.map((schedule) => ({
+      ...schedule,
+      changes: changes.filter((change) => change.recurringId === schedule.id).map(({ recurringId: _, ...change }) => change),
+    }));
   }
 
   async createRecurring(input: RecurringInput): Promise<RecurringTransaction> {
@@ -88,30 +98,80 @@ export class ScheduleStore extends ImportStore {
       .where(and(eq(schema.transactions.recurringId, recurringId), notInArray(schema.transactions.id, byHand)));
   }
 
-  /** A schedule's payment due on `date`, before `today`, that nothing has settled. */
-  private async overduePayment(recurringId: string, date: IsoDate, today: IsoDate): Promise<RecurringTransaction> {
-    const schedule = (await this.listRecurring()).find((candidate) => candidate.id === recurringId);
+  /** A schedule, and the dates its payments were settled. */
+  private async scheduleAndSettled(recurringId: string): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
+    const [schedules, matches] = await Promise.all([this.listRecurring(), this.recurringMatches()]);
+    const schedule = schedules.find((candidate) => candidate.id === recurringId);
     if (!schedule) throw new NotFoundError('Recurring transaction', recurringId);
-    if (date >= today || occurrences(schedule, date, date).length === 0) {
-      throw new BadRequestError(`${schedule.name} has no overdue payment on that date`);
-    }
-    const settled = (await this.recurringMatches()).filter((match) => match.recurringId === recurringId).map((match) => match.date);
+    return { schedule, settled: matches.filter((match) => match.recurringId === recurringId).map((match) => match.date) };
+  }
+
+  /** A schedule's payment expected on `date`, before `today`, that nothing has settled. */
+  private async overduePayment(
+    recurringId: string,
+    date: IsoDate,
+    today: IsoDate,
+  ): Promise<{ schedule: RecurringTransaction; payment: PaymentChange }> {
+    const { schedule, settled } = await this.scheduleAndSettled(recurringId);
+    const [payment] = payments(schedule, date, date);
+    if (date >= today || !payment) throw new BadRequestError(`${schedule.name} has no overdue payment on that date`);
     if (isPaid(schedule, date, settled)) throw new BadRequestError('That payment has already been matched or dismissed');
-    return schedule;
+    return { schedule, payment };
+  }
+
+  /** The schedule of a payment that can be changed, as nothing has settled it yet, by the date the schedule gives it. */
+  private async changeable(recurringId: string, due: IsoDate): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
+    const found = await this.scheduleAndSettled(recurringId);
+    const { schedule, settled } = found;
+    const [usual] = payments({ ...schedule, changes: [] }, due, due);
+    if (!usual) throw new BadRequestError(`${schedule.name} has no payment on that date`);
+    const { date } = schedule.changes?.find((change) => change.due === due) ?? usual;
+    if (isPaid(schedule, date, settled)) throw new BadRequestError('That payment has already been matched or dismissed');
+    return found;
+  }
+
+  /**
+   * Changes one payment, by the date the schedule gives it: when it's
+   * expected, for how much, and how it's split. The rest of the schedule
+   * stays as it is.
+   */
+  async changePayment(recurringId: string, due: IsoDate, change: PaymentChangeInput): Promise<void> {
+    const { schedule, settled } = await this.changeable(recurringId, due);
+    for (const { categoryId } of change.splits) await this.requireCategory(categoryId, true);
+    // Any closer, and one transaction would count as both payments.
+    const tolerance = TOLERANCE_DAYS[schedule.frequency];
+    const clash = payments(schedule, addDays(change.date, -tolerance), addDays(change.date, tolerance)).find(
+      (payment) => payment.due !== due,
+    );
+    if (clash) throw new BadRequestError(`That’s too close to the payment on ${clash.date} to tell them apart`);
+    if (isPaid(schedule, change.date, settled)) throw new BadRequestError('A payment has already arrived around that date');
+    await this.db
+      .insert(schema.paymentChanges)
+      .values({ recurringId, due, ...change })
+      .onConflictDoUpdate({ target: [schema.paymentChanges.recurringId, schema.paymentChanges.due], set: change });
+  }
+
+  /** Puts a payment you changed back to what the schedule says. */
+  async unchangePayment(recurringId: string, due: IsoDate): Promise<void> {
+    await this.changeable(recurringId, due);
+    await this.db
+      .delete(schema.paymentChanges)
+      .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
   }
 
   /** The transactions that could be an overdue payment its schedule didn't recognise, likeliest first. */
   async overdueOptions(recurringId: string, due: IsoDate, today: IsoDate): Promise<Transaction[]> {
-    return this.couldPay(await this.overduePayment(recurringId, due, today), due, today);
+    const { schedule, payment } = await this.overduePayment(recurringId, due, today);
+    return this.couldPay(schedule, payment, today);
   }
 
   /**
-   * The transactions that could be the payment due on `due`, likeliest first:
+   * The transactions that could be the payment, likeliest first:
    * from a month before it until today, going the same way, and not already
    * paying something scheduled.
    */
-  private async couldPay(schedule: RecurringTransaction, due: IsoDate, today: IsoDate): Promise<Transaction[]> {
-    const { amount } = schedule;
+  private async couldPay(schedule: RecurringTransaction, payment: PaymentChange, today: IsoDate): Promise<Transaction[]> {
+    const { amount, date: due } = payment;
     const rows = await this.db
       .select({ transaction: schema.transactions })
       .from(schema.transactions)
@@ -136,7 +196,7 @@ export class ScheduleStore extends ImportStore {
         // One the schedule did recognise counts only if it came too late, or early, to pay any of its dates.
         .filter(
           ({ recurringId: linked, date }) =>
-            linked === null || occurrences(schedule, addDays(date, -tolerance), addDays(date, tolerance)).length === 0,
+            linked === null || payments(schedule, addDays(date, -tolerance), addDays(date, tolerance)).length === 0,
         )
         .sort((a, b) => distance(a) - distance(b))
     );
@@ -144,23 +204,26 @@ export class ScheduleStore extends ImportStore {
 
   /**
    * Settles an overdue payment yourself: with the transaction that paid it,
-   * which joins the schedule and takes its category unless you chose another,
+   * which joins the schedule and takes its category, or the split you planned, unless you chose another,
    * or with null to dismiss it, as it isn't coming.
    */
   async settlePayment(recurringId: string, due: IsoDate, today: IsoDate, transactionId: string | null): Promise<void> {
-    const schedule = await this.overduePayment(recurringId, due, today);
+    const { schedule, payment } = await this.overduePayment(recurringId, due, today);
     if (transactionId === null) {
       await this.db.insert(schema.settledPayments).values({ recurringId, date: due });
       return;
     }
-    const transaction = (await this.couldPay(schedule, due, today)).find((option) => option.id === transactionId);
+    const transaction = (await this.couldPay(schedule, payment, today)).find((option) => option.id === transactionId);
     if (!transaction) throw new BadRequestError('That transaction can’t be matched to this payment');
     await this.db.insert(schema.settledPayments).values({ recurringId, date: due, transactionId });
     await this.db.update(schema.transactions).set({ recurringId }).where(eq(schema.transactions.id, transactionId));
     const keeps =
       transaction.categoryByHand || transaction.categoryId === SPLIT_CATEGORY_ID || transaction.categoryId === TRANSFER_CATEGORY_ID;
     // Kept as if you chose it, as the rules and schedules that run later don't know this transaction is the payment.
-    if (schedule.categoryId !== null && !keeps) await this.updateTransaction(transactionId, { categoryId: schedule.categoryId });
+    if (keeps) return;
+    const splits = fitSplits(payment.splits, transaction.amount);
+    if (splits) await this.splitTransaction(transactionId, splits.map(wholePart));
+    else if (schedule.categoryId !== null) await this.updateTransaction(transactionId, { categoryId: schedule.categoryId });
   }
 
   /** Forgets that you matched or dismissed a payment. Returns the transaction it was matched to, or null. */

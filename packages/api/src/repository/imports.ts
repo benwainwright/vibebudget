@@ -1,6 +1,16 @@
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID, type StatementRow, type Transaction } from '@budget/core';
+import {
+  fitSplits,
+  isPaid,
+  SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  INCOME_CATEGORY_ID,
+  type PaymentPart,
+  type Split,
+  type StatementRow,
+  type Transaction,
+} from '@budget/core';
 import { NotFoundError } from '../errors.ts';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import {
   type ImportedTransaction,
@@ -14,6 +24,9 @@ import {
   IMPORT_BATCH,
 } from './shared.ts';
 import { TypedInStore } from './typed-in.ts';
+
+/** A part of a planned split, as a part of a transaction. */
+export const wholePart = (part: PaymentPart): Split => ({ ...part, payee: '', transferAccountId: null });
 
 /** Bringing in transactions from the bank, and what rules chose for them. */
 export class ImportStore extends TypedInStore {
@@ -131,8 +144,58 @@ export class ImportStore extends TypedInStore {
         const to = transfers.get(row.importId as string);
         if (to) await this.makeTransfer(row.id, to);
       }
+      const byImportId = new Map(fresh.map((transaction) => [transaction.importId, transaction]));
+      await this.splitAsPlanned(
+        inserted.flatMap((row) => {
+          const transaction = byImportId.get(row.importId as string) as ImportedTransaction;
+          const { recurringId, categoryByHand, transferAccountId } = transaction;
+          return recurringId && !categoryByHand && !transferAccountId ? [{ ...transaction, id: row.id, recurringId }] : [];
+        }),
+      );
     }
     return added;
+  }
+
+  /**
+   * Splits new transactions that are payments you planned to split. Kept as
+   * if you'd split them yourself, so rules leave them alone. Only the first
+   * to pay each one is split.
+   */
+  private async splitAsPlanned(arrived: readonly { id: string; recurringId: string; date: string; amount: number }[]): Promise<void> {
+    if (arrived.length === 0) return;
+    const changes = await this.db
+      .select({ change: schema.paymentChanges, frequency: schema.recurringTransactions.frequency })
+      .from(schema.paymentChanges)
+      .innerJoin(schema.recurringTransactions, eq(schema.paymentChanges.recurringId, schema.recurringTransactions.id))
+      .where(
+        and(
+          inArray(
+            schema.paymentChanges.recurringId,
+            arrived.map((transaction) => transaction.recurringId),
+          ),
+          sql`${schema.paymentChanges.splits} <> '[]'::jsonb`,
+        ),
+      );
+    for (const { change, frequency } of changes) {
+      const pays = (transaction: { date: string }) => isPaid({ frequency }, change.date, [transaction.date]);
+      const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && pays(transaction));
+      const splits = payment && fitSplits(change.splits, payment.amount);
+      if (!splits) continue;
+      const others = await this.db
+        .select({ date: schema.transactions.date })
+        .from(schema.transactions)
+        .where(
+          and(
+            ON_BOOKS,
+            eq(schema.transactions.recurringId, change.recurringId),
+            notInArray(
+              schema.transactions.id,
+              arrived.map((transaction) => transaction.id),
+            ),
+          ),
+        );
+      if (!others.some(pays)) await this.splitTransaction(payment.id, splits.map(wholePart));
+    }
   }
 
   /**
