@@ -172,6 +172,12 @@ export interface BudgetCategoryLine {
   target: Minor | null;
   /** How much of `target` the month has: what's assigned, plus what was left over for a refill. */
   targetFunded: Minor;
+  /**
+   * What a longer target will likely ask of a month still to come: `target`
+   * as it would be with every month before it, from this one, having met its
+   * own. Null for other targets and months, where `target` says it.
+   */
+  targetLikely?: Minor | null;
   /** The target itself. */
   targetRule: TargetRule | null;
   /** How far through funding the target is, or null without one. Left out by the app before the server says. */

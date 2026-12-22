@@ -1,6 +1,6 @@
 import { sum, type Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type Month } from './month.ts';
-import { leftoverCounts, ruleOf, targetMonth, type TargetRule } from './targets.ts';
+import { isShortTarget, leftoverCounts, ruleOf, targetMonth, type TargetRule } from './targets.ts';
 import {
   INCOME_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
@@ -57,6 +57,42 @@ function addTo(ledger: Ledger, month: Month, key: string, amount: Minor): void {
 
 function lookup(ledger: Ledger, month: Month, key: string): Minor {
   return ledger.get(month)?.get(key) ?? 0;
+}
+
+/**
+ * What a target will likely ask of a month still to come: its share once each
+ * month from `current` up to then has been given what its own target asks for,
+ * or what's already assigned if that's more. As in auto budget, a target's
+ * money is taken to be spent when it falls due, so the next run starts afresh.
+ */
+function likelyNeed(
+  { targets, snoozes }: BudgetInput,
+  categoryId: string,
+  month: Month,
+  current: Month,
+  ledger: { opening: Minor; assignedIn: (month: Month) => Minor; activityIn: (month: Month) => Minor },
+): Minor {
+  const given = new Map<Month, Minor>();
+  let leftover = ledger.opening;
+  const ask = (each: Month) => {
+    const set = targetIn(targets, categoryId, each);
+    const rule = ruleFrom(set);
+    if (rule === null) return { need: 0, funded: 0, due: 0 };
+    const { need, funded, dates } = targetMonth(rule, (set as CategoryTarget).month, each, {
+      assignedIn: (earlier) => given.get(earlier) ?? ledger.assignedIn(earlier),
+      leftover,
+      snoozedIn: (other) => isSnoozed(snoozes, categoryId, other),
+    });
+    return { need, funded, due: rule.amount * dates.length };
+  };
+  for (const each of monthRange(current, addMonths(month, -1))) {
+    const { need, funded, due } = ask(each);
+    const assigned = ledger.assignedIn(each) + Math.max(need - funded, 0);
+    given.set(each, assigned);
+    // Spending so far may be some of what's due, so it isn't taken off twice.
+    leftover = Math.max(leftover + assigned - Math.max(due, -ledger.activityIn(each)), 0);
+  }
+  return ask(month).need;
 }
 
 /**
@@ -126,23 +162,26 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
   let snapshot = new Map<string, Minor>();
   let overspentLastMonth = 0;
   const readyToAssign = new Map<Month, Minor>();
+  // What each category had going into the month today is in.
+  let opening = new Map<string, Minor>();
 
-  for (const current of timeline) {
+  for (const each of timeline) {
+    if (each === current) opening = carry;
     overspendBefore += previousOverspend;
-    incomeToDate += (income.get(current) ?? 0) + (unassignedMoney.get(current) ?? 0);
+    incomeToDate += (income.get(each) ?? 0) + (unassignedMoney.get(each) ?? 0);
 
     const available = new Map<string, Minor>();
     let overspend = 0;
     for (const id of categoryIds) {
-      const assignedHere = lookup(assigned, current, id);
+      const assignedHere = lookup(assigned, each, id);
       assignedToDate += assignedHere;
-      const balance = Math.max(carry.get(id) ?? 0, 0) + assignedHere + lookup(activity, current, id);
+      const balance = Math.max(carry.get(id) ?? 0, 0) + assignedHere + lookup(activity, each, id);
       available.set(id, balance);
       overspend += Math.min(balance, 0);
     }
 
-    readyToAssign.set(current, incomeToDate - assignedToDate + overspendBefore);
-    if (current === month) {
+    readyToAssign.set(each, incomeToDate - assignedToDate + overspendBefore);
+    if (each === month) {
       snapshot = available;
       overspentLastMonth = 0 - previousOverspend;
     }
@@ -174,6 +213,14 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
       hidden: category.hidden,
       target: need?.need ?? null,
       targetFunded: need?.funded ?? 0,
+      targetLikely:
+        rule !== null && month > current && !isShortTarget(rule)
+          ? likelyNeed(input, category.id, month, current, {
+              opening: Math.max(opening.get(category.id) ?? 0, 0),
+              assignedIn: (other) => lookup(assigned, other, category.id),
+              activityIn: (other) => lookup(activity, other, category.id),
+            })
+          : null,
       targetProgress: need?.progress ?? null,
       targetRule: rule,
       targetSetHere: setHere,

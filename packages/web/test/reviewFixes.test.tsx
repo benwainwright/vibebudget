@@ -126,6 +126,8 @@ describe('the budget', () => {
     expect(needs({ available: 5000, scheduled: [bill] })).toBe(0);
     // What's left over from the month before is for that month's bills.
     expect(needs({ available: 5000, leftoverNotCounted: 5000, scheduled: [bill] })).toBe(5000);
+    // A month still to come goes by what its target will likely ask.
+    expect(needs({ available: 2000, target: 5000, targetLikely: 3000, targetFunded: 2000 })).toBe(1000);
     expect(needs({ available: 0, target: 5000 })).toBe(0);
     expect(needs({ available: 2000, scheduled: [{ ...bill, date: '2025-01-20' }] }, '2025-01')).toBe(0);
   });

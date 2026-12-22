@@ -104,6 +104,7 @@ export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: Ta
           ? {
               ...category,
               target: rule?.amount ?? null,
+              targetLikely: null,
               targetRule: rule,
               targetSetHere: true,
               // Setting it again this month still goes back to the earlier month's.
@@ -126,6 +127,7 @@ export function resetTargetInBudget(budget: BudgetMonth, categoryId: string, bef
           ? {
               ...category,
               target: before.amount,
+              targetLikely: null,
               targetRule: before,
               targetSetHere: false,
               targetBefore: null,
@@ -168,6 +170,9 @@ export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
   });
 }
 
+/** What a category's target asks of the month. For a month still to come, that takes the months before it to have met theirs. */
+const targetAsks = (category: BudgetCategoryLine): number | null => category.targetLikely ?? category.target;
+
 /**
  * How much more a category that holds some money needs to be fully funded
  * for the month: to meet its target, or to cover the scheduled payments
@@ -177,7 +182,7 @@ export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
   if (category.available <= 0) return 0;
   // Snoozed, its target asks for nothing.
-  const toTarget = category.targetSnoozed ? 0 : (category.target ?? 0) - category.targetFunded;
+  const toTarget = category.targetSnoozed ? 0 : (targetAsks(category) ?? 0) - category.targetFunded;
   // A month that's over has no bills still to come.
   const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available - (category.leftoverNotCounted ?? 0));
   return Math.max(toTarget, toBills, 0);
@@ -296,7 +301,7 @@ function GroupRows({
                 name={category.name}
                 month={month}
                 rule={category.targetRule}
-                need={category.target}
+                need={targetAsks(category)}
                 funded={category.targetFunded}
                 setHere={category.targetSetHere}
                 before={category.targetBefore ?? null}

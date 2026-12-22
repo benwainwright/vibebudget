@@ -183,3 +183,65 @@ describe('computeBudget', () => {
     expect(month.readyToAssign).toBe(5000);
   });
 });
+
+describe('what a longer target will likely ask of a month still to come', () => {
+  const yearly = {
+    kind: 'yearly' as const,
+    mode: 'refill' as const,
+    amount: 10000,
+    dueDate: '2027-04-01',
+    repeat: true,
+    every: 1,
+    unit: 'year' as const,
+  };
+  const rent = (overrides: Partial<BudgetInput>, month: string, current = '2026-12') =>
+    computeBudget(input(overrides), month, current)
+      .groups.flatMap((group) => group.categories)
+      .find((category) => category.id === 'rent');
+  const target = { ...yearly, categoryId: 'rent', month: '2026-12' };
+  const twenty = [{ month: '2026-12', categoryId: 'rent', amount: 2000 }];
+
+  it('takes the months before to have met the target, and its money to be spent when due', () => {
+    // £20 saved and nothing more until November leaves £80 over six months; on track it's a twelfth.
+    expect(rent({ targets: [target], assignments: twenty }, '2027-11')).toMatchObject({ target: 1334, targetLikely: 833 });
+    // Before it's first due: £100 over December to April, a month at a time.
+    expect(rent({ targets: [target], assignments: twenty }, '2027-01')).toMatchObject({ target: 2000, targetLikely: 2000 });
+    expect(rent({ targets: [target], assignments: twenty }, '2027-03')).toMatchObject({ target: 4000, targetLikely: 2000 });
+    expect(rent({ targets: [target], assignments: twenty }, '2027-05')).toMatchObject({ targetLikely: 834 });
+  });
+
+  it('works the same for money set aside', () => {
+    const targets = [{ ...target, mode: 'add' as const }];
+    expect(rent({ targets }, '2027-11')).toMatchObject({ target: 1667, targetLikely: 833 });
+    // More already assigned ahead leaves less for later.
+    const assignments = [{ month: '2027-05', categoryId: 'rent', amount: 7000 }];
+    expect(rent({ targets, assignments }, '2027-06')).toMatchObject({ targetLikely: 273 });
+  });
+
+  it('counts what was left over going into this month, and this month’s spending', () => {
+    const assignments = [{ month: '2026-11', categoryId: 'rent', amount: 6000 }];
+    expect(rent({ targets: [target], assignments }, '2027-01')).toMatchObject({ targetLikely: 800 });
+    const transactions = [spend('2026-12-05', 'rent', 4000)];
+    expect(rent({ targets: [target], assignments, transactions }, '2027-01')).toMatchObject({ targetLikely: 1800 });
+  });
+
+  it('doesn’t take what was already spent off twice in the month it’s due', () => {
+    const assignments = [{ month: '2027-03', categoryId: 'rent', amount: 12000 }];
+    const transactions = [spend('2027-04-01', 'rent', 10000)];
+    // £20 more than it needed stays towards the next one.
+    expect(rent({ targets: [target], assignments, transactions }, '2027-05', '2027-04')).toMatchObject({ targetLikely: 667 });
+  });
+
+  it('allows for snoozed months, and months before the target was set', () => {
+    const snoozes = [{ categoryId: 'rent', month: '2027-01' }];
+    expect(rent({ targets: [target], snoozes }, '2027-02')).toMatchObject({ targetLikely: 2500 });
+    expect(rent({ targets: [{ ...target, month: '2027-02' }] }, '2027-03')).toMatchObject({ targetLikely: 3333 });
+  });
+
+  it('is left out for this month, months gone by and shorter targets', () => {
+    expect(rent({ targets: [target] }, '2026-12')?.targetLikely).toBeNull();
+    expect(rent({ targets: [target] }, '2026-12', '2027-01')?.targetLikely).toBeNull();
+    expect(rent({ targets: [{ categoryId: 'rent', month: '2026-12', amount: 5000 }] }, '2027-02')?.targetLikely).toBeNull();
+    expect(rent({}, '2027-02')?.targetLikely).toBeNull();
+  });
+});

@@ -560,7 +560,18 @@ describe('BudgetPage', () => {
     expect(phone.getByText(/^Snoozed, so it asks for no money this month\..*there are no later months/)).toBeInTheDocument();
     await user.click(phone.getByRole('button', { name: 'Stop snoozing in December 2026' }));
     await waitFor(() => expect(sent('phone')).toEqual([{ snoozed: false }]));
-    expect(await within(screen.getByTestId('category-Phone')).findByText(/£600\.00 to go$/)).toBeInTheDocument();
+    expect(await within(screen.getByTestId('category-Phone')).findByText(/£600\.00 to add this month$/)).toBeInTheDocument();
+  });
+
+  it('shows what a longer target will likely ask of a month still to come', async () => {
+    const targetRule = { kind: 'yearly', mode: 'refill', amount: 10000, dueDate: '2027-04-01', repeat: true, every: 1, unit: 'year' };
+    const [bills] = budget().groups;
+    const likely = { target: 1334, targetLikely: 833, targetFunded: 0, targetRule };
+    setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'power' ? { ...c, ...likely } : c)) }] }));
+    renderApp(`/budget/${month}`);
+    expect(
+      await within(await screen.findByTestId('category-Power')).findByText('Target £100.00 by 1 Apr each year · £8.33 to add this month'),
+    ).toBeInTheDocument();
   });
 
   it('collapses and expands a group, and remembers it on this device', async () => {

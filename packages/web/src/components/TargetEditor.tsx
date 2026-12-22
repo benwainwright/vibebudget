@@ -111,7 +111,7 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
               ? `Target ${describeTarget(rule)} · snoozed this month`
               : toGo === 0
                 ? `Target ${describeTarget(rule)}`
-                : `Target ${describeTarget(rule)} · ${money(toGo)} to go`}
+                : `Target ${describeTarget(rule)} · ${money(toGo)} ${isShortTarget(rule) ? 'to go' : 'to add this month'}`}
         </Typography.Text>
       </PlainButton>
       {opened && (

@@ -65,15 +65,15 @@ test('sets a target for a date, saving up for it', async () => {
 test('snoozes a target for one month, leaving the later ones to make it up', async () => {
   const { budget } = app;
   await budget.nextMonth();
-  await expect(budget.category('Rent')).toContainText('£266.67 to go');
+  await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
   await budget.snoozeTarget('Rent');
   await expect(budget.category('Rent')).toContainText('snoozed this month');
   // £800 left over two months, not three.
   await budget.nextMonth();
-  await expect(budget.category('Rent')).toContainText('£400.00 to go');
+  await expect(budget.category('Rent')).toContainText('£400.00 to add this month');
   await budget.previousMonth();
   await budget.snoozeTarget('Rent', false);
-  await expect(budget.category('Rent')).toContainText('£266.67 to go');
+  await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
   await budget.previousMonth();
 });
 
