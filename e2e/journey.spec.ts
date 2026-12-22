@@ -288,7 +288,9 @@ test('shows a summary on the home page', async () => {
   await shell.go('Home');
   await expect(home.heading).toBeVisible();
   await expect(home.accounts).toContainText('Mock Bank Current Account');
-  await expect(home.billsAtRisk).toBeVisible();
+  await expect(home.forecast).toBeVisible();
+  // Auto budget has just covered all the overspending, so there's no card for it.
+  await expect(home.overspent).toBeHidden();
 });
 
 test('merges payees, with a rule that renames them from then on', async () => {

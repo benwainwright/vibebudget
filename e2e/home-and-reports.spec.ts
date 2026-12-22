@@ -96,9 +96,9 @@ test('covers an overspent category from its own page, in one tap', async () => {
   await expect(cover.amount).toHaveValue('30.00');
   await cover.takeFrom('Ready to Assign');
   await expect(app.page.getByText('Moved £30.00 from Ready to Assign to Groceries')).toBeVisible();
-  // Covered, so back home, where the warning has gone.
+  // Covered, so back home, where the card has gone.
   await expect(home.heading).toBeVisible();
-  await expect(app.page.getByText('No category has spent more than it had this month.')).toBeVisible();
+  await expect(home.overspent).toBeHidden();
 });
 
 test('reports spending by category and month', async () => {

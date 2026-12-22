@@ -127,10 +127,6 @@ export class HomePage extends Component {
     return this.page.getByRole('table', { name: 'On budget accounts' });
   }
 
-  get billsAtRisk(): Locator {
-    return this.page.getByRole('heading', { name: 'Bills at risk' });
-  }
-
   /** The drawer for arranging the home page. */
   get customiser(): Locator {
     return this.dialog('Customise the home page');

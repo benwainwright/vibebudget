@@ -93,6 +93,15 @@ function Balances() {
   );
 }
 
+/** One of the home page's cards. */
+function card(title: string, children: ReactNode, extra?: ReactNode) {
+  return (
+    <Card title={<CardTitle>{title}</CardTitle>} extra={extra}>
+      {children}
+    </Card>
+  );
+}
+
 function AllGood({ children }: { children: string }) {
   return (
     <Flex gap={8} align="center">
@@ -121,14 +130,15 @@ function PossibleSchedules() {
   );
 }
 
-/** Categories that have spent more than they had this month. */
+/** Categories that have spent more than they had this month. Shows nothing when there are none. */
 function Overspent() {
   const budget = useBudget(currentMonth());
-  if (budget.error) return <Alert type="error" title={budget.error.message} />;
-  if (!budget.data) return <Skeleton active paragraph={{ rows: 1 }} />;
+  const show = (children: ReactNode) => card('Overspent', children, <Muted small>This month</Muted>);
+  if (budget.error) return show(<Alert type="error" title={budget.error.message} />);
+  if (!budget.data) return null;
   const over = budget.data.groups.flatMap((group) => group.categories).filter((line) => !line.hidden && line.available < 0);
-  if (over.length === 0) return <AllGood>No category has spent more than it had this month.</AllGood>;
-  return (
+  if (over.length === 0) return null;
+  return show(
     <Flex vertical gap={8} data-testid="overspent">
       {over.map((line) => (
         <Flex key={line.id} justify="space-between" gap={8} align="center">
@@ -144,20 +154,65 @@ function Overspent() {
           </Flex>
         </Flex>
       ))}
-    </Flex>
+    </Flex>,
+  );
+}
+
+/** Bills still to pay this pay period that their categories can't cover. Shows nothing when there are none. */
+function BillsAtRisk() {
+  const { data } = useDashboard();
+  if (!data || data.billsAtRisk.length === 0) return null;
+  return card(
+    'Bills at risk',
+    <Flex vertical gap={12}>
+      {data.billsAtRisk.map((risk) => (
+        <Flex key={risk.categoryId} vertical gap={2} data-testid={`risk-${risk.name}`}>
+          <Flex justify="space-between" gap={8}>
+            <Flex gap={6} align="center">
+              <WarningTwoTone aria-hidden twoToneColor="#fa8c16" />
+              <Typography.Text strong>{risk.name}</Typography.Text>
+            </Flex>
+            <Flex gap={12} align="center">
+              <Typography.Text type="danger">{money(risk.short)} short</Typography.Text>
+              <PanelLink to={`/cover/${risk.categoryId}`} aria-label={`Fund ${risk.name}`}>
+                Fund
+              </PanelLink>
+            </Flex>
+          </Flex>
+          <Muted small>
+            {risk.available < 0
+              ? `Overspent by ${money(-risk.available)}, with ${money(risk.needed)} of bills to pay`
+              : `Has ${money(risk.available)} for ${money(risk.needed)} of bills`}
+          </Muted>
+          {risk.payments.map((payment) => (
+            <Flex key={`${payment.recurringId}-${payment.date}`} gap={6} align="center" style={{ paddingLeft: 22 }}>
+              <Typography.Text style={{ fontSize: 12 }}>
+                {payment.name}, {money(-(payment.amount as number))} on {formatDate(payment.date)}
+              </Typography.Text>
+              {payment.status === 'late' && <Tag color="red">Late</Tag>}
+            </Flex>
+          ))}
+        </Flex>
+      ))}
+      <Link to="/budget">Assign money in the budget</Link>
+    </Flex>,
+    <Muted small>
+      {data.period.fromPay ? 'This pay period' : 'This month'}: {formatDate(data.period.from)} to {formatDate(data.period.to)}
+    </Muted>,
   );
 }
 
 /** How many still to categorise the home page lists; the rest are a tap away. */
 const CATEGORISE_ROWS = 5;
 
-/** Transactions this month and pending payments with no category, each a tap from its own page. */
+/** Transactions this month and pending payments with no category, each a tap from its own page. Shows nothing when there are none. */
 function ToCategoriseList() {
   const dashboard = useDashboard();
-  if (!dashboard.data) return <Skeleton active paragraph={{ rows: 1 }} />;
+  if (!dashboard.data) return null;
   const list = dashboard.data.toCategorise;
-  if (list.length === 0) return <AllGood>Every transaction has a category.</AllGood>;
-  return (
+  if (list.length === 0) return null;
+  return card(
+    'To categorise',
     <Flex vertical gap={8} data-testid="to-categorise">
       {list.slice(0, CATEGORISE_ROWS).map((item) => (
         <Flex key={item.key} justify="space-between" gap={8} align="center">
@@ -177,7 +232,7 @@ function ToCategoriseList() {
         </Flex>
       ))}
       {list.length > CATEGORISE_ROWS && <PanelLink to="/categorise">{`Categorise all ${list.length}`}</PanelLink>}
-    </Flex>
+    </Flex>,
   );
 }
 
@@ -275,23 +330,18 @@ export function DashboardPage() {
     update: (queryClient, next) => queryClient.setQueryData(LAYOUT_KEY, next),
   });
 
-  const card = (title: string, children: ReactNode, extra?: ReactNode) => (
-    <Card title={<CardTitle>{title}</CardTitle>} extra={extra}>
-      {children}
-    </Card>
-  );
   const sections: Record<DashboardSection, () => ReactNode> = {
     accounts: () => card('Accounts', <Balances />),
     waiting: () => <WaitingForBank />,
     forecast: () => card('Forecast', <ForecastSummary />, <Muted small>Next {FORECAST_MONTHS} months</Muted>),
-    overspent: () => card('Overspent', <Overspent />, <Muted small>This month</Muted>),
+    overspent: () => <Overspent />,
     summary: () =>
       card(
         'Budget summary',
         <BudgetSummary categories={layout.categories} onChoose={() => setCustomising(true)} />,
         <Muted small>Left this month</Muted>,
       ),
-    uncategorised: () => card('To categorise', <ToCategoriseList />),
+    uncategorised: () => <ToCategoriseList />,
     upcoming: () => (
       <Card title={<CardTitle>Coming up</CardTitle>} extra={<Muted small>Scheduled for the next 7 days</Muted>}>
         {!data ? (
@@ -307,57 +357,7 @@ export function DashboardPage() {
       </Card>
     ),
     schedules: () => <PossibleSchedules />,
-    bills: () => (
-      <Card
-        title={<CardTitle>Bills at risk</CardTitle>}
-        extra={
-          data && (
-            <Muted small>
-              {data.period.fromPay ? 'This pay period' : 'This month'}: {formatDate(data.period.from)} to {formatDate(data.period.to)}
-            </Muted>
-          )
-        }
-      >
-        {!data ? (
-          <Skeleton active paragraph={{ rows: 2 }} />
-        ) : data.billsAtRisk.length === 0 ? (
-          <AllGood>Every bill still to pay this period has the money for it.</AllGood>
-        ) : (
-          <Flex vertical gap={12}>
-            {data.billsAtRisk.map((risk) => (
-              <Flex key={risk.categoryId} vertical gap={2} data-testid={`risk-${risk.name}`}>
-                <Flex justify="space-between" gap={8}>
-                  <Flex gap={6} align="center">
-                    <WarningTwoTone aria-hidden twoToneColor="#fa8c16" />
-                    <Typography.Text strong>{risk.name}</Typography.Text>
-                  </Flex>
-                  <Flex gap={12} align="center">
-                    <Typography.Text type="danger">{money(risk.short)} short</Typography.Text>
-                    <PanelLink to={`/cover/${risk.categoryId}`} aria-label={`Fund ${risk.name}`}>
-                      Fund
-                    </PanelLink>
-                  </Flex>
-                </Flex>
-                <Muted small>
-                  {risk.available < 0
-                    ? `Overspent by ${money(-risk.available)}, with ${money(risk.needed)} of bills to pay`
-                    : `Has ${money(risk.available)} for ${money(risk.needed)} of bills`}
-                </Muted>
-                {risk.payments.map((payment) => (
-                  <Flex key={`${payment.recurringId}-${payment.date}`} gap={6} align="center" style={{ paddingLeft: 22 }}>
-                    <Typography.Text style={{ fontSize: 12 }}>
-                      {payment.name}, {money(-(payment.amount as number))} on {formatDate(payment.date)}
-                    </Typography.Text>
-                    {payment.status === 'late' && <Tag color="red">Late</Tag>}
-                  </Flex>
-                ))}
-              </Flex>
-            ))}
-            <Link to="/budget">Assign money in the budget</Link>
-          </Flex>
-        )}
-      </Card>
-    ),
+    bills: () => <BillsAtRisk />,
   };
 
   return (

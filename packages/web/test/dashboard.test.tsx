@@ -171,16 +171,13 @@ describe('DashboardPage', () => {
     expect(within(list).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Gym');
   });
 
-  it('says when all is well, and when there are no accounts', async () => {
-    mockApi({
-      'GET /api/accounts': [],
-      'GET /api/dashboard': dashboard({ period: { from: '2026-12-01', to: '2026-12-31', fromPay: false } }),
-    });
+  it('leaves out the cards with nothing to list, and says when there are no accounts', async () => {
+    mockApi({ 'GET /api/accounts': [], 'GET /api/dashboard': dashboard() });
     renderApp('/');
-    expect(await screen.findByText('Every transaction has a category.')).toBeInTheDocument();
-    expect(screen.getByText('Every bill still to pay this period has the money for it.')).toBeInTheDocument();
-    expect(screen.getByText('Nothing scheduled in the next 7 days.')).toBeInTheDocument();
-    expect(screen.getByText(/This month:/)).toBeInTheDocument();
+    expect(await screen.findByText('Nothing scheduled in the next 7 days.')).toBeInTheDocument();
+    for (const title of ['To categorise', 'Bills at risk']) expect(screen.queryByRole('heading', { name: title })).not.toBeInTheDocument();
+    // Still switched on, but with nothing in them they take up no room.
+    for (const id of ['uncategorised', 'bills']) expect(document.querySelector(`[data-section="${id}"]`)).toBeEmptyDOMElement();
     expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/accounts');
   });
 
@@ -188,6 +185,7 @@ describe('DashboardPage', () => {
     mockApi({
       'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Euros', currency: 'EUR' })],
       'GET /api/dashboard': dashboard({
+        period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
         toCategorise: [toDo('Cafe')],
         billsAtRisk: [
           {
@@ -204,6 +202,9 @@ describe('DashboardPage', () => {
     renderApp('/');
     expect(await screen.findByRole('link', { name: 'Categorise Cafe' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Categorise all/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'To categorise' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bills at risk' })).toBeInTheDocument();
+    expect(screen.getByText('This month: 1 Dec 2026 to 31 Dec 2026')).toBeInTheDocument();
     expect(screen.getByText('Overspent by £950.00, with £150.00 of bills to pay')).toBeInTheDocument();
     const onBudget = screen.getByRole('table', { name: 'On budget accounts' });
     expect(within(onBudget).getAllByText(/£100.00|€100.00/)).toHaveLength(2);

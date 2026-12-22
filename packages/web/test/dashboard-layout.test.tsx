@@ -106,7 +106,7 @@ describe('the home page’s sections', () => {
     expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute('href', '/reports?tab=forecast&months=12');
   });
 
-  it('says when money runs out, with targets in full when that was last chosen, and when nothing is overspent', async () => {
+  it('says when money runs out, with targets in full when that was last chosen, and leaves out the overspent card when nothing is', async () => {
     localStorage.setItem('forecast-targets', 'full');
     const api = base({
       'GET /api/reports/forecast': forecast({
@@ -115,12 +115,15 @@ describe('the home page’s sections', () => {
         lowest: { date: '2027-02-03', balance: -500, setAside: 0 },
       }),
       [`GET /api/budget/${currentMonth()}`]: { ...budget, groups: [{ categories: [line('food', 'Groceries', 100)] }] },
+      'GET /api/settings/dashboard': layout({ categories: ['food'] }),
     });
     renderApp('/');
     expect(await screen.findByText('Money drops below zero on 1 Feb 2027')).toBeInTheDocument();
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent('Targets spend in full.');
     expect(screen.getByText('You’d be using money set aside for longer targets from 20 Jan 2027.')).toBeInTheDocument();
-    expect(screen.getByText('No category has spent more than it had this month.')).toBeInTheDocument();
+    // The budget has loaded, so the card is missing because nothing is overspent.
+    expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
+    expect(document.querySelector('[data-section="overspent"]')).toBeEmptyDOMElement();
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=12&targets=full');
   });
 
