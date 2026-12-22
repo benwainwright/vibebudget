@@ -115,9 +115,19 @@ export function moveInBudget(budget: BudgetMonth, move: { fromCategoryId: string
   return assignInBudget(taken, move.toCategoryId, assigned(move.toCategoryId) + move.amount);
 }
 
-/** Hidden categories stay off the budget unless they still hold or use money, so the group's totals add up. */
-export const shown = (category: BudgetCategoryLine) =>
-  !category.hidden || category.assigned !== 0 || category.activity !== 0 || category.available !== 0;
+/**
+ * The groups as the budget lists them: without hidden categories, whatever
+ * they hold, and with totals that add up to the rows shown. A group with
+ * nothing but hidden categories goes too; one with no categories yet stays.
+ */
+export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
+  return groups.flatMap((group) => {
+    const categories = group.categories.filter((category) => !category.hidden);
+    if (categories.length === 0 && group.categories.length > 0) return [];
+    const total = (of: 'assigned' | 'activity' | 'available') => categories.reduce((sum, category) => sum + category[of], 0);
+    return [{ ...group, categories, assigned: total('assigned'), activity: total('activity'), available: total('available') }];
+  });
+}
 
 /**
  * How much more a category that holds some money needs to be fully funded
@@ -213,20 +223,14 @@ function GroupRows({
         <td className="num hide-narrow">{money(group.activity)}</td>
         <td className="num">{money(group.available)}</td>
       </tr>
-      {group.categories.filter(shown).map((category) => (
+      {group.categories.map((category) => (
         <tr key={category.id} data-testid={`category-${category.name}`}>
           <td style={{ paddingLeft: 24 }}>
             <Flex gap={4} align="center">
               {/* Its transactions this month. */}
-              <Link
-                to={categoryMonthLink(category.name, month)}
-                aria-label={`Activity in ${category.name}`}
-                className="category-link"
-                style={category.hidden ? { opacity: 0.6 } : undefined}
-              >
+              <Link to={categoryMonthLink(category.name, month)} aria-label={`Activity in ${category.name}`} className="category-link">
                 {category.name}
               </Link>
-              {category.hidden && <Tag title="Hidden, but shown while it holds or uses money">Hidden</Tag>}
             </Flex>
             {category.targetRule && category.targetProgress && (
               <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
@@ -442,7 +446,7 @@ export function BudgetPage() {
                 </tr>
               </thead>
               <tbody>
-                {budget.data.groups.map((group) => (
+                {shownGroups(budget.data.groups).map((group) => (
                   <GroupRows
                     key={group.id}
                     month={month}

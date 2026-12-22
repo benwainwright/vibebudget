@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { evaluateMoneyInput } from '../src/format.ts';
-import { assignInBudget, moveInBudget, partlyFundedBy, shown } from '../src/pages/BudgetPage.tsx';
+import { assignInBudget, moveInBudget, partlyFundedBy, shownGroups } from '../src/pages/BudgetPage.tsx';
 import { deleteWarning } from '../src/pages/transactions/rows.tsx';
 import { account, choose, clearSelect, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
@@ -60,20 +60,42 @@ describe('the budget', () => {
     expect(moved.groups[0]!.categories[0]).toMatchObject({ assigned: 60, available: 60 });
   });
 
-  it('shows hidden categories while they hold or use money', () => {
-    expect(shown(line('a', 'A', { hidden: true }) as never)).toBe(false);
-    expect(shown(line('a', 'A', { hidden: true, available: 1 }) as never)).toBe(true);
-    expect(shown(line('a', 'A', { hidden: true, activity: -1 }) as never)).toBe(true);
-    expect(shown(line('a', 'A', { hidden: true, assigned: 1 }) as never)).toBe(true);
+  it('leaves hidden categories out of the groups and their totals, whatever they hold', () => {
+    const group = (id: string, categories: ReturnType<typeof line>[]) => ({
+      id,
+      name: id,
+      assigned: 999,
+      activity: 999,
+      available: 999,
+      categories,
+    });
+    const groups = shownGroups([
+      group('mixed', [
+        line('rent', 'Rent', { assigned: 500, activity: -200, available: 300 }),
+        line('power', 'Power', { assigned: 100, activity: -150, available: -50 }),
+        line('old', 'Old', { hidden: true, assigned: 40, activity: -10, available: 30 }),
+      ]),
+      group('all hidden', [line('gone', 'Gone', { hidden: true, available: -700 })]),
+      group('empty', []),
+    ] as never);
+    expect(groups.map((shown) => shown.id)).toEqual(['mixed', 'empty']);
+    expect(groups[0]).toMatchObject({ assigned: 600, activity: -350, available: 250 });
+    expect(groups[0]!.categories.map((category) => category.id)).toEqual(['rent', 'power']);
+    expect(groups[1]).toMatchObject({ assigned: 0, activity: 0, available: 0 });
   });
 
-  it('marks a hidden category that still has money', async () => {
+  it('doesn’t show a hidden category that still has money', async () => {
     mockApi({
-      'GET /api/budget/2026-12': budget('2026-12', [line('water', 'Water', { hidden: true, available: 300 })]),
+      'GET /api/budget/2026-12': budget('2026-12', [
+        line('rent', 'Rent', { available: 500 }),
+        line('water', 'Water', { hidden: true, available: 300 }),
+      ]),
       'GET /api/accounts': [],
     });
     renderApp('/budget/2026-12');
-    expect(within(await screen.findByTestId('category-Water')).getByText('Hidden')).toBeInTheDocument();
+    expect(await screen.findByTestId('category-Rent')).toBeInTheDocument();
+    expect(screen.queryByTestId('category-Water')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('group-Bills')).getByText('£5.00')).toBeInTheDocument();
   });
 
   it('doesn’t warn about bills in months that are over', () => {
