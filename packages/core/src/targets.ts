@@ -93,16 +93,18 @@ export function isShortTarget(rule: Pick<TargetRule, 'repeat' | 'every' | 'unit'
  * that month's target and bills, seen from the `current` month.
  *
  * Once a month has come, it does. Before then the money is taken to be for
- * the month it's in, so a later month needs money of its own. That is unless
- * the target is a refill with nothing spent from it yet this month, which
- * leaves next month's already topped up, or a longer one, whose money is
- * saved up over the months on purpose.
+ * the month it's in, so a later month needs money of its own: as in YNAB, a
+ * monthly refill asks for its full amount ahead of time, as there's no knowing
+ * what will still be spent. If it wasn't, the month then starts overfunded,
+ * and auto budget takes back the extra. The exceptions are a longer target,
+ * whose money is saved up over the months on purpose, and next month's daily
+ * or weekly refill when nothing has been spent from the category this month.
  */
 export function leftoverCounts(rule: TargetRule | null, month: Month, current: Month, spent: boolean): boolean {
   if (month <= current) return true;
   if (rule === null) return false;
   if (!isShortTarget(rule)) return true;
-  return rule.mode === 'refill' && month === addMonths(current, 1) && !spent;
+  return rule.mode === 'refill' && rule.unit !== 'month' && month === addMonths(current, 1) && !spent;
 }
 
 /**
