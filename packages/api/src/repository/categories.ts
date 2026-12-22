@@ -197,6 +197,14 @@ export class CategoryStore extends SplitStore {
     return saved as CategoryTarget;
   }
 
+  /** Takes back the target set in a month, so the one from before it carries on. Nothing changes if that month set none. */
+  async resetTarget(month: Month, categoryId: string): Promise<void> {
+    await this.requireCategory(categoryId, false);
+    await this.db
+      .delete(schema.categoryTargets)
+      .where(and(eq(schema.categoryTargets.categoryId, categoryId), eq(schema.categoryTargets.month, month)));
+  }
+
   async listSnoozes(): Promise<TargetSnooze[]> {
     return this.db.select().from(schema.targetSnoozes);
   }

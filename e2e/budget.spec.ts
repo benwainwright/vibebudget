@@ -77,6 +77,22 @@ test('snoozes a target for one month, leaving the later ones to make it up', asy
   await budget.previousMonth();
 });
 
+test('changes a target from a later month, then resets it to what it was', async () => {
+  const { budget } = app;
+  await budget.setTarget('Fun', '20');
+  await budget.nextMonth();
+  const dialog = await budget.openTarget('Fun');
+  await expect(dialog.getByRole('button', { name: 'Reset to earlier target' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await budget.setTarget('Fun', '35');
+  await expect(budget.category('Fun')).toContainText('Target £35.00');
+  await budget.resetTarget('Fun');
+  await expect(budget.category('Fun')).toContainText('Target £20.00');
+  await budget.previousMonth();
+  await budget.deleteTarget('Fun');
+});
+
 test('puts unspent money back in Ready to Assign', async () => {
   const { budget } = app;
   await budget.reset('available');

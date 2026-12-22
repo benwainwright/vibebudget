@@ -427,6 +427,90 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('Nope')).toBeInTheDocument();
   }, 30_000);
 
+  it('goes back to the earlier month’s target, only where this month changed it', async () => {
+    const [bills] = budget().groups;
+    const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
+    const lines: Record<string, Record<string, unknown>> = {
+      // Changed this month; ended this month; carried on from an earlier one.
+      rent: { target: 7000, targetRule: { ...monthly, amount: 7000 }, targetSetHere: true, targetBefore: monthly },
+      power: { targetSetHere: true, targetBefore: { ...monthly, amount: 2000 } },
+      phone: { target: 3000, targetRule: { ...monthly, amount: 3000 }, targetBefore: null },
+    };
+    const url = (id: string) => `/api/budget/${month}/categories/${id}/target`;
+    const api = setup(() => budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) }] }), {
+      [`DELETE ${url('rent')}`]: () => {
+        lines.rent = { target: 5000, targetRule: monthly, targetBefore: null };
+        return { ok: true };
+      },
+      [`DELETE ${url('power')}`]: { status: 400, body: { error: 'Nope' } },
+      [`PUT ${url('phone')}`]: () => new Promise(() => {}),
+    });
+    const { user } = renderApp(`/budget/${month}`);
+    const open = async (name: string) => {
+      await user.click(await screen.findByRole('button', { name: `Target for ${name}` }));
+      return within(screen.getByRole('dialog'));
+    };
+    const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const reset = { name: 'Reset to earlier target' };
+
+    const rent = await open('Rent');
+    expect(
+      rent.getByText('Goes back to £50.00 by the last day of each month, as it was before you changed it in December 2026.'),
+    ).toBeInTheDocument();
+    await user.click(rent.getByRole('button', reset));
+    await waitFor(() => expect(api.sent('DELETE', url('rent'))).toHaveLength(1));
+    expect(await within(screen.getByTestId('category-Rent')).findByText(/^Target £50\.00/)).toBeInTheDocument();
+    await closed();
+    expect((await open('Rent')).queryByRole('button', reset)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await closed();
+
+    // An ended target can be brought back; if that fails, it's as it was.
+    await user.click((await open('Power')).getByRole('button', reset));
+    expect(await screen.findByText('Nope')).toBeInTheDocument();
+    expect(await within(screen.getByTestId('category-Power')).findByText('Set target')).toBeInTheDocument();
+    await closed();
+
+    // Changing a carried-on target gives it one to go back to straight away, before the server answers.
+    const phone = await open('Phone');
+    expect(phone.queryByRole('button', reset)).not.toBeInTheDocument();
+    await user.clear(phone.getByLabelText('I need'));
+    await user.type(phone.getByLabelText('I need'), '40');
+    await user.click(phone.getByRole('button', { name: 'Save target' }));
+    await closed();
+    expect((await open('Phone')).getByText(/^Goes back to £30\.00/)).toBeInTheDocument();
+  }, 30_000);
+
+  it('opens a yearly target with the next date it’s due, once the month is past its last', async () => {
+    const [bills] = budget().groups;
+    const yearly = { kind: 'yearly', mode: 'add', amount: 60000, repeat: true, every: 1, unit: 'year' };
+    const due: Record<string, string> = { rent: '2026-11-01', power: '2026-12-01', phone: '2027-04-01' };
+    setup(
+      budget({
+        groups: [
+          {
+            ...bills,
+            categories: bills!.categories.map((c) => ({
+              ...c,
+              ...(due[c.id] && { target: 5000, targetRule: { ...yearly, dueDate: due[c.id] } }),
+            })),
+          },
+        ],
+      }),
+    );
+    const { user } = renderApp(`/budget/${month}`);
+    for (const [name, date] of [
+      ['Rent', '2027-11-01'],
+      ['Power', '2026-12-01'],
+      ['Phone', '2027-04-01'],
+    ] as const) {
+      await user.click(await screen.findByRole('button', { name: `Target for ${name}` }));
+      expect(within(screen.getByRole('dialog')).getByLabelText('By')).toHaveValue(date);
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+  });
+
   it('snoozes a target for the month, says what that does, and wakes it again', async () => {
     const [bills] = budget().groups;
     const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };

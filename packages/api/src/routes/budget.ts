@@ -113,6 +113,13 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         },
       )
 
+      /** Resets a month's own target, going back to the one from an earlier month. */
+      .delete('/budget/:month/categories/:id/target', zValidator('param', monthParam.extend(idParam.shape)), async (c) => {
+        const { month, id } = c.req.valid('param');
+        await repository.resetTarget(month, id);
+        return c.json({ ok: true }, 200);
+      })
+
       /** Snoozes a category's target in just this month, or wakes it again. */
       .put(
         '/budget/:month/categories/:id/target/snooze',

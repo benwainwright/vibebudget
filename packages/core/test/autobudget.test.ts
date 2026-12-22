@@ -177,6 +177,11 @@ describe('autoBudget', () => {
     expect(month('2026-12')).toMatchObject({ target: 30000, targetSetHere: false });
     expect(month('2027-01')).toMatchObject({ target: 10000, targetSetHere: true });
     expect(month('2027-03')).toMatchObject({ target: null, targetSetHere: false });
+    // Only a month that took over from an earlier month's target has one to go back to.
+    expect(month('2026-12')?.targetBefore).toBeNull();
+    expect(month('2027-01')?.targetBefore).toMatchObject({ kind: 'monthly', amount: 30000 });
+    expect(month('2027-02')?.targetBefore).toMatchObject({ amount: 10000 });
+    expect(month('2027-03')?.targetBefore).toBeNull();
     expect(computeBudget(budget({ targets: [] }), '2026-12').groups[0]?.categories[0]).toMatchObject({
       target: null,
       targetSetHere: false,

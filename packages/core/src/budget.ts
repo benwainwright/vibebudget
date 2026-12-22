@@ -1,6 +1,6 @@
 import { sum, type Minor } from './money.ts';
-import { monthOf, monthRange, type Month } from './month.ts';
-import { leftoverCounts, ruleOf, targetMonth } from './targets.ts';
+import { addMonths, monthOf, monthRange, type Month } from './month.ts';
+import { leftoverCounts, ruleOf, targetMonth, type TargetRule } from './targets.ts';
 import {
   INCOME_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
@@ -40,6 +40,10 @@ export function targetIn(targets: readonly CategoryTarget[], categoryId: string,
   }
   return found;
 }
+
+/** What a category's target in a month asks for, or null when it has none or it was ended. */
+const ruleFrom = (target: CategoryTarget | null): TargetRule | null =>
+  target?.amount != null ? ruleOf({ ...target, amount: target.amount }) : null;
 
 /** Whether a category's target is snoozed in a month. */
 export const isSnoozed = (snoozes: readonly TargetSnooze[] | undefined, categoryId: string, month: Month): boolean =>
@@ -150,7 +154,8 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
 
   const line = (category: Category): BudgetCategoryLine => {
     const set = targetIn(input.targets, category.id, month);
-    const rule = set?.amount != null ? ruleOf({ ...set, amount: set.amount }) : null;
+    const rule = ruleFrom(set);
+    const setHere = set?.month === month;
     const available = snapshot.get(category.id) as Minor;
     const assignedHere = lookup(assigned, month, category.id);
     const activityHere = lookup(activity, month, category.id);
@@ -171,7 +176,8 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
       targetFunded: need?.funded ?? 0,
       targetProgress: need?.progress ?? null,
       targetRule: rule,
-      targetSetHere: set?.month === month,
+      targetSetHere: setHere,
+      targetBefore: setHere ? ruleFrom(targetIn(input.targets, category.id, addMonths(month, -1))) : null,
       targetSnoozed: rule !== null && isSnoozed(input.snoozes, category.id, month),
       assigned: assignedHere,
       activity: activityHere,

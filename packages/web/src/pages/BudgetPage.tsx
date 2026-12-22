@@ -100,7 +100,37 @@ export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: Ta
     groups: budget.groups.map((group) => ({
       ...group,
       categories: group.categories.map((category) =>
-        category.id === categoryId ? { ...category, target: rule?.amount ?? null, targetRule: rule, targetSetHere: true } : category,
+        category.id === categoryId
+          ? {
+              ...category,
+              target: rule?.amount ?? null,
+              targetRule: rule,
+              targetSetHere: true,
+              // Setting it again this month still goes back to the earlier month's.
+              targetBefore: category.targetSetHere ? category.targetBefore : category.targetRule,
+            }
+          : category,
+      ),
+    })),
+  };
+}
+
+/** Shows a category's target back as the earlier month's straight away. What it asks of the month comes from the server. */
+export function resetTargetInBudget(budget: BudgetMonth, categoryId: string, before: TargetRule): BudgetMonth {
+  return {
+    ...budget,
+    groups: budget.groups.map((group) => ({
+      ...group,
+      categories: group.categories.map((category) =>
+        category.id === categoryId
+          ? {
+              ...category,
+              target: before.amount,
+              targetRule: before,
+              targetSetHere: false,
+              targetBefore: null,
+            }
+          : category,
       ),
     })),
   };
@@ -216,6 +246,13 @@ function GroupRows({
     update: (queryClient, { categoryId, rule }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget(budget, categoryId, rule)),
   });
+  const resetTarget = useOptimistic({
+    mutationFn: (input: { categoryId: string; before: TargetRule }) =>
+      unwrap(client.budget[':month'].categories[':id'].target.$delete({ param: { month, id: input.categoryId } })),
+    affects: [['budget']],
+    update: (queryClient, { categoryId, before }) =>
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && resetTargetInBudget(budget, categoryId, before)),
+  });
   const snooze = useOptimistic({
     mutationFn: (input: { categoryId: string; snoozed: boolean }) =>
       unwrap(
@@ -262,9 +299,11 @@ function GroupRows({
                 need={category.target}
                 funded={category.targetFunded}
                 setHere={category.targetSetHere}
+                before={category.targetBefore ?? null}
                 snoozed={category.targetSnoozed}
                 disabled={isUnsaved(category.id)}
                 onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
+                onReset={(before) => resetTarget.mutate({ categoryId: category.id, before })}
                 onSnooze={(snoozed) => snooze.mutate({ categoryId: category.id, snoozed })}
               />
               <ScheduledPayments name={category.name} payments={category.scheduled} />

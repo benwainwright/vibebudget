@@ -3,6 +3,7 @@ import {
   addMonths,
   formatMonth,
   isShortTarget,
+  nextYearlyDate,
   targetDates,
   toDecimalString,
   type Minor,
@@ -27,10 +28,14 @@ interface Props {
   funded: Minor;
   /** Whether this month sets the target, rather than carrying on an earlier month's. */
   setHere: boolean;
+  /** The earlier month's target that this month's took over from, if there is one to go back to. */
+  before: TargetRule | null;
   /** Whether it's snoozed this month. */
   snoozed: boolean;
   disabled?: boolean;
   onSave: (rule: TargetRule | null) => void;
+  /** Goes back to `before`. */
+  onReset: (before: TargetRule) => void;
   onSnooze: (snoozed: boolean) => void;
 }
 
@@ -84,7 +89,7 @@ export function describeTarget(rule: TargetRule): string {
  * so saving one here changes this month and those after it. Snoozing it is
  * for this month alone.
  */
-export function TargetEditor({ name, month, rule, need, funded, setHere, snoozed, disabled, onSave, onSnooze }: Props) {
+export function TargetEditor({ name, month, rule, need, funded, setHere, before, snoozed, disabled, onSave, onReset, onSnooze }: Props) {
   const toGo = need === null || snoozed ? 0 : Math.max(need - funded, 0);
   const [opened, setOpened] = useState(false);
 
@@ -122,6 +127,21 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, snoozed
               }}
             />
           )}
+          {before && (
+            <Flex vertical gap={8} align="flex-start" className="target-action">
+              <Button
+                onClick={() => {
+                  setOpened(false);
+                  onReset(before);
+                }}
+              >
+                Reset to earlier target
+              </Button>
+              <Muted small>
+                Goes back to {describeTarget(before)}, as it was before you changed it in {formatMonth(month)}.
+              </Muted>
+            </Flex>
+          )}
           <TargetForm
             month={month}
             rule={rule}
@@ -158,7 +178,7 @@ function Snooze({
   onChange: (snoozed: boolean) => void;
 }) {
   return (
-    <Flex vertical gap={8} align="flex-start" className="target-snooze">
+    <Flex vertical gap={8} align="flex-start" className="target-action">
       <Button onClick={() => onChange(!snoozed)}>
         {snoozed ? `Stop snoozing in ${formatMonth(month)}` : `Snooze in ${formatMonth(month)}`}
       </Button>
@@ -191,7 +211,11 @@ function TargetForm({
   const due = rule?.dueDate ?? null;
   const [day, setDay] = useState(rule?.kind === 'weekly' && due ? weekday(due) : 6);
   const [dayOfMonth, setDayOfMonth] = useState(rule?.kind === 'monthly' && due ? Number(due.slice(8)) : LAST_DAY);
-  const [date, setDate] = useState(due && (rule?.kind === 'yearly' || rule?.kind === 'custom') ? due : '');
+  const [date, setDate] = useState(() => {
+    if (rule === null || due === null) return '';
+    if (rule.kind === 'yearly') return nextYearlyDate({ ...rule, dueDate: due }, month);
+    return rule.kind === 'custom' ? due : '';
+  });
   const [repeat, setRepeat] = useState(rule?.repeat ?? true);
   const [every, setEvery] = useState(rule?.every ?? 1);
   const [unit, setUnit] = useState<TargetUnit>(rule?.kind === 'custom' ? rule.unit : 'month');

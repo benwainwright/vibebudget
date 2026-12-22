@@ -109,6 +109,13 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
+  /** Goes back to the target from before the month shown changed it. */
+  async resetTarget(name: string) {
+    const dialog = await this.openTarget(name);
+    await dialog.getByRole('button', { name: 'Reset to earlier target' }).click();
+    await expect(dialog).toBeHidden();
+  }
+
   async deleteTarget(name: string) {
     const dialog = await this.openTarget(name);
     await dialog.getByRole('button', { name: 'Delete' }).click();

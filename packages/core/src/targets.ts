@@ -76,6 +76,12 @@ export function targetDates(rule: Pick<TargetRule, 'dueDate' | 'repeat' | 'every
   }
 }
 
+/** When a yearly target is next due, seen from a month: its due date, or once a month is past that, the same day in a later year. */
+export function nextYearlyDate(rule: TargetRule & { dueDate: IsoDate }, month: Month): IsoDate {
+  const first = `${month}-01`;
+  return rule.dueDate >= first ? rule.dueDate : (targetDates(rule, first, addDays(first, 366))[0] as IsoDate);
+}
+
 /** Whether a target comes round at least once a month, so each time is funded in the month it falls in. */
 export function isShortTarget(rule: Pick<TargetRule, 'repeat' | 'every' | 'unit'>): boolean {
   if (!rule.repeat) return false;

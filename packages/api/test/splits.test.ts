@@ -84,6 +84,16 @@ describe('category set-up', () => {
     expect(await line('2027-04')).toMatchObject({ target: null, targetSetHere: true });
     await target('2027-02', 6000);
     expect(await line('2027-03')).toMatchObject({ target: 6000 });
+    // Resetting a month's own target brings back the earlier one, a deleted one included; without one of its own nothing changes.
+    const reset = (month: string, id: string) => t.call('DELETE', `/budget/${month}/categories/${id}/target`);
+    expect(await line('2027-02')).toMatchObject({ targetBefore: { amount: 5000 } });
+    expect((await reset('2027-02', games.id)).status).toBe(200);
+    expect(await line('2027-02')).toMatchObject({ target: 5000, targetSetHere: false, targetBefore: null });
+    expect((await reset('2027-02', games.id)).status).toBe(200);
+    expect(await line('2027-03')).toMatchObject({ target: 5000 });
+    expect((await reset('2027-04', games.id)).status).toBe(200);
+    expect(await line('2027-04')).toMatchObject({ target: 5000 });
+    expect((await reset('2027-02', 'missing')).status).toBe(404);
     expect((await t.call('PATCH', `/groups/${bills.id}`, { potId: 'pot_bills' })).body.potId).toBe('pot_bills');
 
     const budget = (await t.call('GET', '/budget/2026-12')).body;

@@ -5,6 +5,7 @@ import {
   forecast,
   INCOME_CATEGORY_ID,
   isShortTarget,
+  nextYearlyDate,
   ruleOf,
   targetDates,
   targetMonth,
@@ -302,5 +303,20 @@ describe('snoozing a target', () => {
       ['holiday', '2026-12-28'],
     ]);
     expect(events(['food', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' })))).toEqual([['holiday', '2026-12-28']]);
+  });
+});
+
+describe('nextYearlyDate', () => {
+  const yearly = (dueDate: string) => ({ ...rule({ kind: 'yearly', unit: 'year' }), dueDate });
+
+  it('keeps the due date until its month is over, then moves on a year at a time', () => {
+    expect(nextYearlyDate(yearly('2027-04-01'), '2027-03')).toBe('2027-04-01');
+    expect(nextYearlyDate(yearly('2027-04-01'), '2027-04')).toBe('2027-04-01');
+    expect(nextYearlyDate(yearly('2027-04-01'), '2027-05')).toBe('2028-04-01');
+    expect(nextYearlyDate(yearly('2027-04-01'), '2029-05')).toBe('2030-04-01');
+  });
+
+  it('uses the end of February in years without a 29th', () => {
+    expect(nextYearlyDate(yearly('2028-02-29'), '2028-03')).toBe('2029-02-28');
   });
 });

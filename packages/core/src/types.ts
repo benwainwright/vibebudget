@@ -178,6 +178,8 @@ export interface BudgetCategoryLine {
   targetProgress?: TargetProgress | null;
   /** True when the target was set in this month rather than carried on from an earlier one. */
   targetSetHere: boolean;
+  /** The earlier target this month's took over from, which resetting it goes back to, or null with none to go back to. */
+  targetBefore?: TargetRule | null;
   /** True when the target is snoozed this month, so asks for nothing. */
   targetSnoozed: boolean;
   assigned: Minor;
