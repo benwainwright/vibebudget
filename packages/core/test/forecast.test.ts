@@ -110,6 +110,7 @@ describe('forecast', () => {
         income: 300000,
         bills: -14000,
         unfunded: 0,
+        alreadySpent: 0,
         closing: 168900,
         setAside: 137100,
         lowest: { date: '2026-12-19', balance: 12000, setAside: 0 },
@@ -121,6 +122,7 @@ describe('forecast', () => {
         income: 300000,
         bills: -306100,
         unfunded: 272900,
+        alreadySpent: 0,
         closing: 178900,
         setAside: 121000,
         lowest: { date: '2027-01-10', balance: 5900, setAside: 137100 },
@@ -233,6 +235,92 @@ describe('forecast', () => {
       expect([dips.firstShortDay, dips.firstEmptyDay]).toEqual(['2026-12-23', null]);
       expect(dips.shortPayments.map((event) => event.name)).toEqual(['Bill']);
       expect(dips.days[2]).toEqual({ date: '2026-12-23', balance: -53847, setAside: 153847 });
+    });
+  });
+
+  describe('says how much of a target is missing because of spending', () => {
+    type Target = BudgetInput['targets'][number];
+    const weekly: Partial<Target> = { amount: 4000, kind: 'weekly', dueDate: '2026-12-05', unit: 'week' };
+    const yearly: Partial<Target> = { amount: 60000, kind: 'yearly', dueDate: '2027-02-10', unit: 'year' };
+    /** One category, with `assigned` and `spent` given by month, and nothing else to assign. */
+    const spending = (
+      target: Partial<Target>,
+      assigned: Record<string, number>,
+      spent: Record<string, number>,
+      fields: { today?: string; months?: number; targets?: 'funded' | 'full'; income?: number } = {},
+    ) => {
+      const total = Object.values(assigned).reduce((sum, amount) => sum + amount, 0);
+      return forecast({
+        today: fields.today ?? '2026-12-22',
+        months: fields.months ?? 0,
+        opening: 100000,
+        recurring: [],
+        matches: [],
+        targets: fields.targets ?? 'funded',
+        budget: {
+          groups: budget.groups,
+          categories: [category('food', 1)],
+          targets: [{ categoryId: 'food', month: '2026-01', amount: 0, mode: 'add', ...target }],
+          assignments: Object.entries(assigned).map(([month, amount]) => ({ month, categoryId: 'food', amount })),
+          transactions: [
+            { date: '2026-01-01', amount: fields.income ?? total, categoryId: INCOME_CATEGORY_ID },
+            ...Object.entries(spent).map(([month, amount]) => ({ date: `${month}-02`, amount: -amount, categoryId: 'food' })),
+          ],
+        },
+      });
+    };
+    const short = (result: ReturnType<typeof spending>) =>
+      result.events.map((event) => [event.date, event.funded, event.alreadySpent] as const);
+
+    it('when more has gone this month than the dates so far asked for', () => {
+      const result = spending(weekly, { '2026-12': 16000 }, { '2026-12': 15000 });
+      expect(short(result)).toEqual([['2026-12-26', 1000, 3000]]);
+      expect(result.months[0]).toMatchObject({ unfunded: 3000, alreadySpent: 3000 });
+      // The same when targets are spent in full.
+      expect(short(spending(weekly, { '2026-12': 16000 }, { '2026-12': 15000 }, { targets: 'full' }))).toEqual([
+        ['2026-12-26', 1000, 3000],
+      ]);
+    });
+
+    it('even when auto budget has covered the category being overspent', () => {
+      expect(short(spending(weekly, { '2026-12': 16000 }, { '2026-12': 18000 }, { income: 18000 }))).toEqual([['2026-12-26', 0, 4000]]);
+    });
+
+    it('but not when spending kept to the target and too little was assigned', () => {
+      expect(short(spending(weekly, { '2026-12': 12000 }, { '2026-12': 12000 }))).toEqual([['2026-12-26', 0, 0]]);
+    });
+
+    it('and only as much as was spent, when some was never assigned', () => {
+      expect(short(spending(weekly, { '2026-12': 14000 }, { '2026-12': 14000 }))).toEqual([['2026-12-26', 0, 2000]]);
+    });
+
+    it('counting it once, on the dates that go short, and never in later months', () => {
+      const result = spending(weekly, { '2026-12': 16000 }, { '2026-12': 14000 }, { today: '2026-12-15', months: 1 });
+      expect(short(result).slice(0, 4)).toEqual([
+        ['2026-12-19', 2000, 2000],
+        ['2026-12-26', 0, 4000],
+        ['2027-01-02', 0, 0],
+        ['2027-01-09', 0, 0],
+      ]);
+      expect(result.months.map((month) => month.alreadySpent)).toEqual([6000, 0]);
+    });
+
+    it('for a longer target, when what was saved for it has been spent, whichever month that was', () => {
+      const saved = { '2026-10': 30000, '2026-11': 30000 };
+      const result = spending(yearly, saved, { '2026-11': 10000 }, { months: 14 });
+      // Only the next time it's due: the year after hasn't been saved for, or spent.
+      expect(short(result)).toEqual([
+        ['2027-02-10', 50000, 10000],
+        ['2028-02-10', 0, 0],
+      ]);
+      expect(short(spending(yearly, saved, {}, { months: 2 }))).toEqual([['2027-02-10', 60000, 0]]);
+    });
+
+    it('but not from spending on a longer target that was due earlier this month', () => {
+      const paid = spending({ ...yearly, dueDate: '2026-12-10' }, { '2026-11': 60000 }, { '2026-12': 60000 }, { months: 12 });
+      expect(short(paid)).toEqual([['2027-12-10', 0, 0]]);
+      // Nor when it doesn't come round again.
+      expect(short(spending({ ...yearly, dueDate: '2026-11-10', repeat: false }, { '2026-11': 60000 }, { '2026-11': 60000 }))).toEqual([]);
     });
   });
 

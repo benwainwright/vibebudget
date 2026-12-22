@@ -33,6 +33,8 @@ export interface ForecastEvent {
   target: Minor | null;
   /** For a target: how much of it the budget has by then. */
   funded: Minor | null;
+  /** How much of what a target is missing is because it's been spent already, rather than never funded. */
+  alreadySpent: Minor;
   /** How much of it comes out of what's set aside for longer targets, which `balance` already leaves out. */
   fromSetAside: Minor;
   /** Money on hand once it's gone through, less what's set aside for longer targets. */
@@ -59,6 +61,8 @@ export interface ForecastMonth {
   bills: Minor;
   /** What targets falling due asked for that the budget didn't have for them. */
   unfunded: Minor;
+  /** How much of `unfunded` is because it's been spent already. */
+  alreadySpent: Minor;
   closing: Minor;
   /** What's set aside for longer targets at the end. */
   setAside: Minor;
@@ -114,7 +118,7 @@ export interface ForecastInput {
 
 const lastDay = (month: Month): IsoDate => addDays(`${addMonths(month, 1)}-01`, -1);
 
-type Planned = Omit<ForecastEvent, 'balance' | 'funded' | 'setAside' | 'fromSetAside'> & {
+type Planned = Omit<ForecastEvent, 'balance' | 'funded' | 'alreadySpent' | 'setAside' | 'fromSetAside'> & {
   /** When it was expected, if that has passed. */
   expected: IsoDate;
   /** For a scheduled payment, what it gives or takes from each category. */
@@ -217,6 +221,7 @@ export function forecast(input: ForecastInput): Forecast {
   let onHand = input.opening;
   let setAside = setAsideFor(budget, longNow, thisMonth);
   const starting = onHand - setAside;
+  const spentEarly = spentAhead(budget, today);
   shareOut(today);
 
   const placed: ForecastEvent[] = [];
@@ -234,6 +239,7 @@ export function forecast(input: ForecastInput): Forecast {
         income: 0,
         bills: 0,
         unfunded: 0,
+        alreadySpent: 0,
         closing: 0,
         setAside: 0,
         lowest: { date, balance: Number.POSITIVE_INFINITY, setAside: 0 },
@@ -247,13 +253,23 @@ export function forecast(input: ForecastInput): Forecast {
     for (; next < planned.length && (planned[next] as Planned).date === date; next++) {
       const { expected, parts, ...event } = planned[next] as Planned;
       let funded: Minor | null = null;
+      let alreadySpent: Minor = 0;
       if (event.kind === 'target') {
         // Every category with a target is in the budget, in its group.
         const { available } = computeBudget(budget, month)
           .groups.flatMap((group) => group.categories)
           .find((found) => found.id === event.categoryId) as BudgetCategoryLine;
         funded = Math.min(-event.amount, Math.max(available, 0));
-        summary.unfunded += -event.amount - funded;
+        const missing = -event.amount - funded;
+        summary.unfunded += missing;
+        const early = spentEarly.get(event.categoryId as string);
+        if (early && date <= early.until) {
+          alreadySpent = Math.min(missing, early.amount);
+          early.amount -= alreadySpent;
+          summary.alreadySpent += alreadySpent;
+          // A longer target's spending is only out of what it saved for the next time it's due.
+          if (early.once) spentEarly.delete(event.categoryId as string);
+        }
         if (input.targets === 'funded') event.amount = 0 - funded;
       } else {
         paid.set(event.recurringId as string, [...(paid.get(event.recurringId as string) ?? []), expected]);
@@ -274,7 +290,7 @@ export function forecast(input: ForecastInput): Forecast {
         shareOut(date);
         setAside = setAsideFor(budget, long, month);
       }
-      placed.push({ ...event, funded, fromSetAside, balance: onHand - setAside, setAside });
+      placed.push({ ...event, funded, alreadySpent, fromSetAside, balance: onHand - setAside, setAside });
     }
     const day = { date, balance: onHand - setAside, setAside };
     summary.closing = day.balance;
@@ -303,6 +319,41 @@ export function forecast(input: ForecastInput): Forecast {
     unfunded: summaries.reduce((total, month) => total + month.unfunded, 0),
     lastMonthLowest,
   };
+}
+
+interface SpentAhead {
+  amount: Minor;
+  /** The last day a target falling due can be missing it. */
+  until: IsoDate;
+  /** Only the next time the target is due can be. */
+  once: boolean;
+}
+
+/**
+ * What each category with a target has already spent of the money for the
+ * times it's still to fall due:
+ *
+ * - One that comes round at least monthly: what's been spent this month past
+ *   what it asked for on the dates already gone. £150 spent of £40 a week,
+ *   with three weeks gone, is £30 of the fourth's.
+ * - A longer one: what counts as saved towards the next time it's due, but
+ *   isn't in the category any more.
+ */
+function spentAhead(budget: BudgetInput, today: IsoDate): Map<string, SpentAhead> {
+  const month = monthOf(today);
+  const found = new Map<string, SpentAhead>();
+  for (const line of computeBudget(budget, month).groups.flatMap((group) => group.categories)) {
+    if (line.targetRule === null) continue;
+    const gone = targetDates(line.targetRule, `${month}-01`, addDays(today, -1)).length;
+    if (isShortTarget(line.targetRule)) {
+      const amount = -line.activity - line.targetRule.amount * gone;
+      if (amount > 0) found.set(line.id, { amount, until: lastDay(month), once: false });
+    } else if (gone === 0 && line.targetProgress) {
+      const amount = line.targetProgress.saved - line.available;
+      if (amount > 0) found.set(line.id, { amount, until: '9999-12-31', once: true });
+    }
+  }
+  return found;
 }
 
 /** The categories whose target in the month is saved for over several: it comes round less than monthly, or once. */

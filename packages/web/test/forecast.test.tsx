@@ -11,6 +11,7 @@ const event = (fields: Record<string, unknown>) => ({
   late: false,
   target: null,
   funded: null,
+  alreadySpent: 0,
   fromSetAside: 0,
   setAside: 0,
   ...fields,
@@ -201,6 +202,39 @@ describe('forecast report', () => {
     expect(
       await screen.findByText('At its lowest, on 30 Dec 2026, you’d have £10.00, and £400.00 more set aside for longer targets.'),
     ).toBeInTheDocument();
+  });
+
+  it('says when a target is short because of spending, and how much of it that explains', async () => {
+    const target = (name: string, funded: number, alreadySpent: number) =>
+      event({
+        date: '2026-12-30',
+        name,
+        amount: -funded,
+        kind: 'target',
+        recurringId: null,
+        target: -4000,
+        funded,
+        alreadySpent,
+        balance: 1000,
+      });
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': {
+        ...short,
+        events: [target('Food', 1000, 3000), target('Fun', 0, 1500), target('Gifts', 500, 0)],
+        months: short.months.map((month) => (month.month === '2026-12' ? { ...month, unfunded: 10500, alreadySpent: 4500 } : month)),
+      },
+    });
+    renderApp('/reports?tab=forecast');
+    expect(await screen.findByTestId('event-Food-2026-12-30')).toHaveTextContent(
+      '£10.00 of £40.00 fundedShort because of spending: £30.00 of it is already spent',
+    );
+    expect(screen.getByTestId('event-Fun-2026-12-30')).toHaveTextContent(
+      'Partly short because of spending: £15.00 of the £40.00 missing is already spent',
+    );
+    expect(screen.getByTestId('event-Gifts-2026-12-30')).not.toHaveTextContent('spending');
+    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[4]).toHaveTextContent('£105.00 £45.00 already spent');
+    expect(within(screen.getByTestId('month-2027-01')).getAllByRole('cell')[4]).toHaveTextContent('£15.00');
   });
 
   it('draws no buffer chart when no month can say how its lowest point moved', async () => {

@@ -1,4 +1,4 @@
-import { FORECAST_TARGETS, type Forecast, type ForecastDay, type ForecastTargets } from '@budget/core';
+import { FORECAST_TARGETS, type Forecast, type ForecastDay, type ForecastEvent, type ForecastTargets } from '@budget/core';
 import { Alert, Flex, Grid, Segmented, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -208,6 +208,21 @@ function Verdict({ forecast }: { forecast: Forecast }) {
   );
 }
 
+/** Says when a target is short because of spending, and how much of what's missing that explains. */
+function SpentReason({ event }: { event: ForecastEvent }) {
+  if (!(event.alreadySpent > 0)) return null;
+  const missing = -(event.target as number) - (event.funded as number);
+  return (
+    <div>
+      <Typography.Text style={{ fontSize: 12 }}>
+        {event.alreadySpent === missing
+          ? `Short because of spending: ${money(missing)} of it is already spent`
+          : `Partly short because of spending: ${money(event.alreadySpent)} of the ${money(missing)} missing is already spent`}
+      </Typography.Text>
+    </div>
+  );
+}
+
 /** Money on hand from today if the schedules (and, if chosen, the budget) play out, and whether the bills are covered. */
 export function ForecastReport() {
   const [params, setParams] = useSearchParams();
@@ -283,7 +298,15 @@ export function ForecastReport() {
                     </td>
                     <td className="num">{money(month.income)}</td>
                     <td className="num">{money(-month.bills)}</td>
-                    <td className="num">{month.unfunded > 0 ? money(month.unfunded) : '–'}</td>
+                    <td className="num">
+                      {month.unfunded > 0 ? money(month.unfunded) : '–'}
+                      {month.alreadySpent > 0 && (
+                        <>
+                          {' '}
+                          <Muted small>{money(month.alreadySpent)} already spent</Muted>
+                        </>
+                      )}
+                    </td>
                     <td className="num">
                       <Amount value={month.closing} strong />
                     </td>
@@ -331,6 +354,7 @@ export function ForecastReport() {
                             {money(event.funded as number)} of {money(-event.target)} funded
                           </Tag>
                         )}
+                        <SpentReason event={event} />
                       </td>
                       <td className="num">
                         <Amount value={event.amount} />
@@ -348,7 +372,8 @@ export function ForecastReport() {
             Starts from the balances of your accounts on the budget, less what’s set aside for longer targets: those that come round less
             than monthly, or only once. Each month’s end and what’s set aside then add up to everything in those accounts. Scheduled
             payments that are overdue are expected today. A category with schedules spends only those, so its target isn’t counted twice.
-            Ready to Assign is shared out today, as auto budget would.
+            Ready to Assign is shared out today, as auto budget would. A target is short because of spending when its category has already
+            spent money meant for that date.
           </Muted>
         </>
       )}
