@@ -38,6 +38,16 @@ export class BudgetPage extends Component {
     return this.page.getByTestId(`group-${name}`).getByRole('button', { name });
   }
 
+  /** Ticks a category, or all of a group, to total up. */
+  async tick(name: string, { group = false } = {}) {
+    await this.page.getByRole('checkbox', { name: group ? `Select all of ${name}` : `Select ${name}`, exact: true }).click();
+  }
+
+  /** The totals of what's ticked. */
+  get summary(): Locator {
+    return this.page.getByRole('region', { name: 'Summary' });
+  }
+
   get search(): Locator {
     return this.page.getByLabel('Search categories');
   }

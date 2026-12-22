@@ -135,6 +135,20 @@ test('collapses a group, and finds categories inside it by searching', async () 
   await expect(budget.category('Fun')).toBeVisible();
 });
 
+test('totals up the categories ticked, and keeps them from month to month', async () => {
+  const { budget } = app;
+  await budget.tick('Rent');
+  await budget.tick('Everyday', { group: true });
+  await expect(budget.summary).toContainText('3 categories');
+  await expect(budget.summary).toContainText(/Activity\s*-£250\.00/);
+  await budget.nextMonth();
+  await expect(budget.summary).toContainText('3 categories');
+  await expect(budget.summary).toContainText(/Activity\s*£0\.00/);
+  await budget.previousMonth();
+  await budget.summary.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(budget.summary).toHaveCount(0);
+});
+
 test('lists what a category’s activity is made of, from its amount', async () => {
   const { budget, page } = app;
   const activity = await budget.openActivity('Groceries');

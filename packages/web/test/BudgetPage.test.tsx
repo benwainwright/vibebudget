@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { currentMonth } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyBudget, mockApi, renderApp } from './harness.tsx';
 
 const month = '2026-12';
@@ -572,6 +572,74 @@ describe('BudgetPage', () => {
     expect(
       await within(await screen.findByTestId('category-Power')).findByText('Target £100.00 by 1 Apr each year · £8.33 to add this month'),
     ).toBeInTheDocument();
+  });
+
+  it('totals up the categories ticked, one at a time or a group at once', async () => {
+    const [bills] = budget().groups;
+    const rule = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
+    const lines: Record<string, Record<string, unknown>> = {
+      // £20 left over from last month, and £30 of its target still to find.
+      rent: { available: 12000, target: 103000, targetFunded: 100000, targetRule: rule },
+      power: { target: 5000, targetLikely: 4000, targetRule: rule },
+      phone: { target: 5000, targetRule: rule, targetSnoozed: true },
+    };
+    setup(
+      budget({
+        groups: [
+          { ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) },
+          { ...bills, id: 'g2', name: 'Empty', categories: [] },
+        ],
+      }),
+    );
+    const { user } = renderApp(`/budget/${month}`);
+    const totals = () =>
+      within(screen.getByRole('region', { name: 'Summary' }))
+        .getAllByRole('definition')
+        .map((each) => each.textContent);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
+    expect(within(screen.getByRole('region', { name: 'Summary' })).getByText('Rent')).toBeInTheDocument();
+    expect(totals()).toEqual(['£20.00', '£1,000.00', '-£900.00', '£120.00', '£30.00']);
+    const all = screen.getByRole('checkbox', { name: 'Select all of Bills' });
+    expect(all).toBePartiallyChecked();
+
+    // The rest of the group, but not its hidden category.
+    await user.click(all);
+    expect(all).toBeChecked();
+    expect(screen.getByText('3 categories')).toBeInTheDocument();
+    expect(totals()).toEqual(['£20.00', '£1,000.00', '-£905.00', '£115.00', '£70.00']);
+
+    // Collapsing the group or searching for something else changes nothing.
+    await user.click(screen.getByRole('button', { name: 'Bills' }));
+    expect(screen.getByText('3 categories')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Search categories'), 'power');
+    await user.click(screen.getByRole('checkbox', { name: 'Select Power' }));
+    expect(screen.getByText('2 categories')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByRole('region', { name: 'Summary' })).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search categories'));
+    expect(screen.getByRole('checkbox', { name: 'Select all of Bills' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select all of Empty' })).toBeDisabled();
+  });
+
+  it('shows the totals in red when what’s ticked is overspent, and along the bottom on a narrow screen', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    }));
+    setup();
+    const { user } = renderApp(`/budget/${month}`);
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Power' }));
+    const summary = screen.getByRole('region', { name: 'Summary' });
+    expect(summary).toHaveClass('below');
+    const [, , activity, available] = within(summary).getAllByRole('definition');
+    expect(activity?.querySelector('.ant-typography-danger')).toBeNull();
+    expect(available?.querySelector('.ant-typography-danger')).not.toBeNull();
   });
 
   it('collapses and expands a group, and remembers it on this device', async () => {

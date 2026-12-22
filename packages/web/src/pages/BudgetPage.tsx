@@ -17,13 +17,14 @@ import {
   ThunderboltOutlined,
   UndoOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Card, Dropdown, Flex, Input, Modal, Spin, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Dropdown, Flex, Input, Modal, Spin, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { searchGroups, useCollapsedGroups } from '../budgetGroups.ts';
+import { searchGroups, targetAsks, targetToGo, useCollapsedGroups, useTicked } from '../budgetGroups.ts';
 import { CategoryActivity } from '../components/CategoryActivity.tsx';
+import { CategorySummary } from '../components/CategorySummary.tsx';
 import { MoneyInput } from '../components/MoneyInput.tsx';
 import { MoveMoney } from '../components/MoveMoney.tsx';
 import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
@@ -170,9 +171,6 @@ export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
   });
 }
 
-/** What a category's target asks of the month. For a month still to come, that takes the months before it to have met theirs. */
-const targetAsks = (category: BudgetCategoryLine): number | null => category.targetLikely ?? category.target;
-
 /**
  * How much more a category that holds some money needs to be fully funded
  * for the month: to meet its target, or to cover the scheduled payments
@@ -181,11 +179,9 @@ const targetAsks = (category: BudgetCategoryLine): number | null => category.tar
  */
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
   if (category.available <= 0) return 0;
-  // Snoozed, its target asks for nothing.
-  const toTarget = category.targetSnoozed ? 0 : (targetAsks(category) ?? 0) - category.targetFunded;
   // A month that's over has no bills still to come.
   const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available - (category.leftoverNotCounted ?? 0));
-  return Math.max(toTarget, toBills, 0);
+  return Math.max(targetToGo(category), toBills);
 }
 
 function AvailableTag({ category, month }: { category: BudgetCategoryLine; month: string }) {
@@ -209,6 +205,8 @@ function GroupRows({
   readyToAssign,
   expanded,
   onToggle,
+  ticked,
+  onTick,
 }: {
   month: string;
   group: BudgetGroupLine;
@@ -217,7 +215,12 @@ function GroupRows({
   expanded: boolean;
   /** Expands or collapses the group. Missing while searching, when every group shown is expanded. */
   onToggle?: () => void;
+  /** The categories ticked, to total up. */
+  ticked: ReadonlySet<string>;
+  onTick: (ids: readonly string[], on: boolean) => void;
 }) {
+  const ids = group.categories.map((category) => category.id);
+  const count = ids.filter((id) => ticked.has(id)).length;
   const assign = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number }) =>
       unwrap(
@@ -275,10 +278,20 @@ function GroupRows({
     <>
       <tr className="app-table-group" data-testid={`group-${group.name}`}>
         <td>
-          <button type="button" className="group-toggle" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle}>
-            <RightOutlined aria-hidden rotate={expanded ? 90 : 0} />
-            {group.name}
-          </button>
+          <Flex gap={8} align="center">
+            <Checkbox
+              className="category-tick"
+              aria-label={`Select all of ${group.name}`}
+              disabled={ids.length === 0}
+              checked={count > 0 && count === ids.length}
+              indeterminate={count > 0 && count < ids.length}
+              onChange={(event) => onTick(ids, event.target.checked)}
+            />
+            <button type="button" className="group-toggle" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle}>
+              <RightOutlined aria-hidden rotate={expanded ? 90 : 0} />
+              {group.name}
+            </button>
+          </Flex>
         </td>
         <td className="num">{money(group.assigned)}</td>
         <td className="num hide-narrow">{money(group.activity)}</td>
@@ -286,32 +299,42 @@ function GroupRows({
       </tr>
       {(expanded ? group.categories : []).map((category) => (
         <tr key={category.id} data-testid={`category-${category.name}`}>
-          <td style={{ paddingLeft: 24 }}>
-            <Flex gap={4} align="center">
-              {/* Its transactions this month. */}
-              <Link to={categoryMonthLink(category.name, month)} aria-label={`Activity in ${category.name}`} className="category-link">
-                {category.name}
-              </Link>
-            </Flex>
-            {category.targetRule && category.targetProgress && (
-              <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
-            )}
-            <Flex vertical align="flex-start">
-              <TargetEditor
-                name={category.name}
-                month={month}
-                rule={category.targetRule}
-                need={targetAsks(category)}
-                funded={category.targetFunded}
-                setHere={category.targetSetHere}
-                before={category.targetBefore ?? null}
-                snoozed={category.targetSnoozed}
-                disabled={isUnsaved(category.id)}
-                onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
-                onReset={(before) => resetTarget.mutate({ categoryId: category.id, before })}
-                onSnooze={(snoozed) => snooze.mutate({ categoryId: category.id, snoozed })}
+          <td>
+            <Flex gap={8} align="flex-start">
+              <Checkbox
+                className="category-tick"
+                aria-label={`Select ${category.name}`}
+                checked={ticked.has(category.id)}
+                onChange={(event) => onTick([category.id], event.target.checked)}
               />
-              <ScheduledPayments name={category.name} payments={category.scheduled} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Flex gap={4} align="center">
+                  {/* Its transactions this month. */}
+                  <Link to={categoryMonthLink(category.name, month)} aria-label={`Activity in ${category.name}`} className="category-link">
+                    {category.name}
+                  </Link>
+                </Flex>
+                {category.targetRule && category.targetProgress && (
+                  <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
+                )}
+                <Flex vertical align="flex-start">
+                  <TargetEditor
+                    name={category.name}
+                    month={month}
+                    rule={category.targetRule}
+                    need={targetAsks(category)}
+                    funded={category.targetFunded}
+                    setHere={category.targetSetHere}
+                    before={category.targetBefore ?? null}
+                    snoozed={category.targetSnoozed}
+                    disabled={isUnsaved(category.id)}
+                    onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
+                    onReset={(before) => resetTarget.mutate({ categoryId: category.id, before })}
+                    onSnooze={(snoozed) => snooze.mutate({ categoryId: category.id, snoozed })}
+                  />
+                  <ScheduledPayments name={category.name} payments={category.scheduled} />
+                </Flex>
+              </div>
             </Flex>
           </td>
           <td className="assign-cell">
@@ -395,6 +418,9 @@ export function BudgetPage() {
   const searching = search.trim() !== '';
   const visible = shownGroups(budget.data?.groups ?? []);
   const found = searchGroups(visible, search);
+  const { ticked, tick, clear } = useTicked();
+  // Whatever the search shows or a collapsed group doesn't, all that's ticked counts.
+  const chosen = visible.flatMap((group) => group.categories).filter((category) => ticked.has(category.id));
 
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const confirm = {
@@ -514,31 +540,36 @@ export function BudgetPage() {
               allowClear
             />
           )}
-          <div className="app-table-wrap">
-            <table className="app-table">
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th className="num">Assigned</th>
-                  <th className="num hide-narrow">Activity</th>
-                  <th className="num">Available</th>
-                </tr>
-              </thead>
-              <tbody>
-                {found.map((group) => (
-                  <GroupRows
-                    key={group.id}
-                    month={month}
-                    group={group}
-                    groups={budget.data.groups}
-                    readyToAssign={budget.data.readyToAssign}
-                    expanded={searching || !collapsed.has(group.id)}
-                    onToggle={searching ? undefined : () => toggleGroup(group.id)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Flex gap={16} align="flex-start" wrap={false} className="budget-with-summary">
+            <div className="app-table-wrap" style={{ flex: 1, minWidth: 0 }}>
+              <table className="app-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th className="num">Assigned</th>
+                    <th className="num hide-narrow">Activity</th>
+                    <th className="num">Available</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {found.map((group) => (
+                    <GroupRows
+                      key={group.id}
+                      month={month}
+                      group={group}
+                      groups={budget.data.groups}
+                      readyToAssign={budget.data.readyToAssign}
+                      expanded={searching || !collapsed.has(group.id)}
+                      onToggle={searching ? undefined : () => toggleGroup(group.id)}
+                      ticked={ticked}
+                      onTick={tick}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {chosen.length > 0 && <CategorySummary categories={chosen} onClear={clear} />}
+          </Flex>
           {searching && found.length === 0 && <Muted>No categories match.</Muted>}
           {budget.data.groups.length === 0 && (
             <Muted>
