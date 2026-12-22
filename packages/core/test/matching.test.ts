@@ -222,13 +222,19 @@ describe('schedules', () => {
     expect(recurringSchema.safeParse({ ...base, nextDate: '2026-12-15' }).success).toBe(false);
   });
 
-  it('needs a date for a one-off', () => {
+  it('needs a date', () => {
     const base = { name: 'Car tax', query: 'account = a' };
     expect(recurringSchema.safeParse({ ...base, frequency: 'once' }).success).toBe(false);
     expect(recurringSchema.parse({ ...base, frequency: 'once', anchorDate: '2027-03-01', amount: -19000, isSalary: false })).toMatchObject({
       anchorDate: '2027-03-01',
       amount: -19000,
     });
+    for (const anchorDate of [undefined, null]) {
+      const { error } = recurringSchema.safeParse({ ...base, frequency: 'monthly', anchorDate });
+      expect(error?.issues.map((issue) => issue.message)).toEqual(['Choose a date, or the budget and forecast will leave it out']);
+    }
+    expect(recurringSchema.safeParse({ ...base, frequency: 'monthly', anchorDate: 'soon' }).success).toBe(false);
+    expect(updateRecurringSchema.safeParse({ anchorDate: null }).success).toBe(false);
     expect(updateRecurringSchema.safeParse({ frequency: 'once' }).success).toBe(false);
     expect(updateRecurringSchema.safeParse({ name: 'x' }).success).toBe(true);
   });
@@ -272,7 +278,8 @@ describe('custom repeats', () => {
   });
 
   it('takes only whole repeats up to the most allowed', () => {
-    const valid = (frequency: string) => recurringSchema.safeParse({ name: 'Gym', query: 'payee = a', frequency }).success;
+    const valid = (frequency: string) =>
+      recurringSchema.safeParse({ name: 'Gym', query: 'payee = a', anchorDate: '2026-12-11', frequency }).success;
     expect(['every 1 days', 'every 4 weeks', 'every 365 days', 'monthly'].map(valid)).toEqual([true, true, true, true]);
     const wrong = ['every 0 weeks', 'every 366 days', 'every 1.5 months', 'every 4 hours', 'every -1 days', 'often'];
     expect(wrong.map(valid)).toEqual(wrong.map(() => false));
@@ -496,6 +503,8 @@ describe('rule and schedule schemas', () => {
       'Expected an amount for amount, like 12.50',
     );
     expect(ruleSchema.parse({ name: 'x', query: ' account = a ', categoryId: 'c' })).toMatchObject({ enabled: true, query: 'account = a' });
-    expect(recurringSchema.parse({ name: 'Rent', frequency: 'monthly', query: 'account = a' }).categoryId).toBeNull();
+    expect(
+      recurringSchema.parse({ name: 'Rent', frequency: 'monthly', query: 'account = a', anchorDate: '2026-12-01' }).categoryId,
+    ).toBeNull();
   });
 });

@@ -206,7 +206,7 @@ describe('scheduled transaction form', () => {
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ dvla');
     await choose(user, form, 'How often', 'One-off');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    expect(await screen.findByText('Choose the date of a one-off payment')).toBeInTheDocument();
+    expect(await screen.findByText('Choose a date, or the budget and forecast will leave it out')).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Date'), '2027-03-01');
     await user.type(within(form).getByLabelText('Amount'), 'lots');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));

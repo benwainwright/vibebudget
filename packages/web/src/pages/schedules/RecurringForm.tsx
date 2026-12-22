@@ -10,6 +10,7 @@ import {
   type Frequency,
   type IsoDate,
   type Minor,
+  type RecurringInput as SavedSchedule,
   type RecurringSummary,
   type RepeatUnit,
 } from '@budget/core';
@@ -32,6 +33,7 @@ export interface RecurringInput {
   categoryId: string | null;
   query: string;
   amount: Minor | null;
+  /** Null in a new one until you choose it, and in ones saved before schedules had to have one. */
   anchorDate: IsoDate | null;
   /** When the payment after the first is due, if not one period on. */
   nextDate: IsoDate | null;
@@ -75,8 +77,10 @@ export function RecurringForm({
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(start.amount !== null && start.amount > 0 ? 'inflow' : 'outflow');
   const [amountText, setAmountText] = useState(start.amount === null ? '' : toDecimalString(Math.abs(start.amount)));
   const [isSalary, setIsSalary] = useState(start.isSalary);
+  // One saved without a date, before it had to have one, says so straight away.
+  const [tried, setTried] = useState(series !== null);
   const save = useOptimistic({
-    mutationFn: (input: RecurringInput) =>
+    mutationFn: (input: SavedSchedule) =>
       series
         ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }))
         : unwrap(client.recurring.$post({ json: input })),
@@ -122,12 +126,13 @@ export function RecurringForm({
       nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
       isSalary: direction === 'inflow' && isSalary,
     };
-    const problem = firstProblem(recurringSchema.safeParse(input));
-    if (problem) {
-      notifyError(new Error(problem));
+    setTried(true);
+    const checked = recurringSchema.safeParse(input);
+    if (!checked.success) {
+      notifyError(new Error(firstProblem(checked) as string));
       return;
     }
-    save.mutate(input);
+    save.mutate(checked.data);
     onDone();
   };
 
@@ -167,6 +172,7 @@ export function RecurringForm({
           <TextField
             label={frequency === 'once' ? 'Date' : 'Date of one payment'}
             description={frequency === 'once' ? undefined : 'Such as the last one'}
+            error={tried && !anchorDate ? 'Needed for the budget and forecast to include it' : undefined}
             type="date"
             value={anchorDate}
             onChange={setAnchorDate}

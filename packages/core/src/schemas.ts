@@ -272,24 +272,25 @@ const customFrequency = z.custom<CustomFrequency>((value) => {
 }, `Choose how often it repeats, up to every ${MAX_REPEAT}`);
 const frequencySchema = z.union([z.enum(FREQUENCIES), customFrequency]);
 
-const recurringFields = z.object({
-  name,
-  frequency: frequencySchema,
-  categoryId: scheduleCategory.default(null),
-  query: querySchema,
-  amount: amountSchema.nullable().default(null),
-  anchorDate: isoDateSchema.nullable().default(null),
-  nextDate: isoDateSchema.nullable().default(null),
-  isSalary: z.boolean().default(false),
-});
-const oneOffHasDate = (value: { frequency?: string; anchorDate?: string | null }) =>
-  value.frequency !== 'once' || (value.anchorDate ?? null) !== null;
-const ONE_OFF_DATE = { message: 'Choose the date of a one-off payment', path: ['anchorDate'] };
+/** Without a date there's no telling when it falls, so the budget and forecast would leave it out. */
+const NEEDS_DATE = 'Choose a date, or the budget and forecast will leave it out';
+const scheduleDate = z.string(NEEDS_DATE).refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
 
-const nextAfterFirst = (value: { anchorDate?: string | null; nextDate?: string | null }) =>
-  (value.nextDate ?? null) === null || (value.anchorDate != null && value.nextDate! > value.anchorDate);
-const NEXT_AFTER_FIRST = { message: 'The next payment must come after the first', path: ['nextDate'] };
-export const recurringSchema = recurringFields.refine(oneOffHasDate, ONE_OFF_DATE).refine(nextAfterFirst, NEXT_AFTER_FIRST);
+export const recurringSchema = z
+  .object({
+    name,
+    frequency: frequencySchema,
+    categoryId: scheduleCategory.default(null),
+    query: querySchema,
+    amount: amountSchema.nullable().default(null),
+    anchorDate: scheduleDate,
+    nextDate: isoDateSchema.nullable().default(null),
+    isSalary: z.boolean().default(false),
+  })
+  .refine(({ anchorDate, nextDate }) => nextDate === null || nextDate > anchorDate, {
+    message: 'The next payment must come after the first',
+    path: ['nextDate'],
+  });
 export const updateRecurringSchema = z
   .object({
     name: name.optional(),
@@ -297,11 +298,14 @@ export const updateRecurringSchema = z
     categoryId: scheduleCategory.optional(),
     query: querySchema.optional(),
     amount: amountSchema.nullable().optional(),
-    anchorDate: isoDateSchema.nullable().optional(),
+    anchorDate: scheduleDate.optional(),
     nextDate: isoDateSchema.nullable().optional(),
     isSalary: z.boolean().optional(),
   })
-  .refine(oneOffHasDate, ONE_OFF_DATE);
+  .refine(({ frequency, anchorDate }) => frequency !== 'once' || anchorDate !== undefined, {
+    message: NEEDS_DATE,
+    path: ['anchorDate'],
+  });
 
 /** One payment of a schedule, changed just this once. */
 export const paymentChangeSchema = z

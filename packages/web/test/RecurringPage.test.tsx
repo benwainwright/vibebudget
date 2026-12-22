@@ -88,6 +88,17 @@ describe('RecurringPage', () => {
     expect(api.sent('DELETE', '/api/recurring/s1/payments/2026-11-01')).toHaveLength(1);
   });
 
+  it('says straight away when a schedule saved earlier has no date', async () => {
+    const api = setup({ 'PATCH /api/recurring/s2': {} });
+    const { user } = renderApp('/scheduled');
+    await user.click(await screen.findByRole('button', { name: 'Edit Gym' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    expect(within(form).getByText('Needed for the budget and forecast to include it')).toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Date of one payment'), '2026-12-10');
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toMatchObject({ anchorDate: '2026-12-10' }));
+  });
+
   it('sets a custom repeat, starting from how often it was', async () => {
     let frequency = 'monthly';
     const api = setup({
@@ -263,6 +274,13 @@ describe('RecurringPage', () => {
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 1 saved transaction, latest 0 shown$/);
     await choose(user, form, 'How often', 'Weekly');
     await choose(user, form, 'Category (optional)', 'Rent');
+    // Without a date, it can't be saved.
+    const problem = 'Needed for the budget and forecast to include it';
+    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    expect(await within(form).findByText(problem)).toBeInTheDocument();
+    expect(api.sent('POST', '/api/recurring')).toHaveLength(0);
+    await user.type(within(form).getByLabelText('Date of one payment'), '2026-12-10');
+    expect(within(form).queryByText(problem)).not.toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() => expect(api.sent('POST', '/api/recurring')).toHaveLength(1));
     expect(api.sent('POST', '/api/recurring')[0]?.body).toEqual({
@@ -271,7 +289,7 @@ describe('RecurringPage', () => {
       categoryId: 'rent',
       query: 'payee ~~ londis',
       amount: null,
-      anchorDate: null,
+      anchorDate: '2026-12-10',
       nextDate: null,
       isSalary: false,
     });
