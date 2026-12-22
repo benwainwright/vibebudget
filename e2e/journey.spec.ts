@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
-import { Api } from './support.ts';
+import { Api, TODAY } from './support.ts';
 
 // One journey through the app, from an empty budget to a synced, fully
 // assigned month. The steps build on each other, so they run in order.
@@ -214,6 +214,7 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await shell.go('Scheduled');
   const schedule = await scheduled.add();
   await schedule.name.fill('Gym');
+  await schedule.date.fill(TODAY);
   await schedule.query.fill('payee ~~ gym and amount >= 20 and amount <= 50');
   await schedule.setCategory('Subscriptions');
   await schedule.save();
