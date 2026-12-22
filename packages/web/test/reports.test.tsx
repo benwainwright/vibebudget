@@ -106,9 +106,9 @@ describe('sorting transactions and their running balance', () => {
   });
 
   it('keys each order of the list apart, leaving the usual order out', () => {
-    expect(queries.transactions({ sort: 'date', order: 'desc' }).queryKey).toEqual(['transactions', {}]);
-    expect(queries.transactions({ order: 'asc' }).queryKey).toEqual(['transactions', { sort: 'date', order: 'asc' }]);
-    expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual(['transactions', { sort: 'payee', order: 'desc' }]);
+    expect(queries.transactions({ sort: 'date', order: 'desc' }).queryKey).toEqual(['transactions', 'list', {}]);
+    expect(queries.transactions({ order: 'asc' }).queryKey).toEqual(['transactions', 'list', { sort: 'date', order: 'asc' }]);
+    expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual(['transactions', 'list', { sort: 'payee', order: 'desc' }]);
   });
 });
 

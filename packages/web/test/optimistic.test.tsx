@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { browserCache, Providers } from '../src/App.tsx';
 import { adjustBalance, inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../src/cache.ts';
 import { assignInBudget } from '../src/pages/BudgetPage.tsx';
-import { useOptimistic } from '../src/queries.ts';
+import { queries, useOptimistic } from '../src/queries.ts';
 import { account, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
 const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transaction => ({
@@ -30,28 +30,32 @@ const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transac
 
 const pages = (...list: { items: Transaction[]; nextCursor: string | null }[]) => ({ pages: list, pageParams: list.map(() => null) });
 const ids = (client: QueryClient, filters: object) =>
-  (client.getQueryData(['transactions', filters]) as ReturnType<typeof pages>).pages.map((p) => p.items.map((t) => t.id));
+  (client.getQueryData(['transactions', 'list', filters]) as ReturnType<typeof pages>).pages.map((p) => p.items.map((t) => t.id));
 
 describe('cache helpers', () => {
   it('changes and removes cached transactions, dropping ones that leave a filtered list', () => {
     const client = new QueryClient();
-    client.setQueryData(['transactions', {}], pages({ items: [tx('a', '2026-12-02'), tx('b', '2026-12-01')], nextCursor: null }));
-    client.setQueryData(['transactions', { uncategorised: true }], pages({ items: [tx('a', '2026-12-02')], nextCursor: null }));
-    client.setQueryData(['transactions', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
+    client.setQueryData(['transactions', 'list', {}], pages({ items: [tx('a', '2026-12-02'), tx('b', '2026-12-01')], nextCursor: null }));
+    client.setQueryData(['transactions', 'list', { uncategorised: true }], pages({ items: [tx('a', '2026-12-02')], nextCursor: null }));
+    client.setQueryData(['transactions', 'list', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
     client.setQueryData(
-      ['transactions', { tag: 'x', accountId: 'acc-1' }],
+      ['transactions', 'list', { tag: 'x', accountId: 'acc-1' }],
       pages({
         items: [tx('c', '2026-12-03', { tags: ['x'] }), tx('a', '2026-12-02'), tx('d', '2026-11-30')],
         nextCursor: null,
       }),
     );
     // A list that hasn't loaded is left alone.
-    client.setQueryData(['transactions', { accountId: 'never' }], undefined);
+    client.setQueryData(['transactions', 'list', { accountId: 'never' }], undefined);
+    // So is anything else kept with transactions, which isn't a list of them.
+    const activity = [{ id: 'a', payee: 'a' }];
+    client.setQueryData(queries.categoryActivity('2026-12', 'rent').queryKey, activity as never);
 
     updateTransactions(client, (t) => (t.id === 'a' ? { ...t, categoryId: 'rent', accountId: 'acc-2' } : t.id === 'b' ? null : t));
     expect(ids(client, { tag: 'x', accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
     expect(ids(client, { uncategorised: true })).toEqual([[]]);
+    expect(client.getQueryData(queries.categoryActivity('2026-12', 'rent').queryKey)).toBe(activity);
   });
 
   it('adjusts balances, edits lists and orders items', () => {
@@ -190,6 +194,50 @@ describe('optimistic writes', () => {
     finishers[1]!();
     await waitFor(() => expect(api.sent('GET', '/api/transactions').length).toBeGreaterThan(before));
   });
+
+  it('changes a category after looking at what a budget category’s activity is made of', async () => {
+    let saved = tx('Landlord', '2026-12-02', { categoryId: 'rent' });
+    const line = {
+      id: 'rent',
+      name: 'Rent',
+      hidden: false,
+      target: null,
+      targetSetHere: false,
+      targetFunded: 0,
+      targetRule: null,
+      scheduled: [],
+      billsShort: 0,
+      assigned: 0,
+      activity: -100,
+      available: -100,
+    };
+    const api = mockApi({
+      'GET /api/budget/2026-12': {
+        ...emptyBudget('2026-12'),
+        groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: -100, available: -100, categories: [line] }],
+      },
+      'GET /api/budget/2026-12/categories/rent/activity': [],
+      'GET /api/accounts': [account()],
+      'GET /api/categories': {
+        groups: [{ id: 'g1', name: 'Bills', sortOrder: 1 }],
+        categories: [
+          { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false },
+          { id: 'fun', groupId: 'g1', name: 'Fun', sortOrder: 2, hidden: false },
+        ],
+      },
+      'GET /api/transactions': () => page([saved]),
+      'PATCH /api/transactions/Landlord': ({ body }: { body: Partial<Transaction> }) => (saved = { ...saved, ...body }),
+    });
+    const { user } = renderApp('/budget/2026-12');
+    await user.click(await screen.findByRole('button', { name: /^What makes up activity in Rent/ }));
+    await waitFor(() => expect(api.sent('GET', '/api/budget/2026-12/categories/rent/activity')).toHaveLength(1));
+    expect(await screen.findByText('No transactions this month.')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Transactions' }));
+    await user.click(await screen.findByLabelText('Category for Landlord'));
+    await user.click(await screen.findByRole('option', { name: 'Fun' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(1));
+    await waitFor(() => expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun'));
+  }, 20_000);
 
   it('loads the next page of transactions before you reach the end', async () => {
     let trigger: (entries: { isIntersecting: boolean }[]) => void = () => undefined;

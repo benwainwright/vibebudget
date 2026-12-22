@@ -7,6 +7,13 @@ import type { TransactionFilters } from './queries.ts';
  * so optimistic writes can show their result before the server answers.
  */
 
+/**
+ * Where lists of transactions are kept, by their filters. Optimistic writes
+ * edit everything here as a list, so anything else that changes with
+ * transactions goes under 'transactions' but not under this.
+ */
+export const TRANSACTION_LISTS = ['transactions', 'list'] as const;
+
 const TEMP = 'optimistic-';
 
 /** An id for something created on screen before the server has saved it. */
@@ -30,8 +37,8 @@ function fits(transaction: Transaction, filters: TransactionFilters): boolean {
 }
 
 function eachTransactionList(queryClient: QueryClient, change: (pages: TransactionPages, filters: TransactionFilters) => TransactionPages) {
-  for (const [queryKey, data] of queryClient.getQueriesData<TransactionPages>({ queryKey: ['transactions'] })) {
-    if (data) queryClient.setQueryData(queryKey, change(data, queryKey[1] as TransactionFilters));
+  for (const [queryKey, data] of queryClient.getQueriesData<TransactionPages>({ queryKey: TRANSACTION_LISTS })) {
+    if (data) queryClient.setQueryData(queryKey, change(data, queryKey[2] as TransactionFilters));
   }
 }
 

@@ -22,6 +22,7 @@ import {
 } from '@tanstack/react-query';
 import { createElement, useEffect } from 'react';
 import { client, unwrap } from './api.ts';
+import { TRANSACTION_LISTS } from './cache.ts';
 import { PotSyncNotice } from './components/PotSyncNotice.tsx';
 import { money } from './format.ts';
 import { DEFAULT_PRESET, presetRange } from './reportRange.ts';
@@ -177,7 +178,6 @@ export const queries = {
   // Looked at afresh each time, as any change to rules, schedules or transactions can change it.
   categoryExplanation: (id: string) =>
     queryOptions({
-      // Not under 'transactions', which holds only lists: showing a write straight away edits everything there as one.
       queryKey: ['category-explanation', id],
       queryFn: () => unwrap(client.transactions[':id']['category-explanation'].$get({ param: { id } })),
       staleTime: 0,
@@ -228,7 +228,7 @@ export const queries = {
     }),
   transactions: (filters: TransactionFilters) =>
     infiniteQueryOptions({
-      queryKey: ['transactions', normalise(filters)],
+      queryKey: [...TRANSACTION_LISTS, normalise(filters)],
       queryFn: ({ pageParam }) =>
         unwrap(
           client.transactions.$get({
