@@ -68,8 +68,10 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
                     ...category,
                     assigned: amount,
                     available: category.available + delta,
+                    targetFunded: category.target === null ? category.targetFunded : category.targetFunded + delta,
                     // A month that's over has no bills still to come.
-                    billsShort: budget.month < currentMonth() ? 0 : billsShort(category.scheduled, category.available + delta),
+                    billsShort:
+                      budget.month < currentMonth() ? 0 : billsShort(category.scheduled, category.available + delta, budget.billsUntil),
                   }
                 : category,
             ),
@@ -105,6 +107,34 @@ export function moveInBudget(budget: BudgetMonth, move: { fromCategoryId: string
 /** Hidden categories stay off the budget unless they still hold or use money, so the group's totals add up. */
 export const shown = (category: BudgetCategoryLine) =>
   !category.hidden || category.assigned !== 0 || category.activity !== 0 || category.available !== 0;
+
+/**
+ * How much more a category that holds some money needs to be fully funded
+ * for the month: to meet its target, or to cover the scheduled payments
+ * still to come, on either side of pay day. 0 when it's fully funded, or
+ * holds nothing.
+ */
+export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
+  if (category.available <= 0) return 0;
+  const toTarget = (category.target ?? 0) - category.targetFunded;
+  // A month that's over has no bills still to come.
+  const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available);
+  return Math.max(toTarget, toBills, 0);
+}
+
+function AvailableTag({ category, month }: { category: BudgetCategoryLine; month: string }) {
+  const needs = partlyFundedBy(category, month);
+  return (
+    <Tag
+      color={category.available < 0 ? 'red' : needs > 0 ? 'gold' : category.available > 0 ? 'green' : 'default'}
+      title={needs > 0 ? `Partly funded: needs ${money(needs)} more` : undefined}
+      data-testid="available"
+      style={{ marginInlineEnd: 0, fontSize: 14, padding: '2px 8px', cursor: 'pointer' }}
+    >
+      {money(category.available)}
+    </Tag>
+  );
+}
 
 function GroupRows({
   month,
@@ -210,13 +240,7 @@ function GroupRows({
                 disabled={isUnsaved(category.id)}
                 onMove={(input) => move.mutate(input)}
               >
-                <Tag
-                  color={category.available < 0 ? 'red' : category.available > 0 ? 'green' : 'default'}
-                  data-testid="available"
-                  style={{ marginInlineEnd: 0, fontSize: 14, padding: '2px 8px', cursor: 'pointer' }}
-                >
-                  {money(category.available)}
-                </Tag>
+                <AvailableTag category={category} month={month} />
               </MoveMoney>
               <BillsShort name={category.name} short={category.billsShort} />
             </Flex>

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { evaluateMoneyInput } from '../src/format.ts';
-import { assignInBudget, moveInBudget, shown } from '../src/pages/BudgetPage.tsx';
+import { assignInBudget, moveInBudget, partlyFundedBy, shown } from '../src/pages/BudgetPage.tsx';
 import { deleteWarning } from '../src/pages/transactions/rows.tsx';
 import { account, choose, clearSelect, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
@@ -79,6 +79,45 @@ describe('the budget', () => {
     const bill = { name: 'Rent', date: '2025-01-20', amount: -5000, recurringId: 'r1', paid: false };
     const past = budget('2025-01', [line('rent', 'Rent', { scheduled: [bill] })]);
     expect(assignInBudget(past as never, 'rent', 100).groups[0]!.categories[0]!.billsShort).toBe(0);
+  });
+
+  it('leaves bills after pay day out of what a category is short as you assign', () => {
+    const bills = ['2099-01-10', '2099-01-20'].map((date) => ({ name: 'Rent', date, amount: -5000, recurringId: 'r1', status: 'due' }));
+    const later = { ...budget('2099-01', [line('rent', 'Rent', { scheduled: bills })]), billsUntil: '2099-01-15' };
+    expect(assignInBudget(later as never, 'rent', 1000).groups[0]!.categories[0]!.billsShort).toBe(4000);
+  });
+
+  it('counts what you assign towards the target straight away', () => {
+    const month = budget('2099-01', [line('food', 'Food', { target: 5000, targetFunded: 1000, assigned: 1000, available: 1000 })]);
+    expect(assignInBudget(month as never, 'food', 5000).groups[0]!.categories[0]!.targetFunded).toBe(5000);
+  });
+
+  it('says how much more a partly funded category needs', () => {
+    const bill = { name: 'Rent', date: '2099-01-20', amount: -5000, recurringId: 'r1', status: 'due' };
+    const needs = (extra: Record<string, unknown>, month = '2099-01') => partlyFundedBy(line('a', 'A', extra) as never, month);
+    expect(needs({ available: 2000, target: 5000, targetFunded: 2000 })).toBe(3000);
+    expect(needs({ available: 5000, target: 5000, targetFunded: 5000 })).toBe(0);
+    expect(needs({ available: 2000, scheduled: [bill] })).toBe(3000);
+    // The larger of the two, as the same money can do both.
+    expect(needs({ available: 2000, target: 2500, targetFunded: 2000, scheduled: [bill] })).toBe(3000);
+    expect(needs({ available: 5000, scheduled: [bill] })).toBe(0);
+    expect(needs({ available: 0, target: 5000 })).toBe(0);
+    expect(needs({ available: 2000, scheduled: [{ ...bill, date: '2025-01-20' }] }, '2025-01')).toBe(0);
+  });
+
+  it('shows partly funded categories in yellow and funded ones in green', async () => {
+    mockApi({
+      'GET /api/budget/2026-12': budget('2026-12', [
+        line('food', 'Food', { target: 5000, targetFunded: 2000, available: 2000 }),
+        line('fun', 'Fun', { target: 5000, targetFunded: 5000, available: 5000 }),
+      ]),
+      'GET /api/accounts': [],
+    });
+    renderApp('/budget/2026-12');
+    const food = within(await screen.findByTestId('category-Food')).getByTestId('available');
+    expect(food).toHaveClass('ant-tag-gold');
+    expect(food).toHaveAttribute('title', 'Partly funded: needs £30.00 more');
+    expect(within(screen.getByTestId('category-Fun')).getByTestId('available')).toHaveClass('ant-tag-green');
   });
 
   it('covers overspending from another category, and moves spare money elsewhere', async () => {

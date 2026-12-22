@@ -14,11 +14,13 @@ export interface ScheduleMatch {
   dismissed?: boolean;
 }
 
-/** How much more than `available` the payments still to come need; 0 when it's enough. */
-export function billsShort(scheduled: readonly ScheduledPayment[], available: Minor): Minor {
+/** How much more than `available` the payments still to come, up to `until` if given, need; 0 when it's enough. */
+export function billsShort(scheduled: readonly ScheduledPayment[], available: Minor, until?: IsoDate): Minor {
   const toPay = scheduled.reduce(
     (sum, payment) =>
-      (payment.status === 'due' || payment.status === 'late') && (payment.amount ?? 0) < 0 ? sum - (payment.amount as Minor) : sum,
+      (payment.status === 'due' || payment.status === 'late') && (payment.amount ?? 0) < 0 && (until === undefined || payment.date <= until)
+        ? sum - (payment.amount as Minor)
+        : sum,
     0,
   );
   return toPay > 0 ? Math.max(0, toPay - available) : 0;
@@ -27,9 +29,9 @@ export function billsShort(scheduled: readonly ScheduledPayment[], available: Mi
 /**
  * Shows each category's scheduled payments for the budget's month, whether
  * each has been seen, and how much the category is short of covering the
- * ones still to come. In the current month, with a pay `period`, only the
- * bills before the next pay day count, as the home page counts them: later
- * ones can come out of the next pay.
+ * ones still to come. With a pay `period`, only the bills before the next
+ * pay day count, whichever month is shown: later ones can come out of the
+ * next pay. The current month counts them as the home page does.
  */
 export function withScheduled(
   budget: BudgetMonth,
@@ -70,8 +72,12 @@ export function withScheduled(
   const line = (category: BudgetCategoryLine): BudgetCategoryLine => {
     const scheduled = (byCategory.get(category.id) ?? []).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
     // A month that's over has nothing still to come, whatever was never seen.
-    const short = past ? 0 : thisPeriod ? (thisPeriod.get(category.id) ?? 0) : billsShort(scheduled, category.available);
+    const short = past ? 0 : thisPeriod ? (thisPeriod.get(category.id) ?? 0) : billsShort(scheduled, category.available, period?.to);
     return { ...category, scheduled, billsShort: short };
   };
-  return { ...budget, groups: budget.groups.map((group) => ({ ...group, categories: group.categories.map(line) })) };
+  return {
+    ...budget,
+    billsUntil: period?.to,
+    groups: budget.groups.map((group) => ({ ...group, categories: group.categories.map(line) })),
+  };
 }

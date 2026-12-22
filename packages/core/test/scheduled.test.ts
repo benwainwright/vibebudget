@@ -107,8 +107,22 @@ describe('withScheduled', () => {
     // £55 before pay day is covered; the one after pay day can come from the next pay.
     expect(run('2026-12-15').billsShort).toBe(0);
     expect(run('2026-12-15').scheduled).toHaveLength(2);
-    // Another month counts the whole month.
-    expect(run('2026-11-15').billsShort).toBe(5288);
+    // Seen from another month, the one after pay day still doesn't count.
+    expect(run('2026-11-15').billsShort).toBe(0);
+  });
+
+  it('in a later month, is short only of the bills before the next pay day', () => {
+    const run = (to: string) =>
+      withScheduled(
+        budget([line('cleaning', 1000)]),
+        [schedule('Cleaner', 'cleaning', { anchorDate: '2026-12-21', frequency: 'monthly', amount: -5500 })],
+        [],
+        '2026-11-28',
+        { from: '2026-11-27', to, fromPay: true },
+      );
+    expect(run('2026-12-20').groups[0]!.categories[0]!.billsShort).toBe(0);
+    expect(run('2026-12-21').groups[0]!.categories[0]!.billsShort).toBe(4500);
+    expect(run('2026-12-21').billsUntil).toBe('2026-12-21');
   });
 
   it('is not short when the payments to come are covered', () => {

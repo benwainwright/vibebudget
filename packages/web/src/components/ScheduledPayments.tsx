@@ -64,15 +64,14 @@ export function ScheduledPayments({ name, payments }: { name: string; payments: 
   );
 }
 
-/** Beside a category's available money, when it won't cover the payments still to come this month. */
+/** Beside a category's available money, when it won't cover the payments still to come before the next pay day. */
 export function BillsShort({ name, short }: { name: string; short: number }) {
   if (short <= 0) return null;
   return (
     <Tag
       color="red"
       icon={<WarningOutlined aria-hidden />}
-      // In the current month, only payments before the next pay day count, as on the home page.
-      title={`${name} needs ${money(short)} more to cover the scheduled payments still to come`}
+      title={`${name} needs ${money(short)} more to cover the scheduled payments still to come before pay day`}
       data-testid="bills-short"
     >
       {money(short)} short

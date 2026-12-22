@@ -177,7 +177,7 @@ export interface BudgetCategoryLine {
   available: Minor;
   /** Scheduled payments into or out of the category that fall in this month, by date. */
   scheduled: ScheduledPayment[];
-  /** How much more the category needs to cover the payments still to come this month; 0 when it has enough. */
+  /** How much more the category needs to cover the payments still to come before the next pay day; 0 when it has enough. */
   billsShort: Minor;
 }
 
@@ -212,6 +212,8 @@ export interface BudgetGroupLine {
 }
 
 export interface BudgetMonth {
+  /** The day before the next pay day: `billsShort` leaves out payments after it. */
+  billsUntil?: IsoDate;
   month: Month;
   /** Income received up to the end of this month that has not yet been assigned. */
   readyToAssign: Minor;
