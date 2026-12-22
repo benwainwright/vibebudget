@@ -23,7 +23,7 @@ export function useCategoryChoices(income: boolean): Choice[] {
     const all = categories.data?.categories ?? [];
     const choices: Choice[] = income ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: null }] : [];
     for (const group of groups) {
-      const inGroup = all.filter((category) => category.groupId === group.id && !category.hidden).sort((a, b) => a.sortOrder - b.sortOrder);
+      const inGroup = all.filter((category) => category.groupId === group.id).sort((a, b) => a.sortOrder - b.sortOrder);
       choices.push(
         ...inGroup.map((category) => ({ id: category.id, name: category.name, group: group.name, available: left.get(category.id) ?? 0 })),
       );

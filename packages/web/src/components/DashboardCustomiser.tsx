@@ -67,7 +67,7 @@ export function DashboardCustomiser({
     label: group.name,
     title: group.name,
     options: all
-      .filter((category) => category.groupId === group.id && !category.hidden)
+      .filter((category) => category.groupId === group.id)
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map((category) => ({ value: category.id, label: category.name })),
   }));

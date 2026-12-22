@@ -194,6 +194,7 @@ describe('the home page’s sections', () => {
 
     await user.click(within(drawer).getByLabelText('Categories in the budget summary'));
     expect(screen.getAllByText('Everyday')[0]).toBeInTheDocument();
+    expect(await screen.findByTitle('Old')).toBeInTheDocument();
     await user.click(await screen.findByTitle('Groceries'));
     expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
 

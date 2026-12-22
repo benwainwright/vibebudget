@@ -94,13 +94,13 @@ describe('covering a category from the home page', () => {
     expect(await screen.findByRole('heading', { name: 'Cover Food' })).toBeInTheDocument();
     expect(screen.getByTestId('cover-need')).toHaveTextContent('Food has spent £15.00 more than it had.');
     expect(screen.getByLabelText('Amount to move')).toHaveValue('15.00');
-    // Only categories with money to give, not hidden ones, in their groups.
+    // Only categories with money to give, hidden ones too, in their groups.
     const list = screen.getByRole('list', { name: 'Take it from' });
     expect(
       within(list)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['Take it from Rent', 'Take it from Fun']);
+    ).toEqual(['Take it from Rent', 'Take it from Gone', 'Take it from Fun']);
     expect(within(list).getByText('Spending')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Take it from Rent' }));
     await waitFor(() =>

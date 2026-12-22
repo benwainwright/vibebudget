@@ -167,7 +167,9 @@ describe('the budget', () => {
     await user.click(screen.getByRole('button', { name: 'Move' }));
     expect(screen.getByText('Enter an amount and choose a category.')).toBeInTheDocument();
     await user.click(screen.getByLabelText('Take it from', { selector: 'input' }));
-    expect(screen.queryByRole('option', { name: /^Old/ })).not.toBeInTheDocument();
+    // Hidden ones are left off the budget, but can still be picked.
+    expect(await screen.findByRole('option', { name: /^Old/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('category-Old')).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Rent (£100.00)' }));
     await user.click(screen.getByRole('button', { name: 'Move' }));
     await waitFor(() =>

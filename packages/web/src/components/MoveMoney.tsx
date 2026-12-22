@@ -38,7 +38,7 @@ export function MoveMoney({ category, groups, readyToAssign, disabled, onMove, c
       label: group.name,
       title: group.name,
       options: group.categories
-        .filter((line) => line.id !== category.id && !line.hidden)
+        .filter((line) => line.id !== category.id)
         .map((line) => ({ value: line.id, label: `${line.name} (${money(line.available)})` })),
     })),
   ].filter((group) => group.options.length > 0);

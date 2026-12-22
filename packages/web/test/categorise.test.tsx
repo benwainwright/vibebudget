@@ -112,8 +112,8 @@ describe('categorising from the home page', () => {
     expect(item).toHaveTextContent('Current');
     expect(item).toHaveTextContent('Direct debit');
     expect(within(item).queryByText('Pending')).not.toBeInTheDocument();
-    // Spending, so no Ready to Assign, and nothing hidden.
-    expect(options()).toEqual(['Put it in Rent', 'Put it in Energy', 'Put it in Food', 'Put it in Fun']);
+    // Spending, so no Ready to Assign. Hidden ones are offered too.
+    expect(options()).toEqual(['Put it in Rent', 'Put it in Energy', 'Put it in Food', 'Put it in Fun', 'Put it in Old']);
     // £90 less £40 leaves £50 for £50 of bills: still paid.
     expect(within(screen.getByTestId('option-Energy')).getByText(/Its £50.00 of bills stay covered/)).toBeInTheDocument();
     // £600 less £40 leaves £560 against £500 of rent.

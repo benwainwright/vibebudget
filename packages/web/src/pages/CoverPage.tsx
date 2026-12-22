@@ -82,7 +82,7 @@ export function CoverPage() {
       : []),
     ...budget.data.groups.flatMap((group) =>
       group.categories
-        .filter((candidate) => candidate.id !== categoryId && !candidate.hidden && candidate.available > 0)
+        .filter((candidate) => candidate.id !== categoryId && candidate.available > 0)
         .map((candidate) => ({ id: candidate.id, name: candidate.name, group: group.name, available: candidate.available })),
     ),
   ];

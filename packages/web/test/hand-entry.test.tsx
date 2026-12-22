@@ -114,8 +114,8 @@ describe('adding a transaction by hand', () => {
     await user.click(screen.getByRole('button', { name: 'Category' }));
     const list = await screen.findByRole('listbox', { name: 'Categories' });
     expect(within(list).getByRole('option', { name: /Groceries/ })).toHaveTextContent('Groceries£300.00');
-    // Hidden categories aren't offered, and income only for money in.
-    expect(within(list).queryByText('Old')).not.toBeInTheDocument();
+    // Hidden categories are offered too, but income only for money in.
+    expect(within(list).getByRole('option', { name: /Old/ })).toBeInTheDocument();
     expect(within(list).queryByText('Ready to Assign')).not.toBeInTheDocument();
     await user.type(screen.getByLabelText('Search categories'), 'zzz');
     expect(screen.getByText('No category matches')).toBeInTheDocument();

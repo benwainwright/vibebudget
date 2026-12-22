@@ -49,7 +49,7 @@ export function categoryOptions(groups: CategoryGroup[], categories: Category[],
         label: group.name,
         title: group.name,
         options: categories
-          .filter((category) => category.groupId === group.id && !category.hidden)
+          .filter((category) => category.groupId === group.id)
           .map((category) => ({ value: category.id, label: category.name })),
       }))
       .filter((group) => group.options.length > 0),

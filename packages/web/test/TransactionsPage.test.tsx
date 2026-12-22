@@ -56,14 +56,24 @@ describe('categoryOptions', () => {
     expect(categoryOptions(groups, categories, [])[1]).toEqual({
       label: 'Bills',
       title: 'Bills',
-      options: [{ value: 'rent', label: 'Rent' }],
+      options: [
+        { value: 'rent', label: 'Rent' },
+        { value: 'old', label: 'Old' },
+      ],
     });
   });
 
-  it('offers Ready to Assign and visible categories by group, and no transfer without an account', () => {
+  it('offers Ready to Assign and every category by group, hidden ones too, and no transfer without an account', () => {
     expect(categoryOptions(groups, categories)).toEqual([
       { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
-      { label: 'Bills', title: 'Bills', options: [{ value: 'rent', label: 'Rent' }] },
+      {
+        label: 'Bills',
+        title: 'Bills',
+        options: [
+          { value: 'rent', label: 'Rent' },
+          { value: 'old', label: 'Old' },
+        ],
+      },
     ]);
   });
 });

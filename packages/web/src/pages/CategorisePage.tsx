@@ -109,9 +109,7 @@ export function CategorisePage() {
       ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: budget.data.readyToAssign }]
       : []),
     ...budget.data.groups.flatMap((group) =>
-      group.categories
-        .filter((line) => !line.hidden)
-        .map((line) => ({ id: line.id, name: line.name, group: group.name, available: line.available })),
+      group.categories.map((line) => ({ id: line.id, name: line.name, group: group.name, available: line.available })),
     ),
   ].filter((option) => option.name.toLowerCase().includes(words));
 
