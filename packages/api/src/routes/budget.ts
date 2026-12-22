@@ -12,6 +12,7 @@ import {
   moveMoneySchema,
   dashboardLayoutSchema,
   targetSchema,
+  snoozeSchema,
   toIsoDate,
   addMonths,
   monthOf,
@@ -103,6 +104,18 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         async (c) => {
           const { month, id } = c.req.valid('param');
           return c.json(await repository.setTarget(month, id, c.req.valid('json')), 200);
+        },
+      )
+
+      /** Snoozes a category's target in just this month, or wakes it again. */
+      .put(
+        '/budget/:month/categories/:id/target/snooze',
+        zValidator('param', monthParam.extend(idParam.shape)),
+        zValidator('json', snoozeSchema),
+        async (c) => {
+          const { month, id } = c.req.valid('param');
+          await repository.snoozeTarget(month, id, c.req.valid('json').snoozed);
+          return c.json({ ok: true }, 200);
         },
       )
 

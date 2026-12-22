@@ -66,7 +66,9 @@ runs locally with one command and no database to install.
 - Each category can have a **target**, set on the Budget page under its name:
   what you want given to it each month. A target carries on into later months
   until a later month sets a different one (or none), so it can change over the
-  year.
+  year. It can be **snoozed** for a single month: it asks for nothing then,
+  though the category's scheduled payments are still funded. A longer target
+  finds the difference over the other months up to when it's due.
 - A transaction can be **split** across several categories, each part with its
   own payee if you like.
 - **Rules** categorise imports, rename payees and set memos, such as

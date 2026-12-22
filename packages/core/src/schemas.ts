@@ -423,6 +423,9 @@ export const targetSchema = z
     path: ['dueDate'],
   });
 
+/** Whether a category's target is snoozed in a month. */
+export const snoozeSchema = z.object({ snoozed: z.boolean() });
+
 /** Changes to the pot settings; anything left out stays as it is. */
 export const potSettingsSchema = z
   .object({

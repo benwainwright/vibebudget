@@ -1,4 +1,4 @@
-import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
+import { computeBudget, isSnoozed, targetIn, type BudgetInput } from './budget.ts';
 import { isShortTarget, ruleOf, targetMonth, type TargetRule } from './targets.ts';
 import { LATE_DAYS, addDays, isPaid, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
@@ -34,12 +34,14 @@ export interface AutoBudgetStep {
  *   the category had only `had` (after the payments before it) to pay it with.
  * - `target`: the month's target asks for `goal` by now (by `date`, for one
  *   that comes round at least monthly) and the month had only `had` towards it.
+ *   Snoozed, it asks for nothing, and only gets back what had been taken out
+ *   of the category this month.
  */
 export type AutoBudgetReason =
   | { kind: 'overfunded'; rule: TargetRule; goal: Minor; had: Minor }
   | { kind: 'overspend'; overspent: Minor }
   | { kind: 'payment'; name: string; date: IsoDate; cost: Minor; had: Minor }
-  | { kind: 'target'; date?: IsoDate; rule: TargetRule; goal: Minor; had: Minor };
+  | { kind: 'target'; date?: IsoDate; rule: TargetRule; goal: Minor; had: Minor; snoozed?: true };
 
 export interface AutoBudgetPeriod {
   start: IsoDate;
@@ -167,7 +169,8 @@ export function newlyOverfunded(
  *    Money assigned to a category in the month counts towards its target, so
  *    a month's scheduled payments stand in for it when they come to more:
  *    £10 of payments and a £20 target add another £10. A refill target also
- *    counts what was left over from last month.
+ *    counts what was left over from last month. A target snoozed in the month
+ *    gets nothing, though the category's scheduled payments are still funded.
  * 3. Then the next pay period, from that pay day, and so on until the money
  *    runs out.
  *
@@ -267,6 +270,7 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const funding = (month: Month, categoryId: string) => ({
     assignedIn: (earlier: Month) => assignedIn(earlier, categoryId),
     leftover: opened.get(key(month, categoryId)) as Minor,
+    snoozedIn: (other: Month) => isSnoozed(budget.snoozes, categoryId, other),
   });
 
   // Funds a month's targets: each time one falls due, by date, then shares of longer ones.
@@ -290,9 +294,19 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
       if (want > 0)
         give(month, target.id, want, { kind: 'target', date, rule: target.rule, goal: target.rule.amount * count, had: funded });
     }
-    for (const target of targets.filter(({ rule }) => !isShortTarget(rule))) {
+    for (const target of targets) {
+      // Snoozed ones ask for nothing, but get back what re-budgeting took out of them.
+      const snoozed = target.funding.snoozedIn(month);
+      if (isShortTarget(target.rule) && !snoozed) continue;
       const { need, funded } = targetMonth(target.rule, target.setIn, month, target.funding);
-      if (need > funded) give(month, target.id, need - funded, { kind: 'target', rule: target.rule, goal: need, had: funded });
+      if (need > funded)
+        give(month, target.id, need - funded, {
+          kind: 'target',
+          rule: target.rule,
+          goal: need,
+          had: funded,
+          ...(snoozed && { snoozed }),
+        });
     }
   };
 

@@ -97,6 +97,17 @@ export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: Ta
   };
 }
 
+/** Shows a category's target snoozed this month, or awake again, straight away. What it then asks for comes from the server. */
+export function snoozeInBudget(budget: BudgetMonth, categoryId: string, snoozed: boolean): BudgetMonth {
+  return {
+    ...budget,
+    groups: budget.groups.map((group) => ({
+      ...group,
+      categories: group.categories.map((category) => (category.id === categoryId ? { ...category, targetSnoozed: snoozed } : category)),
+    })),
+  };
+}
+
 /** Shows assigned money moving between two categories straight away. */
 export function moveInBudget(budget: BudgetMonth, move: { fromCategoryId: string; toCategoryId: string; amount: number }): BudgetMonth {
   const assigned = (id: string) => budget.groups.flatMap((group) => group.categories).find((category) => category.id === id)?.assigned ?? 0;
@@ -116,7 +127,8 @@ export const shown = (category: BudgetCategoryLine) =>
  */
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
   if (category.available <= 0) return 0;
-  const toTarget = (category.target ?? 0) - category.targetFunded;
+  // Snoozed, its target asks for nothing.
+  const toTarget = category.targetSnoozed ? 0 : (category.target ?? 0) - category.targetFunded;
   // A month that's over has no bills still to come.
   const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available);
   return Math.max(toTarget, toBills, 0);
@@ -180,6 +192,19 @@ function GroupRows({
     update: (queryClient, { categoryId, rule }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget(budget, categoryId, rule)),
   });
+  const snooze = useOptimistic({
+    mutationFn: (input: { categoryId: string; snoozed: boolean }) =>
+      unwrap(
+        client.budget[':month'].categories[':id'].target.snooze.$put({
+          param: { month, id: input.categoryId },
+          json: { snoozed: input.snoozed },
+        }),
+      ),
+    // A longer target asks the other months for more or less, so every month is refreshed.
+    affects: [['budget']],
+    update: (queryClient, { categoryId, snoozed }) =>
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && snoozeInBudget(budget, categoryId, snoozed)),
+  });
   return (
     <>
       <tr className="app-table-group" data-testid={`group-${group.name}`}>
@@ -214,8 +239,10 @@ function GroupRows({
                 need={category.target}
                 funded={category.targetFunded}
                 setHere={category.targetSetHere}
+                snoozed={category.targetSnoozed}
                 disabled={isUnsaved(category.id)}
                 onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
+                onSnooze={(snoozed) => snooze.mutate({ categoryId: category.id, snoozed })}
               />
               <ScheduledPayments name={category.name} payments={category.scheduled} />
             </Flex>

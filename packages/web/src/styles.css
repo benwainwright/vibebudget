@@ -160,6 +160,13 @@ body {
   box-shadow: none;
 }
 
+/* Snoozing a target for the month, set apart from changing the target. */
+.target-snooze {
+  margin: 12px 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
 /* A budget category's name, which opens its transactions. */
 .category-link {
   color: inherit;

@@ -136,6 +136,12 @@ export interface CategoryTarget extends Partial<Omit<TargetRule, 'amount'>> {
   amount: Minor | null;
 }
 
+/** A month a category's target is snoozed in: it asks for nothing then. */
+export interface TargetSnooze {
+  categoryId: string;
+  month: Month;
+}
+
 export interface Assignment {
   month: Month;
   categoryId: string;
@@ -172,6 +178,8 @@ export interface BudgetCategoryLine {
   targetProgress?: TargetProgress | null;
   /** True when the target was set in this month rather than carried on from an earlier one. */
   targetSetHere: boolean;
+  /** True when the target is snoozed this month, so asks for nothing. */
+  targetSnoozed: boolean;
   assigned: Minor;
   activity: Minor;
   available: Minor;

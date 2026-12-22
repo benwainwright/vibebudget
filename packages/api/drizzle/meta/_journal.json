@@ -239,6 +239,13 @@
       "when": 1797924513233,
       "tag": "0033_payment_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797925559041,
+      "tag": "0034_target_snoozes",
+      "breakpoints": true
     }
   ]
 }

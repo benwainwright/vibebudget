@@ -22,6 +22,7 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: false,
           target: null,
           targetSetHere: false,
+          targetSnoozed: false,
           targetFunded: 0,
           targetRule: null,
           scheduled: [],
@@ -36,6 +37,7 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: true,
           target: null,
           targetSetHere: false,
+          targetSnoozed: false,
           targetFunded: 0,
           targetRule: null,
           scheduled: [],
@@ -50,6 +52,7 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: false,
           target: null,
           targetSetHere: false,
+          targetSnoozed: false,
           targetFunded: 0,
           targetRule: null,
           scheduled: [],
@@ -64,6 +67,7 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           hidden: false,
           target: null,
           targetSetHere: false,
+          targetSnoozed: false,
           targetFunded: 0,
           targetRule: null,
           scheduled: [],
@@ -267,22 +271,22 @@ describe('BudgetPage', () => {
       // A yearly target of £600 over six months, £300 found: ahead of the £100 due by the end of December.
       rent: {
         targetRule: rule({ kind: 'yearly', unit: 'year', amount: 60000 }),
-        targetProgress: { saved: 30000, total: 60000, steps: 6, step: 1 },
+        targetProgress: { saved: 30000, total: 60000, steps: 6, step: 1, due: 10000 },
       },
       // A one-off of £1,200 over three months with £100 found: behind the £400 due by now.
       power: {
         targetRule: rule({ kind: 'custom', unit: 'month', repeat: false, amount: 120000 }),
-        targetProgress: { saved: 10000, total: 120000, steps: 3, step: 1 },
+        targetProgress: { saved: 10000, total: 120000, steps: 3, step: 1, due: 40000 },
       },
       // Weekly, four times this month, with all of it found; and a target asking for nothing.
       phone: {
         targetRule: rule({ kind: 'weekly', unit: 'week', amount: 5000 }),
-        targetProgress: { saved: 25000, total: 20000, steps: 4, step: 4 },
+        targetProgress: { saved: 25000, total: 20000, steps: 4, step: 4, due: 20000 },
       },
       water: {
         hidden: false,
         targetRule: rule({ kind: 'monthly', unit: 'month', amount: 0 }),
-        targetProgress: { saved: 0, total: 0, steps: 1, step: 1 },
+        targetProgress: { saved: 0, total: 0, steps: 1, step: 1, due: 0 },
       },
     };
     setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) }] }));
@@ -313,6 +317,7 @@ describe('BudgetPage', () => {
     line('rent', {
       target: 5000,
       targetSetHere: false,
+      targetSnoozed: false,
       targetRule: { kind: 'monthly', mode: 'refill', amount: 5000, dueDate: '2000-01-12', repeat: true, every: 1, unit: 'month' },
     });
     const api = setup(() => current, {
@@ -421,6 +426,58 @@ describe('BudgetPage', () => {
     await user.click(within(dialog()).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
   }, 30_000);
+
+  it('snoozes a target for the month, says what that does, and wakes it again', async () => {
+    const [bills] = budget().groups;
+    const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
+    const yearly = { ...monthly, kind: 'yearly', amount: 60000, unit: 'year' };
+    const lines: Record<string, Record<string, unknown>> = {
+      rent: { target: 200000, targetRule: monthly },
+      power: { target: 10000, targetRule: { ...yearly, dueDate: '2027-05-01' } },
+      phone: { target: 60000, targetRule: { ...yearly, dueDate: '2026-12-20' }, targetSnoozed: true },
+    };
+    const api = setup(
+      () => budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) }] }),
+      Object.fromEntries(
+        ['rent', 'power', 'phone'].map((id) => [
+          `PUT /api/budget/${month}/categories/${id}/target/snooze`,
+          ({ body }: { body: { snoozed: boolean } }) => {
+            lines[id] = { ...lines[id], targetSnoozed: body.snoozed };
+            return { ok: true };
+          },
+        ]),
+      ),
+    );
+    const { user } = renderApp(`/budget/${month}`);
+    const open = async (name: string) => {
+      await user.click(await screen.findByRole('button', { name: `Target for ${name}` }));
+      return within(screen.getByRole('dialog'));
+    };
+    const sent = (id: string) => api.sent('PUT', `/api/budget/${month}/categories/${id}/target/snooze`).map((request) => request.body);
+
+    const rent = await open('Rent');
+    expect(rent.getByText(/Scheduled payments are still funded\. It’s back as normal in January 2027\./)).toBeInTheDocument();
+    await user.click(rent.getByRole('button', { name: 'Snooze in December 2026' }));
+    expect(
+      await within(screen.getByTestId('category-Rent')).findByText('Target £50.00 by the last day of each month · snoozed this month'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(sent('rent')).toEqual([{ snoozed: true }]));
+    // Its £100 isn't partly funded: it asks for nothing now.
+    expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).not.toHaveAttribute('title');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // A longer one makes up the difference before it's due.
+    const power = await open('Power');
+    expect(power.getByText(/The other months up to when it’s due make up the difference\.$/)).toBeInTheDocument();
+    await user.click(power.getByRole('button', { name: 'Cancel' }));
+
+    // Unless there are no months left to.
+    const phone = await open('Phone');
+    expect(phone.getByText(/^Snoozed, so it asks for no money this month\..*there are no later months/)).toBeInTheDocument();
+    await user.click(phone.getByRole('button', { name: 'Stop snoozing in December 2026' }));
+    await waitFor(() => expect(sent('phone')).toEqual([{ snoozed: false }]));
+    expect(await within(screen.getByTestId('category-Phone')).findByText(/£600\.00 to go$/)).toBeInTheDocument();
+  });
 
   it('suggests adding categories when there are none', async () => {
     setup(emptyBudget(month));

@@ -26,6 +26,7 @@ const TABLES = {
   categories: schema.categories,
   assignments: schema.assignments,
   categoryTargets: schema.categoryTargets,
+  targetSnoozes: schema.targetSnoozes,
   rules: schema.rules,
   recurringTransactions: schema.recurringTransactions,
   paymentChanges: schema.paymentChanges,

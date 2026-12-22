@@ -1,5 +1,9 @@
 import {
+  addDays,
+  addMonths,
   formatMonth,
+  isShortTarget,
+  targetDates,
   toDecimalString,
   type Minor,
   type Month,
@@ -23,8 +27,11 @@ interface Props {
   funded: Minor;
   /** Whether this month sets the target, rather than carrying on an earlier month's. */
   setHere: boolean;
+  /** Whether it's snoozed this month. */
+  snoozed: boolean;
   disabled?: boolean;
   onSave: (rule: TargetRule | null) => void;
+  onSnooze: (snoozed: boolean) => void;
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -74,10 +81,11 @@ export function describeTarget(rule: TargetRule): string {
  * A category's target, under its name on the budget: weekly, monthly, yearly
  * or custom, to set aside another amount each time or to refill up to it.
  * A target carries on into later months until a later month sets another,
- * so saving one here changes this month and those after it.
+ * so saving one here changes this month and those after it. Snoozing it is
+ * for this month alone.
  */
-export function TargetEditor({ name, month, rule, need, funded, setHere, disabled, onSave }: Props) {
-  const toGo = need === null ? 0 : Math.max(need - funded, 0);
+export function TargetEditor({ name, month, rule, need, funded, setHere, snoozed, disabled, onSave, onSnooze }: Props) {
+  const toGo = need === null || snoozed ? 0 : Math.max(need - funded, 0);
   const [opened, setOpened] = useState(false);
 
   const save = (next: TargetRule | null) => {
@@ -89,18 +97,31 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, disable
     <>
       <PlainButton aria-label={`Target for ${name}`} disabled={disabled} onClick={() => setOpened(true)}>
         <Typography.Text
-          type={rule && toGo === 0 ? 'success' : 'secondary'}
+          type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
           style={{ fontSize: 12, textDecoration: rule === null ? undefined : 'underline dotted' }}
         >
           {rule === null
             ? 'Set target'
-            : toGo === 0
-              ? `Target ${describeTarget(rule)}`
-              : `Target ${describeTarget(rule)} · ${money(toGo)} to go`}
+            : snoozed
+              ? `Target ${describeTarget(rule)} · snoozed this month`
+              : toGo === 0
+                ? `Target ${describeTarget(rule)}`
+                : `Target ${describeTarget(rule)} · ${money(toGo)} to go`}
         </Typography.Text>
       </PlainButton>
       {opened && (
         <Modal open title={`Target for ${name}`} onCancel={() => setOpened(false)} footer={null} width={420} destroyOnHidden>
+          {rule && (
+            <Snooze
+              month={month}
+              rule={rule}
+              snoozed={snoozed}
+              onChange={(next) => {
+                setOpened(false);
+                onSnooze(next);
+              }}
+            />
+          )}
           <TargetForm
             month={month}
             rule={rule}
@@ -112,6 +133,40 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, disable
         </Modal>
       )}
     </>
+  );
+}
+
+/** Says what snoozing a target in a month does to it afterwards. */
+function snoozeEffect(rule: TargetRule, month: Month): string {
+  if (isShortTarget(rule)) return `It’s back as normal in ${formatMonth(addMonths(month, 1))}.`;
+  const dueNow = targetDates(rule, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1)).length > 0;
+  return dueNow
+    ? 'It’s due this month, so there are no later months to make up the difference before then.'
+    : 'The other months up to when it’s due make up the difference.';
+}
+
+/** Snoozes a target in one month, or wakes it, apart from changing the target itself. */
+function Snooze({
+  month,
+  rule,
+  snoozed,
+  onChange,
+}: {
+  month: Month;
+  rule: TargetRule;
+  snoozed: boolean;
+  onChange: (snoozed: boolean) => void;
+}) {
+  return (
+    <Flex vertical gap={8} align="flex-start" className="target-snooze">
+      <Button onClick={() => onChange(!snoozed)}>
+        {snoozed ? `Stop snoozing in ${formatMonth(month)}` : `Snooze in ${formatMonth(month)}`}
+      </Button>
+      <Muted small>
+        {snoozed ? 'Snoozed, so it asks for no money this month.' : 'It’ll ask for no money this month.'} Scheduled payments are still
+        funded. {snoozeEffect(rule, month)}
+      </Muted>
+    </Flex>
   );
 }
 

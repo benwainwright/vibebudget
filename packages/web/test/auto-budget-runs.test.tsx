@@ -304,6 +304,30 @@ describe('what auto budget did', () => {
     expect(names(screen.getByRole('table', { name: 'Savings targets in December 2026' }))).toEqual(['Car']);
   });
 
+  it('says when a snoozed target only got back what it already had', async () => {
+    const snoozed = {
+      month: '2026-12',
+      categoryId: 'food',
+      categoryName: 'Food',
+      amount: 3000,
+      reason: {
+        kind: 'target',
+        rule: rule({ kind: 'weekly', unit: 'week', amount: 1000, dueDate: '2026-12-05' }),
+        goal: 0,
+        had: -3000,
+        snoozed: true,
+      },
+    };
+    setUp({ runs: [run('snoozed', { outcome: { ...full.outcome, steps: [snoozed] } })], running: false, unseen: 0 });
+    renderApp('/auto-budget');
+    const table = await screen.findByRole('table', { name: 'Savings targets in December 2026' });
+    expect(
+      within(table)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Food', '£10.00 every Saturday, snoozed. Got back what it already had.', '£30.00']);
+  });
+
   it('shows what it took back from overfunded categories, before the rest', async () => {
     const took = {
       month: '2026-12',

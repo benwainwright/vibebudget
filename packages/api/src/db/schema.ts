@@ -109,6 +109,18 @@ export const categoryTargets = pgTable(
   (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
 );
 
+/** The months a category's target is snoozed in: it asks for nothing then, and carries on after. */
+export const targetSnoozes = pgTable(
+  'target_snoozes',
+  {
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'cascade' }),
+    month: text('month').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
+);
+
 /** Categorisation rules, tried in sort order; the first whose query matches wins. */
 export const rules = pgTable('rules', {
   id: text('id').primaryKey(),

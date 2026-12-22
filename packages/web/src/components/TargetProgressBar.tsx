@@ -9,10 +9,9 @@ import { money } from '../format.ts';
  * and the bar turns amber when it's behind.
  */
 export function TargetProgressBar({ name, rule, progress }: { name: string; rule: TargetRule; progress: TargetProgress }) {
-  const { saved, total, steps, step } = progress;
+  const { saved, total, steps, step, due } = progress;
   if (total <= 0) return null;
   const share = Math.min(Math.max(saved / total, 0), 1);
-  const due = Math.min(Math.round((total * step) / steps), total);
   const whole = !isShortTarget(rule);
   // Only a longer target can fall behind: a shorter one is simply funded or not yet.
   const behind = whole && saved < due;
@@ -36,7 +35,7 @@ export function TargetProgressBar({ name, rule, progress }: { name: string; rule
           key={index}
           data-testid="target-step"
           className={`target-progress-step${index + 1 === step ? ' now' : ''}`}
-          style={{ left: `${((index + 1) / steps) * 100}%` }}
+          style={{ left: `${(index + 1 === step ? due / total : (index + 1) / steps) * 100}%` }}
         />
       ))}
     </div>

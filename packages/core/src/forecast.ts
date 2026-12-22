@@ -1,5 +1,5 @@
 import { autoBudget } from './autobudget.ts';
-import { computeBudget, targetIn, type BudgetInput } from './budget.ts';
+import { computeBudget, isSnoozed, targetIn, type BudgetInput } from './budget.ts';
 import { LATE_DAYS, addDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
@@ -133,7 +133,8 @@ type Planned = Omit<ForecastEvent, 'balance' | 'funded' | 'setAside' | 'fromSetA
  * - A category with scheduled payments out spends only those: the money it
  *   holds may be set aside for a bill early next month.
  * - A category with a target spends it each time it falls due: as much of it
- *   as the category has by then, or with `targets: 'full'` all of it.
+ *   as the category has by then, or with `targets: 'full'` all of it. One
+ *   that comes round at least monthly isn't due in a month it's snoozed.
  *
  * On a day, money in comes before money out.
  *
@@ -179,6 +180,8 @@ export function forecast(input: ForecastInput): Forecast {
       const set = targetIn(input.budget.targets, category.id, month);
       if (set?.amount == null) continue;
       const rule = ruleOf({ ...set, amount: set.amount });
+      // Snoozed, a short target isn't due this month; a longer one still is.
+      if (isShortTarget(rule) && isSnoozed(input.budget.snoozes, category.id, month)) continue;
       for (const date of targetDates(rule, start, lastDay(month))) {
         planned.push({
           date,

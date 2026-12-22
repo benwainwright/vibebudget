@@ -11,6 +11,7 @@ import {
   type Category,
   type CategoryGroup,
   type CategoryTarget,
+  type TargetSnooze,
   type Transaction,
 } from './types.ts';
 
@@ -20,6 +21,8 @@ export interface BudgetInput {
   assignments: readonly Assignment[];
   /** Monthly targets, each lasting until a later one for the same category. */
   targets: readonly CategoryTarget[];
+  /** The months targets are snoozed in. */
+  snoozes?: readonly TargetSnooze[];
   /**
    * Transactions from on-budget accounts only. A row may stand for several
    * transactions in the same month and category, summed, with `count` saying how many.
@@ -37,6 +40,10 @@ export function targetIn(targets: readonly CategoryTarget[], categoryId: string,
   }
   return found;
 }
+
+/** Whether a category's target is snoozed in a month. */
+export const isSnoozed = (snoozes: readonly TargetSnooze[] | undefined, categoryId: string, month: Month): boolean =>
+  snoozes?.some((snooze) => snooze.categoryId === categoryId && snooze.month === month) ?? false;
 
 function addTo(ledger: Ledger, month: Month, key: string, amount: Minor): void {
   const row = ledger.get(month) ?? new Map<string, Minor>();
@@ -148,6 +155,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
       ? targetMonth(rule, (set as CategoryTarget).month, month, {
           assignedIn: (earlier) => lookup(assigned, earlier, category.id),
           leftover: available - assignedHere - activityHere,
+          snoozedIn: (other) => isSnoozed(input.snoozes, category.id, other),
         })
       : null;
     return {
@@ -159,6 +167,7 @@ export function computeBudget(input: BudgetInput, month: Month): BudgetMonth {
       targetProgress: need?.progress ?? null,
       targetRule: rule,
       targetSetHere: set?.month === month,
+      targetSnoozed: rule !== null && isSnoozed(input.snoozes, category.id, month),
       assigned: assignedHere,
       activity: activityHere,
       available,

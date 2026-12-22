@@ -62,6 +62,21 @@ test('sets a target for a date, saving up for it', async () => {
   await expect(app.budget.targetProgress('Rent')).toHaveAttribute('aria-valuetext', /^£400\.00 of £1,200\.00 found\./);
 });
 
+test('snoozes a target for one month, leaving the later ones to make it up', async () => {
+  const { budget } = app;
+  await budget.nextMonth();
+  await expect(budget.category('Rent')).toContainText('£266.67 to go');
+  await budget.snoozeTarget('Rent');
+  await expect(budget.category('Rent')).toContainText('snoozed this month');
+  // £800 left over two months, not three.
+  await budget.nextMonth();
+  await expect(budget.category('Rent')).toContainText('£400.00 to go');
+  await budget.previousMonth();
+  await budget.snoozeTarget('Rent', false);
+  await expect(budget.category('Rent')).toContainText('£266.67 to go');
+  await budget.previousMonth();
+});
+
 test('puts unspent money back in Ready to Assign', async () => {
   const { budget } = app;
   await budget.reset('available');

@@ -8,6 +8,7 @@ import {
   type CategoryActivityItem,
   type CategoryGroup,
   type CategoryTarget,
+  type TargetSnooze,
   type Month,
   type IsoDate,
   monthOf,
@@ -196,6 +197,22 @@ export class CategoryStore extends SplitStore {
     return saved as CategoryTarget;
   }
 
+  async listSnoozes(): Promise<TargetSnooze[]> {
+    return this.db.select().from(schema.targetSnoozes);
+  }
+
+  /** Snoozes a category's target in one month, or wakes it again. */
+  async snoozeTarget(month: Month, categoryId: string, snoozed: boolean): Promise<void> {
+    await this.requireCategory(categoryId, false);
+    if (snoozed) {
+      await this.db.insert(schema.targetSnoozes).values({ categoryId, month }).onConflictDoNothing();
+    } else {
+      await this.db
+        .delete(schema.targetSnoozes)
+        .where(and(eq(schema.targetSnoozes.categoryId, categoryId), eq(schema.targetSnoozes.month, month)));
+    }
+  }
+
   async listAssignments(): Promise<Assignment[]> {
     return this.db.select().from(schema.assignments);
   }
@@ -265,11 +282,12 @@ export class CategoryStore extends SplitStore {
     const start = await this.budgetStart(today);
     const from = `${start}-01`;
     const onBudget = and(eq(schema.accounts.onBudget, true), ON_BOOKS);
-    const [groups, categories, assignments, targets, whole, parts, [before]] = await Promise.all([
+    const [groups, categories, assignments, targets, snoozes, whole, parts, [before]] = await Promise.all([
       this.listGroups(),
       this.listCategories(),
       this.listAssignments(),
       this.listTargets(),
+      this.listSnoozes(),
       // Summed per month and category in the database, so the budget never loads every transaction.
       this.db
         .select({
@@ -311,6 +329,7 @@ export class CategoryStore extends SplitStore {
       categories,
       assignments,
       targets,
+      snoozes,
       transactions: rows.map((row) => ({
         date: `${row.month}-01`,
         categoryId: row.categoryId,

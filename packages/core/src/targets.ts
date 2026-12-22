@@ -96,6 +96,8 @@ export interface TargetProgress {
   steps: number;
   /** How many of those steps should be found by the end of this month. */
   step: number;
+  /** What should be found by the end of this month: an even share for each month so far, leaving out snoozed ones. */
+  due: Minor;
 }
 
 export interface TargetMonth {
@@ -114,7 +116,11 @@ export interface TargetFunding {
   assignedIn: (month: Month) => Minor;
   /** What the category had left over going into the month, if anything. */
   leftover: Minor;
+  /** Whether the target is snoozed in a month, so asks for nothing then. */
+  snoozedIn?: (month: Month) => boolean;
 }
+
+const never = () => false;
 
 /**
  * What a target asks of a month.
@@ -127,15 +133,23 @@ export interface TargetFunding {
  *   set). Each month asks for an even share of what's still to find: to set
  *   aside, after what was assigned earlier in the run; to refill, after what's
  *   left over. A month that falls behind makes the later ones ask for more.
+ * - Snoozed in the month, it asks for nothing. Only what's assigned counts as
+ *   funded, so money taken out of the category still counts as owed to it. A
+ *   short target isn't due at all that month. A longer one is still due when
+ *   it was, so its share is found over the months up to then that aren't
+ *   snoozed: earlier ones too, once they know of it.
  */
 export function targetMonth(rule: TargetRule, setIn: Month, month: Month, funding: TargetFunding): TargetMonth {
   const assigned = funding.assignedIn(month);
   const first = `${month}-01`;
+  const snoozedIn = funding.snoozedIn ?? never;
+  const snoozed = snoozedIn(month);
   if (isShortTarget(rule)) {
+    if (snoozed) return { need: 0, funded: assigned, dates: [], progress: null };
     const dates = targetDates(rule, first, addDays(`${addMonths(month, 1)}-01`, -1));
     const need = rule.amount * dates.length;
     const funded = assigned + (rule.mode === 'refill' ? funding.leftover : 0);
-    return { need, funded, dates, progress: { saved: funded, total: need, steps: dates.length, step: dates.length } };
+    return { need, funded, dates, progress: { saved: funded, total: need, steps: dates.length, step: dates.length, due: need } };
   }
   // The next time it's due, from this month on: within one repeat of the month's start.
   const span = rule.every * { day: 1, week: 7, month: 31, year: 366 }[rule.unit];
@@ -143,22 +157,40 @@ export function targetMonth(rule: TargetRule, setIn: Month, month: Month, fundin
   if (monthOf(due) < month) return { need: 0, funded: assigned, dates: [], progress: null };
   const before = rule.repeat ? stepBack(rule, due) : null;
   const start = before !== null && addMonths(monthOf(before), 1) > setIn ? addMonths(monthOf(before), 1) : setIn;
-  const left = monthRange(month, monthOf(due)).length;
+  const awake = (from: Month, to: Month) => monthRange(from, to).filter((each) => !snoozedIn(each)).length;
   const found =
     rule.mode === 'refill'
       ? funding.leftover
       : monthRange(start, addMonths(month, -1)).reduce((total, earlier) => total + funding.assignedIn(earlier), 0);
   return {
-    need: Math.ceil(Math.max(rule.amount - found, 0) / left),
+    need: snoozed ? 0 : Math.ceil(Math.max(rule.amount - found, 0) / awake(month, monthOf(due))),
     funded: assigned,
     dates: monthOf(due) === month ? [due] : [],
     progress: {
       saved: found + assigned,
       total: rule.amount,
-      steps: monthRange(start, monthOf(due)).length,
-      step: monthRange(start, month).length,
+      // With every month of the run snoozed, there are no steps to speak of.
+      steps: Math.max(awake(start, monthOf(due)), 1),
+      step: awake(start, month),
+      due: dueBy(rule.amount, start, month, monthOf(due), snoozedIn),
     },
   };
+}
+
+/**
+ * What a longer target should have found by the end of a month. Each month
+ * before it is taken to have found an even share of what was left, not
+ * knowing which later months would be snoozed, so having found what each
+ * month asked for never counts as behind.
+ */
+function dueBy(amount: Minor, start: Month, month: Month, end: Month, snoozedIn: (month: Month) => boolean): Minor {
+  let found = 0;
+  for (const each of monthRange(start, month)) {
+    if (snoozedIn(each)) continue;
+    const left = monthRange(each, end).filter((later) => each !== month || !snoozedIn(later)).length;
+    found += (amount - found) / left;
+  }
+  return Math.round(found);
 }
 
 /** The time a repeating target was due before `due`. */

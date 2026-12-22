@@ -119,7 +119,7 @@ function joinWeeks(steps: Step[]): Step[] {
   const joined = new Map<string, Step>();
   steps.forEach((step, index) => {
     const { reason, month, categoryId, amount } = step;
-    if (reason.kind !== 'target' || !comesRoundInMonth(reason.rule)) {
+    if (reason.kind !== 'target' || reason.snoozed || !comesRoundInMonth(reason.rule)) {
       joined.set(String(index), step);
       return;
     }
@@ -141,6 +141,8 @@ function row(step: Step): Section['rows'][number] {
     case 'payment':
       return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${day(reason.date)}` };
     case 'target':
+      if (reason.snoozed)
+        return { step, short: reason.goal - reason.had, detail: `${describeTarget(reason.rule)}, snoozed. Got back what it already had.` };
       return {
         step,
         short: reason.goal - reason.had,
@@ -153,9 +155,9 @@ function row(step: Step): Section['rows'][number] {
 
 const ORDER = { payment: 1, target: 2, savings: 3 };
 
-/** A step's kind, telling targets due in a later month (being saved up for) from those due in the step's own. */
+/** A step's kind, telling targets due in a later month (being saved up for), or snoozed, from those due in the step's own. */
 const groupOf = ({ month, reason }: Step) =>
-  reason.kind === 'target' && datesIn(reason.rule, month as Month).length === 0 ? 'savings' : reason.kind;
+  reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month as Month).length === 0) ? 'savings' : reason.kind;
 
 /**
  * The steps grouped as auto budget takes them: money taken back from

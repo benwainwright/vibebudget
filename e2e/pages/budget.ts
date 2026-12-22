@@ -93,6 +93,13 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
+  /** Snoozes a category's target in the month shown, or wakes it. */
+  async snoozeTarget(name: string, snoozed = true) {
+    const dialog = await this.openTarget(name);
+    await dialog.getByRole('button', { name: snoozed ? /^Snooze in/ : /^Stop snoozing in/ }).click();
+    await expect(dialog).toBeHidden();
+  }
+
   async deleteTarget(name: string) {
     const dialog = await this.openTarget(name);
     await dialog.getByRole('button', { name: 'Delete' }).click();

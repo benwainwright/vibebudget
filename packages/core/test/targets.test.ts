@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   autoBudget,
   computeBudget,
+  forecast,
   INCOME_CATEGORY_ID,
   isShortTarget,
   ruleOf,
@@ -9,6 +10,7 @@ import {
   targetMonth,
   type BudgetInput,
   type CategoryTarget,
+  type RecurringTransaction,
   type TargetRule,
 } from '../src/index.ts';
 
@@ -65,7 +67,7 @@ describe('targetMonth', () => {
       funded: 5000,
       dates: ['2026-12-05', '2026-12-12', '2026-12-19', '2026-12-26'],
       // A week at a time, all of them by the end of the month.
-      progress: { saved: 5000, total: 18400, steps: 4, step: 4 },
+      progress: { saved: 5000, total: 18400, steps: 4, step: 4, due: 18400 },
     });
     expect(targetMonth(rule({ mode: 'refill' }), '2026-01', '2026-12', funding).funded).toBe(8000);
   });
@@ -78,13 +80,13 @@ describe('targetMonth', () => {
       funded: 0,
       dates: [],
       // Of the whole £120, half should be found by the end of December.
-      progress: { saved: 0, total: 12000, steps: 2, step: 1 },
+      progress: { saved: 0, total: 12000, steps: 2, step: 1, due: 6000 },
     });
     expect(targetMonth(yearly, '2026-12', '2027-01', { assignedIn: (month) => (month === '2026-12' ? 6000 : 0), leftover: 0 })).toEqual({
       need: 6000,
       funded: 0,
       dates: ['2027-01-01'],
-      progress: { saved: 6000, total: 12000, steps: 2, step: 2 },
+      progress: { saved: 6000, total: 12000, steps: 2, step: 2, due: 12000 },
     });
     // Set long ago: the next year runs from February to January, so it's a twelfth a month.
     expect(targetMonth(yearly, '2020-01', '2027-02', nothing).need).toBe(1000);
@@ -93,7 +95,7 @@ describe('targetMonth', () => {
     expect(targetMonth(yearly, '2020-01', '2027-12', { assignedIn: () => 500, leftover: 0 }).need).toBe(3500);
     const refill = targetMonth({ ...yearly, mode: 'refill' }, '2020-01', '2027-12', { assignedIn: () => 0, leftover: 10000 });
     expect(refill.need).toBe(1000);
-    expect(refill.progress).toEqual({ saved: 10000, total: 12000, steps: 12, step: 11 });
+    expect(refill.progress).toEqual({ saved: 10000, total: 12000, steps: 12, step: 11, due: 11000 });
   });
 
   it('spreads every few months, and stops once a one-off is past', () => {
@@ -108,11 +110,11 @@ describe('targetMonth', () => {
       need: 9000,
       funded: 0,
       dates: ['2027-01-24'],
-      progress: { saved: 0, total: 9000, steps: 1, step: 1 },
+      progress: { saved: 0, total: 9000, steps: 1, step: 1, due: 9000 },
     });
     const once = rule({ repeat: false, dueDate: '2027-02-10', amount: 9000 });
     expect(targetMonth(once, '2026-12', '2026-12', nothing).need).toBe(3000);
-    expect(targetMonth(once, '2026-12', '2026-12', nothing).progress).toEqual({ saved: 0, total: 9000, steps: 3, step: 1 });
+    expect(targetMonth(once, '2026-12', '2026-12', nothing).progress).toEqual({ saved: 0, total: 9000, steps: 3, step: 1, due: 3000 });
     expect(targetMonth(once, '2026-12', '2027-03', nothing)).toEqual({ need: 0, funded: 0, dates: [], progress: null });
   });
 });
@@ -199,5 +201,106 @@ describe('targets on the budget and in auto budget', () => {
       { month: '2026-12', categoryId: 'holiday', amount: 5000 },
     ]);
     expect(run([{ month: '2026-12', categoryId: 'holiday', amount: 10000 }])).toEqual([]);
+  });
+});
+
+describe('snoozing a target', () => {
+  const holiday: CategoryTarget = { ...weekly('holiday', 60000, '2027-05-31'), month: '2026-12', kind: 'yearly', unit: 'year' };
+  const line = (budget: BudgetInput, month: string, id: string) =>
+    computeBudget(budget, month).groups[0]!.categories.find((found) => found.id === id)!;
+  const run = (budget: BudgetInput, schedules: RecurringTransaction[] = []) =>
+    autoBudget({ budget, schedules, paid: new Map(), today: '2026-12-01' });
+
+  it('asks a longer target for nothing that month, and more of the months after', () => {
+    // £600 from December to May, with January snoozed after December had its £100.
+    const budget: BudgetInput = {
+      ...input([holiday]),
+      assignments: [{ month: '2026-12', categoryId: 'holiday', amount: 10000 }],
+      snoozes: [{ categoryId: 'holiday', month: '2027-01' }],
+    };
+    expect(line(budget, '2027-01', 'holiday')).toMatchObject({
+      target: 0,
+      targetSnoozed: true,
+      targetProgress: { saved: 10000, total: 60000, steps: 5, step: 1, due: 10000 },
+    });
+    // £500 left over four months, not five; having found it isn't behind.
+    expect(line(budget, '2027-02', 'holiday')).toMatchObject({ target: 12500, targetSnoozed: false, targetProgress: { due: 22500 } });
+    // Refilling, it goes by what's there.
+    expect(line({ ...budget, targets: [{ ...holiday, mode: 'refill' }] }, '2027-02', 'holiday').target).toBe(12500);
+  });
+
+  it('spreads a longer target around a month snoozed ahead of time', () => {
+    const budget = { ...input([holiday]), snoozes: [{ categoryId: 'holiday', month: '2027-02' }] };
+    expect(line(budget, '2026-12', 'holiday')).toMatchObject({ target: 12000, targetProgress: { steps: 5, step: 1, due: 12000 } });
+    // Another category's snooze changes nothing.
+    expect(line({ ...budget, snoozes: [{ categoryId: 'food', month: '2027-02' }] }, '2026-12', 'holiday').target).toBe(10000);
+    // Snoozed throughout, it never asks.
+    const once = rule({ repeat: false, dueDate: '2026-12-20' });
+    expect(targetMonth(once, '2026-12', '2026-12', { ...nothing, snoozedIn: () => true })).toEqual({
+      need: 0,
+      funded: 0,
+      dates: ['2026-12-20'],
+      progress: { saved: 0, total: 4600, steps: 1, step: 0, due: 0 },
+    });
+  });
+
+  it('gives a snoozed target nothing in auto budget, but still funds its scheduled payments', () => {
+    const bill: RecurringTransaction = {
+      id: 'mot',
+      name: 'MOT',
+      nextDate: null,
+      frequency: 'once',
+      categoryId: 'fuel',
+      query: '',
+      sortOrder: 1,
+      amount: -5500,
+      anchorDate: '2026-12-15',
+      isSalary: false,
+    };
+    const targets = [weekly('food', 1000, '2026-12-05'), weekly('fuel', 2000, '2026-12-03'), holiday];
+    const snoozes = ['food', 'fuel', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' }));
+    expect(run({ ...input(targets), snoozes }, [bill]).steps).toEqual([
+      expect.objectContaining({ categoryId: 'fuel', amount: 5500, reason: expect.objectContaining({ kind: 'payment', name: 'MOT' }) }),
+    ]);
+    // What was assigned before snoozing stays where it is.
+    const assignments = [{ month: '2026-12', categoryId: 'food', amount: 3000 }];
+    expect(run({ ...input(targets), snoozes, assignments }).steps).toEqual([]);
+  });
+
+  it('gives a snoozed target back what re-budgeting took out of it, and no more', () => {
+    // £300 saved by November, then all put back in Ready to Assign in December.
+    const budget = (categoryId: string, target: CategoryTarget): BudgetInput => ({
+      ...input([target]),
+      assignments: [
+        { month: '2026-11', categoryId, amount: 30000 },
+        { month: '2026-12', categoryId, amount: -30000 },
+      ],
+      snoozes: [{ categoryId, month: '2026-12' }],
+    });
+    for (const mode of ['add', 'refill'] as const) {
+      expect(run(budget('holiday', { ...holiday, month: '2026-11', mode })).assignments).toEqual([
+        { month: '2026-12', categoryId: 'holiday', amount: 30000 },
+      ]);
+      const [step] = run(budget('food', { ...weekly('food', 1000, '2026-12-05'), mode })).steps;
+      expect(step).toMatchObject({ amount: 30000, reason: { kind: 'target', goal: 0, had: -30000, snoozed: true } });
+    }
+  });
+
+  it('leaves a snoozed weekly target’s spending out of the forecast, but not a longer one’s', () => {
+    const events = (snoozes: BudgetInput['snoozes']) =>
+      forecast({
+        today: '2026-12-20',
+        months: 0,
+        opening: 100000,
+        recurring: [],
+        matches: [],
+        budget: { ...input([weekly('food', 1000, '2026-12-05'), { ...holiday, dueDate: '2026-12-28' }]), snoozes },
+        targets: 'full',
+      }).events.map((event) => [event.name, event.date]);
+    expect(events([])).toEqual([
+      ['food', '2026-12-26'],
+      ['holiday', '2026-12-28'],
+    ]);
+    expect(events(['food', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' })))).toEqual([['holiday', '2026-12-28']]);
   });
 });
