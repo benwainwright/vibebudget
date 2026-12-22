@@ -28,6 +28,9 @@ export class Component {
     // A dialog takes focus once it has finished opening, which would close a list opened before then.
     await this.settled();
     await within.getByLabel(label, { exact: true }).click();
+    // The list grows as it opens, so a click before then can land between two options and pick neither.
+    await expect(this.option(name)).toBeVisible();
+    await this.settled();
     await this.option(name).click();
   }
 
