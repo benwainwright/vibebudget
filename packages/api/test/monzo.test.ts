@@ -72,6 +72,12 @@ describe('Monzo mapping', () => {
     expect(mapTransaction(bill).potId).toBe('pot_1');
   });
 
+  it('dates a payment by the day it was here, not in UTC', () => {
+    expect(mapTransaction(tx({ created: '2026-06-30T23:30:00.000Z' })).date).toBe('2026-07-01');
+    expect(mapTransaction(tx({ created: '2026-06-30T22:30:00.000Z' })).date).toBe('2026-06-30');
+    expect(mapTransaction(tx({ created: '2026-12-31T23:30:00.000Z' })).date).toBe('2026-12-31');
+  });
+
   it('names accounts by type and the end of the account number', () => {
     expect(accountName({ id: 'a', description: '', created: '', type: 'uk_retail', account_number: '12345678' })).toBe(
       'Monzo Current Account ••5678',

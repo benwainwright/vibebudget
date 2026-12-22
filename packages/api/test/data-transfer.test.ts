@@ -143,6 +143,15 @@ describe('exporting and importing', () => {
     expect((await t.call('GET', '/transactions')).body.items).toHaveLength(before.transactions.length);
   });
 
+  it('leaves nothing from before the import, such as what auto budget did', async () => {
+    await signIn();
+    const file = (await t.call('GET', '/export')).body;
+    await t.call('POST', '/budget/auto');
+    expect((await t.call('GET', '/budget/auto/runs')).body.runs).toHaveLength(1);
+    expect((await send(JSON.stringify(file))).status).toBe(200);
+    expect((await t.call('GET', '/budget/auto/runs')).body.runs).toEqual([]);
+  });
+
   it('accepts a plain JSON file, and says what’s wrong with one it can’t use', async () => {
     await signIn();
     const empty = { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: '2026-12-14T12:00:00.000Z', tables: {} };

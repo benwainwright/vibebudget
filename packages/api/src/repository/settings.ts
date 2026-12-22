@@ -10,7 +10,7 @@ import {
   type PayeeSummary,
   type NotSamePayeesInput,
 } from '@budget/core';
-import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, like, notInArray, sql } from 'drizzle-orm';
 import { exportData, importData, type ExportFile, type ImportSummary } from '../data-transfer.ts';
 import * as schema from '../db/schema.ts';
 import { type PotTransferRecord, id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
@@ -192,6 +192,17 @@ export class SettingsStore extends RuleStore {
       .values({ id: id(), ...transfer })
       .returning();
     return row as PotTransferRecord;
+  }
+
+  /** The dedupe ids of a pot's moves the bank has made that start like this one, newest first. */
+  async donePotMoves(potId: string, start: string): Promise<string[]> {
+    const { potTransfers } = schema;
+    const rows = await this.db
+      .select({ dedupeId: potTransfers.dedupeId })
+      .from(potTransfers)
+      .where(and(eq(potTransfers.potId, potId), eq(potTransfers.status, 'done'), like(potTransfers.dedupeId, `${start}%`)))
+      .orderBy(desc(potTransfers.createdAt), desc(potTransfers.id));
+    return rows.map((row) => row.dedupeId);
   }
 
   /** The most recent transfers, newest first. */

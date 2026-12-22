@@ -35,6 +35,10 @@ export function payments(schedule: Schedule, from: IsoDate, to: IsoDate): Paymen
   ].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** The first day a schedule expects a payment due: when it starts, or its query's first date if that's later. */
+export const startOf = (schedule: Pick<RecurringTransaction, 'anchorDate' | 'query'>): IsoDate =>
+  [schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
+
 /**
  * A schedule's payments from `from` to `to` that nothing in `paid` settles.
  * None from before it starts, or before its query's first date.
@@ -45,7 +49,7 @@ export function unpaidPayments(
   from: IsoDate,
   to: IsoDate,
 ): PaymentChange[] {
-  const start = [schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
+  const start = startOf(schedule);
   return payments(schedule, from, to).filter((payment) => payment.due >= start && !isPaid(schedule, payment.date, paid));
 }
 

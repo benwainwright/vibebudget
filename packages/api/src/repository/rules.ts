@@ -69,7 +69,7 @@ export class RuleStore extends ScheduleStore {
       changes = {
         ...changes,
         transferAccountId: await this.ruleTransfer(
-          changes.categoryId ?? current.categoryId,
+          changes.categoryId !== undefined ? changes.categoryId : current.categoryId,
           changes.transferAccountId !== undefined ? changes.transferAccountId : current.transferAccountId,
         ),
       };
@@ -205,6 +205,19 @@ export class RuleStore extends ScheduleStore {
   }
 
   /**
+   * Has rules that rename payees to one of `others` rename them to `name`
+   * instead. A payee is only renamed once, so they'd otherwise bring back a
+   * name that has been merged away.
+   */
+  private async followRename(others: readonly string[], name: string): Promise<void> {
+    for (const rule of await this.listRules()) {
+      if (rule.payee === null || !others.includes(rule.payee)) continue;
+      const made = rule.name === `Rename to ${rule.payee}`;
+      await this.updateRule(rule.id, { payee: name, ...(made ? { name: `Rename to ${name}` } : {}) });
+    }
+  }
+
+  /**
    * Gives every transaction (and pending payment) with one of the payees the
    * new name, and, if asked, adds a rule for each, so later ones get it too.
    */
@@ -229,7 +242,10 @@ export class RuleStore extends ScheduleStore {
     }
     const rules: Rule[] = [];
     const variants = others.filter((other) => other.trim() !== '');
-    if (addRules && variants.length > 0) rules.push(await this.renameRule(variants, name));
+    if (addRules && variants.length > 0) {
+      await this.followRename(variants, name);
+      rules.push(await this.renameRule(variants, name));
+    }
     return { renamed, rules };
   }
 }

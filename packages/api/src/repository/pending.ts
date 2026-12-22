@@ -203,8 +203,18 @@ export class PendingStore extends AccountStore {
     ].filter(isSpending);
   }
 
-  /** Drops a pending payment once it has settled. */
+  /** Drops a pending payment once it has settled, or won't. One typed in and paired with it waits for the bank again. */
   async removePending(accountId: string, importId: string): Promise<void> {
+    await this.db
+      .update(schema.transactions)
+      .set({ pendingImportId: null })
+      .where(
+        and(
+          eq(schema.transactions.accountId, accountId),
+          eq(schema.transactions.awaitingBank, true),
+          eq(schema.transactions.pendingImportId, importId),
+        ),
+      );
     await this.db
       .delete(schema.pendingTransactions)
       .where(and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, importId)));

@@ -126,6 +126,31 @@ describe('withScheduled', () => {
     expect(run('2026-12-21').billsUntil).toBe('2026-12-21');
   });
 
+  it('expects nothing from before a schedule starts, but shows a payment that came then', () => {
+    const run = (extra: Partial<RecurringTransaction>, paid: string[] = [], dismissed: string[] = []) =>
+      withScheduled(
+        budget([line('cleaning', 0)]),
+        [schedule('Cleaner', 'cleaning', extra)],
+        [
+          ...paid.map((date) => ({ recurringId: 'Cleaner', date })),
+          ...dismissed.map((date) => ({ recurringId: 'Cleaner', date, dismissed: true })),
+        ],
+        '2026-12-01',
+      ).groups[0]!.categories[0]!;
+    // Its first is the 23rd, or its query starts on the 20th.
+    for (const extra of [{ anchorDate: '2026-12-23' }, { query: 'date >= 2026-12-20' }]) {
+      const found = run(extra);
+      expect(found.scheduled.map((payment) => payment.date)).toEqual(['2026-12-23', '2026-12-30']);
+      expect(found.billsShort).toBe(6000);
+    }
+    expect(run({ anchorDate: '2026-12-23' }, ['2026-12-09'], ['2026-12-16']).scheduled.map((payment) => payment.status)).toEqual([
+      'paid',
+      'dismissed',
+      'due',
+      'due',
+    ]);
+  });
+
   it('is not short when the payments to come are covered', () => {
     const result = withScheduled(budget([line('cleaning', 20000)]), [schedule('Cleaner', 'cleaning')], [], '2026-11-01');
     expect(result.groups[0]!.categories[0]!.billsShort).toBe(0);

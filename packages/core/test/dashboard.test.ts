@@ -69,6 +69,11 @@ describe('billsAtRisk', () => {
     ]);
   });
 
+  it('leaves out payments from before a schedule starts', () => {
+    const recurring = [schedule({ id: 'New', categoryId: 'fun', amount: -500, anchorDate: '2027-01-10' })];
+    expect(billsAtRisk(budget, recurring, [], period, '2026-12-16')).toEqual([]);
+  });
+
   it('orders payments in a category, and categories with the same first date by name', () => {
     const recurring = [
       schedule({ id: 'B', categoryId: 'fun', amount: -100, anchorDate: '2026-12-20' }),

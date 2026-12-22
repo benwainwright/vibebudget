@@ -288,6 +288,76 @@ describe('autoBudget', () => {
     });
   });
 
+  describe('a pay period that runs into the next month', () => {
+    const today = '2026-12-27';
+    const pay = schedule('Salary', { amount: 300000, anchorDate: '2026-12-21', isSalary: true, categoryId: INCOME_CATEGORY_ID });
+    const income = { date: '2026-12-01', amount: 500000, categoryId: INCOME_CATEGORY_ID };
+    const gives = (overrides: Partial<BudgetInput>, bills: RecurringTransaction[] = []) =>
+      autoBudget({
+        budget: budget({ assignments: [], transactions: [income], ...overrides }),
+        schedules: [pay, ...bills],
+        paid: new Map(),
+        today,
+        maxPeriods: 1,
+      }).assignments.map((entry) => [entry.month, entry.categoryId, entry.amount]);
+
+    it('counts what it gives this month for a longer target towards next month’s share', () => {
+      // £120 by 11 January: half in each month, not half and then all of it.
+      const targets = [{ ...target('car', 12000, '2026-12'), kind: 'custom' as const, dueDate: '2027-01-11', repeat: false }];
+      expect(gives({ targets })).toEqual([
+        ['2026-12', 'car', 6000],
+        ['2027-01', 'car', 6000],
+      ]);
+    });
+
+    it('takes what it gives for a longer target due this month to be spent by the next', () => {
+      const targets = [{ ...target('car', 12000, '2026-12'), kind: 'yearly' as const, dueDate: '2026-12-30', unit: 'year' as const }];
+      expect(gives({ targets })).toEqual([
+        ['2026-12', 'car', 12000],
+        ['2027-01', 'car', 1000],
+      ]);
+    });
+
+    it('counts it for next month’s weekly refill, when nothing has been spent', () => {
+      const targets = [{ ...target('car', 2500), kind: 'weekly' as const, dueDate: '2026-12-07', unit: 'week' as const }];
+      // Four Mondays in each month.
+      expect(gives({ targets })).toEqual([['2026-12', 'car', 10000]]);
+    });
+
+    it('doesn’t pay next month’s bills with what it gives this month', () => {
+      const targets = [target('car', 5000)];
+      const bills = [schedule('Tax', { frequency: 'once', amount: -5000, anchorDate: '2027-01-22', categoryId: 'car' })];
+      const { assignments } = autoBudget({
+        budget: budget({ assignments: [], transactions: [income], targets }),
+        schedules: [pay, ...bills],
+        paid: new Map(),
+        today,
+        maxPeriods: 2,
+      });
+      expect(assignments.filter((entry) => entry.month === '2027-01')).toEqual([{ month: '2027-01', categoryId: 'car', amount: 5000 }]);
+    });
+  });
+
+  it('leaves out payments from before a schedule starts', () => {
+    const later = [
+      schedule('Insurance', { amount: -4000, anchorDate: '2027-02-20', categoryId: 'car' }),
+      schedule('Class', { amount: -3000, anchorDate: '2026-11-22', query: 'date >= 2027-02-01', categoryId: 'fun' }),
+    ];
+    const { steps } = autoBudget({
+      budget: budget({ targets: [] }),
+      schedules: [schedules[0]!, ...later],
+      paid: new Map(),
+      today: '2026-12-15',
+      maxPeriods: 4,
+    });
+    expect(steps.flatMap(({ reason }) => (reason.kind === 'payment' ? [[reason.name, reason.date]] : []))).toEqual([
+      ['Insurance', '2027-02-20'],
+      ['Class', '2027-02-22'],
+      ['Insurance', '2027-03-20'],
+      ['Class', '2027-03-22'],
+    ]);
+  });
+
   it('without a salary, fills one period to the end of the month', () => {
     const result = autoBudget({ budget: budget(), schedules: [], paid: new Map(), today: '2026-12-15' });
     expect(result.periods).toEqual([{ start: '2026-12-15', end: '2026-12-31', month: '2026-12' }]);
@@ -364,6 +434,33 @@ describe('autoBudget', () => {
       const car = (amount: number) => takenBack(run({ targets: [yearly], assignments: [december('car', amount)], transactions: [income] }));
       expect(car(60000)).toEqual([]);
       expect(car(70000)).toEqual([['car', -10000]]);
+    });
+
+    it('doesn’t give back what it has just taken from a longer target', () => {
+      // £410 saved towards £300, all of it before this month.
+      const targets = [
+        {
+          ...target('car', 30000, '2026-11'),
+          kind: 'yearly' as const,
+          dueDate: '2027-06-10',
+          unit: 'year' as const,
+          mode: 'refill' as const,
+        },
+      ];
+      const assignments = [{ month: '2026-11', categoryId: 'car', amount: 41000 }];
+      const input = budget({
+        targets,
+        assignments,
+        transactions: [{ date: '2026-11-01', amount: 100000, categoryId: INCOME_CATEGORY_ID }],
+      });
+      for (const snoozes of [[], [{ categoryId: 'car', month: '2026-12' }]]) {
+        const run = { budget: { ...input, snoozes }, schedules: [], paid: new Map(), today: '2026-12-15' };
+        const result = autoBudget(run);
+        expect(result.assignments).toEqual([{ month: '2026-12', categoryId: 'car', amount: -11000 }]);
+        // So running it again changes nothing.
+        const after = { ...run.budget, assignments: [...assignments, ...result.assignments] };
+        expect(autoBudget({ ...run, budget: after }).assignments).toEqual([]);
+      }
     });
 
     it('leaves hidden categories and ones without a target alone', () => {

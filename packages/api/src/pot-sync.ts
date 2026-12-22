@@ -205,6 +205,21 @@ export class PotSync {
     });
   }
 
+  /**
+   * A move's id for the bank, which ignores one it has seen. The pot's last
+   * move today keeps its id if it comes up again, as the balance read may be
+   * from before it. But once the pot has moved some other way since, such as
+   * when you undo a change and then make it again, it's a new move, so it's
+   * numbered.
+   */
+  private async freshId(move: string, potId: string, today: string): Promise<string> {
+    const done = await this.repository.donePotMoves(potId, today);
+    const isSame = (id: string) => id === move || id.startsWith(`${move}#`);
+    const times = done.filter(isSame).length;
+    if (times === 0) return move;
+    return isSame(done[0] as string) ? (done[0] as string) : `${move}#${times + 1}`;
+  }
+
   private inTurn(only?: OnlyFor): Promise<PotSyncResult> {
     return withLock(
       this.repository,
@@ -228,7 +243,8 @@ export class PotSync {
       const pot = plan.pots.find((candidate) => candidate.potId === transfer.potId) as PotPlan['pots'][number];
       // The same move from the same starting point on the same day is only made once, even if two syncs overlap.
       // Two payments can each need the same move, once the pot has been topped up between them, so theirs name the payment.
-      const dedupeId = ['budget', today, transfer.potId, pot.balance, pot.target, ...(only ? [only.importId] : [])].join(':');
+      const move = ['budget', today, transfer.potId, pot.balance, pot.target, ...(only ? [only.importId] : [])].join(':');
+      const dedupeId = await this.freshId(move, transfer.potId, `budget:${today}:`);
       try {
         await this.bank.movePot(settings.accountId, transfer.potId, transfer.amount, dedupeId);
         made.push(

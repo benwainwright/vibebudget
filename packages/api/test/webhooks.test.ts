@@ -213,6 +213,48 @@ describe('Monzo webhooks', () => {
     ]);
   });
 
+  it('doesn’t count money going out as income, even from Ready to Assign', async () => {
+    const accountId = await link();
+    await m.call('POST', '/rules', { name: 'Tax', query: 'payee ~ hmrc', categoryId: INCOME_CATEGORY_ID });
+    const recorded = vi.spyOn(m.bank, 'recordFromBank');
+    await send({
+      type: 'transaction.created',
+      data: {
+        account_id: 'acc_mock_monzo',
+        id: 'tx_tax',
+        amount: -10000,
+        created: '2026-12-14T09:00:00Z',
+        description: 'HMRC',
+        settled: '2026-12-14T09:00:00Z',
+      },
+    });
+    expect(await recorded.mock.results[0]?.value).toEqual({ accountId, imported: 1 });
+  });
+
+  it('forgets a pending payment that’s then declined or comes to nothing, and one typed in for it waits again', async () => {
+    const accountId = await link();
+    const hold = { account_id: 'acc_mock_monzo', amount: -3000, created: '2026-12-14T09:00:00Z', description: 'PETROL', settled: '' };
+    const pending = async () =>
+      ((await m.call('GET', `/pending?accountId=${accountId}`)).body as { importId: string }[]).map((row) => row.importId);
+    for (const [id, change] of [
+      ['tx_declined', { decline_reason: 'OTHER' }],
+      ['tx_released', { amount: 0 }],
+    ] as const) {
+      const typed = (
+        await m.call('POST', '/transactions/by-hand', { accountId, date: '2026-12-14', amount: -3000, payee: 'Petrol', categoryId: null })
+      ).body;
+      await send({ type: 'transaction.created', data: { ...hold, id } });
+      expect(await pending()).toContain(id);
+      // Paired with the pending payment, it has stopped waiting.
+      const waiting = async () => ((await m.call('GET', '/transactions/awaiting')).body as { id: string }[]).map((row) => row.id);
+      expect(await waiting()).toEqual([]);
+      await send({ type: 'transaction.updated', data: { ...hold, id, ...change } });
+      expect(await pending()).not.toContain(id);
+      expect(await waiting()).toEqual([typed.id]);
+      await m.call('DELETE', `/transactions/${typed.id}`);
+    }
+  });
+
   it('records money moved to or from a pot as a transfer to or from its account', async () => {
     const accountId = await link();
     const accounts = async () => (await m.call('GET', '/accounts')).body as { id: string; name: string; balance: number }[];
@@ -254,10 +296,10 @@ describe('Monzo webhooks', () => {
       description: 'X',
       settled: '',
     };
-    for (const data of [{ decline_reason: 'INSUFFICIENT_FUNDS' }, { amount: 0 }]) {
+    for (const data of [{ decline_reason: 'INSUFFICIENT_FUNDS' }, { amount: 0 }, { amount: 0, id: undefined }]) {
       expect(await (await send({ type: 'transaction.created', data: { ...base, ...data } })).json()).toEqual({ ignored: true });
     }
-    expect(logs.filter((line) => line.startsWith('[webhook] Ignored: a transaction the app leaves out'))).toHaveLength(2);
+    expect(logs.filter((line) => line.startsWith('[webhook] Ignored: a transaction the app leaves out'))).toHaveLength(3);
     for (const missing of ['id', 'created', 'description', 'amount']) {
       const data: Record<string, unknown> = { ...base };
       delete data[missing];

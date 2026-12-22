@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { POT_SYNC_DELAY_MS } from '../src/queries.ts';
 import { account, choose, mockApi, page, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
@@ -106,6 +107,19 @@ describe('bulk editing transactions', () => {
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transactions' })).not.toBeInTheDocument());
     expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toBeInTheDocument();
     expect(api.sent('POST', '/api/transactions/bulk')).toHaveLength(2);
+  });
+
+  it('brings the pots into line afterwards, as changing one does', async () => {
+    setup();
+    const { user } = renderApp('/transactions?accountId=all');
+    await user.click(await screen.findByLabelText('Choose Cafe'));
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
+    const form = await screen.findByRole('form', { name: 'Edit transactions' });
+    await choose(user, form, 'Category', 'Rent');
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
+    await waitFor(() => expect(timers).toHaveBeenCalledWith(expect.any(Function), POT_SYNC_DELAY_MS));
+    timers.mockRestore();
   });
 
   it('chooses every row shown, and none again', async () => {

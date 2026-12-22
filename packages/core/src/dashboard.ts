@@ -1,4 +1,4 @@
-import { addDays, isPaid, toleranceDays, type RecurringTransaction } from './matching.ts';
+import { addDays, toleranceDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
 import { expectedPayment, payments, shares, unpaidPayments } from './payments.ts';
@@ -68,9 +68,8 @@ export function billsDue(
   const unpaid = new Map<string, ScheduledPayment[]>();
   for (const schedule of recurring) {
     const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    for (const payment of payments(schedule, period.from, period.to)) {
+    for (const payment of unpaidPayments(schedule, paid, period.from, period.to)) {
       const { date } = payment;
-      if (isPaid(schedule, date, paid)) continue;
       const status = addDays(date, toleranceDays(schedule.frequency)) < today ? 'late' : 'due';
       for (const { categoryId, amount } of shares(schedule, payment)) {
         if (categoryId === null || !lines.has(categoryId) || amount === null || amount >= 0) continue;

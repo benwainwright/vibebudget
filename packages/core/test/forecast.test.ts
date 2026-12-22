@@ -355,4 +355,46 @@ describe('forecast', () => {
     ]);
     expect(bare.months[0]).toMatchObject({ unfunded: 0, closing: -100 });
   });
+
+  it('spends a category’s target again once its schedules have finished', () => {
+    const food = (extra: Partial<RecurringTransaction>) => schedule({ id: 'Bill', categoryId: 'food', amount: -2000, ...extra });
+    const spends = (bill: RecurringTransaction, paid: string[] = []) =>
+      forecast({
+        today: '2026-12-17',
+        months: 2,
+        opening: 100000,
+        recurring: [bill],
+        matches: paid.map((date) => ({ recurringId: 'Bill', date })),
+        budget: { ...budget, targets: [{ categoryId: 'food', month: '2026-12', amount: 5000 }], assignments: [] },
+        targets: 'full',
+      })
+        .events.filter((event) => event.kind === 'target')
+        .map((event) => event.date);
+    const all = ['2026-12-31', '2027-01-31', '2027-02-28'];
+    // Over before this month, or with no date to go by.
+    expect(spends(food({ frequency: 'once', anchorDate: '2026-10-05' }), ['2026-10-05'])).toEqual(all);
+    expect(spends(food({ anchorDate: '2026-01-05', query: 'date <= 2026-11-30' }), ['2026-11-05'])).toEqual(all);
+    expect(spends(food({}))).toEqual(all);
+    // One this month, paid or late, or next month.
+    expect(spends(food({ frequency: 'once', anchorDate: '2026-12-05' }), ['2026-12-05'])).toEqual(all.slice(1));
+    expect(spends(food({ frequency: 'once', anchorDate: '2026-11-28' }))).toEqual(all.slice(1));
+    expect(spends(food({ frequency: 'once', anchorDate: '2027-01-05' }))).toEqual(all.slice(2));
+    // Still going, even if the next is after the forecast ends.
+    expect(spends(food({ anchorDate: '2026-12-20' }))).toEqual([]);
+    expect(spends(food({ frequency: 'yearly', anchorDate: '2026-06-20' }), ['2026-06-20'])).toEqual([]);
+    expect(spends(food({ frequency: 'once', anchorDate: '2028-06-20' }))).toEqual([]);
+  });
+
+  it('goes by the last of a category’s schedules to finish', () => {
+    const bills = ['2027-01-05', '2026-12-20'].map((anchorDate) =>
+      schedule({ id: anchorDate, categoryId: 'food', amount: -2000, frequency: 'once', anchorDate }),
+    );
+    const { events } = run('full', {
+      months: 2,
+      recurring: bills,
+      matches: [],
+      budget: { ...budget, targets: [{ categoryId: 'food', month: '2026-12', amount: 5000 }] },
+    });
+    expect(events.filter((event) => event.kind === 'target').map((event) => event.date)).toEqual(['2027-02-28']);
+  });
 });

@@ -460,7 +460,7 @@ describe('pending card payments', () => {
 
   it('shows them greyed above the rest, only in the usual order and unfiltered', async () => {
     const api = mockApi({
-      'GET /api/accounts': [account()],
+      'GET /api/accounts': [account({ balance: 1000 })],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
       'GET /api/pending': [pendingPayment],
@@ -477,7 +477,7 @@ describe('pending card payments', () => {
     unmount();
 
     renderApp('/transactions?accountId=acc-1');
-    // The running balance carries on from the newest settled transaction.
+    // The running balance carries on from the account's.
     expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('£6.50');
     await waitFor(() => expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true));
   });
@@ -554,16 +554,16 @@ describe('pending card payments', () => {
     expect(screen.queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();
   }, 20_000);
 
-  it('leaves their balance blank until the settled ones have one', async () => {
+  it('leaves their balance blank when the account’s isn’t known', async () => {
     mockApi({
-      'GET /api/accounts': [account()],
+      'GET /api/accounts': [],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
       'GET /api/pending': [pendingPayment, { ...pendingPayment, importId: 'p0', date: '2026-12-15', amount: -100, payee: 'Bus' }],
       'GET /api/transactions': page([]),
     });
     renderApp('/transactions?accountId=acc-1');
-    expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('');
+    expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toBeEmptyDOMElement();
   }, 15_000);
 
   it('says nothing when there are none', async () => {

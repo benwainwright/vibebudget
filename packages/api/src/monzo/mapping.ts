@@ -1,3 +1,4 @@
+import { toIsoDate } from '@budget/core';
 import type { ImportedTransaction } from '../repository/index.ts';
 import type { MonzoAccount, MonzoTransaction } from './client.ts';
 
@@ -43,7 +44,8 @@ function payee(transaction: MonzoTransaction): string {
 export function mapTransaction(transaction: MonzoTransaction): ImportedTransaction {
   return {
     importId: transaction.id,
-    date: transaction.created.slice(0, 10),
+    // The day it was here: Monzo gives times in UTC, an hour behind in summer.
+    date: toIsoDate(new Date(transaction.created)),
     amount: transaction.amount,
     payee: payee(transaction),
     memo: transaction.notes ?? '',

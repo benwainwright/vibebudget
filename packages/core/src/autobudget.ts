@@ -1,9 +1,10 @@
 import { computeBudget, isSnoozed, targetIn, type BudgetInput } from './budget.ts';
 import { isShortTarget, leftoverCounts, ruleOf, targetMonth, type TargetRule } from './targets.ts';
-import { LATE_DAYS, addDays, isPaid, type RecurringTransaction } from './matching.ts';
+import { LATE_DAYS, addDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 import { payments, shares, unpaidPayments } from './payments.ts';
+import type { BudgetCategoryLine } from './types.ts';
 
 export interface AutoBudgetInput {
   budget: BudgetInput;
@@ -240,13 +241,48 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const assignedIn = (month: Month, categoryId: string) =>
     month >= startMonth ? (given.get(key(month, categoryId)) as Minor) : (existing.get(key(month, categoryId)) ?? 0);
 
+  const funding = (month: Month, categoryId: string) => ({
+    assignedIn: (earlier: Month) => assignedIn(earlier, categoryId),
+    leftover: opened.get(key(month, categoryId)) as Minor,
+    snoozedIn: (other: Month) => isSnoozed(budget.snoozes, categoryId, other),
+  });
+
+  let walked = startMonth;
+  // What each category had at the end of each month walked through.
+  const closed = new Map<string, Minor>();
+  /** How much of what a category ends a month with counts for the next. */
+  const carried = (line: BudgetCategoryLine, from: Month, left: Minor): Minor => {
+    // A new month needs money of its own: what's left over is taken to be spent by then.
+    const next = targetFor(line.id, addMonths(from, 1))?.rule ?? null;
+    if (!leftoverCounts(next, addMonths(from, 1), startMonth, line.activity < 0)) return 0;
+    // A longer target's money is taken to be spent when it falls due, as far as payments
+    // and this month's spending so far don't already account for it.
+    const found = next && isShortTarget(next) ? null : targetFor(line.id, from);
+    // Refilled already, with nothing spent from it, or only now starting to be saved for.
+    if (!found) return Math.max(left, 0);
+    const { dates } = targetMonth(found.rule, found.setIn, from, funding(from, line.id));
+    const spent = (due.get(key(from, line.id)) ?? 0) + (from === startMonth ? Math.max(-line.activity, 0) : 0);
+    return Math.max(left - Math.max(found.rule.amount * dates.length - spent, 0), 0);
+  };
+
+  const lines = new Map(ordered.map((line) => [line.id, line]));
   const steps: AutoBudgetStep[] = [...takenBack];
   const give = (month: Month, categoryId: string, want: Minor, reason: AutoBudgetStep['reason']) => {
     const amount = Math.min(want, money);
     money -= amount;
-    add(balance, categoryId, amount);
     add(given, key(month, categoryId), amount);
     steps.push({ month, categoryId, amount, reason });
+    // A pay period can run into the next month before the targets of the one it started in are
+    // funded. Only what of that carries over is there for the later months.
+    let extra = amount;
+    for (let from = month; from < walked; from = addMonths(from, 1)) {
+      const line = lines.get(categoryId) as BudgetCategoryLine;
+      const left = closed.get(key(from, categoryId)) as Minor;
+      closed.set(key(from, categoryId), left + extra);
+      extra = carried(line, from, left + extra) - carried(line, from, left);
+      add(opened, key(addMonths(from, 1), categoryId), extra);
+    }
+    add(balance, categoryId, extra);
   };
 
   // Cover overspending before anything else is given out. The category is then back to zero (or still short, if the money ran out).
@@ -259,21 +295,14 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   // Every unpaid payment from today on, by day.
   const bills = new Map<IsoDate, { name: string; categoryId: string; cost: Minor }[]>();
   for (const schedule of schedules) {
-    for (const payment of payments(schedule, today, horizon)) {
+    for (const payment of unpaidPayments(schedule, paid.get(schedule.id) ?? [], today, horizon)) {
       const { date } = payment;
-      if (isPaid(schedule, date, paid.get(schedule.id) ?? [])) continue;
       for (const { categoryId, amount } of shares(schedule, payment)) {
         if (amount === null || amount >= 0 || categoryId === null || !known.has(categoryId)) continue;
         bills.set(date, [...(bills.get(date) ?? []), { name: schedule.name, categoryId, cost: -amount }]);
       }
     }
   }
-
-  const funding = (month: Month, categoryId: string) => ({
-    assignedIn: (earlier: Month) => assignedIn(earlier, categoryId),
-    leftover: opened.get(key(month, categoryId)) as Minor,
-    snoozedIn: (other: Month) => isSnoozed(budget.snoozes, categoryId, other),
-  });
 
   // Funds a month's targets: each time one falls due, by date, then shares of longer ones.
   const fundTargets = (month: Month) => {
@@ -300,9 +329,11 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
       // Snoozed ones ask for nothing, but get back what re-budgeting took out of them.
       const snoozed = target.funding.snoozedIn(month);
       if (isShortTarget(target.rule) && !snoozed) continue;
-      const { need, funded } = targetMonth(target.rule, target.setIn, month, target.funding);
-      if (need > funded)
-        give(month, target.id, need - funded, {
+      const { need, funded, progress } = targetMonth(target.rule, target.setIn, month, target.funding);
+      // Money just taken back from an overfunded one leaves less than nothing assigned, which isn't owed to it.
+      const want = Math.min(need - funded, progress ? Math.max(progress.total - progress.saved, 0) : Infinity);
+      if (want > 0)
+        give(month, target.id, want, {
           kind: 'target',
           rule: target.rule,
           goal: need,
@@ -315,7 +346,6 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const periods: AutoBudgetPeriod[] = [];
   let planned = startMonth;
   let start = today;
-  let walked = startMonth;
   while (money > 0 && periods.length < maxPeriods) {
     const next = payDays.find((day) => day > start);
     const end = next ? addDays(next, -1) : lastDayOfMonth(start);
@@ -325,30 +355,17 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     for (let day = start; day <= end && money > 0; day = addDays(day, 1)) {
       const month = monthOf(day);
       if (month !== walked) {
+        // What's left carries in, as far as it counts, plus anything already assigned to it.
         for (const line of ordered) {
-          // A new month needs money of its own: what's left over is taken to be spent by then.
-          const next = targetFor(line.id, month)?.rule ?? null;
-          if (!leftoverCounts(next, month, startMonth, line.activity < 0)) {
-            balance.set(line.id, 0);
-            continue;
-          }
-          // Refilled already, with nothing spent from it.
-          if (next && isShortTarget(next)) continue;
-          // A longer target's money is taken to be spent when it falls due, as far as payments
-          // and this month's spending so far don't already account for it.
-          const found = targetFor(line.id, walked);
-          if (!found) continue;
-          const { dates } = targetMonth(found.rule, found.setIn, walked, funding(walked, line.id));
-          const spent = (due.get(key(walked, line.id)) ?? 0) + (walked === startMonth ? Math.max(-line.activity, 0) : 0);
-          add(balance, line.id, -Math.max(found.rule.amount * dates.length - spent, 0));
+          const left = balance.get(line.id) as Minor;
+          const carries = carried(line, walked, left);
+          const already = existing.get(key(month, line.id)) ?? 0;
+          closed.set(key(walked, line.id), left);
+          opened.set(key(month, line.id), carries);
+          given.set(key(month, line.id), already);
+          balance.set(line.id, carries + already);
         }
-        // What's left carries in, plus anything already assigned to it.
         walked = month;
-        for (const id of known) {
-          opened.set(key(month, id), Math.max(balance.get(id) as Minor, 0));
-          given.set(key(month, id), existing.get(key(month, id)) ?? 0);
-          balance.set(id, Math.max(balance.get(id) as Minor, 0) + (existing.get(key(month, id)) ?? 0));
-        }
       }
       for (const { name, categoryId, cost } of bills.get(day) ?? []) {
         const had = balance.get(categoryId) as Minor;

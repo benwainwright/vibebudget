@@ -146,8 +146,10 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const parsed = parseQuery(q);
   const searched = (payment: PendingTransaction) => !parsed.ok || matchesQuery(parsed.query, { ...payment, pending: true }, names);
   const showPending = sort === 'date' && order === 'desc' && !uncategorised && !tag && !pot;
-  // They carry the running balance on from the newest settled one, oldest first.
-  const settled = rows[0]?.balance;
+  const account = accounts.data?.find((candidate) => candidate.id === accountId);
+  // They carry the running balance on from the account's, oldest first. The newest row listed
+  // may not be its newest transaction, as when searching.
+  const settled = account?.balance;
   const pendingRows = showPending
     ? (pending.data ?? [])
         .map((payment, index, list) => ({
@@ -156,7 +158,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         }))
         .filter(({ payment }) => searched(payment))
     : [];
-  const account = accounts.data?.find((candidate) => candidate.id === accountId);
 
   return (
     <Flex vertical gap={16}>

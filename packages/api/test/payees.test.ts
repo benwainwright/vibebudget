@@ -160,6 +160,35 @@ describe('payees', () => {
     expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: '  ' })).status).toBe(400);
   });
 
+  it('keeps renaming payees merged earlier when the name they got is merged away', async () => {
+    const { spend } = await seed();
+    await spend('COFFEE 1');
+    await spend('COFFEE 2');
+    await m.call('POST', '/rules', { name: 'Mine', query: 'payee = Espresso', payee: 'Coffee' });
+    await m.call('POST', '/rules', { name: 'Tea', query: 'payee = Tea', payee: 'Tea Room' });
+    await m.call('POST', '/payees/merge', { payees: ['COFFEE 1', 'COFFEE 2'], name: 'Coffee' });
+    const merged = await m.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop' });
+    // One rule renames them all, and your own follows too.
+    expect(merged.body.rules).toEqual([
+      expect.objectContaining({ query: 'payee in ["COFFEE 1", "COFFEE 2", Coffee]', payee: 'Coffee Shop' }),
+    ]);
+    expect((await m.call('GET', '/rules')).body.map((rule: { name: string; payee: string }) => [rule.name, rule.payee])).toEqual([
+      ['Rename to Coffee Shop', 'Coffee Shop'],
+      ['Mine', 'Coffee Shop'],
+      ['Tea', 'Tea Room'],
+    ]);
+  });
+
+  it('lets a transfer rule become one that only renames', async () => {
+    await seed();
+    const cash = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body.id;
+    const rule = (await m.call('POST', '/rules', { name: 'ATM', query: 'payee ~ atm', categoryId: 'transfer', transferAccountId: cash }))
+      .body;
+    const changed = await m.call('PATCH', `/rules/${rule.id}`, { categoryId: null, transferAccountId: null, payee: 'Cash machine' });
+    expect(changed.status).toBe(200);
+    expect(changed.body).toMatchObject({ categoryId: null, transferAccountId: null, payee: 'Cash machine' });
+  });
+
   it('renames bank payees and sets memos as they import, before categorising by the new name', async () => {
     const { food } = await seed();
     await m.call('POST', '/rules', { name: 'Grocer', query: q([is('Grocer & Co')]), payee: 'The Grocer' });

@@ -130,6 +130,19 @@ describe('a transaction’s payee', () => {
     await waitFor(() => expect(search()).toHaveValue('payee = "Coffee Cart"'));
   });
 
+  it('leaves a pending payment’s balance as the account’s after it, whatever rows are listed', async () => {
+    setup({
+      'GET /api/accounts': [account({ balance: 50000 })],
+      // The newest that matches a search isn't the account's newest.
+      'GET /api/transactions': page([{ ...transactions[0], balance: 12300 }]),
+      'GET /api/pending': [coffee],
+      'GET /api/payees': payees,
+    });
+    renderApp('/transactions?accountId=acc-1&q=amount > 1');
+    const pending = await screen.findByTestId('pending-Coffee Cart');
+    await waitFor(() => expect(pending).toHaveTextContent('£496.50'));
+  });
+
   it('stays unfiltered when pressing a row’s controls, selecting text, or a row with no payee', async () => {
     start();
     const { user } = renderApp('/transactions?accountId=acc-1');

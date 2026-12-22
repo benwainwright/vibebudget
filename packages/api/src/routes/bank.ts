@@ -174,6 +174,8 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
             noteWebhook(account.id, { lastMessage: { at: now().toISOString(), outcome, amount: data.amount ?? null } });
           // Declined payments and card checks are never imported.
           if (data.decline_reason || data.amount === 0) {
+            // One that was pending until now, such as a hold that was let go, isn't spent after all.
+            if (data.id) await repository.removePending(account.id, data.id);
             logEvent('webhook', 'Ignored: a transaction the app leaves out', { type, ...about });
             await heard('Left out: declined, or a card check');
             return c.json({ ignored: true }, 200);

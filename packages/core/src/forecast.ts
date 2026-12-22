@@ -1,9 +1,9 @@
 import { autoBudget } from './autobudget.ts';
 import { computeBudget, isSnoozed, targetIn, type BudgetInput } from './budget.ts';
-import { LATE_DAYS, addDays, type RecurringTransaction } from './matching.ts';
+import { LATE_DAYS, addDays, longestPeriod, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
-import { shares, unpaidPayments } from './payments.ts';
+import { payments, shares, unpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import { isShortTarget, ruleOf, targetDates } from './targets.ts';
 import { INCOME_CATEGORY_ID, type BudgetCategoryLine } from './types.ts';
@@ -135,7 +135,8 @@ type Planned = Omit<ForecastEvent, 'balance' | 'funded' | 'alreadySpent' | 'setA
  *   already in the balance. Each scheduled income is shared out with auto
  *   budget on the day it comes, once the day's money in is all in.
  * - A category with scheduled payments out spends only those: the money it
- *   holds may be set aside for a bill early next month.
+ *   holds may be set aside for a bill early next month. From the month after
+ *   the last of them, it spends its target instead.
  * - A category with a target spends it each time it falls due: as much of it
  *   as the category has by then, or with `targets: 'full'` all of it. One
  *   that comes round at least monthly isn't due in a month it's snoozed.
@@ -153,10 +154,20 @@ export function forecast(input: ForecastInput): Forecast {
   const to = lastDay(addMonths(thisMonth, input.months));
 
   const planned: Planned[] = [];
-  const scheduledCategories = new Set<string>();
+  // Each category's last scheduled payment out. One whose schedules have all finished isn't here.
+  const scheduledUntil = new Map<string, IsoDate>();
   for (const schedule of recurring) {
-    if (schedule.categoryId !== null && schedule.amount !== null && schedule.amount < 0) scheduledCategories.add(schedule.categoryId);
     const paid = input.matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
+    if (schedule.categoryId !== null && schedule.amount !== null && schedule.amount < 0) {
+      // Far enough ahead for the next one after the forecast ends, however long that is.
+      const ahead = schedule.frequency === 'once' ? '9999-12-31' : addDays(to, longestPeriod(schedule.frequency));
+      const last = [
+        ...unpaidPayments(schedule, paid, addDays(today, -LATE_DAYS), today).map(() => today),
+        ...payments(schedule, `${thisMonth}-01`, ahead).map((payment) => payment.date),
+      ].pop();
+      const known = scheduledUntil.get(schedule.categoryId);
+      if (last && (known === undefined || last > known)) scheduledUntil.set(schedule.categoryId, last);
+    }
     for (const payment of unpaidPayments(schedule, paid, addDays(today, -LATE_DAYS), to)) {
       const { date, amount } = payment;
       if (amount === null) continue;
@@ -180,7 +191,8 @@ export function forecast(input: ForecastInput): Forecast {
     const start = month === thisMonth ? today : `${month}-01`;
     for (const category of input.budget.categories) {
       // Its schedules are its spending, whenever they fall: money set aside now may be for a bill next month.
-      if (category.hidden || scheduledCategories.has(category.id)) continue;
+      // Once they've finished, or without a date to go by, its target is.
+      if (category.hidden || month <= monthOf(scheduledUntil.get(category.id) ?? '')) continue;
       const set = targetIn(input.budget.targets, category.id, month);
       if (set?.amount == null) continue;
       const rule = ruleOf({ ...set, amount: set.amount });

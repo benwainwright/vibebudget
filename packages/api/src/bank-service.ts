@@ -488,6 +488,7 @@ export class BankService {
       .filter(
         (transaction) =>
           added.has(transaction.importId) &&
+          transaction.amount > 0 &&
           (transaction.categoryId === INCOME_CATEGORY_ID || salaries.has(transaction.recurringId as string)),
       )
       .map(({ date, payee, amount }) => ({ date, payee, amount }));

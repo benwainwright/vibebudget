@@ -2,7 +2,7 @@ import { billsAtRisk, type PayPeriod } from './dashboard.ts';
 import { addDays, isPaid, toleranceDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
-import { payments, shares } from './payments.ts';
+import { payments, shares, startOf } from './payments.ts';
 import type { BudgetCategoryLine, BudgetMonth, ScheduledPayment } from './types.ts';
 
 /** What settles a payment of a schedule: a transaction recognised as it, or you dismissing it. */
@@ -48,6 +48,7 @@ export function withScheduled(
     const own = matches.filter((match) => match.recurringId === schedule.id);
     const paid = own.filter((match) => !match.dismissed).map((match) => match.date);
     const dismissed = own.filter((match) => match.dismissed).map((match) => match.date);
+    const start = startOf(schedule);
     for (const payment of payments(schedule, from, to)) {
       const { date } = payment;
       const status = isPaid(schedule, date, paid)
@@ -57,6 +58,8 @@ export function withScheduled(
           : addDays(date, toleranceDays(schedule.frequency)) < today
             ? 'late'
             : 'due';
+      // Nothing is expected from before it starts, though one that came then still shows.
+      if (payment.due < start && status !== 'paid' && status !== 'dismissed') continue;
       for (const { categoryId, amount } of shares(schedule, payment)) {
         if (categoryId === null) continue;
         const list = byCategory.get(categoryId) ?? [];

@@ -612,6 +612,32 @@ describe('unlinking and deleting accounts', () => {
     expect((await m.repository.getBankLink(linkId as string)).id).toBe(linkId);
   });
 
+  it('makes a move again when it’s undone and then needed again the same day', async () => {
+    await link();
+    const { holiday } = await setUpBudget();
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    await m.call('POST', '/pots/sync');
+    const assign = async (amount: number) => {
+      await m.call('PUT', `/budget/2026-12/categories/${holiday.id}`, { amount });
+      return (await m.call('POST', '/pots/sync')).body.made.map((made: { dedupeId: string }) =>
+        made.dedupeId.split(':').slice(3).join(':'),
+      );
+    };
+    expect(await assign(25000)).toEqual(['20000:25000']);
+    expect(await assign(20000)).toEqual(['25000:20000']);
+    expect(await assign(25000)).toEqual(['20000:25000#2']);
+    expect((await potBalances()).Holiday).toBe(25000);
+    expect(await assign(20000)).toEqual(['25000:20000#2']);
+    expect(await assign(25000)).toEqual(['20000:25000#3']);
+    expect((await potBalances()).Holiday).toBe(25000);
+
+    // Told the balance from before that move, it asks for the same one, which the bank ignores.
+    const pots = await m.bank.pots((await m.call('GET', '/pots')).body.settings.accountId);
+    vi.spyOn(m.bank, 'pots').mockResolvedValueOnce(pots.map((pot) => (pot.name === 'Holiday' ? { ...pot, balance: 20000 } : pot)));
+    expect((await m.call('POST', '/pots/sync')).body.made[0].dedupeId).toMatch(/:20000:25000#3$/);
+    expect((await potBalances()).Holiday).toBe(25000);
+  });
+
   it('deletes a linked account with its transactions and bank access', async () => {
     const accountId = await link();
     const [linkId] = (await m.repository.linkedAccounts()).map((account) => account.bankLinkId);

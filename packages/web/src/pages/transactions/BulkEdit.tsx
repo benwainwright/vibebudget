@@ -7,7 +7,7 @@ import { client, unwrap } from '../../api.ts';
 import { categoryOptions, fromChoice } from '../../components/CategorySelect.tsx';
 import { tidyTags } from '../../components/EditTransactionForm.tsx';
 import { notifyError, notifySuccess } from '../../notify.ts';
-import { IMPORTED_DATA } from '../../queries.ts';
+import { IMPORTED_DATA, schedulePotSync } from '../../queries.ts';
 import { Field } from '../../ui.tsx';
 
 const KEEP = '__keep__';
@@ -31,7 +31,11 @@ function useBulk<TInput>(mutationFn: (input: TInput) => Promise<BulkResult>, don
       onDone();
     },
     onError: notifyError,
-    onSettled: () => Promise.all([...IMPORTED_DATA, ['tags']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSettled: () => {
+      // As with changing one, what's spent from each category changes what its pot should hold.
+      schedulePotSync(queryClient);
+      return Promise.all([...IMPORTED_DATA, ['tags']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
   });
 }
 

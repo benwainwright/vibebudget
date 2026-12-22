@@ -13,7 +13,7 @@ import { firstProblem } from '../forms.ts';
 import { DragHandle, SortableList, SortableRow } from '../components/Sortable.tsx';
 import { readStatement, statementOf } from '../ruleStatements.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
-import { IMPORTED_DATA, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
+import { IMPORTED_DATA, schedulePotSync, useAccounts, useCategories, useOptimistic, useRules } from '../queries.ts';
 import { Muted, PageHeader, rowTestId, SwitchField, TextField } from '../ui.tsx';
 
 interface RuleFields {
@@ -56,6 +56,8 @@ async function applyRules(queryClient: QueryClient, recategorise = false, ruleId
   } catch (error) {
     notifyError(error as Error);
   } finally {
+    // New categories change what each pot should hold.
+    schedulePotSync(queryClient);
     await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
 }

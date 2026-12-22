@@ -101,6 +101,8 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
     .transaction(async (tx) => {
       for (const table of [...Object.values(TABLES)].reverse()) await tx.delete(table);
       await tx.delete(schema.bankLinks);
+      // What auto budget did was to the budget that's gone.
+      await tx.delete(schema.autoBudgetRuns);
 
       const insert = async (table: PgTable, rows: Record<string, unknown>[]) => {
         for (let start = 0; start < rows.length; start += BATCH) {
