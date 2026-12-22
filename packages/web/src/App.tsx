@@ -4,9 +4,11 @@ import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persist
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider, type PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { SIGNED_OUT_EVENT, tokenStore } from './api.ts';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Layout } from './components/Layout.tsx';
+import { FailedPanel, PANEL_PATHS, usePageLocation } from './components/SlideIn.tsx';
 import { NotificationHolder } from './notify.ts';
 import { AccountsPage } from './pages/accounts/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
@@ -84,6 +86,8 @@ export function Providers({ children, env = 'default', persist }: ProvidersProps
 export function AppRoutes() {
   const [signedIn, setSignedIn] = useState(() => tokenStore.get() !== null);
   const queryClient = useQueryClient();
+  const { pathname } = useLocation();
+  const page = usePageLocation();
 
   useEffect(() => {
     const signOut = () => {
@@ -106,29 +110,37 @@ export function AppRoutes() {
   };
 
   return (
-    <Routes>
-      <Route element={<Layout onSignOut={signOut} />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="budget" element={<BudgetPage />} />
-        <Route path="budget/:month" element={<BudgetPage />} />
-        <Route path="auto-budget" element={<AutoBudgetPage />} />
-        <Route path="cover/:categoryId" element={<CoverPage />} />
-        <Route path="categorise/:key?" element={<CategorisePage />} />
-        <Route path="accounts" element={<AccountsPage />} />
-        <Route path="accounts/link" element={<LinkBankPage />} />
-        <Route path="bank/callback" element={<BankCallbackPage />} />
-        <Route path="transactions" element={<TransactionsPage />} />
-        <Route path="add" element={<AddTransactionPage />} />
-        <Route path="rules" element={<RulesPage />} />
-        <Route path="payees" element={<PayeesPage />} />
-        <Route path="scheduled" element={<RecurringPage />} />
-        <Route path="recurring" element={<Navigate to="/scheduled" replace />} />
-        <Route path="categories" element={<CategoriesPage />} />
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="pots/:accountId/:potId" element={<PotPage />} />
-        <Route path="data" element={<DataPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <>
+      <Routes location={page}>
+        <Route element={<Layout onSignOut={signOut} />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="budget" element={<BudgetPage />} />
+          <Route path="budget/:month" element={<BudgetPage />} />
+          <Route path="auto-budget" element={<AutoBudgetPage />} />
+          <Route path="accounts" element={<AccountsPage />} />
+          <Route path="accounts/link" element={<LinkBankPage />} />
+          <Route path="bank/callback" element={<BankCallbackPage />} />
+          <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="rules" element={<RulesPage />} />
+          <Route path="payees" element={<PayeesPage />} />
+          <Route path="scheduled" element={<RecurringPage />} />
+          <Route path="recurring" element={<Navigate to="/scheduled" replace />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="pots/:accountId/:potId" element={<PotPage />} />
+          <Route path="data" element={<DataPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+      {/* Editors that slide in over whichever page they were opened from. */}
+      <ErrorBoundary fallback={<FailedPanel />} resetKey={pathname}>
+        <Routes>
+          <Route path={PANEL_PATHS.cover} element={<CoverPage />} />
+          <Route path={PANEL_PATHS.categorise} element={<CategorisePage />} />
+          <Route path={PANEL_PATHS.add} element={<AddTransactionPage />} />
+          <Route path="*" element={null} />
+        </Routes>
+      </ErrorBoundary>
+    </>
   );
 }

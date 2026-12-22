@@ -2,7 +2,7 @@ import { currentMonth, SPLIT_CATEGORY_ID, toIsoDate } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultAccount } from '../src/pages/AddTransactionPage.tsx';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Everyday', sortOrder: 1, potId: null },
@@ -77,6 +77,10 @@ const phone = () =>
     removeEventListener: () => undefined,
   }));
 
+/** The form's own button, rather than the one behind it that opens the form. */
+const submitButton = async () =>
+  within(await screen.findByRole('dialog', { name: 'Add a transaction' })).findByRole('button', { name: 'Add transaction' });
+
 describe('adding a transaction by hand', () => {
   it('picks the first open account the bank sends transactions for', () => {
     expect(defaultAccount([cash, bankAccount] as never)?.id).toBe('bank');
@@ -90,8 +94,6 @@ describe('adding a transaction by hand', () => {
     const { user, unmount } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Add a transaction' }));
     expect(await screen.findByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
-    // Not on the page it opens.
-    expect(screen.queryByRole('link', { name: 'Add a transaction' })).not.toBeInTheDocument();
     unmount();
     vi.unstubAllGlobals();
     renderApp('/');
@@ -102,7 +104,7 @@ describe('adding a transaction by hand', () => {
   it('says what’s missing, then adds it, with a category found by searching that shows what’s left', async () => {
     const api = base({ 'POST /api/transactions/by-hand': tx('Pret', { id: 'new' }) });
     const { user } = renderApp('/add');
-    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     expect(screen.getByText('Enter how much it was')).toBeInTheDocument();
     expect(screen.getByText('Who was it paid to?')).toBeInTheDocument();
     // Under the field, as well as in it.
@@ -128,7 +130,7 @@ describe('adding a transaction by hand', () => {
     expect(screen.getByRole('button', { name: 'Category' })).toHaveTextContent('Eating out · -£5.00 left');
 
     await user.type(screen.getByLabelText('Note'), ' Lunch ');
-    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     await waitFor(() => expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(1));
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toEqual({
       accountId: 'bank',
@@ -155,7 +157,7 @@ describe('adding a transaction by hand', () => {
     // Clearing it keeps the date it had.
     fireEvent.change(date, { target: { value: '' } });
     fireEvent.change(date, { target: { value: '2026-12-01' } });
-    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     expect(await screen.findByText('Added, and paired with the bank’s transaction')).toBeInTheDocument();
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toMatchObject({
       amount: 200000,
@@ -171,7 +173,7 @@ describe('adding a transaction by hand', () => {
     await user.click(await screen.findByRole('option', { name: /Fun money/ }));
     await user.click(screen.getByLabelText('Account'));
     await user.click(await screen.findByTitle('Cash'));
-    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     expect(await screen.findByText('Added')).toBeInTheDocument();
     expect(api.sent('POST', '/api/transactions/by-hand')[1]?.body).toMatchObject({ accountId: 'cash', amount: -500 });
   });
@@ -192,7 +194,7 @@ describe('adding a transaction by hand', () => {
     await user.click(screen.getByRole('button', { name: 'Remove part 3' }));
     await user.clear(screen.getByLabelText('Amount for part 1'));
     await user.type(screen.getByLabelText('Amount for part 1'), '20');
-    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     expect(screen.getByTestId('split-left')).toHaveTextContent('£10.00 still to split');
     expect(screen.getAllByText('Choose a category')).toHaveLength(2);
     expect(screen.getByText('Enter how much')).toBeInTheDocument();
@@ -205,7 +207,7 @@ describe('adding a transaction by hand', () => {
     await user.click(screen.getByRole('button', { name: 'Category for part 2' }));
     await user.click(await screen.findByRole('option', { name: /Fun money/ }));
     await user.type(screen.getByLabelText('Paid to, for part 2'), 'Toy shop');
-    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     await waitFor(() => expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(1));
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toMatchObject({
       amount: -3000,
@@ -236,13 +238,13 @@ describe('adding a transaction by hand', () => {
     const { user } = renderApp('/add');
     await user.click(await screen.findByRole('button', { name: 'Category' }));
     expect(await screen.findByText('No category matches')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await closeDialog(user);
     await user.click(screen.getByText('Paid in'));
     await user.click(screen.getByRole('button', { name: 'Category' }));
     await user.click(await screen.findByRole('option', { name: 'Ready to Assign' }));
     await user.type(screen.getByLabelText('Amount'), '1');
     await user.type(screen.getByLabelText('Paid to'), 'Shop');
-    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     expect(await screen.findByText('Database is down')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
   });
@@ -250,7 +252,7 @@ describe('adding a transaction by hand', () => {
   it('asks for an account when there is none to put it in', async () => {
     base({ 'GET /api/accounts': [] });
     const { user } = renderApp('/add');
-    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     expect(screen.getByText('Choose an account')).toBeInTheDocument();
   });
 });
@@ -383,7 +385,7 @@ describe('transactions waiting for the bank', () => {
     await user.type(screen.getByLabelText('Paid to'), 'Pret');
     await user.click(screen.getByRole('button', { name: 'Category' }));
     await user.click(await screen.findByRole('option', { name: /Fun money/ }));
-    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await user.click(await submitButton());
     expect(
       await screen.findByText('Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.'),
     ).toBeInTheDocument();
@@ -436,7 +438,8 @@ describe('transactions waiting for the bank', () => {
     await user.clear(await screen.findByLabelText('Amount for part 2'));
     await user.type(screen.getByLabelText('Amount for part 2'), '11');
     await user.click(screen.getByRole('button', { name: 'Category for part 2' }));
-    await user.click(await screen.findByRole('button', { name: 'Close' }));
+    await screen.findByRole('listbox', { name: 'Categories' });
+    await closeDialog(user);
     await user.click(screen.getByRole('button', { name: 'Pair with the bank’s transaction' }));
     await waitFor(() => expect(api.sent('POST', '/api/transactions/in/pair')).toHaveLength(1));
     expect(api.sent('POST', '/api/transactions/in/pair')[0]?.body.splits.map((part: { amount: number }) => part.amount)).toEqual([

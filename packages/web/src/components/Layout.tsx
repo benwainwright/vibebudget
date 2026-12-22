@@ -22,6 +22,7 @@ import { Amount } from '../ui.tsx';
 import { AutoBudgetNotice } from './AutoBudgetNotice.tsx';
 import { ErrorBoundary, Failed } from './ErrorBoundary.tsx';
 import { PotsNav } from './PotsNav.tsx';
+import { PanelLink } from './SlideIn.tsx';
 
 /** A link in the sidebar, with something on the right such as a balance. */
 export function SideLink({
@@ -212,10 +213,10 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           </ErrorBoundary>
         </AntLayout.Content>
       </AntLayout>
-      {narrow && location.pathname !== '/add' && (
-        <Link to="/add" className="fab" aria-label="Add a transaction" onClick={close}>
+      {narrow && (
+        <PanelLink to="/add" className="fab" aria-label="Add a transaction" onClick={close}>
           <PlusOutlined aria-hidden />
-        </Link>
+        </PanelLink>
       )}
       {narrow && (
         <nav aria-label="Tabs" className="tab-bar" style={{ height: `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))` }}>

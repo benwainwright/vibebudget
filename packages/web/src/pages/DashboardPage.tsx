@@ -17,6 +17,7 @@ import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
 import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
 import { useForecastTargets } from '../components/ForecastReport.tsx';
 import { OverduePayment } from '../components/OverduePayment.tsx';
+import { PanelLink, usePanelState } from '../components/SlideIn.tsx';
 import { WaitingForBank } from '../components/WaitingForBank.tsx';
 import { formatDate, money } from '../format.ts';
 import {
@@ -139,9 +140,9 @@ function Overspent() {
           </Flex>
           <Flex gap={12} align="center">
             <Typography.Text type="danger">{money(-line.available)} over</Typography.Text>
-            <Link to={`/cover/${line.id}`} aria-label={`Cover ${line.name}`}>
+            <PanelLink to={`/cover/${line.id}`} aria-label={`Cover ${line.name}`}>
               Cover
-            </Link>
+            </PanelLink>
           </Flex>
         </Flex>
       ))}
@@ -171,13 +172,13 @@ function ToCategoriseList() {
           </Flex>
           <Flex gap={12} align="center">
             <Amount value={item.amount} />
-            <Link to={`/categorise/${encodeURIComponent(item.key)}`} aria-label={`Categorise ${item.payee}`}>
+            <PanelLink to={`/categorise/${encodeURIComponent(item.key)}`} aria-label={`Categorise ${item.payee}`}>
               Categorise
-            </Link>
+            </PanelLink>
           </Flex>
         </Flex>
       ))}
-      {list.length > CATEGORISE_ROWS && <Link to="/categorise">{`Categorise all ${list.length}`}</Link>}
+      {list.length > CATEGORISE_ROWS && <PanelLink to="/categorise">{`Categorise all ${list.length}`}</PanelLink>}
     </Flex>
   );
 }
@@ -267,6 +268,7 @@ export function DashboardPage() {
   const data = dashboard.data;
   const screens = Grid.useBreakpoint();
   const navigate = useNavigate();
+  const panel = usePanelState();
   const layout = useDashboardLayout().data ?? DEFAULT_LAYOUT;
   const [customising, setCustomising] = useState(false);
   const save = useOptimistic({
@@ -352,9 +354,9 @@ export function DashboardPage() {
                   </Flex>
                   <Flex gap={12} align="center">
                     <Typography.Text type="danger">{money(risk.short)} short</Typography.Text>
-                    <Link to={`/cover/${risk.categoryId}`} aria-label={`Fund ${risk.name}`}>
+                    <PanelLink to={`/cover/${risk.categoryId}`} aria-label={`Fund ${risk.name}`}>
                       Fund
-                    </Link>
+                    </PanelLink>
                   </Flex>
                 </Flex>
                 <Muted small>
@@ -391,7 +393,7 @@ export function DashboardPage() {
             {
               // On a phone, the round button above the tabs does this.
               screens.md !== false && (
-                <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => navigate('/add')}>
+                <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => navigate('/add', { state: panel })}>
                   Add transaction
                 </Button>
               )

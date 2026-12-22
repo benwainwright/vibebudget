@@ -7,7 +7,7 @@ import {
   type RecurringSummary,
 } from '@budget/core';
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Drawer, Flex, Grid, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
 import { updateList } from '../cache.ts';
@@ -17,6 +17,7 @@ import { useCategories, useOptimistic } from '../queries.ts';
 import { Amount, Muted, PlainButton, TextField } from '../ui.tsx';
 import { CategorySelect } from './CategorySelect.tsx';
 import { SETTLING_AFFECTS } from './OverduePayment.tsx';
+import { SlideIn } from './SlideIn.tsx';
 
 interface Line {
   categoryId: string | null;
@@ -216,7 +217,6 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
 /** Beside a payment that's coming up: opens a sheet to change just that one. */
 export function ChangePayment({ payment }: { payment: ExpectedPayment }) {
   const [open, setOpen] = useState(false);
-  const narrow = Grid.useBreakpoint().sm === false;
   return (
     <>
       <PlainButton
@@ -226,16 +226,9 @@ export function ChangePayment({ payment }: { payment: ExpectedPayment }) {
       >
         <Typography.Link style={{ fontSize: 12 }}>Change</Typography.Link>
       </PlainButton>
-      <Drawer
-        open={open}
-        onClose={() => setOpen(false)}
-        placement={narrow ? 'bottom' : 'right'}
-        size={narrow ? '85%' : 420}
-        title={`Change ${payment.name}`}
-        destroyOnHidden
-      >
+      <SlideIn open={open} onClose={() => setOpen(false)} title={`Change ${payment.name}`}>
         <ChangeForm payment={payment} onDone={() => setOpen(false)} />
-      </Drawer>
+      </SlideIn>
     </>
   );
 }

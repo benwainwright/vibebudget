@@ -1,9 +1,10 @@
 import { currentMonth, INCOME_CATEGORY_ID, type Minor } from '@budget/core';
 import { RightOutlined } from '@ant-design/icons';
-import { Drawer, Empty, Input, Typography } from 'antd';
+import { Empty, Input, Typography } from 'antd';
 import { useId, useMemo, useState } from 'react';
 import { useBudget, useCategories } from '../queries.ts';
 import { Amount, Muted } from '../ui.tsx';
+import { SlideIn } from './SlideIn.tsx';
 
 interface Choice {
   id: string;
@@ -93,13 +94,10 @@ export function CategoryPicker({
           {error}
         </Typography.Text>
       )}
-      <Drawer
+      <SlideIn
         open={open}
         onClose={() => setOpen(false)}
-        placement="bottom"
-        size="85%"
         title={label}
-        destroyOnHidden
         styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
       >
         <div style={{ padding: '12px 16px' }}>
@@ -130,7 +128,7 @@ export function CategoryPicker({
             </div>
           ))}
         </div>
-      </Drawer>
+      </SlideIn>
     </div>
   );
 }

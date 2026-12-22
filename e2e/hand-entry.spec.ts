@@ -32,9 +32,9 @@ async function addByHand(amount: string, payee: string, category: string) {
   await app.home.add();
   await app.addTransaction.fill({ amount, payee, category });
   await app.addTransaction.submit();
-  // The notice from one added just before can still be showing, so look for one, and for the home page it returns to.
+  // The notice from one added just before can still be showing, so look for one, and for the form to have gone.
   await expect(app.page.getByText(/^Added/).first()).toBeVisible();
-  await expect(app.home.heading).toBeVisible();
+  await app.addTransaction.closed();
 }
 
 test('adds a transaction from the round button, with a category found by searching', async () => {
@@ -51,6 +51,7 @@ test('adds a transaction from the round button, with a category found by searchi
   await expect(addTransaction.categoryButton).toContainText('Eating out');
   await addTransaction.submit();
   await expect(app.page.getByText('Added. It waits on the home page until the bank’s transaction pairs with it.')).toBeVisible();
+  await addTransaction.closed();
   await expect(home.waitingFor('Pret')).toContainText('Eating out');
 });
 
@@ -79,6 +80,7 @@ test('splits a transaction between categories and payees', async () => {
   await addTransaction.partPayee(2).fill('Toy shop');
   await expect(addTransaction.splitLeft).toContainText('The parts add up');
   await addTransaction.submit();
+  await addTransaction.closed();
   await expect(home.waitingFor('Tesco')).toContainText('Split');
 });
 
@@ -130,9 +132,11 @@ test('keeps one that won’t come from the bank, and deletes one added by mistak
 
 test('pairs with a card payment the bank hasn’t settled yet, which it becomes when it settles', async () => {
   const { home, addTransaction, transactions } = app;
+  await home.goto();
   await home.add();
   await addTransaction.fill({ amount: '3.50', payee: 'Flat white', category: 'Eating out' });
   await addTransaction.submit();
+  await addTransaction.closed();
   // The mock bank's payment isn't dated today, so it's paired by hand.
   await home.openWaiting('Flat white');
   await home.pairWithPending('Coffee Cart');

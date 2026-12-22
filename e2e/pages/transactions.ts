@@ -104,7 +104,7 @@ export class TransactionsPage extends Component {
     return this.page.getByText('No transactions.');
   }
 
-  /** Opens the page for adding a transaction, starting in the account shown. */
+  /** Opens the panel for adding a transaction, starting in the account shown. */
   async add() {
     await this.page.getByRole('button', { name: 'Add transaction' }).click();
   }
@@ -259,8 +259,13 @@ export class AddTransactionPage extends Component {
     await this.chooseCategory(category, search ? { search } : {});
   }
 
+  /** Waits for it to slide away, which changes the address. */
+  async closed() {
+    await this.page.getByRole('dialog').waitFor({ state: 'detached' });
+  }
+
   async submit() {
-    await this.page.getByRole('button', { name: 'Add transaction' }).click();
+    await this.dialog('Add a transaction').getByRole('button', { name: 'Add transaction' }).click();
   }
 
   async split() {

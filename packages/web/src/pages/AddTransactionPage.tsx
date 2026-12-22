@@ -2,14 +2,15 @@ import { SPLIT_CATEGORY_ID, toDecimalString, toIsoDate, type Account, type Minor
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Input, Segmented, Spin, Typography } from 'antd';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { CategoryPicker } from '../components/CategoryPicker.tsx';
 import { PayeeField } from '../components/PayeeField.tsx';
+import { SlideIn, useRoutePanel } from '../components/SlideIn.tsx';
 import { money, parseMoneyInput } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useAccounts, useAwaiting, useOptimistic, usePairOptions } from '../queries.ts';
-import { Field, Muted, PageHeader, SelectField, TextField } from '../ui.tsx';
+import { Field, Muted, SelectField, TextField } from '../ui.tsx';
 
 /** What a hand-entered transaction changes on screen. */
 export const HAND_ENTRY_AFFECTS = [['transactions'], ['accounts'], ['budget'], ['awaiting'], ['pending'], ['dashboard'], ['payees']];
@@ -36,13 +37,13 @@ const positive = (text: string): Minor | null => {
 
 interface Props {
   accounts: Account[];
+  onDone: () => void;
   /** Pairing a split with the bank's transaction: its parts must add up to the bank's amount. */
   pairing?: { typed: Transaction; bank: Transaction };
 }
 
 /** The form itself, once the accounts (and anything being paired) have loaded. */
-function HandEntryForm({ accounts, pairing }: Props) {
-  const navigate = useNavigate();
+function HandEntryForm({ accounts, pairing, onDone }: Props) {
   const typed = pairing?.typed;
   const [direction, setDirection] = useState<'out' | 'in'>(typed && typed.amount > 0 ? 'in' : 'out');
   const [amount, setAmount] = useState(typed ? toDecimalString(Math.abs(pairing.bank.amount)) : '');
@@ -147,7 +148,7 @@ function HandEntryForm({ accounts, pairing }: Props) {
               : 'Added',
       );
     }
-    navigate('/');
+    onDone();
   };
 
   const show = (problem: string | undefined) => (tried ? problem : undefined);
@@ -161,7 +162,7 @@ function HandEntryForm({ accounts, pairing }: Props) {
         void submit().catch(() => undefined);
       }}
     >
-      <Flex vertical gap={16} style={{ maxWidth: 560 }}>
+      <Flex vertical gap={16}>
         {pairing && (
           <Alert
             type="info"
@@ -310,11 +311,12 @@ function HandEntryForm({ accounts, pairing }: Props) {
 }
 
 /**
- * A full page for adding a transaction on a phone. With ?pair=<id>&with=<bank
+ * Slides in to add a transaction, over the page it was opened from. With ?pair=<id>&with=<bank
  * id>, it changes the parts of a split so they add up to the bank's amount,
  * then pairs them.
  */
 export function AddTransactionPage() {
+  const panel = useRoutePanel();
   const [params] = useSearchParams();
   const pairId = params.get('pair');
   const bankId = params.get('with');
@@ -327,8 +329,7 @@ export function AddTransactionPage() {
   const error = accounts.error ?? (pairId === null ? null : (awaiting.error ?? options.error));
 
   return (
-    <Flex vertical gap={16}>
-      <PageHeader title={pairId ? 'Change the split' : 'Add a transaction'} />
+    <SlideIn {...panel} title={pairId ? 'Change the split' : 'Add a transaction'}>
       {error && <Alert type="error" title={error.message} />}
       {loading && !error && (
         <Flex justify="center">
@@ -341,10 +342,14 @@ export function AddTransactionPage() {
       {!loading &&
         accounts.data &&
         (pairId === null ? (
-          <HandEntryForm accounts={accounts.data} />
+          <HandEntryForm accounts={accounts.data} onDone={panel.onClose} />
         ) : (
-          typed && bank && typed.categoryId === SPLIT_CATEGORY_ID && <HandEntryForm accounts={accounts.data} pairing={{ typed, bank }} />
+          typed &&
+          bank &&
+          typed.categoryId === SPLIT_CATEGORY_ID && (
+            <HandEntryForm accounts={accounts.data} pairing={{ typed, bank }} onDone={panel.onClose} />
+          )
         ))}
-    </Flex>
+    </SlideIn>
   );
 }

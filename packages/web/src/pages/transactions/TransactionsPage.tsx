@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { MoreRows, useDrawnRows } from '../../components/MoreRows.tsx';
 import { QueryInput } from '../../components/QueryInput.tsx';
+import { usePanelState } from '../../components/SlideIn.tsx';
 import { useAccounts, useCategories, usePayees, usePending, useRecurring, useTags, useTransactions } from '../../queries.ts';
 import { useQueryValues } from '../../queryValues.ts';
 import { clause } from '../../searchLink.ts';
@@ -37,6 +38,7 @@ const ALL_ACCOUNTS = 'all';
 export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const panel = usePanelState();
   const accounts = useAccounts();
   // With nothing else to narrow it, the list opens on the first account in the sidebar.
   const narrowed = ['accountId', 'uncategorised', 'tag', 'q'].some((key) => params.has(key));
@@ -162,13 +164,13 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         <PageHeader
           title={account ? account.name : 'All transactions'}
           extra={
-            // Transactions are added on their own page, the one the round button opens on a phone.
+            // Transactions are added in a panel over this page, the one the round button opens on a phone.
             accounts.data &&
             accounts.data.length > 0 && (
               <Button
                 type="primary"
                 icon={<PlusOutlined aria-hidden />}
-                onClick={() => navigate(account ? `/add?account=${account.id}` : '/add')}
+                onClick={() => navigate(account ? `/add?account=${account.id}` : '/add', { state: panel })}
               >
                 Add transaction
               </Button>

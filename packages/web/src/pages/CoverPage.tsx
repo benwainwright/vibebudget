@@ -1,14 +1,15 @@
 import { currentMonth, INCOME_CATEGORY_ID, toDecimalString, type BillsDue, type BudgetMonth, type Minor } from '@budget/core';
 import { CheckCircleOutlined, CheckCircleTwoTone, WarningOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Input, Skeleton, Typography } from 'antd';
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { SlideIn, useRoutePanel } from '../components/SlideIn.tsx';
 import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useBudget, useDashboard, useOptimistic } from '../queries.ts';
 import { moveInBudget } from './BudgetPage.tsx';
-import { Amount, Muted, PageHeader } from '../ui.tsx';
+import { Amount, Muted } from '../ui.tsx';
 
 /** Whether what a category has left still pays its bills this pay period, paid soonest first. */
 export function billsLeft(left: Minor, due: BillsDue | undefined) {
@@ -45,7 +46,7 @@ export function RiskNote({ risk }: { risk: ReturnType<typeof billRisk> }) {
 }
 
 /**
- * A whole page, for a phone, for covering a category that has spent more
+ * Slides in over the home page, for covering a category that has spent more
  * than it had, or can't pay the bills still to come this pay period: tap
  * where the money comes from and it moves.
  */
@@ -54,7 +55,7 @@ export function CoverPage() {
   const month = currentMonth();
   const budget = useBudget(month);
   const dashboard = useDashboard();
-  const navigate = useNavigate();
+  const panel = useRoutePanel();
   const [text, setText] = useState<string | null>(null);
   const move = useOptimistic({
     mutationFn: (input: { fromCategoryId: string; toCategoryId: string; amount: Minor }) =>
@@ -63,11 +64,16 @@ export function CoverPage() {
     update: (queryClient, input) => queryClient.setQueryData<BudgetMonth>(['budget', month], (data) => data && moveInBudget(data, input)),
   });
 
-  if (budget.error) return <Alert type="error" title={budget.error.message} />;
-  if (!budget.data) return <Skeleton active />;
+  const slideIn = (title: string, children: ReactNode) => (
+    <SlideIn {...panel} title={title}>
+      {children}
+    </SlideIn>
+  );
+  if (budget.error) return slideIn('Cover', <Alert type="error" title={budget.error.message} />);
+  if (!budget.data) return slideIn('Cover', <Skeleton active />);
   const lines = budget.data.groups.flatMap((group) => group.categories);
   const line = lines.find((candidate) => candidate.id === categoryId);
-  if (!line) return <Alert type="warning" title="That category no longer exists." action={<Link to="/">Home</Link>} />;
+  if (!line) return slideIn('Cover', <Alert type="warning" title="That category no longer exists." />);
 
   // Bills still to pay this period, which the dashboard knows; the rest comes from the budget, so it follows each move at once.
   const bills = dashboard.data?.billsAtRisk.find((risk) => risk.categoryId === categoryId)?.needed ?? 0;
@@ -93,19 +99,19 @@ export function CoverPage() {
     notifySuccess(`Moved ${money(moved)} from ${source.name} to ${line.name}`);
     setText(null);
     // Covered: back to the home page, where the warning has gone.
-    if (moved >= short) void navigate('/');
+    if (moved >= short) panel.onClose();
   };
 
-  return (
-    <Flex vertical gap={16} style={{ maxWidth: 560 }}>
-      <PageHeader title={`Cover ${line.name}`} extra={<Link to="/">Back to Home</Link>} />
+  return slideIn(
+    `Cover ${line.name}`,
+    <Flex vertical gap={16}>
       {short === 0 ? (
         <Flex vertical gap={12} align="start">
           <Flex gap={8} align="center">
             <CheckCircleTwoTone aria-hidden twoToneColor="#52c41a" />
             <Typography.Text>{line.name} has what it needs.</Typography.Text>
           </Flex>
-          <Button type="primary" onClick={() => navigate('/')}>
+          <Button type="primary" onClick={panel.onClose}>
             Back to Home
           </Button>
         </Flex>
@@ -168,6 +174,6 @@ export function CoverPage() {
           )}
         </>
       )}
-    </Flex>
+    </Flex>,
   );
 }

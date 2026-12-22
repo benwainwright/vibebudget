@@ -2,6 +2,7 @@ import { type ScheduleSuggestion, INCOME_CATEGORY_ID } from '@budget/core';
 import { Alert, Button, Flex, Modal, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../../api.ts';
+import { SlideIn } from '../../components/SlideIn.tsx';
 import { updateList } from '../../cache.ts';
 import { FREQUENCY_LABELS } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
@@ -60,16 +61,9 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
           </Flex>
         ))}
       </Flex>
-      <Modal
-        open={creating !== null}
-        onCancel={() => setCreating(null)}
-        title="Add scheduled transaction"
-        width={900}
-        footer={null}
-        destroyOnHidden
-      >
+      <SlideIn open={creating !== null} onClose={() => setCreating(null)} title="Add scheduled transaction" width={560}>
         {creating && <RecurringForm series={null} initial={scheduleFromSuggestion(creating)} onDone={() => setCreating(null)} />}
-      </Modal>
+      </SlideIn>
     </>
   );
 }

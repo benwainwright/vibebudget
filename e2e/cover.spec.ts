@@ -36,3 +36,18 @@ test('says which bills taking money would put at risk', async () => {
   await cover.takeFrom('Car');
   await expect(app.page.getByText('Moved £10.00 from Car to Food')).toBeVisible();
 });
+
+test('covers over the home page, and closes back to it', async () => {
+  const { home, page } = app;
+  const cover = page.getByRole('dialog', { name: 'Cover Food' });
+  await expect(home.heading).toBeVisible();
+  await cover.getByRole('button', { name: 'Close' }).click();
+  await expect(cover).toHaveCount(0);
+  await expect(page).toHaveURL('/');
+  // The back button closes it too.
+  await home.cover('Food');
+  await expect(cover).toBeVisible();
+  await page.goBack();
+  await expect(cover).toHaveCount(0);
+  await expect(home.heading).toBeVisible();
+});

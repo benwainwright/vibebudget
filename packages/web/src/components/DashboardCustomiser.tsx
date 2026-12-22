@@ -1,9 +1,10 @@
 import type { DashboardLayout, DashboardSection } from '@budget/core';
 import { DragHandle, SortableItem, SortableList } from './Sortable.tsx';
-import { Drawer, Flex, Grid, Select, Switch, Typography } from 'antd';
+import { Flex, Select, Switch, Typography } from 'antd';
 import { useCategories } from '../queries.ts';
 import { PushSwitch } from './PushSwitch.tsx';
 import { Muted } from '../ui.tsx';
+import { SlideIn } from './SlideIn.tsx';
 
 /** What each section is called. */
 export const SECTION_NAMES: Record<DashboardSection, string> = {
@@ -59,7 +60,6 @@ export function DashboardCustomiser({
   onChange: (layout: DashboardLayout) => void;
   onClose: () => void;
 }) {
-  const narrow = Grid.useBreakpoint().md === false;
   const categories = useCategories();
   const groups = [...(categories.data?.groups ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const all = categories.data?.categories ?? [];
@@ -73,14 +73,7 @@ export function DashboardCustomiser({
   }));
 
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      title="Customise the home page"
-      placement={narrow ? 'bottom' : 'right'}
-      size={narrow ? '85%' : 420}
-      destroyOnHidden
-    >
+    <SlideIn open={open} onClose={onClose} title="Customise the home page">
       <Flex vertical gap={20}>
         <Flex vertical gap={8}>
           <Muted small>Drag the sections into the order you want, and switch off any you don’t.</Muted>
@@ -110,6 +103,6 @@ export function DashboardCustomiser({
           <PushSwitch />
         </Flex>
       </Flex>
-    </Drawer>
+    </SlideIn>
   );
 }

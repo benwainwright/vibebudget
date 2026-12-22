@@ -1,14 +1,15 @@
 import { currentMonth, INCOME_CATEGORY_ID, type BudgetMonth, type Dashboard, type Minor, type ToCategorise } from '@budget/core';
 import { CheckCircleTwoTone, WarningOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Input, Skeleton, Tag, Typography } from 'antd';
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useParams, type Location } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { SlideIn, useRoutePanel } from '../components/SlideIn.tsx';
 import { formatDate, money } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useAccounts, useBudget, useDashboard, useOptimistic } from '../queries.ts';
 import { searchLink } from '../searchLink.ts';
-import { Amount, Muted, PageHeader } from '../ui.tsx';
+import { Amount, Muted } from '../ui.tsx';
 import { billsLeft, RiskNote } from './CoverPage.tsx';
 
 /** Puts a transaction's amount into a category of the budget, as the server will once it has its category. */
@@ -39,7 +40,7 @@ function LeftNote({ left, risk }: { left: Minor; risk: ReturnType<typeof billsLe
 }
 
 /**
- * A whole page, for a phone, for giving the transactions the home page lists
+ * Slides in over the home page, for giving the transactions the home page lists
  * a category, one after another: each category shows what it has, what it
  * would have after this one, and whether its bills would still be paid.
  */
@@ -50,6 +51,8 @@ export function CategorisePage() {
   const budget = useBudget(month);
   const accounts = useAccounts();
   const navigate = useNavigate();
+  const { state } = useLocation() as Location<unknown>;
+  const panel = useRoutePanel();
   const [find, setFind] = useState('');
   const categorise = useOptimistic({
     mutationFn: ({ item, categoryId }: { item: ToCategorise; categoryId: string }): Promise<unknown> =>
@@ -74,24 +77,29 @@ export function CategorisePage() {
     },
   });
 
-  if (dashboard.error) return <Alert type="error" title={dashboard.error.message} />;
-  if (budget.error) return <Alert type="error" title={budget.error.message} />;
-  if (!dashboard.data || !budget.data) return <Skeleton active />;
+  const slideIn = (title: string, children: ReactNode) => (
+    <SlideIn {...panel} title={title}>
+      {children}
+    </SlideIn>
+  );
+  if (dashboard.error) return slideIn('Categorise', <Alert type="error" title={dashboard.error.message} />);
+  if (budget.error) return slideIn('Categorise', <Alert type="error" title={budget.error.message} />);
+  if (!dashboard.data || !budget.data) return slideIn('Categorise', <Skeleton active />);
   const list = dashboard.data.toCategorise;
   // One already done, or none named: the first still to do.
   const item = list.find((candidate) => candidate.key === key) ?? list[0];
   if (!item) {
-    return (
-      <Flex vertical gap={16} align="start" style={{ maxWidth: 560 }}>
-        <PageHeader title="Categorise" />
+    return slideIn(
+      'Categorise',
+      <Flex vertical gap={16} align="start">
         <Flex gap={8} align="center">
           <CheckCircleTwoTone aria-hidden twoToneColor="#52c41a" />
           <Typography.Text>Every transaction has a category.</Typography.Text>
         </Flex>
-        <Button type="primary" onClick={() => navigate('/')}>
+        <Button type="primary" onClick={panel.onClose}>
           Back to Home
         </Button>
-      </Flex>
+      </Flex>,
     );
   }
 
@@ -113,21 +121,24 @@ export function CategorisePage() {
     ),
   ].filter((option) => option.name.toLowerCase().includes(words));
 
+  // In place of this one, so going back always goes home rather than through each one done.
+  const open = (other: ToCategorise) => void navigate(`/categorise/${encodeURIComponent(other.key)}`, { replace: true, state });
   const choose = (option: (typeof options)[number]) => {
     categorise.mutate({ item, categoryId: option.id });
     notifySuccess(`Put ${item.payee} in ${option.name}`);
     setFind('');
-    void navigate(next ? `/categorise/${encodeURIComponent(next.key)}` : '/');
+    if (next) open(next);
+    else panel.onClose();
   };
   const skip = next && (
-    <Button onClick={() => navigate(`/categorise/${encodeURIComponent(next.key)}`)} aria-label="Skip this one">
+    <Button onClick={() => open(next)} aria-label="Skip this one">
       Skip
     </Button>
   );
 
-  return (
-    <Flex vertical gap={16} style={{ maxWidth: 560 }}>
-      <PageHeader title={`Categorise ${item.payee}`} extra={<Link to="/">Back to Home</Link>} />
+  return slideIn(
+    `Categorise ${item.payee}`,
+    <Flex vertical gap={16}>
       <Flex vertical gap={4} data-testid="categorise-item">
         <Flex justify="space-between" align="baseline" gap={8}>
           <span style={{ fontSize: 20 }}>
@@ -191,6 +202,6 @@ export function CategorisePage() {
           Split it, or make it a transfer, in Transactions
         </Link>
       </Flex>
-    </Flex>
+    </Flex>,
   );
 }

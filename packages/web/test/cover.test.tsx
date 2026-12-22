@@ -108,7 +108,8 @@ describe('covering a category from the home page', () => {
     );
     expect(await screen.findByText('Moved £15.00 from Rent to Food')).toBeInTheDocument();
     // Covered, so back home.
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
   });
 
   it('takes what a category has when it has less, and stays until it’s covered', async () => {
@@ -193,7 +194,7 @@ describe('covering a category from the home page', () => {
     const { user, unmount } = renderApp('/cover/food');
     expect(await screen.findByText('Food has what it needs.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Home' }));
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     unmount();
     const other = renderApp('/cover/debt');
     expect(await screen.findByText('No category has money left to move this month.')).toBeInTheDocument();
@@ -211,6 +212,6 @@ describe('covering a category from the home page', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     renderApp('/cover/food');
-    expect(await screen.findByText('Budget broke')).toBeInTheDocument();
+    expect(await within(await screen.findByRole('dialog', { name: 'Cover' })).findByText('Budget broke')).toBeInTheDocument();
   });
 });

@@ -368,15 +368,15 @@ describe('TransactionsPage', () => {
     expect(await screen.findByText('Boom')).toBeInTheDocument();
   });
 
-  it('adds transactions on the full add page, starting in the account shown', async () => {
+  it('adds transactions in a panel over the list, starting in the account shown', async () => {
     setup();
     const { user } = renderApp('/transactions?accountId=acc-2');
     await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
-    expect(await screen.findByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Account', { selector: 'input' }).closest('.ant-select')).toHaveTextContent('Savings');
+    const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
+    expect((await panel.findByLabelText('Account', { selector: 'input' })).closest('.ant-select')).toHaveTextContent('Savings');
   });
 
-  it('opens the add page with no account chosen when showing every account', async () => {
+  it('opens the add panel with no account chosen when showing every account', async () => {
     setup();
     const { user } = renderApp('/transactions?uncategorised=true');
     await user.click(await screen.findByRole('button', { name: 'Add transaction' }));

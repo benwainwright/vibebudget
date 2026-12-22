@@ -164,7 +164,7 @@ describe('categorising from the home page', () => {
     expect(options()).toEqual(['Put it in Food']);
     await user.click(screen.getByRole('button', { name: 'Put it in Food' }));
     await waitFor(() => expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null }));
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('skips round to the first, and opens the first when none is named or that one is done', async () => {
@@ -184,7 +184,7 @@ describe('categorising from the home page', () => {
     const { user } = renderApp('/categorise');
     expect(await screen.findByText('Every transaction has a category.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Home' }));
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('shows what went wrong', async () => {

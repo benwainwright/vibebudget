@@ -1,11 +1,12 @@
 import type { Dashboard, ScheduledPayment, Transaction } from '@budget/core';
-import { Alert, Button, Drawer, Flex, Grid, Input, Spin, Typography } from 'antd';
+import { Alert, Button, Flex, Input, Spin, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
 import { formatDate, money } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useAccounts, useOptimistic, useOverdueOptions } from '../queries.ts';
 import { Amount, Muted, PlainButton } from '../ui.tsx';
+import { SlideIn } from './SlideIn.tsx';
 
 /** What matching or dismissing a scheduled payment changes. */
 export const SETTLING_AFFECTS = [['dashboard'], ['recurring'], ['transactions'], ['budget'], ['reports']];
@@ -117,22 +118,14 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
 /** Beside an overdue payment on the home page: opens a drawer to match it to a transaction, or dismiss it. */
 export function OverduePayment({ payment }: { payment: ScheduledPayment }) {
   const [open, setOpen] = useState(false);
-  const narrow = Grid.useBreakpoint().sm === false;
   return (
     <>
       <PlainButton aria-label={`Match or dismiss ${payment.name}, due ${formatDate(payment.date)}`} onClick={() => setOpen(true)}>
         <Typography.Link style={{ fontSize: 12 }}>Match or dismiss</Typography.Link>
       </PlainButton>
-      <Drawer
-        open={open}
-        onClose={() => setOpen(false)}
-        placement={narrow ? 'bottom' : 'right'}
-        size={narrow ? '85%' : 420}
-        title={`Overdue: ${payment.name}`}
-        destroyOnHidden
-      >
+      <SlideIn open={open} onClose={() => setOpen(false)} title={`Overdue: ${payment.name}`}>
         <Settle payment={payment} onDone={() => setOpen(false)} />
-      </Drawer>
+      </SlideIn>
     </>
   );
 }

@@ -102,7 +102,7 @@ export class HomePage extends Component {
     return this.page.getByTestId('forecast-summary');
   }
 
-  /** Opens the page for covering an overspent category. */
+  /** Opens the panel for covering an overspent category. */
   async cover(category: string) {
     await this.overspent.getByRole('link', { name: `Cover ${category}` }).click();
   }
@@ -158,7 +158,7 @@ export class HomePage extends Component {
   }
 }
 
-/** The page for covering a category, opened from a warning on the home page. */
+/** The panel for covering a category, opened from a warning on the home page. */
 export class CoverPage extends Component {
   /** What it's short of, and why. */
   get need(): Locator {

@@ -1,7 +1,7 @@
 import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type PendingTransaction, type Transaction } from '@budget/core';
 import { ClockCircleOutlined } from '@ant-design/icons';
 import type { QueryClient } from '@tanstack/react-query';
-import { Button, Card, Drawer, Flex, Grid, Popconfirm, Spin, Tag, Typography } from 'antd';
+import { Button, Card, Flex, Popconfirm, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
@@ -10,6 +10,7 @@ import { notifySuccess } from '../notify.ts';
 import { HAND_ENTRY_AFFECTS } from '../pages/AddTransactionPage.tsx';
 import { useAccounts, useAwaiting, useCategories, useOptimistic, usePairOptions, usePendingPairOptions } from '../queries.ts';
 import { Amount, CardTitle, Muted } from '../ui.tsx';
+import { SlideIn, usePanelState } from './SlideIn.tsx';
 
 /** Changes the list of waiting transactions on screen straight away. */
 const drop = (id: string) => (queryClient: QueryClient) =>
@@ -18,6 +19,7 @@ const drop = (id: string) => (queryClient: QueryClient) =>
 /** The bank's transactions a typed-in one could be, to pick from. */
 function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void }) {
   const navigate = useNavigate();
+  const panel = usePanelState();
   const options = usePairOptions(typed.id);
   const pending = usePendingPairOptions(typed.id);
   const accounts = useAccounts();
@@ -58,12 +60,12 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
   });
 
   const choose = (bank: Transaction) => {
+    onDone();
     // A split whose parts would stop adding up goes back to the form to change them first.
     if (typed.categoryId === SPLIT_CATEGORY_ID && bank.amount !== typed.amount) {
-      navigate(`/add?pair=${typed.id}&with=${bank.id}`);
+      navigate(`/add?pair=${typed.id}&with=${bank.id}`, { state: panel });
       return;
     }
-    onDone();
     pair.mutate(bank.id);
   };
 
@@ -177,7 +179,6 @@ export function WaitingForBank() {
   const awaiting = useAwaiting();
   const categories = useCategories();
   const accounts = useAccounts();
-  const narrow = Grid.useBreakpoint().sm === false;
   const [openId, setOpenId] = useState<string | null>(null);
   const list = awaiting.data ?? [];
   const open = list.find((transaction) => transaction.id === openId);
@@ -220,16 +221,13 @@ export function WaitingForBank() {
           </button>
         ))}
       </div>
-      <Drawer
+      <SlideIn
         open={open !== undefined}
         onClose={() => setOpenId(null)}
-        placement={narrow ? 'bottom' : 'right'}
-        size={narrow ? '85%' : 420}
         title={open ? `Pair “${open.payee}”, ${money(Math.abs(open.amount))}` : ''}
-        destroyOnHidden
       >
         {open && <PairPicker typed={open} onDone={() => setOpenId(null)} />}
-      </Drawer>
+      </SlideIn>
     </Card>
   );
 }
