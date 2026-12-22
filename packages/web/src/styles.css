@@ -386,6 +386,23 @@ body {
   color: #1677ff;
 }
 
+/*
+ * An iPhone's own date field adds its padding to its width, so it runs under
+ * whatever is beside it, and is taller than other fields. Drawn as a plain
+ * field, it's the same size as them.
+ */
+input[type='date'].ant-input {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  height: calc(1.5714em + 10px);
+}
+input[type='date'].ant-input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
+
 @media (max-width: 575px) {
   /* Phones zoom in on fields with text smaller than 16px when they're tapped. */
   input,
