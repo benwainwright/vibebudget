@@ -33,7 +33,8 @@ export function useTransactionActions() {
           json: choice,
         }),
       ),
-    affects: [['pending']],
+    // What it's spent from changes what each pot should hold, so the pots are brought into line too.
+    affects: [['pending'], ['budget']],
     update: (queryClient, { payment, ...choice }) => {
       for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
         updateList<PendingTransaction>(queryClient, queryKey, (list) =>

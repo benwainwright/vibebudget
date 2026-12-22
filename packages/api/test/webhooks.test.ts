@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { webhookSecret } from '../src/auth.ts';
+import { AutoBudgeter, type AutoBudgetRun } from '../src/auto-budget.ts';
+import { POT_SYNC_LOCK, PotSync } from '../src/pot-sync.ts';
 import { NOW, createTestApp } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
@@ -274,6 +276,159 @@ describe('Monzo webhooks', () => {
     await m.app.request(`${SITE}${hookPath}`, { method: 'POST', body: new TextEncoder().encode('plain') });
     expect(logs).toContain('[webhook] Monzo called the webhook {"contentType":null}');
     expect(logs).toContain('[webhook] Monzo’s message wasn’t in the shape expected {"body":"{\\"nope\\":1}"}');
+  });
+
+  describe('paying from the wrong pot', () => {
+    let accountId: string;
+    let ids: Record<'junk' | 'rent' | 'loose', string>;
+    const sentTo = async (path: string) => (await m.call('GET', path)).body;
+    const pots = async () =>
+      Object.fromEntries(((await sentTo('/pots')).pots as { name: string; balance: number }[]).map((pot) => [pot.name, pot.balance]));
+    const pay = (id: string, amount: number, data: Record<string, unknown> = {}) =>
+      send({
+        type: 'transaction.created',
+        data: { account_id: 'acc_mock_monzo', id, amount, created: '2026-12-14T09:00:00Z', description: 'KEBAB', settled: '', ...data },
+      });
+    const settled = { settled: '2026-12-14T09:00:00Z' };
+    const assign = (categoryId: string, amount: number) => m.call('PUT', `/budget/2026-12/categories/${categoryId}`, { amount });
+
+    beforeEach(async () => {
+      accountId = await link();
+      const { id: groupId } = (await m.call('POST', '/groups', { name: 'All' })).body;
+      const category = async (name: string, potId?: string) => {
+        const { id } = (await m.call('POST', '/categories', { groupId, name })).body;
+        if (potId) await m.call('PATCH', `/categories/${id}`, { potId });
+        return id as string;
+      };
+      ids = {
+        junk: await category('Junk food', 'pot_mock_holiday'),
+        rent: await category('Rent', 'pot_mock_bills'),
+        loose: await category('Loose'),
+      };
+      for (const [word, categoryId] of [
+        ['kebab', ids.junk],
+        ['landlady', ids.rent],
+        ['loose', ids.loose],
+      ] as const)
+        await m.call('POST', '/rules', {
+          name: word,
+          query: q([{ type: 'text', field: 'payee', operator: 'contains', value: word }]),
+          categoryId,
+        });
+      await assign(ids.junk, 10000);
+      await assign(ids.rent, 5000);
+      await m.call('PATCH', '/pots/settings', { enabled: true });
+      await m.call('POST', '/pots/sync');
+      expect(await pots()).toMatchObject({ Holiday: 10000, Bills: 5000 });
+    });
+
+    it('takes the money out of the category’s pot while the payment is still pending, once', async () => {
+      const main = await m.bank.mainBalance(accountId);
+      expect((await pay('tx_1', -500)).status).toBe(200);
+      expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
+      expect(await m.bank.mainBalance(accountId)).toBe(main + 500);
+      expect(logs).toContainEqual(expect.stringMatching(/^\[pots\] Repaid a payment from its pot .*"amount":-500,"status":"done"/));
+
+      // Sent again, synced, or settled, nothing more moves, and it isn't put back.
+      await pay('tx_1', -500);
+      expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+      await pay('tx_1', -500, settled);
+      expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+      expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
+
+      // A payment that settles at once is repaid too, and one that needs the same move as an earlier one.
+      await pay('tx_2', -500, settled);
+      expect(await pots()).toMatchObject({ Holiday: 9000 });
+      await assign(ids.junk, 10500);
+      await m.call('POST', '/pots/sync');
+      expect(await pots()).toMatchObject({ Holiday: 9500 });
+      await pay('tx_3', -500);
+      expect(await pots()).toMatchObject({ Holiday: 9000 });
+      await assign(ids.junk, 11000);
+      await m.call('POST', '/pots/sync');
+      await pay('tx_4', -500);
+      expect(await pots()).toMatchObject({ Holiday: 9000 });
+    });
+
+    it('leaves other moves waiting to be confirmed, and pays back the pot that paid', async () => {
+      // Edits whose moves haven't been made yet.
+      await assign(ids.rent, 4000);
+      await pay('tx_1', -500);
+      expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
+      await assign(ids.rent, 5000);
+
+      // Monzo pays it from Bills, though it's junk food.
+      await m.bank.movePot(accountId, 'pot_mock_bills', -700, 'paid-from-bills');
+      await pay('tx_2', -700, { ...settled, metadata: { pot_id: 'pot_mock_bills' } });
+      expect(await pots()).toMatchObject({ Holiday: 8800, Bills: 5000 });
+      // Paid from the pot it belongs to, there's nothing to put right.
+      const move = vi.spyOn(m.bank, 'movePot');
+      await pay('tx_3', -300, { ...settled, description: 'LANDLADY', metadata: { pot_id: 'pot_mock_bills' } });
+      expect(move).not.toHaveBeenCalled();
+    });
+
+    it('moves nothing when it’s off, or for money in, no category, or a category without a pot', async () => {
+      const move = vi.spyOn(m.bank, 'movePot');
+      await pay('tx_in', 500, settled);
+      await pay('tx_unknown', -500, { description: 'WHO KNOWS' });
+      await pay('tx_loose', -500, { description: 'LOOSE' });
+      await m.call('PATCH', '/pots/settings', { enabled: false });
+      await pay('tx_off', -500);
+      expect(move).not.toHaveBeenCalled();
+    });
+
+    it('counts a pending payment paired with a split typed in by its parts', async () => {
+      const typed = await m.call('POST', '/transactions/by-hand', {
+        accountId,
+        date: '2026-12-14',
+        amount: -900,
+        payee: 'Kebab',
+        categoryId: null,
+        splits: [
+          { categoryId: ids.junk, amount: -600 },
+          { categoryId: ids.rent, amount: -300 },
+        ],
+      });
+      expect(typed.status).toBe(201);
+      await pay('tx_split', -900);
+      expect(await pots()).toMatchObject({ Holiday: 9400, Bills: 4700 });
+      expect(await m.repository.spentCategories(accountId, 'tx_split')).toEqual([ids.junk, ids.rent]);
+      await pay('tx_split', -900, settled);
+      expect((await m.repository.spentCategories(accountId, 'tx_split')).sort()).toEqual([ids.junk, ids.rent].sort());
+      expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+    });
+
+    it('still records the payment when the money can’t be moved, and tries again when it settles', async () => {
+      const read = vi.spyOn(m.bank, 'pots').mockRejectedValueOnce(new Error('Monzo is down'));
+      expect((await pay('tx_1', -500)).status).toBe(200);
+      expect(logs).toContainEqual(expect.stringMatching(/^\[pots\] Couldn’t repay a payment from its pot .*Monzo is down/));
+      read.mockRestore();
+      expect(await pots()).toMatchObject({ Holiday: 10000 });
+
+      await pay('tx_1', -500, settled);
+      expect(await pots()).toMatchObject({ Holiday: 9500 });
+    });
+
+    it('gives up when another sync is still moving money', async () => {
+      const wait = POT_SYNC_LOCK.waitMs;
+      POT_SYNC_LOCK.waitMs = 0;
+      try {
+        await m.repository.claimLock('potSyncLock', 'other', NOW.toISOString(), new Date(NOW.getTime() + 60_000).toISOString());
+        await pay('tx_1', -500);
+        expect(logs).toContainEqual(expect.stringMatching(/^\[pots\] Didn’t repay a payment: another pot sync was still going/));
+        expect(await pots()).toMatchObject({ Holiday: 10000 });
+      } finally {
+        POT_SYNC_LOCK.waitMs = wait;
+      }
+    });
+
+    it('leaves it to auto budget when that ran, as it brings every pot into line', async () => {
+      await m.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+      const repay = vi.spyOn(PotSync.prototype, 'repay');
+      vi.spyOn(AutoBudgeter.prototype, 'afterSync').mockResolvedValueOnce({ id: 'run' } as AutoBudgetRun);
+      await pay('tx_1', -500, settled);
+      expect(repay).not.toHaveBeenCalled();
+    });
   });
 
   it('splits pay that comes early with expenses in it, before auto budget shares out the rest', async () => {

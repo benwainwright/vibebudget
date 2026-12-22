@@ -87,6 +87,8 @@ export interface PotPlanInput {
   /** What is in the account outside its pots; null if the bank didn't say, and then nothing goes into pots. */
   mainBalance: Minor | null;
   today: IsoDate;
+  /** Which moves to make, when only some pots are being brought into line; all of them if left out. */
+  include?: (move: PotTransfer) => boolean;
 }
 
 export const LATER_SOURCE = 'Later months';
@@ -113,7 +115,7 @@ export function potMonth(today: IsoDate, rolloverDays: number): Month {
  *   them, so card payments and direct debits still have something to come from.
  * - Money only comes out of a pot down to its minimum; the rest stays in it.
  */
-export function planPots({ budget, pots, settings, mainBalance, today }: PotPlanInput): PotPlan {
+export function planPots({ budget, pots, settings, mainBalance, today, include = () => true }: PotPlanInput): PotPlan {
   const month = potMonth(today, settings.rolloverDays);
   const lines = new Map(computeBudget(budget, month).groups.flatMap((group) => group.categories.map((line) => [line.id, line])));
 
@@ -162,7 +164,7 @@ export function planPots({ budget, pots, settings, mainBalance, today }: PotPlan
 
   const wantedMoves = targets
     .map((pot) => ({ potId: pot.potId, name: pot.name, amount: pot.target - pot.balance + pot.keptByMinimum }))
-    .filter((move) => move.amount !== 0)
+    .filter((move) => move.amount !== 0 && include(move))
     .sort((a, b) => a.amount - b.amount);
   // Withdrawals come first and add to what the account has; deposits take only what leaves the buffer.
   let spare = (mainBalance ?? 0) - settings.keepInAccount;

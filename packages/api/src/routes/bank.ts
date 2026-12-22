@@ -7,6 +7,7 @@ import { secretsMatch, webhookSecret } from '../auth.ts';
 import { WEBHOOK_PATH } from '../monzo/provider.ts';
 import { type MonzoTransaction } from '../monzo/client.ts';
 import { mapTransaction } from '../monzo/mapping.ts';
+import type { ImportedTransaction } from '../repository/index.ts';
 import { type AppContext, appAddress, bearer, idParam } from './context.ts';
 
 /** What Monzo sends: https://docs.monzo.com/#webhooks */
@@ -62,6 +63,24 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
   /** Keeps what's new about an account's webhook, for the accounts page. */
   const noteWebhook = async (accountId: string, change: Partial<WebhookStatus>) =>
     repository.setSetting(statusKey(accountId), { ...(await webhookStatus(accountId)), ...change });
+  /**
+   * Pays a payment back from its category's pot straight away. Failing doesn't
+   * undo recording the payment: it's tried again when the payment settles, and
+   * the daily sync brings every pot into line.
+   */
+  const repay = async (accountId: string, { importId, potId = null }: ImportedTransaction) => {
+    const about = { account: accountId, transaction: importId };
+    try {
+      const result = await pots.repay({ accountId, importId, potId });
+      if (result)
+        logEvent('pots', result.busy ? 'Didn’t repay a payment: another pot sync was still going' : 'Repaid a payment from its pot', {
+          ...about,
+          moves: result.made.map(({ potId: pot, amount, status, error }) => ({ pot, amount, status, error })),
+        });
+    } catch (error) {
+      logEvent('pots', 'Couldn’t repay a payment from its pot', { ...about, error: (error as Error).message });
+    }
+  };
   const address = (c: Context) => appAddress(deps, c);
   const registerWebhooks = async (requestUrl: string, why: string) => {
     const url = webhookUrl(requestUrl, deps.authSecret);
@@ -167,7 +186,8 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
           try {
             // Only settled payments change the ledger, so nothing else can set auto budget off.
             const before = data.settled ? await autoBudgeter.beforeSync() : null;
-            const result = await bank.recordFromBank(account.id, mapTransaction(data as MonzoTransaction), Boolean(data.settled));
+            const payment = mapTransaction(data as MonzoTransaction);
+            const result = await bank.recordFromBank(account.id, payment, Boolean(data.settled));
             if (!result) {
               logEvent(
                 'webhook',
@@ -178,7 +198,9 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
               return c.json({ ignored: true }, 200);
             }
             const origin = new URL(address(c)).origin;
-            await autoBudgeter.afterSync([result], 'webhook', origin, before);
+            const budgeted = await autoBudgeter.afterSync([result], 'webhook', origin, before);
+            // Auto budget has already brought every pot into line.
+            if (!budgeted && payment.amount < 0 && !payment.potTransfer) await repay(account.id, payment);
             await warnings.check(origin);
             logEvent('webhook', data.settled ? 'Recorded in the ledger' : 'Recorded as pending', {
               account: account.id,

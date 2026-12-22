@@ -10,8 +10,12 @@ import {
 import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
-import { type TransactionRow, type ImportedTransaction, pendingKey } from './shared.ts';
+import { type TransactionRow, type ImportedTransaction, type PendingKey, pendingKey } from './shared.ts';
 import { AccountStore } from './accounts.ts';
+
+/** Whether a category is one of yours, rather than none, income, a transfer or a split. */
+const isSpending = (categoryId: string | null): categoryId is string =>
+  categoryId !== null && !(RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
 
 /** Card payments the bank hasn’t settled yet. */
 /** A category you chose for a pending payment, which it keeps when it settles. */
@@ -156,6 +160,47 @@ export class PendingStore extends AccountStore {
     ]);
     const known = new Set([...booked, ...deleted].map((row) => row.importId));
     return payments.filter((payment) => !known.has(payment.importId));
+  }
+
+  /**
+   * What pending payments have spent from categories in budget accounts. The
+   * bank has already taken this money, though the budget doesn't count it
+   * until it settles. One paired with a split typed in counts by its parts.
+   */
+  async pendingSpending(): Promise<(PendingKey & Pick<PendingTransaction, 'date' | 'amount'> & { categoryId: string })[]> {
+    const [payments, accounts] = await Promise.all([
+      this.listPending(),
+      this.db.select({ id: schema.accounts.id }).from(schema.accounts).where(eq(schema.accounts.onBudget, true)),
+    ]);
+    const onBudget = new Set(accounts.map((account) => account.id));
+    const spent = payments.filter((payment) => payment.amount < 0 && onBudget.has(payment.accountId));
+    const split = spent.filter((payment) => payment.categoryId === SPLIT_CATEGORY_ID).map((payment) => payment.typedId as string);
+    const parts =
+      split.length === 0
+        ? []
+        : await this.db.select().from(schema.transactionSplits).where(inArray(schema.transactionSplits.transactionId, split));
+    return spent.flatMap(({ accountId, importId, date, amount, categoryId, typedId }) =>
+      (categoryId === SPLIT_CATEGORY_ID ? parts.filter((part) => part.transactionId === typedId) : [{ categoryId, amount }]).flatMap(
+        (part) => (isSpending(part.categoryId) ? [{ accountId, importId, date, amount: part.amount, categoryId: part.categoryId }] : []),
+      ),
+    );
+  }
+
+  /** The categories a payment from the bank was spent from, whether it has settled or is still pending. */
+  async spentCategories(accountId: string, importId: string): Promise<string[]> {
+    const { transactions, transactionSplits } = schema;
+    const [settled, pending] = await Promise.all([
+      this.db
+        .select({ whole: transactions.categoryId, part: transactionSplits.categoryId })
+        .from(transactions)
+        .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
+        .where(and(eq(transactions.accountId, accountId), eq(transactions.importId, importId))),
+      this.pendingSpending(),
+    ]);
+    return [
+      ...settled.map((row) => row.part ?? row.whole),
+      ...pending.filter((row) => row.accountId === accountId && row.importId === importId).map((row) => row.categoryId),
+    ].filter(isSpending);
   }
 
   /** Drops a pending payment once it has settled. */

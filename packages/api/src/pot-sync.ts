@@ -2,11 +2,13 @@ import {
   DEFAULT_POT_SETTINGS,
   formatMoney,
   planPots,
+  potOf,
   toIsoDate,
   type Pot,
   type PotPlan,
   type PotSettings,
   type PotSettingsInput,
+  type PotTransfer,
 } from '@budget/core';
 import type { BankService } from './bank-service.ts';
 import { withLock } from './lock.ts';
@@ -63,6 +65,21 @@ export interface PotSyncResult {
   made: PotTransferRecord[];
 }
 
+/** A payment the bank just told the app about. */
+export interface PaymentMade {
+  accountId: string;
+  importId: string;
+  /** The pot it was paid from; null for one from the account itself. */
+  potId: string | null;
+}
+
+/** Limits a sync to what one payment needs. */
+interface OnlyFor {
+  /** The payment's id at the bank. */
+  importId: string;
+  include: (move: PotTransfer) => boolean;
+}
+
 /**
  * Keeps the bank's pots in step with the budget. Until it's switched on it
  * only works out the transfers it would make, so you can check them first.
@@ -89,14 +106,21 @@ export class PotSync {
     return this.settings();
   }
 
-  private async plan(settings: PotSettings): Promise<{ pots: Pot[]; plan: PotPlan }> {
+  /**
+   * What each pot should hold, and the moves that get it there. Card payments
+   * still pending count as spent, as the bank has already taken the money:
+   * otherwise it would sit in the pot until they settle, days later.
+   */
+  private async plan(settings: PotSettings, include?: OnlyFor['include']): Promise<{ pots: Pot[]; plan: PotPlan }> {
     const accountId = settings.accountId as string;
-    const [pots, mainBalance, budget] = await Promise.all([
+    const [pots, mainBalance, settled, pending] = await Promise.all([
       this.bank.pots(accountId),
       this.bank.mainBalance(accountId),
       this.repository.budgetInput(toIsoDate(this.now())),
+      this.repository.pendingSpending(),
     ]);
-    return { pots, plan: planPots({ budget, pots, settings, mainBalance, today: toIsoDate(this.now()) }) };
+    const budget = { ...settled, transactions: [...settled.transactions, ...pending] };
+    return { pots, plan: planPots({ budget, pots, settings, mainBalance, today: toIsoDate(this.now()), include }) };
   }
 
   async status(): Promise<PotStatus> {
@@ -156,20 +180,46 @@ export class PotSync {
    * couldn't be emptied never leaves the account short.
    */
   async run(): Promise<PotSyncResult> {
+    return this.inTurn();
+  }
+
+  /**
+   * Pays a payment back from the pot its category belongs to, when it was made
+   * from the account or another pot. Only takes money out of the category's
+   * pot, and puts it in the pot that paid, so other moves you haven't confirmed
+   * yet aren't made along with it. Null when there's nothing to put right.
+   */
+  async repay({ accountId, importId, potId: paidFrom }: PaymentMade): Promise<PotSyncResult | null> {
+    if (!(await this.settings()).enabled) return null;
+    const spent = await this.repository.spentCategories(accountId, importId);
+    if (spent.length === 0) return null;
+    const [groups, categories] = await Promise.all([this.repository.listGroups(), this.repository.listCategories()]);
+    const owing = new Set(categories.filter((category) => spent.includes(category.id)).map((category) => potOf(category, groups)));
+    // One paid from its own pot is right already, and the bank may not have taken it out of the pot yet.
+    owing.delete(paidFrom);
+    owing.delete(null);
+    if (owing.size === 0) return null;
+    return this.inTurn({
+      importId,
+      include: ({ potId, amount }) => (amount < 0 ? owing.has(potId) : potId === paidFrom),
+    });
+  }
+
+  private inTurn(only?: OnlyFor): Promise<PotSyncResult> {
     return withLock(
       this.repository,
       LOCK_KEY,
       POT_SYNC_LOCK,
       this.now,
-      () => this.runLocked(),
+      () => this.runLocked(only),
       async () => ({ live: (await this.settings()).enabled, busy: true, plan: null, made: [] }),
     );
   }
 
-  private async runLocked(): Promise<PotSyncResult> {
+  private async runLocked(only?: OnlyFor): Promise<PotSyncResult> {
     const settings = await this.settings();
     if (settings.accountId === null) return { live: settings.enabled, plan: null, made: [] };
-    const { plan } = await this.plan(settings);
+    const { plan } = await this.plan(settings, only?.include);
     if (!settings.enabled) return { live: false, plan, made: [] };
 
     const today = toIsoDate(this.now());
@@ -177,7 +227,8 @@ export class PotSync {
     for (const transfer of plan.transfers) {
       const pot = plan.pots.find((candidate) => candidate.potId === transfer.potId) as PotPlan['pots'][number];
       // The same move from the same starting point on the same day is only made once, even if two syncs overlap.
-      const dedupeId = ['budget', today, transfer.potId, pot.balance, pot.target].join(':');
+      // Two payments can each need the same move, once the pot has been topped up between them, so theirs name the payment.
+      const dedupeId = ['budget', today, transfer.potId, pot.balance, pot.target, ...(only ? [only.importId] : [])].join(':');
       try {
         await this.bank.movePot(settings.accountId, transfer.potId, transfer.amount, dedupeId);
         made.push(

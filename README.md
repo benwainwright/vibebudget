@@ -98,7 +98,10 @@ runs locally with one command and no database to install.
   it holds what's available there this month; a **later** pot holds what's
   assigned to future months, and moves into the other pots a chosen number of
   days before the month starts. Moving money is off until you switch it on;
-  until then the Categories page shows the transfers it would make. Pots count
+  until then the Categories page shows the transfers it would make. Once
+  it's on, a payment made from the account, or from the wrong pot, is paid back
+  from its category's pot as soon as Monzo sends it. Card payments still pending
+  count as spent here, though the budget waits for them to settle. Pots count
   as part of the Monzo account's balance.
 
 The maths lives in [`packages/core/src`](packages/core/src): `budget.ts`, `autobudget.ts` and `pots.ts`.

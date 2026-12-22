@@ -137,7 +137,7 @@ export function PotsPanel() {
             />
             <SwitchField
               label="Move money between pots"
-              description="Off, the app only shows the transfers it would make. On, it makes them after the budget changes, showing them first so you can stop them."
+              description="Off, the app only shows the transfers it would make. On, it makes them after the budget changes, showing them first so you can stop them. When you pay from the wrong place, it pays the money back from the category’s pot straight away."
               checked={settings.enabled}
               onChange={(enabled) => save.mutate({ enabled })}
             />
