@@ -101,9 +101,9 @@ export function AutoBudgetPage() {
     <Flex vertical gap={16}>
       <PageHeader title="What auto budget did" />
       <Typography.Paragraph style={{ margin: 0 }}>
-        Auto budget runs when you press it on the budget, and when income comes in if that’s switched on in the pot settings. It first takes
-        back what overfunded categories can spare, then covers overspending. Then, one pay period at a time, it funds each scheduled payment
-        before it’s due, and then that month’s targets, until the money runs out.
+        Auto budget runs when you press it on the budget, and, if that’s switched on in the pot settings, when income comes in or a synced
+        transaction leaves a category overfunded. It first takes back what overfunded categories can spare, then covers overspending. Then,
+        one pay period at a time, it funds each scheduled payment before it’s due, and then that month’s targets, until the money runs out.
       </Typography.Paragraph>
       {runs.isPending && <Spin />}
       {runs.error && <Alert type="error" title={runs.error.message} />}

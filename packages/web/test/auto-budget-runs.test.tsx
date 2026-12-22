@@ -103,6 +103,23 @@ describe('telling you what auto budget did', () => {
     await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: runs[0]?.startedAt }));
   });
 
+  it('says when a sync left categories overfunded', async () => {
+    const over = (via: string, ...categories: { name: string; amount: number }[]) => ({ kind: 'overfunded', via, categories });
+    const gym = { name: 'Gym', amount: 500 };
+    setUp({
+      runs: [
+        run('run-2', { trigger: over('webhook', gym) }),
+        run('run-1', { trigger: over('daily sync', gym, { name: 'Phone', amount: 400 }) }),
+      ],
+      running: false,
+      unseen: 1,
+    });
+    const { user } = renderApp('/budget/2026-12');
+    expect(await screen.findByText(/^Gym became overfunded by £5\.00 as a payment arrived, Mon 14 Dec/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'See what it did' }));
+    expect(await screen.findByText(/2 categories became overfunded, by £9\.00 in all, at the daily sync\.$/)).toBeInTheDocument();
+  });
+
   it('says nothing when there’s nothing new, or the runs can’t be read', async () => {
     setUp({ runs: [run('run-1')], running: false, unseen: 0 });
     renderApp('/budget/2026-12');

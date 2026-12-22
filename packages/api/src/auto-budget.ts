@@ -1,7 +1,9 @@
 import {
   autoBudget,
   formatMoney,
+  newlyOverfunded,
   toIsoDate,
+  type AutoBudgetInput,
   type AutoBudgetPeriod,
   type AutoBudgetResult,
   type AutoBudgetStep,
@@ -10,6 +12,9 @@ import {
 } from '@budget/core';
 import { randomUUID } from 'node:crypto';
 import type { IncomeArrived, SyncResult } from './bank-service.ts';
+import { BadRequestError } from './errors.ts';
+import { withLock } from './lock.ts';
+import { logEvent } from './log.ts';
 import type { PotSync, PotSyncResult } from './pot-sync.ts';
 import type { Repository } from './repository/index.ts';
 import type { Warnings } from './warnings.ts';
@@ -21,11 +26,23 @@ export interface AutoBudgetRun extends AutoBudgetResult {
   pots: PotSyncResult | { error: string };
 }
 
-/** How a sync that brought in income was started: by Monzo's webhook, by you, or by the daily job. */
+/** How a sync that set auto budget off was started: by Monzo's webhook, by you, or by the daily job. */
 export type SyncSource = 'webhook' | 'sync' | 'daily sync';
 
-/** What set auto budget off: you, or income arriving. */
-export type AutoBudgetTrigger = { kind: 'manual' } | { kind: 'income'; via: SyncSource; income: IncomeArrived[] };
+/** A category a sync left overfunded, and what it could spare. */
+export interface OverfundedCategory {
+  name: string;
+  amount: Minor;
+}
+
+/** What set auto budget off: you, income arriving, or a sync leaving categories overfunded. */
+export type AutoBudgetTrigger =
+  | { kind: 'manual' }
+  | { kind: 'income'; via: SyncSource; income: IncomeArrived[] }
+  | { kind: 'overfunded'; via: SyncSource; categories: OverfundedCategory[] };
+
+/** What the ledger held before a sync, to tell what the sync changed. */
+export type BeforeSync = Pick<AutoBudgetInput['budget'], 'transactions'> & Pick<AutoBudgetInput, 'paid'>;
 
 /** A move of money between the account and a pot, made after auto budget. */
 export interface PotMove {
@@ -67,6 +84,14 @@ export const SHOWN_RUNS = 10;
 /** A run that hasn't finished after this long has stopped: the function running it timed out. */
 export const RUN_TIMEOUT_MS = 5 * 60 * 1000;
 
+/**
+ * Runs take turns, as several webhooks can arrive at once: two at the same
+ * time would both take back the same money. It's held for as long as the
+ * function running it can last.
+ */
+export const AUTO_BUDGET_LOCK = { holdMs: RUN_TIMEOUT_MS, waitMs: 60_000, pollMs: 500 };
+const LOCK_KEY = 'autoBudgetLock';
+
 /** When you last looked at what auto budget did: the start of the newest run you'd seen. */
 const SEEN_KEY = 'autoBudgetSeen';
 
@@ -88,19 +113,40 @@ export class AutoBudgeter {
     private readonly warnings: Warnings,
   ) {}
 
-  async run(trigger: AutoBudgetTrigger = { kind: 'manual' }): Promise<AutoBudgetRun> {
+  /** Runs it because you asked. */
+  async run(): Promise<AutoBudgetRun> {
+    return this.inTurn(
+      () => this.runNow({ kind: 'manual' }),
+      () => {
+        throw new BadRequestError('Auto budget is already running. Try again in a minute.');
+      },
+    );
+  }
+
+  private inTurn<T>(work: () => Promise<T>, busy: () => T): Promise<T> {
+    return withLock(this.repository, LOCK_KEY, AUTO_BUDGET_LOCK, this.now, work, busy);
+  }
+
+  /** What auto budget works from: the budget, the schedules, and which payments have been made. */
+  private async input(): Promise<AutoBudgetInput> {
+    const today = toIsoDate(this.now());
+    const [budget, schedules, matches] = await Promise.all([
+      this.repository.budgetInput(today),
+      this.repository.listRecurring(),
+      this.repository.recurringMatches(),
+    ]);
+    const paid = new Map<string, IsoDate[]>();
+    for (const match of matches) paid.set(match.recurringId as string, [...(paid.get(match.recurringId as string) ?? []), match.date]);
+    return { budget, schedules, paid, today };
+  }
+
+  private async runNow(trigger: AutoBudgetTrigger): Promise<AutoBudgetRun> {
     const id = randomUUID();
     await this.repository.startAutoBudgetRun({ id, trigger, startedAt: this.now().toISOString() }, KEPT_RUNS);
     try {
-      const [budget, schedules, matches] = await Promise.all([
-        this.repository.budgetInput(toIsoDate(this.now())),
-        this.repository.listRecurring(),
-        this.repository.recurringMatches(),
-      ]);
-      const paid = new Map<string, IsoDate[]>();
-      for (const match of matches) paid.set(match.recurringId as string, [...(paid.get(match.recurringId as string) ?? []), match.date]);
-
-      const result = autoBudget({ budget, schedules, paid, today: toIsoDate(this.now()) });
+      const input = await this.input();
+      const { budget } = input;
+      const result = autoBudget(input);
       for (const { month, categoryId, amount } of result.assignments) {
         await this.repository.assign(month, categoryId, (await this.repository.getAssigned(month, categoryId)) + amount);
       }
@@ -127,18 +173,63 @@ export class AutoBudgeter {
     }
   }
 
-  /**
-   * Runs auto budget after a sync that brought in income, if that's switched
-   * on. When it ran without you there to see it, your devices get a push
-   * notification that opens what it did and why.
-   */
-  async afterSync(results: readonly SyncResult[], via: SyncSource, origin: string): Promise<AutoBudgetRun | null> {
-    const income = results.flatMap((result) => result.income ?? []);
-    if (income.length === 0) return null;
+  /** What the ledger holds now, for `afterSync` to compare with; null when auto budget doesn't run by itself. */
+  async beforeSync(): Promise<BeforeSync | null> {
     if (!(await this.pots.settings()).autoBudgetOnIncome) return null;
-    const run = await this.run({ kind: 'income', via, income });
-    if (via !== 'sync') {
-      const from = income.length === 1 ? `${(income[0] as IncomeArrived).payee} came in` : `${income.length} payments came in`;
+    const { budget, paid } = await this.input();
+    return { transactions: budget.transactions, paid };
+  }
+
+  /** The categories a sync has left overfunded that weren't before it. */
+  private async overfundedSince(before: BeforeSync): Promise<OverfundedCategory[]> {
+    const input = await this.input();
+    const names = new Map(input.budget.categories.map((category) => [category.id, category.name]));
+    return newlyOverfunded(input, before).map(({ categoryId, amount }) => ({ name: names.get(categoryId) as string, amount }));
+  }
+
+  /**
+   * Runs auto budget after a sync that brought in income, or left a category
+   * overfunded, if that's switched on. Your devices get a push notification
+   * that opens what it did and why, unless it was income from a sync you
+   * started, which you're there to see.
+   */
+  async afterSync(
+    results: readonly SyncResult[],
+    via: SyncSource,
+    origin: string,
+    before: BeforeSync | null,
+  ): Promise<AutoBudgetRun | null> {
+    if (!before) return null;
+    const income = results.flatMap((result) => result.income ?? []);
+    if (income.length === 0 && (await this.overfundedSince(before)).length === 0) return null;
+    const done = await this.inTurn(
+      async () => {
+        // Looked at once it's our turn, as the run before may have taken the money back already.
+        const categories = await this.overfundedSince(before);
+        if (income.length === 0 && categories.length === 0) return null;
+        const run = await this.runNow(income.length > 0 ? { kind: 'income', via, income } : { kind: 'overfunded', via, categories });
+        return { run, categories };
+      },
+      () => {
+        logEvent('auto-budget', 'Skipped: another run was still going', { via });
+        return null;
+      },
+    );
+    if (!done) return null;
+    const { run, categories } = done;
+    if (via !== 'sync' || categories.length > 0) {
+      const [paid] = income;
+      const [over] = categories;
+      const why = [
+        ...(paid ? [income.length === 1 ? `${paid.payee} came in.` : `${income.length} payments came in.`] : []),
+        ...(over
+          ? [
+              categories.length === 1
+                ? `${over.name} became overfunded by ${formatMoney(over.amount)}.`
+                : `${categories.length} categories became overfunded.`,
+            ]
+          : []),
+      ];
       await this.warnings.notify(
         {
           card: 'autoBudget',
@@ -148,7 +239,7 @@ export class AutoBudgeter {
               : run.freed > 0
                 ? `Auto budget put ${formatMoney(run.freed)} back in Ready to Assign`
                 : 'Auto budget had nothing to assign',
-          body: `${from}. Tap to see what it did and why.`,
+          body: `${why.join(' ')} Tap to see what it did and why.`,
           url: `/auto-budget?run=${run.id}`,
         },
         origin,
@@ -157,7 +248,7 @@ export class AutoBudgeter {
     return run;
   }
 
-  /** The most recent runs, newest first: whether one is running, and how many set off by income you haven't seen. */
+  /** The most recent runs, newest first: whether one is running, and how many set off by a sync you haven't seen. */
   async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
     const [rows, seen] = await Promise.all([
       this.repository.recentAutoBudgetRuns(SHOWN_RUNS),
@@ -181,7 +272,7 @@ export class AutoBudgeter {
       runs,
       running: runs.some((run) => run.status === 'running'),
       // Runs you started yourself, you saw as they happened.
-      unseen: runs.filter((run) => run.trigger.kind === 'income' && (seen === null || run.startedAt > seen)).length,
+      unseen: runs.filter((run) => run.trigger.kind !== 'manual' && (seen === null || run.startedAt > seen)).length,
     };
   }
 

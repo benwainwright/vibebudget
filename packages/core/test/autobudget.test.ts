@@ -3,6 +3,7 @@ import {
   INCOME_CATEGORY_ID,
   autoBudget,
   computeBudget,
+  newlyOverfunded,
   periodMonth,
   type BudgetInput,
   type Category,
@@ -284,6 +285,40 @@ describe('autoBudget', () => {
       expect(free(january)).toEqual([['phone', -17000]]);
       expect(free(january, salary('2026-12-28'))).toEqual([['phone', -17000]]);
       expect(free(january, salary('2027-01-10'))).toEqual([['phone', -2000]]);
+    });
+  });
+
+  describe('telling which categories new transactions left overfunded', () => {
+    const income = { date: '2026-12-01', amount: 100000, categoryId: INCOME_CATEGORY_ID };
+    const assigned = (amount: number) => [{ month: '2026-12', categoryId: 'phone', amount }];
+    const bill = schedule('Bill', { frequency: 'once', categoryId: 'phone', amount: -3500, anchorDate: '2026-12-15' });
+    const from = (transactions: BudgetInput['transactions'], paid: string[] = []) => ({ transactions, paid: new Map([['Bill', paid]]) });
+    const newly = (amount: number, before: ReturnType<typeof from>, after: ReturnType<typeof from>) =>
+      newlyOverfunded(
+        {
+          budget: budget({ targets: [target('phone', 2000)], assignments: assigned(amount), transactions: after.transactions }),
+          paid: after.paid,
+          schedules: [bill],
+          today: '2026-12-15',
+        },
+        before,
+      );
+    const spent = (amount: number) => ({ date: '2026-12-15', amount: -amount, categoryId: 'phone' });
+
+    it('finds one whose bill came to less than was set aside for it', () => {
+      expect(newly(3500, from([income]), from([income, spent(3000)], ['2026-12-15']))).toEqual([{ categoryId: 'phone', amount: 500 }]);
+      expect(newly(3500, from([income]), from([income, spent(3500)], ['2026-12-15']))).toEqual([]);
+    });
+
+    it('finds one that got a refund', () => {
+      const before = from([income, spent(3500)], ['2026-12-15']);
+      expect(newly(3500, before, from([...before.transactions, spent(-1000)], ['2026-12-15']))).toEqual([
+        { categoryId: 'phone', amount: 1000 },
+      ]);
+    });
+
+    it('leaves out one that already was, as when you gave it more yourself', () => {
+      expect(newly(9000, from([income]), from([income, spent(3000)], ['2026-12-15']))).toEqual([]);
     });
   });
 

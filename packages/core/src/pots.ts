@@ -20,7 +20,7 @@ export interface PotSettings {
   enabled: boolean;
   /** How many days before a new month its money moves out of the later pot. */
   rolloverDays: number;
-  /** Run auto budget whenever new income arrives. */
+  /** Run auto budget whenever a sync brings in income, or leaves a category overfunded. */
   autoBudgetOnIncome: boolean;
   /**
    * What always stays in the account outside the pots, for card payments and

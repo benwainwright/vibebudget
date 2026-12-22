@@ -228,7 +228,7 @@ describe('pots on the Categories page', () => {
     await user.clear(days);
     await user.type(days, '3');
     await user.click(within(panel).getByLabelText(/Move money between pots/));
-    await user.click(within(panel).getByLabelText('Auto budget when income arrives'));
+    await user.click(within(panel).getByLabelText(/^Auto budget by itself/));
     await waitFor(() =>
       expect(api.sent('PATCH', '/api/pots/settings').map((request) => request.body)).toEqual([
         { accountId: 'acc-2' },

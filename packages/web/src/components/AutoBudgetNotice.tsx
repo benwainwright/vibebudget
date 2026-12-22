@@ -6,7 +6,7 @@ import { useAutoBudgetRuns, useMarkAutoBudgetSeen } from '../queries.ts';
 
 /**
  * Above every page: says when auto budget is running, or has run since you
- * last looked because income came in, with a link to what it did and why.
+ * last looked because of a sync, with a link to what it did and why.
  */
 export function AutoBudgetNotice() {
   const { data } = useAutoBudgetRuns();
@@ -31,7 +31,7 @@ export function AutoBudgetNotice() {
   }
 
   if (data.unseen === 0) return null;
-  const newest = data.runs.find((run) => run.trigger.kind === 'income');
+  const newest = data.runs.find((run) => run.trigger.kind !== 'manual');
   if (!newest) return null;
   const failed = newest.status === 'failed';
   return (

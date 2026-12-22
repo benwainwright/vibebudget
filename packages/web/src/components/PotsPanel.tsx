@@ -142,7 +142,8 @@ export function PotsPanel() {
               onChange={(enabled) => save.mutate({ enabled })}
             />
             <SwitchField
-              label="Auto budget when income arrives"
+              label="Auto budget by itself"
+              description="When income arrives, or a synced transaction leaves a category overfunded. Changes you make don’t set it off."
               checked={settings.autoBudgetOnIncome}
               onChange={(autoBudgetOnIncome) => save.mutate({ autoBudgetOnIncome })}
             />

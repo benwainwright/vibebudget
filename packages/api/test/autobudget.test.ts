@@ -1,7 +1,8 @@
 import { INCOME_CATEGORY_ID, conditionsToQuery, type Condition, type PotPlan } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { potMoves } from '../src/auto-budget.ts';
+import { AUTO_BUDGET_LOCK, potMoves } from '../src/auto-budget.ts';
 import type { PotTransferRecord } from '../src/repository/index.ts';
+import { webhookSecret } from '../src/auth.ts';
 import { createTestApp } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
@@ -346,6 +347,175 @@ describe('what auto budget did', () => {
     // The failed run is the newest, so the oldest three of these go.
     expect(kept.at(-1)?.id).toBe('run-3');
     expect((await runs()).runs).toHaveLength(10);
+  });
+});
+
+describe('auto budget when a sync leaves a category overfunded', () => {
+  let categories: Record<string, string>;
+
+  /** Gym and Phone each want £20 a month, but have the £35 their bills usually come to. */
+  async function setUp() {
+    t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+    const started = await t.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    const url = new URL(started.body.link);
+    const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
+    const complete = () =>
+      t.call('POST', `/bank/links/${callback.searchParams.get('state')}/complete`, { code: callback.searchParams.get('code') });
+    await complete();
+    const accountId = (await complete()).body.accountIds[0] as string;
+    const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
+    categories = {};
+    for (const name of ['Gym', 'Phone']) {
+      const { id } = (await t.call('POST', '/categories', { groupId: bills.id, name })).body;
+      categories[name] = id;
+      await t.call('PUT', `/budget/2026-01/categories/${id}/target`, { amount: 2000 });
+      await t.call('PUT', `/budget/2026-12/categories/${id}`, { amount: 3500 });
+      await t.call('POST', '/recurring', {
+        name,
+        frequency: 'monthly',
+        categoryId: id,
+        query: q([{ type: 'text', field: 'payee', operator: 'contains', value: name.toLowerCase() }]),
+        amount: -3500,
+        anchorDate: '2026-12-14',
+      });
+    }
+    await t.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+    await t.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
+    return accountId;
+  }
+  const spend = (name: string, amount: string) =>
+    t.monzoMock.request('/mock/transactions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ amount, name, date: '2026-12-14' }),
+    });
+  const webhook = (id: string, description: string, amount: number, settled = '2026-12-14T09:00:00Z') =>
+    t.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret')}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        type: 'transaction.created',
+        data: { account_id: 'acc_mock_monzo', id, amount, created: '2026-12-14T09:00:00Z', description, settled },
+      }),
+    });
+  const runs = async () => (await t.call('GET', '/budget/auto/runs')).body;
+  const pushed = () => t.pushes.map((push) => push.payload).filter((payload) => payload.card === 'autoBudget');
+
+  it('runs after a webhook, and tells your devices', async () => {
+    await setUp();
+    // Pending, it isn't in the budget yet.
+    expect((await webhook('tx_gym', 'GYM', -3000, '')).status).toBe(200);
+    expect((await runs()).runs).toEqual([]);
+
+    expect((await webhook('tx_gym', 'GYM', -3000)).status).toBe(200);
+    const { runs: found, unseen } = await runs();
+    expect(unseen).toBe(1);
+    expect(found).toHaveLength(1);
+    expect(found[0].trigger).toEqual({ kind: 'overfunded', via: 'webhook', categories: [{ name: 'Gym', amount: 500 }] });
+    expect(found[0].outcome.steps[0]).toMatchObject({ categoryName: 'Gym', amount: -500, reason: { kind: 'overfunded' } });
+    expect(pushed()).toEqual([
+      {
+        card: 'autoBudget',
+        title: expect.stringMatching(/^Auto budget /),
+        body: 'Gym became overfunded by £5.00. Tap to see what it did and why.',
+        url: `/auto-budget?run=${found[0].id}`,
+      },
+    ]);
+
+    // Sent again, and a bill that comes to what was expected, change nothing.
+    await webhook('tx_gym', 'GYM', -3000);
+    await webhook('tx_phone', 'PHONE', -3500);
+    expect((await runs()).runs).toHaveLength(1);
+  });
+
+  it('runs after a sync you start too, telling your devices', async () => {
+    const accountId = await setUp();
+    await spend('Gym', '-30');
+    await spend('Phone', '-31');
+    expect((await t.call('POST', `/accounts/${accountId}/sync`)).body.autoBudget.freed).toBe(900);
+    expect((await runs()).runs[0].trigger).toEqual({
+      kind: 'overfunded',
+      via: 'sync',
+      categories: [
+        { name: 'Gym', amount: 500 },
+        { name: 'Phone', amount: 400 },
+      ],
+    });
+    expect(pushed()[0]?.body).toBe('2 categories became overfunded. Tap to see what it did and why.');
+  });
+
+  it('says so when income arrives in the same sync', async () => {
+    await setUp();
+    await t.call('POST', '/rules', {
+      name: 'Bonus',
+      query: q([{ type: 'text', field: 'payee', operator: 'contains', value: 'bonus' }]),
+      categoryId: INCOME_CATEGORY_ID,
+    });
+    await spend('Gym', '-30');
+    await spend('Bonus', '10');
+    expect((await t.call('POST', '/bank/sync')).body.autoBudget.freed).toBe(500);
+    expect((await runs()).runs[0].trigger.kind).toBe('income');
+    expect(pushed()[0]?.body).toMatch(/^BONUS came in\. Gym became overfunded by £5\.00\. Tap/i);
+  });
+
+  it('leaves alone what you overfund yourself, and does nothing when switched off', async () => {
+    const accountId = await setUp();
+    await t.call('PUT', `/budget/2026-12/categories/${categories.Gym}`, { amount: 9000 });
+    expect((await runs()).runs).toEqual([]);
+    // Neither a sync with nothing new, nor one with a bill for it, puts that right.
+    await t.call('POST', `/accounts/${accountId}/sync`);
+    await webhook('tx_gym', 'GYM', -3000);
+    expect((await runs()).runs).toEqual([]);
+    expect(await assigned('2026-12')).toMatchObject({ Gym: 9000 });
+
+    await t.call('PATCH', '/pots/settings', { autoBudgetOnIncome: false });
+    await webhook('tx_phone', 'PHONE', -3000);
+    expect((await runs()).runs).toEqual([]);
+    expect(pushed()).toEqual([]);
+  });
+
+  it('takes turns, so webhooks arriving at once take the money back only once', async () => {
+    await setUp();
+    // Another run has the lock while both come in.
+    await t.repository.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
+    const both = [webhook('tx_gym', 'GYM', -3000), webhook('tx_phone', 'PHONE', -3100)];
+    await vi.waitFor(async () => {
+      const { items } = (await t.call('GET', '/transactions')).body as { items: { payee: string }[] };
+      expect(items.filter((item) => /^(gym|phone)$/i.test(item.payee))).toHaveLength(2);
+    });
+    await t.repository.releaseLock('autoBudgetLock', 'other');
+    expect((await Promise.all(both)).map((response) => response.status)).toEqual([200, 200]);
+    const freed = (await runs()).runs.flatMap((run: { outcome: { steps: { categoryName: string; amount: number }[] } }) =>
+      run.outcome.steps.filter((step) => step.amount < 0).map((step) => [step.categoryName, step.amount]),
+    );
+    expect(freed.sort()).toEqual([
+      ['Gym', -500],
+      ['Phone', -400],
+    ]);
+  });
+
+  it('leaves it to the run before when that took the money back, and gives up when it takes too long', async () => {
+    await setUp();
+    const { waitMs } = AUTO_BUDGET_LOCK;
+    await t.repository.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
+    try {
+      const claims = vi.spyOn(t.repository, 'claimLock');
+      const waiting = webhook('tx_gym', 'GYM', -3000);
+      await vi.waitFor(() => expect(claims).toHaveBeenCalled());
+      await t.call('PUT', `/budget/2026-12/categories/${categories.Gym}`, { amount: 3000 });
+      await t.repository.releaseLock('autoBudgetLock', 'other');
+      expect((await waiting).status).toBe(200);
+      expect((await runs()).runs).toEqual([]);
+
+      await t.repository.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
+      AUTO_BUDGET_LOCK.waitMs = 0;
+      expect((await webhook('tx_phone', 'PHONE', -3000)).status).toBe(200);
+      const manual = await t.call('POST', '/budget/auto');
+      expect(manual).toMatchObject({ status: 400, body: { error: 'Auto budget is already running. Try again in a minute.' } });
+      expect((await runs()).runs).toEqual([]);
+    } finally {
+      AUTO_BUDGET_LOCK.waitMs = waitMs;
+    }
   });
 });
 

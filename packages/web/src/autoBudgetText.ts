@@ -20,6 +20,16 @@ const VIA = { webhook: 'as it arrived', sync: 'when you synced', 'daily sync': '
 /** What set a run off, such as "ACME Payroll paid in £2,500.00 as it arrived". */
 export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
   if (trigger.kind === 'manual') return 'You pressed Auto budget';
+  if (trigger.kind === 'overfunded') {
+    const { categories } = trigger;
+    const [only] = categories;
+    const total = money(categories.reduce((sum, category) => sum + category.amount, 0));
+    const over =
+      categories.length === 1 && only
+        ? `${only.name} became overfunded by ${total}`
+        : `${categories.length} categories became overfunded, by ${total} in all,`;
+    return `${over} ${trigger.via === 'webhook' ? 'as a payment arrived' : VIA[trigger.via]}`;
+  }
   const [first] = trigger.income;
   const what =
     trigger.income.length === 1 && first

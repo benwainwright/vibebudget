@@ -13,13 +13,13 @@ import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { DAY_MS } from '../bank-provider.ts';
 import { BadRequestError } from '../errors.ts';
-import { type AppContext, idParam } from './context.ts';
+import { type AppContext, appAddress, idParam } from './context.ts';
 
 /** Days at the end of an export left to the bank feed, as long as card payments can stay pending. */
 const RECENT_DAYS = 14;
 
 /** Accounts. */
-export function accountsRoutes({ repository, bank, now, autoBudgeter, automation }: AppContext) {
+export function accountsRoutes({ deps, repository, bank, now, autoBudgeter, automation }: AppContext) {
   return (
     new Hono()
       .get('/accounts', async (c) => c.json(await repository.listAccounts(), 200))
@@ -125,8 +125,9 @@ export function accountsRoutes({ repository, bank, now, autoBudgeter, automation
       )
 
       .post('/accounts/:id/sync', zValidator('param', idParam), async (c) => {
+        const before = await autoBudgeter.beforeSync();
         const result = await bank.syncAccount(c.req.valid('param').id);
-        const autoBudget = await autoBudgeter.afterSync([result], 'sync', new URL(c.req.url).origin);
+        const autoBudget = await autoBudgeter.afterSync([result], 'sync', new URL(appAddress(deps, c)).origin, before);
         return c.json({ ...result, ...(autoBudget ? { autoBudget } : {}) }, 200);
       })
   );

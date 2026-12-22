@@ -78,8 +78,9 @@ runs locally with one command and no database to install.
   targets; last month's leftovers and what's assigned in those months count
   towards them, and a month's payments stand in for its target when larger. Then
   it moves on to the next pay period until
-  Ready to Assign runs out. It can run by itself whenever a sync brings in
-  income. Each run is kept: a notice above every page says while one is
+  Ready to Assign runs out. It can run by itself whenever a sync or webhook brings in
+  income, or leaves a category overfunded that wasn't before (a refund, or a
+  bill smaller than expected); changes you make never set it off. Each run is kept: a notice above every page says while one is
   running, and when one has run since you last looked (with a push
   notification too, if they're on), and the **What auto budget did** page
   lists each amount it took back or gave a category and why, month by month, and the pots

@@ -1,4 +1,5 @@
 import { monthSchema } from '@budget/core';
+import type { Context } from 'hono';
 import { z } from 'zod';
 import { Automation } from '../automation.ts';
 import type { BankService } from '../bank-service.ts';
@@ -48,6 +49,9 @@ export function publicUrl(requestUrl: string, forwardedProto: string | undefined
   if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`;
   return url.toString();
 }
+
+/** Where the app can be reached from outside: its lasting address, or else the one this request came in at. */
+export const appAddress = (deps: AppDependencies, c: Context) => deps.publicUrl ?? publicUrl(c.req.url, c.req.header('x-forwarded-proto'));
 
 export function bearer(header: string | undefined): string {
   return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';

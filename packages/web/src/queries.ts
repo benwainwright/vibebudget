@@ -540,7 +540,7 @@ export function useMarkAutoBudgetSeen() {
     // Only asked once the runs have loaded.
     onMutate: (startedAt) => {
       const current = queryClient.getQueryData<AutoBudgetRuns>(['auto-budget-runs']) as AutoBudgetRuns;
-      const unseen = current.runs.filter((run) => run.trigger.kind === 'income' && run.startedAt > startedAt).length;
+      const unseen = current.runs.filter((run) => run.trigger.kind !== 'manual' && run.startedAt > startedAt).length;
       queryClient.setQueryData<AutoBudgetRuns>(['auto-budget-runs'], { ...current, unseen });
     },
     onError: notifyError,

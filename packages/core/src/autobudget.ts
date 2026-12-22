@@ -114,6 +114,36 @@ function overfunded(
     });
 }
 
+/** The pay days after today, as far ahead as auto budget looks. */
+const payDaysAfter = (schedules: readonly RecurringTransaction[], today: IsoDate): IsoDate[] =>
+  [
+    ...new Set(
+      schedules
+        .filter((schedule) => schedule.isSalary)
+        .flatMap((schedule) => occurrences(schedule, addDays(today, 1), addDays(today, HORIZON_DAYS))),
+    ),
+  ].sort();
+
+/**
+ * The categories new transactions have left overfunded, and what each can
+ * spare: a refund, say, or a bill that came to less than was set aside for it.
+ *
+ * `before` is what the ledger held before them. Everything else, such as what's
+ * assigned and the targets, is as it is now, so a change you make never counts,
+ * nor does a category that was overfunded already.
+ */
+export function newlyOverfunded(
+  input: AutoBudgetInput,
+  before: { transactions: BudgetInput['transactions']; paid: AutoBudgetInput['paid'] },
+): { categoryId: string; amount: Minor }[] {
+  const [nextPayDay] = payDaysAfter(input.schedules, input.today);
+  const earlier = { ...input, paid: before.paid, budget: { ...input.budget, transactions: before.transactions } };
+  const already = new Set(overfunded(earlier, nextPayDay).map((step) => step.categoryId));
+  return overfunded(input, nextPayDay)
+    .filter((step) => !already.has(step.categoryId))
+    .map((step) => ({ categoryId: step.categoryId, amount: -step.amount }));
+}
+
 /**
  * Assigns Ready to Assign to categories. First it takes back what overfunded
  * categories can spare this month (see `overfunded`). Next it covers any category that's
@@ -145,9 +175,7 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const { schedules, paid, today, maxPeriods = MAX_PERIODS } = input;
   const startMonth = monthOf(today);
   const horizon = addDays(today, HORIZON_DAYS);
-  const payDays = [
-    ...new Set(schedules.filter((schedule) => schedule.isSalary).flatMap((schedule) => occurrences(schedule, addDays(today, 1), horizon))),
-  ].sort();
+  const payDays = payDaysAfter(schedules, today);
 
   // Take back what overfunded categories can spare, then plan as if it had never been assigned.
   const takenBack = overfunded(input, payDays[0]);

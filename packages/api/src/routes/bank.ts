@@ -7,7 +7,7 @@ import { secretsMatch, webhookSecret } from '../auth.ts';
 import { WEBHOOK_PATH } from '../monzo/provider.ts';
 import { type MonzoTransaction } from '../monzo/client.ts';
 import { mapTransaction } from '../monzo/mapping.ts';
-import { type AppContext, bearer, idParam, publicUrl } from './context.ts';
+import { type AppContext, appAddress, bearer, idParam } from './context.ts';
 
 /** What Monzo sends: https://docs.monzo.com/#webhooks */
 const monzoWebhookSchema = z.object({
@@ -62,8 +62,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
   /** Keeps what's new about an account's webhook, for the accounts page. */
   const noteWebhook = async (accountId: string, change: Partial<WebhookStatus>) =>
     repository.setSetting(statusKey(accountId), { ...(await webhookStatus(accountId)), ...change });
-  /** Where the app can be reached from outside: its lasting address, or else the one this request came in at. */
-  const address = (c: Context) => deps.publicUrl ?? publicUrl(c.req.url, c.req.header('x-forwarded-proto'));
+  const address = (c: Context) => appAddress(deps, c);
   const registerWebhooks = async (requestUrl: string, why: string) => {
     const url = webhookUrl(requestUrl, deps.authSecret);
     if (!url) {
@@ -100,9 +99,10 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
           return c.json({ error: 'Forbidden' }, 403);
         }
         if (!bank.enabled) return c.json({ results: [] }, 200);
+        const before = await autoBudgeter.beforeSync();
         const results = await bank.syncAll();
         const origin = address(c);
-        const autoBudget = await autoBudgeter.afterSync(results, 'daily sync', new URL(origin).origin);
+        const autoBudget = await autoBudgeter.afterSync(results, 'daily sync', new URL(origin).origin, before);
         // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
         const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
         // Daily, so webhooks come back if Monzo drops them or the app moves address.
@@ -165,6 +165,8 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
             return c.json({ ignored: true }, 200);
           }
           try {
+            // Only settled payments change the ledger, so nothing else can set auto budget off.
+            const before = data.settled ? await autoBudgeter.beforeSync() : null;
             const result = await bank.recordFromBank(account.id, mapTransaction(data as MonzoTransaction), Boolean(data.settled));
             if (!result) {
               logEvent(
@@ -176,7 +178,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
               return c.json({ ignored: true }, 200);
             }
             const origin = new URL(address(c)).origin;
-            await autoBudgeter.afterSync([result], 'webhook', origin);
+            await autoBudgeter.afterSync([result], 'webhook', origin, before);
             await warnings.check(origin);
             logEvent('webhook', data.settled ? 'Recorded in the ledger' : 'Recorded as pending', {
               account: account.id,
@@ -222,8 +224,9 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
       })
 
       .post('/bank/sync', async (c) => {
+        const before = await autoBudgeter.beforeSync();
         const results = await bank.syncAll();
-        const autoBudget = await autoBudgeter.afterSync(results, 'sync', new URL(address(c)).origin);
+        const autoBudget = await autoBudgeter.afterSync(results, 'sync', new URL(address(c)).origin, before);
         // So webhooks can be put right without waiting for the daily sync.
         const webhooks = await registerWebhooks(address(c), 'sync');
         return c.json({ results, webhooks, ...(autoBudget ? { autoBudget } : {}) }, 200);

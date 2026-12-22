@@ -9,6 +9,7 @@ import {
   type PotSettingsInput,
 } from '@budget/core';
 import type { BankService } from './bank-service.ts';
+import { withLock } from './lock.ts';
 import type { PotTransferRecord, Repository } from './repository/index.ts';
 
 const SETTINGS_KEY = 'pots';
@@ -155,27 +156,14 @@ export class PotSync {
    * couldn't be emptied never leaves the account short.
    */
   async run(): Promise<PotSyncResult> {
-    const token = crypto.randomUUID();
-    const deadline = Date.now() + POT_SYNC_LOCK.waitMs;
-    const claim = () =>
-      this.repository.claimLock(
-        LOCK_KEY,
-        token,
-        this.now().toISOString(),
-        new Date(this.now().getTime() + POT_SYNC_LOCK.holdMs).toISOString(),
-      );
-    while (!(await claim())) {
-      if (Date.now() >= deadline) {
-        const settings = await this.settings();
-        return { live: settings.enabled, busy: true, plan: null, made: [] };
-      }
-      await new Promise((resolve) => setTimeout(resolve, POT_SYNC_LOCK.pollMs));
-    }
-    try {
-      return await this.runLocked();
-    } finally {
-      await this.repository.releaseLock(LOCK_KEY, token);
-    }
+    return withLock(
+      this.repository,
+      LOCK_KEY,
+      POT_SYNC_LOCK,
+      this.now,
+      () => this.runLocked(),
+      async () => ({ live: (await this.settings()).enabled, busy: true, plan: null, made: [] }),
+    );
   }
 
   private async runLocked(): Promise<PotSyncResult> {
