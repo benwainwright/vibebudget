@@ -108,7 +108,10 @@ runs locally with one command and no database to install.
   it's on, a payment made from the account, or from the wrong pot, is paid back
   from its category's pot as soon as Monzo sends it. Card payments still pending
   count as spent here, though the budget waits for them to settle. Pots count
-  as part of the Monzo account's balance.
+  as part of the Monzo account's balance. Card payments made straight from a
+  pot come in at each sync, and before money moves between pots, as Monzo
+  sends no webhook for them. Reading them relies on a part of Monzo's API it
+  doesn't document; if that stops working, syncing carries on without them.
 
 The maths lives in [`packages/core/src`](packages/core/src): `budget.ts`, `autobudget.ts` and `pots.ts`.
 

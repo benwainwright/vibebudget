@@ -108,9 +108,10 @@ export class ImportStore extends TypedInStore {
   /**
    * Inserts bank transactions, skipping any already imported, and returns the
    * import ids of the new ones. Rows go in batches: a year of history in one
-   * statement overflows Drizzle's query builder.
+   * statement overflows Drizzle's query builder. With `spending`, none of them
+   * can be the other side of a transfer, however alike.
    */
-  async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+  async importNew(accountId: string, imported: readonly ImportedTransaction[], { spending = false } = {}): Promise<string[]> {
     const deleted = new Set(
       (
         await this.db
@@ -121,7 +122,7 @@ export class ImportStore extends TypedInStore {
     );
     const wanted = imported.filter((transaction) => !deleted.has(transaction.importId));
     await this.settleByBank(accountId, wanted);
-    const fresh = await this.claimTypedIn(accountId, await this.claimTransferSides(accountId, wanted));
+    const fresh = await this.claimTypedIn(accountId, spending ? wanted : await this.claimTransferSides(accountId, wanted));
     const added: string[] = [];
     for (let start = 0; start < fresh.length; start += IMPORT_BATCH) {
       const inserted = await this.db

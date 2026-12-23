@@ -294,6 +294,7 @@ export class PendingStore extends AccountStore {
       .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
     // Without the bank, nothing would ever settle them.
     await this.replacePending(accountId, []);
+    for (const pot of (await this.potAccounts(accountId)).values()) await this.replacePending(pot.id, []);
     await this.dropUnusedLink(account.bankLinkId);
     return this.getAccount(accountId);
   }

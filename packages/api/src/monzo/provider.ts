@@ -1,11 +1,20 @@
 import { sum, type Pot } from '@budget/core';
-import type { BankProvider, WebhookChanges } from '../bank-provider.ts';
+import type { BankProvider, PotPayments, WebhookChanges } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { logEvent } from '../log.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
 import type { OAuthTokens, TokenStore } from '../token-store.ts';
-import { MonzoError, type MonzoClient, type MonzoTokenResponse } from './client.ts';
-import { accountName, isBooked, isPending, isPotTransfer, isStuckPending, mapTransaction, POT_TRANSFER_PAYEE } from './mapping.ts';
+import { MonzoError, type MonzoClient, type MonzoTokenResponse, type MonzoTransaction } from './client.ts';
+import {
+  accountName,
+  isBooked,
+  isCardPayment,
+  isPending,
+  isPotTransfer,
+  isStuckPending,
+  mapTransaction,
+  POT_TRANSFER_PAYEE,
+} from './mapping.ts';
 
 /** Where Monzo's webhooks arrive in the app, before the secret that proves they're ours. */
 export const WEBHOOK_PATH = '/api/webhooks/monzo/';
@@ -163,6 +172,39 @@ export class MonzoProvider implements BankProvider {
     if (kept.length === 0)
       console.warn(`Monzo listed ${pots.length} pots for its account ${accountId}, ${pots.length - kept.length} of them deleted`);
     return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: Boolean(deleted) }));
+  }
+
+  /**
+   * Card payments made from a pot. Monzo keeps these in an account behind the
+   * pot, and neither lists them with the main account's nor sends webhooks for
+   * them. Reading that account isn't documented, so Monzo refusing is no
+   * reason to stop syncing or to ask you to reconnect. Only card payments are
+   * taken from it: moves in and out of the pot, and the bills paid from it, are
+   * listed with the main account's.
+   */
+  async potPayments(pot: { id: string; potAccountId: string }, since: string, linkId: string): Promise<PotPayments | null> {
+    let transactions;
+    try {
+      transactions = await this.withToken(linkId, (token) => this.client.transactions(token, pot.potAccountId, since));
+    } catch (error) {
+      if (!(error instanceof MonzoError)) throw error;
+      logEvent('sync', 'Monzo wouldn’t share a pot’s own payments', { pot: pot.id, status: error.status, code: error.code });
+      return null;
+    }
+    const cards = transactions.filter(isCardPayment);
+    logEvent('sync', 'Read a pot’s own payments', {
+      pot: pot.id,
+      since,
+      cardPayments: cards.length,
+      leftOut: transactions
+        .filter((transaction) => !isCardPayment(transaction))
+        .map(({ scheme, amount }) => ({ scheme: scheme ?? null, amount })),
+    });
+    const stuckBefore = this.now() - PENDING_LOOKBACK_DAYS * DAY_MS;
+    const map = (transaction: MonzoTransaction) => ({ ...mapTransaction(transaction), potId: pot.id });
+    const settled = cards.filter((transaction) => isBooked(transaction) || isStuckPending(transaction, stuckBefore));
+    const pending = cards.filter((transaction) => isPending(transaction) && transaction.amount !== 0 && !settled.includes(transaction));
+    return { settled: settled.map(map), pending: pending.map(map) };
   }
 
   /** Moves money into a pot (a positive amount) or out of it (negative). */

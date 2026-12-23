@@ -122,6 +122,14 @@ export class Api {
     return transaction;
   }
 
+  /** Pays by card from a Monzo pot, which Monzo doesn't tell the app about. */
+  async payFromPot(potId: string, amount: string, name: string) {
+    const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${potId}/payments`, {
+      data: { amount, name, created: new Date().toISOString() },
+    });
+    expect(response.ok()).toBe(true);
+  }
+
   /** Settles a payment Monzo had pending, which it also tells the app at once. */
   async monzoSettles(payment: MonzoPayment) {
     await this.settlePending('monzo');

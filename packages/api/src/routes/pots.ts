@@ -16,6 +16,9 @@ export function potsRoutes({ pots }: AppContext) {
         c.json(await pots.updateSettings(c.req.valid('json')), 200),
       )
 
+      /** Brings in payments made from the pots, which the bank doesn't tell the app about as they happen. */
+      .post('/pots/payments', async (c) => c.json({ imported: await pots.bringInPayments() }, 200))
+
       /** Moves money between the account and its pots to match the budget (or, while switched off, says how it would). */
       .post('/pots/sync', async (c) => c.json(await pots.run(), 200))
   );

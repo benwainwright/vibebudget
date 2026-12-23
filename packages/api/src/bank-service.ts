@@ -12,7 +12,13 @@ import {
 import { Automation } from './automation.ts';
 import { DAY_MS, type BankProvider, type WebhookChanges } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
-import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type Repository } from './repository/index.ts';
+import {
+  STARTING_BALANCE_ID,
+  type ImportedTransaction,
+  type LinkedAccount,
+  type PotAccountRow,
+  type Repository,
+} from './repository/index.ts';
 
 /**
  * Re-fetch this far before the last sync to catch transactions that booked
@@ -27,6 +33,8 @@ export const POT_HISTORY_DAYS = 89;
 const POT_PAYMENT_DAYS = 3;
 /** The pots whose opening balance has been moved into their accounts. */
 const POT_OPENINGS_KEY = 'potOpenings';
+/** The accounts the bank keeps pots' own payments in, by pot id, learnt from moves in and out of the pots. */
+const POT_BANK_ACCOUNTS_KEY = 'potBankAccounts';
 const daysBetween = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) / DAY_MS;
 /** The import id, in the account a pot belongs to, of what was in the pot before its history in the app began. */
 export const potOpeningId = (potId: string) => `pot-opening:${potId}`;
@@ -235,17 +243,83 @@ export class BankService {
       // Rules, scheduled transactions and payee memory apply to them as they will once they settle.
       await this.repository.replacePending(accountId, await this.automation.forImport(accountId, pending));
     }
+    await this.rememberPotBankAccounts(fetched);
+    const potPayments = await this.importPotPayments(account, known);
     const openings = await this.openPots(accountId, pots, potAccounts);
     // A new account's starting balance counted the money in its pots, which their opening moves have taken out.
     if (firstSync && openings !== 0) await this.repository.adjustStartingBalance(accountId, openings, toIsoDate(this.now()));
     if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider, provider.retiredPayee);
     await this.repository.markSynced(accountId, this.now().toISOString(), balance === null ? null : balance + alreadyBooked);
     for (const pot of pots) {
-      await this.repository.markSynced(potAccounts.get(pot.id) as string, this.now().toISOString(), pot.balance);
+      // Its pending payments are added back, as the account's are.
+      const owed = potPayments.owed.get(pot.id) ?? 0;
+      await this.repository.markSynced(potAccounts.get(pot.id) as string, this.now().toISOString(), pot.balance - owed);
     }
     // A first sync brings in history, not new income.
     const income = firstSync ? [] : await this.incomeIn(booked, added);
-    return { accountId, imported: added.size, ...(income.length > 0 ? { income } : {}) };
+    return { accountId, imported: added.size + potPayments.imported, ...(income.length > 0 ? { income } : {}) };
+  }
+
+  /** Keeps the accounts the bank has behind each pot, as moves too old to be listed again say which they are. */
+  private async rememberPotBankAccounts(fetched: readonly ImportedTransaction[]): Promise<void> {
+    const known = (await this.repository.getSetting<Record<string, string>>(POT_BANK_ACCOUNTS_KEY)) ?? {};
+    const found = Object.fromEntries(
+      fetched.flatMap(({ potId, potAccountId }) =>
+        potAccountId && known[potId as string] !== potAccountId ? [[potId as string, potAccountId]] : [],
+      ),
+    );
+    if (Object.keys(found).length > 0) await this.repository.setSetting(POT_BANK_ACCOUNTS_KEY, { ...known, ...found });
+  }
+
+  /**
+   * Brings in payments made straight from an account's pots, into the pots'
+   * accounts. Returns how many are new, and what each pot has pending that the
+   * ledger doesn't have yet. Only payments made since the app has had the pot:
+   * its opening balance already allows for the ones before, so one the app is
+   * only now adding waits for the next sync.
+   */
+  private async importPotPayments(
+    account: LinkedAccount,
+    pots: ReadonlyMap<string, PotAccountRow>,
+  ): Promise<{ imported: number; owed: Map<string, Minor> }> {
+    const provider = this.provider(account.provider);
+    const owed = new Map<string, Minor>();
+    let imported = 0;
+    if (!provider.potPayments) return { imported, owed };
+    const bankAccounts = (await this.repository.getSetting<Record<string, string>>(POT_BANK_ACCOUNTS_KEY)) ?? {};
+    for (const pot of pots.values()) {
+      const potAccountId = bankAccounts[pot.potId];
+      if (!potAccountId) continue;
+      const oldest = this.now().getTime() - POT_HISTORY_DAYS * DAY_MS;
+      const since = new Date(Math.max(oldest, Date.parse(pot.createdAt))).toISOString();
+      const payments = await this.whileLinked(account.bankLinkId, () =>
+        (provider.potPayments as NonNullable<typeof provider.potPayments>)({ id: pot.potId, potAccountId }, since, account.bankLinkId),
+      );
+      if (!payments) continue;
+      const chosen = await this.repository.pendingChoices(pot.id);
+      const settled = (await this.automation.forImport(pot.id, payments.settled)).map((payment) => ({
+        ...payment,
+        ...chosen.get(payment.importId),
+      }));
+      imported += (await this.repository.importNew(pot.id, settled, { spending: true })).length;
+      await this.repository.replacePending(pot.id, await this.automation.forImport(pot.id, payments.pending));
+      const inLedger = await this.repository.knownImports(
+        pot.id,
+        payments.pending.map((payment) => payment.importId),
+      );
+      owed.set(pot.potId, sum(payments.pending.filter((payment) => !inLedger.has(payment.importId)).map((payment) => payment.amount)));
+    }
+    return { imported, owed };
+  }
+
+  /**
+   * Brings in payments made from an account's pots without a full sync, such as
+   * before moving money, so what a pot has spent isn't put back into it.
+   * Returns how many are new.
+   */
+  async syncPotPayments(accountId: string): Promise<number> {
+    const { account } = await this.withPots(accountId);
+    return (await this.importPotPayments(account, await this.repository.potAccounts(accountId))).imported;
   }
 
   /**
@@ -314,7 +388,7 @@ export class BankService {
     covered: ReadonlySet<string> = new Set(),
   ): ImportedTransaction[] {
     const transfer = (transaction: ImportedTransaction): ImportedTransaction => {
-      const { potTransfer: _, ...rest } = transaction;
+      const { potTransfer: _, potAccountId: __, ...rest } = transaction;
       const potId = transaction.potId as string;
       return {
         ...rest,

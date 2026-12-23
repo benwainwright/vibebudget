@@ -414,6 +414,9 @@ export const describeMoves = (transfers: { name: string; amount: number }[]) =>
 async function syncPotsIfOn(queryClient: QueryClient) {
   // Wait for writes still on their way, such as the rest of an auto budget.
   if (queryClient.isMutating() > 0) return schedulePotSync(queryClient);
+  // What's been paid from the pots comes in first, so the moves shown allow for it. Failing, they're worked out without.
+  const paid = await unwrap(client.pots.payments.$post()).catch(() => null);
+  if (paid && paid.imported > 0) await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   // Fetched fresh, as the pots page may not have been opened yet.
   const status = await queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 }).catch(() => null);
   if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;

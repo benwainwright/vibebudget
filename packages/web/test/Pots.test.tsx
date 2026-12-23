@@ -373,6 +373,29 @@ describe('syncing pots after budget changes', () => {
     show.mockRestore();
   });
 
+  it('brings in what’s been paid from the pots before working out the moves, refreshing what that changed', async () => {
+    vi.useFakeTimers();
+    let imported = 1;
+    const api = mockApi({
+      'POST /api/pots/payments': () => ({ imported }),
+      'GET /api/pots': () => status({ settings: { ...settings, enabled: false } }),
+    });
+    const on = enabled(true);
+    on.setQueryData(['accounts'], []);
+    const stale = () => on.getQueryState(['accounts'])?.isInvalidated;
+    schedulePotSync(on);
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
+    expect(api.sent('POST', '/api/pots/payments')).toHaveLength(1);
+    expect(stale()).toBe(true);
+
+    imported = 0;
+    on.setQueryData(['accounts'], []);
+    schedulePotSync(on);
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
+    expect(api.sent('POST', '/api/pots/payments')).toHaveLength(2);
+    expect(stale()).toBe(false);
+  });
+
   it('moves nothing when the pots can’t be read', async () => {
     vi.useFakeTimers();
     const api = mockApi({

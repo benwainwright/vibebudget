@@ -16,6 +16,8 @@ import type { MonzoTransaction, MonzoWebhook } from './client.ts';
  * - `POST /mock/transactions` adds a transaction (with `pending`, a card payment not settled yet); with `potId`, a bill paid from that pot (and with
  *   `listMove`, the move out of the pot that paid it, listed as its own transaction).
  *   Replies with the transaction, as Monzo's webhook would send it.
+ * - `POST /mock/pots/:id/payments` makes a card payment from a pot (with `pending`, not settled yet; at `created`, or now). As Monzo does, it's
+ *   listed only for the account behind the pot, which moves in and out of the pot name in their metadata.
  * - `POST /mock/settle` settles every pending card payment.
  * - `/webhooks` keeps the webhooks registered, but never calls them;
  *   `GET /mock/webhooks` lists them.
@@ -47,6 +49,10 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
 
   const at = (offset: number) => `${toIsoDate(new Date(today().getTime() + offset * 24 * 60 * 60 * 1000))}T09:00:00.000Z`;
   const transactions: MonzoTransaction[] = [];
+  /** What's been paid by card from each pot, by the account Monzo has behind it. */
+  const potPayments = new Map<string, MonzoTransaction[]>();
+  const potAccountId = (potId: string) => `acc_${potId}`;
+  const potMove = (potId: string) => ({ pot_id: potId, pot_account_id: potAccountId(potId) });
   const add = (transaction: Partial<MonzoTransaction> & { amount: number; created: string; description: string }) => {
     const settled = 'settled' in transaction ? transaction.settled : transaction.created;
     if (!transaction.decline_reason) balance += transaction.amount;
@@ -55,7 +61,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   add({ created: at(-4), amount: 200000, description: 'ACME PAYROLL', counterparty: { name: 'ACME Payroll' } });
   add({ created: at(-3), amount: -95000, description: 'LANDLORD LTD', counterparty: { name: 'Landlord Ltd' } });
   add({ created: at(-2), amount: -4210, description: 'GROCER & CO LONDON', merchant: { name: 'Grocer & Co' } });
-  add({ created: at(-1), amount: -10000, description: 'pot_mock_holiday', metadata: { pot_id: 'pot_mock_holiday' } });
+  add({ created: at(-1), amount: -10000, description: 'pot_mock_holiday', metadata: potMove('pot_mock_holiday') });
   // Neither of these is imported: one was declined, the other hasn't settled yet.
   add({
     created: at(-1),
@@ -127,8 +133,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     const pot = pots.find((candidate) => candidate.id === body.potId);
     if (pot) {
       pot.balance += amount;
-      if (body.listMove)
-        add({ created: at(0), amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: { pot_id: pot.id } });
+      if (body.listMove) add({ created: at(0), amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: potMove(pot.id) });
       else balance -= amount;
     }
     add({
@@ -150,8 +155,32 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     return c.json({ ok: true });
   });
 
+  app.post('/mock/pots/:id/payments', async (c) => {
+    const body = await c.req.json<{ amount: string; name: string; created?: string; pending?: boolean }>();
+    const pot = pots.find((candidate) => candidate.id === c.req.param('id')) as (typeof pots)[number];
+    const amount = Math.round(Number(body.amount) * 100);
+    pot.balance += amount;
+    const created = body.created ?? today().toISOString();
+    const account = potAccountId(pot.id);
+    potPayments.set(account, [
+      ...(potPayments.get(account) ?? []),
+      {
+        id: `tx_mock_${++counter}`,
+        created,
+        amount,
+        currency: 'GBP',
+        notes: '',
+        description: body.name.toUpperCase(),
+        merchant: { name: body.name },
+        scheme: 'mastercard',
+        settled: body.pending ? '' : created,
+      },
+    ]);
+    return c.json({ ok: true }, 201);
+  });
+
   app.post('/mock/settle', (c) => {
-    for (const transaction of transactions) {
+    for (const transaction of [...transactions, ...[...potPayments.values()].flat()]) {
       if (!transaction.settled && !transaction.decline_reason) transaction.settled = today().toISOString();
     }
     return c.json({ ok: true });
@@ -216,7 +245,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
         return c.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, 400);
       dedupeIds.add(form.dedupe_id as string);
       pot.balance += amount;
-      add({ created: at(0), amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: { pot_id: pot.id } });
+      add({ created: at(0), amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: potMove(pot.id) });
     }
     return c.json(pot);
   });
@@ -225,8 +254,10 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     const since = c.req.query('since') ?? '';
     const before = c.req.query('before') ?? '9999';
     const limit = Number(c.req.query('limit') ?? 30);
-    const position = transactions.findIndex((transaction) => transaction.id === since);
-    const after = position >= 0 ? transactions.slice(position + 1) : transactions.filter((transaction) => transaction.created > since);
+    const asked = c.req.query('account_id') as string;
+    const listed = asked.startsWith(potAccountId('pot_')) ? (potPayments.get(asked) ?? []) : transactions;
+    const position = listed.findIndex((transaction) => transaction.id === since);
+    const after = position >= 0 ? listed.slice(position + 1) : listed.filter((transaction) => transaction.created > since);
     return c.json({ transactions: after.filter((transaction) => transaction.created < before).slice(0, limit) });
   });
 

@@ -24,6 +24,8 @@ export interface ImportedTransaction {
   potTransfer?: boolean;
   /** The bank's savings pot it was paid from or into. */
   potId?: string | null;
+  /** On a move to or from a pot, the account the bank keeps that pot's own payments in. */
+  potAccountId?: string;
 }
 
 export interface TransactionFilter {
@@ -110,6 +112,8 @@ export interface PotAccountRow {
   potId: string;
   name: string;
   closed: boolean;
+  /** When the app first had the pot. What was in it then already allows for payments made before. */
+  createdAt: string;
 }
 
 export interface NewLinkedAccount {

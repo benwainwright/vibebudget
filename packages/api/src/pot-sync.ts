@@ -184,6 +184,15 @@ export class PotSync {
   }
 
   /**
+   * Brings in what's been paid from the pots themselves, so the moves shown
+   * before they're made allow for it. Returns how many payments are new.
+   */
+  async bringInPayments(): Promise<number> {
+    const { accountId } = await this.settings();
+    return accountId === null ? 0 : this.bank.syncPotPayments(accountId);
+  }
+
+  /**
    * Pays a payment back from the pot its category belongs to, when it was made
    * from the account or another pot. Only takes money out of the category's
    * pot, and puts it in the pot that paid, so other moves you haven't confirmed
@@ -234,6 +243,8 @@ export class PotSync {
   private async runLocked(only?: OnlyFor): Promise<PotSyncResult> {
     const settings = await this.settings();
     if (settings.accountId === null) return { live: settings.enabled, plan: null, made: [] };
+    // First, or what a pot has paid would be put back into it.
+    await this.bank.syncPotPayments(settings.accountId);
     const { plan } = await this.plan(settings, only?.include);
     if (!settings.enabled) return { live: false, plan, made: [] };
 

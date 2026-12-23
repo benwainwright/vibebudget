@@ -101,6 +101,19 @@ test('pays spending from the account back from its category’s pot, straight aw
   await expect(categories.potPlan).toContainText('Your pots match your budget.');
 });
 
+test('shows a card payment made from a pot in its ledger, and doesn’t put the money back', async () => {
+  const { categories, page, transactions } = app;
+  const before = await potBalance('Holiday');
+  await api.payFromPot('pot_mock_holiday', '-4.00', 'Noodle Bar');
+  await api.call('POST', '/pots/sync');
+  expect(await potBalance('Holiday')).toBe(before - 400);
+  await page.goto(`/pots/${monzo}/pot_mock_holiday`);
+  await expect(transactions.transaction('Noodle Bar')).toContainText('-£4.00');
+  await expect(transactions.category('Noodle Bar')).toHaveValue('Fun');
+  await app.shell.go('Categories');
+  await expect(categories.potPlan).toContainText('Your pots match your budget.');
+});
+
 /** What the app says is in a Monzo pot. */
 async function potBalance(name: string): Promise<number> {
   const { accounts } = await api.call<{ accounts: { pots: { name: string; balance: number }[] }[] }>('GET', '/pots/all');

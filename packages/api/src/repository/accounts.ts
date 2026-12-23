@@ -212,10 +212,16 @@ export class AccountStore extends CategoryStore {
   /** The accounts that hold an account's savings pots, by the bank's pot id. */
   async potAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
     const rows = await this.db
-      .select({ id: schema.accounts.id, potId: schema.accounts.externalId, name: schema.accounts.name, closed: schema.accounts.closed })
+      .select({
+        id: schema.accounts.id,
+        potId: schema.accounts.externalId,
+        name: schema.accounts.name,
+        closed: schema.accounts.closed,
+        createdAt: schema.accounts.createdAt,
+      })
       .from(schema.accounts)
       .where(eq(schema.accounts.potOf, accountId));
-    return new Map(rows.map((row) => [row.potId as string, row as PotAccountRow]));
+    return new Map(rows.map((row) => [row.potId as string, { ...row, createdAt: toIso(row.createdAt) } as PotAccountRow]));
   }
 
   /**

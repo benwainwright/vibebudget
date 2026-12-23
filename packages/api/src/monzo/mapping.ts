@@ -33,6 +33,11 @@ export function isPotTransfer(transaction: MonzoTransaction): boolean {
   return Boolean(potId) && (transaction.scheme === 'uk_retail_pot' || transaction.description === potId);
 }
 
+/** Paid by card, or refunded to one. */
+export function isCardPayment(transaction: MonzoTransaction): boolean {
+  return transaction.scheme === 'mastercard';
+}
+
 /** The payee earlier versions gave pot transfers, when they were still imported. */
 export const POT_TRANSFER_PAYEE = 'Monzo pot';
 
@@ -51,6 +56,7 @@ export function mapTransaction(transaction: MonzoTransaction): ImportedTransacti
     memo: transaction.notes ?? '',
     ...(transaction.metadata?.pot_id ? { potId: transaction.metadata.pot_id } : {}),
     ...(isPotTransfer(transaction) ? { potTransfer: true } : {}),
+    ...(isPotTransfer(transaction) && transaction.metadata?.pot_account_id ? { potAccountId: transaction.metadata.pot_account_id } : {}),
   };
 }
 

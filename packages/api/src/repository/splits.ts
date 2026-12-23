@@ -45,6 +45,8 @@ export class SplitStore extends StoreBase {
           ON_BOOKS,
           eq(schema.transactions.amount, -amount),
           isNull(schema.transactions.transferId),
+          // A payment made from the pot itself is spending, whatever moves in or out of it for the same amount.
+          sql`(${schema.transactions.potId} is null or ${schema.transactions.potId} is distinct from (select ${schema.accounts.externalId} from ${schema.accounts} where ${schema.accounts.id} = ${toAccountId}))`,
           sql`(${schema.transactions.categoryId} is null or ${schema.transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
           gte(schema.transactions.date, addDays(row.date, -TRANSFER_MATCH_DAYS)),
           sql`${schema.transactions.date} <= ${addDays(row.date, TRANSFER_MATCH_DAYS)}`,

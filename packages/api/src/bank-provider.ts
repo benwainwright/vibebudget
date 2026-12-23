@@ -35,6 +35,12 @@ export interface WebhookChanges {
   added: boolean;
 }
 
+/** Payments made straight from a pot, such as with a card of its own. */
+export interface PotPayments {
+  settled: ImportedTransaction[];
+  pending: ImportedTransaction[];
+}
+
 export interface BankProvider {
   readonly id: BankProviderId;
   institutions(country: string): Promise<Institution[]>;
@@ -70,6 +76,12 @@ export interface BankProvider {
    * kept as an account of its own, and moves to and from it come in as transfers.
    */
   allPots?(accountId: string, linkId: string): Promise<(Pot & { deleted: boolean })[]>;
+  /**
+   * Payments made straight from a pot since a time, for banks that leave them
+   * out of `transactions`. `potAccountId` is the account the bank keeps them
+   * in. Null when the bank won't share them.
+   */
+  potPayments?(pot: { id: string; potAccountId: string }, since: string, linkId: string): Promise<PotPayments | null>;
   /** Makes sure the bank tells `url` about new transactions as they happen (Monzo). */
   ensureWebhook?(accountId: string, linkId: string, url: string): Promise<WebhookChanges>;
   /** Moves money into a pot (a positive amount) or out of it (negative). */
