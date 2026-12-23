@@ -33,9 +33,9 @@ export function billsShort(scheduled: readonly ScheduledPayment[], available: Mi
  * pay day count, whichever month is shown: later ones can come out of the
  * next pay. Each month only counts its own bills, as the next month's are
  * paid from the money assigned there; the current month also counts ones from
- * earlier in the pay period that are still unpaid. In a month still to come,
- * what a category without a target has left over counts, less what's still to
- * be paid before then.
+ * earlier in the pay period that are still unpaid. A month still to come has
+ * this month's money in its total, so that has to cover what's still to be
+ * paid before the month as well as its own bills.
  */
 export function withScheduled(
   budget: BudgetMonth,
@@ -88,11 +88,16 @@ export function withScheduled(
   const line = (category: BudgetCategoryLine): BudgetCategoryLine => {
     const scheduled = (byCategory.get(category.id) ?? []).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
     // A month that's over has nothing still to come, whatever was never seen.
-    const short = past ? 0 : thisPeriod ? (thisPeriod.get(category.id) ?? 0) : billsShort(scheduled, category.available, period?.to);
+    const earlier = owed.get(category.id) ?? 0;
+    const short = past
+      ? 0
+      : thisPeriod
+        ? (thisPeriod.get(category.id) ?? 0)
+        : billsShort(scheduled, category.available - earlier, period?.to);
     // What's left over goes on the payments before this month first.
     const leftover = Math.max(category.available - category.assigned - category.activity, 0);
-    const leftoverNotCounted = category.targetRule ? category.leftoverNotCounted : Math.min(owed.get(category.id) ?? 0, leftover);
-    return { ...category, leftoverNotCounted, scheduled, billsShort: short };
+    const leftoverNotCounted = category.targetRule ? category.leftoverNotCounted : Math.min(earlier, leftover);
+    return { ...category, leftoverNotCounted, owedBefore: earlier, scheduled, billsShort: short };
   };
   return {
     ...budget,

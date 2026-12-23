@@ -129,6 +129,20 @@ describe('withScheduled', () => {
     expect(run([])).toBe(40000);
   });
 
+  it('in a later month, needs enough for the payments before it as well as its own', () => {
+    const short = (available: number, paid: string[] = []) =>
+      withScheduled(
+        budget([line('cleaning', available)]),
+        [schedule('Cleaner', 'cleaning', { anchorDate: '2026-11-24', frequency: 'monthly', amount: -5500 })],
+        paid.map((date) => ({ recurringId: 'Cleaner', date })),
+        '2026-11-23',
+      ).groups[0]!.categories[0]!;
+    // November's £55 and December's.
+    expect(short(11000)).toMatchObject({ billsShort: 0, owedBefore: 5500 });
+    expect(short(8000)).toMatchObject({ billsShort: 3000, owedBefore: 5500 });
+    expect(short(5500, ['2026-11-24'])).toMatchObject({ billsShort: 0, owedBefore: 0 });
+  });
+
   it('in a later month without a target, counts what’s left over once the payments before it are made', () => {
     const notCounted = (extra: Partial<BudgetCategoryLine>, matches: { recurringId: string; date: string }[] = [], today = '2026-11-15') =>
       withScheduled(

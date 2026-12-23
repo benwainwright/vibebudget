@@ -108,6 +108,9 @@ describe('the budget', () => {
     const bills = ['2099-01-10', '2099-01-20'].map((date) => ({ name: 'Rent', date, amount: -5000, recurringId: 'r1', status: 'due' }));
     const later = { ...budget('2099-01', [line('rent', 'Rent', { scheduled: bills })]), billsUntil: '2099-01-15' };
     expect(assignInBudget(later as never, 'rent', 1000).groups[0]!.categories[0]!.billsShort).toBe(4000);
+    // Nor does what's still owed before the month count towards its bills.
+    const owing = { ...budget('2099-01', [line('rent', 'Rent', { scheduled: bills, owedBefore: 700 })]), billsUntil: '2099-01-15' };
+    expect(assignInBudget(owing as never, 'rent', 1000).groups[0]!.categories[0]!.billsShort).toBe(4700);
   });
 
   it('counts what you assign towards the target straight away', () => {

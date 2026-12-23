@@ -81,7 +81,9 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
                     targetFunded: category.target === null ? category.targetFunded : category.targetFunded + delta,
                     // A month that's over has no bills still to come.
                     billsShort:
-                      budget.month < currentMonth() ? 0 : billsShort(category.scheduled, category.available + delta, budget.billsUntil),
+                      budget.month < currentMonth()
+                        ? 0
+                        : billsShort(category.scheduled, category.available + delta - (category.owedBefore ?? 0), budget.billsUntil),
                   }
                 : category,
             ),
