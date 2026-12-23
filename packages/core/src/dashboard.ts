@@ -56,15 +56,42 @@ export interface BillsDue {
   payments: ScheduledPayment[];
 }
 
-/** Each category's scheduled bills not yet paid this pay period, soonest first. */
+/**
+ * The part of a category's bills its money this month has to pay. Bills in a
+ * later month are paid from what that month has of its own first, soonest
+ * first; one that only partly covers is left with the rest of its amount.
+ */
+function fromThisMonth(bills: readonly ScheduledPayment[], monthEnd: IsoDate, own: Minor): ScheduledPayment[] {
+  let left = Math.max(own, 0);
+  return bills.flatMap((bill) => {
+    if (bill.date <= monthEnd) return [bill];
+    const cost = -(bill.amount as Minor);
+    const covered = Math.min(cost, left);
+    left -= covered;
+    return covered === cost ? [] : [{ ...bill, amount: covered - cost }];
+  });
+}
+
+/**
+ * Each category's scheduled bills not yet paid this pay period, soonest first.
+ *
+ * A pay period usually runs into the next month, which has money of its own
+ * assigned to it. `later` is the budget of the month the period ends in: bills
+ * after this month only count as far as that money doesn't cover them.
+ */
 export function billsDue(
   budget: BudgetMonth,
   recurring: readonly RecurringTransaction[],
   matches: readonly ScheduleMatch[],
   period: PayPeriod,
   today: IsoDate,
+  later: BudgetMonth = budget,
 ): BillsDue[] {
-  const lines = new Set(budget.groups.flatMap((group) => group.categories).map((line) => line.id));
+  const availableIn = (month: BudgetMonth) =>
+    new Map(month.groups.flatMap((group) => group.categories).map((line) => [line.id, line.available]));
+  const lines = availableIn(budget);
+  const laterLines = availableIn(later);
+  const monthEnd = addDays(`${addMonths(monthOf(today), 1)}-01`, -1);
   const unpaid = new Map<string, ScheduledPayment[]>();
   for (const schedule of recurring) {
     const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
@@ -79,16 +106,19 @@ export function billsDue(
       }
     }
   }
-  return [...unpaid].map(([categoryId, payments]) => ({
-    categoryId,
-    needed: payments.reduce((sum, payment) => sum - (payment.amount as Minor), 0),
-    payments: payments.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name)),
-  }));
+  return [...unpaid].flatMap(([categoryId, bills]) => {
+    // What's left over from this month is in the later month's money too; overspending isn't.
+    const own = (laterLines.get(categoryId) as Minor) - Math.max(lines.get(categoryId) as Minor, 0);
+    const payments = fromThisMonth(bills.sort(soonestFirst), monthEnd, own);
+    if (payments.length === 0) return [];
+    return [{ categoryId, needed: payments.reduce((sum, payment) => sum - (payment.amount as Minor), 0), payments }];
+  });
 }
 
 /**
  * The categories that can't cover the bills still to pay this pay period,
- * going by what each has available in `budget` (this month's).
+ * going by what each has available in `budget` (this month's) and, for bills
+ * after this month, in `later` (see `billsDue`).
  */
 export function billsAtRisk(
   budget: BudgetMonth,
@@ -96,10 +126,11 @@ export function billsAtRisk(
   matches: readonly ScheduleMatch[],
   period: PayPeriod,
   today: IsoDate,
+  later: BudgetMonth = budget,
 ): BillAtRisk[] {
   const lines = new Map(budget.groups.flatMap((group) => group.categories).map((line) => [line.id, line]));
   const risks: BillAtRisk[] = [];
-  for (const { categoryId, needed, payments } of billsDue(budget, recurring, matches, period, today)) {
+  for (const { categoryId, needed, payments } of billsDue(budget, recurring, matches, period, today, later)) {
     const line = lines.get(categoryId) as NonNullable<ReturnType<typeof lines.get>>;
     const short = needed - Math.max(0, line.available);
     if (short <= 0) continue;

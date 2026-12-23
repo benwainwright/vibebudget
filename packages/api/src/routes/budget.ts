@@ -63,10 +63,11 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         ]);
         const period = payPeriod(recurring, today);
         const thisMonth = computeBudget(input, monthOf(today));
+        const later = computeBudget(input, monthOf(period.to), monthOf(today));
         const dashboard: Dashboard = {
           period,
-          billsAtRisk: billsAtRisk(thisMonth, recurring, matches, period, today),
-          billsDue: billsDue(thisMonth, recurring, matches, period, today),
+          billsAtRisk: billsAtRisk(thisMonth, recurring, matches, period, today, later),
+          billsDue: billsDue(thisMonth, recurring, matches, period, today, later),
           upcoming: upcomingPayments(recurring, matches, today),
           toCategorise,
           month: monthOf(today),

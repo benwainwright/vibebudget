@@ -69,6 +69,32 @@ describe('billsAtRisk', () => {
     ]);
   });
 
+  it('pays bills after this month from what the later month has of its own first', () => {
+    const month = (available: Record<string, number>) =>
+      ({ groups: [{ categories: Object.entries(available).map(([id, amount]) => line(id, amount)) }] }) as unknown as BudgetMonth;
+    const recurring = ['covered', 'part', 'over', 'leftover', 'taken'].flatMap((id) => [
+      schedule({ id: `${id} Dec`, categoryId: id, amount: -1000, anchorDate: '2026-12-29', frequency: 'once' }),
+      schedule({ id: `${id} Jan`, categoryId: id, amount: -5000, anchorDate: '2027-01-08', frequency: 'once' }),
+    ]);
+    // December's is paid, or it only has January's.
+    recurring.push(schedule({ id: 'paid Jan', categoryId: 'paid', amount: -5000, anchorDate: '2027-01-08', frequency: 'once' }));
+    const risks = billsAtRisk(
+      month({ covered: 1000, part: 1000, over: -9000, leftover: 6000, taken: 1000, paid: 0 }),
+      recurring,
+      [],
+      { from: '2026-12-23', to: '2027-01-21', fromPay: true },
+      '2026-12-23',
+      // Each has what's left over from December in it, but not the overspending.
+      month({ covered: 6000, part: 4000, over: 5000, leftover: 6000, taken: 500, paid: 5000 }),
+    );
+    expect(risks.map((risk) => [risk.name, risk.needed, risk.short, risk.payments.map((payment) => payment.amount)])).toEqual([
+      // December's bill is still short, though January's money covers January's.
+      ['over', 1000, 1000, [-1000]],
+      ['part', 3000, 2000, [-1000, -2000]],
+      ['taken', 6000, 5000, [-1000, -5000]],
+    ]);
+  });
+
   it('leaves out payments from before a schedule starts', () => {
     const recurring = [schedule({ id: 'New', categoryId: 'fun', amount: -500, anchorDate: '2027-01-10' })];
     expect(billsAtRisk(budget, recurring, [], period, '2026-12-16')).toEqual([]);

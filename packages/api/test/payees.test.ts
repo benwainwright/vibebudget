@@ -229,6 +229,38 @@ describe('payees', () => {
 });
 
 describe('dashboard', () => {
+  it('pays a bill due next month, before the next pay day, from next month’s money', async () => {
+    const { food } = await seed();
+    await m.call('POST', '/recurring', {
+      name: 'Pay',
+      frequency: 'monthly',
+      categoryId: null,
+      query: 'payee = Acme',
+      amount: 250000,
+      anchorDate: '2026-12-10',
+      isSalary: true,
+    });
+    await m.call('POST', '/recurring', {
+      name: 'Big shop',
+      frequency: 'once',
+      categoryId: food,
+      query: 'payee = Bigshop',
+      amount: -5000,
+      anchorDate: '2027-01-05',
+    });
+    const short = async () => {
+      const [{ billsAtRisk, billsDue, period }, december, january] = await Promise.all(
+        ['/dashboard', '/budget/2026-12', '/budget/2027-01'].map(async (path) => (await m.call('GET', path)).body),
+      );
+      expect(period).toMatchObject({ from: '2026-12-10', to: '2027-01-09' });
+      const inMonth = [december, january].map((month) => month.groups[0].categories[0].billsShort);
+      return [billsAtRisk.length, billsDue.length, ...inMonth];
+    };
+    expect(await short()).toEqual([1, 1, 0, 5000]);
+    await m.call('PUT', `/budget/2027-01/categories/${food}`, { amount: 5000 });
+    expect(await short()).toEqual([0, 0, 0, 0]);
+  });
+
   it('shows bills this pay period their categories cannot cover, and what is left to categorise', async () => {
     const { food, spend } = await seed();
     await spend('Unknown');

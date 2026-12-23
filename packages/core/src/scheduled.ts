@@ -31,7 +31,9 @@ export function billsShort(scheduled: readonly ScheduledPayment[], available: Mi
  * each has been seen, and how much the category is short of covering the
  * ones still to come. With a pay `period`, only the bills before the next
  * pay day count, whichever month is shown: later ones can come out of the
- * next pay. The current month counts them as the home page does.
+ * next pay. Each month only counts its own bills, as the next month's are
+ * paid from the money assigned there; the current month also counts ones from
+ * earlier in the pay period that are still unpaid.
  */
 export function withScheduled(
   budget: BudgetMonth,
@@ -70,7 +72,12 @@ export function withScheduled(
   }
   const thisPeriod =
     period && budget.month === monthOf(today)
-      ? new Map(billsAtRisk(budget, recurring, matches, period, today).map((risk) => [risk.categoryId, risk.short]))
+      ? new Map(
+          billsAtRisk(budget, recurring, matches, { ...period, to: period.to < to ? period.to : to }, today).map((risk) => [
+            risk.categoryId,
+            risk.short,
+          ]),
+        )
       : null;
   const line = (category: BudgetCategoryLine): BudgetCategoryLine => {
     const scheduled = (byCategory.get(category.id) ?? []).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));

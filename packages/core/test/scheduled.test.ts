@@ -112,6 +112,23 @@ describe('withScheduled', () => {
     expect(run('2026-11-15').billsShort).toBe(0);
   });
 
+  it('once paid, leaves next month’s bills to next month’s money', () => {
+    const run = (matches: { recurringId: string; date: string }[], today = '2026-12-23') =>
+      withScheduled(
+        budget([line('power', 0)]),
+        [schedule('Power', 'power', { anchorDate: '2026-11-28', frequency: 'monthly', amount: -20000 })],
+        matches,
+        today,
+        { from: '2026-11-27', to: '2027-01-28', fromPay: true },
+      ).groups[0]!.categories[0]!.billsShort;
+    const november = { recurringId: 'Power', date: '2026-11-28' };
+    // December's is paid; January's, before the next pay day too, isn't December's to pay.
+    expect(run([november, { recurringId: 'Power', date: '2026-12-28' }])).toBe(0);
+    expect(run([november])).toBe(20000);
+    // One still unpaid from last month, in this pay period, is.
+    expect(run([])).toBe(40000);
+  });
+
   it('in a later month, is short only of the bills before the next pay day', () => {
     const run = (to: string) =>
       withScheduled(
