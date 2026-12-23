@@ -180,6 +180,7 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
       <td className="c-payee">
         {/* A payee only on pending payments isn't on the Payees page yet. */}
         <PayeeName payee={payment.payee} listed={context.payees.has(payment.payee)} context={context} />
+        <CameAs item={payment} context={context} />
         <Flex gap={4} wrap>
           <Tag>Pending</Tag>
           {payment.typedId && (
@@ -199,6 +200,7 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
             value={toChoice(payment.categoryId, payment.transferAccountId)}
             groups={context.groups}
             categories={context.categories}
+            accounts={context.accounts}
             transferAccounts={transferTargets(context.accounts, payment.accountId)}
             onChange={(choice) => context.actions.categorisePending(payment, fromChoice(choice))}
           />
@@ -218,11 +220,27 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
   );
 }
 
+/**
+ * What a transfer came as, such as the cash machine's name. Not shown when it's
+ * only the name of one of its accounts, as moves to and from pots have.
+ */
+function CameAs({ item, context }: { item: Transaction | PendingTransaction; context: RowContext }) {
+  const name = item.originalPayee;
+  const accounts = [item.accountId, item.transferAccountId].map((id) => id && context.accountName.get(id));
+  if (!name || name === item.payee || accounts.includes(name)) return null;
+  return (
+    <div>
+      <Muted small>{name}</Muted>
+    </div>
+  );
+}
+
 /** The payee, with the schedule, memo, note and tags under it. */
 function PayeeCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
   return (
     <td className="c-payee">
       <PayeeName payee={transaction.payee} listed context={context} />
+      <CameAs item={transaction} context={context} />
       {transaction.recurringId && (
         <div>
           <ScheduleTag id={transaction.recurringId} name={context.scheduleName.get(transaction.recurringId)} />
@@ -276,6 +294,7 @@ function CategoryCell({ transaction, context }: { transaction: Transaction; cont
           value={toChoice(transaction.categoryId, transaction.transferAccountId)}
           groups={context.groups}
           categories={context.categories}
+          accounts={context.accounts}
           transferAccounts={transferTargets(context.accounts, transaction.accountId)}
           onChange={(choice) => context.actions.categorise(transaction.id, fromChoice(choice))}
           onSplit={openSplit}

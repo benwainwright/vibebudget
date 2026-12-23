@@ -7,6 +7,9 @@ import type { IsoDate, Month } from './month.ts';
 export const INCOME_CATEGORY_ID = 'income';
 /** Transactions given this category id are moves between your own accounts. */
 export const TRANSFER_CATEGORY_ID = 'transfer';
+/** The payee every transfer has, which can't be changed: its other account says where the money went. */
+export const TRANSFER_PAYEE = 'Transfer';
+export const TRANSFER_PAYEE_FIXED = `“${TRANSFER_PAYEE}” is the payee of every transfer, and can’t be changed.`;
 
 /** The category of a transaction split across several categories; its splits say which. */
 export const SPLIT_CATEGORY_ID = 'split';
@@ -79,6 +82,8 @@ export interface Transaction {
   date: IsoDate;
   amount: Minor;
   payee: string;
+  /** Only on a transfer, whose payee is TRANSFER_PAYEE: the name it came with, which it gets back if it stops being one. */
+  originalPayee?: string;
   /** Text from the bank, set by a rule, or typed in. */
   memo: string;
   /** True when you typed the memo yourself: rules leave it alone. Clearing it hands it back to them. */
@@ -323,6 +328,8 @@ export interface PendingTransaction {
   date: IsoDate;
   amount: Minor;
   payee: string;
+  /** Only on a transfer, as on a transaction: the bank's name for it. */
+  originalPayee?: string;
   memo: string;
   /** From rules or payee memory, or chosen by you; the transaction gets your choice when it settles. */
   categoryId: string | null;

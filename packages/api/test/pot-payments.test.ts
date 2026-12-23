@@ -96,7 +96,7 @@ describe('card payments made from a pot', () => {
     expect((await sync()).imported).toBe(1);
     expect(await ledger('Holiday')).toEqual([
       ['Train Co', -2000, trips],
-      ['Holiday', 10000, TRANSFER_CATEGORY_ID],
+      ['Transfer', 10000, TRANSFER_CATEGORY_ID],
     ]);
     expect(await account('Holiday')).toMatchObject({ balance: 8000, bankBalance: 8000 });
     expect((await sync()).imported).toBe(0);
@@ -171,7 +171,7 @@ describe('card payments made from a pot', () => {
     paidAt = '2026-12-14T11:00:00Z';
     await pay('Old Shop', '-5.00');
     await sync();
-    expect((await ledger('Holiday')).map(([payee]) => payee)).toEqual(['Holiday']);
+    expect((await ledger('Holiday')).map(([payee]) => payee)).toEqual(['Transfer']);
   });
 
   it('are brought in before pots are synced, so the money isn’t put back', async () => {

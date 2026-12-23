@@ -1,4 +1,5 @@
 import {
+  originalPayee,
   TRANSFER_CATEGORY_ID,
   type Account,
   type CategoryExplanation,
@@ -88,8 +89,8 @@ export function WhyCategory({
         <li>
           <Typography.Text strong>The payee’s last category: </Typography.Text>
           {why.payeeCategoryId
-            ? `${name(why.payeeCategoryId)}, from the last earlier payment to “${transaction.payee}”.`
-            : `no earlier payment to “${transaction.payee}” has one.`}{' '}
+            ? `${name(why.payeeCategoryId)}, from the last earlier payment to “${originalPayee(transaction)}”.`
+            : `no earlier payment to “${originalPayee(transaction)}” has one.`}{' '}
           <Muted small>Used only when nothing above gives a category, and only as the transaction comes in from the bank.</Muted>
         </li>
       </ol>
@@ -115,7 +116,7 @@ function verdict(
     case 'rule':
       return `The rule “${(why.rules.find((rule) => rule.outcome === 'sets-category') as RuleStep).name}” gave it ${current}.`;
     case 'payee':
-      return `No schedule or rule gives it a category, so it took ${current}, the category last used for “${transaction.payee}”.`;
+      return `No schedule or rule gives it a category, so it took ${current}, the category last used for “${originalPayee(transaction)}”.`;
     case 'hand':
       return `You chose ${current} yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.`;
     case 'split':

@@ -256,3 +256,56 @@ describe('scheduled transaction form', () => {
     expect(within(row).getByText('£3,000.00')).toBeInTheDocument();
   });
 });
+
+describe('transfers', () => {
+  const accounts = [account(), account({ id: 'acc-2', name: 'Holiday' }), account({ id: 'old', name: 'Earlier moves', closed: true })];
+  const transfer = (id: string, originalPayee: string, transferAccountId: string) =>
+    tx(id, { payee: 'Transfer', originalPayee, categoryId: 'transfer', transferAccountId });
+
+  it('makes rules and schedules by the name a transfer came with', () => {
+    const atm = transfer('t1', 'ATM', 'acc-2') as never;
+    expect(ruleFrom(atm)).toEqual({ name: 'ATM', query: 'payee = ATM', categoryId: 'transfer:acc-2' });
+    expect(scheduleFrom(atm)).toMatchObject({ name: 'ATM', query: expect.stringContaining('payee ~~ ATM') });
+  });
+
+  it('shows the one payee, where the money went, and what it came as unless that says no more', async () => {
+    setup([transfer('t1', 'ATM', 'acc-2'), transfer('t2', 'Holiday', 'acc-2'), transfer('t3', 'Bills Pot', 'old')], {
+      'GET /api/accounts': accounts,
+    });
+    renderApp('/transactions?accountId=all');
+    const rows = await screen.findAllByTestId('transaction-Transfer');
+    expect(rows.map((row) => within(row).getByLabelText<HTMLInputElement>('Category for Transfer').value)).toEqual([
+      'Transfer: Holiday',
+      'Transfer: Holiday',
+      // Closed accounts can't be chosen, but still have a name.
+      'Transfer: Earlier moves',
+    ]);
+    const payee = (row: HTMLElement) => row.querySelector('.c-payee');
+    expect(payee(rows[0]!)).toHaveTextContent('TransferATM');
+    expect(payee(rows[1]!)?.textContent).toBe('Transfer');
+    expect(payee(rows[2]!)).toHaveTextContent('TransferBills Pot');
+  });
+
+  it('can’t have their payee edited, though the rest can be', async () => {
+    const api = setup([transfer('t1', 'ATM', 'acc-2')], { 'GET /api/accounts': accounts, 'PATCH /api/transactions/t1': {} });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'More for Transfer' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const form = await screen.findByRole('form', { name: 'Edit transaction' });
+    expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
+    expect(within(form).getByLabelText('Payee')).toBeDisabled();
+    await user.type(within(form).getByLabelText('Memo'), 'Market');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toMatchObject({ memo: 'Market' }));
+    expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).not.toHaveProperty('payee');
+  });
+
+  it('can’t be chosen to merge on the Payees page', async () => {
+    const payee = (name: string) => ({ name, count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: [] });
+    setup([], { 'GET /api/payees': [payee('Transfer'), payee('Tesco')], 'GET /api/payees/similar': [] });
+    renderApp('/payees');
+    expect(await screen.findByTestId('payee-Transfer')).toBeInTheDocument();
+    expect(screen.getByLabelText('Choose Tesco')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Choose Transfer')).not.toBeInTheDocument();
+  });
+});

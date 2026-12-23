@@ -1,8 +1,9 @@
+import { TRANSFER_PAYEE } from '@budget/core';
 import { AutoComplete } from 'antd';
 import { usePayees } from '../queries.ts';
 import { Field, type FieldProps } from '../ui.tsx';
 
-/** A payee, suggesting the ones already in use, most used first, that contain what's typed. */
+/** A payee, suggesting the ones already in use but transfers' own, most used first, that contain what's typed. */
 export function PayeeField({
   value,
   onChange,
@@ -18,7 +19,7 @@ export function PayeeField({
           value={value}
           placeholder={placeholder}
           onChange={onChange}
-          options={(payees.data ?? []).map((payee) => ({ value: payee.name }))}
+          options={(payees.data ?? []).filter((payee) => payee.name !== TRANSFER_PAYEE).map((payee) => ({ value: payee.name }))}
           showSearch={{
             filterOption: (typed, option) => (option?.value as string).toLowerCase().includes(typed.trim().toLowerCase()),
           }}

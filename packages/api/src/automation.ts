@@ -9,6 +9,7 @@ import {
   INCOME_CATEGORY_ID,
   nextDue,
   nextPayment,
+  originalPayee,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   type IsoDate,
@@ -143,7 +144,9 @@ export class Automation {
       const result = automate(transaction, rules, recurring, names);
       const categoryId = theirsToChange(transaction) ? (result.categoryId ?? transaction.categoryId) : transaction.categoryId;
       const recurringId = transaction.recurringId ?? result.recurringId;
-      const payee = result.payee !== null && result.payee !== transaction.payee ? result.payee : undefined;
+      // Transfers all have the one payee.
+      const isTransfer = transaction.categoryId === TRANSFER_CATEGORY_ID;
+      const payee = !isTransfer && result.payee !== null && result.payee !== transaction.payee ? result.payee : undefined;
       const memo = result.memo !== null && !transaction.memoByHand && result.memo !== transaction.memo ? result.memo : undefined;
       if (categoryId === transaction.categoryId && recurringId === transaction.recurringId && payee === undefined && memo === undefined)
         continue;
@@ -214,7 +217,7 @@ export class Automation {
       this.repository.listRules(),
       this.repository.listRecurring(),
       this.names(),
-      this.repository.previousPayeeCategory(transaction),
+      this.repository.previousPayeeCategory({ ...transaction, payee: originalPayee(transaction) }),
     ]);
     return explainCategory(transaction, rules, recurring, payeeCategoryId, names);
   }

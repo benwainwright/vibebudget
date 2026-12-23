@@ -11,6 +11,8 @@ export interface Searchable {
   date: IsoDate;
   amount: Minor;
   payee: string;
+  /** The name a transfer came with, which finds it as well as its payee does. */
+  originalPayee?: string;
   memo: string;
   note?: string;
   tags?: readonly string[];
@@ -93,8 +95,12 @@ function inRange(date: IsoDate, operator: QueryOperator, range: { from: IsoDate;
   }
 }
 
-/** The payee, and any split part's own payee. */
-const payees = (item: Searchable) => [item.payee, ...(item.splits ?? []).flatMap((split) => (split.payee ? [split.payee] : []))];
+/** The payee, the name a transfer came with, and any split part's own payee. */
+const payees = (item: Searchable) => [
+  item.payee,
+  ...(item.originalPayee === undefined ? [] : [item.originalPayee]),
+  ...(item.splits ?? []).flatMap((split) => (split.payee ? [split.payee] : [])),
+];
 
 function matchesCompare(field: QueryField, operator: QueryOperator, value: QueryValue, item: Searchable, names: QueryNames): boolean {
   switch (field) {

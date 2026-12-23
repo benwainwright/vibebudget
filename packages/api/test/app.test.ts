@@ -750,7 +750,7 @@ describe('Monzo', () => {
     const payees = (await m.call('GET', `/transactions?accountId=${account.id}`)).body.items.map(
       (transaction: { payee: string }) => transaction.payee,
     );
-    expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Holiday', 'Landlord Ltd', 'Starting balance']);
+    expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Starting balance', 'Transfer']);
     expect((await m.repository.getBankLink(reference)).requisitionId).toBe('user_mock');
     const stored = await m.repository.getBankToken(reference);
     expect(stored).not.toContain('access_');

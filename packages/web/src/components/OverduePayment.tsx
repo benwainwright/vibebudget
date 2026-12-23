@@ -1,4 +1,4 @@
-import type { ScheduledPayment, Transaction } from '@budget/core';
+import { originalPayee, type ScheduledPayment, type Transaction } from '@budget/core';
 import { Alert, Button, Flex, Input, Spin, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -46,7 +46,7 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
   const wanted = search.trim().toLowerCase();
   const found = (options.data ?? []).filter(
     (option: Transaction) =>
-      `${option.payee} ${option.memo}`.toLowerCase().includes(wanted) || money(Math.abs(option.amount)).includes(wanted),
+      `${originalPayee(option)} ${option.memo}`.toLowerCase().includes(wanted) || money(Math.abs(option.amount)).includes(wanted),
   );
 
   return (
@@ -89,10 +89,10 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
                 role="listitem"
                 className="picker-option"
                 onClick={() => choose(option.id)}
-                data-testid={`option-${option.payee}`}
+                data-testid={`option-${originalPayee(option)}`}
               >
                 <Flex vertical gap={0}>
-                  <span>{option.payee}</span>
+                  <span>{originalPayee(option)}</span>
                   <Muted small>
                     {formatDate(option.date)} · {accountName(option.accountId)}
                   </Muted>

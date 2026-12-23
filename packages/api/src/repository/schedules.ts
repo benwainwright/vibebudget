@@ -3,6 +3,7 @@ import {
   fitSplits,
   isPaid,
   OVERDUE_DAYS,
+  originalPayee,
   pairDistance,
   payments,
   SPLIT_CATEGORY_ID,
@@ -189,7 +190,10 @@ export class ScheduleStore extends ImportStore {
       );
     const tolerance = toleranceDays(schedule.frequency);
     const distance = (transaction: Transaction) =>
-      pairDistance({ date: due, amount: amount ?? transaction.amount, payee: schedule.name }, transaction);
+      pairDistance(
+        { date: due, amount: amount ?? transaction.amount, payee: schedule.name },
+        { ...transaction, payee: originalPayee(transaction) },
+      );
     return (
       rows
         .map((row) => toTransaction(row.transaction))

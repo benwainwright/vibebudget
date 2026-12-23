@@ -1,4 +1,12 @@
-import { type BankProviderId, type SortOrder, type Transaction, type TransactionSort } from '@budget/core';
+import {
+  TRANSFER_CATEGORY_ID,
+  TRANSFER_PAYEE,
+  withShownPayee,
+  type BankProviderId,
+  type SortOrder,
+  type Transaction,
+  type TransactionSort,
+} from '@budget/core';
 import { desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError } from '../errors.ts';
@@ -130,8 +138,15 @@ export function toIso(value: string | null): string | null {
   return value === null ? null : new Date(value.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();
 }
 
+/**
+ * The payee a transaction shows. The name a transfer came with stays in the
+ * table, for rules to go by and to go back to if it stops being a transfer.
+ * Written in full, not as parameters, so it can be grouped by.
+ */
+export const SHOWN_PAYEE = sql<string>`case when ${schema.transactions.categoryId} = ${sql.raw(`'${TRANSFER_CATEGORY_ID}'`)} then ${sql.raw(`'${TRANSFER_PAYEE}'`)} else ${schema.transactions.payee} end`;
+
 export function toTransaction(row: TransactionRow): Transaction {
-  return {
+  return withShownPayee({
     id: row.id,
     accountId: row.accountId,
     date: row.date,
@@ -149,7 +164,7 @@ export function toTransaction(row: TransactionRow): Transaction {
     transferAccountId: row.transferAccountId,
     awaitingBank: row.awaitingBank,
     ...(row.pendingImportId === null ? {} : { pendingImportId: row.pendingImportId }),
-  };
+  });
 }
 
 /** One key for a pending payment, from its account and the bank's id. */
@@ -190,7 +205,7 @@ export function decodeCursor(cursor: string, keyed: boolean): Cursor {
 /** Sorting by anything else keeps the newest first among equals, then a fixed order. */
 export const SORT_COLUMNS: Record<Exclude<TransactionSort, 'date'>, SQL | typeof schema.transactions.amount> = {
   amount: schema.transactions.amount,
-  payee: sql`lower(${schema.transactions.payee})`,
+  payee: sql`lower(${SHOWN_PAYEE})`,
   category: sql`lower(${schema.categories.name})`,
   account: sql`lower(${schema.accounts.name})`,
 };

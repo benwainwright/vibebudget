@@ -2,6 +2,8 @@ import {
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   TRANSFER_NEEDS_ACCOUNT,
+  TRANSFER_PAYEE,
+  TRANSFER_PAYEE_FIXED,
   type Split,
   INCOME_CATEGORY_ID,
   type CreateTransactionInput,
@@ -466,6 +468,12 @@ export class TransactionStore extends PendingStore {
       if (current.categoryId === SPLIT_CATEGORY_ID && current.amount !== fields.amount) {
         throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
       }
+    }
+    const categoryId = transferAccountId ? TRANSFER_CATEGORY_ID : fields.categoryId === undefined ? current.categoryId : fields.categoryId;
+    if (categoryId === TRANSFER_CATEGORY_ID && fields.payee !== undefined) {
+      // Sent back as it was, it isn't being changed.
+      if (fields.payee !== TRANSFER_PAYEE && fields.payee !== current.payee) throw new BadRequestError(TRANSFER_PAYEE_FIXED);
+      delete fields.payee;
     }
     // A category you choose stays, whatever rules and schedules say; choosing none hands it back to them.
     const recategorised = fields.categoryId !== undefined || transferAccountId !== undefined;

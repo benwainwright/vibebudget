@@ -74,7 +74,7 @@ describe('bulk editing transactions', () => {
     const keep = await spend('Keep');
     await t.call('PATCH', `/transactions/${a}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
     const otherSide = ((await t.call('GET', `/transactions?accountId=${cash}`)).body.items as { id: string; payee: string }[]).find(
-      (tx) => tx.payee === 'ATM',
+      (tx) => tx.payee === 'Transfer',
     )?.id as string;
     const result = await t.call('POST', '/transactions/bulk-delete', { ids: [a, otherSide, b] });
     expect(result.status).toBe(200);

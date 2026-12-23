@@ -160,3 +160,15 @@ describe('settling by hand with Monzo', () => {
     expect(await delis()).toEqual([expect.objectContaining({ amount: -450 })]);
   });
 });
+
+describe('a pending payment that is a transfer', () => {
+  it('has the payee transfers have, and settles with its own name kept', async () => {
+    await t.repository.replacePending(bank, [pending('move', { payee: 'ATM' })]);
+    const chosen = await t.call('PUT', `/pending/${bank}/move`, { categoryId: 'transfer', transferAccountId: cash });
+    expect(chosen.body).toMatchObject({ payee: 'Transfer', originalPayee: 'ATM' });
+    expect((await t.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Transfer', originalPayee: 'ATM' })]);
+    const settled = (await settle('move')).body;
+    expect(settled).toMatchObject({ payee: 'Transfer', originalPayee: 'ATM' });
+    expect((await t.call('PATCH', `/transactions/${settled.id}`, { categoryId: food })).body.payee).toBe('ATM');
+  });
+});

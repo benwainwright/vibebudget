@@ -106,7 +106,7 @@ test('moves money to another account by choosing it as the category', async () =
   await api.transaction(current, 'Cash machine', -20);
   await app.reload();
   await transactions.categorise('Cash machine', 'Transfer: Savings');
-  await expect(transactions.category('Cash machine')).toHaveValue('Transfer: Savings');
+  await expect(transactions.category('Transfer')).toHaveValue('Transfer: Savings');
   await expect(app.shell.account('Savings')).toContainText('£21.00');
 });
 

@@ -1,4 +1,4 @@
-import { TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
+import { TRANSFER_CATEGORY_ID, TRANSFER_PAYEE_FIXED, conditionsToQuery, type Condition } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Automation } from '../src/automation.ts';
 import type { ImportedTransaction } from '../src/repository/index.ts';
@@ -39,7 +39,8 @@ describe('transfers', () => {
     expect(other).toMatchObject({
       amount: 2000,
       date: '2026-12-10',
-      payee: 'ATM',
+      payee: 'Transfer',
+      originalPayee: 'ATM',
       categoryId: TRANSFER_CATEGORY_ID,
       transferAccountId: current,
       source: 'manual',
@@ -80,8 +81,8 @@ describe('transfers', () => {
     ]);
     const imported = async (importId: string) =>
       (await inAccount(savings)).find(
-        (tx: { importId?: string; payee: string; date: string }) =>
-          tx.payee === 'From current' && tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'),
+        (tx: { payee: string; originalPayee?: string; date: string }) =>
+          (tx.originalPayee ?? tx.payee) === 'From current' && tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'),
       );
     await patch(out.id, { transferAccountId: savings });
     const near = await imported('near');
@@ -207,7 +208,7 @@ describe('transfer rules', () => {
         { importId: 'c2', date: '2026-12-12', amount: 999, payee: 'Other', memo: '' },
       ]),
     ).toBe(1);
-    const claimed = (await inAccount(cash)).find((tx: { payee: string }) => tx.payee === 'Deposit');
+    const claimed = (await inAccount(cash)).find((tx: { originalPayee?: string }) => tx.originalPayee === 'Deposit');
     // The nearer of the two waiting sides is taken.
     expect(claimed).toMatchObject({ source: 'bank', date: '2026-12-12', transferAccountId: current });
     expect((await inAccount(current)).find((tx: { id: string }) => tx.id === atm.id).transferAccountId).toBe(cash);
@@ -224,5 +225,72 @@ describe('transfer rules', () => {
     expect(
       await t.repository.importTransactions(savings, [{ importId: 's1', date: '2026-12-30', amount: 700, payee: 'Late', memo: '' }]),
     ).toBe(1);
+  });
+});
+
+describe('the payee of transfers', () => {
+  it('is always “Transfer”, and gives way to its own name when it stops being one', async () => {
+    const atm = await spend(current, -2000);
+    const made = (await patch(atm.id, { transferAccountId: cash })).body;
+    expect(made).toMatchObject({ payee: 'Transfer', originalPayee: 'ATM' });
+
+    const refused = await patch(atm.id, { payee: 'Cash machine' });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toBe(TRANSFER_PAYEE_FIXED);
+    // Sent back as it is, or was, it isn't a change, and the rest is saved.
+    expect((await patch(atm.id, { payee: 'Transfer', memo: 'one' })).body).toMatchObject({ originalPayee: 'ATM', memo: 'one' });
+    expect((await patch(atm.id, { payee: 'ATM', memo: 'two' })).body).toMatchObject({ payee: 'Transfer', memo: 'two' });
+    const bulk = (await t.call('POST', '/transactions/bulk', { ids: [atm.id], payee: 'Cash machine' })).body;
+    expect(bulk).toEqual({ changed: 0, skipped: [{ id: atm.id, reason: TRANSFER_PAYEE_FIXED }] });
+    // Nor can it be given one as it becomes a transfer.
+    const other = await spend(current, -100);
+    expect((await patch(other.id, { payee: 'Cash machine', transferAccountId: cash })).status).toBe(400);
+
+    const back = (await patch(atm.id, { categoryId: null, payee: 'Cash machine' })).body;
+    expect(back.payee).toBe('Cash machine');
+    expect(back).not.toHaveProperty('originalPayee');
+    await patch(atm.id, { transferAccountId: cash });
+    expect((await patch(atm.id, { categoryId: null })).body.payee).toBe('Cash machine');
+  });
+
+  it('is one payee to list, search and sort by, which can’t be merged', async () => {
+    await spend(current, -2000, { transferAccountId: cash });
+    await spend(current, -3000, { payee: 'To savings', transferAccountId: savings });
+    await spend(current, -500, { payee: 'Zoo' });
+    await spend(current, -500, { payee: 'Transfers' });
+    const payees = (await t.call('GET', '/payees')).body.map((payee: { name: string; count: number }) => [payee.name, payee.count]);
+    expect(payees).toEqual([
+      ['Transfer', 4],
+      ['Transfers', 1],
+      ['Zoo', 1],
+    ]);
+    expect((await t.call('GET', '/payees/similar')).body).toEqual([]);
+    expect((await t.call('POST', '/payees/merge', { payees: ['Transfer', 'Zoo'], name: 'Zoo' })).status).toBe(400);
+    expect((await t.call('POST', '/payees/merge', { payees: ['Zoo'], name: 'Transfer' })).status).toBe(400);
+
+    const found = async (query: string) =>
+      (await t.call('GET', `/transactions?accountId=${current}&${query}`)).body.items.map(
+        (tx: { payee: string; amount: number }) => `${tx.payee} ${tx.amount}`,
+      );
+    expect((await found('q=payee%20%3D%20Transfer')).sort()).toEqual(['Transfer -2000', 'Transfer -3000']);
+    // What it came as still finds it.
+    expect(await found('q=atm')).toEqual(['Transfer -2000']);
+    expect((await found('sort=payee&order=asc')).map((row: string) => row.split(' ')[0])).toEqual([
+      'Transfer',
+      'Transfer',
+      'Transfers',
+      'Zoo',
+    ]);
+  });
+
+  it('leaves rules going by the name it came with, without renaming it', async () => {
+    const atm = await spend(current, -2000, { transferAccountId: cash });
+    const query = q([{ type: 'text', field: 'payee', operator: 'is', value: 'ATM' }]);
+    await t.call('POST', '/rules', { name: 'Name', query, payee: 'Cash machine' });
+    await t.call('POST', '/rules', { name: 'To cash', query, categoryId: 'transfer', transferAccountId: cash });
+    expect(await new Automation(t.repository).apply()).toMatchObject({ renamed: 0 });
+    const why = (await t.call('GET', `/transactions/${atm.id}/category-explanation`)).body;
+    expect(why.rules.map((rule: { name: string }) => rule.name)).toEqual(['Name', 'To cash']);
+    expect((await patch(atm.id, { categoryId: null })).body.payee).toBe('ATM');
   });
 });

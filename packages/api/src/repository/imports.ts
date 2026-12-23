@@ -1,6 +1,7 @@
 import {
   fitSplits,
   isPaid,
+  originalPayee,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   INCOME_CATEGORY_ID,
@@ -208,14 +209,14 @@ export class ImportStore extends TypedInStore {
   async settlePending(accountId: string, importId: string): Promise<Transaction> {
     const payment = (await this.listPending(accountId)).find((candidate) => candidate.importId === importId);
     if (!payment) throw new NotFoundError('Pending payment', importId);
-    const { date, amount, payee, memo, recurringId } = payment;
+    const { date, amount, memo, recurringId } = payment;
     const typed = payment.typedId !== undefined;
     await this.importNew(accountId, [
       {
         importId,
         date,
         amount,
-        payee,
+        payee: originalPayee(payment),
         memo,
         recurringId,
         // One typed in keeps its own payee and category.

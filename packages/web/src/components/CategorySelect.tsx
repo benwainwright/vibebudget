@@ -119,7 +119,14 @@ export function CategorySelect({
  * of transactions has one per row, and full pickers for hundreds of rows
  * make the page slow to draw.
  */
-export function LazyCategorySelect(props: Props & { onSplit?: () => void }) {
+export function LazyCategorySelect({
+  accounts,
+  ...props
+}: Props & {
+  /** Every account, to name a transfer's other one by, closed or not. */
+  accounts: Account[] | undefined;
+  onSplit?: () => void;
+}) {
   const [active, setActive] = useState(false);
   if (active) {
     return (
@@ -142,7 +149,7 @@ export function LazyCategorySelect(props: Props & { onSplit?: () => void }) {
       />
     );
   }
-  const name = props.value === null ? '' : categoryName(props.value, props.categories, props.transferAccounts);
+  const name = props.value === null ? '' : categoryName(props.value, props.categories, accounts);
   // A plain input, as an Ant Design one costs too much to draw a hundred times.
   return (
     <input

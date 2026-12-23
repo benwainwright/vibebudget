@@ -3,7 +3,9 @@ import {
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   canPairByItself,
+  originalPayee,
   pairDistance,
+  withShownPayee,
   type Account,
   type PendingTransaction,
 } from '@budget/core';
@@ -24,7 +26,8 @@ type PendingChoice = { categoryId: string; transferAccountId: string | null; cat
 export class PendingStore extends AccountStore {
   /**
    * Pending payments, newest first, in one account or all of them. One paired
-   * with a transaction typed in shows its payee and category.
+   * with a transaction typed in shows its payee and category, and a transfer
+   * the payee they all have.
    */
   async listPending(accountId?: string): Promise<PendingTransaction[]> {
     const [rows, taken] = await Promise.all([
@@ -37,7 +40,9 @@ export class PendingStore extends AccountStore {
     ]);
     return rows.map((row) => {
       const typed = taken.get(pendingKey(row));
-      return typed ? { ...row, payee: typed.payee, categoryId: typed.categoryId, transferAccountId: null, typedId: typed.id } : row;
+      return withShownPayee<PendingTransaction>(
+        typed ? { ...row, payee: typed.payee, categoryId: typed.categoryId, transferAccountId: null, typedId: typed.id } : row,
+      );
     });
   }
 
@@ -248,7 +253,7 @@ export class PendingStore extends AccountStore {
       .set({ categoryId, transferAccountId, chosen: true })
       .where(where)
       .returning();
-    return updated as PendingTransaction;
+    return withShownPayee(updated as PendingTransaction);
   }
 
   /** Pairs transactions typed in and waiting with the account's pending payments that are surely them. */
@@ -267,7 +272,9 @@ export class PendingStore extends AccountStore {
     ).map((row) => ({ ...row, split: row.categoryId === SPLIT_CATEGORY_ID }));
     if (waiting.length === 0) return;
     const taken = await this.pendingTaken();
-    const free = (await this.listPending(accountId)).filter((payment) => !taken.has(pendingKey(payment)));
+    const free = (await this.listPending(accountId))
+      .filter((payment) => !taken.has(pendingKey(payment)))
+      .map((payment) => ({ ...payment, payee: originalPayee(payment) }));
     for (const payment of free) {
       const [typed] = waiting
         .filter((candidate) => canPairByItself(candidate, payment))

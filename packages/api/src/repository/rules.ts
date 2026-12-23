@@ -3,6 +3,8 @@ import {
   quoteValue,
   TRANSFER_CATEGORY_ID,
   TRANSFER_NEEDS_ACCOUNT,
+  TRANSFER_PAYEE,
+  TRANSFER_PAYEE_FIXED,
   RULE_DOES_NOTHING,
   type MergePayeesInput,
   type PayeeSummary,
@@ -17,7 +19,7 @@ import {
 import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
-import { RULE_COLUMNS, id, ON_BOOKS } from './shared.ts';
+import { RULE_COLUMNS, id, ON_BOOKS, SHOWN_PAYEE } from './shared.ts';
 import { ScheduleStore } from './schedules.ts';
 
 /** The payees a query names exactly, if that's all it does: `payee = a` or `payee in [a, b]`. */
@@ -168,14 +170,14 @@ export class RuleStore extends ScheduleStore {
     const [rows, rules, tags] = await Promise.all([
       this.db
         .select({
-          name: schema.transactions.payee,
+          name: SHOWN_PAYEE,
           count: sql<number>`count(*)::int`,
           lastDate: sql<string>`max(${schema.transactions.date})`,
         })
         .from(schema.transactions)
-        .where(sql`${schema.transactions.payee} <> ''`)
-        .groupBy(schema.transactions.payee)
-        .orderBy(desc(sql`count(*)`), asc(schema.transactions.payee)),
+        .where(sql`${SHOWN_PAYEE} <> ''`)
+        .groupBy(SHOWN_PAYEE)
+        .orderBy(desc(sql`count(*)`), asc(SHOWN_PAYEE)),
       this.listRules(),
       this.payeeTagMap(),
     ]);
@@ -222,6 +224,7 @@ export class RuleStore extends ScheduleStore {
    * new name, and, if asked, adds a rule for each, so later ones get it too.
    */
   async mergePayees({ payees, name, addRules }: MergePayeesInput): Promise<{ renamed: number; rules: Rule[] }> {
+    if ([name, ...payees].includes(TRANSFER_PAYEE)) throw new BadRequestError(TRANSFER_PAYEE_FIXED);
     const others = [...new Set(payees)].filter((payee) => payee !== name);
     const renamed = others.length
       ? (

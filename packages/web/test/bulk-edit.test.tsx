@@ -90,7 +90,11 @@ describe('bulk editing transactions', () => {
     await user.click(await screen.findByLabelText('Choose Cafe'));
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
     form = await screen.findByRole('form', { name: 'Edit transactions' });
+    await user.type(within(form).getByLabelText('Payee'), 'Someone');
     await choose(user, form, 'Category', 'Transfer: Savings');
+    // Every transfer has the one payee.
+    expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
+    expect(within(form).getByLabelText('Payee')).toBeDisabled();
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
     await waitFor(() =>
       expect(api.sent('POST', '/api/transactions/bulk')[1]?.body).toEqual({

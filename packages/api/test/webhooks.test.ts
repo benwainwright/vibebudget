@@ -272,7 +272,13 @@ describe('Monzo webhooks', () => {
     });
     expect((await accounts()).find((account) => account.id === holiday.id)?.balance).toBe(holiday.balance + 2000);
     const [side] = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items;
-    expect(side).toMatchObject({ payee: 'Holiday', amount: -2000, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: holiday.id });
+    expect(side).toMatchObject({
+      payee: 'Transfer',
+      originalPayee: 'Holiday',
+      amount: -2000,
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: holiday.id,
+    });
 
     // A move out of the pot that hasn't settled waits, as a pending payment does.
     const pending = { ...move, id: 'tx_waiting', amount: 1500, settled: '', ...pot('pot_mock_holiday') };

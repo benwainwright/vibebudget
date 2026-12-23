@@ -2,6 +2,7 @@ import {
   SPLIT_CATEGORY_ID,
   addDays,
   canPairByItself,
+  originalPayee,
   pairDistance,
   PAIR_PICK_DAYS,
   type HandEntryInput,
@@ -114,13 +115,10 @@ export class TypedInStore extends TransactionStore {
   async pendingPairOptions(typedId: string): Promise<PendingTransaction[]> {
     const typed = await this.awaitingRow(typedId);
     const taken = await this.pendingTaken();
+    const distance = (payment: PendingTransaction) => pairDistance(typed, { ...payment, payee: originalPayee(payment) });
     return (await this.listPending())
       .filter((payment) => payment.amount < 0 === typed.amount < 0 && !taken.has(pendingKey(payment)))
-      .sort(
-        (a, b) =>
-          Number(b.accountId === typed.accountId) - Number(a.accountId === typed.accountId) ||
-          pairDistance(typed, a) - pairDistance(typed, b),
-      )
+      .sort((a, b) => Number(b.accountId === typed.accountId) - Number(a.accountId === typed.accountId) || distance(a) - distance(b))
       .slice(0, 20);
   }
 

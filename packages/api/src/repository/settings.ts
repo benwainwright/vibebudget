@@ -1,6 +1,7 @@
 import {
   INCOME_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
+  TRANSFER_PAYEE,
   type StatementRow,
   DASHBOARD_SECTIONS,
   pairKey,
@@ -128,7 +129,11 @@ export class SettingsStore extends RuleStore {
   /** Payees that look like one under several names, to merge, leaving out those you said aren't. */
   async similarPayees(): Promise<PayeeSummary[][]> {
     const [payees, notSame] = await Promise.all([this.listPayees(), this.getSetting<string[]>(NOT_SAME)]);
-    return similarPayees(payees, new Set(notSame ?? []));
+    // Transfers' payee is never merged with another.
+    return similarPayees(
+      payees.filter((payee) => payee.name !== TRANSFER_PAYEE),
+      new Set(notSame ?? []),
+    );
   }
 
   /**

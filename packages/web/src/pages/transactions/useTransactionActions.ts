@@ -1,4 +1,4 @@
-import { SPLIT_CATEGORY_ID, type PendingTransaction, type Split, type Transaction } from '@budget/core';
+import { SPLIT_CATEGORY_ID, withShownPayee, type PendingTransaction, type Split, type Transaction } from '@budget/core';
 import { client, unwrap } from '../../api.ts';
 import { adjustBalance, updateList, updateTransactions } from '../../cache.ts';
 import { useOptimistic } from '../../queries.ts';
@@ -13,7 +13,9 @@ export function useTransactionActions() {
     // A transfer adds or takes away its other side, in another account.
     affects: [['transactions'], ['budget'], ['accounts']],
     update: (queryClient, { id, ...changes }) =>
-      updateTransactions(queryClient, (transaction) => (transaction.id === id ? { ...transaction, ...changes } : transaction)),
+      updateTransactions(queryClient, (transaction) =>
+        transaction.id === id ? withShownPayee({ ...transaction, ...changes }) : transaction,
+      ),
   });
   const split = useOptimistic({
     mutationFn: (input: { id: string; splits: Split[] }) =>
@@ -22,7 +24,9 @@ export function useTransactionActions() {
     affects: [['transactions'], ['budget'], ['accounts']],
     update: (queryClient, { id, splits }) =>
       updateTransactions(queryClient, (transaction) =>
-        transaction.id === id ? { ...transaction, splits, categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null } : transaction,
+        transaction.id === id
+          ? withShownPayee({ ...transaction, splits, categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null })
+          : transaction,
       ),
   });
   const categorisePending = useOptimistic({
@@ -38,7 +42,9 @@ export function useTransactionActions() {
     update: (queryClient, { payment, ...choice }) => {
       for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
         updateList<PendingTransaction>(queryClient, queryKey, (list) =>
-          list.map((item) => (item.accountId === payment.accountId && item.importId === payment.importId ? { ...item, ...choice } : item)),
+          list.map((item) =>
+            item.accountId === payment.accountId && item.importId === payment.importId ? withShownPayee({ ...item, ...choice }) : item,
+          ),
         );
       }
     },

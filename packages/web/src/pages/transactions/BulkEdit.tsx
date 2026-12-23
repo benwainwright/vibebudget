@@ -1,4 +1,13 @@
-import { MAX_TAGS, type Account, type BulkResult, type Category, type CategoryGroup, type Transaction } from '@budget/core';
+import {
+  MAX_TAGS,
+  TRANSFER_CATEGORY_ID,
+  TRANSFER_PAYEE,
+  type Account,
+  type BulkResult,
+  type Category,
+  type CategoryGroup,
+  type Transaction,
+} from '@budget/core';
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { Button, Flex, Input, Modal, Popconfirm, Select, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -61,9 +70,10 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
     onDone,
   );
   const theirTags = [...new Set(selected.flatMap((transaction) => transaction.tags))].sort();
+  const toTransfer = fromChoice(category).categoryId === TRANSFER_CATEGORY_ID;
   const changes = {
     ...(category === KEEP ? {} : category === NONE ? { categoryId: null, transferAccountId: null } : fromChoice(category)),
-    ...(payee.trim() ? { payee: payee.trim() } : {}),
+    ...(payee.trim() && !toTransfer ? { payee: payee.trim() } : {}),
     ...(addTags.length > 0 ? { addTags } : {}),
     ...(removeTags.length > 0 ? { removeTags } : {}),
   };
@@ -102,7 +112,15 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
           )}
         </Field>
         <Field label="Payee">
-          {(id) => <Input id={id} placeholder="Leave as it is" value={payee} onChange={(event) => setPayee(event.currentTarget.value)} />}
+          {(id) => (
+            <Input
+              id={id}
+              placeholder="Leave as it is"
+              value={toTransfer ? TRANSFER_PAYEE : payee}
+              disabled={toTransfer}
+              onChange={(event) => setPayee(event.currentTarget.value)}
+            />
+          )}
         </Field>
         <Field label="Add tags">
           {(id) => (

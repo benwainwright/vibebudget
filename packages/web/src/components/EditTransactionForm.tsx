@@ -1,4 +1,12 @@
-import { MAX_TAGS, normaliseTag, SPLIT_CATEGORY_ID, toDecimalString, type Account, type Transaction } from '@budget/core';
+import {
+  MAX_TAGS,
+  normaliseTag,
+  SPLIT_CATEGORY_ID,
+  toDecimalString,
+  TRANSFER_CATEGORY_ID,
+  type Account,
+  type Transaction,
+} from '@budget/core';
 import { Button, Flex, Input, Segmented, Select } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -11,7 +19,8 @@ import { Field, Muted, TextField } from '../ui.tsx';
 
 export interface TransactionChanges {
   date: string;
-  payee: string;
+  /** Left out for a transfer, whose payee can't be changed. */
+  payee?: string;
   memo: string;
   note: string;
   tags: string[];
@@ -40,6 +49,7 @@ export function EditTransactionForm({
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(transaction.amount < 0 ? 'outflow' : 'inflow');
   const [amount, setAmount] = useState(toDecimalString(Math.abs(transaction.amount)));
   const split = transaction.categoryId === SPLIT_CATEGORY_ID;
+  const transfer = transaction.categoryId === TRANSFER_CATEGORY_ID;
   const other = transaction.transferAccountId ? accounts.find((account) => account.id === transaction.transferAccountId) : undefined;
   const save = useOptimistic({
     mutationFn: (changes: TransactionChanges) =>
@@ -60,7 +70,14 @@ export function EditTransactionForm({
       return;
     }
     const signed = direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
-    save.mutate({ date, payee: payee.trim(), memo: memo.trim(), note: note.trim(), tags: tidyTags(tags), amount: signed });
+    save.mutate({
+      date,
+      ...(transfer ? {} : { payee: payee.trim() }),
+      memo: memo.trim(),
+      note: note.trim(),
+      tags: tidyTags(tags),
+      amount: signed,
+    });
     onDone();
   };
 
@@ -69,7 +86,11 @@ export function EditTransactionForm({
       <Flex vertical gap={16}>
         <Flex gap={12} align="flex-start">
           <TextField label="Date" type="date" value={date} onChange={setDate} required style={{ flex: 1 }} />
-          <PayeeField label="Payee" value={payee} onChange={setPayee} style={{ flex: 1 }} />
+          {transfer ? (
+            <TextField label="Payee" value={payee} onChange={setPayee} disabled style={{ flex: 1 }} />
+          ) : (
+            <PayeeField label="Payee" value={payee} onChange={setPayee} style={{ flex: 1 }} />
+          )}
         </Flex>
         <Flex gap={12} align="flex-end">
           <Segmented

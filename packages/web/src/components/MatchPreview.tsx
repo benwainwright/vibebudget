@@ -1,4 +1,4 @@
-import { parseQuery, type Transaction } from '@budget/core';
+import { originalPayee, parseQuery, type Transaction } from '@budget/core';
 import { SearchOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Flex, Table, Typography } from 'antd';
@@ -44,7 +44,8 @@ export function MatchPreview({ query }: { query: string }) {
           dataSource={result.examples}
           columns={[
             { key: 'date', render: (_, transaction) => formatDate(transaction.date) },
-            { key: 'payee', dataIndex: 'payee' },
+            // The name a query for a rule would go by, for a transfer too.
+            { key: 'payee', render: (_, transaction) => originalPayee(transaction) },
             { key: 'amount', align: 'right', render: (_, transaction) => <Amount value={transaction.amount} /> },
           ]}
         />

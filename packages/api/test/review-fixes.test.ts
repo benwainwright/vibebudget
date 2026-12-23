@@ -56,7 +56,13 @@ describe('split parts that are transfers', () => {
       { categoryId: TRANSFER_CATEGORY_ID, amount: -4000, payee: 'Cashback', transferAccountId: cash },
     ]);
     const [side] = await inAccount(cash);
-    expect(side).toMatchObject({ amount: 4000, payee: 'Cashback', categoryId: TRANSFER_CATEGORY_ID, transferAccountId: current });
+    expect(side).toMatchObject({
+      amount: 4000,
+      payee: 'Transfer',
+      originalPayee: 'Cashback',
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: current,
+    });
 
     // The side follows the split's date.
     await t.call('PATCH', `/transactions/${shop.id}`, { date: '2026-12-11' });
@@ -67,7 +73,7 @@ describe('split parts that are transfers', () => {
       { categoryId: food.id, amount: -5000 },
       { categoryId: TRANSFER_CATEGORY_ID, amount: -5000, transferAccountId: cash },
     ]);
-    expect(await inAccount(cash)).toEqual([expect.objectContaining({ amount: 5000, payee: 'Supermarket' })]);
+    expect(await inAccount(cash)).toEqual([expect.objectContaining({ amount: 5000, payee: 'Transfer' })]);
 
     // A part can't move money to the account it's already in, or to one that isn't there.
     const transferPart = (transfer: Record<string, unknown>) =>

@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type PendingTransaction, type Transaction } from '@budget/core';
+import { INCOME_CATEGORY_ID, originalPayee, SPLIT_CATEGORY_ID, type PendingTransaction, type Transaction } from '@budget/core';
 import { ClockCircleOutlined } from '@ant-design/icons';
 import type { QueryClient } from '@tanstack/react-query';
 import { Button, Card, Flex, Popconfirm, Spin, Tag, Typography } from 'antd';
@@ -95,11 +95,11 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
                     onDone();
                     pairPending.mutate(payment);
                   }}
-                  data-testid={`pending-option-${payment.payee}`}
+                  data-testid={`pending-option-${originalPayee(payment)}`}
                 >
                   <Flex vertical gap={0}>
                     <span>
-                      {payment.payee} <Tag>Pending</Tag>
+                      {originalPayee(payment)} <Tag>Pending</Tag>
                     </span>
                     <Muted small>
                       {differs

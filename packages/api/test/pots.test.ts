@@ -276,7 +276,7 @@ describe('pots', () => {
       [10000, TRANSFER_CATEGORY_ID, accountId],
     ]);
     const main = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items.filter(
-      (item: { payee: string }) => item.payee === 'Holiday',
+      (item: { originalPayee?: string }) => item.originalPayee === 'Holiday',
     );
     expect(main.map((move: { amount: number; transferAccountId: string }) => [move.amount, move.transferAccountId])).toEqual([
       [2500, holiday.id],
@@ -306,7 +306,7 @@ describe('pots', () => {
     ).toEqual(
       expect.arrayContaining([
         ['Water Co', -1500, null],
-        ['Bills', 1500, TRANSFER_CATEGORY_ID],
+        ['Transfer', 1500, TRANSFER_CATEGORY_ID],
       ]),
     );
     expect(fromPot).toHaveLength(2);
@@ -484,7 +484,7 @@ describe('pots as accounts', () => {
     const [opening] = (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items.filter(
       (item: { categoryId: string }) => item.categoryId === TRANSFER_CATEGORY_ID,
     );
-    expect(opening).toMatchObject({ payee: 'Starting balance', amount: -10000, date: '2026-12-10' });
+    expect(opening).toMatchObject({ payee: 'Transfer', originalPayee: 'Starting balance', amount: -10000, date: '2026-12-10' });
     // Only once.
     await m.call('POST', `/accounts/${accountId}/sync`);
     expect(await balances()).toEqual({ main: 120790, Holiday: 10000, Bills: 0, Later: 0 });

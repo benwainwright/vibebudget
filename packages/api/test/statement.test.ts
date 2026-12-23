@@ -144,7 +144,7 @@ describe('filling gaps from a bank’s export', () => {
       ['2026-01-03', -3_000, 4_000],
       ['2026-03-20', 2_000, 6_000],
     ]);
-    expect(items[2]).toMatchObject({ payee: 'Holiday Pot', transferAccountId: history.id });
+    expect(items[2]).toMatchObject({ payee: 'Transfer', originalPayee: 'Holiday Pot', transferAccountId: history.id });
     expect([await readyToAssign('2026-01'), await readyToAssign('2026-12')]).toEqual(before);
     // Again: nothing more, and the same account.
     expect((await send(csv, false, '?potMoves=true')).body).toMatchObject({ potMovesAdded: 0, startingBalanceChange: 0 });

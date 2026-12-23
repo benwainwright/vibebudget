@@ -1,4 +1,4 @@
-import { MAX_TAGS, type PayeeSummary } from '@budget/core';
+import { MAX_TAGS, TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
 import { CloseOutlined, MergeCellsOutlined, SearchOutlined } from '@ant-design/icons';
 import { Alert, AutoComplete, Button, Card, Checkbox, Flex, Input, Modal, Select, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -229,13 +229,15 @@ function Payees({ linked }: { linked: string }) {
           {
             key: 'choose',
             width: 48,
-            render: (_, payee) => (
-              <Checkbox
-                aria-label={`Choose ${payee.name}`}
-                checked={selected.includes(payee.name)}
-                onChange={(event) => toggle(payee.name, event.target.checked)}
-              />
-            ),
+            // Every transfer has the one payee, which can't be renamed.
+            render: (_, payee) =>
+              payee.name !== TRANSFER_PAYEE && (
+                <Checkbox
+                  aria-label={`Choose ${payee.name}`}
+                  checked={selected.includes(payee.name)}
+                  onChange={(event) => toggle(payee.name, event.target.checked)}
+                />
+              ),
           },
           {
             title: 'Payee',
