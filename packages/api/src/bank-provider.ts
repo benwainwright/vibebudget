@@ -96,6 +96,8 @@ export interface BankProvider {
   potPayments?(pot: { id: string; potAccountId: string }, since: string, linkId: string): Promise<PotPayments | null>;
   /** Makes sure the bank tells `url` about new transactions as they happen (Monzo). */
   ensureWebhook?(accountId: string, linkId: string, url: string): Promise<WebhookChanges>;
+  /** Access that works now, for the quick sync to ask the bank about an account directly (banks with pots). */
+  accessToken?(accountId: string, linkId: string): Promise<string>;
   /** Moves money into a pot (a positive amount) or out of it (negative). */
   movePot?(accountId: string, linkId: string, potId: string, amount: Minor, dedupeId: string): Promise<void>;
 }

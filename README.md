@@ -199,7 +199,8 @@ only asked for what's new and what was still pending.
 
 Monzo has no such limit, and doesn't say when a pot pays by card, so every
 minute the app asks it what your account and pots hold, and syncs if that has
-changed. What it saw last is kept in memory, so quiet minutes leave the
+changed. What it saw last is kept, encrypted, in Vercel's Runtime Cache, and quiet
+minutes are answered without starting the rest of the app, so they leave the
 database asleep: Neon's free plan would run out if it were woken every minute.
 It also syncs after an hour without changes, for payments that have settled.
 

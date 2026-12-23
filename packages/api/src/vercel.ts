@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { getRequestListener } from '@hono/node-server';
-import { bootstrap } from './bootstrap.ts';
+import { getCache } from '@vercel/functions';
+import { quietMinute } from './bank-watch.ts';
+import { bootstrap, createWatch } from './bootstrap.ts';
 import { loadConfig } from './config.ts';
 
 // Vercel Function entry point, bundled into api/_lib/server.mjs by
@@ -9,13 +11,25 @@ import { loadConfig } from './config.ts';
 // reused across invocations.
 // If starting up fails, such as when the database can't be reached, the error
 // is logged and the next request tries again, rather than the instance crashing.
+// It starts with the first request that needs it. The quick sync runs every
+// minute, often in a new instance, and starting opens the database: quiet
+// minutes are answered without it, so the database can sleep.
+const config = loadConfig(process.env);
+const WATCH_KEY = 'bank-watch';
+const watch = createWatch(config, {
+  // Vercel's Runtime Cache is shared by every instance.
+  get: async () => ((await getCache().get(WATCH_KEY)) as string | null | undefined) ?? null,
+  set: (value) => getCache().set(WATCH_KEY, value, { ttl: 24 * 60 * 60 }),
+});
+
 let ready: ReturnType<typeof bootstrap> | undefined;
 const start = () =>
-  (ready ??= bootstrap(loadConfig(process.env), fileURLToPath(new URL('./drizzle', import.meta.url))).catch((error: unknown) => {
+  (ready ??= bootstrap(config, fileURLToPath(new URL('./drizzle', import.meta.url)), watch).catch((error: unknown) => {
     ready = undefined;
     console.error('The API couldn’t start:', error);
     throw error;
   }));
-void start().catch(() => undefined);
 
-export default getRequestListener(async (request) => (await start()).app.fetch(request));
+export default getRequestListener(
+  async (request) => (await quietMinute(request, config.cronSecret, watch)) ?? (await start()).app.fetch(request),
+);

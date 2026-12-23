@@ -9,7 +9,6 @@ import { EnableBankingError } from './enablebanking/client.ts';
 import { MonzoError } from './monzo/client.ts';
 import { GoCardlessError } from './gocardless/client.ts';
 import { AutoBudgeter } from './auto-budget.ts';
-import { BankWatch } from './bank-watch.ts';
 import { PotSync } from './pot-sync.ts';
 import { Warnings, webPushSender } from './warnings.ts';
 import { type AppContext, type AppDependencies, bearer } from './routes/context.ts';
@@ -37,7 +36,6 @@ export function createApp(deps: AppDependencies) {
   const buildId = deps.buildId ?? String(Date.now());
   const automation = new Automation(repository);
   const pots = new PotSync(repository, bank, now);
-  const watch = new BankWatch(bank, now);
   const warnings = new Warnings(repository, now, deps.sendPush ?? webPushSender(deps.authSecret));
   const autoBudgeter = new AutoBudgeter(repository, pots, now, warnings);
 
@@ -90,7 +88,7 @@ export function createApp(deps: AppDependencies) {
     if (c.res.status === 200) for (const [name, value] of Object.entries(headers)) c.res.headers.set(name, value);
   });
 
-  const context: AppContext = { deps, repository, bank, now, automation, pots, watch, autoBudgeter, warnings };
+  const context: AppContext = { deps, repository, bank, now, automation, pots, autoBudgeter, warnings };
   return app
     .route('/', authRoutes(context))
     .route('/', bankRoutes(context))

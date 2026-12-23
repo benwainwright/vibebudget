@@ -1,5 +1,6 @@
 import { createApp } from './app.ts';
 import { BankService } from './bank-service.ts';
+import { BankWatch, memoryStore, type WatchStore } from './bank-watch.ts';
 import type { Config } from './config.ts';
 import { openDatabase } from './db/client.ts';
 import type { BankProvider } from './bank-provider.ts';
@@ -12,8 +13,12 @@ import { MonzoProvider } from './monzo/provider.ts';
 import { Repository } from './repository/index.ts';
 import { EncryptedTokenStore } from './token-store.ts';
 
+/** Watches Monzo for the quick sync; null without Monzo. It needs no database. */
+export const createWatch = (config: Config, store: WatchStore): BankWatch | null =>
+  config.monzo && new BankWatch(store, config.authSecret, new MonzoClient(config.monzo));
+
 /** Wires the app together from configuration. */
-export async function bootstrap(config: Config, migrationsFolder: string) {
+export async function bootstrap(config: Config, migrationsFolder: string, watch = createWatch(config, memoryStore())) {
   const database = await openDatabase(config.databaseUrl, migrationsFolder);
   const repository = new Repository(database.db);
   // The first one configured is the default on the linking page.
@@ -26,6 +31,7 @@ export async function bootstrap(config: Config, migrationsFolder: string) {
   const app = createApp({
     repository,
     bank: new BankService(repository, providers),
+    watch,
     appPassword: config.appPassword,
     authSecret: config.authSecret,
     cronSecret: config.cronSecret,

@@ -10,6 +10,7 @@ import {
   TRANSFER_CATEGORY_ID,
 } from '@budget/core';
 import { Automation } from './automation.ts';
+import type { WatchedAccount } from './bank-watch.ts';
 import { DAY_MS, type BankProvider, type WebhookChanges } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
 import {
@@ -542,19 +543,14 @@ export class BankService {
     return linked.filter((_, index) => (pots[index] as Map<string, PotAccountRow>).size > 0);
   }
 
-  /**
-   * What accounts and their pots hold now, to compare with last time. Only
-   * asks the bank: nothing is read from the database once the bank's access
-   * is known.
-   */
-  async glance(accounts: readonly LinkedAccount[]): Promise<string> {
-    const held = await Promise.all(
-      accounts.map(async ({ provider: id, externalId, bankLinkId }) => {
-        const provider = this.provider(id) as Required<BankProvider>;
-        return Promise.all([provider.mainBalance(externalId, bankLinkId), provider.pots(externalId, bankLinkId)]);
-      }),
+  /** The bank's name for accounts and the access to ask about them, so the quick sync can without the database. */
+  async watched(accounts: readonly LinkedAccount[]): Promise<WatchedAccount[]> {
+    return Promise.all(
+      accounts.map(async ({ provider, externalId, bankLinkId }) => ({
+        externalId,
+        accessToken: await (this.provider(provider) as Required<BankProvider>).accessToken(externalId, bankLinkId),
+      })),
     );
-    return JSON.stringify(held);
   }
 
   async pots(accountId: string): Promise<Pot[]> {

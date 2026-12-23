@@ -4,6 +4,8 @@ import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { logEvent, maskWebhookUrl } from '../log.ts';
 import { secretsMatch, webhookSecret } from '../auth.ts';
+import { QUIET_MS, RETRY_MS } from '../bank-watch.ts';
+import { ReconnectRequiredError } from '../errors.ts';
 import { withLock } from '../lock.ts';
 import { WEBHOOK_PATH } from '../monzo/provider.ts';
 import { type MonzoTransaction } from '../monzo/client.ts';
@@ -52,7 +54,8 @@ const QUICK_SYNC_LOCK = { holdMs: 120_000, waitMs: 0, pollMs: 0 };
 const statusKey = (accountId: string) => `webhook-status:${accountId}`;
 
 /** Linking and syncing banks: the cron jobs and Monzo’s webhooks too. */
-export function bankRoutes({ deps, repository, bank, pots, watch, autoBudgeter, warnings, now }: AppContext) {
+export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warnings, now }: AppContext) {
+  const { watch } = deps;
   const webhookStatus = async (accountId: string): Promise<WebhookStatus> => ({
     accountId,
     checkedAt: null,
@@ -126,14 +129,14 @@ export function bankRoutes({ deps, repository, bank, pots, watch, autoBudgeter, 
       })
 
       /**
-       * Every minute: syncs what's new if the bank says money has moved, and
-       * otherwise leaves the database asleep. It doesn't bring the pots into
-       * line, as you may still be changing the budget.
+       * Every minute: syncs what's new if the bank says money has moved. When
+       * it hasn't, on Vercel this isn't reached (see quietMinute), so the
+       * database stays asleep. It doesn't bring the pots into line, as you may
+       * still be changing the budget.
        */
       .get('/cron/quick-sync', async (c) => {
-        const due = bank.enabled ? await watch.due() : null;
-        if (!due) return c.json({ results: [] }, 200);
-        const { accountIds, why } = due;
+        const why = watch && (await watch.due());
+        if (!why) return c.json({ results: [] }, 200);
         const started = Date.now();
         const results = await withLock(
           repository,
@@ -141,8 +144,22 @@ export function bankRoutes({ deps, repository, bank, pots, watch, autoBudgeter, 
           QUICK_SYNC_LOCK,
           now,
           async () => {
+            const accounts = await bank.accountsWithPots();
+            // Before syncing, so anything that happens meanwhile is noticed the next minute.
+            let waitMs = RETRY_MS;
+            const seen = await bank
+              .watched(accounts)
+              .then((watched) => watch.look(watched))
+              .catch((error: Error) => {
+                // Nothing changes until you reconnect, so there's no hurry. Syncing says so in the app.
+                if (error instanceof ReconnectRequiredError) waitMs = QUIET_MS;
+                logEvent('sync', 'Couldn’t check the bank for changes', { error: error.message });
+                return null;
+              });
             const before = await autoBudgeter.beforeSync();
-            const synced = await bank.syncAll({ only: accountIds });
+            const synced = await bank.syncAll({ only: accounts.map((account) => account.id) });
+            const worked = seen !== null && synced.every((result) => !result.error);
+            await watch.remember(worked ? seen : null, worked ? QUIET_MS : waitMs);
             const { origin } = new URL(address(c));
             await autoBudgeter.afterSync(synced, 'quick sync', origin, before);
             await warnings.check(origin);
@@ -150,7 +167,6 @@ export function bankRoutes({ deps, repository, bank, pots, watch, autoBudgeter, 
           },
           () => [],
         );
-        if (results.some((result) => result.error)) watch.retry();
         logEvent('sync', 'Quick sync', { why, ms: Date.now() - started, results });
         return c.json({ results }, 200);
       })

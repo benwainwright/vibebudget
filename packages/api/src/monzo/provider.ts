@@ -51,7 +51,7 @@ export class MonzoProvider implements BankProvider {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Tokens kept from the last call, so looking at Monzo every minute needn't wake the database. */
+  /** Tokens kept from the last call. */
   private readonly held = new Map<string, OAuthTokens>();
   /** Refreshes under way: Monzo takes a refresh token once, so calls made together share one. */
   private readonly refreshing = new Map<string, Promise<OAuthTokens>>();
@@ -137,6 +137,14 @@ export class MonzoProvider implements BankProvider {
       pending: waiting.filter((transaction) => transaction.amount !== 0 && !isPotTransfer(transaction)).map(mapTransaction),
       balance: balance - sum(owed.map((transaction) => transaction.amount)) + sum(arriving.map((transaction) => transaction.amount)),
     };
+  }
+
+  /** An access token Monzo has just taken, renewed if need be. */
+  async accessToken(accountId: string, linkId: string): Promise<string> {
+    return this.whileApproved(linkId, async (token) => {
+      await this.client.balance(token, accountId);
+      return token;
+    });
   }
 
   /** What can be spent now: the balance outside the pots, after pending card payments. */

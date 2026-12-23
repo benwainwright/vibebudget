@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.ts';
 import { BankService } from '../src/bank-service.ts';
+import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch.ts';
 import { sql } from 'drizzle-orm';
 import { openDatabase, type DatabaseHandle } from '../src/db/client.ts';
 import { generateKeyPairSync } from 'node:crypto';
@@ -100,6 +101,9 @@ export async function createTestApp(
   /** Push notifications sent, and what the next send does instead of succeeding. */
   const pushes: { endpoint: string; payload: Record<string, string>; origin: string }[] = [];
   const pushFailures: unknown[] = [];
+  const watch = providers.includes(available.monzo as BankProvider)
+    ? new BankWatch(memoryStore(), 'auth-secret', monzo.client, () => now.getTime())
+    : null;
   const app = createApp({
     sendPush: async (subscription, payload, origin) => {
       if (pushFailures.length > 0) throw pushFailures.shift();
@@ -107,6 +111,7 @@ export async function createTestApp(
     },
     repository,
     bank,
+    watch,
     appPassword: 'secret',
     authSecret: 'auth-secret',
     cronSecret: options.cronSecret,
@@ -130,8 +135,16 @@ export async function createTestApp(
     return { status: response.status, body: (await response.json()) as any };
   };
 
+  /** Answers a cron request as Vercel's function does: only starting the app when there's something to sync. */
+  const cron = async (path: string, secret = options.cronSecret) => {
+    const request = new Request(`http://localhost/api/cron/${path}`, { headers: { authorization: `Bearer ${secret}` } });
+    const quiet = await quietMinute(request, options.cronSecret, watch);
+    return { quiet: quiet !== null, response: quiet ?? (await app.request(request)) };
+  };
+
   return {
     app,
+    cron,
     repository,
     bank,
     mockBank: mock.bank,

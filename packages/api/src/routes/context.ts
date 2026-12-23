@@ -12,6 +12,8 @@ import { Warnings, type PushSender } from '../warnings.ts';
 export interface AppDependencies {
   repository: Repository;
   bank: BankService;
+  /** Tells whether the quick sync has anything to do; null without Monzo. */
+  watch: BankWatch | null;
   appPassword: string;
   authSecret: string;
   cronSecret: string | undefined;
@@ -32,7 +34,6 @@ export interface AppContext {
   now: () => Date;
   automation: Automation;
   pots: PotSync;
-  watch: BankWatch;
   autoBudgeter: AutoBudgeter;
   warnings: Warnings;
 }
