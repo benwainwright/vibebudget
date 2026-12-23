@@ -262,6 +262,38 @@ describe('pots in the sidebar', () => {
     expect(await screen.findByText('This pot’s transactions show here after its account next syncs with the bank.')).toBeInTheDocument();
   });
 
+  it('lists a pot’s card payments that are still pending, with the balance they leave', async () => {
+    mockApi({
+      'GET /api/accounts': [
+        account(),
+        account({ id: 'fun-acc', name: 'Fun pot', balance: 5000, pot: { accountId: 'acc-1', potId: 'fun' } }),
+      ],
+      'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
+      'GET /api/transactions': { items: [], nextCursor: null },
+      'GET /api/pending': (request: { query: URLSearchParams }) =>
+        request.query.get('accountId') === 'fun-acc'
+          ? [
+              {
+                accountId: 'fun-acc',
+                importId: 'tx-1',
+                date: '2026-12-14',
+                amount: -360,
+                payee: 'Tea Room',
+                memo: '',
+                categoryId: null,
+                transferAccountId: null,
+                chosen: false,
+                recurringId: null,
+              },
+            ]
+          : [],
+    });
+    renderApp('/pots/acc-1/fun');
+    const pending = await screen.findByTestId('pending-Tea Room');
+    expect(pending).toHaveTextContent('-£3.60');
+    await waitFor(() => expect(pending).toHaveTextContent('£46.40'));
+  });
+
   it('says when the accounts can’t be read on a pot’s page', async () => {
     mockApi({
       'GET /api/accounts': { status: 500, body: { error: 'Database asleep' } },

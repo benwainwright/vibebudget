@@ -123,9 +123,9 @@ export class Api {
   }
 
   /** Pays by card from a Monzo pot, which Monzo doesn't tell the app about. */
-  async payFromPot(potId: string, amount: string, name: string) {
+  async payFromPot(potId: string, amount: string, name: string, pending = false) {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${potId}/payments`, {
-      data: { amount, name, created: new Date().toISOString() },
+      data: { amount, name, pending, created: new Date().toISOString() },
     });
     expect(response.ok()).toBe(true);
   }

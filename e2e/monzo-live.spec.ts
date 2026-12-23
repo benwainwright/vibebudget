@@ -110,6 +110,20 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await page.goto(`/pots/${monzo}/pot_mock_holiday`);
   await expect(transactions.transaction('Noodle Bar')).toContainText('-£4.00');
   await expect(transactions.category('Noodle Bar')).toHaveValue('Fun');
+
+  // One that hasn't settled shows there too, with its category to choose.
+  await api.payFromPot('pot_mock_holiday', '-2.50', 'Tea Room', true);
+  await api.call('POST', '/pots/sync');
+  await app.reload();
+  await expect(transactions.pending('Tea Room')).toContainText('-£2.50');
+  await transactions.categorisePending('Tea Room', 'Fun');
+  await expect(transactions.pendingCategory('Tea Room')).toHaveValue('Fun');
+  await expect
+    .poll(async () => (await api.call<{ payee: string; categoryId: string }[]>('GET', '/pending')).find((p) => p.payee === 'Tea Room'))
+    .toMatchObject({ categoryId: ids.Fun });
+  // Now it's Fun's, which the pot holds the money for.
+  await api.call('POST', '/pots/sync');
+  await app.reload();
   await app.shell.go('Categories');
   await expect(categories.potPlan).toContainText('Your pots match your budget.');
 });

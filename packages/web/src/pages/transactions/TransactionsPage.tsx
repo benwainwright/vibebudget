@@ -141,11 +141,11 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const selected = rows.filter((transaction) => picked.has(transaction.id));
   const allShownPicked = shownRows.length > 0 && shownRows.every((transaction) => picked.has(transaction.id));
 
-  // Pending payments go above the rest, so they only show in the usual order, and are never in a pot.
+  // Pending payments go above the rest, so they only show in the usual order.
   // A search picks them out too, as payments that aren't settled.
   const parsed = parseQuery(q);
   const searched = (payment: PendingTransaction) => !parsed.ok || matchesQuery(parsed.query, { ...payment, pending: true }, names);
-  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !tag && !pot;
+  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !tag;
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
   // They carry the running balance on from the account's, oldest first. The newest row listed
   // may not be its newest transaction, as when searching.
