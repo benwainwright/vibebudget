@@ -413,6 +413,11 @@ export function BudgetPage() {
       ),
   });
 
+  // Hidden categories count too: their overspending comes out of next month all the same.
+  const overspent = (budget.data?.groups ?? [])
+    .flatMap((group) => group.categories)
+    .reduce((total, category) => total + Math.max(-category.available, 0), 0);
+
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const [search, setSearch] = useState('');
   const searching = search.trim() !== '';
@@ -516,6 +521,12 @@ export function BudgetPage() {
             <Alert
               type="warning"
               title={`You overspent by ${money(budget.data.overspentLastMonth)} last month. It has been taken out of Ready to Assign.`}
+            />
+          )}
+          {overspent > 0 && month >= currentMonth() && (
+            <Alert
+              type="warning"
+              title={`You’ve overspent by ${money(overspent)} this month. Cover it from another category, or it comes out of Ready to Assign in ${formatMonth(addMonths(month, 1))}.`}
             />
           )}
           {budget.data.uncategorised > 0 && (

@@ -120,6 +120,24 @@ describe('computeBudget', () => {
     expect(computeBudget(data, '2027-01').readyToAssign).toBe(0);
   });
 
+  it('takes overspending out of the next month only, even when that month is fully assigned', () => {
+    const data = input({
+      transactions: [salary('2026-12-01', 20000), spend('2026-12-20', 'games', 8000)],
+      assignments: [
+        { month: '2026-12', categoryId: 'games', amount: 5000 },
+        { month: '2027-01', categoryId: 'rent', amount: 15000 },
+      ],
+    });
+    expect(computeBudget(data, '2026-12').readyToAssign).toBe(0);
+    expect(computeBudget(data, '2027-01')).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 3000 });
+    // It stays taken out of the months after.
+    expect(computeBudget(data, '2027-02')).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 0 });
+    // Covering it from Ready to Assign takes it out of this month's instead.
+    const covered = { ...data, assignments: [...data.assignments, { month: '2026-12', categoryId: 'games', amount: 3000 }] };
+    expect(computeBudget(covered, '2026-12').readyToAssign).toBe(-3000);
+    expect(computeBudget(covered, '2027-01')).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 0 });
+  });
+
   it('does not count future income in earlier months', () => {
     const data = input({ transactions: [salary('2027-01-01', 10000)] });
     expect(computeBudget(data, '2026-12').readyToAssign).toBe(0);

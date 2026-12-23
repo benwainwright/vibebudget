@@ -136,9 +136,10 @@ describe('autoBudget', () => {
       { month: '2027-01', categoryId: 'groceries', amount: 30000 },
     ]);
     expect(result.left).toBe(500000 - 60000 - 10000 - 196000);
-    // Ready to Assign held back December's £100 grocery overspend for January. Covering it frees that,
-    // so it isn't counted twice and what's left is right.
-    expect(computeBudget(later, '2026-12').readyToAssign).toBe(500000 - 60000 - 10000);
+    // December's £100 grocery overspend only comes out of January's Ready to Assign. Covering it takes
+    // it out of December's instead, so it's counted once and what's left is right.
+    expect(computeBudget(later, '2026-12').readyToAssign).toBe(500000 - 60000);
+    expect(computeBudget(later, '2027-01').readyToAssign).toBe(500000 - 60000 - 10000);
     const after = { ...later, assignments: [...later.assignments, ...result.assignments] };
     expect(computeBudget(after, '2026-12').readyToAssign).toBe(result.left);
   });
@@ -467,6 +468,14 @@ describe('autoBudget', () => {
       const after = { ...overrides, assignments: [...overrides.assignments, ...result.assignments] };
       expect(computeBudget(budget(after), '2026-12').readyToAssign).toBe(1000);
       expect(run(after).steps).toEqual([]);
+    });
+
+    it('has nothing to cover overspending with when next month already has it all', () => {
+      const result = run({
+        assignments: [december('rent', 60000), { month: '2027-01', categoryId: 'rent', amount: 40000 }],
+        transactions: [income, { date: '2026-12-05', amount: -4000, categoryId: 'fun' }],
+      });
+      expect(result).toMatchObject({ available: 0, assigned: 0, left: 0, steps: [] });
     });
 
     it('takes it back even when that only makes Ready to Assign less negative', () => {

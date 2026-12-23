@@ -22,11 +22,13 @@ runs locally with one command and no database to install.
 
 - **Ready to Assign** is income received up to the end of the month, minus
   everything you've assigned, minus any overspending from earlier months. It also
-  never shows more than you could assign without making a later month negative.
+  never shows more than you could assign without making a later month negative,
+  leaving out overspending in this month or later, which can still be covered.
 - Each category shows **Assigned**, **Activity** (spending) and **Available**.
 - Money left in a category rolls over to next month.
 - Overspending doesn't roll over: the category resets to zero next month and the
-  overspend is taken out of next month's Ready to Assign.
+  overspend is taken out of next month's Ready to Assign. Until then this month's
+  Ready to Assign isn't affected, and the page says what's still to be covered.
 - Categorise income as **Ready to Assign**.
 - Moves between your own accounts are **transfers**: pick "Transfer: <account>"
   as the category and the money's other side appears in that account (or is

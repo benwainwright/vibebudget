@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { currentMonth } from '@budget/core';
+import { addMonths, currentMonth, formatMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyBudget, mockApi, renderApp } from './harness.tsx';
 
@@ -110,6 +110,23 @@ describe('BudgetPage', () => {
       'href',
       `/transactions?q=${encodeURIComponent('category = none and month = 2026-12')}`,
     );
+  });
+
+  it('says what overspending will come out of next month, until the month is over', async () => {
+    const now = currentMonth();
+    const last = addMonths(now, -1);
+    mockApi({
+      [`GET /api/budget/${now}`]: budget({ month: now }),
+      [`GET /api/budget/${last}`]: budget({ month: last }),
+      'GET /api/accounts': [],
+    });
+    const { user } = renderApp(`/budget/${now}`);
+    const warning = /overspent by £5.00 this month/;
+    expect(await screen.findByText(warning)).toHaveTextContent(`comes out of Ready to Assign in ${formatMonth(addMonths(now, 1))}`);
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(await screen.findByRole('heading', { name: formatMonth(last) })).toBeInTheDocument();
+    await screen.findByTestId('category-Power');
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
   });
 
   it('pluralises the uncategorised warning', async () => {

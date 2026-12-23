@@ -112,6 +112,8 @@ function likelyNeed(
  *   it never shows money that has already gone.
  *   It also never shows more than you could assign without making a later
  *   month negative, so money assigned in a future month is accounted for.
+ *   Overspending in this month or later isn't: it only comes out of the month
+ *   after it, and can still be covered until then.
  *
  * `current` is the month today is in, for a later `month`: what's left over
  * by then may not count towards its targets (see `leftoverCounts`).
@@ -161,7 +163,9 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
   let carry = new Map<string, Minor>();
   let snapshot = new Map<string, Minor>();
   let overspentLastMonth = 0;
-  const readyToAssign = new Map<Month, Minor>();
+  // Ready to Assign each month before any overspending comes out of it, and the overspending that does.
+  const unspent = new Map<Month, Minor>();
+  const overspentBefore = new Map<Month, Minor>();
   // What each category had going into the month today is in.
   let opening = new Map<string, Minor>();
 
@@ -180,7 +184,8 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
       overspend += Math.min(balance, 0);
     }
 
-    readyToAssign.set(each, incomeToDate - assignedToDate + overspendBefore);
+    unspent.set(each, incomeToDate - assignedToDate);
+    overspentBefore.set(each, overspendBefore);
     if (each === month) {
       snapshot = available;
       overspentLastMonth = 0 - previousOverspend;
@@ -189,7 +194,7 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
     carry = available;
   }
 
-  const futureReady = timeline.filter((candidate) => candidate >= month).map((candidate) => readyToAssign.get(candidate) as Minor);
+  const fromHere = timeline.filter((candidate) => candidate >= month).map((candidate) => unspent.get(candidate) as Minor);
 
   const line = (category: Category): BudgetCategoryLine => {
     const set = targetIn(input.targets, category.id, month);
@@ -254,7 +259,7 @@ export function computeBudget(input: BudgetInput, month: Month, current: Month =
 
   return {
     month,
-    readyToAssign: Math.min(...futureReady),
+    readyToAssign: Math.min(...fromHere) + (overspentBefore.get(month) as Minor),
     income: income.get(month) ?? 0,
     assigned: sum(groups.map((group) => group.assigned)),
     activity: sum(groups.map((group) => group.activity)),
