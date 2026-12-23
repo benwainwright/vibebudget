@@ -294,8 +294,11 @@ describe('autoBudget', () => {
         amount,
       }));
       expect(gives(holding(0, { assignments }), tv)).toEqual([]);
-      // Nor does it ever take money back.
-      expect(gives(holding(50000), tv)).toEqual([]);
+      // What neither month needs goes back, and February gets what it needs.
+      expect(gives(holding(50000), tv)).toEqual([
+        [dec, -46802],
+        [feb, 1599],
+      ]);
     });
 
     it('keeps what a late bill needs out of what counts for the next month', () => {
@@ -587,7 +590,79 @@ describe('autoBudget', () => {
       }
     });
 
-    it('leaves hidden categories and ones without a target alone', () => {
+    describe('from a category with scheduled payments but no target', () => {
+      const bill = (id: string, anchorDate: string, more: Partial<RecurringTransaction> = {}) =>
+        schedule(id, { categoryId: 'subs', amount: -1000, anchorDate, ...more });
+      const free = (amount: number, bills: RecurringTransaction[], paid: Record<string, string[]> = {}, more: object[] = []) =>
+        takenBack(
+          run(
+            { assignments: [december('subs', amount), ...(more as ReturnType<typeof december>[])], transactions: [income] },
+            { schedules: bills, paid: new Map(Object.entries(paid)) },
+          ),
+        );
+
+      it('takes back what was set aside for a payment that has been cancelled', () => {
+        const bills = [bill('Disney', '2026-12-27', { amount: -1599 }), bill('Now TV', '2026-12-07', { query: 'date <= 2026-12-14' })];
+        const paid = { 'Now TV': ['2026-12-07'] };
+        const january = (amount: number) => [{ month: '2027-01', categoryId: 'subs', amount }];
+        expect(free(2598, bills, paid, january(1599))).toEqual([['subs', -999]]);
+        expect(free(1599, bills, paid, january(1599))).toEqual([]);
+        // January's payment goes on what's spare first, as far as January's own money doesn't cover it.
+        expect(free(2598, bills, paid)).toEqual([]);
+        expect(free(2598, bills, paid, january(1000))).toEqual([['subs', -400]]);
+        expect(free(2598, bills, paid, january(-100))).toEqual([]);
+        // Even with nothing else to pay.
+        expect(free(999, bills.slice(1), paid)).toEqual([['subs', -999]]);
+      });
+
+      it('says what the payments need, and changes nothing the next time', () => {
+        const overrides = { assignments: [december('subs', 3000)], transactions: [income] };
+        const schedules = [bill('Disney', '2026-12-27', { frequency: 'once' })];
+        const result = run(overrides, { schedules });
+        expect(result.steps[0]).toEqual({
+          month: '2026-12',
+          categoryId: 'subs',
+          amount: -2000,
+          reason: { kind: 'overfunded', rule: null, goal: 1000, had: 3000 },
+        });
+        expect(run({ ...overrides, assignments: [...overrides.assignments, ...result.assignments] }, { schedules }).steps).toEqual([]);
+      });
+
+      it('keeps enough for late payments, and the next of ones that come round less than monthly', () => {
+        // One for December, late, and one for January.
+        expect(free(5000, [bill('Late', '2026-12-03')])).toEqual([['subs', -3000]]);
+        expect(free(5000, [bill('Paid', '2026-12-03')], { Paid: ['2026-12-03'] })).toEqual([['subs', -4000]]);
+        const long = [
+          bill('Yearly', '2027-06-01', { frequency: 'yearly', amount: -3000 }),
+          bill('Once', '2027-03-01', { frequency: 'once', amount: -500 }),
+          bill('Every 3 years', '2029-01-01', { frequency: 'every 3 years', amount: -100 }),
+        ];
+        expect(free(5000, long)).toEqual([['subs', -1400]]);
+        expect(free(2000, long)).toEqual([]);
+      });
+
+      it('leaves it alone when nothing says what it needs', () => {
+        // Of any amount, only money in, or long over.
+        expect(free(5000, [bill('Vague', '2026-12-20', { amount: null }), bill('Known', '2026-12-21')])).toEqual([]);
+        expect(free(5000, [bill('Refund', '2026-12-20', { amount: 1000 })])).toEqual([]);
+        expect(free(5000, [bill('Old', '2026-09-20', { frequency: 'once' })])).toEqual([]);
+        expect(free(5000, [bill('Elsewhere', '2026-12-20', { categoryId: null })])).toEqual([]);
+        // Part of a wage split into it, such as expenses paid back, isn't a payment out of it.
+        const splits = [
+          { categoryId: INCOME_CATEGORY_ID, amount: 295000 },
+          { categoryId: 'subs', amount: 5000 },
+        ];
+        const wage = schedule('Wage', {
+          amount: 300000,
+          anchorDate: '2026-12-20',
+          categoryId: INCOME_CATEGORY_ID,
+          changes: [{ due: '2026-12-20', date: '2026-12-20', amount: 300000, splits }],
+        });
+        expect(free(5000, [wage])).toEqual([]);
+      });
+    });
+
+    it('leaves hidden categories, and ones without a target or scheduled payments, alone', () => {
       const assignments = [december('old', 9000), december('fun', 9000)];
       expect(takenBack(run({ assignments, transactions: [income] }))).toEqual([]);
     });

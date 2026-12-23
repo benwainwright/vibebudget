@@ -336,12 +336,19 @@ describe('what auto budget did', () => {
       amount: -5000,
       reason: { kind: 'overfunded', rule: rule({ amount: 3000 }), goal: 3000, had: 8000 },
     };
+    const noTarget = {
+      ...took,
+      categoryId: 'tv',
+      categoryName: 'TV',
+      amount: -999,
+      reason: { ...took.reason, rule: null, goal: 1599, had: 2598 },
+    };
     const outcome = (overrides: Record<string, unknown>) => ({
       outcome: { available: 0, assigned: 0, left: 0, periods: [], steps: [took], pots: null, ...overrides },
     });
     setUp({
       runs: [
-        run('covered', outcome({ available: 5000, assigned: 2000, left: 3000, steps: [steps[0], took] })),
+        run('covered', outcome({ available: 5000, assigned: 2000, left: 3000, steps: [steps[0], took, noTarget] })),
         run('kept', outcome({ available: 5000, left: 5000 })),
         run('negative', outcome({ left: -1000 })),
       ],
@@ -351,7 +358,7 @@ describe('what auto budget did', () => {
     const { user } = renderApp('/auto-budget');
     expect(
       await screen.findByText(
-        'It put £50.00 back in Ready to Assign from overfunded categories. There was £50.00 to share out. It assigned £20.00, leaving £30.00 in Ready to Assign.',
+        'It put £59.99 back in Ready to Assign from overfunded categories. There was £50.00 to share out. It assigned £20.00, leaving £30.00 in Ready to Assign.',
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
@@ -364,7 +371,10 @@ describe('what auto budget did', () => {
       within(table)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Phone', 'Had £80.00 towards £30.00 by the last day of each month', '£50.00']);
+    ).toEqual([
+      ...['Phone', 'Had £80.00 towards £30.00 by the last day of each month', '£50.00'],
+      ...['TV', 'Had £25.98, and its scheduled payments need £15.99', '£9.99'],
+    ]);
 
     const others = screen.getAllByText('Auto budget put £50.00 back in Ready to Assign');
     expect(others).toHaveLength(2);

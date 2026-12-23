@@ -85,8 +85,10 @@ runs locally with one command and no database to install.
   **salary**. Any transaction's menu can start a rule or a schedule from it.
 - **Auto budget** first takes money back from overfunded categories: ones
   with more towards their target than it asks for. What they haven't spent goes
-  back to Ready to Assign, less what their scheduled payments still need;
-  categories without a target are left alone. Next it covers any category overspent
+  back to Ready to Assign, less what their scheduled payments still need. A
+  category with scheduled payments but no target gives back what those payments
+  and next month's don't need, such as money for one you've cancelled; with neither, it's left
+  alone. Next it covers any category overspent
   this month, top to bottom, so the overspending doesn't come out of next month. Then it works
   one pay period at a time, from today: it funds each
   unpaid scheduled payment up to the day before the next pay day, then tops

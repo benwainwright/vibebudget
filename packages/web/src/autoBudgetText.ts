@@ -89,7 +89,7 @@ export interface Section {
 
 const WHY: Record<Kind | 'savings', string> = {
   overfunded:
-    'Categories with more than their target asks for give back what they haven’t spent, keeping enough for scheduled payments still to come.',
+    'Categories with more than their target asks for give back what they haven’t spent, keeping enough for scheduled payments still to come. Without a target, they give back what those payments don’t need.',
   overspend:
     'Categories overspent this month are covered before anything else, so the overspending doesn’t come out of next month’s money.',
   payment: 'Each scheduled payment due before the next pay day gets what its category is short of to pay it, in date order.',
@@ -140,7 +140,13 @@ function row(step: Step): Section['rows'][number] {
   const { reason } = step;
   switch (reason.kind) {
     case 'overfunded':
-      return { step, short: step.amount, detail: `Had ${money(reason.had)} towards ${describeTarget(reason.rule)}` };
+      return {
+        step,
+        short: step.amount,
+        detail: reason.rule
+          ? `Had ${money(reason.had)} towards ${describeTarget(reason.rule)}`
+          : `Had ${money(reason.had)}, and its scheduled payments need ${money(reason.goal)}`,
+      };
     case 'overspend':
       return { step, short: reason.overspent, detail: `Overspent by ${money(reason.overspent)}` };
     case 'payment':
