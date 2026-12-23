@@ -15,6 +15,10 @@
     { "source": "/api/:path*", "destination": "/api" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
-  "crons": [{ "path": "/api/cron/sync", "schedule": "0 18 * * *" }],
+  "crons": [
+    { "path": "/api/cron/quick-sync", "schedule": "* 6-23 * * *" },
+    { "path": "/api/cron/quick-sync", "schedule": "0 0-5 * * *" },
+    { "path": "/api/cron/sync", "schedule": "0 18 * * *" }
+  ],
   "git": { "deploymentEnabled": false }
 }

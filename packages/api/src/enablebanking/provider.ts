@@ -1,4 +1,4 @@
-import type { BankProvider } from '../bank-provider.ts';
+import type { AccountReading, BankProvider } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { BadRequestError } from '../errors.ts';
 import type { EnableBankingClient } from './client.ts';
@@ -63,12 +63,9 @@ export class EnableBankingProvider implements BankProvider {
     };
   }
 
-  async transactions(accountId: string, dateFrom: string | undefined) {
+  async read(accountId: string, dateFrom: string | undefined): Promise<AccountReading> {
     const transactions = await this.client.getTransactions(accountId, dateFrom);
-    return transactions.filter(isBooked).map(mapTransaction);
-  }
-
-  async balance(accountId: string) {
-    return pickBalance(await this.client.getBalances(accountId));
+    const balance = pickBalance(await this.client.getBalances(accountId));
+    return { transactions: transactions.filter(isBooked).map(mapTransaction), pending: null, balance };
   }
 }

@@ -1,5 +1,5 @@
 import { sum, type Pot } from '@budget/core';
-import type { BankProvider, PotPayments, WebhookChanges } from '../bank-provider.ts';
+import type { AccountReading, BankProvider, PotPayments, WebhookChanges } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { logEvent } from '../log.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
@@ -27,8 +27,8 @@ const ACCESS_DAYS = 90;
 const BEGINNING = '2015-01-01T00:00:00Z';
 /** Refresh access tokens a minute before they expire. */
 const EXPIRY_MARGIN_MS = 60_000;
-/** Card payments usually settle within a few days; look back far enough to find every pending one. */
-const PENDING_LOOKBACK_DAYS = 14;
+/** Card payments usually settle within a few days; one pending for longer than this never will. */
+const PENDING_DAYS = 14;
 
 const isForbidden = (error: unknown) => error instanceof MonzoError && error.status === 403;
 
@@ -49,6 +49,11 @@ export class MonzoProvider implements BankProvider {
     private readonly tokens: TokenStore,
     private readonly now: () => number = Date.now,
   ) {}
+
+  /** Tokens kept from the last call, so looking at Monzo every minute needn't wake the database. */
+  private readonly held = new Map<string, OAuthTokens>();
+  /** Refreshes under way: Monzo takes a refresh token once, so calls made together share one. */
+  private readonly refreshing = new Map<string, Promise<OAuthTokens>>();
 
   async institutions(country: string) {
     return country.toUpperCase() === 'GB' ? [MONZO_INSTITUTION] : [];
@@ -101,56 +106,36 @@ export class MonzoProvider implements BankProvider {
     };
   }
 
-  async transactions(accountId: string, dateFrom: string | undefined, linkId: string) {
-    const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
-    const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
-    // A payment pending longer than the pending list looks back would otherwise never come in.
-    const stuckBefore = this.now() - PENDING_LOOKBACK_DAYS * DAY_MS;
-    return transactions
-      .filter((transaction) => isBooked(transaction) || (isStuckPending(transaction, stuckBefore) && !isPotTransfer(transaction)))
-      .map(mapTransaction);
-  }
-
-  /** Card payments from the last two weeks that haven't settled yet. */
-  async pending(accountId: string, linkId: string) {
-    const since = new Date(this.now() - PENDING_LOOKBACK_DAYS * DAY_MS).toISOString();
-    const transactions = await this.whileApproved(linkId, (token) => this.client.transactions(token, accountId, since));
-    return transactions
-      .filter((transaction) => isPending(transaction) && transaction.amount !== 0 && !isPotTransfer(transaction))
-      .map(mapTransaction);
-  }
-
   /**
-   * The account without its pots, which are accounts of their own, as the
-   * app's ledger should have it. Monzo's balance already takes off pending
+   * Everything a sync needs, from one list of the account's transactions.
+   *
+   * The balance is the account's without its pots, which are accounts of their
+   * own, as the app's ledger should have it. Monzo's already takes off pending
    * payments, which aren't imported until they settle, so they're added back.
    * Money on its way in that Monzo already counts as settled, such as a move
    * out of a savings pot that completes on a later day, is imported but not
    * in Monzo's balance until it arrives, so it's added too. Money on its way
    * in that isn't settled is in neither.
    */
-  async balance(accountId: string, linkId: string) {
-    return this.whileApproved(linkId, async (token) => {
-      const since = new Date(this.now() - PENDING_LOOKBACK_DAYS * DAY_MS).toISOString();
-      const [balance, recent] = await Promise.all([
-        this.client.balance(token, accountId),
-        this.client.transactions(token, accountId, since),
-      ]);
-      const owed = recent.filter((transaction) => isPending(transaction) && transaction.amount < 0);
-      const arriving = recent.filter(
-        (transaction) => isBooked(transaction) && Date.parse(transaction.settled as string) > this.now() && transaction.amount > 0,
-      );
-      // To check how Monzo reports money moving out of pots, which its app shows greyed out until it arrives.
-      const potMoves = recent.filter(
-        (transaction) => isPotTransfer(transaction) && Date.parse(transaction.created) > this.now() - 2 * DAY_MS,
-      );
-      if (potMoves.length > 0)
-        logEvent('sync', 'Recent Monzo pot moves', {
-          balance: balance.balance,
-          moves: potMoves.map(({ amount, created, settled }) => ({ amount, created, settled: settled ?? null })),
-        });
-      return balance.balance - sum(owed.map((transaction) => transaction.amount)) + sum(arriving.map((transaction) => transaction.amount));
-    });
+  async read(accountId: string, dateFrom: string | undefined, linkId: string): Promise<AccountReading> {
+    const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
+    const [{ balance }, listed] = await this.whileApproved(linkId, (token) =>
+      Promise.all([this.client.balance(token, accountId), this.client.transactions(token, accountId, since)]),
+    );
+    // One pending for longer than card payments take would otherwise never come in.
+    const stuckBefore = this.now() - PENDING_DAYS * DAY_MS;
+    const waiting = listed.filter((transaction) => isPending(transaction) && Date.parse(transaction.created) >= stuckBefore);
+    const owed = waiting.filter((transaction) => transaction.amount < 0);
+    const arriving = listed.filter(
+      (transaction) => isBooked(transaction) && Date.parse(transaction.settled as string) > this.now() && transaction.amount > 0,
+    );
+    return {
+      transactions: listed
+        .filter((transaction) => isBooked(transaction) || (isStuckPending(transaction, stuckBefore) && !isPotTransfer(transaction)))
+        .map(mapTransaction),
+      pending: waiting.filter((transaction) => transaction.amount !== 0 && !isPotTransfer(transaction)).map(mapTransaction),
+      balance: balance - sum(owed.map((transaction) => transaction.amount)) + sum(arriving.map((transaction) => transaction.amount)),
+    };
   }
 
   /** What can be spent now: the balance outside the pots, after pending card payments. */
@@ -200,7 +185,7 @@ export class MonzoProvider implements BankProvider {
         .filter((transaction) => !isCardPayment(transaction))
         .map(({ scheme, amount }) => ({ scheme: scheme ?? null, amount })),
     });
-    const stuckBefore = this.now() - PENDING_LOOKBACK_DAYS * DAY_MS;
+    const stuckBefore = this.now() - PENDING_DAYS * DAY_MS;
     const map = (transaction: MonzoTransaction) => ({ ...mapTransaction(transaction), potId: pot.id });
     const settled = cards.filter((transaction) => isBooked(transaction) || isStuckPending(transaction, stuckBefore));
     const pending = cards.filter((transaction) => isPending(transaction) && transaction.amount !== 0 && !settled.includes(transaction));
@@ -241,23 +226,45 @@ export class MonzoProvider implements BankProvider {
     }
   }
 
-  /** Calls Monzo with a valid access token, refreshing it when it has expired or is rejected. */
+  /** Calls Monzo with a valid access token, renewing it when it has expired or is rejected. */
   private async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
-    let tokens = await this.tokens.load(linkId);
-    if (!tokens) throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
-    if (tokens.expiresAt - EXPIRY_MARGIN_MS <= this.now()) tokens = await this.refresh(linkId, tokens);
+    let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
+    if (this.expired(tokens)) tokens = await this.renew(linkId, tokens);
     try {
       return await call(tokens.accessToken);
     } catch (error) {
       if (!(error instanceof MonzoError && error.status === 401)) throw error;
-      return call((await this.refresh(linkId, tokens)).accessToken);
+      return call((await this.renew(linkId, tokens)).accessToken);
     }
   }
 
-  private async refresh(linkId: string, tokens: OAuthTokens): Promise<OAuthTokens> {
+  private expired(tokens: OAuthTokens): boolean {
+    return tokens.expiresAt - EXPIRY_MARGIN_MS <= this.now();
+  }
+
+  private async stored(linkId: string): Promise<OAuthTokens> {
+    const tokens = await this.tokens.load(linkId);
+    if (!tokens) throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
+    this.held.set(linkId, tokens);
+    return tokens;
+  }
+
+  /** Tokens to use instead of `old`, which no longer work. */
+  private renew(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
+    const underWay = this.refreshing.get(linkId);
+    if (underWay) return underWay;
+    const renewed = this.replace(linkId, old).finally(() => this.refreshing.delete(linkId));
+    this.refreshing.set(linkId, renewed);
+    return renewed;
+  }
+
+  private async replace(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
+    // Another instance of the app may have refreshed them already, which ended the ones held here.
+    const stored = await this.stored(linkId);
+    if (stored.accessToken !== old.accessToken && !this.expired(stored)) return stored;
     let refreshed: OAuthTokens;
     try {
-      refreshed = this.toTokens(await this.client.refresh(tokens.refreshToken));
+      refreshed = this.toTokens(await this.client.refresh(stored.refreshToken));
     } catch (error) {
       if (error instanceof MonzoError && (error.status === 400 || error.status === 401)) {
         throw new ReconnectRequiredError('Monzo access has ended. Reconnect Monzo to keep syncing.');
@@ -265,6 +272,7 @@ export class MonzoProvider implements BankProvider {
       throw error;
     }
     await this.tokens.save(linkId, refreshed);
+    this.held.set(linkId, refreshed);
     return refreshed;
   }
 }

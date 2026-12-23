@@ -1,4 +1,4 @@
-import type { BankProvider } from '../bank-provider.ts';
+import type { AccountReading, BankProvider } from '../bank-provider.ts';
 import { DAY_MS } from '../bank-provider.ts';
 import { BadRequestError } from '../errors.ts';
 import type { GoCardlessClient } from './client.ts';
@@ -58,12 +58,9 @@ export class GoCardlessProvider implements BankProvider {
     return { externalId: requisition.id, accounts };
   }
 
-  async transactions(accountId: string, dateFrom: string | undefined) {
-    const result = await this.client.getTransactions(accountId, dateFrom);
-    return result.transactions.booked.map(mapTransaction);
-  }
-
-  async balance(accountId: string) {
-    return pickBalance(await this.client.getBalances(accountId));
+  async read(accountId: string, dateFrom: string | undefined): Promise<AccountReading> {
+    const { transactions } = await this.client.getTransactions(accountId, dateFrom);
+    const balance = pickBalance(await this.client.getBalances(accountId));
+    return { transactions: transactions.booked.map(mapTransaction), pending: null, balance };
   }
 }

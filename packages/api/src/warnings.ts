@@ -12,6 +12,7 @@ import {
 } from '@budget/core';
 import { createECDH, createHash } from 'node:crypto';
 import { sendNotification } from 'web-push';
+import { withLock } from './lock.ts';
 import { logEvent } from './log.ts';
 import type { Repository } from './repository/index.ts';
 
@@ -48,6 +49,8 @@ export type PushSender = (subscription: PushSubscriptionRecord, payload: string,
 
 const SUBSCRIPTIONS_KEY = 'pushSubscriptions';
 const STATE_KEY = 'warningState';
+const LOCK_KEY = 'warningLock';
+const WARNING_LOCK = { holdMs: 60_000, waitMs: 30_000, pollMs: 250 };
 
 /**
  * The app's VAPID keys, which push services use to know messages come from
@@ -196,29 +199,43 @@ export class Warnings {
    * Compares the warnings with last time, and for each card with something
    * new wrong, notifies every subscribed device. Returns the cards sent.
    * Never throws, so a sync is never undone by it.
+   *
+   * One at a time: Monzo sends several webhooks for one payment, and checks
+   * that ran together would each find the same news and send it again.
    */
   async check(origin: string): Promise<WarningCard[]> {
     try {
-      const [warnings, before, subscriptions] = await Promise.all([
-        this.current(),
-        this.repository.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
-        this.subscriptions(),
-      ]);
-      await this.repository.setSetting(STATE_KEY, Object.fromEntries(WARNING_CARDS.map((card) => [card, warnings[card].keys])));
-      // The first check only notes where things stand.
-      if (before === null) return [];
-      const turned = WARNING_CARDS.filter((card) => warnings[card].keys.some((key) => !(before[card] ?? []).includes(key)));
-      let devices = subscriptions;
-      for (const card of turned) {
-        const { title, body } = warnings[card];
-        // Each opens the home page, where the card says what to do.
-        devices = await this.sendAll(devices, { card, title, body, url: '/' }, origin);
-        logEvent('push', 'Warning turned red', { card, devices: subscriptions.length });
-      }
-      return turned;
+      return await withLock(
+        this.repository,
+        LOCK_KEY,
+        WARNING_LOCK,
+        this.now,
+        () => this.checkLocked(origin),
+        () => [],
+      );
     } catch (error) {
       logEvent('push', 'Couldn’t check the warnings', { error: (error as Error).message });
       return [];
     }
+  }
+
+  private async checkLocked(origin: string): Promise<WarningCard[]> {
+    const [warnings, before, subscriptions] = await Promise.all([
+      this.current(),
+      this.repository.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
+      this.subscriptions(),
+    ]);
+    await this.repository.setSetting(STATE_KEY, Object.fromEntries(WARNING_CARDS.map((card) => [card, warnings[card].keys])));
+    // The first check only notes where things stand.
+    if (before === null) return [];
+    const turned = WARNING_CARDS.filter((card) => warnings[card].keys.some((key) => !(before[card] ?? []).includes(key)));
+    let devices = subscriptions;
+    for (const card of turned) {
+      const { title, body } = warnings[card];
+      // Each opens the home page, where the card says what to do.
+      devices = await this.sendAll(devices, { card, title, body, url: '/' }, origin);
+      logEvent('push', 'Warning turned red', { card, devices: subscriptions.length });
+    }
+    return turned;
   }
 }

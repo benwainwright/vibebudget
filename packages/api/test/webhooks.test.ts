@@ -279,7 +279,7 @@ describe('Monzo webhooks', () => {
     expect(await (await send({ type: 'transaction.created', data: pending })).json()).toEqual({ imported: 0 });
     expect((await accounts()).find((account) => account.id === holiday.id)?.balance).toBe(holiday.balance + 2000);
 
-    // A pot the app doesn't have an account for yet waits for the hourly sync.
+    // A pot the app doesn't have an account for yet waits for the next sync.
     expect(await (await send({ type: 'transaction.created', data: { ...move, id: 'tx_new', ...pot('pot_new') } })).json()).toEqual({
       ignored: true,
     });

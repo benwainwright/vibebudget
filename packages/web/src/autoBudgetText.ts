@@ -15,7 +15,12 @@ export const formatRunTime = (iso: string) =>
 /** "15 Dec 2026" without the year, for dates close by. */
 const day = (date: string) => formatDate(date).replace(/ \d{4}$/, '');
 
-const VIA = { webhook: 'as it arrived', sync: 'when you synced', 'daily sync': 'at the daily sync' } as const;
+const VIA = {
+  webhook: 'as it arrived',
+  sync: 'when you synced',
+  'quick sync': 'at a quick sync',
+  'daily sync': 'at the daily sync',
+} as const;
 
 /** What set a run off, such as "ACME Payroll paid in £2,500.00 as it arrived". */
 export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {

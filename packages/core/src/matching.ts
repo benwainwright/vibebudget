@@ -200,7 +200,9 @@ export const LATE_DAYS = 31;
 /** True when one of `paid` (dates of matching transactions) settles the payment due on `due`. */
 export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: IsoDate, paid: readonly IsoDate[]): boolean {
   const tolerance = toleranceDays(schedule.frequency);
-  return paid.some((date) => date >= addDays(due, -tolerance) && date <= addDays(due, tolerance));
+  // Worked out once, not for each date: the forecast asks this hundreds of thousands of times.
+  const [from, to] = [addDays(due, -tolerance), addDays(due, tolerance)];
+  return paid.some((date) => date >= from && date <= to);
 }
 
 /** How far a changed payment's amount can be from what you expected and still be recognised by the amount. */

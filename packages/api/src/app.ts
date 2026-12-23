@@ -9,6 +9,7 @@ import { EnableBankingError } from './enablebanking/client.ts';
 import { MonzoError } from './monzo/client.ts';
 import { GoCardlessError } from './gocardless/client.ts';
 import { AutoBudgeter } from './auto-budget.ts';
+import { BankWatch } from './bank-watch.ts';
 import { PotSync } from './pot-sync.ts';
 import { Warnings, webPushSender } from './warnings.ts';
 import { type AppContext, type AppDependencies, bearer } from './routes/context.ts';
@@ -36,6 +37,7 @@ export function createApp(deps: AppDependencies) {
   const buildId = deps.buildId ?? String(Date.now());
   const automation = new Automation(repository);
   const pots = new PotSync(repository, bank, now);
+  const watch = new BankWatch(bank, now);
   const warnings = new Warnings(repository, now, deps.sendPush ?? webPushSender(deps.authSecret));
   const autoBudgeter = new AutoBudgeter(repository, pots, now, warnings);
 
@@ -54,10 +56,10 @@ export function createApp(deps: AppDependencies) {
     return c.json({ error: 'Something went wrong' }, 500);
   });
 
-  // Everything except signing in, health checks, the cron job and bank webhooks needs a session or an access token.
+  // Everything except signing in, health checks, the cron jobs and bank webhooks needs a session or an access token.
   app.use('*', async (c, next) => {
     const path = c.req.path;
-    if (path === '/api/health' || path === '/api/auth/login' || path === '/api/cron/sync' || path.startsWith(WEBHOOK_PATH)) {
+    if (path === '/api/health' || path === '/api/auth/login' || path.startsWith('/api/cron/') || path.startsWith(WEBHOOK_PATH)) {
       return next();
     }
     const token = bearer(c.req.header('authorization'));
@@ -88,7 +90,7 @@ export function createApp(deps: AppDependencies) {
     if (c.res.status === 200) for (const [name, value] of Object.entries(headers)) c.res.headers.set(name, value);
   });
 
-  const context: AppContext = { deps, repository, bank, now, automation, pots, autoBudgeter, warnings };
+  const context: AppContext = { deps, repository, bank, now, automation, pots, watch, autoBudgeter, warnings };
   return app
     .route('/', authRoutes(context))
     .route('/', bankRoutes(context))

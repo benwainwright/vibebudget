@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { AppRoutes, browserCache, Providers } from './App.tsx';
 import { ErrorBoundary, Failed } from './components/ErrorBoundary.tsx';
+import { watchForUpdates } from './updates.ts';
 
 /**
  * Cached data from another build is thrown away, since its shape may have
@@ -25,6 +26,8 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     </Providers>
   </StrictMode>,
 );
+
+if (import.meta.env.PROD) watchForUpdates(new URL(import.meta.url).pathname, () => window.location.reload());
 
 // Lets the app be installed, and open quickly from the home screen.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

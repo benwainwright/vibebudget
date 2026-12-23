@@ -41,6 +41,16 @@ export interface PotPayments {
   pending: ImportedTransaction[];
 }
 
+/** What a bank says about an account. */
+export interface AccountReading {
+  /** Booked transactions. */
+  transactions: ImportedTransaction[];
+  /** Card payments not settled yet; null for a bank that doesn't share them. */
+  pending: ImportedTransaction[] | null;
+  /** The booked balance, if the bank reports one. */
+  balance: Minor | null;
+}
+
 export interface BankProvider {
   readonly id: BankProviderId;
   institutions(country: string): Promise<Institution[]>;
@@ -54,14 +64,11 @@ export interface BankProvider {
     code: string | undefined;
   }): Promise<{ externalId: string; accounts: LinkedBankAccount[] }>;
   /**
-   * Booked transactions, optionally only from a date onwards. `linkId` is our
-   * reference for the link the account came from.
+   * The account's balance and its transactions, optionally only from a date
+   * onwards, which has to be early enough to list every payment still
+   * pending. `linkId` is our reference for the link the account came from.
    */
-  transactions(accountId: string, dateFrom: string | undefined, linkId: string): Promise<ImportedTransaction[]>;
-  /** Card payments the bank hasn't settled yet, for banks that share them. */
-  pending?(accountId: string, linkId: string): Promise<ImportedTransaction[]>;
-  /** The account's current booked balance, if the bank reports one. */
-  balance(accountId: string, linkId: string): Promise<Minor | null>;
+  read(accountId: string, dateFrom: string | undefined, linkId: string): Promise<AccountReading>;
   /**
    * A payee that earlier versions imported but are now left out, such as Monzo
    * pot transfers. They are removed on the next sync.

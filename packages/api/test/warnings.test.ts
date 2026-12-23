@@ -1,8 +1,8 @@
 import { conditionsToQuery, type Condition } from '@budget/core';
 import { sendNotification } from 'web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { vapidKeys, webPushSender } from '../src/warnings.ts';
-import { createTestApp } from './helpers.ts';
+import { vapidKeys, Warnings, webPushSender } from '../src/warnings.ts';
+import { createTestApp, NOW } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -204,6 +204,22 @@ describe('warnings that turn red', () => {
     await m.repository.replacePending(account.id, [{ importId: 'card-1', date: '2026-12-13', amount: 500, payee: 'Refund', memo: '' }]);
     expect(await sync()).toEqual(['uncategorised']);
     expect(m.pushes.at(-1)?.payload.title).toBe('2 transactions need a category');
+  });
+
+  it('sends news once when several checks run together, as Monzo’s webhooks do', async () => {
+    const { category, spend } = await seed();
+    await m.call('POST', '/push/subscriptions', phone);
+    await sync();
+    await spend(await category('Food'), -1000);
+    await Promise.all([sync(), sync(), sync()]);
+    expect(m.pushes.filter((push) => push.payload.card === 'overspent')).toHaveLength(1);
+  });
+
+  it('leaves it to a check that’s still going after half a minute', async () => {
+    vi.spyOn(m.repository, 'claimLock').mockResolvedValue(false);
+    vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(30_000);
+    const warnings = new Warnings(m.repository, () => NOW, vi.fn());
+    expect(await warnings.check('https://budget.test')).toEqual([]);
   });
 
   it('treats a card it hasn’t noted before as green', async () => {

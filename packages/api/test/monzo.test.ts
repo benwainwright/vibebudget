@@ -185,11 +185,11 @@ describe('MonzoProvider', () => {
     const { client } = mockMonzo();
     const store = memoryStore({ old: tokens({ expiresAt: 0 }) });
     const provider = new MonzoProvider(client, store, now);
-    await expect(provider.transactions('acc', undefined, 'missing')).rejects.toBeInstanceOf(ReconnectRequiredError);
+    await expect(provider.read('acc', undefined, 'missing')).rejects.toBeInstanceOf(ReconnectRequiredError);
     vi.spyOn(client, 'refresh').mockRejectedValueOnce(new MonzoError(401, '{}'));
-    await expect(provider.balance('acc', 'old')).rejects.toThrow(/access has ended/);
+    await expect(provider.read('acc', undefined, 'old')).rejects.toThrow(/access has ended/);
     vi.spyOn(client, 'refresh').mockRejectedValueOnce(new MonzoError(500, 'down'));
-    await expect(provider.balance('acc', 'old')).rejects.toBeInstanceOf(MonzoError);
+    await expect(provider.read('acc', undefined, 'old')).rejects.toBeInstanceOf(MonzoError);
   });
 
   it('passes other errors through', async () => {
@@ -198,14 +198,14 @@ describe('MonzoProvider', () => {
     vi.spyOn(client, 'accounts').mockRejectedValueOnce(new MonzoError(500, 'down'));
     await expect(provider.completeLink({ reference: 'link', externalId: 'x', code: undefined })).rejects.toBeInstanceOf(MonzoError);
     vi.spyOn(client, 'transactions').mockRejectedValueOnce(new MonzoError(500, 'down'));
-    await expect(provider.transactions('acc', '2026-12-01', 'link')).rejects.toBeInstanceOf(MonzoError);
+    await expect(provider.read('acc', '2026-12-01', 'link')).rejects.toBeInstanceOf(MonzoError);
     vi.spyOn(client, 'accounts').mockRejectedValueOnce(new MonzoError(403, '{}'));
     await expect(provider.completeLink({ reference: 'link', externalId: 'x', code: undefined })).rejects.toBeInstanceOf(
       ApprovalPendingError,
     );
   });
 
-  it('works out the settled balance and fetches only recent transactions after the first sync', async () => {
+  it('works out the settled balance from the same list of transactions, since the day asked for', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
     vi.spyOn(client, 'balance').mockResolvedValueOnce({ balance: 10000, currency: 'GBP' });
@@ -225,17 +225,15 @@ describe('MonzoProvider', () => {
         }),
         tx({ created: NOW.toISOString(), scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' }, settled: undefined, amount: 50 }),
         tx({ amount: -200 }),
-      ])
-      .mockResolvedValueOnce([tx()]);
-    expect(await provider.balance('acc', 'link')).toBe(10814);
-    expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-11-30T12:00:00.000Z');
-    expect(await provider.transactions('acc', '2026-12-07', 'link')).toHaveLength(1);
-    expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-12-07T00:00:00Z');
+      ]);
+    expect((await provider.read('acc', '2026-12-07', 'link')).balance).toBe(10814);
+    expect(transactions.mock.calls).toEqual([['access', 'acc', '2026-12-07T00:00:00Z']]);
   });
 
   it('books payments that never settled once they’ve been pending longer than the pending list looks back', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
+    vi.spyOn(client, 'balance').mockResolvedValueOnce({ balance: 0, currency: 'GBP' });
     vi.spyOn(client, 'transactions').mockResolvedValueOnce([
       tx({ id: 'stuck', settled: '', created: '2026-11-20T09:00:00.000Z', amount: -997 }),
       tx({ id: 'recent', settled: '', created: '2026-12-10T09:00:00.000Z', amount: -500 }),
@@ -244,22 +242,60 @@ describe('MonzoProvider', () => {
       tx({ id: 'pot', settled: '', created: '2026-11-20T09:00:00.000Z', scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }),
       tx({ id: 'done' }),
     ]);
-    expect((await provider.transactions('acc', '2026-11-01', 'link')).map((item) => item.importId)).toEqual(['stuck', 'done']);
+    const read = await provider.read('acc', '2026-11-01', 'link');
+    expect(read.transactions.map((item) => item.importId)).toEqual(['stuck', 'done']);
+    expect(read.pending?.map((item) => item.importId)).toEqual(['recent']);
   });
 
   it('lists pending card payments, but not card checks, pot moves or settled ones', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
-    const transactions = vi
-      .spyOn(client, 'transactions')
-      .mockResolvedValueOnce([
-        tx({ id: 'waiting', settled: '', amount: -500 }),
-        tx({ id: 'check', settled: '', amount: 0 }),
-        tx({ id: 'pot', settled: '', amount: -100, scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }),
-        tx({ id: 'done', amount: -200 }),
-      ]);
-    expect((await provider.pending('acc', 'link')).map((item) => item.importId)).toEqual(['waiting']);
-    expect(transactions).toHaveBeenLastCalledWith('access', 'acc', '2026-11-30T12:00:00.000Z');
+    vi.spyOn(client, 'balance').mockResolvedValueOnce({ balance: 0, currency: 'GBP' });
+    vi.spyOn(client, 'transactions').mockResolvedValueOnce([
+      tx({ id: 'waiting', settled: '', amount: -500 }),
+      tx({ id: 'check', settled: '', amount: 0 }),
+      tx({ id: 'pot', settled: '', amount: -100, scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }),
+      tx({ id: 'done', amount: -200 }),
+    ]);
+    expect((await provider.read('acc', '2026-12-01', 'link')).pending?.map((item) => item.importId)).toEqual(['waiting']);
+  });
+
+  it('keeps its tokens, so only the first call reads them from the database', async () => {
+    const { client } = mockMonzo();
+    const store = memoryStore({ link: tokens() });
+    const load = vi.spyOn(store, 'load');
+    vi.spyOn(client, 'pots').mockResolvedValue([]);
+    const provider = new MonzoProvider(client, store, now);
+    await provider.pots('acc', 'link');
+    await provider.pots('acc', 'link');
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it('refreshes its tokens once for calls made together, as Monzo takes a refresh token only once', async () => {
+    const { client } = mockMonzo();
+    const store = memoryStore({ link: tokens({ accessToken: 'old', expiresAt: 0 }) });
+    const provider = new MonzoProvider(client, store, now);
+    const refresh = vi
+      .spyOn(client, 'refresh')
+      .mockResolvedValue({ access_token: 'fresh', refresh_token: 'r2', expires_in: 3600, user_id: 'u' });
+    const pots = vi.spyOn(client, 'pots').mockResolvedValue([]);
+    await Promise.all([provider.pots('one', 'link'), provider.pots('two', 'link')]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(pots.mock.calls.map(([token]) => token)).toEqual(['fresh', 'fresh']);
+  });
+
+  it('takes up tokens that another copy of the app has refreshed', async () => {
+    const { client } = mockMonzo();
+    const store = memoryStore({ link: tokens() });
+    const provider = new MonzoProvider(client, store, now);
+    const pots = vi.spyOn(client, 'pots').mockResolvedValue([]);
+    await provider.pots('acc', 'link');
+    store.data.link = tokens({ accessToken: 'theirs', refreshToken: 'r2' });
+    const refresh = vi.spyOn(client, 'refresh');
+    pots.mockRejectedValueOnce(new MonzoError(401, '{}'));
+    await provider.pots('acc', 'link');
+    expect(pots).toHaveBeenLastCalledWith('theirs', 'acc');
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 

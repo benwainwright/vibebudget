@@ -4,6 +4,7 @@ import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { logEvent, maskWebhookUrl } from '../log.ts';
 import { secretsMatch, webhookSecret } from '../auth.ts';
+import { withLock } from '../lock.ts';
 import { WEBHOOK_PATH } from '../monzo/provider.ts';
 import { type MonzoTransaction } from '../monzo/client.ts';
 import { mapTransaction } from '../monzo/mapping.ts';
@@ -43,11 +44,15 @@ function webhookUrl(requestUrl: string, authSecret: string): string | null {
   return `${origin}${WEBHOOK_PATH}${webhookSecret(authSecret)}`;
 }
 
-/** Linking and syncing banks: the daily cron job and Monzo’s webhooks too. */
+/** Keeps two quick syncs from running at once; one that finds another running leaves it to that one. */
+const QUICK_SYNC_KEY = 'quickSyncLock';
+const QUICK_SYNC_LOCK = { holdMs: 120_000, waitMs: 0, pollMs: 0 };
+
 /** The setting keeping an account's webhook status. */
 const statusKey = (accountId: string) => `webhook-status:${accountId}`;
 
-export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warnings, now }: AppContext) {
+/** Linking and syncing banks: the cron jobs and Monzo’s webhooks too. */
+export function bankRoutes({ deps, repository, bank, pots, watch, autoBudgeter, warnings, now }: AppContext) {
   const webhookStatus = async (accountId: string): Promise<WebhookStatus> => ({
     accountId,
     checkedAt: null,
@@ -112,18 +117,55 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
 
   return (
     new Hono()
-      // Vercel Cron calls this daily with "Authorization: Bearer $CRON_SECRET".
-      .get('/cron/sync', async (c) => {
+      // Vercel Cron calls these with "Authorization: Bearer $CRON_SECRET".
+      .use('/cron/*', async (c, next) => {
         if (!deps.cronSecret || !secretsMatch(bearer(c.req.header('authorization')), deps.cronSecret)) {
           return c.json({ error: 'Forbidden' }, 403);
         }
+        return next();
+      })
+
+      /**
+       * Every minute by day, and every hour overnight: syncs what's new if the
+       * bank says money has moved, and otherwise leaves the database asleep. It
+       * doesn't bring the pots into line, as you may still be changing the budget.
+       */
+      .get('/cron/quick-sync', async (c) => {
+        const due = bank.enabled ? await watch.due() : null;
+        if (!due) return c.json({ results: [] }, 200);
+        const { accountIds, why } = due;
+        const started = Date.now();
+        const results = await withLock(
+          repository,
+          QUICK_SYNC_KEY,
+          QUICK_SYNC_LOCK,
+          now,
+          async () => {
+            const before = await autoBudgeter.beforeSync();
+            const synced = await bank.syncAll({ only: accountIds });
+            const { origin } = new URL(address(c));
+            await autoBudgeter.afterSync(synced, 'quick sync', origin, before);
+            await warnings.check(origin);
+            return synced;
+          },
+          () => [],
+        );
+        if (results.some((result) => result.error)) watch.retry();
+        logEvent('sync', 'Quick sync', { why, ms: Date.now() - started, results });
+        return c.json({ results }, 200);
+      })
+
+      // Every day: the same for every account, looking back over the last few weeks.
+      .get('/cron/sync', async (c) => {
         if (!bank.enabled) return c.json({ results: [] }, 200);
         const before = await autoBudgeter.beforeSync();
-        const results = await bank.syncAll();
+        const results = await bank.syncAll({ full: true });
         const origin = address(c);
         const autoBudget = await autoBudgeter.afterSync(results, 'daily sync', new URL(origin).origin, before);
         // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
-        const potResult = autoBudget ? autoBudget.pots : await pots.run().catch((error: Error) => ({ error: error.message }));
+        const potResult = autoBudget
+          ? autoBudget.pots
+          : await pots.run({ justSynced: true }).catch((error: Error) => ({ error: error.message }));
         // Daily, so webhooks come back if Monzo drops them or the app moves address.
         const webhooks = await registerWebhooks(origin, 'daily sync');
         const warned = await warnings.check(new URL(origin).origin);
@@ -135,7 +177,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
        * sending the transaction with it. The app records it from that, as pending
        * until it settles and then in the ledger, so it shows straight away
        * without asking Monzo, whose list can lag behind its webhooks. Repeats
-       * change nothing. The hourly sync reconciles with Monzo's list, and catches
+       * change nothing. Syncing reconciles with Monzo's list, and catches
        * anything a lost webhook missed.
        */
       .post(
@@ -181,7 +223,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
             return c.json({ ignored: true }, 200);
           }
           if (!data.id || !data.created || !data.description || data.amount === undefined) {
-            logEvent('webhook', 'Ignored: the transaction’s details are missing; the hourly sync will bring it in', { type, ...about });
+            logEvent('webhook', 'Ignored: the transaction’s details are missing; the next sync will bring it in', { type, ...about });
             await heard('Left out: details missing, so syncing brings it in');
             return c.json({ ignored: true }, 200);
           }
@@ -191,11 +233,7 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
             const payment = mapTransaction(data as MonzoTransaction);
             const result = await bank.recordFromBank(account.id, payment, Boolean(data.settled));
             if (!result) {
-              logEvent(
-                'webhook',
-                'Ignored: money moved to or from a pot the app doesn’t have yet; the hourly sync will bring it in',
-                about,
-              );
+              logEvent('webhook', 'Ignored: money moved to or from a pot the app doesn’t have yet; the next sync will bring it in', about);
               await heard('Left for syncing: a pot the app doesn’t have yet');
               return c.json({ ignored: true }, 200);
             }

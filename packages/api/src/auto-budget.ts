@@ -26,8 +26,8 @@ export interface AutoBudgetRun extends AutoBudgetResult {
   pots: PotSyncResult | { error: string };
 }
 
-/** How a sync that set auto budget off was started: by Monzo's webhook, by you, or by the daily job. */
-export type SyncSource = 'webhook' | 'sync' | 'daily sync';
+/** How a sync that set auto budget off was started: by Monzo's webhook, by you, or by the jobs that run every minute and every day. */
+export type SyncSource = 'webhook' | 'sync' | 'quick sync' | 'daily sync';
 
 /** A category a sync left overfunded, and what it could spare. */
 export interface OverfundedCategory {

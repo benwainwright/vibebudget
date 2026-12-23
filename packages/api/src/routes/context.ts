@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Automation } from '../automation.ts';
 import type { BankService } from '../bank-service.ts';
 import { AutoBudgeter } from '../auto-budget.ts';
+import type { BankWatch } from '../bank-watch.ts';
 import { PotSync } from '../pot-sync.ts';
 import type { Repository } from '../repository/index.ts';
 import { Warnings, type PushSender } from '../warnings.ts';
@@ -31,6 +32,7 @@ export interface AppContext {
   now: () => Date;
   automation: Automation;
   pots: PotSync;
+  watch: BankWatch;
   autoBudgeter: AutoBudgeter;
   warnings: Warnings;
 }

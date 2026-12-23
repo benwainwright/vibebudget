@@ -177,10 +177,11 @@ export class PotSync {
   /**
    * Moves money so each pot holds what the budget says. Withdrawals go first
    * so deposits have the money; the first failure stops the run, so a pot that
-   * couldn't be emptied never leaves the account short.
+   * couldn't be emptied never leaves the account short. `justSynced` says a
+   * sync has already brought in what the pots have paid.
    */
-  async run(): Promise<PotSyncResult> {
-    return this.inTurn();
+  async run({ justSynced = false } = {}): Promise<PotSyncResult> {
+    return this.inTurn(undefined, justSynced);
   }
 
   /**
@@ -229,22 +230,22 @@ export class PotSync {
     return isSame(done[0] as string) ? (done[0] as string) : `${move}#${times + 1}`;
   }
 
-  private inTurn(only?: OnlyFor): Promise<PotSyncResult> {
+  private inTurn(only?: OnlyFor, justSynced = false): Promise<PotSyncResult> {
     return withLock(
       this.repository,
       LOCK_KEY,
       POT_SYNC_LOCK,
       this.now,
-      () => this.runLocked(only),
+      () => this.runLocked(only, justSynced),
       async () => ({ live: (await this.settings()).enabled, busy: true, plan: null, made: [] }),
     );
   }
 
-  private async runLocked(only?: OnlyFor): Promise<PotSyncResult> {
+  private async runLocked(only: OnlyFor | undefined, justSynced: boolean): Promise<PotSyncResult> {
     const settings = await this.settings();
     if (settings.accountId === null) return { live: settings.enabled, plan: null, made: [] };
     // First, or what a pot has paid would be put back into it.
-    await this.bank.syncPotPayments(settings.accountId);
+    if (!justSynced) await this.bank.syncPotPayments(settings.accountId);
     const { plan } = await this.plan(settings, only?.include);
     if (!settings.enabled) return { live: false, plan, made: [] };
 
