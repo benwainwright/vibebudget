@@ -126,9 +126,9 @@ export function bankRoutes({ deps, repository, bank, pots, watch, autoBudgeter, 
       })
 
       /**
-       * Every minute by day, and every hour overnight: syncs what's new if the
-       * bank says money has moved, and otherwise leaves the database asleep. It
-       * doesn't bring the pots into line, as you may still be changing the budget.
+       * Every minute: syncs what's new if the bank says money has moved, and
+       * otherwise leaves the database asleep. It doesn't bring the pots into
+       * line, as you may still be changing the budget.
        */
       .get('/cron/quick-sync', async (c) => {
         const due = bank.enabled ? await watch.due() : null;

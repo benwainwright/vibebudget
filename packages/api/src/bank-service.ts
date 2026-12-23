@@ -55,7 +55,8 @@ export interface SyncOptions {
   /**
    * Looks back over the last few weeks for transactions the bank listed late.
    * Otherwise it's quick: only what's new, and what was pending. An account's
-   * first sync, and one that finds a new pot, always go back.
+   * first sync, one that finds a new pot, and any with a bank that can list
+   * payments late always go back.
    */
   full?: boolean;
 }
@@ -188,7 +189,7 @@ export class BankService {
     const known = await this.repository.potAccounts(accountId);
     // A pot new to the app brings in as much of its history as the bank still shares.
     const newPot = pots.some((pot) => !pot.deleted && !known.has(pot.id));
-    const quick = !full && !firstSync && !newPot;
+    const quick = !full && !firstSync && !newPot && provider.listsAtOnce === true;
     const waiting = await this.oldestPending();
     let dateFrom: string | undefined;
     if (account.lastSyncedAt !== null) {

@@ -65,6 +65,26 @@ describe('BankService', () => {
     expect((await repository.getAccount(account!.id)).closed).toBe(false);
   });
 
+  it('brings in a payment the bank lists days late', async () => {
+    let now = NOW;
+    const stub = stubClient();
+    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => now);
+    await service.startLink('A', 'https://budget.test');
+    const [link] = await repository['db'].query.bankLinks.findMany();
+    await service.completeLink(link!.id);
+    const [account] = await repository.listAccounts();
+    now = new Date('2026-12-23T12:00:00Z');
+    await service.syncAccount(account!.id);
+
+    const asked: (string | undefined)[] = [];
+    stub.client.getTransactions = async (_id, dateFrom) => {
+      asked.push(dateFrom);
+      return { transactions: { booked: [] } };
+    };
+    await service.syncAccount(account!.id);
+    expect(asked).toEqual(['2026-11-18']);
+  });
+
   it('dates the starting balance today when there is no history', async () => {
     const stub = stubClient({
       getBalances: async () => ({ balances: [{ balanceType: 'expected', balanceAmount: { amount: '10.00', currency: 'GBP' } }] }),

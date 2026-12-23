@@ -70,6 +70,11 @@ export interface BankProvider {
    */
   read(accountId: string, dateFrom: string | undefined, linkId: string): Promise<AccountReading>;
   /**
+   * Whether payments are listed as they're made (Monzo), so a sync need only
+   * look back a few days. Other banks can list one days after its date.
+   */
+  readonly listsAtOnce?: boolean;
+  /**
    * A payee that earlier versions imported but are now left out, such as Monzo
    * pot transfers. They are removed on the next sync.
    */

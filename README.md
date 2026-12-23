@@ -192,12 +192,12 @@ Monzo's 90-day re-approval).
 
 Banks limit how often each account can be fetched (often 4 times a day), so the
 app syncs once a day automatically, plus whenever you press Sync. That daily
-sync looks back over five weeks; the rest only ask for what's new and what was
-still pending.
+sync looks back over five weeks. The rest do too, except with Monzo, which is
+only asked for what's new and what was still pending.
 
 Monzo has no such limit, and doesn't say when a pot pays by card, so every
-minute (every hour overnight) the app asks it what your account and pots hold,
-and syncs if that has changed. What it saw last is kept in memory, so quiet minutes leave the
+minute the app asks it what your account and pots hold, and syncs if that has
+changed. What it saw last is kept in memory, so quiet minutes leave the
 database asleep: Neon's free plan would run out if it were woken every minute.
 It also syncs after an hour without changes, for payments that have settled.
 
@@ -246,10 +246,9 @@ to build the app, and Vercel does the rest.
   `lhr1`) serving every `/api/*` request; the database migrations are
   included with it and run when it starts.
 - Every other path serves `index.html`, so the app's routes work on reload.
-- Vercel Cron calls `/api/cron/quick-sync` every minute from 06:00 to midnight
-  UTC, which needs Vercel's Pro plan, and every hour overnight. It calls
-  `/api/cron/sync` every day at 18:00 UTC. All of these are an hour later on the
-  clock in British Summer Time.
+- Vercel Cron calls `/api/cron/quick-sync` every minute, which needs Vercel's
+  Pro plan, and `/api/cron/sync` every day at 18:00 UTC (6pm in winter, 7pm in
+  British Summer Time).
 - Git deploys are turned off (`git.deploymentEnabled`), so production only
   changes when CI has passed or when you deploy by hand.
 

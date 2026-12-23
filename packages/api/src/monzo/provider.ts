@@ -43,6 +43,7 @@ const isForbidden = (error: unknown) => error instanceof MonzoError && error.sta
 export class MonzoProvider implements BankProvider {
   readonly id = 'monzo' as const;
   readonly retiredPayee = POT_TRANSFER_PAYEE;
+  readonly listsAtOnce = true;
 
   constructor(
     private readonly client: MonzoClient,
