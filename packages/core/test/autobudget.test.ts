@@ -258,15 +258,54 @@ describe('autoBudget', () => {
       expect(gives(input, [])).toContainEqual([jan, 10000]);
     });
 
-    it('doesn’t count towards bills without a refill target', () => {
-      for (const targets of [[], add]) {
-        const input = setup({ targets, transactions: [income] });
-        expect(line(input, jan)).toMatchObject({ available: 10000, targetFunded: 0, leftoverNotCounted: 10000 });
-        expect(gives(input)).toEqual([
-          [jan, 10000],
-          [feb, 10000],
-        ]);
-      }
+    it('doesn’t count towards bills in a category whose target sets more aside', () => {
+      const input = setup({ targets: add, transactions: [income] });
+      expect(line(input, jan)).toMatchObject({ available: 10000, targetFunded: 0, leftoverNotCounted: 10000 });
+      expect(gives(input)).toEqual([
+        [jan, 10000],
+        [feb, 10000],
+      ]);
+    });
+
+    it('without a target, tops the category up to what its bills need, counting what this month’s don’t', () => {
+      const bill = (id: string, amount: number, anchorDate: string, query = '') =>
+        schedule(id, { amount, anchorDate, query, categoryId: 'rent' });
+      const holding = (amount: number, more: Partial<BudgetInput> = {}) =>
+        setup({ assignments: [{ month: dec, categoryId: 'rent', amount }], transactions: [income], ...more });
+      expect(line(holding(10000), jan)).toMatchObject({ available: 10000, leftoverNotCounted: 0 });
+      // All January needs is there, then only what February needs.
+      expect(gives(holding(10000))).toEqual([[feb, 10000]]);
+      expect(gives(holding(4000))).toEqual([
+        [jan, 6000],
+        [feb, 10000],
+      ]);
+
+      // £15.99 of the £25.98 is for the 27th; the £9.99 was for one since cancelled, so goes towards January.
+      const tv = [bill('Disney', -1599, '2026-12-27'), bill('Now TV', -999, '2026-12-27', 'date <= 2026-12-14')];
+      const months = [
+        [jan, 600],
+        [feb, 1599],
+      ];
+      expect(gives(holding(2598), tv)).toEqual(months);
+      // Running it again adds nothing.
+      const assignments = [[dec, 2598] as const, ...(months as [string, number][])].map(([month, amount]) => ({
+        month,
+        categoryId: 'rent',
+        amount,
+      }));
+      expect(gives(holding(0, { assignments }), tv)).toEqual([]);
+      // Nor does it ever take money back.
+      expect(gives(holding(50000), tv)).toEqual([]);
+    });
+
+    it('keeps what a late bill needs out of what counts for the next month', () => {
+      const late = schedule('Late', { frequency: 'once', amount: -4000, anchorDate: '2026-12-05', categoryId: 'rent' });
+      const january = schedule('January', { frequency: 'once', amount: -10000, anchorDate: '2027-01-10', categoryId: 'rent' });
+      const input = setup({ transactions: [income] });
+      expect(gives(input, [late, january])).toEqual([[jan, 4000]]);
+      const paid = new Map([['Late', ['2026-12-05']]]);
+      const { assignments } = autoBudget({ budget: input, schedules: [schedules[0]!, late, january], paid, today: '2026-12-15' });
+      expect(assignments).toEqual([]);
     });
 
     it('counts what was there before a longer target starts', () => {

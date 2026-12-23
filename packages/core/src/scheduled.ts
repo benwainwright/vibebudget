@@ -2,7 +2,7 @@ import { billsAtRisk, type PayPeriod } from './dashboard.ts';
 import { addDays, isPaid, toleranceDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
-import { payments, shares, startOf } from './payments.ts';
+import { owedBefore, payments, shares, startOf } from './payments.ts';
 import type { BudgetCategoryLine, BudgetMonth, ScheduledPayment } from './types.ts';
 
 /** What settles a payment of a schedule: a transaction recognised as it, or you dismissing it. */
@@ -33,7 +33,9 @@ export function billsShort(scheduled: readonly ScheduledPayment[], available: Mi
  * pay day count, whichever month is shown: later ones can come out of the
  * next pay. Each month only counts its own bills, as the next month's are
  * paid from the money assigned there; the current month also counts ones from
- * earlier in the pay period that are still unpaid.
+ * earlier in the pay period that are still unpaid. In a month still to come,
+ * what a category without a target has left over counts, less what's still to
+ * be paid before then.
  */
 export function withScheduled(
   budget: BudgetMonth,
@@ -79,11 +81,18 @@ export function withScheduled(
           ]),
         )
       : null;
+  const owed =
+    budget.month > monthOf(today)
+      ? owedBefore(from, recurring, (id) => matches.filter((match) => match.recurringId === id).map((match) => match.date), today)
+      : new Map<string, Minor>();
   const line = (category: BudgetCategoryLine): BudgetCategoryLine => {
     const scheduled = (byCategory.get(category.id) ?? []).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
     // A month that's over has nothing still to come, whatever was never seen.
     const short = past ? 0 : thisPeriod ? (thisPeriod.get(category.id) ?? 0) : billsShort(scheduled, category.available, period?.to);
-    return { ...category, scheduled, billsShort: short };
+    // What's left over goes on the payments before this month first.
+    const leftover = Math.max(category.available - category.assigned - category.activity, 0);
+    const leftoverNotCounted = category.targetRule ? category.leftoverNotCounted : Math.min(owed.get(category.id) ?? 0, leftover);
+    return { ...category, leftoverNotCounted, scheduled, billsShort: short };
   };
   return {
     ...budget,

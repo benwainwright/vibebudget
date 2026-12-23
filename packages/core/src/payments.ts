@@ -1,6 +1,7 @@
 import type { Minor } from './money.ts';
 import type { IsoDate } from './month.ts';
 import {
+  LATE_DAYS,
   addDays,
   addPeriod,
   isPaid,
@@ -51,6 +52,27 @@ export function unpaidPayments(
 ): PaymentChange[] {
   const start = startOf(schedule);
   return payments(schedule, from, to).filter((payment) => payment.due >= start && !isPaid(schedule, payment.date, paid));
+}
+
+/**
+ * What each category's unpaid payments due before `day` still need, ones late
+ * by up to a month included: the part of what it has that won't be left by then.
+ */
+export function owedBefore(
+  day: IsoDate,
+  schedules: readonly RecurringTransaction[],
+  paidBy: (scheduleId: string) => readonly IsoDate[],
+  today: IsoDate,
+): Map<string, Minor> {
+  const owed = new Map<string, Minor>();
+  for (const schedule of schedules) {
+    for (const payment of unpaidPayments(schedule, paidBy(schedule.id), addDays(today, -LATE_DAYS), addDays(day, -1))) {
+      for (const { categoryId, amount } of shares(schedule, payment)) {
+        if (categoryId !== null && amount !== null && amount < 0) owed.set(categoryId, (owed.get(categoryId) ?? 0) - amount);
+      }
+    }
+  }
+  return owed;
 }
 
 /** What a payment gives, or takes from, each category: the schedule's own one, unless you split it. */

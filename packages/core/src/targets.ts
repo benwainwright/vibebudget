@@ -99,10 +99,12 @@ export function isShortTarget(rule: Pick<TargetRule, 'repeat' | 'every' | 'unit'
  * and auto budget takes back the extra. The exceptions are a longer target,
  * whose money is saved up over the months on purpose, and next month's daily
  * or weekly refill when nothing has been spent from the category this month.
+ *
+ * Without a target, all a category needs is what its scheduled payments come
+ * to, so whatever this month's don't need counts (see `owedBefore`).
  */
 export function leftoverCounts(rule: TargetRule | null, month: Month, current: Month, spent: boolean): boolean {
-  if (month <= current) return true;
-  if (rule === null) return false;
+  if (month <= current || rule === null) return true;
   if (!isShortTarget(rule)) return true;
   return rule.mode === 'refill' && rule.unit !== 'month' && month === addMonths(current, 1) && !spent;
 }

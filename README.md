@@ -92,7 +92,8 @@ runs locally with one command and no database to install.
   unpaid scheduled payment up to the day before the next pay day, then tops
   categories up to their targets from the top of the list down. A target is per
   calendar month, so planning next month while this one runs funds both months'
-  targets; last month's leftovers and what's assigned in those months count
+  targets. A category with no target is only topped up to what its scheduled payments
+  need, counting money it already has; last month's leftovers and what's assigned in those months count
   towards them, and a month's payments stand in for its target when larger. Then
   it moves on to the next pay period until
   Ready to Assign runs out. It can run by itself whenever a sync or webhook brings in

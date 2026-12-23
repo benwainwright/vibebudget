@@ -129,6 +129,25 @@ describe('withScheduled', () => {
     expect(run([])).toBe(40000);
   });
 
+  it('in a later month without a target, counts what’s left over once the payments before it are made', () => {
+    const notCounted = (extra: Partial<BudgetCategoryLine>, matches: { recurringId: string; date: string }[] = [], today = '2026-11-15') =>
+      withScheduled(
+        budget([{ ...line('tv', 2598), leftoverNotCounted: 0, ...extra }]),
+        [schedule('Disney', 'tv', { anchorDate: '2026-11-27', frequency: 'monthly', amount: -1599 })],
+        matches,
+        today,
+      ).groups[0]!.categories[0]!.leftoverNotCounted;
+    expect(notCounted({})).toBe(1599);
+    expect(notCounted({}, [{ recurringId: 'Disney', date: '2026-11-27' }])).toBe(0);
+    // Only £5 of it was left over.
+    expect(notCounted({ assigned: 2098 })).toBe(500);
+    // The month has come, so it all counts.
+    expect(notCounted({}, [], '2026-12-01')).toBe(0);
+    // With a target, the target says.
+    const targetRule = { amount: 1000 } as BudgetCategoryLine['targetRule'];
+    expect(notCounted({ targetRule, leftoverNotCounted: 2000 })).toBe(2000);
+  });
+
   it('in a later month, is short only of the bills before the next pay day', () => {
     const run = (to: string) =>
       withScheduled(
