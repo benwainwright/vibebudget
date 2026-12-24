@@ -183,30 +183,36 @@ describe('the budget', () => {
     });
     const { user } = renderApp('/budget/2026-12');
     await user.click(await screen.findByRole('button', { name: 'Move money for Power' }));
-    expect(await screen.findByText('Cover Power’s overspending')).toBeInTheDocument();
-    expect(screen.getByLabelText('Amount to move')).toHaveValue('5.00');
-    // Without a category to take it from, nothing moves.
-    await user.click(screen.getByRole('button', { name: 'Move' }));
-    expect(screen.getByText('Enter an amount and choose a category.')).toBeInTheDocument();
-    await user.click(screen.getByLabelText('Take it from', { selector: 'input' }));
-    // Hidden ones are left off the budget, but can still be picked.
-    expect(await screen.findByRole('option', { name: /^Old/ })).toBeInTheDocument();
-    expect(screen.queryByTestId('category-Old')).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('option', { name: 'Rent (£100.00)' }));
-    await user.click(screen.getByRole('button', { name: 'Move' }));
+    const cover = await screen.findByRole('dialog', { name: 'Cover Power' });
+    expect(await within(cover).findByLabelText('Amount to move')).toHaveValue('5.00');
+    await user.click(within(cover).getByRole('button', { name: 'Take it from Rent' }));
     await waitFor(() =>
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 500 }),
     );
     await waitFor(() => expect(within(screen.getByTestId('category-Power')).getByTestId('available')).toHaveTextContent('£0.00'));
 
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
     await user.click(screen.getByRole('button', { name: 'Move money for Rent' }));
-    expect(await screen.findByText('Move money from Rent')).toBeInTheDocument();
-    const amount = screen.getByLabelText('Amount to move');
+    const move = await screen.findByRole('dialog', { name: 'Move money from Rent' });
+    const amount = within(move).getByLabelText('Amount to move');
+    expect(amount).toHaveValue('95.00');
+    // Hidden ones are left off the budget, but can still be picked. Itself can't.
+    expect(
+      within(move)
+        .getAllByRole('button', { name: /^Move it to/ })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Move it to Ready to Assign', 'Move it to Power', 'Move it to Old']);
+    expect(screen.queryByTestId('category-Old')).not.toBeInTheDocument();
+    await user.type(within(move).getByLabelText('Find a category'), 'nope');
+    expect(within(move).getByText('No category is called “nope”.')).toBeInTheDocument();
+    await user.clear(within(move).getByLabelText('Find a category'));
+    await user.type(within(move).getByLabelText('Find a category'), 'pow');
+    expect(within(move).queryByRole('button', { name: 'Move it to Old' })).not.toBeInTheDocument();
     await user.clear(amount);
     await user.type(amount, '20');
-    await user.click(screen.getByLabelText('Move it to', { selector: 'input' }));
-    await user.click(await screen.findByRole('option', { name: /^Power/ }));
-    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await user.click(within(move).getByRole('button', { name: 'Move it to Power' }));
+    expect(await screen.findByText('Moved £20.00 from Rent to Power')).toBeInTheDocument();
     await waitFor(() =>
       expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({
         fromCategoryId: 'rent',
@@ -214,6 +220,9 @@ describe('the budget', () => {
         amount: 2000,
       }),
     );
+    // Back on the month it was opened from.
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('category-Rent')).toBeInTheDocument();
   }, 20_000);
 
   it('puts everything assigned in a month back in Ready to Assign', async () => {
@@ -269,18 +278,20 @@ describe('the budget', () => {
     });
     const { user } = renderApp('/budget/2026-12');
     await user.click(await screen.findByRole('button', { name: 'Move money for Rent' }));
-    await user.clear(await screen.findByLabelText('Amount to move'));
-    await user.type(screen.getByLabelText('Amount to move'), '20');
-    await user.click(screen.getByLabelText('Move it to', { selector: 'input' }));
-    await user.click(await screen.findByRole('option', { name: /^Ready to Assign/ }));
-    await user.click(screen.getByRole('button', { name: 'Move' }));
-    expect(await screen.findByText('Rent only has £0.00 to move.')).toBeInTheDocument();
+    expect(await screen.findByText('Rent has no money to move this month.')).toBeInTheDocument();
+    await closeDialog(user);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Move money for Power' }));
-    await user.click(await screen.findByLabelText('Take it from', { selector: 'input' }));
-    await user.click(await screen.findByRole('option', { name: 'Fun (£2.00)' }));
-    await user.click(screen.getAllByRole('button', { name: 'Move' }).at(-1) as HTMLElement);
-    expect(await screen.findByText('Fun only has £2.00 to move.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Move money for Fun' }));
+    const amount = await screen.findByLabelText('Amount to move');
+    await user.clear(amount);
+    const power = screen.getByRole('button', { name: 'Move it to Power' });
+    expect(power).toBeDisabled();
+    await user.type(amount, '0');
+    expect(power).toBeDisabled();
+    await user.type(amount, '20');
+    expect(screen.getByText('Fun only has £2.00 to move.')).toBeInTheDocument();
+    expect(power).toBeDisabled();
     expect(api.sent('POST', '/api/budget/2026-12/move')).toHaveLength(0);
   }, 20_000);
 
@@ -296,9 +307,7 @@ describe('the budget', () => {
     });
     const { user } = renderApp('/budget/2026-12');
     await user.click(await screen.findByRole('button', { name: 'Move money for Power' }));
-    await user.click(await screen.findByLabelText('Take it from', { selector: 'input' }));
-    await user.click(await screen.findByRole('option', { name: 'Ready to Assign (£10.00)' }));
-    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await user.click(await screen.findByRole('button', { name: 'Take it from Ready to Assign' }));
     await waitFor(() =>
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({
         fromCategoryId: 'income',
@@ -312,6 +321,19 @@ describe('the budget', () => {
       `/transactions?q=${encodeURIComponent('category = Power and month = 2026-12')}`,
     );
   }, 20_000);
+
+  it('says why money can’t be moved when the budget won’t load, or the category has gone', async () => {
+    mockApi({
+      'GET /api/budget/2026-12': budget('2026-12', []),
+      'GET /api/budget/2026-11': { status: 500, body: { error: 'Budget broke' } },
+      'GET /api/accounts': [],
+    });
+    const { unmount } = renderApp('/move/rent?month=2026-12');
+    expect(await screen.findByText('That category no longer exists.')).toBeInTheDocument();
+    unmount();
+    renderApp('/move/rent?month=2026-11');
+    expect(await within(await screen.findByRole('dialog', { name: 'Move money' })).findByText('Budget broke')).toBeInTheDocument();
+  });
 });
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];

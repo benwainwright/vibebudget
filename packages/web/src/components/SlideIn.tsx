@@ -72,7 +72,7 @@ export function FocusOnceOpen({ children }: { children: ReactNode }) {
 }
 
 /** The addresses that slide in over the page they were opened from, instead of replacing it. */
-export const PANEL_PATHS = { cover: '/cover/:categoryId', categorise: '/categorise/:key?', add: '/add' };
+export const PANEL_PATHS = { cover: '/cover/:categoryId', move: '/move/:categoryId', categorise: '/categorise/:key?', add: '/add' };
 
 const HOME = { pathname: '/', search: '', hash: '' };
 

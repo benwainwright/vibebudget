@@ -2,14 +2,15 @@ import { currentMonth, INCOME_CATEGORY_ID, toDecimalString, type BillsDue, type 
 import { CheckCircleOutlined, CheckCircleTwoTone, WarningOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Input, Skeleton, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { CategoryChoices, type CategoryChoice } from '../components/CategoryChoices.tsx';
 import { SlideIn, useRoutePanel } from '../components/SlideIn.tsx';
 import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useBudget, useDashboard, useOptimistic } from '../queries.ts';
 import { moveInBudget } from './BudgetPage.tsx';
-import { Amount, Muted } from '../ui.tsx';
+import { Muted } from '../ui.tsx';
 
 /** Whether what a category has left still pays its bills this pay period, paid soonest first. */
 export function billsLeft(left: Minor, due: BillsDue | undefined) {
@@ -28,8 +29,7 @@ export function billRisk(available: Minor, taking: Minor, due: BillsDue | undefi
 }
 
 /** Under a category you could take from or spend in: whether its bills would still be covered. */
-export function RiskNote({ risk }: { risk: ReturnType<typeof billRisk> }) {
-  if (!risk) return null;
+export function RiskNote({ risk }: { risk: NonNullable<ReturnType<typeof billRisk>> }) {
   if (risk.atRisk) {
     return (
       <Typography.Text type="danger" style={{ fontSize: 12 }}>
@@ -45,24 +45,35 @@ export function RiskNote({ risk }: { risk: ReturnType<typeof billRisk> }) {
   );
 }
 
-/**
- * Slides in over the home page, for covering a category that has spent more
- * than it had, or can't pay the bills still to come this pay period: tap
- * where the money comes from and it moves.
- */
-export function CoverPage() {
-  const { categoryId = '' } = useParams();
-  const month = currentMonth();
-  const budget = useBudget(month);
-  const dashboard = useDashboard();
-  const panel = useRoutePanel();
-  const [text, setText] = useState<string | null>(null);
-  const move = useOptimistic({
+/** The month a panel is for: the one its address names, as the budget's links do, or this one. */
+export function usePanelMonth() {
+  const named = useSearchParams()[0].get('month');
+  return { month: named ?? currentMonth(), fromBudget: named !== null };
+}
+
+/** Moves a month's assigned money from one category to another, either of which can be Ready to Assign. */
+export function useMoveMoney(month: string) {
+  return useOptimistic({
     mutationFn: (input: { fromCategoryId: string; toCategoryId: string; amount: Minor }) =>
       unwrap(client.budget[':month'].move.$post({ param: { month }, json: input })),
     affects: [['budget'], ['dashboard']],
     update: (queryClient, input) => queryClient.setQueryData<BudgetMonth>(['budget', month], (data) => data && moveInBudget(data, input)),
   });
+}
+
+/**
+ * Slides in over the home page or the budget, for covering a category that
+ * has spent more than it had, or can't pay the bills still to come this pay
+ * period: tap where the money comes from and it moves.
+ */
+export function CoverPage() {
+  const { categoryId = '' } = useParams();
+  const { month, fromBudget } = usePanelMonth();
+  const budget = useBudget(month);
+  const dashboard = useDashboard();
+  const panel = useRoutePanel();
+  const [text, setText] = useState<string | null>(null);
+  const move = useMoveMoney(month);
 
   const slideIn = (title: string, children: ReactNode) => (
     <SlideIn {...panel} title={title}>
@@ -70,35 +81,48 @@ export function CoverPage() {
     </SlideIn>
   );
   if (budget.error) return slideIn('Cover', <Alert type="error" title={budget.error.message} />);
-  if (!budget.data) return slideIn('Cover', <Skeleton active />);
+  // Bills are for this pay period, so they say nothing about other months.
+  const now = month === currentMonth();
+  // Waits for the bills too, as they decide the order, which mustn't change just as you tap.
+  if (!budget.data || (now && dashboard.isPending)) return slideIn('Cover', <Skeleton active />);
   const lines = budget.data.groups.flatMap((group) => group.categories);
   const line = lines.find((candidate) => candidate.id === categoryId);
   if (!line) return slideIn('Cover', <Alert type="warning" title="That category no longer exists." />);
 
   // Bills still to pay this period, which the dashboard knows; the rest comes from the budget, so it follows each move at once.
-  const bills = dashboard.data?.billsAtRisk.find((risk) => risk.categoryId === categoryId)?.needed ?? 0;
-  const dueIn = new Map(dashboard.data?.billsDue.map((due) => [due.categoryId, due]));
+  const known = now ? dashboard.data : undefined;
+  const bills = known?.billsAtRisk.find((risk) => risk.categoryId === categoryId)?.needed ?? 0;
+  const dueIn = new Map(known?.billsDue.map((due) => [due.categoryId, due]));
   const over = Math.max(-line.available, 0);
   const short = Math.max(over, bills - Math.max(line.available, 0));
   const amount = text === null ? short : parseMoneyInput(text);
 
+  const lineGroup = budget.data.groups.find((group) => group.categories.includes(line));
+  const from = (id: string, name: string, group: string, available: Minor) => {
+    const risk = billRisk(available, amount !== null && amount > 0 ? amount : 0, dueIn.get(id));
+    return { id, name, group, available, note: risk && <RiskNote risk={risk} />, warn: Boolean(risk?.atRisk) };
+  };
   const sources = [
     ...(budget.data.readyToAssign > 0
-      ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Unassigned', available: budget.data.readyToAssign }]
+      ? [{ rank: 1, choices: [from(INCOME_CATEGORY_ID, 'Ready to Assign', 'Unassigned', budget.data.readyToAssign)] }]
       : []),
-    ...budget.data.groups.flatMap((group) =>
-      group.categories
+    ...budget.data.groups.map((group) => {
+      const choices = group.categories
         .filter((candidate) => candidate.id !== categoryId && candidate.available > 0)
-        .map((candidate) => ({ id: candidate.id, name: candidate.name, group: group.name, available: candidate.available })),
-    ),
-  ];
+        .map((candidate) => from(candidate.id, candidate.name, group.name, candidate.available));
+      return { rank: group === lineGroup ? 0 : choices.some((choice) => choice.warn) ? 2 : 1, choices };
+    }),
+  ]
+    // Its own group first, and those where taking the money would put a bill at risk last.
+    .sort((a, b) => a.rank - b.rank)
+    .flatMap((group) => group.choices);
 
-  const take = (source: (typeof sources)[number]) => {
+  const take = (source: CategoryChoice) => {
     const moved = Math.min(amount as Minor, source.available);
     move.mutate({ fromCategoryId: source.id, toCategoryId: categoryId, amount: moved });
     notifySuccess(`Moved ${money(moved)} from ${source.name} to ${line.name}`);
     setText(null);
-    // Covered: back to the home page, where the warning has gone.
+    // Covered: back to the page it was opened from, where the warning has gone.
     if (moved >= short) panel.onClose();
   };
 
@@ -112,7 +136,7 @@ export function CoverPage() {
             <Typography.Text>{line.name} has what it needs.</Typography.Text>
           </Flex>
           <Button type="primary" onClick={panel.onClose}>
-            Back to Home
+            {fromBudget ? 'Back to Budget' : 'Back to Home'}
           </Button>
         </Flex>
       ) : (
@@ -138,39 +162,14 @@ export function CoverPage() {
               status={amount === null || amount <= 0 ? 'error' : undefined}
             />
             <Muted small>
-              Tap where it comes from. If that has less, it gives what it has. Each says whether its own bills due before your next pay
-              would still be covered.
+              Tap where it comes from. If that has less, it gives what it has.
+              {now && ' Each says whether its own bills due before your next pay would still be covered.'}
             </Muted>
           </Flex>
           {sources.length === 0 ? (
             <Alert type="warning" title="No category has money left to move this month." />
           ) : (
-            <div role="list" aria-label="Take it from" className="cover-sources">
-              {sources.map((source, index) => {
-                const risk = billRisk(source.available, amount !== null && amount > 0 ? amount : 0, dueIn.get(source.id));
-                return (
-                  <div key={source.id} role="listitem" data-testid={`source-${source.name}`}>
-                    {(index === 0 || sources[index - 1]?.group !== source.group) && <div className="picker-group">{source.group}</div>}
-                    <button
-                      type="button"
-                      className={risk?.atRisk ? 'picker-option picker-option-risk' : 'picker-option'}
-                      disabled={amount === null || amount <= 0}
-                      aria-label={`Take it from ${source.name}`}
-                      aria-describedby={risk ? `risk-${source.id}` : undefined}
-                      onClick={() => take(source)}
-                    >
-                      <Flex vertical align="start" gap={2} style={{ textAlign: 'left' }}>
-                        <span>{source.name}</span>
-                        <span id={`risk-${source.id}`}>
-                          <RiskNote risk={risk} />
-                        </span>
-                      </Flex>
-                      <Amount value={source.available} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+            <CategoryChoices label="Take it from" choices={sources} disabled={amount === null || amount <= 0} onChoose={take} />
           )}
         </>
       )}

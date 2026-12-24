@@ -17,6 +17,7 @@ import { BudgetPage } from './pages/BudgetPage.tsx';
 import { CategorisePage } from './pages/CategorisePage.tsx';
 import { CoverPage } from './pages/CoverPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
+import { MovePage } from './pages/MovePage.tsx';
 import { PayeesPage } from './pages/PayeesPage.tsx';
 import { CategoriesPage } from './pages/CategoriesPage.tsx';
 import { ComingUpPage } from './pages/schedules/ComingUpPage.tsx';
@@ -138,6 +139,7 @@ export function AppRoutes() {
       <ErrorBoundary fallback={<FailedPanel />} resetKey={pathname}>
         <Routes>
           <Route path={PANEL_PATHS.cover} element={<CoverPage />} />
+          <Route path={PANEL_PATHS.move} element={<MovePage />} />
           <Route path={PANEL_PATHS.categorise} element={<CategorisePage />} />
           <Route path={PANEL_PATHS.add} element={<AddTransactionPage />} />
           <Route path="*" element={null} />

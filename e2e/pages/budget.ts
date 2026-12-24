@@ -60,28 +60,27 @@ export class BudgetPage extends Component {
     return this.page.getByRole('link', { name: 'adding some categories' });
   }
 
-  /** Opens the popover for moving money from a category, or covering its overspending. */
+  /** Opens the panel for moving money from a category, or covering its overspending. */
   async openMoveMoney(name: string): Promise<Locator> {
     await this.page.getByRole('button', { name: `Move money for ${name}` }).click();
-    return this.openPopover();
+    return this.moveMoneyPanel;
   }
 
-  /** Moves money with the popover that's open: to another category, or from one to cover overspending. */
-  async move(amount: string, other: { to?: string | RegExp; from?: string | RegExp }) {
-    const popover = this.openPopover();
-    await popover.getByLabel('Amount to move').fill(amount);
-    if (other.to) await this.pick(popover, 'Move it to', other.to);
-    if (other.from) await this.pick(popover, 'Take it from', other.from);
-    await popover.getByRole('button', { name: 'Move', exact: true }).click();
+  /** Moves money with the panel that's open: to another category, or from one to cover overspending. */
+  async move(amount: string, other: { to: string } | { from: string }) {
+    const panel = this.moveMoneyPanel;
+    await panel.getByLabel('Amount to move').fill(amount);
+    await panel.getByRole('button', { name: 'to' in other ? `Move it to ${other.to}` : `Take it from ${other.from}`, exact: true }).click();
+    await expect(panel).toHaveCount(0);
   }
 
-  async moveMoney(name: string, amount: string, other: { to?: string | RegExp; from?: string | RegExp }) {
+  async moveMoney(name: string, amount: string, other: { to: string } | { from: string }) {
     await this.openMoveMoney(name);
     await this.move(amount, other);
   }
 
-  get moveMoneyAmount(): Locator {
-    return this.openPopover().getByLabel('Amount to move');
+  get moveMoneyPanel(): Locator {
+    return this.page.getByRole('dialog', { name: /^(Move money from|Cover) / });
   }
 
   /** The bar for how far through funding a category's target is. */

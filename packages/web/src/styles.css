@@ -630,7 +630,7 @@ input[type='date'].ant-input::-webkit-date-and-time-value {
   position: relative;
 }
 
-/* The places money can come from when covering a category. */
+/* The categories to tap in a panel, such as where money comes from when covering one. */
 .cover-sources {
   border: 1px solid #f0f0f0;
   border-radius: 8px;

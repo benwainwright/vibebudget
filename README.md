@@ -46,6 +46,10 @@ runs locally with one command and no database to install.
 - Editors opened from the home page (**Cover**, **Fund**, **Categorise**, **Add
   transaction** and the rest) slide in over it: a sidebar on a wide screen, a
   full width sheet on a phone. Close one, or go back, and you're where you were.
+- Pressing a category's **available money** on the budget opens the same panels:
+  one to move money from it, or **Cover** if it's overspent. Cover lists the
+  category's own group first, and last any group where taking the money would put
+  a bill at risk.
 - When a scheduled payment is **overdue** on the home page, **Match or dismiss**
   settles that one payment: pick the transaction that paid it if the schedule
   didn't recognise it, or dismiss it if it isn't coming. Later payments stay

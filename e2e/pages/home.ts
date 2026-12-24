@@ -200,6 +200,11 @@ export class CoverPage extends Component {
     return this.page.getByLabel('Amount to move');
   }
 
+  /** The groups money could come from, in the order listed. */
+  groups(): Promise<string[]> {
+    return this.page.getByRole('list', { name: 'Take it from' }).locator('.picker-group').allTextContents();
+  }
+
   /** Moves the money from a category, or from Ready to Assign. */
   async takeFrom(name: string) {
     await this.source(name).click();

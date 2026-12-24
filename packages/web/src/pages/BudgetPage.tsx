@@ -26,14 +26,14 @@ import { searchGroups, targetAsks, targetToGo, useCollapsedGroups, useTicked } f
 import { CategoryActivity } from '../components/CategoryActivity.tsx';
 import { CategorySummary } from '../components/CategorySummary.tsx';
 import { MoneyInput } from '../components/MoneyInput.tsx';
-import { MoveMoney } from '../components/MoveMoney.tsx';
+import { usePanelState } from '../components/SlideIn.tsx';
 import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
 import { TargetEditor } from '../components/TargetEditor.tsx';
 import { TargetProgressBar } from '../components/TargetProgressBar.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
 import { queries, useAutoBudget, useBudget, useOptimistic, useRebudget } from '../queries.ts';
-import { Muted } from '../ui.tsx';
+import { Muted, PlainButton } from '../ui.tsx';
 import { categoryMonthLink, searchLink } from '../searchLink.ts';
 
 function ReadyToAssign({ amount }: { amount: number }) {
@@ -203,8 +203,6 @@ function AvailableTag({ category, month }: { category: BudgetCategoryLine; month
 function GroupRows({
   month,
   group,
-  groups,
-  readyToAssign,
   expanded,
   onToggle,
   ticked,
@@ -212,8 +210,6 @@ function GroupRows({
 }: {
   month: string;
   group: BudgetGroupLine;
-  groups: BudgetGroupLine[];
-  readyToAssign: number;
   expanded: boolean;
   /** Expands or collapses the group. Missing while searching, when every group shown is expanded. */
   onToggle?: () => void;
@@ -236,13 +232,8 @@ function GroupRows({
     update: (queryClient, { categoryId, amount }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && assignInBudget(budget, categoryId, amount)),
   });
-  const move = useOptimistic({
-    mutationFn: (input: { fromCategoryId: string; toCategoryId: string; amount: number }) =>
-      unwrap(client.budget[':month'].move.$post({ param: { month }, json: input })),
-    affects: [['budget']],
-    update: (queryClient, input) =>
-      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && moveInBudget(budget, input)),
-  });
+  const navigate = useNavigate();
+  const panelState = usePanelState();
   const setTarget = useOptimistic({
     mutationFn: (input: { categoryId: string; rule: TargetRule | null }) =>
       unwrap(
@@ -352,15 +343,15 @@ function GroupRows({
           </td>
           <td className="num">
             <Flex vertical gap={4} align="flex-end">
-              <MoveMoney
-                category={category}
-                groups={groups}
-                readyToAssign={readyToAssign}
+              <PlainButton
+                aria-label={`Move money for ${category.name}`}
                 disabled={isUnsaved(category.id)}
-                onMove={(input) => move.mutate(input)}
+                onClick={() =>
+                  void navigate(`/${category.available < 0 ? 'cover' : 'move'}/${category.id}?month=${month}`, { state: panelState })
+                }
               >
                 <AvailableTag category={category} month={month} />
-              </MoveMoney>
+              </PlainButton>
               <BillsShort name={category.name} short={category.billsShort} />
             </Flex>
           </td>
@@ -570,8 +561,6 @@ export function BudgetPage() {
                       key={group.id}
                       month={month}
                       group={group}
-                      groups={budget.data.groups}
-                      readyToAssign={budget.data.readyToAssign}
                       expanded={searching || !collapsed.has(group.id)}
                       onToggle={searching ? undefined : () => toggleGroup(group.id)}
                       ticked={ticked}
