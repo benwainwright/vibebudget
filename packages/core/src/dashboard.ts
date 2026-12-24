@@ -1,7 +1,7 @@
 import { addDays, toleranceDays, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
-import { expectedPayment, payments, shares, unpaidPayments } from './payments.ts';
+import { expectedPayment, payDays, payments, shares, unpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import type { BudgetMonth, ExpectedPayment, ScheduledPayment } from './types.ts';
 
@@ -17,16 +17,14 @@ export interface PayPeriod {
 }
 
 export function payPeriod(recurring: readonly RecurringTransaction[], today: IsoDate): PayPeriod {
-  const days = [
-    ...new Set(
-      recurring
-        .filter((schedule) => schedule.isSalary)
-        .flatMap((schedule) => payments(schedule, addDays(today, -PAY_LOOKAROUND_DAYS), addDays(today, PAY_LOOKAROUND_DAYS)))
-        .map((payment) => payment.date),
-    ),
-  ].sort();
-  const last = days.filter((day) => day <= today).pop();
-  const next = days.find((day) => day > today);
+  const [next] = payDays(recurring, addDays(today, 1), addDays(today, PAY_LOOKAROUND_DAYS));
+  // A salary is given one date to count from, such as the next, so ones before it count as already paid.
+  const last = recurring
+    .filter((schedule) => schedule.isSalary)
+    .flatMap((schedule) => payments(schedule, addDays(today, -PAY_LOOKAROUND_DAYS), today))
+    .map((payment) => payment.date)
+    .sort()
+    .pop();
   const month = monthOf(today);
   return {
     from: last ?? `${month}-01`,

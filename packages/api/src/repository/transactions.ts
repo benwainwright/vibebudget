@@ -388,6 +388,8 @@ export class TransactionStore extends PendingStore {
     const { transferAccountId, ...fields } = input;
     await this.getAccount(fields.accountId);
     await this.requireCategory(fields.categoryId, true);
+    // Checked before anything is saved, so a transfer that can't be made leaves nothing behind.
+    if (transferAccountId) await this.requireTransferAccount(fields.accountId, transferAccountId);
     const [row] = (await this.db
       .insert(schema.transactions)
       .values({
@@ -464,6 +466,8 @@ export class TransactionStore extends PendingStore {
     if (fields.categoryId === TRANSFER_CATEGORY_ID && !transferAccountId && current.transferAccountId === null) {
       throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
     }
+    // Checked before anything changes, so a transfer that can't be made leaves the transaction as it was.
+    if (transferAccountId) await this.requireTransferAccount(current.accountId, transferAccountId);
     if (fields.amount !== undefined && fields.categoryId === undefined && transferAccountId === undefined) {
       if (current.categoryId === SPLIT_CATEGORY_ID && current.amount !== fields.amount) {
         throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
@@ -503,11 +507,17 @@ export class TransactionStore extends PendingStore {
     if (transferAccountId) {
       await this.makeTransfer(transactionId, transferAccountId);
     } else if (!stopsTransfer && current.transferId !== null && (fields.amount !== undefined || fields.date !== undefined)) {
-      // A side this app made follows the one it was made for.
+      // The other side follows, unless it's the bank's, or a split with a part that moves money here.
       await this.db
         .update(schema.transactions)
         .set({ amount: -(fields.amount ?? current.amount), date: fields.date ?? current.date })
-        .where(and(eq(schema.transactions.id, current.transferId), eq(schema.transactions.madeForTransfer, true)));
+        .where(
+          and(
+            eq(schema.transactions.id, current.transferId),
+            eq(schema.transactions.source, 'manual'),
+            eq(schema.transactions.categoryId, TRANSFER_CATEGORY_ID),
+          ),
+        );
     }
     return this.getTransaction(transactionId);
   }

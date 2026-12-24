@@ -51,6 +51,23 @@ describe('amounts typed as changes or sums', () => {
     await user.keyboard('999{Escape}');
     expect(rent).toHaveValue('50.00');
   });
+
+  it('leaves a negative amount alone when you only pass through it', async () => {
+    const api = mockApi({
+      'GET /api/budget/2026-12': budget('2026-12', [line('rent', 'Rent', { assigned: -5000, available: 0 })]),
+      'GET /api/accounts': [],
+    });
+    const { user } = renderApp('/budget/2026-12');
+    const rent = await screen.findByLabelText('Assigned to Rent');
+    await user.click(rent);
+    await user.keyboard('{Enter}');
+    expect(rent).toHaveValue('-50.00');
+    // Typed another way, it's still what it was.
+    await user.click(rent);
+    await user.keyboard('+0{Enter}');
+    expect(rent).toHaveValue('-50.00');
+    expect(api.requests.filter((request) => request.method !== 'GET')).toEqual([]);
+  });
 });
 
 describe('the budget', () => {

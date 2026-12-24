@@ -573,3 +573,107 @@ describe('home page layout', () => {
     expect((await t.call('PUT', '/settings/dashboard', { order: ['nope'], hidden: [], categories: [] })).status).toBe(400);
   });
 });
+
+describe('transfers that can’t be made', () => {
+  it('leaves the transaction as it was', async () => {
+    const food = await category('Food');
+    const { id } = await spend(current, -5000);
+    await split(id, [
+      { categoryId: food.id, amount: -3000 },
+      { categoryId: food.id, amount: -2000 },
+    ]);
+    const before = (await inAccount(current))[0];
+    for (const transferAccountId of [current, 'missing']) {
+      const change = { categoryId: TRANSFER_CATEGORY_ID, transferAccountId };
+      expect((await t.call('PATCH', `/transactions/${id}`, change)).status).toBeGreaterThanOrEqual(400);
+      expect(await inAccount(current)).toEqual([before]);
+    }
+    // One of several chosen is in the account itself: it's skipped, and really is left alone.
+    const other = await spend(savings, -700);
+    const bulk = await t.call('POST', '/transactions/bulk', {
+      ids: [id, other.id],
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: current,
+    });
+    expect(bulk.body).toMatchObject({ changed: 1, skipped: [{ id }] });
+    expect((await inAccount(current)).find((tx: { id: string }) => tx.id === id)).toMatchObject({ categoryId: SPLIT_CATEGORY_ID });
+  });
+
+  it('doesn’t leave half of a new one behind', async () => {
+    const made = await t.call('POST', '/transactions', {
+      accountId: cash,
+      date: '2026-12-10',
+      amount: -500,
+      payee: 'Oops',
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: cash,
+    });
+    expect(made.status).toBe(400);
+    expect(await inAccount(cash)).toEqual([]);
+  });
+});
+
+describe('both sides of a transfer', () => {
+  it('stay a pair when applying rules matches the other side to a category', async () => {
+    const food = await category('Food');
+    const rule = (query: string, extra: Record<string, unknown>) =>
+      t.call('POST', '/rules', {
+        name: query,
+        enabled: true,
+        query,
+        categoryId: null,
+        transferAccountId: null,
+        payee: null,
+        memo: null,
+        ...extra,
+      });
+    const out = await spend(current, -4000, { payee: 'ATM', date: '2026-12-11' });
+    const back = await spend(cash, 4000, { payee: 'Paid in' });
+    await rule('payee = ATM', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
+    await rule('payee = "Paid in"', { categoryId: food.id });
+    await t.call('POST', '/rules/apply');
+    expect(await inAccount(current)).toEqual([expect.objectContaining({ id: out.id, transferAccountId: cash })]);
+    expect(await inAccount(cash)).toEqual([
+      expect.objectContaining({ id: back.id, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: current }),
+    ]);
+  });
+
+  it('follow each other’s amount, whichever is changed', async () => {
+    const { id } = await spend(current, -4000, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
+    const [side] = await inAccount(cash);
+    await t.call('PATCH', `/transactions/${side.id}`, { amount: 4500, date: '2026-12-12' });
+    expect(await inAccount(current)).toEqual([expect.objectContaining({ id, amount: -4500, date: '2026-12-12' })]);
+  });
+});
+
+describe('a category that goes from under a transaction', () => {
+  it('leaves it to the rules again, though you chose the old one', async () => {
+    const [old, food] = [await category('Old'), await category('Food')];
+    const byHand = async (accountId: string, extra: Record<string, unknown>) => (await spend(accountId, -900, extra)).id as string;
+    const deleted = await byHand(current, { categoryId: old.id });
+    const lostAccount = await byHand(current, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings });
+    const unsplit = await byHand(current, {});
+    await split(unsplit, [
+      { categoryId: old.id, amount: -400 },
+      { categoryId: food.id, amount: -500 },
+    ]);
+    await t.call('DELETE', `/categories/${old.id}`);
+    await t.call('DELETE', `/accounts/${savings}`);
+
+    const rule = { name: 'Shop', enabled: true, query: 'payee = Supermarket', categoryId: food.id };
+    const { id: ruleId } = (await t.call('POST', '/rules', rule)).body;
+    await t.call('POST', '/rules/apply');
+    const ids = [deleted, lostAccount, unsplit].sort();
+    const inCategory = async (categoryId: string) =>
+      (await inAccount(current))
+        .filter((tx: { categoryId: string }) => tx.categoryId === categoryId)
+        .map((tx: { id: string }) => tx.id)
+        .sort();
+    expect(await inCategory(food.id)).toEqual(ids);
+    // The rule changes, and so do they: nobody chose the category they have.
+    const fun = await category('Fun');
+    await t.call('PATCH', `/rules/${ruleId}`, { categoryId: fun.id });
+    await t.call('POST', '/rules/apply');
+    expect(await inCategory(fun.id)).toEqual(ids);
+  });
+});

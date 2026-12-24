@@ -12,7 +12,7 @@ export function isMonth(value: string): boolean {
 }
 
 export function isIsoDate(value: string): boolean {
-  return DATE.test(value);
+  return DATE.test(value) && Number(value.slice(8)) <= Number(lastDayOf(monthOf(value)).slice(8));
 }
 
 export function monthOf(date: IsoDate): Month {

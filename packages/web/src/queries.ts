@@ -340,6 +340,8 @@ export interface OptimisticOptions<TInput, TResult> {
   mutationFn: (input: TInput) => Promise<TResult>;
   /** The cached data the write affects. It is refreshed from the server once writes settle. */
   affects: QueryKey[];
+  /** Writes with the same scope reach the server one at a time, in order, for ones where a later must win over an earlier. */
+  scope?: string;
   /** Changes the cached data as if the write had already worked. */
   update: (queryClient: QueryClient, input: TInput) => void;
 }
@@ -355,6 +357,7 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
   const keys = options.affects;
   return useMutation({
     mutationFn: options.mutationFn,
+    ...(options.scope ? { scope: { id: options.scope } } : {}),
     onMutate: async (input: TInput) => {
       await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
       const snapshot = keys.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));

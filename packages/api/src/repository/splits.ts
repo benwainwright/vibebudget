@@ -85,7 +85,7 @@ export class SplitStore extends StoreBase {
     } else {
       await this.db
         .update(schema.transactions)
-        .set({ categoryId: null, transferAccountId: null, transferId: null })
+        .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
         .where(eq(schema.transactions.id, side.id));
     }
   }
@@ -121,6 +121,9 @@ export class SplitStore extends StoreBase {
   protected async undoSplit(transactionId: string, keep?: string): Promise<void> {
     await this.breakSplitTransfers(transactionId, keep);
     await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
-    await this.db.update(schema.transactions).set({ categoryId: null }).where(eq(schema.transactions.id, transactionId));
+    await this.db
+      .update(schema.transactions)
+      .set({ categoryId: null, categoryByHand: false })
+      .where(eq(schema.transactions.id, transactionId));
   }
 }

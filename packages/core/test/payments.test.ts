@@ -228,3 +228,19 @@ describe('the ends of a range', () => {
     expect(expectedPayment(pay(), payment!, '2026-12-28').status).toBe('late');
   });
 });
+
+describe('a schedule that starts later', () => {
+  // A new job, first paying in February.
+  const job = pay({ changes: [], anchorDate: '2027-02-28' });
+
+  it('expects nothing before its first payment, though an earlier one matched it', () => {
+    expect(nextDue(job, '2026-10-02')).toBe('2027-02-28');
+    expect(nextDue({ ...job, query: 'payee ~ acme and date >= 2027-03-15' }, '2026-10-02')).toBe('2027-03-28');
+    expect(nextDue(job, '2027-02-28')).toBe('2027-03-28');
+  });
+
+  it('marks no pay day before then', () => {
+    expect(payPeriod([job], '2026-12-29')).toMatchObject({ to: '2027-02-27' });
+    expect(payPeriod([job], '2027-02-10')).toMatchObject({ to: '2027-02-27' });
+  });
+});

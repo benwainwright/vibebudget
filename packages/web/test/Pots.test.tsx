@@ -256,6 +256,25 @@ describe('pots on the Categories page', () => {
     await waitFor(() => expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ keepInAccount: 5000 }));
   }, 20_000);
 
+  it('saves an amount’s digits one at a time, in order, so what’s left is what you typed', async () => {
+    const finishers: (() => void)[] = [];
+    const api = setup(status(), {
+      'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) =>
+        new Promise((resolve) => finishers.push(() => resolve({ ...settings, ...request.body }))),
+    });
+    const sent = () => api.sent('PATCH', '/api/pots/settings').map((request) => request.body);
+    const { user } = renderApp('/categories');
+    const keep = within(await screen.findByTestId('pots')).getByLabelText('Always keep this much outside the pots');
+    await user.clear(keep);
+    await user.type(keep, '50');
+    await waitFor(() => expect(finishers).toHaveLength(1));
+    expect(sent()).toEqual([{ keepInAccount: 500 }]);
+    finishers[0]!();
+    await waitFor(() => expect(sent()).toEqual([{ keepInAccount: 500 }, { keepInAccount: 5000 }]));
+    await waitFor(() => expect(finishers).toHaveLength(2));
+    finishers[1]!();
+  }, 20_000);
+
   it('leaves a minimum in a pot, says what it keeps there, and lets the minimum be changed', async () => {
     const plan = {
       ...status().plan,

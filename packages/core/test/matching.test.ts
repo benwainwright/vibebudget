@@ -464,6 +464,9 @@ describe('automate', () => {
     expect(dateBounds('')).toEqual({ from: null, to: null });
     expect(boundedQuery('payee ~ a', '2026-01-01', '2026-02-01')).toBe('payee ~ a and date >= 2026-01-01 and date <= 2026-02-01');
     expect(boundedQuery('payee ~ a or payee ~ b', null, '2026-02-01')).toBe('(payee ~ a or payee ~ b) and date <= 2026-02-01');
+    // An order says nothing about what matches, and dates can't follow it.
+    expect(boundedQuery('payee ~ a order by amount desc', null, '2026-02-01')).toBe('payee ~ a and date <= 2026-02-01');
+    expect(boundedQuery('order by amount', null, '2026-02-01')).toBe('date <= 2026-02-01');
     expect(boundedQuery('payee =', '2026-01-01', null)).toBe('(payee =) and date >= 2026-01-01');
     expect(boundedQuery('', '2026-01-01', null)).toBe('date >= 2026-01-01');
     expect(boundedQuery('payee ~ a', null, null)).toBe('payee ~ a');

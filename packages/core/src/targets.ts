@@ -49,9 +49,14 @@ export function ruleOf(target: Partial<Omit<TargetRule, 'amount'>> & { amount: M
   };
 }
 
-/** The dates a target is due on from `from` to `to`, inclusive, counted from its due date. */
-export function targetDates(rule: Pick<TargetRule, 'dueDate' | 'repeat' | 'every' | 'unit'>, from: IsoDate, to: IsoDate): IsoDate[] {
+/**
+ * The dates a target is due on from `from` to `to`, inclusive, counted from
+ * its due date. A custom one is first due then; the others' dates go back
+ * before it too, as theirs is only one of the dates they fall on.
+ */
+export function targetDates(rule: Omit<TargetRule, 'amount' | 'mode'>, start: IsoDate, to: IsoDate): IsoDate[] {
   const anchor = rule.dueDate ?? LAST_DAY_ANCHOR;
+  const from = rule.kind === 'custom' && anchor > start ? anchor : start;
   if (!rule.repeat) return anchor >= from && anchor <= to ? [anchor] : [];
   const dates: IsoDate[] = [];
   if (rule.unit === 'day' || rule.unit === 'week') {
@@ -180,9 +185,10 @@ export function targetMonth(rule: TargetRule, setIn: Month, month: Month, fundin
   }
   // The next time it's due, from this month on: within one repeat of the month's start.
   const span = rule.every * { day: 1, week: 7, month: 31, year: 366 }[rule.unit];
-  const due = rule.repeat ? (targetDates(rule, first, addDays(first, span))[0] as IsoDate) : (rule.dueDate as IsoDate);
+  const firstDue = rule.dueDate as IsoDate;
+  const due = rule.repeat ? (targetDates(rule, first, addDays(firstDue > first ? firstDue : first, span))[0] as IsoDate) : firstDue;
   if (monthOf(due) < month) return { need: 0, funded: assigned, dates: [], progress: null };
-  const before = rule.repeat ? stepBack(rule, due) : null;
+  const before = rule.repeat && !(rule.kind === 'custom' && due === firstDue) ? stepBack(rule, due) : null;
   const start = before !== null && addMonths(monthOf(before), 1) > setIn ? addMonths(monthOf(before), 1) : setIn;
   const awake = (from: Month, to: Month) => monthRange(from, to).filter((each) => !snoozedIn(each)).length;
   const found =

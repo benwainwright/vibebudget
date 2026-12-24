@@ -58,6 +58,8 @@ export function PotsPanel() {
   const [syncing, setSyncing] = useState(false);
   const save = useOptimistic({
     mutationFn: (changes: Partial<PotSettings>) => unwrap(client.pots.settings.$patch({ json: changes })),
+    // An amount saves as it's typed, so £5 mustn't arrive after £500.
+    scope: 'pot-settings',
     // The budget is listed so the pots are brought into line once the settings change.
     affects: [['pots'], ['budget']],
     update: (cache, changes) =>

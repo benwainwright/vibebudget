@@ -777,3 +777,50 @@ describe('autoBudget', () => {
     expect(periodMonth('2027-01-30', '2027-02-02')).toBe('2027-02');
   });
 });
+
+describe('bills and pay days around today', () => {
+  const today = '2026-12-15';
+  const plain = (extra: Partial<BudgetInput> = {}) =>
+    budget({
+      targets: [],
+      assignments: [],
+      transactions: [{ date: '2026-12-01', amount: 500000, categoryId: INCOME_CATEGORY_ID }],
+      ...extra,
+    });
+  const steps = (result: ReturnType<typeof autoBudget>) => result.steps.map((step) => [step.categoryId, step.amount, step.reason.kind]);
+
+  it('funds a late bill, rather than giving its money to the next one', () => {
+    const bills = [
+      schedule('Water', { amount: -5000, anchorDate: '2026-12-11', categoryId: 'subs' }),
+      schedule('Netflix', { amount: -1000, anchorDate: '2026-12-20', categoryId: 'subs' }),
+    ];
+    const assignments = [{ month: '2026-12', categoryId: 'subs', amount: 2000 }];
+    const result = autoBudget({ budget: plain({ assignments }), schedules: bills, paid: new Map(), today, maxPeriods: 1 });
+    expect(result.steps).toEqual([
+      expect.objectContaining({ amount: 3000, reason: { kind: 'payment', name: 'Water', date: '2026-12-11', cost: 5000, had: 2000 } }),
+      expect.objectContaining({ amount: 1000, reason: { kind: 'payment', name: 'Netflix', date: '2026-12-20', cost: 1000, had: 0 } }),
+    ]);
+    // Paid, it needs nothing.
+    const paidWater = new Map([['Water', ['2026-12-12']]]);
+    expect(autoBudget({ budget: plain({ assignments }), schedules: bills, paid: paidWater, today, maxPeriods: 1 }).assigned).toBe(0);
+  });
+
+  it('has no pay days before a new job starts', () => {
+    const job = schedule('New job', { amount: 300000, anchorDate: '2027-02-28', isSalary: true, categoryId: INCOME_CATEGORY_ID });
+    const { periods } = autoBudget({ budget: plain({ targets: [target('fun', 100)] }), schedules: [job], paid: new Map(), today });
+    expect(periods.slice(0, 2)).toEqual([
+      { start: today, end: '2027-02-27', month: '2027-01' },
+      { start: '2027-02-28', end: '2027-03-27', month: '2027-03' },
+    ]);
+  });
+
+  it('leaves a category whose monthly target is snoozed alone, bills or not', () => {
+    const snoozed = plain({
+      targets: [target('subs', 6000)],
+      assignments: [{ month: '2026-11', categoryId: 'subs', amount: 6000 }],
+      snoozes: [{ categoryId: 'subs', month: '2026-12' }],
+    });
+    const bill = schedule('Netflix', { amount: -1000, anchorDate: '2026-12-20', categoryId: 'subs' });
+    expect(steps(autoBudget({ budget: snoozed, schedules: [bill], paid: new Map(), today, maxPeriods: 1 }))).toEqual([]);
+  });
+});

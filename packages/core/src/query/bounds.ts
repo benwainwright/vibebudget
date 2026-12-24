@@ -1,6 +1,6 @@
 import type { IsoDate } from '../month.ts';
 import { isRelative } from './relative.ts';
-import { parseQuery, type QueryNode } from './parse.ts';
+import { parseQuery, withOrder, type QueryNode } from './parse.ts';
 
 export interface DateBounds {
   /** The first date it can match, or null for no limit. */
@@ -49,8 +49,10 @@ export function dateBounds(query: string): DateBounds {
 export function boundedQuery(query: string, from: IsoDate | null, to: IsoDate | null): string {
   const clauses = [...(from ? [`date >= ${from}`] : []), ...(to ? [`date <= ${to}`] : [])];
   if (clauses.length === 0) return query;
-  const parsed = parseQuery(query);
+  // Dates can't follow an `order by`, which says nothing about what matches.
+  const wanted = withOrder(query, null);
+  const parsed = parseQuery(wanted);
   // `or` binds looser than `and`, so a query with one at the top keeps it in brackets.
-  const bracketed = !parsed.ok || parsed.query?.type === 'or' ? `(${query.trim()})` : query.trim();
-  return [...(query.trim() === '' ? [] : [bracketed]), ...clauses].join(' and ');
+  const bracketed = !parsed.ok || parsed.query?.type === 'or' ? `(${wanted})` : wanted;
+  return [...(wanted === '' ? [] : [bracketed]), ...clauses].join(' and ');
 }

@@ -40,6 +40,21 @@ export function payments(schedule: Schedule, from: IsoDate, to: IsoDate): Paymen
 export const startOf = (schedule: Pick<RecurringTransaction, 'anchorDate' | 'query'>): IsoDate =>
   [schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
 
+/** The pay days from `from` to `to`, by date: when each salary is due, from its first on. */
+export const payDays = (
+  schedules: readonly (Schedule & Pick<RecurringTransaction, 'isSalary' | 'query'>)[],
+  from: IsoDate,
+  to: IsoDate,
+): IsoDate[] =>
+  [
+    ...new Set(
+      schedules
+        .filter((schedule) => schedule.isSalary)
+        .flatMap((schedule) => payments(schedule, from, to).filter((payment) => payment.due >= startOf(schedule)))
+        .map((payment) => payment.date),
+    ),
+  ].sort();
+
 /**
  * A schedule's payments from `from` to `to` that nothing in `paid` settles.
  * None from before it starts, or before its query's first date.
@@ -102,7 +117,10 @@ export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): Payme
   const after = addDays(lastDate, toleranceDays(frequency));
   // Far enough ahead for the next one, however long that is.
   const ahead = Math.max(400, longestPeriod(frequency) + 34);
-  return payments(schedule, addDays(after, 1), addDays(after, ahead))[0] ?? null;
+  const start = startOf({ anchorDate, query: schedule.query ?? '' });
+  // Payments from before it starts can match it, but none are expected until then.
+  const from = [addDays(after, 1), start].sort().pop() as IsoDate;
+  return payments(schedule, addDays(after, 1), addDays(from, ahead)).find((payment) => payment.due >= start) ?? null;
 }
 
 /** When the next payment is due. A series without a known date follows on from the last payment. */

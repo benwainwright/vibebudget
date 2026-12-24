@@ -88,10 +88,11 @@ runs locally with one command and no database to install.
   back to Ready to Assign, less what their scheduled payments still need. A
   category with scheduled payments but no target gives back what those payments
   and next month's don't need, such as money for one you've cancelled; with neither, it's left
-  alone. Next it covers any category overspent
+  alone, as is one whose monthly (or more frequent) target is snoozed. Next it covers any category overspent
   this month, top to bottom, so the overspending doesn't come out of next month. Then it works
   one pay period at a time, from today: it funds each
-  unpaid scheduled payment up to the day before the next pay day, then tops
+  unpaid scheduled payment up to the day before the next pay day, starting with any
+  up to a month late, then tops
   categories up to their targets from the top of the list down. A target is per
   calendar month, so planning next month while this one runs funds both months'
   targets. A category with no target is only topped up to what its scheduled payments

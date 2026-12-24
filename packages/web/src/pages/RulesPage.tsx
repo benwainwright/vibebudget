@@ -76,11 +76,8 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const categoryList = categories.data?.categories ?? [];
   const accountList = accounts.data ?? [];
   // A rule is written `set … where …`; a new one starts with what it would set.
-  const [statement, setStatement] = useState(() => {
-    const action =
-      rule ?? (initial && { query: initial.query, payee: initial.payee ?? null, memo: null, ...fromChoice(initial.categoryId) });
-    return action ? statementOf(action, categoryList, accountList) : '';
-  });
+  const action = rule ?? (initial && { query: initial.query, payee: initial.payee ?? null, memo: null, ...fromChoice(initial.categoryId) });
+  const [statement, setStatement] = useState(() => (action ? statementOf(action, categoryList, accountList) : ''));
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const [overwrite, setOverwrite] = useState(false);
   const queryClient = useQueryClient();
@@ -106,7 +103,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
     event.preventDefault();
     // "Save and apply" runs the rules over uncategorised transactions straight after.
     const apply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
-    const read = readStatement(statement, categoryList, accountList);
+    const read = readStatement(statement, categoryList, accountList, action);
     const input = {
       name,
       ...(read.ok ? read.rule : { query: '', categoryId: null, transferAccountId: null, payee: null, memo: null }),

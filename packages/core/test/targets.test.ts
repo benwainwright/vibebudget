@@ -28,20 +28,19 @@ const rule = (overrides: Partial<TargetRule>): TargetRule => ({
 const nothing = { assignedIn: () => 0, leftover: 0 };
 
 describe('targetDates', () => {
-  it('steps days, weeks, months and years from the due date, either way', () => {
+  it('steps days, weeks, months and years from the due date', () => {
     expect(targetDates(rule({}), '2026-12-01', '2026-12-31')).toEqual(['2026-12-05', '2026-12-12', '2026-12-19', '2026-12-26']);
-    expect(targetDates(rule({ unit: 'day', every: 10 }), '2026-11-20', '2026-12-10')).toEqual(['2026-11-25', '2026-12-05']);
+    expect(targetDates(rule({ unit: 'day', every: 10 }), '2026-11-20', '2026-12-20')).toEqual(['2026-12-05', '2026-12-15']);
     // The 31st is the last day of shorter months.
     expect(targetDates(rule({ unit: 'month', dueDate: '2026-01-31' }), '2026-02-01', '2026-04-30')).toEqual([
       '2026-02-28',
       '2026-03-31',
       '2026-04-30',
     ]);
-    expect(targetDates(rule({ unit: 'year', dueDate: '2027-01-01' }), '2025-06-01', '2028-06-01')).toEqual([
-      '2026-01-01',
-      '2027-01-01',
-      '2028-01-01',
-    ]);
+    // A custom one says when it's first due. Any date the others fall on will do, so theirs go back before it.
+    const yearly = rule({ unit: 'year', dueDate: '2027-01-01' });
+    expect(targetDates(yearly, '2025-06-01', '2028-06-01')).toEqual(['2027-01-01', '2028-01-01']);
+    expect(targetDates({ ...yearly, kind: 'yearly' }, '2025-06-01', '2028-06-01')).toEqual(['2026-01-01', '2027-01-01', '2028-01-01']);
     expect(targetDates(rule({ repeat: false }), '2026-12-01', '2026-12-31')).toEqual(['2026-12-05']);
     expect(targetDates(rule({ repeat: false }), '2027-01-01', '2027-01-31')).toEqual([]);
     // Both ends count.
@@ -341,5 +340,25 @@ describe('nextYearlyDate', () => {
 
   it('uses the end of February in years without a 29th', () => {
     expect(nextYearlyDate(yearly('2028-02-29'), '2028-03')).toBe('2029-02-28');
+  });
+});
+
+describe('a custom target before it is first due', () => {
+  const nothing = { assignedIn: () => 0, leftover: 0 };
+
+  it('saves for its first date, not one a repeat earlier', () => {
+    const insurance = rule({ unit: 'year', dueDate: '2028-03-01', amount: 16000 });
+    // December 2026 to March 2028 is 16 months.
+    const { need, progress } = targetMonth(insurance, '2026-12', '2026-12', nothing);
+    expect(need).toBe(1000);
+    expect(progress).toMatchObject({ step: 1, steps: 16, due: 1000 });
+    // Once it's been due, it runs from one date to the next.
+    expect(targetMonth(insurance, '2026-12', '2028-04', nothing).progress).toMatchObject({ step: 1, steps: 12 });
+  });
+
+  it('asks for nothing before a frequent one starts', () => {
+    const weekly = rule({ dueDate: '2027-01-16' });
+    expect(targetMonth(weekly, '2026-12', '2026-12', nothing)).toMatchObject({ need: 0, dates: [] });
+    expect(targetMonth(weekly, '2026-12', '2027-01', nothing).dates).toEqual(['2027-01-16', '2027-01-23', '2027-01-30']);
   });
 });

@@ -14,6 +14,9 @@ type RuleAction = Pick<Rule, 'query' | 'categoryId' | 'transferAccountId' | 'pay
 const INCOME_NAME = 'Ready to Assign';
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+const ownFirst = <T extends { id: string }>(list: readonly T[], own: string | null | undefined) =>
+  [...list].sort((a, b) => Number(b.id === own) - Number(a.id === own));
+
 /**
  * A rule written as `set … where …`, naming its category and accounts as
  * they're called now; one that's gone keeps its id.
@@ -29,11 +32,15 @@ export function statementOf(rule: RuleAction, categories: readonly Category[], a
   return formatRuleStatement({ set, where: rule.query });
 }
 
-/** What a rule written as `set … where …` does, with its category and account found by name, or what's wrong with it. */
+/**
+ * What a rule written as `set … where …` does, with its category and account found by name, or what's wrong with it.
+ * Several can share a name, so one that still has the name of the rule's own, `was`, stays that one.
+ */
 export function readStatement(
   text: string,
   categories: readonly Category[],
   accounts: readonly Account[],
+  was: Partial<Pick<RuleAction, 'categoryId' | 'transferAccountId'>> = {},
 ): { ok: true; rule: RuleAction } | { ok: false; message: string } {
   const parsed = parseRuleStatement(text);
   if (!parsed.ok) return { ok: false, message: parsed.error.message };
@@ -43,12 +50,14 @@ export function readStatement(
   if (set.category !== undefined) {
     const found = same(set.category, INCOME_NAME)
       ? INCOME_CATEGORY_ID
-      : categories.find((category) => same(category.name, set.category as string))?.id;
+      : ownFirst(categories, was.categoryId).find((category) => same(category.name, set.category as string))?.id;
     if (found === undefined) return { ok: false, message: `There’s no category called ${set.category}` };
     categoryId = found;
   }
   if (set.transfer !== undefined) {
-    const found = accounts.find((account) => !account.closed && same(account.name, set.transfer as string));
+    const found = ownFirst(accounts, was.transferAccountId).find(
+      (account) => !account.closed && same(account.name, set.transfer as string),
+    );
     if (found === undefined) return { ok: false, message: `There’s no open account called ${set.transfer}` };
     categoryId = TRANSFER_CATEGORY_ID;
     transferAccountId = found.id;

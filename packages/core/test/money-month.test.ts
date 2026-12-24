@@ -55,6 +55,10 @@ describe('months', () => {
     expect(isMonth('2026-13')).toBe(false);
     expect(isIsoDate('2026-02-28')).toBe(true);
     expect(isIsoDate('2026-02-32')).toBe(false);
+    // Days that month doesn't have.
+    expect(isIsoDate('2026-02-29')).toBe(false);
+    expect(isIsoDate('2028-02-29')).toBe(true);
+    expect(isIsoDate('2026-04-31')).toBe(false);
   });
 
   it('derives months from dates', () => {

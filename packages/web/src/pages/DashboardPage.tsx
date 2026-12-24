@@ -326,6 +326,7 @@ export function DashboardPage() {
   const [customising, setCustomising] = useState(false);
   const save = useOptimistic({
     mutationFn: (next: DashboardLayout) => unwrap(client.settings.dashboard.$put({ json: next })),
+    scope: 'dashboard-layout',
     affects: [LAYOUT_KEY],
     update: (queryClient, next) => queryClient.setQueryData(LAYOUT_KEY, next),
   });

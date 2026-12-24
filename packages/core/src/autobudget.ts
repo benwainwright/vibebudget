@@ -3,7 +3,7 @@ import { isShortTarget, leftoverCounts, ruleOf, targetMonth, type TargetRule } f
 import { LATE_DAYS, addDays, longestPeriod, type PaymentChange, type RecurringTransaction } from './matching.ts';
 import type { Minor } from './money.ts';
 import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
-import { owedBefore, payments, shares, unpaidPayments } from './payments.ts';
+import { payDays as payDaysIn, payments, shares, unpaidPayments } from './payments.ts';
 import type { BudgetCategoryLine } from './types.ts';
 
 export interface AutoBudgetInput {
@@ -160,6 +160,8 @@ function overfunded(input: AutoBudgetInput, nextPayDay: IsoDate | undefined): (A
   const needs = paymentsNeed(input, (id) => (next.get(id) ?? 0) - Math.max(now.get(id) ?? 0, 0));
   return lines.flatMap((line): (AutoBudgetStep & { reason: { kind: 'overfunded' } })[] => {
     if (line.hidden) return [];
+    // One that comes round at least monthly, snoozed, asks for nothing this month, but what's there is still for it.
+    if (line.targetRule && isShortTarget(line.targetRule) && line.targetSnoozed) return [];
     if (!line.targetRule || !line.targetProgress) {
       const need = needs.get(line.id) ?? null;
       if (need === null || line.available <= need) return [];
@@ -176,14 +178,7 @@ function overfunded(input: AutoBudgetInput, nextPayDay: IsoDate | undefined): (A
 
 /** The pay days after today, as far ahead as auto budget looks. */
 const payDaysAfter = (schedules: readonly RecurringTransaction[], today: IsoDate): IsoDate[] =>
-  [
-    ...new Set(
-      schedules
-        .filter((schedule) => schedule.isSalary)
-        .flatMap((schedule) => payments(schedule, addDays(today, 1), addDays(today, HORIZON_DAYS)))
-        .map((payment) => payment.date),
-    ),
-  ].sort();
+  payDaysIn(schedules, addDays(today, 1), addDays(today, HORIZON_DAYS));
 
 /**
  * The categories new transactions have left overfunded, and what each can
@@ -214,7 +209,8 @@ export function newlyOverfunded(
  * time:
  *
  * 1. From today until the day before the next pay day, each unpaid scheduled
- *    payment gets enough in its category to cover it, day by day.
+ *    payment gets enough in its category to cover it, day by day. Late ones,
+ *    by up to a month, come first, as they still have to be paid.
  * 2. Then the targets of the period's calendar month, and of any month
  *    before it not yet planned (targets can change from month to month):
  *    a. From the start of the month, each time a target falls due, in date
@@ -308,14 +304,12 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   let walked = startMonth;
   // What each category had at the end of each month walked through.
   const closed = new Map<string, Minor>();
-  // Payments that are late still take their money, though the plan only walks from today.
-  const late = owedBefore(today, schedules, (id) => paid.get(id) ?? [], today);
   /** How much of what a category ends a month with counts for the next. */
   const carried = (line: BudgetCategoryLine, from: Month, left: Minor): Minor => {
     // A new month needs money of its own: what's left over is taken to be spent by then.
     const next = targetFor(line.id, addMonths(from, 1))?.rule ?? null;
-    // With no target, it only needs what its payments do, and this month's have been taken off.
-    if (!next) return Math.max(left - (from === startMonth ? (late.get(line.id) ?? 0) : 0), 0);
+    // With no target, it only needs what its payments do, and this month's, late ones too, have been taken off.
+    if (!next) return Math.max(left, 0);
     if (!leftoverCounts(next, addMonths(from, 1), startMonth, line.activity < 0)) return 0;
     // A longer target's money is taken to be spent when it falls due, as far as payments
     // and this month's spending so far don't already account for it.
@@ -354,14 +348,15 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     balance.set(line.id, 0);
   }
 
-  // Every unpaid payment from today on, by day.
-  const bills = new Map<IsoDate, { name: string; categoryId: string; cost: Minor }[]>();
+  // Every unpaid payment, by the day it needs its money: late ones need it today.
+  const bills = new Map<IsoDate, { name: string; date: IsoDate; categoryId: string; cost: Minor }[]>();
   for (const schedule of schedules) {
-    for (const payment of unpaidPayments(schedule, paid.get(schedule.id) ?? [], today, horizon)) {
+    for (const payment of unpaidPayments(schedule, paid.get(schedule.id) ?? [], addDays(today, -LATE_DAYS), horizon)) {
       const { date } = payment;
+      const day = date < today ? today : date;
       for (const { categoryId, amount } of shares(schedule, payment)) {
         if (amount === null || amount >= 0 || categoryId === null || !known.has(categoryId)) continue;
-        bills.set(date, [...(bills.get(date) ?? []), { name: schedule.name, categoryId, cost: -amount }]);
+        bills.set(day, [...(bills.get(day) ?? []), { date, name: schedule.name, categoryId, cost: -amount }]);
       }
     }
   }
@@ -429,10 +424,10 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
         }
         walked = month;
       }
-      for (const { name, categoryId, cost } of bills.get(day) ?? []) {
+      for (const { name, date, categoryId, cost } of bills.get(day) ?? []) {
         const had = balance.get(categoryId) as Minor;
         const short = cost - had;
-        if (short > 0) give(month, categoryId, short, { kind: 'payment', name, date: day, cost, had: Math.max(had, 0) });
+        if (short > 0) give(month, categoryId, short, { kind: 'payment', name, date, cost, had: Math.max(had, 0) });
         add(balance, categoryId, -cost);
         add(due, key(month, categoryId), cost);
       }

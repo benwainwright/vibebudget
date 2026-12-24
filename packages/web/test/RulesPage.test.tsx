@@ -109,6 +109,21 @@ describe('RulesPage', () => {
     );
   });
 
+  it('keeps a rule’s own category when another has the same name', async () => {
+    const api = setup({
+      'GET /api/categories': { groups, categories: [{ ...categories[1], id: 'other', name: 'Snacks', sortOrder: 0 }, ...categories] },
+      'PATCH /api/rules/r2': coffee,
+    });
+    const { user } = renderApp('/rules');
+    await user.click(await screen.findByRole('button', { name: 'Edit Coffee' }));
+    const form = await screen.findByRole('form', { name: 'Rule' });
+    await user.type(within(form).getByRole('combobox', { name: 'Rule' }), ' or payee ~ cafe');
+    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/rules/r2')[0]?.body).toMatchObject({ categoryId: 'snacks', query: 'payee ~ coffee or payee ~ cafe' }),
+    );
+  });
+
   it('sets a memo, or clears it with ""', async () => {
     const film = { ...tesco, id: 'r6', name: 'Film', query: 'payee ~ odeon', payee: null, memo: 'Film night' };
     const api = setup({ 'GET /api/rules': [film], 'PATCH /api/rules/r6': film });

@@ -23,6 +23,7 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
   const [choosing, setChoosing] = useState(false);
   const save = useOptimistic({
     mutationFn: (hiddenPotIds: string[]) => unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
+    scope: 'pot-settings',
     affects: [['pots']],
     // The menu only shows once the pots have loaded.
     update: (cache, hiddenPotIds) =>

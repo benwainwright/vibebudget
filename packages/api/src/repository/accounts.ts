@@ -138,7 +138,7 @@ export class AccountStore extends CategoryStore {
     // Transfers to the account lose their other side, so they need a category again.
     await this.db
       .update(schema.transactions)
-      .set({ categoryId: null, transferAccountId: null, transferId: null })
+      .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
       .where(eq(schema.transactions.transferAccountId, accountId));
     // So do splits with a part moving money to it.
     const split = await this.db

@@ -118,7 +118,11 @@ export class CategoryStore extends SplitStore {
         .from(schema.transactionSplits)
         .where(eq(schema.transactionSplits.categoryId, categoryId));
       for (const row of split) await this.undoSplit(row.id);
-      await this.db.update(schema.transactions).set({ categoryId: null }).where(eq(schema.transactions.categoryId, categoryId));
+      // With none, they're the rules' and schedules' to fill in again.
+      await this.db
+        .update(schema.transactions)
+        .set({ categoryId: null, categoryByHand: false })
+        .where(eq(schema.transactions.categoryId, categoryId));
       // A rule that also renames the payee or sets a memo keeps doing that.
       await this.db
         .delete(schema.rules)

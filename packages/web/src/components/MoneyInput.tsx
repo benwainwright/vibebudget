@@ -26,6 +26,8 @@ export function MoneyInput({ label, value, onCommit, disabled }: Props) {
   }
 
   const commit = () => {
+    // Left as it was: a negative amount would otherwise read as taking that much away.
+    if (text === toDecimalString(value)) return;
     const parsed = evaluateMoneyInput(text, value);
     if (parsed === null) {
       setText(toDecimalString(value));
