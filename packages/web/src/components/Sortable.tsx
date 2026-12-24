@@ -126,6 +126,18 @@ export function SortableItem({
   );
 }
 
+/** A part of a table that's an item of a sortable list, such as a group's row with its categories' under it. */
+export function SortableBody({ id, children }: { id: string; children: ReactNode }) {
+  const { handle, ref, props } = useItem(id);
+  return (
+    <HandleContext.Provider value={handle}>
+      <tbody ref={ref} {...props}>
+        {children}
+      </tbody>
+    </HandleContext.Provider>
+  );
+}
+
 /** A table row of a sortable list, for a table's `components.body.row`; the table's `rowKey` is its id. */
 export function SortableRow(row: HTMLAttributes<HTMLTableRowElement> & { 'data-row-key'?: string }) {
   const { handle, ref, props } = useItem(row['data-row-key'] ?? '', row.style);
@@ -169,6 +181,13 @@ export function DragHandle({ name, disabled }: { name: string; disabled?: boolea
 export interface Lane {
   id: string;
   items: string[];
+}
+
+/** The full order of a list only partly shown, once what's shown is put in a new order. The rest keep their places. */
+export function fillShown(all: readonly string[], shown: readonly string[]): string[] {
+  const wanted = new Set(shown);
+  const next = shown.values();
+  return all.map((id) => (wanted.has(id) ? (next.next().value as string) : id));
 }
 
 /** The lane an item is in. */

@@ -35,7 +35,7 @@ export class BudgetPage extends Component {
 
   /** A group's name, which expands or collapses it. */
   groupToggle(name: string): Locator {
-    return this.page.getByTestId(`group-${name}`).getByRole('button', { name });
+    return this.page.getByTestId(`group-${name}`).getByRole('button', { name, exact: true });
   }
 
   /** Ticks a category, or all of a group, to total up. */
@@ -61,8 +61,88 @@ export class BudgetPage extends Component {
     return this.page.getByRole('link', { name: 'Categorise them' });
   }
 
-  get addCategoriesLink(): Locator {
-    return this.page.getByRole('link', { name: 'adding some categories' });
+  /** The names of a group's categories, in order. */
+  categories(group: string) {
+    return this.names(this.groupRows(group), 'category-');
+  }
+
+  /** The names of the groups, in order. */
+  groups() {
+    return this.names(this.page, 'group-');
+  }
+
+  /** A group's row, and those of its categories. */
+  private groupRows(name: string): Locator {
+    return this.page.locator('tbody', { has: this.page.getByTestId(`group-${name}`) });
+  }
+
+  async addGroup(name: string) {
+    await this.page.getByRole('button', { name: 'Add group' }).click();
+    await this.addNamed('New category group', name);
+  }
+
+  async addCategory(group: string, name: string) {
+    await this.page.getByRole('button', { name: `Add a category to ${group}`, exact: true }).click();
+    await this.addNamed(`New category in ${group}`, name);
+  }
+
+  private async addNamed(title: string, name: string) {
+    const panel = this.dialog(title);
+    await panel.getByLabel('Name').fill(name);
+    await panel.getByRole('button', { name: 'Add' }).click();
+    await expect(panel).toBeHidden();
+  }
+
+  /** Opens the panel for a category's or group's name, pot and so on. */
+  async edit(name: string): Promise<Locator> {
+    await this.page.getByRole('button', { name: `Edit ${name}`, exact: true }).click();
+    return this.dialog(`Edit ${name}`);
+  }
+
+  async save(panel: Locator) {
+    await panel.getByRole('button', { name: 'Save' }).click();
+    await expect(panel).toBeHidden();
+  }
+
+  async rename(from: string, to: string) {
+    const panel = await this.edit(from);
+    await panel.getByLabel('Name').fill(to);
+    await this.save(panel);
+  }
+
+  async hide(name: string) {
+    const panel = await this.edit(name);
+    await panel.getByRole('switch', { name: 'Hide from the budget' }).click();
+    await this.save(panel);
+  }
+
+  /** Puts a hidden category back on the budget. */
+  async show(name: string) {
+    await this.page.getByRole('button', { name: /^Hidden categories/ }).click();
+    const panel = this.dialog('Hidden categories');
+    await panel.getByRole('button', { name: `Show ${name}`, exact: true }).click();
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expect(panel).toBeHidden();
+  }
+
+  async moveUp(name: string) {
+    await this.dragUp(this.page, name);
+  }
+
+  /** Drags a category by its handle onto another, as a mouse would. */
+  async dragOnto(name: string, other: string) {
+    const handle = this.handle(name);
+    const [from, to] = await Promise.all([handle.boundingBox(), this.category(other).boundingBox()]);
+    const x = from!.x + from!.width / 2;
+    const y = from!.y + from!.height / 2;
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x, y + 10, { steps: 2 });
+    await this.page.mouse.move(x, to!.y + to!.height / 2, { steps: 15 });
+    // It shows where it will land before it's let go.
+    const target = this.page.locator('tbody', { has: this.category(other) });
+    await expect(target.getByTestId(`category-${name}`)).toBeVisible();
+    await this.page.mouse.up();
   }
 
   /** Opens the panel for moving money from a category, or covering its overspending. */

@@ -190,6 +190,32 @@ body {
   font-size: 10px;
 }
 
+/* The budget's buttons for moving, editing and adding to a category or group: faint, and with a mouse, only on the row it's over. */
+.row-tool {
+  flex: none;
+  margin-block: -2px;
+}
+.row-tool .ant-btn:not(:disabled) {
+  color: rgba(0, 0, 0, 0.35);
+}
+.row-tool .ant-btn:not(:disabled):is(:hover, :focus-visible) {
+  color: rgba(0, 0, 0, 0.88);
+}
+.row-move {
+  margin-inline: -6px -4px;
+}
+.row-move .ant-btn {
+  width: 18px;
+}
+@media (hover: hover) {
+  .row-tool:not(:focus-within) {
+    opacity: 0;
+  }
+  .budget-table tr:hover .row-tool {
+    opacity: 1;
+  }
+}
+
 /* Ticks a category, or all of a group, to total up. Easier to press than its box alone. */
 .category-tick {
   padding: 8px;
@@ -772,7 +798,8 @@ input[type='date'].ant-input::-webkit-date-and-time-value {
 }
 
 /* Where a category dragged between groups will land, while a copy of it follows the pointer. */
-.cat-table [data-dragging='true'] {
+.cat-table [data-dragging='true'],
+.budget-table tr[data-dragging='true'] {
   opacity: 0.4;
   box-shadow: none;
 }

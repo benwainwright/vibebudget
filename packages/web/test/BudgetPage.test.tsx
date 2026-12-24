@@ -278,7 +278,7 @@ describe('BudgetPage', () => {
     expect(within(rent).getByText('Target £50.00 by the last day of each month')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Power')).getByText('Target £225.00 every Saturday · £900.00 to go')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Phone')).getByText('Set target')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/categories');
+    expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/settings/categories');
   });
 
   it('shows how far through funding each target is, marking the steps of a longer one', async () => {
@@ -744,7 +744,7 @@ describe('BudgetPage', () => {
   it('suggests adding categories when there are none', async () => {
     setup(emptyBudget(month));
     renderApp(`/budget/${month}`);
-    expect(await screen.findByRole('link', { name: 'adding some categories' })).toHaveAttribute('href', '/categories');
+    expect(await screen.findByText(/Start by adding a category group/)).toBeInTheDocument();
   });
 
   it('moves between months', async () => {

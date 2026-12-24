@@ -42,22 +42,17 @@ test('rejects a wrong password, then signs in', async () => {
 });
 
 test('sets up category groups and categories', async () => {
-  const { budget, categories, shell } = app;
-  await budget.addCategoriesLink.click();
+  const { budget } = app;
   for (const [group, names] of [
     ['Bills', ['Rent', 'Subscriptions']],
     ['Everyday', ['Groceries']],
   ] as const) {
-    await categories.addGroup(group);
-    await expect(categories.group(group)).toBeVisible();
+    await budget.addGroup(group);
     for (const name of names) {
-      await categories.addCategory(group, name);
-      await expect(categories.name(name)).toHaveValue(name);
+      await budget.addCategory(group, name);
+      await expect(budget.category(name)).toBeVisible();
     }
   }
-
-  await shell.go('Budget');
-  for (const name of ['Rent', 'Subscriptions', 'Groceries']) await expect(budget.category(name)).toBeVisible();
   await budget.setTarget('Groceries', '300');
   await expect(budget.category('Groceries')).toContainText('Target £300.00');
   // A target carries on into later months.

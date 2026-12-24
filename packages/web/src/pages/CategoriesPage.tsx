@@ -1,46 +1,15 @@
-import { type BudgetMonth, type Category, type CategoryGroup } from '@budget/core';
+import type { Category, CategoryGroup } from '@budget/core';
 import { HolderOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Input, Select, Switch, Tag } from 'antd';
-import type { QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { client, unwrap } from '../api.ts';
-import { inOrder, isUnsaved, tempId } from '../cache.ts';
+import { isUnsaved } from '../cache.ts';
+import { useCategoryEdits } from '../categoryEdits.ts';
 import { DragHandle, SortableItem, SortableLane, SortableLanes, SortableRow, type Lane } from '../components/Sortable.tsx';
 import { money } from '../format.ts';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { PotSelect, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
-import { useCategories, useOptimistic, usePots } from '../queries.ts';
+import { useCategories, usePots } from '../queries.ts';
 import { Field, Muted, PageHeader } from '../ui.tsx';
-
-export interface CategoriesData {
-  groups: CategoryGroup[];
-  categories: Category[];
-}
-
-/** Category changes show in the category list at once; the budget, which totals them, is refetched. */
-const AFFECTS = [['categories'], ['budget']];
-
-function changeCategories(queryClient: QueryClient, change: (data: CategoriesData) => CategoriesData) {
-  queryClient.setQueryData<CategoriesData>(['categories'], (data) => change(data as CategoriesData));
-}
-
-/** Shows a new group or category in cached budget months before the server answers. */
-export function changeBudgets(queryClient: QueryClient, change: (budget: BudgetMonth) => BudgetMonth) {
-  for (const [queryKey, data] of queryClient.getQueriesData<BudgetMonth>({ queryKey: ['budget'] })) {
-    if (data) queryClient.setQueryData(queryKey, change(data));
-  }
-}
-
-const emptyLine = { assigned: 0, activity: 0, available: 0 };
-const noTarget = {
-  target: null,
-  targetFunded: 0,
-  targetRule: null,
-  targetSetHere: false,
-  targetSnoozed: false,
-  scheduled: [],
-  billsShort: 0,
-};
 
 /** A name that saves when you press Enter or leave the field. An empty name puts the old one back. */
 function NameInput({ label, value, onSave }: { label: string; value: string; onSave: (name: string) => void }) {
@@ -187,95 +156,8 @@ export function CategoriesPage() {
     ) : null;
   };
 
-  const addGroup = useOptimistic({
-    mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),
-    affects: AFFECTS,
-    update: (queryClient, name) => {
-      const group = { id: tempId(), name, sortOrder: Number.MAX_SAFE_INTEGER, potId: null };
-      changeCategories(queryClient, (data) => ({ ...data, groups: [...data.groups, group] }));
-      changeBudgets(queryClient, (budget) => ({ ...budget, groups: [...budget.groups, { ...group, ...emptyLine, categories: [] }] }));
-    },
-  });
-  const updateGroup = useOptimistic({
-    mutationFn: ({ id, ...changes }: { id: string; name?: string; potId?: string | null }) =>
-      unwrap(client.groups[':id'].$patch({ param: { id }, json: changes })),
-    affects: [...AFFECTS, ['pots']],
-    update: (queryClient, { id, ...changes }) =>
-      changeCategories(queryClient, (data) => ({
-        ...data,
-        groups: data.groups.map((group) => (group.id === id ? { ...group, ...changes } : group)),
-      })),
-  });
-  const removeGroup = useOptimistic({
-    mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
-      unwrap(client.groups[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
-    affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
-    update: (queryClient, { id }) =>
-      changeCategories(queryClient, (data) => ({
-        groups: data.groups.filter((group) => group.id !== id),
-        categories: data.categories.filter((category) => category.groupId !== id),
-      })),
-  });
-  const reorderGroups = useOptimistic({
-    mutationFn: (ids: string[]) => unwrap(client.groups.order.$put({ json: { ids } })),
-    affects: AFFECTS,
-    update: (queryClient, ids) =>
-      changeCategories(queryClient, (data) => ({
-        ...data,
-        groups: inOrder(data.groups, ids).map((group, index) => ({ ...group, sortOrder: index + 1 })),
-      })),
-  });
-  const addCategory = useOptimistic({
-    mutationFn: (input: { groupId: string; name: string }) => unwrap(client.categories.$post({ json: input })),
-    affects: AFFECTS,
-    update: (queryClient, { groupId, name }) => {
-      const category = { id: tempId(), groupId, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false, potId: null };
-      changeCategories(queryClient, (data) => ({ ...data, categories: [...data.categories, category] }));
-      changeBudgets(queryClient, (budget) => ({
-        ...budget,
-        groups: budget.groups.map((line) =>
-          line.id === groupId ? { ...line, categories: [...line.categories, { ...category, ...emptyLine, ...noTarget }] } : line,
-        ),
-      }));
-    },
-  });
-  const updateCategory = useOptimistic({
-    mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<Category, 'name' | 'hidden' | 'potId'>>) =>
-      unwrap(client.categories[':id'].$patch({ param: { id }, json: changes })),
-    affects: [...AFFECTS, ['pots']],
-    update: (queryClient, { id, ...changes }) =>
-      changeCategories(queryClient, (data) => ({
-        ...data,
-        categories: data.categories.map((category) => (category.id === id ? { ...category, ...changes } : category)),
-      })),
-  });
-  const removeCategory = useOptimistic({
-    mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
-      unwrap(client.categories[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
-    affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
-    update: (queryClient, { id }) =>
-      changeCategories(queryClient, (data) => ({ ...data, categories: data.categories.filter((category) => category.id !== id) })),
-  });
-  // A category dragged within its group, or into another: its new group, if it changed, then the new order of them all.
-  const moveCategory = useOptimistic({
-    mutationFn: async ({ id, groupId, ids }: { id: string; groupId: string | null; ids: string[] }) => {
-      if (groupId) await unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId } }));
-      return unwrap(client.categories.order.$put({ json: { ids } }));
-    },
-    affects: [...AFFECTS, ['pots']],
-    update: (queryClient, { id, groupId, ids }) =>
-      changeCategories(queryClient, (data) => {
-        const order = new Map(ids.map((categoryId, index) => [categoryId, index + 1]));
-        return {
-          ...data,
-          categories: data.categories.map((category) => ({
-            ...category,
-            sortOrder: order.get(category.id) ?? category.sortOrder,
-            ...(groupId && category.id === id ? { groupId } : {}),
-          })),
-        };
-      }),
-  });
+  const { addGroup, updateGroup, removeGroup, reorderGroups, addCategory, updateCategory, removeCategory, moveCategory } =
+    useCategoryEdits();
   const onMoveCategory = (id: string, moved: Lane[]) => {
     const groupId = moved.find((lane) => lane.items.includes(id))!.id;
     moveCategory.mutate({

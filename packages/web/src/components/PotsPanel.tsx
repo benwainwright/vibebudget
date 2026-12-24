@@ -18,18 +18,22 @@ export function potProblem(status: PotStatus): string | null {
 
 /** A pot picker for a category or group. Empty means no pot. */
 export function PotSelect({
+  id,
   label,
   value,
   placeholder,
   pots,
   problem = null,
+  size = 'small',
   onChange,
 }: {
+  id?: string;
   label: string;
   value: string | null;
   placeholder: string;
   pots: PotStatus['pots'];
   problem?: string | null;
+  size?: 'small' | 'middle';
   onChange: (potId: string | null) => void;
 }) {
   // A pot whose money counts as spent can't hold what's budgeted.
@@ -40,8 +44,9 @@ export function PotSelect({
   );
   return (
     <Select
+      id={id}
       aria-label={label}
-      size="small"
+      size={size}
       placeholder={problem ?? placeholder}
       disabled={problem !== null}
       status={problem === 'Couldn’t load pots' ? 'error' : undefined}

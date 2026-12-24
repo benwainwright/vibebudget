@@ -10,7 +10,11 @@ import {
 } from '@budget/core';
 import {
   DownOutlined,
+  EditOutlined,
+  EyeInvisibleOutlined,
+  HolderOutlined,
   LeftOutlined,
+  PlusOutlined,
   RightOutlined,
   SearchOutlined,
   SyncOutlined,
@@ -19,20 +23,23 @@ import {
 } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Dropdown, Flex, Input, Spin, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { searchGroups, targetAsks, targetToGo, useCollapsedGroups, useTicked } from '../budgetGroups.ts';
+import { moveAmongShown, sorted, useCategoryEdits, type CategoriesData } from '../categoryEdits.ts';
 import { CategoryActivity } from '../components/CategoryActivity.tsx';
+import { CategoryEditor, type Editing } from '../components/CategoryEditor.tsx';
 import { CategorySummary } from '../components/CategorySummary.tsx';
 import { MoneyInput } from '../components/MoneyInput.tsx';
 import { ConfirmPanel, usePanelState } from '../components/SlideIn.tsx';
+import { DragHandle, SortableBody, SortableLane, SortableLanes, SortableRow, fillShown, type Lane } from '../components/Sortable.tsx';
 import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
 import { TargetEditor } from '../components/TargetEditor.tsx';
 import { TargetProgressBar } from '../components/TargetProgressBar.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
-import { queries, useAutoBudget, useBudget, useOptimistic, useRebudget } from '../queries.ts';
+import { queries, useAutoBudget, useBudget, useCategories, useOptimistic, useRebudget } from '../queries.ts';
 import { Muted, PlainButton, pressableRow } from '../ui.tsx';
 import { categoryMonthLink, searchLink } from '../searchLink.ts';
 
@@ -200,9 +207,20 @@ function AvailableTag({ category, month }: { category: BudgetCategoryLine; month
   );
 }
 
+/** A small button on a row, kept out of the way until the row is pointed at where there's a mouse. */
+function RowTool({ label, icon, disabled, onClick }: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }) {
+  return (
+    <span className="row-tool">
+      <Button type="text" size="small" icon={icon} aria-label={label} title={label} disabled={disabled} onClick={onClick} />
+    </span>
+  );
+}
+
 function GroupRows({
   month,
   group,
+  list,
+  onEdit,
   expanded,
   onToggle,
   ticked,
@@ -210,6 +228,9 @@ function GroupRows({
 }: {
   month: string;
   group: BudgetGroupLine;
+  /** The category list, once it has loaded: nothing can be edited before. */
+  list: CategoriesData | undefined;
+  onEdit: (editing: Editing) => void;
   expanded: boolean;
   /** Expands or collapses the group. Missing while searching, when every group shown is expanded. */
   onToggle?: () => void;
@@ -268,8 +289,12 @@ function GroupRows({
     update: (queryClient, { categoryId, snoozed }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && snoozeInBudget(budget, categoryId, snoozed)),
   });
+  const saved = list?.groups.find((candidate) => candidate.id === group.id && !isUnsaved(candidate.id));
+  const savedCategory = (id: string) => list?.categories.find((candidate) => candidate.id === id && !isUnsaved(id));
+  // While searching, some of what an item would be moved past isn't shown.
+  const fixed = !onToggle;
   return (
-    <>
+    <SortableBody id={group.id}>
       <tr
         className="app-table-group"
         data-testid={`group-${group.name}`}
@@ -277,6 +302,9 @@ function GroupRows({
       >
         <td>
           <Flex gap={8} align="center">
+            <span className="row-tool row-move">
+              <DragHandle name={group.name} disabled={fixed || !saved} />
+            </span>
             <Checkbox
               className="category-tick"
               aria-label={`Select all of ${group.name}`}
@@ -289,84 +317,112 @@ function GroupRows({
               <RightOutlined aria-hidden rotate={expanded ? 90 : 0} />
               {group.name}
             </button>
+            <RowTool
+              label={`Add a category to ${group.name}`}
+              icon={<PlusOutlined aria-hidden />}
+              disabled={!saved}
+              onClick={() => onEdit({ kind: 'new-category', group: saved! })}
+            />
+            <RowTool
+              label={`Edit ${group.name}`}
+              icon={<EditOutlined aria-hidden />}
+              disabled={!saved}
+              onClick={() => onEdit({ kind: 'group', group: saved! })}
+            />
           </Flex>
         </td>
         <td className="num">{money(group.assigned)}</td>
         <td className="num hide-narrow">{money(group.activity)}</td>
         <td className="num">{money(group.available)}</td>
       </tr>
-      {(expanded ? group.categories : []).map((category) => (
-        <tr
-          key={category.id}
-          data-testid={`category-${category.name}`}
-          {...pressableRow(() => onTick([category.id], !ticked.has(category.id)))}
-        >
-          <td>
-            <Flex gap={8} align="flex-start">
-              <Checkbox
-                className="category-tick"
-                aria-label={`Select ${category.name}`}
-                checked={ticked.has(category.id)}
-                onChange={(event) => onTick([category.id], event.target.checked)}
-              />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <Flex gap={4} align="center">
-                  {/* Its transactions this month. */}
-                  <Link to={categoryMonthLink(category.name, month)} aria-label={`Activity in ${category.name}`} className="category-link">
-                    {category.name}
-                  </Link>
-                </Flex>
-                {category.targetRule && category.targetProgress && (
-                  <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
-                )}
-                <Flex vertical align="flex-start">
-                  <TargetEditor
-                    name={category.name}
-                    month={month}
-                    rule={category.targetRule}
-                    need={targetAsks(category)}
-                    funded={category.targetFunded}
-                    setHere={category.targetSetHere}
-                    before={category.targetBefore ?? null}
-                    snoozed={category.targetSnoozed}
-                    disabled={isUnsaved(category.id)}
-                    onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
-                    onReset={(before) => resetTarget.mutate({ categoryId: category.id, before })}
-                    onSnooze={(snoozed) => snooze.mutate({ categoryId: category.id, snoozed })}
-                  />
-                  <ScheduledPayments name={category.name} payments={category.scheduled} />
-                </Flex>
-              </div>
-            </Flex>
-          </td>
-          <td className="assign-cell">
-            <MoneyInput
-              label={`Assigned to ${category.name}`}
-              value={category.assigned}
-              disabled={isUnsaved(category.id)}
-              onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
-            />
-          </td>
-          <td className="num hide-narrow">
-            <CategoryActivity month={month} category={category} disabled={isUnsaved(category.id)} />
-          </td>
-          <td className="num">
-            <Flex vertical gap={4} align="flex-end">
-              <PlainButton
-                aria-label={`Move money for ${category.name}`}
+      <SortableLane id={group.id}>
+        {(expanded ? group.categories : []).map((category) => (
+          <SortableRow
+            key={category.id}
+            data-row-key={category.id}
+            data-testid={`category-${category.name}`}
+            {...pressableRow(() => onTick([category.id], !ticked.has(category.id)))}
+          >
+            <td>
+              <Flex gap={8} align="flex-start">
+                <span className="row-tool row-move">
+                  <DragHandle name={category.name} disabled={fixed || !savedCategory(category.id)} />
+                </span>
+                <Checkbox
+                  className="category-tick"
+                  aria-label={`Select ${category.name}`}
+                  checked={ticked.has(category.id)}
+                  onChange={(event) => onTick([category.id], event.target.checked)}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <Flex gap={4} align="center">
+                    {/* Its transactions this month. */}
+                    <Link
+                      to={categoryMonthLink(category.name, month)}
+                      aria-label={`Activity in ${category.name}`}
+                      className="category-link"
+                    >
+                      {category.name}
+                    </Link>
+                    <RowTool
+                      label={`Edit ${category.name}`}
+                      icon={<EditOutlined aria-hidden />}
+                      disabled={!savedCategory(category.id)}
+                      onClick={() => onEdit({ kind: 'category', category: savedCategory(category.id)! })}
+                    />
+                  </Flex>
+                  {category.targetRule && category.targetProgress && (
+                    <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
+                  )}
+                  <Flex vertical align="flex-start">
+                    <TargetEditor
+                      name={category.name}
+                      month={month}
+                      rule={category.targetRule}
+                      need={targetAsks(category)}
+                      funded={category.targetFunded}
+                      setHere={category.targetSetHere}
+                      before={category.targetBefore ?? null}
+                      snoozed={category.targetSnoozed}
+                      disabled={isUnsaved(category.id)}
+                      onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
+                      onReset={(before) => resetTarget.mutate({ categoryId: category.id, before })}
+                      onSnooze={(snoozed) => snooze.mutate({ categoryId: category.id, snoozed })}
+                    />
+                    <ScheduledPayments name={category.name} payments={category.scheduled} />
+                  </Flex>
+                </div>
+              </Flex>
+            </td>
+            <td className="assign-cell">
+              <MoneyInput
+                label={`Assigned to ${category.name}`}
+                value={category.assigned}
                 disabled={isUnsaved(category.id)}
-                onClick={() =>
-                  void navigate(`/${category.available < 0 ? 'cover' : 'move'}/${category.id}?month=${month}`, { state: panelState })
-                }
-              >
-                <AvailableTag category={category} month={month} />
-              </PlainButton>
-              <BillsShort name={category.name} short={category.billsShort} />
-            </Flex>
-          </td>
-        </tr>
-      ))}
-    </>
+                onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
+              />
+            </td>
+            <td className="num hide-narrow">
+              <CategoryActivity month={month} category={category} disabled={isUnsaved(category.id)} />
+            </td>
+            <td className="num">
+              <Flex vertical gap={4} align="flex-end">
+                <PlainButton
+                  aria-label={`Move money for ${category.name}`}
+                  disabled={isUnsaved(category.id)}
+                  onClick={() =>
+                    void navigate(`/${category.available < 0 ? 'cover' : 'move'}/${category.id}?month=${month}`, { state: panelState })
+                  }
+                >
+                  <AvailableTag category={category} month={month} />
+                </PlainButton>
+                <BillsShort name={category.name} short={category.billsShort} />
+              </Flex>
+            </td>
+          </SortableRow>
+        ))}
+      </SortableLane>
+    </SortableBody>
   );
 }
 
@@ -426,6 +482,18 @@ export function BudgetPage() {
   const visible = shownGroups(budget.data?.groups ?? []);
   const found = searchGroups(visible, search);
   const { ticked, tick, clear } = useTicked();
+
+  const list = useCategories().data;
+  const edits = useCategoryEdits();
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const hiddenCount = list?.categories.filter((category) => category.hidden).length ?? 0;
+  const lines = new Map(visible.flatMap((group) => group.categories).map((category) => [category.id, category]));
+  const lanes: Lane[] = found.map((group) => ({ id: group.id, items: group.categories.map((category) => category.id) }));
+  // Nothing has a handle to be moved by until the category list has loaded.
+  const reorderGroups = (order: string[]) => {
+    const all = sorted(list!.groups).map((group) => group.id);
+    edits.reorderGroups.mutate(fillShown(all, order).filter((id) => !isUnsaved(id)));
+  };
   // Whatever the search shows or a collapsed group doesn't, all that's ticked counts.
   const chosen = visible.flatMap((group) => group.categories).filter((category) => ticked.has(category.id));
 
@@ -552,41 +620,65 @@ export function BudgetPage() {
           )}
           <Flex gap={16} align="flex-start" wrap={false} className="budget-with-summary">
             <div className="app-table-wrap" style={{ flex: 1, minWidth: 0 }}>
-              <table className="app-table">
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th className="num">Assigned</th>
-                    <th className="num hide-narrow">Activity</th>
-                    <th className="num">Available</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {found.map((group) => (
-                    <GroupRows
-                      key={group.id}
-                      month={month}
-                      group={group}
-                      expanded={searching || !collapsed.has(group.id)}
-                      onToggle={searching ? undefined : () => toggleGroup(group.id)}
-                      ticked={ticked}
-                      onTick={tick}
-                    />
-                  ))}
-                </tbody>
-              </table>
+              <SortableLanes
+                lanes={lanes}
+                onReorderLanes={reorderGroups}
+                onMoveItem={(id, moved) => edits.moveCategory.mutate(moveAmongShown(list!, id, moved))}
+                overlay={(id) => (
+                  <div className="drag-overlay">
+                    <HolderOutlined aria-hidden />
+                    {lines.get(id)!.name}
+                  </div>
+                )}
+              >
+                {(shown) => (
+                  <table className="app-table budget-table">
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th className="num">Assigned</th>
+                        <th className="num hide-narrow">Activity</th>
+                        <th className="num">Available</th>
+                      </tr>
+                    </thead>
+                    {found.map((group, index) => (
+                      <GroupRows
+                        key={group.id}
+                        month={month}
+                        group={{
+                          ...group,
+                          categories: shown[index]!.items.map((id) => lines.get(id)).filter((line) => line !== undefined),
+                        }}
+                        list={list}
+                        onEdit={setEditing}
+                        expanded={searching || !collapsed.has(group.id)}
+                        onToggle={searching ? undefined : () => toggleGroup(group.id)}
+                        ticked={ticked}
+                        onTick={tick}
+                      />
+                    ))}
+                  </table>
+                )}
+              </SortableLanes>
             </div>
             {chosen.length > 0 && <CategorySummary categories={chosen} onClear={clear} />}
           </Flex>
           {searching && found.length === 0 && <Muted>No categories match.</Muted>}
-          {budget.data.groups.length === 0 && (
-            <Muted>
-              Start by <Link to="/categories">adding some categories</Link>, such as “Rent” and “Groceries”.
-            </Muted>
-          )}
-          <div>
-            <Link to="/categories">Edit categories</Link>
-          </div>
+          {budget.data.groups.length === 0 && <Muted>Start by adding a category group, such as “Bills” or “Everyday spending”.</Muted>}
+          <Flex gap={8} align="center" wrap>
+            <Button icon={<PlusOutlined aria-hidden />} disabled={!list} onClick={() => setEditing({ kind: 'new-group' })}>
+              Add group
+            </Button>
+            {hiddenCount > 0 && (
+              <Button type="text" icon={<EyeInvisibleOutlined aria-hidden />} onClick={() => setEditing({ kind: 'hidden' })}>
+                Hidden categories ({hiddenCount})
+              </Button>
+            )}
+            <Link to="/settings/categories" style={{ marginInlineStart: 'auto' }}>
+              Edit categories
+            </Link>
+          </Flex>
+          {list && <CategoryEditor data={list} edits={edits} editing={editing} onClose={() => setEditing(null)} />}
         </>
       )}
     </Flex>
