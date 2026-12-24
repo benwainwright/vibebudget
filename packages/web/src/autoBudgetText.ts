@@ -148,7 +148,13 @@ function row(step: Step): Section['rows'][number] {
           : `Had ${money(reason.had)}, and its scheduled payments need ${money(reason.goal)}`,
       };
     case 'overspend':
-      return { step, short: reason.overspent, detail: `Overspent by ${money(reason.overspent)}` };
+      return {
+        step,
+        short: reason.overspent,
+        detail: reason.ahead
+          ? `Had ${money(reason.overspent)} less than nothing in ${formatMonth(step.month as Month)}`
+          : `Overspent by ${money(reason.overspent)}`,
+      };
     case 'payment':
       return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${day(reason.date)}` };
     case 'target':

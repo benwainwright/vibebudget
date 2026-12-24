@@ -31,7 +31,9 @@ export interface AutoBudgetStep {
  * - `overfunded`: its target asks for `goal` in all and it had `had` towards
  *   it, so what it could spare went back to Ready to Assign. With no target
  *   (`rule` is null), its scheduled payments still to come need `goal`.
- * - `overspend`: it was overspent this month by `overspent`.
+ * - `overspend`: it was overspent this month by `overspent`. With `ahead`, a
+ *   month still to come had that much less than nothing in it, as more had been
+ *   taken out of it there than it had.
  * - `payment`: a scheduled payment of `cost`, `name`, is due on `date`, and
  *   the category had only `had` (after the payments before it) to pay it with.
  * - `target`: the month's target asks for `goal` by now (by `date`, for one
@@ -41,7 +43,7 @@ export interface AutoBudgetStep {
  */
 export type AutoBudgetReason =
   | { kind: 'overfunded'; rule: TargetRule | null; goal: Minor; had: Minor }
-  | { kind: 'overspend'; overspent: Minor }
+  | { kind: 'overspend'; overspent: Minor; ahead?: true }
   | { kind: 'payment'; name: string; date: IsoDate; cost: Minor; had: Minor }
   | { kind: 'target'; date?: IsoDate; rule: TargetRule; goal: Minor; had: Minor; snoozed?: true };
 
@@ -231,6 +233,13 @@ export function newlyOverfunded(
  * 3. Then the next pay period, from that pay day, and so on until the money
  *    runs out.
  *
+ * Money taken out of a month still to come, by resetting it say, is only there
+ * from that month on. So Ready to Assign doesn't show it yet, but it's shared
+ * out too, to that month and the ones after it: otherwise it would turn up in
+ * Ready to Assign once this month's money had been assigned. Any category left
+ * with less than nothing in such a month is brought back up to nothing before
+ * the month's targets.
+ *
  * Without a salary, there is just one period, to the end of this month.
  */
 export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
@@ -263,10 +272,30 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
         startMonth,
       ).readyToAssign
     : now.readyToAssign;
-  let money = Math.max(afterCover + cover, 0);
-  const opening = money;
-
   const known = new Set(ordered.map((line) => line.id));
+
+  // What each month has left to assign, from this one to the last with anything assigned. Assigning
+  // in a month takes from it and every later one, and Ready to Assign is the least any of them has.
+  const ahead = budget.assignments.filter((assignment) => assignment.month > startMonth && known.has(assignment.categoryId));
+  const months = monthRange(
+    startMonth,
+    ahead.reduce((last, { month }) => (month > last ? month : last), startMonth),
+  );
+  const assignedBy = months.map((month) => ahead.reduce((total, each) => total + (each.month <= month ? each.amount : 0), 0));
+  const most = Math.max(...assignedBy);
+  const unassigned = assignedBy.map((soFar) => afterCover + cover + most - soFar);
+  // Overspending there wasn't the money to cover comes out of the months after this one.
+  let uncovered = 0;
+  /** What can still be assigned in a month. */
+  const room = (month: Month): Minor => {
+    const from = Math.min(monthRange(startMonth, month).length, months.length) - 1;
+    return Math.max(Math.min(...unassigned.slice(from)) - (month > startMonth ? uncovered : 0), 0);
+  };
+  // The last month has everything that's left, as money is there from some month on.
+  const anyLeft = () => room(addMonths(months.at(-1) as Month, 1)) > 0;
+  const opening = room(months.at(-1) as Month);
+  let assigned = 0;
+
   const targetFor = (categoryId: string, month: Month): { rule: TargetRule; setIn: Month } | null => {
     const set = targetIn(budget.targets, categoryId, month);
     return set?.amount != null ? { rule: ruleOf({ ...set, amount: set.amount }), setIn: set.month } : null;
@@ -324,8 +353,11 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const lines = new Map(ordered.map((line) => [line.id, line]));
   const steps: AutoBudgetStep[] = [...takenBack];
   const give = (month: Month, categoryId: string, want: Minor, reason: AutoBudgetStep['reason']) => {
-    const amount = Math.min(want, money);
-    money -= amount;
+    const amount = Math.min(want, room(month));
+    assigned += amount;
+    months.forEach((each, index) => {
+      if (each >= month || index === months.length - 1) (unassigned[index] as Minor) -= amount;
+    });
     add(given, key(month, categoryId), amount);
     steps.push({ month, categoryId, amount, reason });
     // A pay period can run into the next month before the targets of the one it started in are
@@ -347,6 +379,7 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     give(startMonth, line.id, -line.available, { kind: 'overspend', overspent: -line.available });
     balance.set(line.id, 0);
   }
+  uncovered = cover - assigned;
 
   // Every unpaid payment, by the day it needs its money: late ones need it today.
   const bills = new Map<IsoDate, { name: string; date: IsoDate; categoryId: string; cost: Minor }[]>();
@@ -360,6 +393,15 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
       }
     }
   }
+
+  // Brings categories with less than nothing in a month still to come back up to nothing.
+  const coverAhead = (month: Month) => {
+    if (!ahead.some((assignment) => assignment.month === month && assignment.amount < 0)) return;
+    const planned = computeBudget({ ...budget, assignments: [...input.budget.assignments, ...steps] }, month, startMonth);
+    for (const line of planned.groups.flatMap((group) => group.categories)) {
+      if (line.available < 0) give(month, line.id, -line.available, { kind: 'overspend', overspent: -line.available, ahead: true });
+    }
+  };
 
   // Funds a month's targets: each time one falls due, by date, then shares of longer ones.
   const fundTargets = (month: Month) => {
@@ -403,13 +445,13 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const periods: AutoBudgetPeriod[] = [];
   let planned = startMonth;
   let start = today;
-  while (money > 0 && periods.length < maxPeriods) {
+  while (anyLeft() && periods.length < maxPeriods) {
     const next = payDays.find((day) => day > start);
     const end = next ? addDays(next, -1) : lastDayOfMonth(start);
     const period = { start, end, month: periodMonth(start, end) };
     periods.push(period);
 
-    for (let day = start; day <= end && money > 0; day = addDays(day, 1)) {
+    for (let day = start; day <= end && anyLeft(); day = addDays(day, 1)) {
       const month = monthOf(day);
       if (month !== walked) {
         // What's left carries in, as far as it counts, plus anything already assigned to it.
@@ -433,7 +475,10 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
       }
     }
 
-    for (const month of monthRange(planned, period.month)) fundTargets(month);
+    for (const month of monthRange(planned, period.month)) {
+      coverAhead(month);
+      fundTargets(month);
+    }
     planned = addMonths(period.month, 1);
 
     if (!next) break;
@@ -452,7 +497,7 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     periods,
     freed,
     available: opening,
-    assigned: opening - money,
-    left: afterCover + cover - (opening - money),
+    assigned,
+    left: Math.min(...unassigned),
   };
 }

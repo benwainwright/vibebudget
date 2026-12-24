@@ -150,6 +150,7 @@ describe('what auto budget did', () => {
   const steps = [
     { month: '2026-12', categoryId: 'fun', categoryName: 'Fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
     { month: '2026-12', categoryId: 'food', categoryName: 'Food', amount: 1000, reason: { kind: 'overspend', overspent: 1500 } },
+    { month: '2027-01', categoryId: 'fun', categoryName: 'Fun', amount: 700, reason: { kind: 'overspend', overspent: 700, ahead: true } },
     {
       month: '2027-01',
       categoryId: 'rent',
@@ -228,6 +229,7 @@ describe('what auto budget did', () => {
     expect(rows('Covered overspending')).toEqual([
       ['Fun', 'Overspent by £20.00', '£20.00'],
       ['Food', 'Overspent by £15.00', '£10.00£5.00 still short'],
+      ['Fun', 'Had £7.00 less than nothing in January 2027', '£7.00'],
     ]);
     expect(rows('Targets for December 2026')).toEqual([['Phone', '£30.00 by the last day of each month, due 31 Dec', '£20.00']]);
     expect(rows('Scheduled payments in January 2027')).toEqual([
@@ -291,7 +293,7 @@ describe('what auto budget did', () => {
       amount: 1000,
       reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12000, dueDate, unit: 'year' }), goal: 1000, had: 0 },
     });
-    const outcome = { ...full.outcome, steps: [yearly('car', 'Car', '2026-06-01'), yearly('gifts', 'Gifts', '2025-12-20'), steps[3]] };
+    const outcome = { ...full.outcome, steps: [yearly('car', 'Car', '2026-06-01'), yearly('gifts', 'Gifts', '2025-12-20'), steps[4]] };
     setUp({ runs: [run('split', { outcome })], running: false, unseen: 0 });
     renderApp('/auto-budget');
     const names = (table: HTMLElement) =>

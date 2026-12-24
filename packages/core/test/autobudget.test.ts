@@ -824,3 +824,65 @@ describe('bills and pay days around today', () => {
     expect(steps(autoBudget({ budget: snoozed, schedules: [bill], paid: new Map(), today, maxPeriods: 1 }))).toEqual([]);
   });
 });
+
+describe('money taken out of a month still to come', () => {
+  const salary = schedule('Salary', { amount: 300000, anchorDate: '2027-01-22', isSalary: true, categoryId: INCOME_CATEGORY_ID });
+  const rent = schedule('Rent', { amount: -10000, anchorDate: '2026-12-29', categoryId: 'rent' });
+  const income = { date: '2026-12-22', amount: 100000, categoryId: INCOME_CATEGORY_ID };
+  const run = (overrides: Partial<BudgetInput>) => {
+    const input = {
+      budget: budget({ transactions: [income], ...overrides }),
+      schedules: [salary, rent],
+      paid: new Map(),
+      today: '2026-12-24',
+    };
+    const result = autoBudget(input);
+    const after = { ...input.budget, assignments: [...input.budget.assignments, ...result.assignments] };
+    const at = (month: string) => computeBudget(after, month, '2026-12');
+    const again = autoBudget({ ...input, budget: after });
+    return { result, at, again };
+  };
+
+  it('is shared out too, so nothing is left in Ready to Assign', () => {
+    // December was funded, then January and December were both reset: January took out what December had left it.
+    const { result, at, again } = run({
+      targets: [target('phone', 3000), target('groceries', 30000)],
+      assignments: [
+        { month: '2027-01', categoryId: 'rent', amount: -10000 },
+        { month: '2027-01', categoryId: 'phone', amount: -3000 },
+        { month: '2027-01', categoryId: 'groceries', amount: -20000 },
+      ],
+    });
+    expect(result).toMatchObject({ available: 133000, assigned: 133000, left: 0 });
+    for (const month of ['2026-12', '2027-01', '2027-02', '2027-03']) expect(at(month).readyToAssign).toBe(0);
+    expect(at('2027-01').groups[0]?.categories.filter((line) => line.available < 0)).toEqual([]);
+    expect(again.assignments).toEqual([]);
+  });
+
+  it('brings a category nothing else funds back up to nothing', () => {
+    const { result, at } = run({ assignments: [{ month: '2027-01', categoryId: 'fun', amount: -500 }] });
+    expect(result.steps).toContainEqual({
+      month: '2027-01',
+      categoryId: 'fun',
+      amount: 500,
+      reason: { kind: 'overspend', overspent: 500, ahead: true },
+    });
+    expect(result.left).toBe(0);
+    expect(at('2027-02').readyToAssign).toBe(0);
+  });
+
+  it("doesn't share out what this month's overspending will take", () => {
+    const { result, at } = run({
+      targets: [target('phone', 3000)],
+      transactions: [
+        { ...income, amount: 1000 },
+        { date: '2026-12-23', amount: -6000, categoryId: 'groceries' },
+      ],
+      assignments: [{ month: '2027-01', categoryId: 'subs', amount: -9000 }],
+    });
+    // £10 of the £60 is covered now, and the other £50 comes out of January's £90.
+    expect(result.steps[0]).toMatchObject({ categoryId: 'groceries', amount: 1000 });
+    expect(result.assignments.reduce((total, { month, amount }) => total + (month > '2026-12' ? amount : 0), 0)).toBe(4000);
+    expect(at('2026-12').readyToAssign).toBe(0);
+  });
+});
