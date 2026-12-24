@@ -125,37 +125,52 @@ export class ImportStore extends TypedInStore {
     await this.settleByBank(accountId, wanted);
     const fresh = await this.claimTypedIn(accountId, spending ? wanted : await this.claimTransferSides(accountId, wanted));
     const added: string[] = [];
-    for (let start = 0; start < fresh.length; start += IMPORT_BATCH) {
-      const inserted = await this.db
-        .insert(schema.transactions)
-        .values(
-          fresh.slice(start, start + IMPORT_BATCH).map(({ transferAccountId: _, ...transaction }) => ({
-            id: id(),
-            accountId,
-            source: 'bank' as const,
-            ...transaction,
-            categoryId: transaction.categoryId ?? null,
-            recurringId: transaction.recurringId ?? null,
-          })),
-        )
-        .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
-        .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
-      added.push(...inserted.map((row) => row.importId as string));
-      const transfers = new Map(fresh.filter((t) => t.transferAccountId).map((t) => [t.importId, t.transferAccountId as string]));
-      for (const row of inserted) {
-        const to = transfers.get(row.importId as string);
-        if (to) await this.makeTransfer(row.id, to);
-      }
-      const byImportId = new Map(fresh.map((transaction) => [transaction.importId, transaction]));
+    const transfers = fresh.filter((transaction) => transaction.transferAccountId);
+    const others = fresh.filter((transaction) => !transaction.transferAccountId);
+    // Both sides of a transfer are saved together: with only one, the money looks spent, and is missing from Ready to Assign.
+    for (const transfer of transfers) {
+      await this.atOnce(async (store) => {
+        for (const row of await store.insertFromBank(accountId, [transfer])) {
+          added.push(row.importId);
+          await store.makeTransfer(row.id, transfer.transferAccountId as string);
+        }
+      });
+    }
+    for (let start = 0; start < others.length; start += IMPORT_BATCH) {
+      const inserted = await this.insertFromBank(accountId, others.slice(start, start + IMPORT_BATCH));
+      added.push(...inserted.map((row) => row.importId));
+      const byImportId = new Map(others.map((transaction) => [transaction.importId, transaction]));
       await this.splitAsPlanned(
         inserted.flatMap((row) => {
-          const transaction = byImportId.get(row.importId as string) as ImportedTransaction;
-          const { recurringId, categoryByHand, transferAccountId } = transaction;
-          return recurringId && !categoryByHand && !transferAccountId ? [{ ...transaction, id: row.id, recurringId }] : [];
+          const transaction = byImportId.get(row.importId) as ImportedTransaction;
+          const { recurringId, categoryByHand } = transaction;
+          return recurringId && !categoryByHand ? [{ ...transaction, id: row.id, recurringId }] : [];
         }),
       );
     }
     return added;
+  }
+
+  /** Inserts bank transactions as they are, leaving out any already there, and returns the new ones. */
+  private async insertFromBank(
+    accountId: string,
+    transactions: readonly ImportedTransaction[],
+  ): Promise<{ id: string; importId: string }[]> {
+    const inserted = await this.db
+      .insert(schema.transactions)
+      .values(
+        transactions.map(({ transferAccountId: _, ...transaction }) => ({
+          id: id(),
+          accountId,
+          source: 'bank' as const,
+          ...transaction,
+          categoryId: transaction.categoryId ?? null,
+          recurringId: transaction.recurringId ?? null,
+        })),
+      )
+      .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
+      .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
+    return inserted as { id: string; importId: string }[];
   }
 
   /**

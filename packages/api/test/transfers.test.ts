@@ -1,7 +1,7 @@
 import { TRANSFER_CATEGORY_ID, TRANSFER_PAYEE_FIXED, conditionsToQuery, type Condition } from '@budget/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Automation } from '../src/automation.ts';
-import type { ImportedTransaction } from '../src/repository/index.ts';
+import { Repository, type ImportedTransaction } from '../src/repository/index.ts';
 import { createTestApp } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
@@ -225,6 +225,30 @@ describe('transfer rules', () => {
     expect(
       await t.repository.importTransactions(savings, [{ importId: 's1', date: '2026-12-30', amount: 700, payee: 'Late', memo: '' }]),
     ).toBe(1);
+  });
+});
+
+describe('a transfer from the bank', () => {
+  const move: ImportedTransaction = { importId: 'pot-1', date: '2026-12-12', amount: -20, payee: 'Needs', memo: '' };
+
+  it('is saved with its other side, or not at all', async () => {
+    const other = vi.spyOn(Repository.prototype as unknown as { otherSide: () => Promise<string> }, 'otherSide');
+    other.mockRejectedValueOnce(new Error('The connection dropped'));
+    const importing = () => t.repository.importTransactions(current, [{ ...move, transferAccountId: savings }]);
+    try {
+      await expect(importing()).rejects.toThrow('The connection dropped');
+      // Half of it would take 20p out of Ready to Assign.
+      expect(await inAccount(current)).toEqual([]);
+
+      expect(await importing()).toBe(1);
+      expect(await inAccount(current)).toMatchObject([{ amount: -20, transferAccountId: savings }]);
+      expect(await inAccount(savings)).toMatchObject([{ amount: 20, transferAccountId: current }]);
+      // The bank sends it again.
+      expect(await importing()).toBe(0);
+      expect(await inAccount(savings)).toHaveLength(1);
+    } finally {
+      other.mockRestore();
+    }
   });
 });
 

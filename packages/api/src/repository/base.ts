@@ -7,6 +7,17 @@ import { TABLE_NAMES } from './shared.ts';
 /** The database, and what every store needs. */
 export class StoreBase {
   constructor(protected readonly db: Database) {}
+
+  /**
+   * Makes several changes as one: nothing else sees any of them until they're
+   * all in, and if one fails, none of them stay. They must all go through the
+   * store `work` is given, which is this one inside a database transaction.
+   */
+  protected atOnce<T>(work: (store: this) => Promise<T>): Promise<T> {
+    const Store = this.constructor as new (db: Database) => this;
+    return this.db.transaction((tx) => work(new Store(tx)));
+  }
+
   protected async reorder(
     table: typeof schema.rules | typeof schema.recurringTransactions | typeof schema.categoryGroups | typeof schema.categories,
     ids: readonly string[],
