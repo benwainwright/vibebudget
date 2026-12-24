@@ -291,6 +291,70 @@ body {
 .row-action {
   margin-block: -3px;
 }
+/* The latest transactions on the home page: a line each where there's room, or two on a phone. */
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  container-type: inline-size;
+}
+.recent-row {
+  display: grid;
+  grid-template: 'payee payee amount' 'date category edit' / auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+.recent-date {
+  grid-area: date;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.recent-payee {
+  grid-area: payee;
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-category {
+  grid-area: category;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.recent-category > a {
+  display: flex;
+  min-width: 0;
+}
+.recent-pill {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 999px;
+}
+a > .recent-pill {
+  cursor: pointer;
+}
+.recent-edit {
+  grid-area: edit;
+  justify-self: end;
+}
+.recent-amount {
+  grid-area: amount;
+  justify-self: end;
+}
+@container (min-width: 400px) {
+  .recent-row {
+    grid-template: 'date payee category edit amount' / 90px minmax(0, max-content) minmax(0, max-content) auto 1fr;
+  }
+  .recent-date {
+    color: inherit;
+    font-size: inherit;
+  }
+}
 /* One part of a payment being split, in a sheet. */
 .sheet-part {
   padding: 12px;

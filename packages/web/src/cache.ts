@@ -1,4 +1,4 @@
-import { soonestFirst, type Account, type Dashboard, type ExpectedPayment, type Transaction } from '@budget/core';
+import { soonestFirst, type Account, type Dashboard, type ExpectedPayment, type RecentTransaction, type Transaction } from '@budget/core';
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
 import type { TransactionFilters } from './queries.ts';
 
@@ -72,6 +72,11 @@ export function updateUpcoming(queryClient: QueryClient, change: (payment: Expec
   const changed = (list: ExpectedPayment[]) => list.flatMap((payment) => change(payment) ?? []).sort(soonestFirst);
   queryClient.setQueryData<Dashboard>(['dashboard'], (dashboard) => dashboard && { ...dashboard, upcoming: changed(dashboard.upcoming) });
   queryClient.setQueriesData<ExpectedPayment[]>({ queryKey: UPCOMING_LISTS }, (list) => list && changed(list));
+}
+
+/** Changes the cached transactions the home page lists. */
+export function updateRecent(queryClient: QueryClient, change: (item: RecentTransaction) => RecentTransaction) {
+  queryClient.setQueryData<Dashboard>(['dashboard'], (dashboard) => dashboard && { ...dashboard, recent: dashboard.recent.map(change) });
 }
 
 /** Puts items in the order of the ids given. */

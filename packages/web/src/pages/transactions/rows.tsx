@@ -23,7 +23,7 @@ import { cloneElement, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { fromChoice, LazyCategorySelect, toChoice } from '../../components/CategorySelect.tsx';
 import { DeleteButton } from '../../components/DeleteButton.tsx';
-import { categoryName } from '../../labels.ts';
+import { splitNames } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
 import { payeeLink } from '../../searchLink.ts';
 import { Amount, Muted, PlainButton } from '../../ui.tsx';
@@ -272,15 +272,12 @@ function PayeeCell({ transaction, context }: { transaction: Transaction; context
 /** The category, chosen in place; a split one opens the split instead. */
 function CategoryCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
   const openSplit = () => context.onDialog({ kind: 'split', transaction });
-  const partName = (part: Transaction['splits'][number]) =>
-    categoryName(toChoice(part.categoryId, part.transferAccountId), context.categories, context.accounts) +
-    (part.payee ? ` (${part.payee})` : '');
   return (
     <td className="c-cat">
       {transaction.categoryId === SPLIT_CATEGORY_ID ? (
         <Input
           aria-label={`Category for ${transaction.payee}`}
-          value={`Split: ${transaction.splits.map(partName).join(', ')}`}
+          value={`Split: ${splitNames(transaction.splits, context.categories, context.accounts)}`}
           readOnly
           size="small"
           style={{ cursor: 'pointer' }}

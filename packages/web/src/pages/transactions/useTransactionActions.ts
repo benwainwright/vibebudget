@@ -1,6 +1,6 @@
-import { SPLIT_CATEGORY_ID, withShownPayee, type PendingTransaction, type Split, type Transaction } from '@budget/core';
+import { isPending, SPLIT_CATEGORY_ID, withShownPayee, type PendingTransaction, type Split, type Transaction } from '@budget/core';
 import { client, unwrap } from '../../api.ts';
-import { adjustBalance, updateList, updateTransactions } from '../../cache.ts';
+import { adjustBalance, updateList, updateRecent, updateTransactions } from '../../cache.ts';
 import { useOptimistic } from '../../queries.ts';
 
 type Choice = { categoryId: string | null; transferAccountId: string | null };
@@ -21,13 +21,15 @@ export function useTransactionActions() {
     mutationFn: (input: { id: string; splits: Split[] }) =>
       unwrap(client.transactions[':id'].splits.$put({ param: { id: input.id }, json: { splits: input.splits } })),
     // A part that is a transfer adds a transaction in another account.
-    affects: [['transactions'], ['budget'], ['accounts']],
-    update: (queryClient, { id, splits }) =>
-      updateTransactions(queryClient, (transaction) =>
+    affects: [['transactions'], ['budget'], ['accounts'], ['dashboard']],
+    update: (queryClient, { id, splits }) => {
+      const change = (transaction: Transaction) =>
         transaction.id === id
           ? withShownPayee({ ...transaction, splits, categoryId: splits.length > 0 ? SPLIT_CATEGORY_ID : null })
-          : transaction,
-      ),
+          : transaction;
+      updateTransactions(queryClient, change);
+      updateRecent(queryClient, (item) => (isPending(item) ? item : change(item)));
+    },
   });
   const categorisePending = useOptimistic({
     mutationFn: ({ payment, ...choice }: Choice & { payment: PendingTransaction }) =>
@@ -38,15 +40,14 @@ export function useTransactionActions() {
         }),
       ),
     // What it's spent from changes what each pot should hold, so the pots are brought into line too.
-    affects: [['pending'], ['budget']],
+    affects: [['pending'], ['budget'], ['dashboard']],
     update: (queryClient, { payment, ...choice }) => {
+      const change = (item: PendingTransaction) =>
+        item.accountId === payment.accountId && item.importId === payment.importId ? withShownPayee({ ...item, ...choice }) : item;
       for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
-        updateList<PendingTransaction>(queryClient, queryKey, (list) =>
-          list.map((item) =>
-            item.accountId === payment.accountId && item.importId === payment.importId ? withShownPayee({ ...item, ...choice }) : item,
-          ),
-        );
+        updateList<PendingTransaction>(queryClient, queryKey, (list) => list.map(change));
       }
+      updateRecent(queryClient, (item) => (isPending(item) ? change(item) : item));
     },
   });
   const settle = useOptimistic({

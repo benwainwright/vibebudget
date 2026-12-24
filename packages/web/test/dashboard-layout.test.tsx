@@ -21,6 +21,7 @@ const dashboard = {
   billsAtRisk: [],
   upcoming: [],
   toCategorise: [],
+  recent: [],
   month: '2026-12',
 };
 const groups = [

@@ -8,19 +8,9 @@ const dashboard = (overrides: Record<string, unknown> = {}) => ({
   billsAtRisk: [],
   upcoming: [],
   toCategorise: [],
+  recent: [],
   month: '2026-12',
   ...overrides,
-});
-
-const toDo = (payee: string, extra: Record<string, unknown> = {}) => ({
-  key: `tx-${payee}`,
-  accountId: 'acc-1',
-  importId: null,
-  date: '2026-12-03',
-  amount: -450,
-  payee,
-  memo: '',
-  ...extra,
 });
 
 const suggestion = (name: string, lastDate: string, extra: Record<string, unknown> = {}) => ({
@@ -89,7 +79,7 @@ describe('DashboardPage', () => {
     vi.useRealTimers();
   }, 30_000);
 
-  it('shows balances, what needs a category and bills at risk', async () => {
+  it('shows balances and bills at risk', async () => {
     mockApi({
       'GET /api/accounts': [
         account(),
@@ -103,10 +93,6 @@ describe('DashboardPage', () => {
       // Pots left out of the sidebar are left out here too.
       'GET /api/pots/all': { accounts: [], hiddenPotIds: ['stash'] },
       'GET /api/dashboard': dashboard({
-        toCategorise: [
-          ...['Cafe', 'Bakery', 'Florist', 'Garage', 'Market'].map((payee) => toDo(payee)),
-          toDo('Card shop', { key: 'pending:acc-1:p1', importId: 'p1', date: '2026-12-13' }),
-        ],
         billsAtRisk: [
           {
             categoryId: 'rent',
@@ -131,17 +117,6 @@ describe('DashboardPage', () => {
     expect(within(screen.getByRole('table', { name: 'Tracking accounts' })).getAllByText('£200,000.00')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
 
-    // A row each, up to five, then the way to the rest.
-    const toCategorise = await screen.findByTestId('to-categorise');
-    expect(
-      within(toCategorise)
-        .getAllByRole('link', { name: /^Categorise (?!all)/ })
-        .map((link) => link.getAttribute('aria-label')),
-    ).toEqual(['Categorise Cafe', 'Categorise Bakery', 'Categorise Florist', 'Categorise Garage', 'Categorise Market']);
-    expect(within(toCategorise).getByRole('link', { name: 'Categorise Cafe' })).toHaveAttribute('href', '/categorise/tx-Cafe');
-    expect(within(toCategorise).getAllByText('-£4.50')).toHaveLength(5);
-    expect(within(toCategorise).getByRole('link', { name: 'Categorise all 6' })).toHaveAttribute('href', '/categorise');
-    expect(within(toCategorise).queryByText('Card shop')).not.toBeInTheDocument();
     expect(screen.queryByText('Secret')).not.toBeInTheDocument();
     expect(screen.getByText(/This pay period: 28 Nov 2026 to 27 Dec 2026/)).toBeInTheDocument();
     const rent = screen.getByTestId('risk-Rent');
@@ -185,9 +160,10 @@ describe('DashboardPage', () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/dashboard': dashboard() });
     renderApp('/');
     expect(await screen.findByText('Nothing scheduled in the next 7 days.')).toBeInTheDocument();
-    for (const title of ['To categorise', 'Bills at risk']) expect(screen.queryByRole('heading', { name: title })).not.toBeInTheDocument();
-    // Still switched on, but with nothing in them they take up no room.
-    for (const id of ['uncategorised', 'bills']) expect(document.querySelector(`[data-section="${id}"]`)).toBeEmptyDOMElement();
+    expect(screen.queryByRole('heading', { name: 'Bills at risk' })).not.toBeInTheDocument();
+    // Still switched on, but with nothing in it it takes up no room.
+    expect(document.querySelector('[data-section="bills"]')).toBeEmptyDOMElement();
+    expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/accounts');
   });
 
@@ -196,7 +172,6 @@ describe('DashboardPage', () => {
       'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Euros', currency: 'EUR' })],
       'GET /api/dashboard': dashboard({
         period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
-        toCategorise: [toDo('Cafe')],
         billsAtRisk: [
           {
             categoryId: 'tax',
@@ -210,10 +185,7 @@ describe('DashboardPage', () => {
       }),
     });
     renderApp('/');
-    expect(await screen.findByRole('link', { name: 'Categorise Cafe' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Categorise all/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'To categorise' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bills at risk' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Bills at risk' })).toBeInTheDocument();
     expect(screen.getByText('This month: 1 Dec 2026 to 31 Dec 2026')).toBeInTheDocument();
     expect(screen.getByText('Overspent by £950.00, with £150.00 of bills to pay')).toBeInTheDocument();
     const onBudget = screen.getByRole('table', { name: 'On budget accounts' });
@@ -228,20 +200,6 @@ describe('DashboardPage', () => {
     renderApp('/');
     expect(await screen.findByText('Dashboard broke', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(await screen.findByText('Accounts broke', {}, { timeout: 5000 })).toBeInTheDocument();
-  });
-
-  it('marks a pending payment as pending', async () => {
-    mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/dashboard': dashboard({ toCategorise: [toDo('Card shop', { key: 'pending:acc-1:p1', importId: 'p1' })] }),
-    });
-    renderApp('/');
-    const row = await screen.findByTestId('to-categorise');
-    expect(within(row).getByText(/Pending/)).toBeInTheDocument();
-    expect(within(row).getByRole('link', { name: 'Categorise Card shop' })).toHaveAttribute(
-      'href',
-      `/categorise/${encodeURIComponent('pending:acc-1:p1')}`,
-    );
   });
 });
 

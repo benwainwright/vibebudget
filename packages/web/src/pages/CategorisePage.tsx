@@ -1,9 +1,20 @@
-import { currentMonth, INCOME_CATEGORY_ID, type BudgetMonth, type Dashboard, type Minor, type ToCategorise } from '@budget/core';
+import {
+  currentMonth,
+  INCOME_CATEGORY_ID,
+  isPending,
+  monthOf,
+  recentKey,
+  type BudgetMonth,
+  type Dashboard,
+  type Minor,
+  type ToCategorise,
+} from '@budget/core';
 import { CheckCircleTwoTone, WarningOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Input, Skeleton, Tag, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, type Location } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { updateRecent } from '../cache.ts';
 import { SlideIn, useRoutePanel } from '../components/SlideIn.tsx';
 import { formatDate, money } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
@@ -54,6 +65,8 @@ export function CategorisePage() {
   const { state } = useLocation() as Location<unknown>;
   const panel = useRoutePanel();
   const [find, setFind] = useState('');
+  const accountOf = (item: ToCategorise) => accounts.data?.find((candidate) => candidate.id === item.accountId);
+  const onBudget = (item: ToCategorise) => accountOf(item)?.onBudget !== false;
   const categorise = useOptimistic({
     mutationFn: ({ item, categoryId }: { item: ToCategorise; categoryId: string }): Promise<unknown> =>
       item.importId === null
@@ -70,8 +83,9 @@ export function CategorisePage() {
         ['dashboard'],
         (data) => data && { ...data, toCategorise: data.toCategorise.filter((other) => other.key !== item.key) },
       );
-      // Pending payments count once they settle.
-      if (item.importId === null) {
+      updateRecent(queryClient, (other) => (recentKey(other) === item.key ? { ...other, categoryId } : other));
+      // Pending payments count once they settle, and those in accounts off the budget never do.
+      if (item.importId === null && onBudget(item)) {
         queryClient.setQueryData<BudgetMonth>(['budget', month], (data) => data && spendInBudget(data, categoryId, item.amount));
       }
     },
@@ -85,7 +99,14 @@ export function CategorisePage() {
   if (dashboard.error) return slideIn('Categorise', <Alert type="error" title={dashboard.error.message} />);
   if (budget.error) return slideIn('Categorise', <Alert type="error" title={budget.error.message} />);
   if (!dashboard.data || !budget.data) return slideIn('Categorise', <Skeleton active />);
-  const list = dashboard.data.toCategorise;
+  const toDo = dashboard.data.toCategorise;
+  // One the home page lists as recent can be from an earlier month, or an account off the budget, so not among those to do.
+  const recent = toDo.some((candidate) => candidate.key === key)
+    ? undefined
+    : dashboard.data.recent.find((candidate) => recentKey(candidate) === key && candidate.categoryId === null);
+  const list: ToCategorise[] = recent
+    ? [{ ...recent, key: recentKey(recent), importId: isPending(recent) ? recent.importId : null }, ...toDo]
+    : toDo;
   // One already done, or none named: the first still to do.
   const item = list.find((candidate) => candidate.key === key) ?? list[0];
   if (!item) {
@@ -108,7 +129,8 @@ export function CategorisePage() {
   const rest = list.filter((other) => other !== item);
   const next = rest[position] ?? rest[0];
   const due = new Map(dashboard.data.billsDue.map((bills) => [bills.categoryId, bills]));
-  const account = accounts.data?.find((candidate) => candidate.id === item.accountId)?.name;
+  const account = accountOf(item)?.name;
+  const spent = onBudget(item) ? item.amount : 0;
   const pending = item.importId !== null;
   const words = find.trim().toLowerCase();
   const options = [
@@ -170,7 +192,7 @@ export function CategorisePage() {
       ) : (
         <div role="list" aria-label="Put it in" className="cover-sources">
           {options.map((option, index) => {
-            const left = option.available + item.amount;
+            const left = option.available + spent;
             const risk = option.id === INCOME_CATEGORY_ID ? null : billsLeft(left, due.get(option.id));
             const warn = left < 0 || Boolean(risk?.atRisk);
             return (
@@ -198,7 +220,7 @@ export function CategorisePage() {
       )}
       <Flex gap={8} align="center" wrap>
         {skip}
-        <Link to={pending ? '/transactions' : searchLink(`category = none and month = ${dashboard.data.month}`)}>
+        <Link to={pending ? '/transactions' : searchLink(`category = none and month = ${monthOf(item.date)}`)}>
           Split it, or make it a transfer, in Transactions
         </Link>
       </Flex>

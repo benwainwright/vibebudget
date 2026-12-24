@@ -73,6 +73,18 @@ test('goes on to the next, skipping one, until every transaction has a category'
   await expect(home.toCategorise).toHaveCount(0);
 });
 
+test('edits a recent transaction from the home page, category and all', async () => {
+  const { home, page } = app;
+  await expect(home.recentOne('Cinema')).toContainText('Fun');
+  await home.editRecent('Bakery', { name: 'Corner bakery', category: 'Fun' });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(home.recentOne('Corner bakery')).toContainText('Fun');
+  await home.editRecent('Corner bakery', { name: 'Bakery', category: 'Groceries' });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await app.reload();
+  await expect(home.recentOne('Bakery')).toContainText('Groceries');
+});
+
 test('counts what was categorised in the budget', async () => {
   const { budget } = app;
   await budget.goto();

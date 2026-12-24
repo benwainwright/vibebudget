@@ -57,6 +57,7 @@ describe('layout', () => {
         billsAtRisk: [],
         upcoming: [],
         toCategorise: [],
+        recent: [],
       },
     });
     const { user } = renderApp('/nowhere');
@@ -110,6 +111,7 @@ describe('layout', () => {
         billsAtRisk: [],
         upcoming: [],
         toCategorise: [],
+        recent: [],
       },
     });
     const { user } = renderApp('/');

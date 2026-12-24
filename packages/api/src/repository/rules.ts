@@ -10,6 +10,7 @@ import {
   type PayeeSummary,
   type PayeeTagsInput,
   type QueryNode,
+  type RecentTransaction,
   type Month,
   type Rule,
   type RuleInput,
@@ -19,7 +20,7 @@ import {
 import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
-import { RULE_COLUMNS, id, ON_BOOKS, SHOWN_PAYEE } from './shared.ts';
+import { RULE_COLUMNS, id, NEWEST_FIRST, ON_BOOKS, SHOWN_PAYEE, toTransaction } from './shared.ts';
 import { ScheduleStore } from './schedules.ts';
 
 /** The payees a query names exactly, if that's all it does: `payee = a` or `payee in [a, b]`. */
@@ -148,6 +149,29 @@ export class RuleStore extends ScheduleStore {
       ...transactions.map(({ id, ...row }) => ({ key: id, importId: null, ...row }) as ToCategorise),
       ...pending.map((row) => ({ key: `pending:${row.accountId}:${row.importId}`, ...row }) as ToCategorise),
     ];
+  }
+
+  /**
+   * The latest transactions in every account, pending card payments among
+   * them, newest first. Transfers, such as moves to and from pots, are left out.
+   */
+  async recentTransactions(limit: number): Promise<RecentTransaction[]> {
+    const [rows, pending] = await Promise.all([
+      this.db
+        .select()
+        .from(schema.transactions)
+        .where(and(ON_BOOKS, sql`${schema.transactions.categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`))
+        .orderBy(...NEWEST_FIRST)
+        .limit(limit),
+      this.listPending(),
+    ]);
+    // On the same day, what's still pending is the newer.
+    return [
+      ...pending.filter((payment) => payment.categoryId !== TRANSFER_CATEGORY_ID),
+      ...(await this.withSplits(rows.map(toTransaction))),
+    ]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, limit);
   }
 
   /** Each payee you've tagged, by name, with its tags. */

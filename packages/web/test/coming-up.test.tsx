@@ -28,6 +28,7 @@ function setup(extra: Record<string, unknown> = {}) {
       billsDue: [],
       upcoming: [],
       toCategorise: [],
+      recent: [],
       month: '2026-12',
     },
     [`GET ${LIST}`]: ({ query }: ApiRequest) => all.filter((payment) => payment.date <= (query.get('to') as string)),

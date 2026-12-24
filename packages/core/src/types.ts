@@ -342,7 +342,11 @@ export interface PendingTransaction {
   typedId?: string;
 }
 
-/** The sections of the home page, in the order they start in. */
+/**
+ * The sections of the home page, in the order they start in. 'uncategorised'
+ * is the Recent card, which took the place of one of transactions with no
+ * category; saved layouts know it by that name.
+ */
 export const DASHBOARD_SECTIONS = [
   'accounts',
   'waiting',

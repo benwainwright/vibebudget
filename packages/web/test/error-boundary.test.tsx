@@ -50,7 +50,7 @@ describe('something that fails to draw', () => {
 
   it('keeps one home page card that can’t be drawn from blanking the page', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    // The shape of the home page's data before the To categorise card listed each transaction.
+    // The shape of the home page's data before it had the latest transactions.
     mockApi({
       'GET /api/accounts': [account()],
       'GET /api/dashboard': {

@@ -65,14 +65,34 @@ export class HomePage extends Component {
       .click();
   }
 
-  /** Transactions with no category yet. */
+  /** The latest transactions in every account. */
+  get recent(): Locator {
+    return this.page.getByTestId('recent');
+  }
+
+  recentOne(payee: string): Locator {
+    return this.recent.getByTestId(`recent-${payee}`);
+  }
+
+  /** Those of them with no category yet. */
   get toCategorise(): Locator {
-    return this.page.getByTestId('to-categorise');
+    return this.recent.getByRole('link', { name: /^Categorise / });
+  }
+
+  /** Changes a recent transaction's payee and category. */
+  async editRecent(payee: string, { name, category }: { name: string; category: string }) {
+    await this.recentOne(payee)
+      .getByRole('button', { name: `Edit ${payee}` })
+      .click();
+    const panel = this.dialog('Edit transaction');
+    await panel.getByLabel('Payee').fill(name);
+    await this.pick(panel, 'Category', category);
+    await panel.getByRole('button', { name: 'Save' }).click();
   }
 
   /** Opens the panel for giving one a category. */
   async categorise(payee: string) {
-    await this.toCategorise.getByRole('link', { name: `Categorise ${payee}` }).click();
+    await this.recent.getByRole('link', { name: `Categorise ${payee}` }).click();
   }
 
   get upcoming(): Locator {

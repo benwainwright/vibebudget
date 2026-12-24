@@ -5,6 +5,7 @@ import {
   computeBudget,
   withScheduled,
   payPeriod,
+  RECENT_COUNT,
   billsAtRisk,
   billsDue,
   upcomingPayments,
@@ -52,14 +53,15 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         );
       })
 
-      /** The home page: bills this pay period that their categories can't cover, and what's left to categorise. */
+      /** The home page: bills this pay period that their categories can't cover, what's left to categorise, and the latest transactions. */
       .get('/dashboard', async (c) => {
         const today = toIsoDate(now());
-        const [input, recurring, matches, toCategorise] = await Promise.all([
+        const [input, recurring, matches, toCategorise, recent] = await Promise.all([
           repository.budgetInput(today),
           repository.listRecurring(),
           repository.recurringMatches(),
           repository.toCategorise(monthOf(today)),
+          repository.recentTransactions(RECENT_COUNT),
         ]);
         const period = payPeriod(recurring, today);
         const thisMonth = computeBudget(input, monthOf(today));
@@ -70,6 +72,7 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
           billsDue: billsDue(thisMonth, recurring, matches, period, today, later),
           upcoming: upcomingPayments(recurring, matches, today),
           toCategorise,
+          recent,
           month: monthOf(today),
         };
         return c.json(dashboard, 200);

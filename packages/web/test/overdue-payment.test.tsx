@@ -35,6 +35,7 @@ function setup(extra: Record<string, unknown> = {}, payment = gym) {
       billsDue: [],
       upcoming: settled ? [nextGym] : [payment, nextGym],
       toCategorise: [],
+      recent: [],
       month: '2026-12',
     }),
     [`GET ${PATH}/options`]: [option('t1', 'PURE GYM', -3700), option('t2', 'Coffee', -300)],

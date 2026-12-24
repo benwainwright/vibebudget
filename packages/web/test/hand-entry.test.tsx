@@ -59,6 +59,7 @@ const base = (extra: Record<string, unknown> = {}) =>
       billsAtRisk: [],
       upcoming: [],
       toCategorise: [],
+      recent: [],
       month: '2026-12',
     },
     'GET /api/transactions/awaiting': [],
@@ -460,6 +461,7 @@ describe('transactions waiting for the bank', () => {
         billsAtRisk: [],
         upcoming: [],
         toCategorise: [],
+        recent: [],
         month: '2026-12',
       },
     });

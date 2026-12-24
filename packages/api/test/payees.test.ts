@@ -33,7 +33,7 @@ async function seed() {
   const account = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
   const spend = (payee: string, date = '2026-12-01') =>
     m.call('POST', '/transactions', { accountId: account.id, date, payee, amount: -100 });
-  return { food, spend };
+  return { account: account.id as string, food, spend };
 }
 
 describe('payees', () => {
@@ -298,10 +298,51 @@ describe('dashboard', () => {
         expect.objectContaining({ name: 'Big shop', date: '2026-12-20', amount: -5000, status: 'due' }),
       ],
       toCategorise: expect.any(Array),
+      recent: expect.any(Array),
       month: '2026-12',
     });
     // This month's, on budget, with what they are.
     expect(dashboard.toCategorise.map((item: { payee: string }) => item.payee).sort()).toEqual(['Shop', 'Unknown']);
     expect(dashboard.toCategorise[0]).toMatchObject({ importId: null, date: '2026-12-01', amount: -100, memo: '' });
+  });
+
+  it('lists the latest transactions in every account for the home page, without transfers', async () => {
+    const { account, food } = await seed();
+    const recent = async () =>
+      (await m.call('GET', '/dashboard')).body.recent.map((item: { payee: string; categoryId: string | null }) => [
+        item.payee,
+        item.categoryId,
+      ]);
+    expect(await recent()).toEqual([]);
+    const house = (await m.call('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false })).body.id;
+    const add = (payee: string, date: string, extra: Record<string, unknown> = {}) =>
+      m.call('POST', '/transactions', { accountId: account, payee, date, amount: -100, ...extra });
+    for (let day = 1; day <= 6; day++) await add(`Shop ${day}`, `2026-11-0${day}`);
+    await add('Lunch', '2026-12-02', { categoryId: food });
+    await add('Valuation', '2026-12-01', { accountId: house, amount: 5000 });
+    await add('Moved', '2026-12-03', { transferAccountId: house });
+    const both = (await add('Both', '2026-12-01')).body.id;
+    await m.call('PUT', `/transactions/${both}/splits`, {
+      splits: [
+        { categoryId: food, amount: -60 },
+        { categoryId: food, amount: -40 },
+      ],
+    });
+    const payment = { date: '2026-12-02', amount: -300, memo: '' };
+    await m.repository.replacePending(account, [
+      { ...payment, importId: 'p1', payee: 'Card shop' },
+      { ...payment, importId: 'p2', payee: 'To the house', categoryId: 'transfer', transferAccountId: house },
+    ]);
+    // Seven, newest first, and what's pending before what has settled the same day.
+    expect(await recent()).toEqual([
+      ['Card shop', null],
+      ['Lunch', food],
+      ['Both', 'split'],
+      ['Valuation', null],
+      ['Shop 6', null],
+      ['Shop 5', null],
+      ['Shop 4', null],
+    ]);
+    expect((await m.call('GET', '/dashboard')).body.recent[2].splits).toHaveLength(2);
   });
 });

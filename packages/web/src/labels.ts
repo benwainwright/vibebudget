@@ -7,6 +7,7 @@ import {
   type Category,
   type Frequency,
   type NamedFrequency,
+  type Split,
 } from '@budget/core';
 
 export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
@@ -36,3 +37,13 @@ export function categoryName(categoryId: string | null, categories: Category[], 
   if (categoryId === TRANSFER_CATEGORY_ID) return 'Transfer between accounts';
   return categories.find((category) => category.id === categoryId)?.name ?? 'Unknown category';
 }
+
+/** What a split transaction's parts went to, such as "Food, Fun (Cinema)". */
+export const splitNames = (splits: Split[], categories: Category[], accounts?: Account[]) =>
+  splits
+    .map(
+      (part) =>
+        categoryName(part.transferAccountId ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}` : part.categoryId, categories, accounts) +
+        (part.payee ? ` (${part.payee})` : ''),
+    )
+    .join(', ');

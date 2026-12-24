@@ -26,6 +26,7 @@ export function TransactionDialog({
   groups,
   categories,
   onSplit,
+  onDialog,
   onClose,
 }: {
   dialog: DialogChoice;
@@ -33,6 +34,8 @@ export function TransactionDialog({
   groups: CategoryGroup[];
   categories: Category[];
   onSplit: (id: string, splits: Split[]) => void;
+  /** Opens another of these in place of this one. */
+  onDialog: (dialog: DialogChoice) => void;
   onClose: () => void;
 }) {
   return (
@@ -49,7 +52,16 @@ export function TransactionDialog({
           }}
         />
       )}
-      {dialog?.kind === 'edit' && <EditTransactionForm transaction={dialog.transaction} accounts={accounts ?? []} onDone={onClose} />}
+      {dialog?.kind === 'edit' && (
+        <EditTransactionForm
+          transaction={dialog.transaction}
+          accounts={accounts ?? []}
+          groups={groups}
+          categories={categories}
+          onSplit={() => onDialog({ kind: 'split', transaction: dialog.transaction })}
+          onDone={onClose}
+        />
+      )}
       {dialog?.kind === 'rule' && <RuleForm rule={null} initial={ruleFrom(dialog.transaction)} onDone={onClose} />}
       {dialog?.kind === 'why' && <WhyCategory transaction={dialog.transaction} categories={categories} accounts={accounts} />}
       {dialog?.kind === 'schedule' && <RecurringForm series={null} initial={scheduleFrom(dialog.transaction)} onDone={onClose} />}

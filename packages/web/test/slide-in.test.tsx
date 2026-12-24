@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SlideIn } from '../src/components/SlideIn.tsx';
-import { account, emptyBudget, mockApi, onPhone, page, renderApp } from './harness.tsx';
+import { account, emptyBudget, mockApi, onPhone, page, renderApp, transaction } from './harness.tsx';
 
 const item = (key: string, payee: string) => ({
   key,
@@ -19,6 +19,7 @@ function setup(extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /api/accounts': [account()],
     'GET /api/transactions': page([]),
+    'GET /api/categories': { groups: [], categories: [] },
     'GET /api/budget/2026-12': emptyBudget('2026-12'),
     'GET /api/dashboard': {
       period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
@@ -26,6 +27,7 @@ function setup(extra: Record<string, unknown> = {}) {
       billsDue: [],
       upcoming: [],
       toCategorise: [item('t1', 'Octopus'), item('t2', 'Tesco')],
+      recent: [transaction({ id: 't1', payee: 'Octopus' })],
       month: '2026-12',
     },
     'GET /api/settings/dashboard': { order: ['uncategorised'], hidden: [], categories: [] },

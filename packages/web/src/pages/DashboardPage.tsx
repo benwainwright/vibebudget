@@ -16,6 +16,7 @@ import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
 import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
 import { useForecastTargets } from '../components/ForecastReport.tsx';
 import { PanelLink, usePanelState } from '../components/SlideIn.tsx';
+import { RecentTransactions } from '../components/RecentTransactions.tsx';
 import { UpcomingPayments } from '../components/UpcomingPayments.tsx';
 import { WaitingForBank } from '../components/WaitingForBank.tsx';
 import { formatDate, money } from '../format.ts';
@@ -202,40 +203,6 @@ function BillsAtRisk() {
   );
 }
 
-/** How many still to categorise the home page lists; the rest are a tap away. */
-const CATEGORISE_ROWS = 5;
-
-/** Transactions this month and pending payments with no category, each a tap from its own page. Shows nothing when there are none. */
-function ToCategoriseList() {
-  const dashboard = useDashboard();
-  if (!dashboard.data) return null;
-  const list = dashboard.data.toCategorise;
-  if (list.length === 0) return null;
-  return card(
-    'To categorise',
-    <Flex vertical gap={8} data-testid="to-categorise">
-      {list.slice(0, CATEGORISE_ROWS).map((item) => (
-        <Flex key={item.key} justify="space-between" gap={8} align="center">
-          <Flex vertical style={{ minWidth: 0 }}>
-            <Typography.Text ellipsis>{item.payee}</Typography.Text>
-            <Muted small>
-              {formatDate(item.date)}
-              {item.importId !== null && ' · Pending'}
-            </Muted>
-          </Flex>
-          <Flex gap={12} align="center">
-            <Amount value={item.amount} />
-            <PanelLink to={`/categorise/${encodeURIComponent(item.key)}`} aria-label={`Categorise ${item.payee}`}>
-              Categorise
-            </PanelLink>
-          </Flex>
-        </Flex>
-      ))}
-      {list.length > CATEGORISE_ROWS && <PanelLink to="/categorise">{`Categorise all ${list.length}`}</PanelLink>}
-    </Flex>,
-  );
-}
-
 /** What's left in the categories chosen for it, this month. */
 function BudgetSummary({ categories, onChoose }: { categories: readonly string[]; onChoose: () => void }) {
   const budget = useBudget(currentMonth());
@@ -342,7 +309,7 @@ export function DashboardPage() {
         <BudgetSummary categories={layout.categories} onChoose={() => setCustomising(true)} />,
         <Muted small>Left this month</Muted>,
       ),
-    uncategorised: () => <ToCategoriseList />,
+    uncategorised: () => card('Recent', <RecentTransactions />),
     upcoming: () => (
       <Card title={<CardTitle>Coming up</CardTitle>} extra={<Muted small>Scheduled for the next 7 days</Muted>}>
         {!data ? (

@@ -1,3 +1,4 @@
+import type { PendingTransaction, Transaction } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -83,6 +84,42 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   lastSyncedAt: null,
   bank: null,
   pot: null,
+  ...overrides,
+});
+
+/** A transaction, as the API returns it. */
+export const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
+  id: 't1',
+  accountId: 'acc-1',
+  date: '2026-12-03',
+  amount: -450,
+  payee: 'Cafe',
+  memo: '',
+  memoByHand: false,
+  note: '',
+  tags: [],
+  categoryId: null,
+  categoryByHand: false,
+  source: 'bank',
+  recurringId: null,
+  splits: [],
+  transferAccountId: null,
+  awaitingBank: false,
+  ...overrides,
+});
+
+/** A card payment the bank hasn't settled yet, as the API returns it. */
+export const pendingPayment = (overrides: Partial<PendingTransaction> = {}): PendingTransaction => ({
+  accountId: 'acc-1',
+  importId: 'p1',
+  date: '2026-12-13',
+  amount: -450,
+  payee: 'Card shop',
+  memo: '',
+  categoryId: null,
+  transferAccountId: null,
+  chosen: false,
+  recurringId: null,
   ...overrides,
 });
 

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { spendInBudget } from '../src/pages/CategorisePage.tsx';
-import { account, emptyBudget, mockApi, renderApp } from './harness.tsx';
+import { account, emptyBudget, mockApi, pendingPayment, renderApp, transaction } from './harness.tsx';
 
 const line = (id: string, name: string, available: number, extra: Record<string, unknown> = {}) => ({
   id,
@@ -60,17 +60,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(items: ReturnType<typeof toDo>[], dues: unknown[] = []) {
+function setup(items: ReturnType<typeof toDo>[], dues: unknown[] = [], recent = items) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
   // Each one categorised leaves the list, as the server's would.
-  const state = { items: [...items] };
+  const state = { items: [...items], done: new Set<string>() };
   const done = (key: string) => {
     state.items = state.items.filter((item) => item.key !== key);
+    state.done.add(key);
     return {};
   };
   return mockApi({
-    'GET /api/accounts': [account({ id: 'acc-1', name: 'Current' })],
+    'GET /api/accounts': [account({ id: 'acc-1', name: 'Current' }), account({ id: 'house', name: 'House', onBudget: false })],
     'GET /api/budget/2026-12': budget(1000, LINES),
     'GET /api/dashboard': () => ({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
@@ -78,10 +79,15 @@ function setup(items: ReturnType<typeof toDo>[], dues: unknown[] = []) {
       billsDue: dues,
       upcoming: [],
       toCategorise: state.items,
+      recent: recent.map(({ key, importId, ...item }) => {
+        const categoryId = state.done.has(key) ? 'food' : null;
+        return importId === null ? transaction({ ...item, id: key, categoryId }) : pendingPayment({ ...item, importId, categoryId });
+      }),
       month: '2026-12',
     }),
+    'GET /api/categories': { groups: [], categories: [{ id: 'food', groupId: 'g2', name: 'Food', sortOrder: 0 }] },
     ...Object.fromEntries(
-      items.map((item) => [
+      [...items, ...recent].map((item) => [
         item.importId === null ? `PATCH /api/transactions/${item.key}` : `PUT /api/pending/${item.accountId}/${item.importId}`,
         () => done(item.key),
       ]),
@@ -179,6 +185,40 @@ describe('categorising from the home page', () => {
     expect(await screen.findByRole('heading', { name: 'Categorise Octopus' })).toBeInTheDocument();
   });
 
+  it('opens a recent one that isn’t among those to do, then goes on to them', async () => {
+    const old = toDo('old', 'Hotel', -2500, { date: '2026-11-28' });
+    const tesco = toDo('t2', 'Tesco', -1500);
+    const api = setup([tesco], [], [tesco, old]);
+    const { user } = renderApp('/');
+    await user.click(await screen.findByRole('link', { name: 'Categorise Hotel' }));
+    expect(await screen.findByRole('heading', { name: 'Categorise Hotel' })).toBeInTheDocument();
+    expect(screen.getByTestId('categorise-item')).toHaveTextContent('1 of 2');
+    // Found in Transactions by its own month.
+    expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('category = none and month = 2026-11')}`,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Put it in Food' }));
+    await waitFor(() =>
+      expect(api.sent('PATCH', '/api/transactions/old')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Categorise Tesco' })).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByTestId('recent-Hotel')).getByText('Food')).toBeInTheDocument());
+  });
+
+  it('counts nothing against the budget for one in an account off it, and opens a pending one too', async () => {
+    const boiler = toDo('b1', 'Boiler', -7000, { accountId: 'house' });
+    const hire = toDo('pending:house:p9', 'Skip hire', -100, { accountId: 'house', importId: 'p9' });
+    setup([], [], [boiler, hire]);
+    const { user, unmount } = renderApp('/categorise/b1');
+    expect(within(await screen.findByTestId('option-Food')).getByText('£60.00 left after this')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Put it in Food' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    unmount();
+    renderApp(`/categorise/${encodeURIComponent('pending:house:p9')}`);
+    expect(within(await screen.findByTestId('categorise-item')).getByText('Pending')).toBeInTheDocument();
+  });
+
   it('says when everything has a category', async () => {
     setup([]);
     const { user } = renderApp('/categorise');
@@ -202,7 +242,7 @@ describe('categorising from the home page', () => {
     vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     mockApi({
       'GET /api/accounts': [],
-      'GET /api/dashboard': { period: {}, billsAtRisk: [], billsDue: [], upcoming: [], toCategorise: [], month: '2026-12' },
+      'GET /api/dashboard': { period: {}, billsAtRisk: [], billsDue: [], upcoming: [], toCategorise: [], recent: [], month: '2026-12' },
       'GET /api/budget/2026-12': { status: 500, body: { error: 'Budget broke' } },
     });
     renderApp('/categorise');

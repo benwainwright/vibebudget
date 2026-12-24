@@ -240,6 +240,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       )}
 
       <TransactionDialog
+        onDialog={setDialog}
         dialog={dialog}
         accounts={accounts.data}
         groups={context.groups}

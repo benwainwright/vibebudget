@@ -45,6 +45,7 @@ function setup(payment: Payment = pay, extra: Record<string, unknown> = {}) {
       billsDue: [],
       upcoming: [now, gym],
       toCategorise: [],
+      recent: [],
       month: '2026-12',
     }),
     'GET /api/recurring': () => [

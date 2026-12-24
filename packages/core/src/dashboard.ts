@@ -3,7 +3,7 @@ import type { Minor } from './money.ts';
 import { addMonths, monthOf, type IsoDate } from './month.ts';
 import { expectedPayment, payDays, payments, shares, unpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
-import type { BudgetMonth, ExpectedPayment, ScheduledPayment } from './types.ts';
+import type { BudgetMonth, ExpectedPayment, PendingTransaction, ScheduledPayment, Transaction } from './types.ts';
 
 /** How far either side of today to look for pay days. */
 const PAY_LOOKAROUND_DAYS = 62;
@@ -184,9 +184,23 @@ export interface Dashboard {
   upcoming: ExpectedPayment[];
   /** On-budget transactions this month, then pending card payments, with no category yet; oldest first. */
   toCategorise: ToCategorise[];
-  /** The month those transactions are in ("YYYY-MM"). */
+  /** The last few transactions in any account, pending card payments among them, newest first. Transfers are left out. */
+  recent: RecentTransaction[];
+  /** The month those to categorise are in ("YYYY-MM"). */
   month: string;
 }
+
+/** How many of the latest transactions the home page lists. */
+export const RECENT_COUNT = 7;
+
+/** A transaction, or a card payment the bank hasn't settled yet. */
+export type RecentTransaction = Transaction | PendingTransaction;
+
+/** Whether it's a card payment the bank hasn't settled yet. */
+export const isPending = (item: RecentTransaction): item is PendingTransaction => 'importId' in item;
+
+/** What picks one out from the rest: see `ToCategorise.key`. */
+export const recentKey = (item: RecentTransaction) => (isPending(item) ? `pending:${item.accountId}:${item.importId}` : item.id);
 
 /** A transaction, or a pending card payment, that still needs a category. */
 export interface ToCategorise {
