@@ -15,7 +15,7 @@ test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   current = (await api.account('Current', 500)).id;
   ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
-  // More than there is, so only the forecast that spends targets in full runs out.
+  // More than there is, so the budget doesn't balance.
   await api.target(ids.Rent as string, 2000);
   app = await App.signedIn(browser, api);
   await app.home.goto();
@@ -26,14 +26,15 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-test('says on the home page whether money stays above zero, and links to the forecast', async () => {
+test('says on the home page whether the budget balances, and links to the forecast', async () => {
   const { home, reports } = app;
-  await expect(home.forecast).toContainText('Money stays above zero for the next 12 months.');
-  await expect(home.forecast).toContainText('Targets spend what’s funded for them');
+  await expect(home.forecast).toContainText('The budget doesn’t balance');
+  await expect(home.forecast).toContainText('The first is Rent, £1,500.00 short');
   await home.forecast.getByRole('link', { name: 'See the forecast' }).click();
   await expect(app.page).toHaveURL(/tab=forecast&months=12/);
   await expect(reports.dates('Next 12 months')).toBeVisible();
-  await expect(app.page.getByText('There’s enough to pay every bill')).toBeVisible();
+  await expect(reports.balance).toContainText('The budget doesn’t balance');
+  await expect(reports.balance.getByRole('listitem')).toContainText(/^Rent: £1,500.00 short on .*, and 12 more times$/);
   for (const title of ['Money on hand and set aside', 'Lowest on hand each month', 'Age of money']) {
     await expect(reports.chart(title).locator('svg')).toBeVisible();
   }

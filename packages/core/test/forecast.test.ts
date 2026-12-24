@@ -308,7 +308,8 @@ describe('forecast', () => {
       ['2026-12-20', 'B'],
       ['2026-12-21', 'Gift'],
     ]);
-    expect(bare.months[0]).toMatchObject({ unfunded: 0, closing: -100 });
+    // There's nothing on hand for them.
+    expect(bare.months[0]).toMatchObject({ unfunded: 200, closing: -100 });
   });
 
   it('spends a category’s target again once its schedules have finished', () => {
@@ -625,5 +626,74 @@ describe('forecast, playing the budget forward', () => {
     // No share of it is to come, so all it has is set aside already.
     expect(result.setAside).toBe(25000);
     expect(result.events.map((event) => event.name)).toEqual(['Pay']);
+  });
+
+  describe('says whether the budget balances', () => {
+    const pay = schedule({ id: 'Pay', isSalary: true, amount: 100000, anchorDate: '2026-12-22', categoryId: INCOME_CATEGORY_ID });
+    const funding = (
+      recurring: RecurringTransaction[],
+      targets: Target[] = [],
+      fields: Partial<Parameters<typeof forecast>[0]> & {
+        transactions?: BudgetInput['transactions'];
+        assigned?: Record<string, number>;
+      } = {},
+    ) => {
+      const { transactions, assigned, ...rest } = fields;
+      const categories = ['rent', 'food', 'car'];
+      return forecast({
+        today: '2026-12-15',
+        months: 0,
+        opening: 20000,
+        recurring,
+        matches: [],
+        budget: setup({ categories, targets, assigned, income: 20000, transactions }),
+        ...rest,
+      }).funding;
+    };
+    const rent = (amount: number, anchorDate = '2026-12-28') => schedule({ id: 'Rent', categoryId: 'rent', amount: -amount, anchorDate });
+    const food = (amount: number): Target => ({
+      ...{ categoryId: 'food', month: '2026-12', amount, kind: 'monthly', dueDate: '2026-12-30', unit: 'month', mode: 'add' },
+    });
+
+    it('when every target and payment in the next twelve months is funded, however few days are shown', () => {
+      expect(funding([pay, rent(60000)], [food(30000)])).toEqual({ to: '2027-12-31', gaps: [] });
+      const over = funding([pay, rent(80000)], [food(30000)]);
+      expect(over.gaps[0]).toMatchObject({ name: 'food', kind: 'target' });
+      expect(over.gaps.at(-1)?.date.slice(0, 7)).toBe('2027-12');
+      // Looking further ahead changes nothing.
+      expect(funding([pay, rent(80000)], [food(30000)], { months: 24 })).toEqual(over);
+    });
+
+    it('but not when a bill’s category doesn’t have enough for it on the day', () => {
+      // Pay comes on the 22nd, but £200 is all there is for this one on the 18th.
+      expect(funding([pay, { ...rent(50000, '2026-12-18'), frequency: 'once' }]).gaps).toEqual([
+        { date: '2026-12-18', name: 'Rent', kind: 'scheduled', short: 30000 },
+      ]);
+    });
+
+    it('nor when there isn’t the money on hand for a payment with no category', () => {
+      expect(funding([schedule({ id: 'Loan', amount: -25000, anchorDate: '2026-12-18', frequency: 'once' })]).gaps).toEqual([
+        { date: '2026-12-18', name: 'Loan', kind: 'scheduled', short: 5000 },
+      ]);
+    });
+
+    it('counting a longer target’s share made up later in its month, but not one missed', () => {
+      const car: Target = { ...yearly('car', 130000, '2027-12-20'), kind: 'custom', repeat: false };
+      const late = funding([pay], [car], { opening: 0, budget: setup({ categories: ['car'], targets: [car] }) });
+      expect(late.gaps).toEqual([]);
+      const missed = funding([{ ...pay, anchorDate: '2027-01-22' }], [car], {
+        opening: 0,
+        budget: setup({ categories: ['car'], targets: [car] }),
+      });
+      expect(missed.gaps).toEqual([{ date: '2026-12-20', name: 'car', kind: 'saving', short: 10000 }]);
+    });
+
+    it('and counting what a target has already spent as funded', () => {
+      const spent = funding([pay], [food(20000)], {
+        assigned: { 'food 2026-12': 20000 },
+        transactions: [{ date: '2026-12-05', amount: -20000, categoryId: 'food' }],
+      });
+      expect(spent.gaps).toEqual([]);
+    });
   });
 });

@@ -35,6 +35,12 @@ export interface ForecastEvent {
   catchUp: Minor;
   /** How much more it comes to, paid with what's set aside for longer targets: that left `balance` when it was put away. */
   fromSetAside: Minor;
+  /**
+   * How much of it nothing was budgeted for by the day it's due, or isn't on
+   * hand. What a target has already spent was budgeted, so isn't in this, and
+   * nor is what a share makes up later in its month.
+   */
+  short: Minor;
   /** Money on hand once it's gone through. */
   balance: Minor;
   /** What's then set aside for longer targets. */
@@ -62,7 +68,7 @@ export interface ForecastMonth {
   income: Minor;
   /** Scheduled payments, targets spent and shares of longer ones put away, as a negative amount. */
   bills: Minor;
-  /** What targets asked for that the budget didn't have for them. */
+  /** What targets and payments asked for that the budget didn't have for them. */
   unfunded: Minor;
   /** How much of `unfunded` is because it's been spent already. */
   alreadySpent: Minor;
@@ -78,6 +84,12 @@ export interface ForecastMonth {
    */
   growth: Minor | null;
 }
+
+/** A target or payment that isn't all funded. */
+export type FundingGap = Pick<ForecastEvent, 'date' | 'name' | 'kind' | 'short'>;
+
+/** How far ahead every target and payment has to be funded for the budget to balance, in months after this one. */
+export const BALANCE_MONTHS = 12;
 
 export interface Forecast {
   from: IsoDate;
@@ -97,6 +109,12 @@ export interface Forecast {
   firstEmptyDay: IsoDate | null;
   /** Payments there wouldn't be enough for without using what's set aside for longer targets. */
   shortPayments: ForecastEvent[];
+  /**
+   * Whether the budget balances: it does when every target and payment up to
+   * `to` is funded, so there are no `gaps`. That's the next twelve months,
+   * whichever days are forecast.
+   */
+  funding: { to: IsoDate; gaps: FundingGap[] };
 }
 
 export interface ForecastInput {
@@ -177,7 +195,10 @@ export function forecast(input: ForecastInput): Forecast {
   const { today } = input;
   const to = [input.between?.to ?? lastDayOf(addMonths(monthOf(today), input.months ?? 0)), today].sort()[1] as IsoDate;
   const from = [input.between?.from ?? today, today].sort()[1] as IsoDate;
-  const { events: all, days: ahead, saved, past } = playForward(input, to);
+  const balancedTo = lastDayOf(addMonths(monthOf(today), BALANCE_MONTHS));
+  const played = playForward(input, [to, balancedTo].sort()[1] as IsoDate);
+  const { saved, past } = played;
+  const ahead = played.days.filter((day) => day.date <= to);
 
   // The day before it starts: what's on hand going into it.
   const before =
@@ -185,7 +206,7 @@ export function forecast(input: ForecastInput): Forecast {
       ? { balance: input.opening - saved, setAside: saved }
       : (ahead[ahead.findIndex((day) => day.date === from) - 1] as ForecastDay);
   const days = ahead.filter((day) => day.date >= from);
-  const events = all.filter((event) => event.date >= from);
+  const events = played.events.filter((event) => event.date >= from && event.date <= to);
   const known = [...past, ...ahead];
   const lowestIn = (month: Month) => lowestOf(known.filter((day) => monthOf(day.date) === month));
   const previousLowest = lowestIn(addMonths(monthOf(from), -1));
@@ -204,10 +225,7 @@ export function forecast(input: ForecastInput): Forecast {
       opening: previous?.closing ?? before.balance,
       income,
       bills: total((event) => event.amount) - income,
-      unfunded: Math.max(
-        total((event) => missingFrom(event) - event.catchUp),
-        0,
-      ),
+      unfunded: total((event) => event.short + event.alreadySpent),
       alreadySpent: total((event) => event.alreadySpent),
       closing: last.balance,
       setAside: last.setAside,
@@ -228,12 +246,14 @@ export function forecast(input: ForecastInput): Forecast {
     firstShortDay: days.find((day) => day.balance < 0)?.date ?? null,
     firstEmptyDay: days.find((day) => day.balance + day.setAside < 0)?.date ?? null,
     shortPayments: events.filter((event) => event.amount < 0 && event.balance < 0),
+    funding: {
+      to: balancedTo,
+      gaps: played.events
+        .filter((event) => event.short > 0 && event.date <= balancedTo)
+        .map(({ date, name, kind, short }) => ({ date, name, kind, short })),
+    },
   };
 }
-
-/** What a target asked for that the budget didn't have for it. */
-const missingFrom = ({ target, funded }: Pick<ForecastEvent, 'target' | 'funded'>): Minor =>
-  target === null ? 0 : -target - (funded as Minor);
 
 /** The ledger from today to `to`, what's on hand each day, and what was already set aside before it. */
 function playForward(input: ForecastInput, to: IsoDate) {
@@ -295,7 +315,9 @@ function playForward(input: ForecastInput, to: IsoDate) {
   const events: ForecastEvent[] = [];
   const enter = (line: Line, ...spent: Spent[]) => {
     onHand += line.amount;
-    events.push({ ...line, balance: onHand, setAside: setAside(), age: averageAge(spent) });
+    // What isn't on hand isn't there for it, whatever was budgeted.
+    const short = Math.max(line.short, Math.min(-line.amount, -onHand));
+    events.push({ ...line, short, balance: onHand, setAside: setAside(), age: averageAge(spent) });
   };
 
   /** What a category has that hasn't been put away, less what its payments need; negative when some has been taken back. */
@@ -324,6 +346,12 @@ function playForward(input: ForecastInput, to: IsoDate) {
       if (amount === 0 || (amount > 0 && (line.hidden || day === null || day >= date))) continue;
       const catchUp = Math.min(missed.get(line.id) ?? 0, Math.max(amount, 0));
       missed.set(line.id, (missed.get(line.id) ?? 0) - catchUp);
+      if (catchUp > 0) {
+        const share = events.findLast(
+          (event) => event.kind === 'saving' && event.categoryId === line.id && event.short > 0,
+        ) as ForecastEvent;
+        share.short -= catchUp;
+      }
       const spent = use(date, line.id, amount);
       putAway.set(line.id, (putAway.get(line.id) ?? 0) + amount);
       enter({ ...saving(date, line), amount: -amount, late: amount > 0, catchUp }, spent);
@@ -343,8 +371,11 @@ function playForward(input: ForecastInput, to: IsoDate) {
         paid.set(recurringId, [...(paid.get(recurringId) ?? []), item.expected]);
         let fromSetAside = 0;
         const spent: Spent[] = [];
+        let short: Minor = 0;
         for (const part of item.parts) {
           if (part.amount < 0 && part.categoryId !== null) {
+            const line = lines(month).get(part.categoryId);
+            if (line) short += Math.max(-part.amount - Math.max(line.available, 0), 0);
             const held = heldFor(part.categoryId, -part.amount, month);
             spent.push(use(date, part.categoryId, -part.amount - held));
             takeHeld(part.categoryId, held);
@@ -356,7 +387,7 @@ function playForward(input: ForecastInput, to: IsoDate) {
         if (amount !== 0 || fromSetAside === 0) {
           const late = item.expected < date;
           const { name, categoryId } = item;
-          enter({ ...blank, date, name, kind: 'scheduled', recurringId, categoryId, late, amount, fromSetAside }, ...spent);
+          enter({ ...blank, date, name, kind: 'scheduled', recurringId, categoryId, late, amount, fromSetAside, short }, ...spent);
         }
         // Once the day's money is all in, it's shared out.
         const following = planned[next];
@@ -381,7 +412,7 @@ function playForward(input: ForecastInput, to: IsoDate) {
         const spent = use(date, categoryId, amount);
         putAway.set(categoryId, (putAway.get(categoryId) ?? 0) + amount);
         if (amount !== 0 || missing > 0) {
-          enter({ ...saving(date, line), amount: 0 - amount, target: 0 - asked, funded }, spent);
+          enter({ ...saving(date, line), amount: 0 - amount, target: 0 - asked, funded, short: missing }, spent);
         }
       } else {
         const funded = Math.min(-item.amount, Math.max(line.available, 0));
@@ -398,7 +429,22 @@ function playForward(input: ForecastInput, to: IsoDate) {
         takeHeld(categoryId, fromSetAside);
         spend(date, categoryId, -funded);
         const { name, amount: target } = item;
-        enter({ ...blank, date, name, kind: 'target', categoryId, amount: 0 - amount, target, funded, alreadySpent, fromSetAside }, spent);
+        enter(
+          {
+            ...blank,
+            date,
+            name,
+            kind: 'target',
+            categoryId,
+            amount: 0 - amount,
+            target,
+            funded,
+            alreadySpent,
+            fromSetAside,
+            short: missing - alreadySpent,
+          },
+          spent,
+        );
       }
     }
     days.push({ date, balance: onHand, setAside: setAside() });
@@ -412,7 +458,7 @@ const averageAge = (spent: readonly Spent[]): number | null => {
   return amount === 0 ? null : Math.round(spent.reduce((total, part) => total + part.pennyDays, 0) / amount);
 };
 
-const blank = { recurringId: null, late: false, target: null, funded: null, alreadySpent: 0, catchUp: 0, fromSetAside: 0 };
+const blank = { recurringId: null, late: false, target: null, funded: null, alreadySpent: 0, catchUp: 0, fromSetAside: 0, short: 0 };
 
 const saving = (date: IsoDate, line: BudgetCategoryLine) => ({
   ...blank,

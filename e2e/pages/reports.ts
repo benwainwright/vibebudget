@@ -57,6 +57,11 @@ export class ReportsPage extends Component {
     return this.page.getByRole('table', { name: 'Spending by tag and month' }).getByTestId(`tag-${tag}`);
   }
 
+  /** Whether the budget balances. */
+  get balance(): Locator {
+    return this.page.getByTestId('budget-balance');
+  }
+
   /** One of the forecast's charts, by its title. */
   chart(title: string): Locator {
     return this.page.getByRole('group', { name: title });

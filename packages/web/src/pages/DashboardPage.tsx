@@ -7,11 +7,12 @@ import {
   type DashboardLayout,
   type DashboardSection,
 } from '@budget/core';
-import { CheckCircleTwoTone, PlusOutlined, SettingOutlined, WarningTwoTone } from '@ant-design/icons';
+import { CheckCircleTwoTone, CloseCircleTwoTone, PlusOutlined, SettingOutlined, WarningTwoTone } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Grid, Skeleton, Table, Tag, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
+import { balanceReason, balanceTitle, firstShort } from '../components/BudgetBalance.tsx';
 import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
 import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
 import { PanelLink, usePanelState } from '../components/SlideIn.tsx';
@@ -242,18 +243,32 @@ function BudgetSummary({ categories, onChoose }: { categories: readonly string[]
 /** How far ahead the home page looks. */
 const FORECAST_MONTHS = 12;
 
-/** Whether money runs out in the year ahead, or bills need what's set aside for longer targets. */
+/** Whether the budget balances over the year ahead, and whether money runs out or bills need what's set aside for longer targets. */
 function ForecastSummary() {
   const forecast = useForecast({ months: String(FORECAST_MONTHS) });
   const link = <Link to={`/reports?tab=forecast&months=${FORECAST_MONTHS}`}>See the forecast</Link>;
   if (forecast.error) return <Alert type="error" title={forecast.error.message} />;
   if (!forecast.data) return <Skeleton active paragraph={{ rows: 1 }} />;
-  const { firstShortDay, firstEmptyDay, lowest } = forecast.data;
+  const { firstShortDay, firstEmptyDay, lowest, funding } = forecast.data;
   return (
     <Flex vertical gap={6} data-testid="forecast-summary">
-      {firstShortDay === null ? (
-        <AllGood>{`Money stays above zero for the next ${FORECAST_MONTHS} months.`}</AllGood>
+      {funding.gaps.length === 0 ? (
+        <Flex gap={8} align="center">
+          <CheckCircleTwoTone aria-hidden twoToneColor="#52c41a" />
+          <Typography.Text strong>{balanceTitle(funding)}</Typography.Text>
+        </Flex>
       ) : (
+        <Flex gap={8} align="center">
+          <CloseCircleTwoTone aria-hidden twoToneColor="#ff4d4f" />
+          <Typography.Text strong type="danger">
+            {balanceTitle(funding)}
+          </Typography.Text>
+        </Flex>
+      )}
+      <Typography.Text>
+        {balanceReason(funding)} {funding.gaps[0] && firstShort(funding.gaps[0])}
+      </Typography.Text>
+      {firstShortDay !== null && (
         <Flex gap={8} align="center">
           <WarningTwoTone aria-hidden twoToneColor={firstEmptyDay ? '#ff4d4f' : '#faad14'} />
           <Typography.Text strong type={firstEmptyDay ? 'danger' : 'warning'}>
@@ -270,7 +285,7 @@ function ForecastSummary() {
       )}
       <Muted small>
         At its lowest, on {formatDate(lowest.date)}, you’d have <Amount value={lowest.balance} />
-        {lowest.setAside > 0 ? `, and ${money(lowest.setAside)} set aside for longer targets` : ''}. Targets spend what’s funded for them.
+        {lowest.setAside > 0 ? `, and ${money(lowest.setAside)} set aside for longer targets` : ''}.
       </Muted>
       {link}
     </Flex>

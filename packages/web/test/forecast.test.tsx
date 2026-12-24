@@ -18,6 +18,7 @@ const event = (fields: Record<string, unknown>) => ({
   fromSetAside: 0,
   setAside: 0,
   age: null,
+  short: 0,
   ...fields,
 });
 const short = {
@@ -28,7 +29,7 @@ const short = {
   days: [day('2026-12-30', 2000), day('2026-12-31', 1000), day('2027-01-01', -9000), day('2027-01-02', 290000), day('2027-02-01', 290000)],
   events: [
     event({ date: '2026-12-30', name: 'Gym', amount: -3000, late: true, balance: 2000 }),
-    event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000, age: 20 }),
+    event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000, age: 20, short: 9000 }),
     event({
       date: '2027-01-01',
       name: 'Car',
@@ -70,6 +71,7 @@ const short = {
   lowest: day('2027-01-01', -9500),
   firstShortDay: '2027-01-01',
   firstEmptyDay: '2027-01-01',
+  funding: { to: '2027-12-31', gaps: [{ date: '2027-01-01', name: 'Rent', kind: 'scheduled', short: 9000 }] },
   shortPayments: [event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000 })],
 };
 
@@ -130,6 +132,7 @@ describe('forecast report', () => {
               ...short,
               firstShortDay: null,
               firstEmptyDay: null,
+              funding: { to: '2027-12-31', gaps: [] },
               shortPayments: [],
               lowest: day('2026-12-31', 1000),
               events: [],
@@ -145,6 +148,7 @@ describe('forecast report', () => {
     expect(screen.getAllByText('Target')).toHaveLength(2);
     // Only the target that isn't all funded says how much is.
     expect(screen.getByText('£5.00 of £20.00 funded')).toBeInTheDocument();
+    expect(screen.getByTestId('event-Rent-2027-01-01')).toHaveTextContent('£90.00 not funded');
     const months = screen.getByRole('table', { name: 'Forecast by month' });
     expect(
       within(within(months).getByTestId('month-2027-01'))
@@ -154,8 +158,9 @@ describe('forecast report', () => {
     expect(within(within(months).getByTestId('month-2026-12')).getAllByRole('cell')[4]).toHaveTextContent('–');
 
     await pick(user, 'To the end of next month');
-    expect(await screen.findByText('There’s enough to pay every bill')).toBeInTheDocument();
-    expect(screen.getByText('At its lowest, on 31 Dec 2026, you’d have £10.00.')).toBeInTheDocument();
+    expect(await screen.findByText('The budget balances')).toBeInTheDocument();
+    expect(screen.getByText('Every target and payment in the next 12 months is funded, up to 31 Dec 2027.')).toBeInTheDocument();
+    expect(screen.getByText('At its lowest in the days shown, on 31 Dec 2026, you’d have £10.00 on hand.')).toBeInTheDocument();
     expect(screen.getByText(/Nothing is expected in or out in this time/)).toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[8]).toHaveTextContent('–');
     expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual(['months=12', 'months=1']);
@@ -203,8 +208,41 @@ describe('forecast report', () => {
 
     await pick(user, 'Next 3 months');
     expect(
-      await screen.findByText('At its lowest, on 30 Dec 2026, you’d have £10.00, and £400.00 more set aside for longer targets.'),
+      await screen.findByText(
+        'At its lowest in the days shown, on 30 Dec 2026, you’d have £10.00 on hand, and £400.00 more set aside for longer targets.',
+      ),
     ).toBeInTheDocument();
+  });
+
+  it('says the budget doesn’t balance when anything in the next year isn’t funded, and lists what', async () => {
+    const gap = (date: string, name: string, short: number, kind = 'target') => ({ date, name, kind, short });
+    const gaps = [
+      gap('2027-04-01', 'Holiday', 4000, 'saving'),
+      gap('2027-04-03', 'Food', 2500),
+      gap('2027-04-10', 'Food', 1000),
+      gap('2027-05-01', 'Holiday', 4500, 'saving'),
+      gap('2027-06-01', 'Holiday', 5000, 'saving'),
+      ...['Rent', 'Gym', 'Water', 'Phone', 'Gas'].map((name) => gap('2027-06-02', name, 100, 'scheduled')),
+    ];
+    mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, funding: { to: '2027-12-31', gaps } } });
+    const { user } = renderApp('/reports?tab=forecast');
+    const answer = await screen.findByTestId('budget-balance');
+    expect(answer).toHaveTextContent('The budget doesn’t balance');
+    expect(answer).toHaveTextContent('7 targets and payments aren’t fully funded in the next 12 months.');
+    const listed = () =>
+      within(answer)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent);
+    expect(listed()).toHaveLength(6);
+    expect(listed().slice(0, 3)).toEqual([
+      'Holiday (saving): £40.00 short on 1 Apr 2027, and 2 more times',
+      'Food: £25.00 short on 3 Apr 2027, and 1 more time',
+      'Rent: £1.00 short on 2 Jun 2027',
+    ]);
+    await user.click(within(answer).getByRole('button', { name: 'Show all 7' }));
+    expect(listed()).toHaveLength(7);
+    await user.click(within(answer).getByRole('button', { name: 'Show fewer' }));
+    expect(listed()).toHaveLength(6);
   });
 
   it('says when a target is short because of spending, and how much of it that explains', async () => {

@@ -7,6 +7,7 @@ import { FORECAST_PRESETS, forecastRange, lastForecastDay, type ForecastPreset }
 import { useForecast } from '../queries.ts';
 import type { ReportRange } from '../reportRange.ts';
 import { Amount, Muted } from '../ui.tsx';
+import { BudgetBalance } from './BudgetBalance.tsx';
 import { ErrorBoundary, Failed } from './ErrorBoundary.tsx';
 import { DatesFields } from './ReportRangePicker.tsx';
 
@@ -16,18 +17,15 @@ const ForecastCharts = lazy(() => import('./ForecastCharts.tsx'));
 const ledgerDay = (date: string, from: string) =>
   date.slice(0, 4) === from.slice(0, 4) ? dayMonth(date) : `${dayMonth(date)} ${date.slice(2, 4)}`;
 
-function Verdict({ forecast }: { forecast: Forecast }) {
+/** The least there'd be on hand, as a warning when it isn't enough. */
+function LowestPoint({ forecast }: { forecast: Forecast }) {
   const { lowest, firstShortDay, firstEmptyDay } = forecast;
   if (firstShortDay === null) {
     return (
-      <Alert
-        type="success"
-        showIcon
-        title="There’s enough to pay every bill"
-        description={`At its lowest, on ${formatDate(lowest.date)}, you’d have ${money(lowest.balance)}${
-          lowest.setAside > 0 ? `, and ${money(lowest.setAside)} more set aside for longer targets` : ''
-        }.`}
-      />
+      <Muted>
+        At its lowest in the days shown, on {formatDate(lowest.date)}, you’d have {money(lowest.balance)} on hand
+        {lowest.setAside > 0 ? `, and ${money(lowest.setAside)} more set aside for longer targets` : ''}.
+      </Muted>
     );
   }
   const empty = firstEmptyDay !== null;
@@ -122,7 +120,8 @@ export function ForecastReport() {
       )}
       {data && (
         <>
-          <Verdict forecast={data} />
+          <BudgetBalance funding={data.funding} />
+          <LowestPoint forecast={data} />
           <ErrorBoundary fallback={<Failed title="The graphs couldn’t be shown" />}>
             <Suspense
               fallback={
@@ -142,7 +141,7 @@ export function ForecastReport() {
                   <th className="num">Start</th>
                   <th className="num">Coming in</th>
                   <th className="num">Going out</th>
-                  <th className="num">Targets not funded</th>
+                  <th className="num">Not funded</th>
                   <th className="num">End</th>
                   <th className="num">Set aside</th>
                   <th className="num">Lowest</th>
@@ -242,6 +241,7 @@ export function ForecastReport() {
                             {money(event.funded as number)} of {money(-event.target)} funded
                           </Tag>
                         )}
+                        {event.kind === 'scheduled' && event.short > 0 && <Tag color="orange">{money(event.short)} not funded</Tag>}
                         <SpentReason event={event} />
                         {narrow && event.age !== null && (
                           <div>
@@ -265,6 +265,8 @@ export function ForecastReport() {
             </div>
           )}
           <Muted small>
+            The budget balances when every target and payment in the next 12 months is funded by the day it’s due, whichever dates are shown
+            here. A longer target’s share still counts if it’s made up later the same month, and so does what a target has already spent.
             Starts from the balances of your accounts on the budget, less what’s already set aside for longer targets: those that come round
             less than monthly, or only once. Their share for each month goes on the day of the month they’re due. Once put away it’s never
             on hand again, so a payment made with it is listed only for what it doesn’t cover. What’s set aside drops when a longer target

@@ -68,6 +68,7 @@ const forecast = (fields: Record<string, unknown> = {}) => ({
   firstShortDay: null,
   firstEmptyDay: null,
   lowest: { date: '2027-03-01', balance: 4200, setAside: 0 },
+  funding: { to: '2027-12-31', gaps: [] },
   ...fields,
 });
 const layout = (fields: Record<string, unknown> = {}) => ({ order: [...DASHBOARD_SECTIONS], hidden: [], categories: [], ...fields });
@@ -102,8 +103,8 @@ describe('the home page’s sections', () => {
     expect(within(over).getByRole('link', { name: 'Cover Eating out' })).toHaveAttribute('href', expect.stringMatching(/^\/cover\//));
     expect(within(over).queryByRole('link', { name: 'Cover it in the budget' })).not.toBeInTheDocument();
     const summary = await screen.findByTestId('forecast-summary');
-    expect(summary).toHaveTextContent('Money stays above zero for the next 12 months.');
-    expect(summary).toHaveTextContent('At its lowest, on 1 Mar 2027, you’d have £42.00. Targets spend what’s funded for them.');
+    expect(summary).toHaveTextContent('The budget balancesEvery target and payment in the next 12 months is funded, up to 31 Dec 2027.');
+    expect(summary).toHaveTextContent('At its lowest, on 1 Mar 2027, you’d have £42.00.');
     expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute('href', '/reports?tab=forecast&months=12');
   });
 
@@ -131,10 +132,21 @@ describe('the home page’s sections', () => {
       'GET /api/reports/forecast': forecast({
         firstShortDay: '2027-02-01',
         lowest: { date: '2027-02-03', balance: -500, setAside: 90000 },
+        funding: {
+          to: '2027-12-31',
+          gaps: [
+            { date: '2027-02-01', name: 'Rent', kind: 'scheduled', short: 5000 },
+            { date: '2027-03-01', name: 'Rent', kind: 'scheduled', short: 7000 },
+          ],
+        },
       }),
     });
     renderApp('/');
     expect(await screen.findByText('You’d need money set aside for longer targets on 1 Feb 2027')).toBeInTheDocument();
+    expect(screen.getByTestId('forecast-summary')).toHaveTextContent('The budget doesn’t balance');
+    expect(screen.getByTestId('forecast-summary')).toHaveTextContent(
+      '1 target or payment isn’t fully funded in the next 12 months. The first is Rent, £50.00 short on 1 Feb 2027.',
+    );
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent('you’d have -£5.00, and £900.00 set aside for longer targets.');
   });
 
