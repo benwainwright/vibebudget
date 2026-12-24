@@ -155,16 +155,18 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
       })
 
       /**
-       * Takes back what each category hasn't spent, leaving it nothing available:
-       * money already spent stays assigned. Leftovers from earlier months come
-       * back too, so a category can end up with less than nothing assigned.
+       * Leaves every category with exactly nothing available: what it hasn't
+       * spent goes back to Ready to Assign, and what it overspent comes out of
+       * it, even if that takes Ready to Assign below nothing. Leftovers from
+       * earlier months come back too, so a category can end up with less than
+       * nothing assigned.
        */
       .post('/budget/:month/reset-available', zValidator('param', monthParam), async (c) => {
         const month = c.req.valid('param').month;
         const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), month);
-        const spare = budget.groups.flatMap((group) => group.categories).filter((line) => line.available > 0);
-        for (const line of spare) await repository.assign(month, line.id, line.assigned - line.available);
-        const changes = spare.map((line) => [line.id, -line.available] as const);
+        const lines = budget.groups.flatMap((group) => group.categories).filter((line) => line.available !== 0);
+        for (const line of lines) await repository.assign(month, line.id, line.assigned - line.available);
+        const changes = lines.map((line) => [line.id, -line.available] as const);
         await repository.recordBudgetMove(month, 'reset available', changes, now());
         return c.json({ ok: true }, 200);
       })

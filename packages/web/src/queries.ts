@@ -528,8 +528,8 @@ export function useAutoBudget() {
 }
 
 /**
- * Re-budget: puts the money `month` hasn't spent back in Ready to Assign, then
- * runs auto budget to share it out again.
+ * Re-budget: puts the money `month` hasn't spent back in Ready to Assign and
+ * covers its overspending from there, then runs auto budget to share it out again.
  */
 export function useRebudget() {
   const queryClient = useQueryClient();

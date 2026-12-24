@@ -29,6 +29,8 @@ runs locally with one command and no database to install.
 - Overspending doesn't roll over: the category resets to zero next month and the
   overspend is taken out of next month's Ready to Assign. Until then this month's
   Ready to Assign isn't affected, and the page says what's still to be covered.
+- **Reset available** leaves every category with nothing available: money not yet
+  spent goes back to Ready to Assign, and overspending is taken out of it.
 - Categorise income as **Ready to Assign**.
 - Moves between your own accounts are **transfers**: pick "Transfer: <account>"
   as the category and the money's other side appears in that account (or is

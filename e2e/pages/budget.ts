@@ -240,7 +240,7 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  /** Puts money back in Ready to Assign: what's not yet spent, or everything assigned. */
+  /** Puts money back in Ready to Assign: everything available, or everything assigned. */
   async reset(what: 'available' | 'assigned') {
     await this.page.getByRole('button', { name: 'Reset', exact: true }).click();
     await this.page.getByRole('menuitem', { name: `Reset ${what}` }).click();

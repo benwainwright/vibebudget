@@ -466,7 +466,7 @@ export function BudgetPage() {
           current &&
           current.groups
             .flatMap((group) => group.categories)
-            .filter((category) => category.available > 0)
+            .filter((category) => category.available !== 0)
             .reduce((next, category) => assignInBudget(next, category.id, category.assigned - category.available), current),
       ),
   });
@@ -501,7 +501,8 @@ export function BudgetPage() {
   const confirm = {
     rebudget: {
       title: `Re-budget ${formatMonth(currentMonth())}?`,
-      description: 'Puts the money not yet spent back in Ready to Assign, then runs auto budget to share it out again.',
+      description:
+        'Puts the money not yet spent back in Ready to Assign and covers any overspending from it, then runs auto budget to share it out again.',
       okText: 'Re-budget',
       run: () => rebudget.mutate(currentMonth()),
     },
@@ -512,8 +513,9 @@ export function BudgetPage() {
       run: () => reset.mutate(),
     },
     available: {
-      title: `Put the money not yet spent in ${formatMonth(month)} back in Ready to Assign?`,
-      description: 'What’s been spent stays assigned. Every category is left with nothing available, apart from overspent ones.',
+      title: `Put everything available in ${formatMonth(month)} back in Ready to Assign?`,
+      description:
+        'Every category is left with nothing available. Money not yet spent goes back to Ready to Assign, and any overspending is taken out of it.',
       okText: 'Reset',
       run: () => resetAvailable.mutate(),
     },

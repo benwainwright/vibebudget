@@ -244,7 +244,7 @@ describe('the budget', () => {
     await waitFor(() => expect(api.sent('POST', '/api/budget/2026-12/reset')).toHaveLength(1));
   });
 
-  it('puts the money a month hasn’t spent back in Ready to Assign', async () => {
+  it('leaves nothing available, putting unspent money back in Ready to Assign and covering overspending', async () => {
     let saved = budget('2026-12', [
       line('rent', 'Rent', { assigned: 5000, activity: -3000, available: 2000 }),
       line('power', 'Power', { assigned: 1000, activity: -1500, available: -500 }),
@@ -253,17 +253,17 @@ describe('the budget', () => {
       'GET /api/budget/2026-12': () => saved,
       'GET /api/accounts': [],
       'POST /api/budget/2026-12/reset-available': () => {
-        saved = assignInBudget(saved as never, 'rent', 3000) as never;
+        saved = assignInBudget(assignInBudget(saved as never, 'rent', 3000), 'power', 1500) as never;
         return { ok: true };
       },
     });
     const { user } = renderApp('/budget/2026-12');
     await user.click(await screen.findByRole('button', { name: 'Reset' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Reset available' }));
-    expect(await screen.findByText('Put the money not yet spent in December 2026 back in Ready to Assign?')).toBeInTheDocument();
+    expect(await screen.findByText('Put everything available in December 2026 back in Ready to Assign?')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset' }));
     expect(await screen.findByLabelText('Assigned to Rent')).toHaveValue('30.00');
-    expect(screen.getByLabelText('Assigned to Power')).toHaveValue('10.00');
+    expect(screen.getByLabelText('Assigned to Power')).toHaveValue('15.00');
     await waitFor(() => expect(api.sent('POST', '/api/budget/2026-12/reset-available')).toHaveLength(1));
   });
 
