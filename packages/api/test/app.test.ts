@@ -90,7 +90,27 @@ describe('browser caching', () => {
     expect((await get('/api/accounts', accountsEtag)).status).toBe(200);
   });
 
-  it('lets the browser keep only the home page’s data, and only when it was sent', async () => {
+  it('reads payees and their duplicates again only once something they show has changed', async () => {
+    const get = await signedIn(t);
+    const paths = ['/api/payees', '/api/payees/similar'];
+    const etags = async () => Promise.all(paths.map(async (path) => (await get(path)).headers.get('etag') as string));
+    const statuses = async (known: string[]) => Promise.all(paths.map(async (path, index) => (await get(path, known[index])).status));
+    const account = (await t.call('POST', '/accounts', { name: 'Current', type: 'current' })).body;
+    const changes = [
+      () => t.repository.importTransactions(account.id, [{ importId: 'p1', date: '2026-12-14', amount: -500, payee: 'Cafe', memo: '' }]),
+      () => t.call('PUT', '/payees/tags', { payee: 'Cafe', tags: ['treats'] }),
+      () => t.call('POST', '/payees/not-same', { payees: ['Cafe', 'Cafes'] }),
+      () => t.call('POST', '/payees/merge', { payees: ['Cafe'], name: 'Coffee', addRules: true }),
+    ];
+    for (const change of changes) {
+      const known = await etags();
+      expect(await statuses(known)).toEqual([304, 304]);
+      await change();
+      expect(await statuses(known)).toEqual([200, 200]);
+    }
+  });
+
+  it('lets the browser keep only what is read from the database, and only when it was sent', async () => {
     const get = await signedIn(t);
     expect((await get('/api/budget/2026-12')).headers.get('etag')).toMatch(/^W\/"/);
     expect((await get('/api/transactions')).headers.get('etag')).toBeNull();

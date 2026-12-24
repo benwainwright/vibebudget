@@ -331,6 +331,7 @@ describe('PayeesPage', () => {
       'POST /api/payees/merge': { renamed: 4, rules: [] },
     });
     const { user } = renderApp('/payees');
+    await user.click(await screen.findByRole('button', { name: /Check for duplicates/ }));
     const list = await screen.findByRole('list', { name: 'Payees to merge' });
     expect(screen.getByText('7 payees may have more than one name')).toBeInTheDocument();
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
@@ -364,16 +365,27 @@ describe('PayeesPage', () => {
     );
   });
 
-  it('suggests nothing when every payee has one name, and says when one may not', async () => {
-    mockApi({ 'GET /api/payees': payees, 'GET /api/payees/similar': [] });
-    const { unmount } = renderApp('/payees');
+  it('checks for duplicates only when asked, and again each time you ask', async () => {
+    let similar: unknown = [];
+    const api = mockApi({ 'GET /api/payees': payees, 'GET /api/payees/similar': () => similar });
+    const { user } = renderApp('/payees');
     await screen.findByTestId('payee-Tesco');
-    expect(screen.queryByRole('list', { name: 'Payees to merge' })).not.toBeInTheDocument();
-    unmount();
+    const check = screen.getByRole('button', { name: /Check for duplicates/ });
+    expect(api.sent('GET', '/api/payees/similar')).toHaveLength(0);
 
-    mockApi({ 'GET /api/payees': payees, 'GET /api/payees/similar': [payees.slice(0, 2)] });
-    renderApp('/payees');
+    await user.click(check);
+    expect(await screen.findByText('No duplicates found.')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Payees to merge' })).not.toBeInTheDocument();
+    expect(api.sent('GET', '/api/payees/similar')).toHaveLength(1);
+
+    similar = [payees.slice(0, 2)];
+    await user.click(check);
     expect(await screen.findByText('1 payee may have more than one name')).toBeInTheDocument();
+    expect(screen.queryByText('No duplicates found.')).not.toBeInTheDocument();
+
+    similar = { status: 500, body: { error: 'Check broke' } };
+    await user.click(check);
+    expect(await screen.findByText('Check broke')).toBeInTheDocument();
   });
 
   it('searches, then merges the payees chosen', async () => {

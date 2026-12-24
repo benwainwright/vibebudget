@@ -68,8 +68,7 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
 const SUGGESTIONS_AT_ONCE = 5;
 
 /** Payees that look like one under several names, each to merge in a tap or say they aren't. */
-function SimilarPayees({ onMerge }: { onMerge: (payees: PayeeSummary[]) => void }) {
-  const similar = useSimilarPayees();
+function SimilarPayees({ groups, onMerge }: { groups: PayeeSummary[][]; onMerge: (payees: PayeeSummary[]) => void }) {
   const [all, setAll] = useState(false);
   // The whole group, or only one of its names.
   const notSame = useOptimistic({
@@ -89,8 +88,6 @@ function SimilarPayees({ onMerge }: { onMerge: (payees: PayeeSummary[]) => void 
           .filter((other) => other.length > 1),
       ),
   });
-  const groups = similar.data ?? [];
-  if (groups.length === 0) return null;
   return (
     <Card size="small" title={`${groups.length} payee${groups.length === 1 ? '' : 's'} may have more than one name`}>
       <Flex vertical gap={8} role="list" aria-label="Payees to merge">
@@ -176,6 +173,9 @@ function Payees({ linked }: { linked: string }) {
   const [selected, setSelected] = useState<string[]>([]);
   // The payees being merged: those ticked, or a suggestion's.
   const [merging, setMerging] = useState<PayeeSummary[] | null>(null);
+  // Looked for only once you ask, as it compares every payee with the rest.
+  const [checking, setChecking] = useState(false);
+  const similar = useSimilarPayees(checking);
   const all = payees.data ?? [];
   const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
   const typed = search.trim().toLowerCase();
@@ -195,9 +195,23 @@ function Payees({ linked }: { linked: string }) {
       <PageHeader
         title="Payees"
         extra={
-          <Button type="primary" icon={<MergeCellsOutlined aria-hidden />} disabled={chosen.length < 2} onClick={() => setMerging(chosen)}>
-            Merge {chosen.length > 1 ? `${chosen.length} payees` : 'payees'}
-          </Button>
+          <>
+            <Button
+              icon={<SearchOutlined aria-hidden />}
+              loading={similar.isFetching}
+              onClick={() => (checking ? void similar.refetch() : setChecking(true))}
+            >
+              Check for duplicates
+            </Button>
+            <Button
+              type="primary"
+              icon={<MergeCellsOutlined aria-hidden />}
+              disabled={chosen.length < 2}
+              onClick={() => setMerging(chosen)}
+            >
+              Merge {chosen.length > 1 ? `${chosen.length} payees` : 'payees'}
+            </Button>
+          </>
         }
       />
       <Muted>
@@ -206,7 +220,11 @@ function Payees({ linked }: { linked: string }) {
         <Typography.Text code>set category = Social where payee.tag = bar</Typography.Text>.
       </Muted>
       {payees.error && <Alert type="error" title={payees.error.message} />}
-      <SimilarPayees onMerge={setMerging} />
+      {checking && similar.error && <Alert type="error" title={similar.error.message} />}
+      {checking && similar.data && similar.data.length > 0 && <SimilarPayees groups={similar.data} onMerge={setMerging} />}
+      {checking && similar.data?.length === 0 && !similar.isFetching && !similar.error && (
+        <Alert type="success" title="No duplicates found." />
+      )}
       <Input
         placeholder="Search payees by name or tag"
         aria-label="Search payees"

@@ -1,5 +1,5 @@
 /**
- * How the browser may keep the home page's data, and what's coming up after it: it keeps a copy but must
+ * How the browser may keep the data of the home page and others that are read often: it keeps a copy but must
  * ask the server each time whether it's still current (`no-cache`), and the
  * server answers "not modified" without reading the data when nothing has
  * changed. `private` keeps it out of shared caches such as Vercel's, as it
@@ -20,6 +20,8 @@ const REVALIDATED = [
   /^\/api\/settings\/dashboard$/,
   /^\/api\/recurring\/suggestions$/,
   /^\/api\/recurring\/upcoming$/,
+  /^\/api\/payees$/,
+  /^\/api\/payees\/similar$/,
 ];
 
 export const isRevalidated = (path: string): boolean => REVALIDATED.some((pattern) => pattern.test(path));

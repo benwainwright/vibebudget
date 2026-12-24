@@ -23,6 +23,11 @@ export class PayeesPage extends Component {
     await this.page.keyboard.press('Escape');
   }
 
+  /** Looks for payees that may be one under several names. */
+  async checkForDuplicates() {
+    await this.page.getByRole('button', { name: 'Check for duplicates' }).click();
+  }
+
   /** A suggestion to merge, by the most used of its names. */
   suggestion(name: string): Locator {
     return this.page.getByRole('list', { name: 'Payees to merge' }).getByRole('listitem', { name });

@@ -96,6 +96,7 @@ test('suggests payees to merge, and merges one in a tap', async () => {
   const { payees, shell } = app;
   await api.transaction(current, 'SQ *BAKERY 1234', -2);
   await shell.go('Payees');
+  await payees.checkForDuplicates();
   await expect(payees.suggestion('Bakery')).toContainText('SQ *BAKERY 1234');
   await payees.mergeSuggestion('Bakery');
   await expect(payees.suggestion('Bakery')).toHaveCount(0);
@@ -109,6 +110,7 @@ test('stops suggesting payees said not to be the same, or only the one left out'
   const { payees } = app;
   for (const payee of ['Greenway', 'Greenways', 'Greenway Ltd', 'Harbour', 'Harbours']) await api.transaction(current, payee, -1);
   await payees.goto();
+  await payees.checkForDuplicates();
   await payees.notTheSame('Harbour');
   await expect(payees.suggestion('Harbour')).toHaveCount(0);
   await payees.notTheSame('Greenway', 'Greenways');
@@ -116,6 +118,7 @@ test('stops suggesting payees said not to be the same, or only the one left out'
   await expect(payees.suggestion('Greenway')).toContainText('Greenway Ltd');
   // Remembered, not only taken off the page.
   await app.reload();
+  await payees.checkForDuplicates();
   await expect(payees.suggestion('Greenway')).toContainText('Greenway Ltd');
   await expect(payees.suggestion('Greenway')).not.toContainText('Greenways');
   await expect(payees.suggestion('Harbour')).toHaveCount(0);

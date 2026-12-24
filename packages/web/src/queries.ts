@@ -139,8 +139,14 @@ export const queries = {
     }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
   payees: () => queryOptions({ queryKey: ['payees'], queryFn: () => unwrap(client.payees.$get()), staleTime: 0 }),
-  /** Under the payees' key, so whatever changes payees checks these again. */
-  similarPayees: () => queryOptions({ queryKey: ['payees', 'similar'], queryFn: () => unwrap(client.payees.similar.$get()), staleTime: 0 }),
+  /** Read only when you ask. Under the payees' key, so whatever changes payees while these show checks them again. */
+  similarPayees: () =>
+    queryOptions({
+      queryKey: ['payees', 'similar'],
+      queryFn: () => unwrap(client.payees.similar.$get()),
+      staleTime: 0,
+      refetchOnWindowFocus: false,
+    }),
   dashboard: () =>
     queryOptions({
       queryKey: ['dashboard'],
@@ -274,7 +280,7 @@ export const useScheduleSuggestions = (scope: 'recent' | 'all', enabled = true) 
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
 export const usePayees = () => useQuery(queries.payees());
-export const useSimilarPayees = () => useQuery(queries.similarPayees());
+export const useSimilarPayees = (enabled: boolean) => useQuery({ ...queries.similarPayees(), enabled });
 export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
