@@ -1,15 +1,22 @@
-import { Drawer, Grid, Typography, type DrawerProps } from 'antd';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Button, Drawer, Flex, Grid, Typography } from 'antd';
+import { createContext, memo, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, matchPath, useLocation, useNavigate, type LinkProps, type Location } from 'react-router';
 import { Failed } from './ErrorBoundary.tsx';
 
 /** Whether the panel this is in has finished sliding in. */
 const Settled = createContext(false);
 
+/** Keeps showing what it last did while its panel slides away, though what it's about has been cleared by then. */
+const KeptWhileClosing = memo(
+  ({ children }: { open: boolean; children: ReactNode }) => children,
+  (_, next) => !next.open,
+);
+
 /**
- * An editor that slides in over the page it was opened from: a sidebar on a
- * wide screen, and a full width sheet from the bottom on a phone, with the
- * page still showing above it.
+ * Anything that opens over a page: a sidebar that slides in on a wide
+ * screen, and a full width sheet from the bottom on a phone, with the page
+ * still showing above it. Use this for every dialog, rather than Ant
+ * Design's Modal or Drawer.
  */
 export function SlideIn({
   open,
@@ -17,7 +24,8 @@ export function SlideIn({
   onClose,
   onClosed,
   width = 420,
-  styles,
+  short = false,
+  bodyStyle,
   children,
 }: {
   open: boolean;
@@ -27,7 +35,9 @@ export function SlideIn({
   onClosed?: () => void;
   /** How wide the sidebar is, on a wide screen. */
   width?: number;
-  styles?: DrawerProps['styles'];
+  /** Only a few lines, so on a phone the sheet is no taller than what's in it. */
+  short?: boolean;
+  bodyStyle?: CSSProperties;
   children: ReactNode;
 }) {
   const [settled, setSettled] = useState(false);
@@ -41,19 +51,65 @@ export function SlideIn({
         if (!opened) onClosed?.();
       }}
       placement={narrow ? 'bottom' : 'right'}
-      size={narrow ? '85%' : width}
+      size={narrow ? (short ? 'auto' : '85%') : width}
       title={
         <Typography.Title level={2} style={{ margin: 0, fontSize: 16 }}>
-          {title}
+          <KeptWhileClosing open={open}>{title}</KeptWhileClosing>
         </Typography.Title>
       }
       // One opened from another covers it, rather than pushing it off the screen.
       push={false}
       destroyOnHidden
-      styles={styles}
+      // Nothing in it can be pressed again as it slides away.
+      styles={{ body: bodyStyle, section: open ? undefined : { pointerEvents: 'none' } }}
     >
-      <Settled.Provider value={settled}>{children}</Settled.Provider>
+      <Settled.Provider value={settled}>
+        <KeptWhileClosing open={open}>{children}</KeptWhileClosing>
+      </Settled.Provider>
     </Drawer>
+  );
+}
+
+/** Asks before doing something that's hard to undo. */
+export function ConfirmPanel({
+  open,
+  title,
+  confirmText,
+  cancelText,
+  danger = false,
+  onConfirm,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: ReactNode;
+  confirmText: string;
+  cancelText: string;
+  danger?: boolean;
+  /** Called once it has been told to close. */
+  onConfirm: () => void;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <SlideIn open={open} onClose={onClose} title={title} short>
+      <Flex vertical gap={16}>
+        {children && <Typography.Text>{children}</Typography.Text>}
+        <Flex gap={8} justify="end">
+          <Button onClick={onClose}>{cancelText}</Button>
+          <Button
+            type="primary"
+            danger={danger}
+            onClick={() => {
+              onClose();
+              onConfirm();
+            }}
+          >
+            {confirmText}
+          </Button>
+        </Flex>
+      </Flex>
+    </SlideIn>
   );
 }
 

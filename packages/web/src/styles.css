@@ -162,7 +162,7 @@ body {
 
 /* Snoozing a target for the month, set apart from changing the target. */
 .target-action {
-  margin: 12px 0 16px;
+  margin-bottom: 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }

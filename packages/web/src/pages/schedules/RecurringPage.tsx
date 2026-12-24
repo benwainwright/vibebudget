@@ -1,6 +1,6 @@
 import { boundedQuery, dateBounds, toIsoDate, type RecurringSummary } from '@budget/core';
 import { CalendarOutlined, EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Grid, Modal, Popconfirm, Table, Tag, Typography, type TableProps } from 'antd';
+import { Alert, Button, Flex, Grid, Popconfirm, Table, Tag, Typography, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -10,6 +10,7 @@ import { ChangedNote, ChangePayment } from '../../components/ChangePayment.tsx';
 import { DeleteButton } from '../../components/DeleteButton.tsx';
 import { SETTLING_AFFECTS } from '../../components/OverduePayment.tsx';
 import { QueryText } from '../../components/QueryInput.tsx';
+import { SlideIn } from '../../components/SlideIn.tsx';
 import { categoryName, frequencyLabel } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
 import { useCategories, useOptimistic, useRecurring } from '../../queries.ts';
@@ -315,17 +316,15 @@ export function RecurringPage() {
         />
       </SortableList>
 
-      <Modal
+      <SlideIn
         open={editing !== null}
-        onCancel={closeEditor}
+        onClose={closeEditor}
         title={editing === 'new' ? 'Add scheduled transaction' : 'Edit scheduled transaction'}
-        width={900}
-        footer={null}
-        destroyOnHidden
+        width={560}
       >
         {editing !== null && <RecurringForm series={editing === 'new' ? null : editing} onDone={closeEditor} />}
-      </Modal>
-      {finding && <FindSchedules onClose={() => setFinding(false)} />}
+      </SlideIn>
+      {finding && <FindSchedules onClosed={() => setFinding(false)} />}
     </Flex>
   );
 }

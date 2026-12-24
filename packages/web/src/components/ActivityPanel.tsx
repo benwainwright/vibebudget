@@ -1,5 +1,5 @@
 import type { ReportActivity } from '@budget/core';
-import { Alert, Flex, Modal, Spin } from 'antd';
+import { Alert, Flex, Spin } from 'antd';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { formatDate, money } from '../format.ts';
@@ -7,6 +7,7 @@ import { type ReportActivityFilter, useReportActivity } from '../queries.ts';
 import { clause, searchLink } from '../searchLink.ts';
 import { Muted } from '../ui.tsx';
 import { MoreRows, useDrawnRows } from './MoreRows.tsx';
+import { SlideIn } from './SlideIn.tsx';
 
 /** An amount in the spending report to list the transactions of. */
 export interface ActivityOf extends Omit<ReportActivityFilter, 'categoryIds'> {
@@ -38,7 +39,7 @@ function Activity({ of }: { of: ActivityOf }) {
   const shown = new Set(sections.flatMap((section) => section.items).slice(0, drawn));
   return (
     <Flex vertical gap={12}>
-      <div className="app-table-wrap" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+      <div className="app-table-wrap">
         <table className="app-table" aria-label={of.title}>
           <tbody>
             {sections.map((section) => (
@@ -84,10 +85,10 @@ function Activity({ of }: { of: ActivityOf }) {
 }
 
 /** The transactions that make up an amount in the spending report, under their categories when it has several. */
-export function ActivityModal({ of, onClose }: { of: ActivityOf | null; onClose: () => void }) {
+export function ActivityPanel({ of, onClose }: { of: ActivityOf | null; onClose: () => void }) {
   return (
-    <Modal open={of !== null} title={of?.title} onCancel={onClose} footer={null} width={640} destroyOnHidden>
+    <SlideIn open={of !== null} title={of?.title} onClose={onClose} width={560}>
       {of && <Activity of={of} />}
-    </Modal>
+    </SlideIn>
   );
 }

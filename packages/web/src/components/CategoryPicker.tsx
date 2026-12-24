@@ -98,7 +98,7 @@ export function CategoryPicker({
         open={open}
         onClose={() => setOpen(false)}
         title={label}
-        styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
+        bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
       >
         <div style={{ padding: '12px 16px' }}>
           <FocusOnceOpen>

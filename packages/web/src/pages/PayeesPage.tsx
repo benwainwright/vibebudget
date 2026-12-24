@@ -1,6 +1,6 @@
 import { MAX_TAGS, TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
 import { CloseOutlined, MergeCellsOutlined, SearchOutlined } from '@ant-design/icons';
-import { Alert, AutoComplete, Button, Card, Checkbox, Flex, Input, Modal, Select, Table, Tag, Typography } from 'antd';
+import { Alert, AutoComplete, Button, Card, Checkbox, Flex, Input, Select, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
@@ -10,6 +10,7 @@ import { notifyError, notifySuccess } from '../notify.ts';
 import { updateList } from '../cache.ts';
 import { tidyTags } from '../components/EditTransactionForm.tsx';
 import { MoreRows, useDrawnRows } from '../components/MoreRows.tsx';
+import { SlideIn } from '../components/SlideIn.tsx';
 import { IMPORTED_DATA, useOptimistic, usePayees, useSimilarPayees } from '../queries.ts';
 import { Field, Muted, PageHeader, rowTestId } from '../ui.tsx';
 
@@ -263,7 +264,7 @@ function Payees({ linked }: { linked: string }) {
 
       <MoreRows more={drawn < shown.length} onMore={showMore} />
 
-      <Modal open={merging !== null} onCancel={() => setMerging(null)} title="Merge payees" footer={null} destroyOnHidden>
+      <SlideIn open={merging !== null} onClose={() => setMerging(null)} title="Merge payees">
         {merging && (
           <MergeForm
             payees={merging}
@@ -273,7 +274,7 @@ function Payees({ linked }: { linked: string }) {
             }}
           />
         )}
-      </Modal>
+      </SlideIn>
     </Flex>
   );
 }

@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SlideIn } from '../src/components/SlideIn.tsx';
 import { account, emptyBudget, mockApi, onPhone, page, renderApp } from './harness.tsx';
 
 const item = (key: string, payee: string) => ({
@@ -79,6 +80,36 @@ describe('editors that slide in over the page they were opened from', () => {
     onPhone();
     renderApp('/add');
     expect((await screen.findByRole('dialog')).closest('.ant-drawer')).toHaveClass('ant-drawer-bottom');
+  });
+
+  it('asks before a reset in a panel only as tall as its words on a phone', async () => {
+    onPhone();
+    setup();
+    const { user } = renderApp('/budget/2026-12');
+    await user.click(await screen.findByRole('button', { name: 'Reset' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Reset assigned' }));
+    const panel = await screen.findByRole('dialog', { name: /^Put everything assigned/ });
+    const drawer = panel.closest('.ant-drawer') as HTMLElement;
+    expect(drawer).toHaveClass('ant-drawer-bottom');
+    expect(drawer.querySelector('.ant-drawer-content-wrapper')).toHaveStyle({ height: 'auto' });
+    await user.click(within(panel).getByRole('button', { name: 'Keep' }));
+    await closed();
+  });
+
+  it('keeps showing what it was about while it slides away, but takes no more presses', () => {
+    const panel = (open: boolean, about: string | null) => (
+      <SlideIn open={open} title={about ?? 'Nothing'} onClose={() => undefined}>
+        {about && <p>All about {about}</p>}
+      </SlideIn>
+    );
+    const { rerender } = render(panel(true, 'Rent'));
+    // Before it has finished sliding away.
+    rerender(panel(false, null));
+    expect(screen.getByText('Rent')).toBeInTheDocument();
+    expect(screen.getByText('All about Rent')).toBeInTheDocument();
+    expect(document.querySelector('.ant-drawer-section')).toHaveStyle({ pointerEvents: 'none' });
+    rerender(panel(true, 'Food'));
+    expect(screen.getByText('All about Food')).toBeInTheDocument();
   });
 
   it('says when it can’t be drawn, and still closes', async () => {

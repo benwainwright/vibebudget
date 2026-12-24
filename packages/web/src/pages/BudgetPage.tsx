@@ -17,7 +17,7 @@ import {
   ThunderboltOutlined,
   UndoOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Card, Checkbox, Dropdown, Flex, Input, Modal, Spin, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Dropdown, Flex, Input, Spin, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -26,7 +26,7 @@ import { searchGroups, targetAsks, targetToGo, useCollapsedGroups, useTicked } f
 import { CategoryActivity } from '../components/CategoryActivity.tsx';
 import { CategorySummary } from '../components/CategorySummary.tsx';
 import { MoneyInput } from '../components/MoneyInput.tsx';
-import { usePanelState } from '../components/SlideIn.tsx';
+import { ConfirmPanel, usePanelState } from '../components/SlideIn.tsx';
 import { BillsShort, ScheduledPayments } from '../components/ScheduledPayments.tsx';
 import { TargetEditor } from '../components/TargetEditor.tsx';
 import { TargetProgressBar } from '../components/TargetProgressBar.tsx';
@@ -491,19 +491,16 @@ export function BudgetPage() {
         </Flex>
         <Link to="/auto-budget">What auto budget did</Link>
       </Flex>
-      <Modal
+      <ConfirmPanel
         open={confirming !== null}
         title={confirm.title}
-        okText={confirm.okText}
+        confirmText={confirm.okText}
         cancelText="Keep"
-        onOk={() => {
-          confirm.run();
-          setConfirming(null);
-        }}
-        onCancel={() => setConfirming(null)}
+        onConfirm={confirm.run}
+        onClose={() => setConfirming(null)}
       >
         {confirm.description}
-      </Modal>
+      </ConfirmPanel>
 
       {budget.isPending && <Spin />}
       {budget.error && <Alert type="error" title={budget.error.message} />}

@@ -13,10 +13,11 @@ import {
   type TargetRule,
   type TargetUnit,
 } from '@budget/core';
-import { Button, Flex, Modal, Segmented, Select, Typography } from 'antd';
+import { Button, Flex, Segmented, Select, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { Field, Muted, NumberField, PlainButton, SelectField, SwitchField, TextField } from '../ui.tsx';
+import { FocusOnceOpen, SlideIn } from './SlideIn.tsx';
 
 interface Props {
   name: string;
@@ -92,6 +93,8 @@ export function describeTarget(rule: TargetRule): string {
 export function TargetEditor({ name, month, rule, need, funded, setHere, before, snoozed, disabled, onSave, onReset, onSnooze }: Props) {
   const toGo = need === null || snoozed ? 0 : Math.max(need - funded, 0);
   const [opened, setOpened] = useState(false);
+  // The budget has one per category, so the panel is only made while it's wanted.
+  const [shown, setShown] = useState(false);
 
   const save = (next: TargetRule | null) => {
     setOpened(false);
@@ -100,7 +103,14 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
 
   return (
     <>
-      <PlainButton aria-label={`Target for ${name}`} disabled={disabled} onClick={() => setOpened(true)}>
+      <PlainButton
+        aria-label={`Target for ${name}`}
+        disabled={disabled}
+        onClick={() => {
+          setShown(true);
+          setOpened(true);
+        }}
+      >
         <Typography.Text
           type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
           style={{ fontSize: 12, textDecoration: rule === null ? undefined : 'underline dotted' }}
@@ -114,8 +124,8 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
                 : `Target ${describeTarget(rule)} · ${money(toGo)} ${isShortTarget(rule) ? 'to go' : 'to add this month'}`}
         </Typography.Text>
       </PlainButton>
-      {opened && (
-        <Modal open title={`Target for ${name}`} onCancel={() => setOpened(false)} footer={null} width={420} destroyOnHidden>
+      {shown && (
+        <SlideIn open={opened} title={`Target for ${name}`} onClose={() => setOpened(false)} onClosed={() => setShown(false)}>
           {rule && (
             <Snooze
               month={month}
@@ -150,7 +160,7 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
             onDelete={rule ? () => save(null) : undefined}
             onSave={save}
           />
-        </Modal>
+        </SlideIn>
       )}
     </>
   );
@@ -274,17 +284,18 @@ function TargetForm({
             { value: 'custom', label: 'Custom' },
           ]}
         />
-        <TextField
-          label={kind === 'custom' ? 'Amount' : 'I need'}
-          value={text}
-          onChange={(next) => {
-            setText(next);
-            setProblem(null);
-          }}
-          inputMode="decimal"
-          placeholder="£0.00"
-          autoFocus
-        />
+        <FocusOnceOpen>
+          <TextField
+            label={kind === 'custom' ? 'Amount' : 'I need'}
+            value={text}
+            onChange={(next) => {
+              setText(next);
+              setProblem(null);
+            }}
+            inputMode="decimal"
+            placeholder="£0.00"
+          />
+        </FocusOnceOpen>
         {kind === 'weekly' && (
           <SelectField
             label="Every"

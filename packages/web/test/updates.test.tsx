@@ -68,22 +68,20 @@ describe('coming back to the app', () => {
     await comeBack();
     document.body.innerHTML = '<div class="ant-drawer ant-drawer-open"></div>';
     await comeBack();
-    document.body.innerHTML = '<div class="ant-modal-wrap"></div>';
-    await comeBack();
     expect(fetch).not.toHaveBeenCalled();
 
     // Opened while it was looking.
     document.body.innerHTML = '';
     answer = async () => {
-      document.body.innerHTML = '<div class="ant-modal-wrap"></div>';
+      document.body.innerHTML = '<div class="ant-drawer ant-drawer-open"></div>';
       return new Response(page('index-new.js'));
     };
     await comeBack();
     expect(reload).not.toHaveBeenCalled();
 
     answer = async () => new Response(page('index-new.js'));
-    // A dialog that was closed stays in the page, hidden. A focused button isn't a field.
-    document.body.innerHTML = '<div class="ant-modal-wrap" style="display: none;"></div><button>Sync</button>';
+    // A focused button isn't a field.
+    document.body.innerHTML = '<button>Sync</button>';
     document.querySelector('button')?.focus();
     await comeBack();
     expect(reload).toHaveBeenCalledOnce();

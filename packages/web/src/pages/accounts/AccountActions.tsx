@@ -9,7 +9,7 @@ import {
   MergeCellsOutlined,
   MoreOutlined,
 } from '@ant-design/icons';
-import { Button, Dropdown, Flex, Modal, Tag, Typography } from 'antd';
+import { Button, Dropdown, Flex, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../../api.ts';
 import { money } from '../../format.ts';
@@ -17,6 +17,7 @@ import { notifyError } from '../../notify.ts';
 import { updateList } from '../../cache.ts';
 import { useCheckWebhooks, useOptimistic, useWebhooks } from '../../queries.ts';
 import { Muted } from '../../ui.tsx';
+import { ConfirmPanel, SlideIn } from '../../components/SlideIn.tsx';
 import { browser } from '../LinkBankPage.tsx';
 import { EditAccountForm, CombineForm } from './AccountForms.tsx';
 import { StatementForm } from './StatementForm.tsx';
@@ -95,11 +96,6 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
     affects: [['accounts'], ['budget'], ['transactions'], ['pots']],
     update: (queryClient, id) => updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.filter((item) => item.id !== id)),
   });
-  const confirm = () => {
-    if (confirming === 'unlink') unlink.mutate(account.id);
-    else remove.mutate(account.id);
-    setConfirming(null);
-  };
 
   return (
     <>
@@ -157,47 +153,28 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
       >
         <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={`More for ${account.name}`} />
       </Dropdown>
-      <Modal
-        open={confirming === 'combine'}
-        onCancel={() => setConfirming(null)}
-        title={`Combine ${account.name}`}
-        footer={null}
-        destroyOnHidden
-      >
+      <SlideIn open={confirming === 'combine'} onClose={() => setConfirming(null)} title={`Combine ${account.name}`}>
         <CombineForm account={account} older={older} onDone={() => setConfirming(null)} />
-      </Modal>
-      <Modal
-        open={confirming === 'statement'}
-        onCancel={() => setConfirming(null)}
-        title={`Fill gaps in ${account.name}`}
-        footer={null}
-        destroyOnHidden
-      >
+      </SlideIn>
+      <SlideIn open={confirming === 'statement'} onClose={() => setConfirming(null)} title={`Fill gaps in ${account.name}`}>
         <StatementForm account={account} onDone={() => setConfirming(null)} />
-      </Modal>
-      <Modal open={confirming === 'edit'} onCancel={() => setConfirming(null)} title={`Edit ${account.name}`} footer={null} destroyOnHidden>
+      </SlideIn>
+      <SlideIn open={confirming === 'edit'} onClose={() => setConfirming(null)} title={`Edit ${account.name}`}>
         <EditAccountForm account={account} onDone={() => setConfirming(null)} />
-      </Modal>
-      <Modal
+      </SlideIn>
+      <ConfirmPanel
         open={confirming === 'unlink' || confirming === 'delete'}
-        onCancel={() => setConfirming(null)}
         title={confirming === 'unlink' ? `Unlink ${account.name}?` : `Delete ${account.name}?`}
-        destroyOnHidden
-        footer={[
-          <Button key="cancel" onClick={() => setConfirming(null)}>
-            Cancel
-          </Button>,
-          <Button key="confirm" type="primary" danger={confirming === 'delete'} onClick={confirm}>
-            {confirming === 'unlink' ? 'Unlink' : 'Delete'}
-          </Button>,
-        ]}
+        confirmText={confirming === 'unlink' ? 'Unlink' : 'Delete'}
+        cancelText="Cancel"
+        danger={confirming === 'delete'}
+        onConfirm={() => (confirming === 'unlink' ? unlink : remove).mutate(account.id)}
+        onClose={() => setConfirming(null)}
       >
-        <Typography.Text>
-          {confirming === 'unlink'
-            ? 'It stops syncing and the app forgets its bank access. The account and its transactions stay, as a manual account. Linking the same bank account again picks it back up.'
-            : 'The account and all its transactions are deleted, which changes your budget. This can’t be undone.'}
-        </Typography.Text>
-      </Modal>
+        {confirming === 'unlink'
+          ? 'It stops syncing and the app forgets its bank access. The account and its transactions stay, as a manual account. Linking the same bank account again picks it back up.'
+          : 'The account and all its transactions are deleted, which changes your budget. This can’t be undone.'}
+      </ConfirmPanel>
     </>
   );
 }

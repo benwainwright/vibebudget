@@ -1,6 +1,6 @@
 import type { Account, Category, CategoryGroup, Split, Transaction } from '@budget/core';
-import { Modal } from 'antd';
 import { EditTransactionForm } from '../../components/EditTransactionForm.tsx';
+import { SlideIn } from '../../components/SlideIn.tsx';
 import { SplitEditor } from '../../components/SplitEditor.tsx';
 import { ruleFrom, scheduleFrom } from '../../fromTransaction.ts';
 import { RecurringForm } from '../schedules/RecurringForm.tsx';
@@ -16,7 +16,7 @@ const TITLES = {
   why: 'Why this category?',
 } as const;
 
-/** A dialog opened from a transaction's row, and the transaction it's for. */
+/** A panel opened from a transaction's row, and the transaction it's for. */
 export type DialogChoice = { kind: keyof typeof TITLES; transaction: Transaction } | null;
 
 /** Splitting, editing, making a rule or schedule from a transaction, or seeing why it has its category. */
@@ -36,14 +36,7 @@ export function TransactionDialog({
   onClose: () => void;
 }) {
   return (
-    <Modal
-      open={dialog !== null}
-      onCancel={onClose}
-      title={dialog ? TITLES[dialog.kind] : ''}
-      width={dialog?.kind === 'split' ? 720 : 900}
-      footer={null}
-      destroyOnHidden
-    >
+    <SlideIn open={dialog !== null} onClose={onClose} title={dialog ? TITLES[dialog.kind] : ''} width={560}>
       {dialog?.kind === 'split' && (
         <SplitEditor
           transaction={dialog.transaction}
@@ -60,6 +53,6 @@ export function TransactionDialog({
       {dialog?.kind === 'rule' && <RuleForm rule={null} initial={ruleFrom(dialog.transaction)} onDone={onClose} />}
       {dialog?.kind === 'why' && <WhyCategory transaction={dialog.transaction} categories={categories} accounts={accounts} />}
       {dialog?.kind === 'schedule' && <RecurringForm series={null} initial={scheduleFrom(dialog.transaction)} onDone={onClose} />}
-    </Modal>
+    </SlideIn>
   );
 }

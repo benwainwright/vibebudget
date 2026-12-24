@@ -12,7 +12,7 @@ import { ForecastReport } from '../components/ForecastReport.tsx';
 import { Alert, Flex, Spin, Tabs } from 'antd';
 import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ActivityModal, type ActivityOf } from '../components/ActivityModal.tsx';
+import { ActivityPanel, type ActivityOf } from '../components/ActivityPanel.tsx';
 import { useReportRange } from '../components/ReportRangePicker.tsx';
 import { ReportHeading, totals } from '../components/ReportTable.tsx';
 import { formatDate, shortMonth } from '../format.ts';
@@ -165,7 +165,7 @@ function SpendingTable() {
           </table>
         </div>
       )}
-      <ActivityModal of={opened} onClose={() => setOpened(null)} />
+      <ActivityPanel of={opened} onClose={() => setOpened(null)} />
     </Flex>
   );
 }

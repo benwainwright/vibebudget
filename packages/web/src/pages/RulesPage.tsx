@@ -1,6 +1,6 @@
 import { parseRuleStatement, ruleSchema, type Rule } from '@budget/core';
 import { EditOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Grid, Modal, Switch, Table, Typography } from 'antd';
+import { Alert, Button, Flex, Grid, Switch, Table, Typography } from 'antd';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -9,6 +9,7 @@ import { fromChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { QueryEditor } from '../components/QueryEditor.tsx';
 import { QueryText } from '../components/QueryInput.tsx';
+import { SlideIn } from '../components/SlideIn.tsx';
 import { firstProblem } from '../forms.ts';
 import { DragHandle, SortableList, SortableRow } from '../components/Sortable.tsx';
 import { readStatement, statementOf } from '../ruleStatements.ts';
@@ -273,16 +274,9 @@ export function RulesPage() {
         />
       </SortableList>
 
-      <Modal
-        open={editing !== null}
-        onCancel={() => setEditing(null)}
-        title={editing === 'new' ? 'Add rule' : 'Edit rule'}
-        width={900}
-        footer={null}
-        destroyOnHidden
-      >
+      <SlideIn open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add rule' : 'Edit rule'} width={560}>
         {editing !== null && <RuleForm rule={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
-      </Modal>
+      </SlideIn>
     </Flex>
   );
 }

@@ -1,10 +1,11 @@
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Flex, Modal, Typography } from 'antd';
+import { Alert, Button, Card, Flex, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { AccessTokens } from '../components/AccessTokens.tsx';
+import { ConfirmPanel } from '../components/SlideIn.tsx';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { CardTitle, Field, Muted, PageHeader } from '../ui.tsx';
 
@@ -123,33 +124,18 @@ export function DataPage() {
 
       <AccessTokens />
 
-      <Modal
+      <ConfirmPanel
         open={confirming}
-        onCancel={() => setConfirming(false)}
         title="Replace everything here?"
-        destroyOnHidden
-        footer={[
-          <Button key="keep" onClick={() => setConfirming(false)}>
-            Keep what’s here
-          </Button>,
-          <Button
-            key="replace"
-            type="primary"
-            danger
-            onClick={() => {
-              setConfirming(false);
-              importData.mutate(file as File);
-            }}
-          >
-            Replace everything
-          </Button>,
-        ]}
+        confirmText="Replace everything"
+        cancelText="Keep what’s here"
+        danger
+        onConfirm={() => importData.mutate(file as File)}
+        onClose={() => setConfirming(false)}
       >
-        <Typography.Text>
-          Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might want
-          it back.
-        </Typography.Text>
-      </Modal>
+        Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might want it
+        back.
+      </ConfirmPanel>
     </Flex>
   );
 }

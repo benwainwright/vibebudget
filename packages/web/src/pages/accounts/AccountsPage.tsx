@@ -1,6 +1,7 @@
 import { type Account } from '@budget/core';
 import { ApiOutlined, BankOutlined, PlusOutlined, SyncOutlined, WalletOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Grid, Modal, Table, Tag } from 'antd';
+import { Alert, Button, Flex, Grid, Table, Tag } from 'antd';
+import { SlideIn } from '../../components/SlideIn.tsx';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { isUnsaved } from '../../cache.ts';
@@ -152,13 +153,7 @@ export function AccountsPage() {
         ]}
       />
 
-      <Modal
-        open={adding !== null}
-        onCancel={close}
-        title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}
-        footer={null}
-        destroyOnHidden
-      >
+      <SlideIn open={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}>
         {adding === 'cash' && (
           <div style={{ marginBottom: 12 }}>
             <Muted>
@@ -167,7 +162,7 @@ export function AccountsPage() {
           </div>
         )}
         <AddAccountForm onDone={close} preset={adding === 'cash' ? { name: 'Cash', type: 'cash' } : undefined} />
-      </Modal>
+      </SlideIn>
     </Flex>
   );
 }

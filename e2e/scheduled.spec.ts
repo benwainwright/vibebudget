@@ -65,6 +65,8 @@ test('adds a schedule that ends, due in a few days', async () => {
   await form.amount.fill('150');
   // Its last payment is part of what it matches.
   await form.query.fill(`payee ~ "car finance" and date <= ${days(3 + 31 * 5)}`);
+  // Puts away the calendar, which covers the category, and not the panel with it.
+  await form.query.press('Escape');
   await form.setCategory('Loans');
   await form.save();
   await expect(scheduled.schedule('Car loan')).toContainText('Not seen yet');

@@ -278,8 +278,8 @@ export function QueryInput({
       event.preventDefault();
       accept(suggestions[Math.min(active, suggestions.length - 1)] as QuerySuggestion);
     } else if (event.key === 'Escape') {
-      // Closes the suggestions, not a dialog the box is in.
-      if (showing) event.stopPropagation();
+      // Closes the suggestions or the calendar, not a panel the box is in.
+      if (showing || picking) event.stopPropagation();
       setDismissed(true);
     } else if (event.key === 'Enter') {
       event.preventDefault();

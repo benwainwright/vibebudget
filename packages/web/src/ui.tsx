@@ -77,7 +77,6 @@ export function TextField({
   disabled,
   inputMode,
   maxLength,
-  autoFocus,
   ...field
 }: FieldProps & {
   value: string;
@@ -87,7 +86,6 @@ export function TextField({
   disabled?: boolean;
   inputMode?: 'decimal' | 'text';
   maxLength?: number;
-  autoFocus?: boolean;
 }) {
   return (
     <Field {...field}>
@@ -100,7 +98,6 @@ export function TextField({
           disabled={disabled}
           inputMode={inputMode}
           maxLength={maxLength}
-          autoFocus={autoFocus}
           required={field.required}
           status={field.error ? 'error' : undefined}
           onChange={(event) => onChange(event.currentTarget.value)}

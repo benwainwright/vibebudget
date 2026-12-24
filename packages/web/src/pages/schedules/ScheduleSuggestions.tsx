@@ -1,5 +1,5 @@
 import { type ScheduleSuggestion, INCOME_CATEGORY_ID } from '@budget/core';
-import { Alert, Button, Flex, Modal, Spin, Tag, Typography } from 'antd';
+import { Alert, Button, Flex, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../../api.ts';
 import { SlideIn } from '../../components/SlideIn.tsx';
@@ -68,11 +68,12 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
   );
 }
 
-/** Looks through every transaction for payments that repeat without a schedule. */
-export function FindSchedules({ onClose }: { onClose: () => void }) {
+/** Looks through every transaction for payments that repeat without a schedule. `onClosed` is called once it has slid away. */
+export function FindSchedules({ onClosed }: { onClosed: () => void }) {
+  const [open, setOpen] = useState(true);
   const suggestions = useScheduleSuggestions('all');
   return (
-    <Modal open onCancel={onClose} title="Possible scheduled transactions" width={800} footer={null}>
+    <SlideIn open={open} onClose={() => setOpen(false)} onClosed={onClosed} title="Possible scheduled transactions" width={640}>
       <Flex vertical gap={12}>
         <Muted>
           Payments to the same payee, for about the same amount, at a regular gap of a week to a year, at least three times, that haven’t
@@ -87,7 +88,7 @@ export function FindSchedules({ onClose }: { onClose: () => void }) {
           suggestions.data && <ScheduleSuggestions suggestions={suggestions.data} />
         )}
       </Flex>
-    </Modal>
+    </SlideIn>
   );
 }
 

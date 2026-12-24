@@ -1,11 +1,11 @@
 /** The app's own files that a page loads. */
 const FILES = /\/assets\/[^"' )]+\.js/g;
 
-/** Whether reloading would lose something: a field being filled in, or an open dialog or panel. */
+/** Whether reloading would lose something: a field being filled in, or an open panel. */
 function isBusy(): boolean {
   const field = document.activeElement;
   if (field instanceof HTMLElement && field.matches('input, textarea, select, [contenteditable]')) return true;
-  return document.querySelector('.ant-drawer-open, .ant-modal-wrap:not([style*="display: none"])') !== null;
+  return document.querySelector('.ant-drawer-open') !== null;
 }
 
 /**

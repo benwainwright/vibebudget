@@ -192,6 +192,8 @@ export class TransactionsPage extends Component {
   /** Opens the explanation of where a transaction's category came from. */
   async whyCategory(payee: string): Promise<Locator> {
     await this.menu(payee, 'Why this category?');
+    // The menu takes an Escape until it has faded away.
+    await this.settled();
     return this.page.getByRole('dialog');
   }
 

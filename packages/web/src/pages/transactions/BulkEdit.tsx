@@ -9,12 +9,13 @@ import {
   type Transaction,
 } from '@budget/core';
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
-import { Button, Flex, Input, Modal, Popconfirm, Select, Typography } from 'antd';
+import { Button, Flex, Input, Popconfirm, Select, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../../api.ts';
 import { categoryOptions, fromChoice } from '../../components/CategorySelect.tsx';
 import { tidyTags } from '../../components/EditTransactionForm.tsx';
+import { SlideIn } from '../../components/SlideIn.tsx';
 import { notifyError, notifySuccess } from '../../notify.ts';
 import { IMPORTED_DATA, schedulePotSync } from '../../queries.ts';
 import { Field } from '../../ui.tsx';
@@ -187,7 +188,7 @@ export function BulkActions(props: Props) {
       <Button type="text" onClick={onClear}>
         Choose none
       </Button>
-      <Modal open={editing} onCancel={() => setEditing(false)} title={`Edit ${plural(selected.length)}`} footer={null} destroyOnHidden>
+      <SlideIn open={editing} onClose={() => setEditing(false)} title={`Edit ${plural(selected.length)}`}>
         {editing && (
           <BulkEditForm
             {...props}
@@ -197,7 +198,7 @@ export function BulkActions(props: Props) {
             }}
           />
         )}
-      </Modal>
+      </SlideIn>
     </Flex>
   );
 }
