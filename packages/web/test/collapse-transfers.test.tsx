@@ -1,0 +1,86 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { account, mockApi, page, renderApp, transaction } from './harness.tsx';
+
+const transfer = (id: string, date: string, amount: number, transferAccountId: string) =>
+  transaction({ id, date, amount, payee: 'Transfer', categoryId: 'transfer', transferAccountId });
+
+// Two transfers on the 5th with a payment between them, and only one on the 4th.
+const transactions = [
+  transfer('t1', '2026-12-05', -1000, 'acc-2'),
+  transaction({ id: 'shop', date: '2026-12-05', amount: -350, payee: 'Shop' }),
+  transfer('t2', '2026-12-05', -500, 'acc-3'),
+  transfer('t3', '2026-12-04', -200, 'acc-2'),
+];
+
+const setup = (path = '/transactions?accountId=acc-1') => {
+  mockApi({
+    'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Bills' }), account({ id: 'acc-3', name: 'Holiday' })],
+    'GET /api/categories': { groups: [], categories: [] },
+    'GET /api/transactions': page(transactions),
+  });
+  return renderApp(path);
+};
+
+const shown = () => screen.getAllByTestId(/^trans(action|fers)-/).map((row) => row.dataset.testid);
+const toggle = () => screen.queryByRole('switch', { name: 'Collapse transfers' });
+const GROUP = 'transfers-2026-12-05';
+const APART = ['transaction-Transfer', 'transaction-Shop', 'transaction-Transfer', 'transaction-Transfer'];
+
+describe('a day’s transfers', () => {
+  it('show as one entry, with their accounts and total, and a day’s only one as itself', async () => {
+    setup();
+    const group = await screen.findByTestId(GROUP);
+    expect(shown()).toEqual([GROUP, 'transaction-Shop', 'transaction-Transfer']);
+    expect(group).toHaveTextContent('2 transfers');
+    expect(group).toHaveTextContent('Bills, Holiday');
+    expect(group).toHaveTextContent('-£15.00');
+  });
+
+  it('are listed under their entry by pressing it, and put away by pressing its name', async () => {
+    const { user } = setup();
+    const group = await screen.findByTestId(GROUP);
+    await user.click(within(group).getByText('-£15.00'));
+    expect(shown()).toEqual([GROUP, 'transaction-Transfer', 'transaction-Transfer', 'transaction-Shop', 'transaction-Transfer']);
+    const name = within(group).getByRole('button', { name: /^2 transfers on/ });
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+    await user.click(name);
+    expect(shown()).toHaveLength(3);
+  });
+
+  it('are chosen together', async () => {
+    const { user } = setup();
+    const box = within(await screen.findByTestId(GROUP)).getByRole('checkbox');
+    await user.click(box);
+    expect(await screen.findByText('2 transactions chosen')).toBeInTheDocument();
+    await user.click(box);
+    await waitFor(() => expect(screen.queryByText('2 transactions chosen')).toBeNull());
+    await user.click(screen.getByRole('checkbox', { name: 'Choose all shown' }));
+    expect(await screen.findByText('4 transactions chosen')).toBeInTheDocument();
+  });
+
+  it('show apart when turned off, and stay so until turned on again', async () => {
+    const { user, unmount } = setup();
+    await screen.findByTestId(GROUP);
+    await user.click(toggle() as HTMLElement);
+    expect(shown()).toEqual(APART);
+    unmount();
+    setup();
+    await screen.findByTestId('transaction-Shop');
+    expect(shown()).toEqual(APART);
+    await user.click(toggle() as HTMLElement);
+    expect(shown()).toContain(GROUP);
+  });
+
+  it('collapse for every account, and with the oldest first', async () => {
+    setup('/transactions?accountId=all&q=order by date asc');
+    expect(await screen.findByTestId(GROUP)).toBeInTheDocument();
+  });
+
+  it.each(['payee = Transfer', 'order by amount'])('show apart, with nothing to turn on, for “%s”', async (q) => {
+    setup(`/transactions?accountId=acc-1&q=${q}`);
+    await screen.findByTestId('transaction-Shop');
+    expect(shown()).toEqual(APART);
+    expect(toggle()).toBeNull();
+  });
+});

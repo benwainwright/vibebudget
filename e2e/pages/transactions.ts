@@ -41,6 +41,15 @@ export class TransactionsPage extends Component {
     return this.names(this.page, 'transaction-');
   }
 
+  /** The entries that stand for several transfers made on one day. */
+  get collapsedTransfers(): Locator {
+    return this.page.getByTestId(/^transfers-/);
+  }
+
+  get collapseTransfers(): Locator {
+    return this.page.getByRole('switch', { name: 'Collapse transfers' });
+  }
+
   category(payee: string): Locator {
     return this.transaction(payee).getByLabel(`Category for ${payee}`);
   }

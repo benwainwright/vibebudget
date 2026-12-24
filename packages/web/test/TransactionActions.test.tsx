@@ -272,7 +272,8 @@ describe('transfers', () => {
     setup([transfer('t1', 'ATM', 'acc-2'), transfer('t2', 'Holiday', 'acc-2'), transfer('t3', 'Bills Pot', 'old')], {
       'GET /api/accounts': accounts,
     });
-    renderApp('/transactions?accountId=all');
+    const { user } = renderApp('/transactions?accountId=all');
+    await user.click(await screen.findByRole('button', { name: /^3 transfers on/ }));
     const rows = await screen.findAllByTestId('transaction-Transfer');
     expect(rows.map((row) => within(row).getByLabelText<HTMLInputElement>('Category for Transfer').value)).toEqual([
       'Transfer: Holiday',

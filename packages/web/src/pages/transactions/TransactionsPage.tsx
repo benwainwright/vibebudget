@@ -4,6 +4,7 @@ import {
   parseQuery,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
+  withOrder,
   type PendingTransaction,
   type QueryNames,
   type TransactionSort,
@@ -18,12 +19,13 @@ import { usePanelState } from '../../components/SlideIn.tsx';
 import { useAccounts, useCategories, usePayees, usePending, useRecurring, useTags, useTransactions } from '../../queries.ts';
 import { useQueryValues } from '../../queryValues.ts';
 import { clause } from '../../searchLink.ts';
-import { Muted, PageHeader } from '../../ui.tsx';
+import { Muted, PageHeader, SwitchField } from '../../ui.tsx';
 import { listOrder, orderedBy } from './order.ts';
 import { BulkActions } from './BulkEdit.tsx';
-import { PendingRow, TransactionRow, type RowContext } from './rows.tsx';
+import { PendingRow, TransactionRow, TransfersRow, type RowContext } from './rows.tsx';
 import { TransactionDialog, type DialogChoice } from './TransactionDialog.tsx';
 import { TransactionTable } from './TransactionTable.tsx';
+import { collapseTransfers, entryTransactions, useCollapseTransfers, type Entry } from './transferGroups.ts';
 import { useTransactionActions } from './useTransactionActions.ts';
 
 /** How many transactions to draw at a time. */
@@ -71,6 +73,15 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const actions = useTransactionActions();
   const [dialog, setDialog] = useState<DialogChoice>(null);
   const { drawn, showMore } = useDrawnRows();
+  const [collapse, setCollapse] = useCollapseTransfers();
+  // The days whose transfers are listed under their one entry.
+  const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
+  const toggleDay = (date: string) =>
+    setOpenDays((current) => {
+      const next = new Set(current);
+      if (!next.delete(date)) next.add(date);
+      return next;
+    });
   // Transactions ticked to change together. Only those still listed count.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const pick = (ids: string[], on: boolean) =>
@@ -135,7 +146,13 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     picked,
     onPick: (id, on) => pick([id], on),
   };
-  const shownRows = rows.slice(0, drawn);
+  // A day's transfers only sit together in date order. A search may be for
+  // transfers, and a pot's list is nearly all transfers, so both show each one.
+  const canCollapse = !pot && sort === 'date' && withOrder(q, null).trim() === '';
+  const entries: Entry[] =
+    canCollapse && collapse ? collapseTransfers(rows) : rows.map((transaction) => ({ kind: 'transaction', transaction }));
+  const shownEntries = entries.slice(0, drawn);
+  const shownRows = shownEntries.flatMap(entryTransactions);
   const selected = rows.filter((transaction) => picked.has(transaction.id));
   const allShownPicked = shownRows.length > 0 && shownRows.every((transaction) => picked.has(transaction.id));
 
@@ -163,18 +180,19 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         <PageHeader
           title={account ? account.name : 'All transactions'}
           extra={
-            // Transactions are added in a panel over this page. On a phone, the round button above the tabs opens it.
-            screens.md !== false &&
-            accounts.data &&
-            accounts.data.length > 0 && (
-              <Button
-                type="primary"
-                icon={<PlusOutlined aria-hidden />}
-                onClick={() => navigate(account ? `/add?account=${account.id}` : '/add', { state: panel })}
-              >
-                Add transaction
-              </Button>
-            )
+            <Flex gap={16} align="center">
+              {canCollapse && <SwitchField label="Collapse transfers" checked={collapse} onChange={setCollapse} />}
+              {/* Transactions are added in a panel over this page. On a phone, the round button above the tabs opens it. */}
+              {screens.md !== false && accounts.data && accounts.data.length > 0 && (
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined aria-hidden />}
+                  onClick={() => navigate(account ? `/add?account=${account.id}` : '/add', { state: panel })}
+                >
+                  Add transaction
+                </Button>
+              )}
+            </Flex>
           }
         />
       )}
@@ -211,9 +229,20 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         {pendingRows.map(({ payment, balance }) => (
           <PendingRow key={`pending-${payment.importId}`} payment={payment} balance={balance} context={context} />
         ))}
-        {shownRows.map((transaction) => (
-          <TransactionRow key={transaction.id} transaction={transaction} context={context} />
-        ))}
+        {shownEntries.map((entry) =>
+          entry.kind === 'transaction' ? (
+            <TransactionRow key={entry.transaction.id} transaction={entry.transaction} context={context} />
+          ) : (
+            <TransfersRow
+              key={`transfers-${entry.date}`}
+              date={entry.date}
+              transfers={entry.transfers}
+              open={openDays.has(entry.date)}
+              onToggle={() => toggleDay(entry.date)}
+              context={context}
+            />
+          ),
+        )}
       </TransactionTable>
       {/* After the table, so it stays at the bottom of the screen while scrolling it. */}
       <BulkActions
@@ -231,9 +260,9 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       )}
       {/* Rows already loaded first, then the next page from the server. */}
       <MoreRows
-        more={drawn < rows.length || transactions.hasNextPage}
+        more={drawn < entries.length || transactions.hasNextPage}
         loading={transactions.isFetchingNextPage}
-        onMore={() => (drawn < rows.length ? showMore() : void transactions.fetchNextPage())}
+        onMore={() => (drawn < entries.length ? showMore() : void transactions.fetchNextPage())}
       />
       {transactions.data && rows.length === 0 && (
         <Muted>{pot ? 'No money has moved in or out of this pot yet.' : 'No transactions.'}</Muted>

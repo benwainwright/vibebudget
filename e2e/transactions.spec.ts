@@ -196,3 +196,25 @@ test('settles a pending payment by hand, and the bank’s settling it later does
   await expect(transactions.transaction('Deli')).toHaveCount(1);
   await expect(transactions.category('Deli')).toHaveValue('Fun');
 });
+
+test('shows a day’s transfers as one entry, opened by pressing it, unless that’s turned off', async () => {
+  const { transactions } = app;
+  const cash = (await api.account('Cash', 0)).id;
+  await api.transaction(cash, '', 20, { categoryId: 'transfer', transferAccountId: current });
+  await api.transaction(cash, 'Market', -2);
+  await api.transaction(cash, '', -5, { categoryId: 'transfer', transferAccountId: savings });
+  await transactions.goto(cash);
+  await expect(transactions.collapsedTransfers).toContainText('2 transfers');
+  await expect(transactions.collapsedTransfers).toContainText('£15.00');
+  await expect(transactions.transaction('Transfer')).toHaveCount(0);
+  await transactions.collapsedTransfers.getByText('£15.00').click();
+  await expect(transactions.transaction('Transfer')).toHaveCount(2);
+
+  await transactions.collapseTransfers.click();
+  await expect(transactions.collapsedTransfers).toHaveCount(0);
+  await app.reload();
+  await expect(transactions.transaction('Transfer')).toHaveCount(2);
+  await expect(transactions.collapsedTransfers).toHaveCount(0);
+  await transactions.collapseTransfers.click();
+  await expect(transactions.collapsedTransfers).toHaveCount(1);
+});

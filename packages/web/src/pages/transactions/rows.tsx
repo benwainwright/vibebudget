@@ -8,11 +8,13 @@ import {
 } from '@budget/core';
 import {
   CheckOutlined,
+  DownOutlined,
   EditOutlined,
   FilterOutlined,
   MoreOutlined,
   QuestionCircleOutlined,
   RetweetOutlined,
+  RightOutlined,
   ScheduleOutlined,
   SplitCellsOutlined,
   TagOutlined,
@@ -138,7 +140,11 @@ const ROW_CONTROLS = 'a, button, .c-pick, .c-cat, .c-act';
 
 /** Makes pressing a row, anywhere without a control of its own, show only its payee's transactions. */
 function payeeRow(payee: string, context: RowContext) {
-  if (payee === '') return {};
+  return payee === '' ? {} : pressableRow(() => context.onPayee(payee));
+}
+
+/** Makes pressing a row, anywhere without a control of its own, do something. */
+function pressableRow(onPress: () => void) {
   return {
     'data-pressable': true,
     onClick: (event: MouseEvent<HTMLTableRowElement>) => {
@@ -147,7 +153,7 @@ function payeeRow(payee: string, context: RowContext) {
       if (!event.currentTarget.contains(target) || target.closest(ROW_CONTROLS)) return;
       // Selecting text to copy it ends in a click too.
       if (String(window.getSelection()) !== '') return;
-      context.onPayee(payee);
+      onPress();
     },
   };
 }
@@ -300,10 +306,23 @@ function CategoryCell({ transaction, context }: { transaction: Transaction; cont
 }
 
 /** A transaction, with its category chosen in place and the rest in its menu. */
-export function TransactionRow({ transaction, context }: { transaction: Transaction; context: RowContext }) {
+export function TransactionRow({
+  transaction,
+  context,
+  inGroup = false,
+}: {
+  transaction: Transaction;
+  context: RowContext;
+  /** Whether it's one of the day's transfers, listed under their entry. */
+  inGroup?: boolean;
+}) {
   const open = (kind: NonNullable<DialogChoice>['kind']) => () => context.onDialog({ kind, transaction });
   return (
-    <tr data-testid={`transaction-${transaction.payee}`} {...payeeRow(transaction.payee, context)}>
+    <tr
+      data-testid={`transaction-${transaction.payee}`}
+      className={inGroup ? 'tx-in-group' : undefined}
+      {...payeeRow(transaction.payee, context)}
+    >
       <td className="c-pick">
         <Checkbox
           aria-label={`Choose ${transaction.payee}`}
@@ -335,5 +354,55 @@ export function TransactionRow({ transaction, context }: { transaction: Transact
         </Flex>
       </td>
     </tr>
+  );
+}
+
+/** A day's transfers as one entry: how many, with which accounts, and what they come to. Pressing it lists them under it. */
+export function TransfersRow({
+  date,
+  transfers,
+  open,
+  onToggle,
+  context,
+}: {
+  date: string;
+  transfers: Transaction[];
+  open: boolean;
+  onToggle: () => void;
+  context: RowContext;
+}) {
+  const label = `${transfers.length} transfers`;
+  const chosen = transfers.filter((transfer) => context.picked.has(transfer.id)).length;
+  const others = new Set(transfers.map((transfer) => transfer.transferAccountId && context.accountName.get(transfer.transferAccountId)));
+  return (
+    <>
+      <tr data-testid={`transfers-${date}`} className="tx-transfers" {...pressableRow(onToggle)}>
+        <td className="c-pick">
+          <Checkbox
+            aria-label={`Choose ${label} on ${formatDate(date)}`}
+            checked={chosen === transfers.length}
+            indeterminate={chosen > 0 && chosen < transfers.length}
+            onChange={(event) => transfers.forEach((transfer) => context.onPick(transfer.id, event.target.checked))}
+          />
+        </td>
+        <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
+          {formatDate(date)}
+        </td>
+        {context.showAccount && <td className="hide-narrow" />}
+        <td className="c-payee">
+          <PlainButton aria-expanded={open} aria-label={`${label} on ${formatDate(date)}`} onClick={onToggle}>
+            {open ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />} {label}
+          </PlainButton>
+        </td>
+        <td className="c-cat hide-narrow">{[...others].filter(Boolean).join(', ')}</td>
+        <td className="num c-amt">
+          <Amount value={transfers.reduce((total, transfer) => total + transfer.amount, 0)} />
+        </td>
+        {/* Other transactions can come between them, so no one balance follows them all. */}
+        {context.showBalance && <td className="c-bal" />}
+        <td className="c-act" />
+      </tr>
+      {open && transfers.map((transfer) => <TransactionRow key={transfer.id} transaction={transfer} context={context} inGroup />)}
+    </>
   );
 }

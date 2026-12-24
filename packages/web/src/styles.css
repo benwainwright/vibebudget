@@ -392,6 +392,21 @@ a > .recent-pill {
 .tx-table tr[data-pressable] > td:not(.c-pick, .c-cat, .c-act) {
   cursor: pointer;
 }
+/* A day's transfers as one entry, quieter than what was spent, and those listed under it. */
+.tx-table .tx-transfers > td {
+  padding-block: 4px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+.tx-table .tx-transfers .ant-typography {
+  font-size: 12px;
+}
+.app-table .tx-in-group > td {
+  background: #fafafa;
+}
+.tx-table .tx-in-group .c-payee {
+  padding-left: 28px;
+}
 .payee-link {
   margin-left: 4px;
   padding: 4px;
@@ -521,6 +536,28 @@ a > .recent-pill {
   }
   .tx-table tbody td.hide-narrow {
     display: none;
+  }
+  /* A day's transfers take one line, and those listed under it are set in as a whole. */
+  .tx-table tbody tr.tx-transfers {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'pick payee date amt';
+    padding-block: 6px;
+  }
+  .tx-table .tx-transfers > td {
+    padding: 0;
+  }
+  .tx-table .tx-transfers > .c-amt {
+    align-self: center;
+  }
+  .tx-table tbody .tx-transfers > :is(.c-bal, .c-act) {
+    display: none;
+  }
+  .tx-table tbody tr.tx-in-group {
+    padding-left: 28px;
+    background: #fafafa;
+  }
+  .tx-table .tx-in-group .c-payee {
+    padding-left: 0;
   }
 }
 
