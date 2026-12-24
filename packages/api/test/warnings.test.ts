@@ -89,7 +89,10 @@ describe('warnings that turn red', () => {
       anchorDate: '2026-12-20',
     });
     await spend(fun, -250);
-    await spend(await category('Games'), -100);
+    // Hiding a category doesn't stop its overspending counting.
+    const games = await category('Games');
+    await m.call('PATCH', `/categories/${games}`, { hidden: true });
+    await spend(games, -100);
     expect(await sync()).toEqual(['overspent', 'bills']);
     expect(m.pushes.map((push) => [push.endpoint, push.payload.card])).toEqual([
       [phone.endpoint, 'overspent'],

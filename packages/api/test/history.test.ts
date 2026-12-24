@@ -141,7 +141,10 @@ describe('history', () => {
 
     const all = await t.repository.budgetedSince('2026-12');
     expect(all[0]).toEqual({ date: '2026-12-14', month: '2026-12', categoryId: food, amount: 3000 });
-    expect(all.slice(1)).toEqual([...steps('2026-12'), ...steps('2027-01')]);
+    // Those of one day come in any order.
+    const inOrder = (list: { month: string; categoryId: string }[]) =>
+      [...list].sort((a, b) => `${a.month}${a.categoryId}`.localeCompare(`${b.month}${b.categoryId}`));
+    expect(inOrder(all.slice(1))).toEqual(inOrder([...steps('2026-12'), ...steps('2027-01')]));
     expect(await t.repository.budgetedSince('2027-02')).toEqual([]);
   });
 });

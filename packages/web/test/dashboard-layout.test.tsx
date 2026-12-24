@@ -98,8 +98,8 @@ describe('the home page’s sections', () => {
     renderApp('/');
     const over = await screen.findByTestId('overspent');
     expect(over).toHaveTextContent('Eating out£25.00 over');
-    // Hidden ones aren't listed.
-    expect(over).not.toHaveTextContent('Old');
+    // Hidden ones too: they come out of next month's money all the same.
+    expect(over).toHaveTextContent('Old£1.00 over');
     expect(within(over).getByRole('link', { name: 'Cover Eating out' })).toHaveAttribute('href', expect.stringMatching(/^\/cover\//));
     expect(within(over).queryByRole('link', { name: 'Cover it in the budget' })).not.toBeInTheDocument();
     const summary = await screen.findByTestId('forecast-summary');

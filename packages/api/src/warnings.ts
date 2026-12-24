@@ -96,7 +96,7 @@ export class Warnings {
     ]);
     const budget = computeBudget(input, month);
 
-    const over = budget.groups.flatMap((group) => group.categories).filter((line) => !line.hidden && line.available < 0);
+    const over = budget.groups.flatMap((group) => group.categories).filter((line) => line.available < 0);
     const period = payPeriod(recurring, today);
     const risks = billsAtRisk(budget, recurring, matches, period, today, computeBudget(input, monthOf(period.to), month));
     const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);

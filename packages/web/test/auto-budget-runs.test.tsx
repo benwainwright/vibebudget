@@ -348,12 +348,19 @@ describe('what auto budget did', () => {
       amount: -999,
       reason: { ...took.reason, rule: null, goal: 1599, had: 2598 },
     };
+    const noNeed = {
+      ...took,
+      categoryId: 'parking',
+      categoryName: 'Parking',
+      amount: -12500,
+      reason: { ...took.reason, rule: null, goal: 0, had: 12500 },
+    };
     const outcome = (overrides: Record<string, unknown>) => ({
       outcome: { available: 0, assigned: 0, left: 0, periods: [], steps: [took], pots: null, ...overrides },
     });
     setUp({
       runs: [
-        run('covered', outcome({ available: 5000, assigned: 2000, left: 3000, steps: [steps[0], took, noTarget] })),
+        run('covered', outcome({ available: 5000, assigned: 2000, left: 3000, steps: [steps[0], took, noTarget, noNeed] })),
         run('kept', outcome({ available: 5000, left: 5000 })),
         run('negative', outcome({ left: -1000 })),
       ],
@@ -363,7 +370,7 @@ describe('what auto budget did', () => {
     const { user } = renderApp('/auto-budget');
     expect(
       await screen.findByText(
-        'It put £59.99 back in Ready to Assign from overfunded categories. There was £50.00 to share out. It assigned £20.00, leaving £30.00 in Ready to Assign.',
+        'It put £184.99 back in Ready to Assign from overfunded categories. There was £50.00 to share out. It assigned £20.00, leaving £30.00 in Ready to Assign.',
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
@@ -379,6 +386,7 @@ describe('what auto budget did', () => {
     ).toEqual([
       ...['Phone', 'Had £80.00 towards £30.00 by the last day of each month', '£50.00'],
       ...['TV', 'Had £25.98, and its scheduled payments need £15.99', '£9.99'],
+      ...['Parking', 'Had £125.00, with no target or scheduled payments that need it', '£125.00'],
     ]);
 
     const others = screen.getAllByText('Auto budget put £50.00 back in Ready to Assign');

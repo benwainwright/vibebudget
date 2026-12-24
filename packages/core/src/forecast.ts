@@ -343,7 +343,7 @@ function playForward(input: ForecastInput, to: IsoDate) {
     for (const line of lines(month).values()) {
       const day = line.targetRule && !isShortTarget(line.targetRule) ? shareDate(line.targetRule, month) : null;
       const amount = toPutAway(line, month);
-      if (amount === 0 || (amount > 0 && (line.hidden || day === null || day >= date))) continue;
+      if (amount === 0 || (amount > 0 && (day === null || day >= date))) continue;
       const catchUp = Math.min(missed.get(line.id) ?? 0, Math.max(amount, 0));
       missed.set(line.id, (missed.get(line.id) ?? 0) - catchUp);
       if (catchUp > 0) {
@@ -507,7 +507,7 @@ function plan(input: ForecastInput, to: IsoDate): Planned[] {
     const start = month === thisMonth ? today : `${month}-01`;
     const end = [lastDayOf(month), to].sort()[0] as IsoDate;
     for (const category of budget.categories) {
-      const rule = category.hidden ? null : ruleIn(budget, category.id, month);
+      const rule = ruleIn(budget, category.id, month);
       if (rule === null) continue;
       const add = (kind: Planned['kind'], date: IsoDate) =>
         planned.push({
@@ -559,7 +559,7 @@ function startingPutAway(budget: BudgetInput, today: IsoDate, stillDue: (categor
   const month = monthOf(today);
   return new Map(
     longLines(budget, month).map((line) => {
-      const day = line.hidden ? null : shareDate(line.targetRule as TargetRule, month);
+      const day = shareDate(line.targetRule as TargetRule, month);
       const assigned = Math.max(line.assigned, 0);
       const toCome = day !== null && day >= today ? assigned : Math.min(assigned, stillDue(line.id));
       return [line.id, Math.max(line.available - toCome, 0)];

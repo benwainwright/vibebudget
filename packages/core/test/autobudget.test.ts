@@ -31,7 +31,7 @@ const budget = (overrides: Partial<BudgetInput> = {}): BudgetInput => ({
     category('old', 6, true),
     category('fun', 7),
   ],
-  targets: [target('phone', 3000), target('groceries', 30000), target('old', 5000)],
+  targets: [target('phone', 3000), target('groceries', 30000)],
   assignments: [{ month: '2026-12', categoryId: 'groceries', amount: 20000 }],
   transactions: [
     { date: '2026-12-01', amount: 500000, categoryId: INCOME_CATEGORY_ID },
@@ -456,7 +456,7 @@ describe('autoBudget', () => {
   it('funds a payment due the day before pay day out of the money there is now', () => {
     const eve = schedule('Eve', { frequency: 'once', amount: -7000, anchorDate: '2026-12-27', categoryId: 'fun' });
     const result = autoBudget({
-      budget: budget({ targets: [] }),
+      budget: budget({ targets: [target('groceries', 20000)] }),
       schedules: [schedules[0]!, eve],
       paid: new Map(),
       today: '2026-12-15',
@@ -487,9 +487,9 @@ describe('autoBudget', () => {
       result.steps.filter((step) => step.reason.kind === 'overfunded').map((step) => [step.categoryId, step.amount]);
 
     it('does it before anything else, so the money covers overspending', () => {
-      // Everything is assigned: £80 to the phone, whose target is £30, and the rest to rent, which has no target.
+      // Everything is assigned: £80 to the phone, whose target is £30, and the rest to rent, which needs it all.
       const overrides = {
-        targets: [target('phone', 3000)],
+        targets: [target('phone', 3000), target('rent', 92000)],
         assignments: [december('phone', 8000), december('rent', 92000)],
         transactions: [income, { date: '2026-12-05', amount: -4000, categoryId: 'fun' }],
       };
@@ -514,6 +514,7 @@ describe('autoBudget', () => {
 
     it('has nothing to cover overspending with when next month already has it all', () => {
       const result = run({
+        targets: [target('rent', 60000)],
         assignments: [december('rent', 60000), { month: '2027-01', categoryId: 'rent', amount: 40000 }],
         transactions: [income, { date: '2026-12-05', amount: -4000, categoryId: 'fun' }],
       });
@@ -522,7 +523,7 @@ describe('autoBudget', () => {
 
     it('takes it back even when that only makes Ready to Assign less negative', () => {
       const result = run({
-        targets: [target('phone', 3000)],
+        targets: [target('phone', 3000), target('rent', 102000)],
         assignments: [december('phone', 8000), december('rent', 102000)],
         transactions: [income],
       });
@@ -641,12 +642,15 @@ describe('autoBudget', () => {
         expect(free(2000, long)).toEqual([]);
       });
 
-      it('leaves it alone when nothing says what it needs', () => {
-        // Of any amount, only money in, or long over.
+      it('leaves it alone when a payment’s amount isn’t known', () => {
         expect(free(5000, [bill('Vague', '2026-12-20', { amount: null }), bill('Known', '2026-12-21')])).toEqual([]);
-        expect(free(5000, [bill('Refund', '2026-12-20', { amount: 1000 })])).toEqual([]);
-        expect(free(5000, [bill('Old', '2026-09-20', { frequency: 'once' })])).toEqual([]);
-        expect(free(5000, [bill('Elsewhere', '2026-12-20', { categoryId: null })])).toEqual([]);
+      });
+
+      it('takes it all back when none of them go out of it any more', () => {
+        // Only money in, long over, or from elsewhere.
+        expect(free(5000, [bill('Refund', '2026-12-20', { amount: 1000 })])).toEqual([['subs', -5000]]);
+        expect(free(5000, [bill('Old', '2026-09-20', { frequency: 'once' })])).toEqual([['subs', -5000]]);
+        expect(free(5000, [bill('Elsewhere', '2026-12-20', { categoryId: null })])).toEqual([['subs', -5000]]);
         // Part of a wage split into it, such as expenses paid back, isn't a payment out of it.
         const splits = [
           { categoryId: INCOME_CATEGORY_ID, amount: 295000 },
@@ -658,13 +662,38 @@ describe('autoBudget', () => {
           categoryId: INCOME_CATEGORY_ID,
           changes: [{ due: '2026-12-20', date: '2026-12-20', amount: 300000, splits }],
         });
-        expect(free(5000, [wage])).toEqual([]);
+        expect(free(5000, [wage])).toEqual([['subs', -5000]]);
       });
     });
 
-    it('leaves hidden categories, and ones without a target or scheduled payments, alone', () => {
-      const assignments = [december('old', 9000), december('fun', 9000)];
-      expect(takenBack(run({ assignments, transactions: [income] }))).toEqual([]);
+    it('takes back everything from a category with neither a target nor scheduled payments', () => {
+      expect(takenBack(run({ assignments: [december('fun', 9000)], transactions: [income] }))).toEqual([['fun', -9000]]);
+      // Money that arrives in it counts too, such as rent for a parking space.
+      const parking = { date: '2026-12-10', amount: 12500, categoryId: 'fun' };
+      expect(takenBack(run({ assignments: [], transactions: [income, parking] }))).toEqual([['fun', -12500]]);
+      // One whose target starts later is already being saved for.
+      const later = target('fun', 20000, '2027-01');
+      const gone = target('fun', null, '2027-01');
+      expect(takenBack(run({ targets: [later], assignments: [december('fun', 9000)], transactions: [income] }))).toEqual([]);
+      expect(takenBack(run({ targets: [gone], assignments: [december('fun', 9000)], transactions: [income] }))).toEqual([['fun', -9000]]);
+    });
+
+    it('treats a hidden category like any other', () => {
+      const bill = schedule('Bill', { amount: -2000, anchorDate: '2026-12-20', categoryId: 'old' });
+      const same = (overrides: Partial<BudgetInput>, schedules: RecurringTransaction[] = []) => {
+        const shown = budget().categories.map((each) => ({ ...each, hidden: false }));
+        const result = run(overrides, { schedules });
+        expect(result.steps).not.toEqual([]);
+        expect(result).toEqual(run({ ...overrides, categories: shown }, { schedules }));
+        return result;
+      };
+      expect(takenBack(same({ targets: [], assignments: [december('old', 9000)], transactions: [income] }))).toEqual([['old', -9000]]);
+      expect(takenBack(same({ targets: [target('old', 5000)], assignments: [december('old', 9000)], transactions: [income] }))).toEqual([
+        ['old', -4000],
+      ]);
+      expect(same({ targets: [target('old', 5000)], assignments: [], transactions: [income] }, [bill]).assignments).toContainEqual(
+        december('old', 5000),
+      );
     });
 
     it('keeps enough for payments still to come, and ones that are late', () => {

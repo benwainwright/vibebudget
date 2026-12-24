@@ -101,8 +101,9 @@ runs locally with one command and no database to install.
   with more towards their target than it asks for. What they haven't spent goes
   back to Ready to Assign, less what their scheduled payments still need. A
   category with scheduled payments but no target gives back what those payments
-  and next month's don't need, such as money for one you've cancelled; with neither, it's left
-  alone, as is one whose monthly (or more frequent) target is snoozed. Next it covers any category overspent
+  and next month's don't need, such as money for one you've cancelled; with neither, it gives back all it has.
+  One whose monthly (or more frequent) target is snoozed is left alone. Hiding a category
+  only takes it off the budget page: auto budget and the forecast treat it like any other. Next it covers any category overspent
   this month, top to bottom, so the overspending doesn't come out of next month. Then it works
   one pay period at a time, from today: it funds each
   unpaid scheduled payment up to the day before the next pay day, starting with any

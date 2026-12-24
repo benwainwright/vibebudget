@@ -47,9 +47,8 @@ const budget: BudgetInput = {
   targets: [
     { categoryId: 'food', month: '2026-12', amount: 5000, kind: 'weekly', dueDate: '2026-12-19', unit: 'week', mode: 'add' },
     { categoryId: 'car', month: '2026-12', amount: 400000, kind: 'yearly', dueDate: '2027-01-15', unit: 'year', mode: 'add' },
-    // A category with schedules spends those instead; hidden ones and ended targets spend nothing.
+    // A category with schedules spends those instead; ended targets spend nothing.
     { categoryId: 'gym', month: '2026-12', amount: 9900 },
-    { categoryId: 'old', month: '2026-12', amount: 9900 },
     { categoryId: 'gone', month: '2026-11', amount: 9900 },
     { categoryId: 'gone', month: '2026-12', amount: null },
   ],
@@ -608,24 +607,24 @@ describe('forecast, playing the budget forward', () => {
     expect(result.months[0]).toMatchObject({ income: 0, bills: 10000 });
   });
 
-  it('counts what a hidden category saved as set aside, and puts nothing more away for it', () => {
+  it('treats a hidden category like any other', () => {
     const base = setup({
-      categories: ['car'],
-      targets: [yearly('car', 60000, '2027-02-20')],
-      assigned: { 'car 2026-11': 20000, 'car 2026-12': 5000 },
-      income: 25000,
+      categories: ['car', 'food', 'spare'],
+      targets: [yearly('car', 60000, '2027-02-20'), { ...yearly('food', 10000, '2026-12-28'), kind: 'monthly', unit: 'month' }],
+      assigned: { 'car 2026-11': 20000, 'car 2026-12': 5000, 'spare 2026-12': 3000 },
+      income: 28000,
     });
-    const result = forecast({
-      today: '2026-12-10',
-      opening: 100000,
-      recurring: [schedule({ id: 'Pay', amount: 90000, anchorDate: '2026-12-22', categoryId: INCOME_CATEGORY_ID })],
-      matches: [],
-      budget: { ...base, categories: [category('car', 0, true)] },
-    });
-    expect(result.to).toBe('2026-12-31');
-    // No share of it is to come, so all it has is set aside already.
-    expect(result.setAside).toBe(25000);
-    expect(result.events.map((event) => event.name)).toEqual(['Pay']);
+    const play = (hidden: boolean) =>
+      forecast({
+        today: '2026-12-10',
+        opening: 100000,
+        recurring: [schedule({ id: 'Pay', amount: 90000, anchorDate: '2026-12-22', categoryId: INCOME_CATEGORY_ID })],
+        matches: [],
+        budget: { ...base, categories: base.categories.map((each) => ({ ...each, hidden })) },
+      });
+    const result = play(true);
+    expect(result.events.map((event) => event.name)).toEqual(expect.arrayContaining(['car', 'food', 'Pay']));
+    expect(result).toEqual(play(false));
   });
 
   describe('says whether the budget balances', () => {

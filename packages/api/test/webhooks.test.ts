@@ -522,7 +522,10 @@ describe('Monzo webhooks', () => {
     const available = Object.fromEntries(
       budget.groups[0].categories.map((line: { name: string; available: number }) => [line.name, line.available]),
     );
-    expect(available).toEqual({ Expenses: 140000, Savings: before + 301250 });
+    // Nothing in Expenses says it needs the money, so auto budget takes it back, having found it split.
+    expect(available).toEqual({ Expenses: 0, Savings: before + 441250 });
+    const { runs } = (await m.call('GET', '/budget/auto/runs')).body;
+    expect(runs[0].outcome.steps[0]).toMatchObject({ categoryName: 'Expenses', amount: -140000, reason: { kind: 'overfunded', goal: 0 } });
     expect(budget.readyToAssign).toBe(0);
   });
 

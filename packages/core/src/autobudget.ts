@@ -30,7 +30,8 @@ export interface AutoBudgetStep {
  *
  * - `overfunded`: its target asks for `goal` in all and it had `had` towards
  *   it, so what it could spare went back to Ready to Assign. With no target
- *   (`rule` is null), its scheduled payments still to come need `goal`.
+ *   (`rule` is null), its scheduled payments still to come need `goal`, which
+ *   is nothing without any.
  * - `overspend`: it was overspent this month by `overspent`. With `ahead`, a
  *   month still to come had that much less than nothing in it, as more had been
  *   taken out of it there than it had.
@@ -137,8 +138,10 @@ function paymentsNeed({ schedules, paid, today }: AutoBudgetInput, own: (categor
  *
  * One without a target is overfunded when it has more than its scheduled
  * payments still need (see `paymentsNeed`): a payment you've cancelled, say,
- * or one that came to less than was set aside. Without payments either, or
- * hidden, it's left alone: nothing says how much is too much for it.
+ * or one that came to less than was set aside. Without payments either, it
+ * needs nothing, so it gives back all it has. It's only left alone when a
+ * payment's amount isn't known, or when it has no payments and its target
+ * starts in a later month. Hiding a category makes no difference.
  */
 function overfunded(input: AutoBudgetInput, nextPayDay: IsoDate | undefined): (AutoBudgetStep & { reason: { kind: 'overfunded' } })[] {
   const { budget, schedules, paid, today } = input;
@@ -161,11 +164,11 @@ function overfunded(input: AutoBudgetInput, nextPayDay: IsoDate | undefined): (A
   // What's left over from this month is in next month's money too; overspending isn't.
   const needs = paymentsNeed(input, (id) => (next.get(id) ?? 0) - Math.max(now.get(id) ?? 0, 0));
   return lines.flatMap((line): (AutoBudgetStep & { reason: { kind: 'overfunded' } })[] => {
-    if (line.hidden) return [];
     // One that comes round at least monthly, snoozed, asks for nothing this month, but what's there is still for it.
     if (line.targetRule && isShortTarget(line.targetRule) && line.targetSnoozed) return [];
     if (!line.targetRule || !line.targetProgress) {
-      const need = needs.get(line.id) ?? null;
+      const toStart = budget.targets.some((target) => target.categoryId === line.id && target.month > month && target.amount !== null);
+      const need = needs.has(line.id) ? (needs.get(line.id) as Minor | null) : toStart ? null : 0;
       if (need === null || line.available <= need) return [];
       const reason = { kind: 'overfunded' as const, rule: null, goal: need, had: line.available };
       return [{ month, categoryId: line.id, amount: need - line.available, reason }];
@@ -406,7 +409,7 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   // Funds a month's targets: each time one falls due, by date, then shares of longer ones.
   const fundTargets = (month: Month) => {
     const targets = ordered.flatMap((line) => {
-      const found = line.hidden ? null : targetFor(line.id, month);
+      const found = targetFor(line.id, month);
       if (!found) return [];
       return [{ id: line.id, ...found, funding: funding(month, line.id) }];
     });

@@ -137,7 +137,7 @@ function Overspent() {
   const show = (children: ReactNode) => card('Overspent', children, <Muted small>This month</Muted>);
   if (budget.error) return show(<Alert type="error" title={budget.error.message} />);
   if (!budget.data) return null;
-  const over = budget.data.groups.flatMap((group) => group.categories).filter((line) => !line.hidden && line.available < 0);
+  const over = budget.data.groups.flatMap((group) => group.categories).filter((line) => line.available < 0);
   if (over.length === 0) return null;
   return show(
     <Flex vertical gap={8} data-testid="overspent">
