@@ -1,6 +1,14 @@
 import type { Minor } from '@budget/core';
 import { Input, InputNumber, Select, Switch, Typography } from 'antd';
-import { useId, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode, type TableHTMLAttributes } from 'react';
+import {
+  useId,
+  useState,
+  type ButtonHTMLAttributes,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+  type TableHTMLAttributes,
+} from 'react';
 import { amountType, money } from './format.ts';
 
 /** An amount of money, red when negative and green when positive. */
@@ -191,19 +199,27 @@ export function NumberField({
   precision?: number;
   prefix?: string;
 }) {
+  // What's being typed, until it's left. A value that comes back between two digits, once it's
+  // saved, would be written out as £5.00 with the next digit put on the end of that.
+  const [typed, setTyped] = useState<number | null>(null);
   return (
     <Field {...field}>
       {(id) => (
         <InputNumber
           id={id}
-          value={value}
+          value={typed ?? value}
           min={min}
           max={max}
           precision={precision}
           inputMode={precision === 0 ? 'numeric' : 'decimal'}
           prefix={prefix}
           style={{ width: '100%' }}
-          onChange={(next) => typeof next === 'number' && onChange(next)}
+          onChange={(next) => {
+            if (typeof next !== 'number') return;
+            setTyped(next);
+            onChange(next);
+          }}
+          onBlur={() => setTyped(null)}
         />
       )}
     </Field>
