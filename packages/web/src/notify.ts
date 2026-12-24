@@ -21,10 +21,10 @@ export function notifySuccess(message: string) {
   notification?.success({ title: message, placement: 'topRight' });
 }
 
-/** Notices that stay until they're hidden, such as the pot moves waiting to be made. */
+/** Notices that stay until they're hidden or closed, such as the pot moves waiting to be made. */
 export const notices = {
   show({ key, title, description }: { key: string; title: string; description: ReactNode }) {
-    notification?.info({ key, title, description, duration: 0, closeIcon: false, placement: 'topRight' });
+    notification?.info({ key, title, description, duration: 0, placement: 'topRight' });
   },
   hide(key: string) {
     notification?.destroy(key);

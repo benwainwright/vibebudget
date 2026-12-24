@@ -423,22 +423,23 @@ async function syncPotsIfOn(queryClient: QueryClient) {
   // Fetched fresh, as the pots page may not have been opened yet.
   const status = await queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 }).catch(() => null);
   if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;
-  const cancel = () => {
+  // The buttons can still be pressed while the notice fades away, so only the first press, or the time running out, counts.
+  let settled = false;
+  const settle = (then: () => void) => () => {
+    if (settled) return;
+    settled = true;
     stopWaitingPotSync(queryClient);
-    notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.');
+    then();
   };
+  const move = settle(() => void syncPots(queryClient));
+  const cancel = settle(() => notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.'));
+  // Closing the notice only puts it out of the way: the moves are still made when the time is up.
   notices.show({
     key: POT_NOTICE_ID,
     title: `Moving money between pots in ${POT_CONFIRM_MS / 1000} seconds`,
-    description: createElement(PotSyncNotice, { moves: describeMoves(status.plan.transfers), onCancel: cancel }),
+    description: createElement(PotSyncNotice, { moves: describeMoves(status.plan.transfers), onMove: move, onCancel: cancel }),
   });
-  potTimers.set(
-    queryClient,
-    setTimeout(() => {
-      notices.hide(POT_NOTICE_ID);
-      void syncPots(queryClient);
-    }, POT_CONFIRM_MS),
-  );
+  potTimers.set(queryClient, setTimeout(move, POT_CONFIRM_MS));
 }
 
 type PotSyncResult = Awaited<ReturnType<typeof syncPotsRequest>>;
