@@ -640,6 +640,30 @@ describe('BudgetPage', () => {
     expect(screen.getByRole('checkbox', { name: 'Select all of Empty' })).toBeDisabled();
   });
 
+  it('ticks a category or group by pressing its row, but not by pressing its controls', async () => {
+    setup();
+    const { user } = renderApp(`/budget/${month}`);
+    const rent = await screen.findByTestId('category-Rent');
+    const box = within(rent).getByRole('checkbox', { name: 'Select Rent' });
+    await user.click(rent);
+    expect(box).toBeChecked();
+    await user.click(rent);
+    expect(box).not.toBeChecked();
+
+    await user.click(screen.getByLabelText('Assigned to Rent'));
+    await user.click(screen.getByRole('button', { name: 'Target for Rent' }));
+    // The panel opens outside the row, but React passes on its presses.
+    await user.click(await screen.findByRole('dialog', { name: 'Target for Rent' }));
+    expect(box).not.toBeChecked();
+
+    const group = screen.getByTestId('group-Bills');
+    await user.click(group);
+    expect(within(group).getByRole('checkbox')).toBeChecked();
+    expect(box).toBeChecked();
+    await user.click(group);
+    expect(box).not.toBeChecked();
+  });
+
   it('shows the totals in red when what’s ticked is overspent, and along the bottom on a narrow screen', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,

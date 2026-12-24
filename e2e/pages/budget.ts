@@ -43,6 +43,11 @@ export class BudgetPage extends Component {
     await this.page.getByRole('checkbox', { name: group ? `Select all of ${name}` : `Select ${name}`, exact: true }).click();
   }
 
+  /** Presses a category's or group's row in its corner, away from its controls. */
+  async pressRow(row: Locator) {
+    await row.click({ position: { x: 3, y: 3 } });
+  }
+
   /** The totals of what's ticked. */
   get summary(): Locator {
     return this.page.getByRole('region', { name: 'Summary' });

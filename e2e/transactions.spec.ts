@@ -61,7 +61,20 @@ test('shows only the transactions with a tag', async () => {
   await expect.poll(() => transactions.payees()).toHaveLength(4);
 });
 
-test('shows only a payee’s transactions by pressing one, and opens the payee to tag it', async () => {
+test('ticks a transaction by pressing its row, but not by pressing its controls', async () => {
+  const { transactions, page } = app;
+  await transactions.pressRow('Cinema');
+  await expect(transactions.ticked('Cinema')).toBeChecked();
+  await app.page.screenshot({ path: 'test-results/row-ticked.png' });
+  // The field is swapped for another as it's pressed.
+  await transactions.category('Cinema').click();
+  await page.keyboard.press('Escape');
+  await expect(transactions.ticked('Cinema')).toBeChecked();
+  await transactions.pressRow('Cinema');
+  await expect(transactions.ticked('Cinema')).not.toBeChecked();
+});
+
+test('shows only a payee’s transactions by pressing its name, and opens the payee to tag it', async () => {
   const { transactions, payees } = app;
   await transactions.showPayee('Village Bakery');
   await expect.poll(() => transactions.payees()).toEqual(['Village Bakery']);
@@ -197,7 +210,7 @@ test('settles a pending payment by hand, and the bank’s settling it later does
   await expect(transactions.category('Deli')).toHaveValue('Fun');
 });
 
-test('shows a day’s transfers as one entry, opened by pressing it, unless that’s turned off', async () => {
+test('shows a day’s transfers as one entry, opened by pressing its name, unless that’s turned off', async () => {
   const { transactions } = app;
   const cash = (await api.account('Cash', 0)).id;
   await api.transaction(cash, '', 20, { categoryId: 'transfer', transferAccountId: current });
@@ -207,7 +220,7 @@ test('shows a day’s transfers as one entry, opened by pressing it, unless that
   await expect(transactions.collapsedTransfers).toContainText('2 transfers');
   await expect(transactions.collapsedTransfers).toContainText('£15.00');
   await expect(transactions.transaction('Transfer')).toHaveCount(0);
-  await transactions.collapsedTransfers.getByText('£15.00').click();
+  await transactions.collapsedTransfers.getByRole('button', { name: /^2 transfers on/ }).click();
   await expect(transactions.transaction('Transfer')).toHaveCount(2);
 
   await transactions.collapseTransfers.click();

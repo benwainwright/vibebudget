@@ -360,7 +360,8 @@ describe('PayeesPage', () => {
     await user.type(screen.getByLabelText('Search payees'), 'tesco');
     expect(screen.queryByTestId('payee-Coffee')).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
-    await user.click(screen.getByLabelText('Choose Tesco'));
+    // Anywhere on the row will do.
+    await user.click(within(screen.getByTestId('payee-Tesco')).getByText('Tesco'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));

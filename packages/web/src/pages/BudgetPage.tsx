@@ -33,7 +33,7 @@ import { TargetProgressBar } from '../components/TargetProgressBar.tsx';
 import { money } from '../format.ts';
 import { isUnsaved } from '../cache.ts';
 import { queries, useAutoBudget, useBudget, useOptimistic, useRebudget } from '../queries.ts';
-import { Muted, PlainButton } from '../ui.tsx';
+import { Muted, PlainButton, pressableRow } from '../ui.tsx';
 import { categoryMonthLink, searchLink } from '../searchLink.ts';
 
 function ReadyToAssign({ amount }: { amount: number }) {
@@ -219,6 +219,7 @@ function GroupRows({
 }) {
   const ids = group.categories.map((category) => category.id);
   const count = ids.filter((id) => ticked.has(id)).length;
+  const allTicked = count > 0 && count === ids.length;
   const assign = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number }) =>
       unwrap(
@@ -269,15 +270,19 @@ function GroupRows({
   });
   return (
     <>
-      <tr className="app-table-group" data-testid={`group-${group.name}`}>
+      <tr
+        className="app-table-group"
+        data-testid={`group-${group.name}`}
+        {...(ids.length > 0 && pressableRow(() => onTick(ids, !allTicked)))}
+      >
         <td>
           <Flex gap={8} align="center">
             <Checkbox
               className="category-tick"
               aria-label={`Select all of ${group.name}`}
               disabled={ids.length === 0}
-              checked={count > 0 && count === ids.length}
-              indeterminate={count > 0 && count < ids.length}
+              checked={allTicked}
+              indeterminate={count > 0 && !allTicked}
               onChange={(event) => onTick(ids, event.target.checked)}
             />
             <button type="button" className="group-toggle" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle}>
@@ -291,7 +296,11 @@ function GroupRows({
         <td className="num">{money(group.available)}</td>
       </tr>
       {(expanded ? group.categories : []).map((category) => (
-        <tr key={category.id} data-testid={`category-${category.name}`}>
+        <tr
+          key={category.id}
+          data-testid={`category-${category.name}`}
+          {...pressableRow(() => onTick([category.id], !ticked.has(category.id)))}
+        >
           <td>
             <Flex gap={8} align="flex-start">
               <Checkbox

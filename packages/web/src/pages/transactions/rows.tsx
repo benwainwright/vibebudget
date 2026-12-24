@@ -21,14 +21,14 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import { Button, Checkbox, Dropdown, Flex, Input, Tag, Typography, type MenuProps } from 'antd';
-import { cloneElement, useState, type MouseEvent } from 'react';
+import { cloneElement, useState } from 'react';
 import { Link } from 'react-router';
 import { fromChoice, LazyCategorySelect, toChoice } from '../../components/CategorySelect.tsx';
 import { DeleteButton } from '../../components/DeleteButton.tsx';
 import { splitNames } from '../../labels.ts';
 import { formatDate } from '../../format.ts';
 import { payeeLink } from '../../searchLink.ts';
-import { Amount, Muted, PlainButton } from '../../ui.tsx';
+import { Amount, Muted, PlainButton, pressableRow } from '../../ui.tsx';
 import type { DialogChoice } from './TransactionDialog.tsx';
 import type { TransactionActions } from './useTransactionActions.ts';
 
@@ -135,28 +135,8 @@ function AmountCells({ amount, balance, context }: { amount: number; balance: nu
   );
 }
 
-/** Where pressing a row does something else, or would too easily be meant for a control there. */
-const ROW_CONTROLS = 'a, button, .c-pick, .c-cat, .c-act';
-
-/** Makes pressing a row, anywhere without a control of its own, show only its payee's transactions. */
-function payeeRow(payee: string, context: RowContext) {
-  return payee === '' ? {} : pressableRow(() => context.onPayee(payee));
-}
-
-/** Makes pressing a row, anywhere without a control of its own, do something. */
-function pressableRow(onPress: () => void) {
-  return {
-    'data-pressable': true,
-    onClick: (event: MouseEvent<HTMLTableRowElement>) => {
-      const target = event.target as Element;
-      // React also passes on presses in menus the row opened, which aren't in it.
-      if (!event.currentTarget.contains(target) || target.closest(ROW_CONTROLS)) return;
-      // Selecting text to copy it ends in a click too.
-      if (String(window.getSelection()) !== '') return;
-      onPress();
-    },
-  };
-}
+/** Choosing a category swaps the field for another as it's pressed, so the press counts as on its cell. */
+const CATEGORY_CELL = '.c-cat';
 
 /** The payee's name, which shows only its transactions, and a way to it on the Payees page if it's listed there. */
 function PayeeName({ payee, listed, context }: { payee: string; listed: boolean; context: RowContext }) {
@@ -178,7 +158,12 @@ function PayeeName({ payee, listed, context }: { payee: string; listed: boolean;
 /** A card payment the bank hasn't settled yet, which can already have a category chosen. */
 export function PendingRow({ payment, balance, context }: { payment: PendingTransaction; balance?: number; context: RowContext }) {
   return (
-    <tr data-testid={`pending-${payment.payee}`} className="app-table-muted" {...payeeRow(payment.payee, context)}>
+    <tr
+      data-testid={`pending-${payment.payee}`}
+      className="app-table-muted"
+      // It can't be ticked, so pressing it shows only its payee's transactions.
+      {...(payment.payee && pressableRow(() => context.onPayee(payment.payee), `${CATEGORY_CELL}, .c-act`))}
+    >
       <td className="c-pick" />
       <DateCells date={payment.date} accountId={payment.accountId} context={context} />
       <td className="c-payee">
@@ -317,16 +302,17 @@ export function TransactionRow({
   inGroup?: boolean;
 }) {
   const open = (kind: NonNullable<DialogChoice>['kind']) => () => context.onDialog({ kind, transaction });
+  const picked = context.picked.has(transaction.id);
   return (
     <tr
       data-testid={`transaction-${transaction.payee}`}
       className={inGroup ? 'tx-in-group' : undefined}
-      {...payeeRow(transaction.payee, context)}
+      {...pressableRow(() => context.onPick(transaction.id, !picked), CATEGORY_CELL)}
     >
       <td className="c-pick">
         <Checkbox
           aria-label={`Choose ${transaction.payee}`}
-          checked={context.picked.has(transaction.id)}
+          checked={picked}
           onChange={(event) => context.onPick(transaction.id, event.target.checked)}
         />
       </td>
@@ -357,7 +343,7 @@ export function TransactionRow({
   );
 }
 
-/** A day's transfers as one entry: how many, with which accounts, and what they come to. Pressing it lists them under it. */
+/** A day's transfers as one entry: how many, with which accounts, and what they come to. Pressing its name lists them under it. */
 export function TransfersRow({
   date,
   transfers,
@@ -373,16 +359,18 @@ export function TransfersRow({
 }) {
   const label = `${transfers.length} transfers`;
   const chosen = transfers.filter((transfer) => context.picked.has(transfer.id)).length;
+  const allChosen = chosen === transfers.length;
+  const choose = (on: boolean) => transfers.forEach((transfer) => context.onPick(transfer.id, on));
   const others = new Set(transfers.map((transfer) => transfer.transferAccountId && context.accountName.get(transfer.transferAccountId)));
   return (
     <>
-      <tr data-testid={`transfers-${date}`} className="tx-transfers" {...pressableRow(onToggle)}>
+      <tr data-testid={`transfers-${date}`} className="tx-transfers" {...pressableRow(() => choose(!allChosen))}>
         <td className="c-pick">
           <Checkbox
             aria-label={`Choose ${label} on ${formatDate(date)}`}
-            checked={chosen === transfers.length}
-            indeterminate={chosen > 0 && chosen < transfers.length}
-            onChange={(event) => transfers.forEach((transfer) => context.onPick(transfer.id, event.target.checked))}
+            checked={allChosen}
+            indeterminate={chosen > 0 && !allChosen}
+            onChange={(event) => choose(event.target.checked)}
           />
         </td>
         <td className="c-date" style={{ whiteSpace: 'nowrap' }}>

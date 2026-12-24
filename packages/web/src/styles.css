@@ -388,9 +388,12 @@ a > .recent-pill {
 .report-amount:focus-visible {
   text-decoration: underline;
 }
-/* Pressing a transaction shows only its payee's, except on its controls. */
-.tx-table tr[data-pressable] > td:not(.c-pick, .c-cat, .c-act) {
+/* Pressing a row ticks it, except on its controls. */
+tr[data-pressable] {
   cursor: pointer;
+}
+.tx-table tr:not(.tx-transfers) > .c-cat {
+  cursor: default;
 }
 /* A day's transfers as one entry, quieter than what was spent, and those listed under it. */
 .tx-table .tx-transfers > td {

@@ -6,6 +6,7 @@ import {
   type ButtonHTMLAttributes,
   type CSSProperties,
   type HTMLAttributes,
+  type MouseEvent,
   type ReactNode,
   type TableHTMLAttributes,
 } from 'react';
@@ -151,6 +152,28 @@ export function SelectField<T extends string>({
 export function PlainButton({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   // Popovers add a class of their own while open, which mustn't drop ours.
   return <button type="button" className={className ? `plain-button ${className}` : 'plain-button'} {...props} />;
+}
+
+/** What does something of its own when pressed, so a row it's in doesn't act too. */
+const CONTROLS = 'a, button, input, label, .ant-select';
+
+/**
+ * Makes pressing a row, anywhere without a control of its own, do something,
+ * such as tick its checkbox: spread onto the row. `except` picks out any
+ * other parts to leave alone.
+ */
+export function pressableRow(onPress: () => void, except?: string) {
+  return {
+    'data-pressable': true,
+    onClick: (event: MouseEvent<HTMLElement>) => {
+      const target = event.target as Element;
+      // React also passes on presses in menus, popovers and panels the row opened, which aren't in it.
+      if (!event.currentTarget.contains(target) || target.closest(except ? `${CONTROLS}, ${except}` : CONTROLS)) return;
+      // Selecting text to copy it ends in a click too.
+      if (String(window.getSelection()) !== '') return;
+      onPress();
+    },
+  };
 }
 
 /** A labelled on/off switch, with help under it. */

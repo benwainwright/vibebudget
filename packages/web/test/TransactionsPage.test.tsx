@@ -104,10 +104,10 @@ describe('a transaction’s payee', () => {
     });
   const search = () => screen.getByRole('combobox', { name: 'Search transactions' });
 
-  it('is what pressing a row, or its name, shows only the transactions of', async () => {
+  it('is what pressing its name shows only the transactions of', async () => {
     const api = start();
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.click(within(await screen.findByTestId('transaction-Landlord')).getByText('-£1,200.00'));
+    await user.click(await screen.findByRole('button', { name: 'Show only Landlord' }));
     await waitFor(() => expect(search()).toHaveValue('payee = Landlord'));
     await waitFor(() => {
       const query = api.sent('GET', '/api/transactions').at(-1)?.query;
@@ -116,7 +116,7 @@ describe('a transaction’s payee', () => {
       expect(query?.get('accountId')).toBe('acc-1');
     });
     // Again changes nothing.
-    await user.click(within(await screen.findByTestId('transaction-Landlord')).getByText('-£1,200.00'));
+    await user.click(await screen.findByRole('button', { name: 'Show only Landlord' }));
     expect(search()).toHaveValue('payee = Landlord');
     await user.click(await screen.findByRole('button', { name: 'Show only Employer' }));
     await waitFor(() => expect(search()).toHaveValue('payee = Employer'));
@@ -145,17 +145,24 @@ describe('a transaction’s payee', () => {
     await waitFor(() => expect(pending).toHaveTextContent('£496.50'));
   });
 
-  it('stays unfiltered when pressing a row’s controls, selecting text, or a row with no payee', async () => {
+  it('is ticked by pressing its row, but not by pressing the row’s controls or selecting text', async () => {
     start();
     const { user } = renderApp('/transactions?accountId=acc-1');
     const landlord = await screen.findByTestId('transaction-Landlord');
-    await user.click(within(landlord).getByLabelText('Choose Landlord'));
-    await user.click(landlord.querySelector('.c-act') as Element);
+    const box = within(landlord).getByRole('checkbox', { name: 'Choose Landlord' });
+    await user.click(within(landlord).getByText('-£1,200.00'));
+    expect(box).toBeChecked();
+    await user.click(landlord.querySelector('.c-pick') as Element);
+    expect(box).not.toBeChecked();
+    // Its own box changes it just the once.
+    await user.click(box);
+    expect(box).toBeChecked();
+    await user.click(within(landlord).getByLabelText('Category for Landlord'));
+    await user.keyboard('{Escape}');
     // Its menu opens outside the row, but React passes on its presses.
     await user.click(within(landlord).getByRole('button', { name: 'More for Landlord' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
-    await user.click(screen.getByText('NO NAME'));
     const memo = within(landlord).getByText('RENT');
     await user.pointer([
       { keys: '[MouseLeft>]', target: memo, offset: 0 },
@@ -163,6 +170,7 @@ describe('a transaction’s payee', () => {
       { keys: '[/MouseLeft]', target: memo, offset: 4 },
     ]);
     expect(String(window.getSelection())).toBe('RENT');
+    expect(box).toBeChecked();
     expect(search()).toHaveValue('');
   });
 

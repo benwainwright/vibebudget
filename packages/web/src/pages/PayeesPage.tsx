@@ -12,7 +12,7 @@ import { tidyTags } from '../components/EditTransactionForm.tsx';
 import { MoreRows, useDrawnRows } from '../components/MoreRows.tsx';
 import { SlideIn } from '../components/SlideIn.tsx';
 import { IMPORTED_DATA, useOptimistic, usePayees, useSimilarPayees } from '../queries.ts';
-import { Field, Muted, PageHeader, rowTestId } from '../ui.tsx';
+import { Field, Muted, PageHeader, pressableRow, rowTestId } from '../ui.tsx';
 
 /** Gives the chosen payees one name, and adds rules so later transactions get it too. */
 function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => void }) {
@@ -242,7 +242,10 @@ function Payees({ linked }: { linked: string }) {
         dataSource={shown.slice(0, drawn)}
         loading={payees.isPending}
         pagination={false}
-        onRow={rowTestId((payee) => `payee-${payee.name}`)}
+        onRow={(payee) => ({
+          ...rowTestId<PayeeSummary>(({ name }) => `payee-${name}`)(payee),
+          ...(payee.name !== TRANSFER_PAYEE && pressableRow(() => toggle(payee.name, !selected.includes(payee.name)))),
+        })}
         locale={{ emptyText: payees.data ? (all.length === 0 ? 'No payees yet.' : 'No payees match.') : ' ' }}
         columns={[
           {

@@ -181,6 +181,34 @@ test('totals up the categories ticked, and keeps them from month to month', asyn
   await expect(budget.summary).toHaveCount(0);
 });
 
+test('ticks a category or group by pressing its row, but not by pressing its controls', async () => {
+  const { budget, page } = app;
+  await budget.pressRow(budget.category('Rent'));
+  await expect(budget.summary).toContainText('Rent');
+  await budget.pressRow(budget.firstGroup);
+  await expect(budget.summary).toHaveCount(0);
+
+  // Dragging over an amount to select it, letting go outside its field.
+  const field = (await budget.assigned('Rent').boundingBox())!;
+  const row = (await budget.category('Rent').boundingBox())!;
+  await page.mouse.move(field.x + field.width - 4, field.y + field.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(field.x + 10, row.y + row.height - 3, { steps: 4 });
+  await page.mouse.up();
+  await expect(budget.summary).toHaveCount(0);
+
+  await budget.openTarget('Rent');
+  await page.keyboard.press('Escape');
+  await expect(budget.targetDialog('Rent')).toBeHidden();
+  await expect(budget.summary).toHaveCount(0);
+  // Straight from typing an amount.
+  await budget.assigned('Rent').click();
+  await budget.pressRow(budget.category('Rent'));
+  await expect(budget.summary).toContainText('Rent');
+  await page.screenshot({ path: 'test-results/budget-row-ticked.png' });
+  await budget.summary.getByRole('button', { name: 'Clear selection' }).click();
+});
+
 test('lists what a category’s activity is made of, from its amount', async () => {
   const { budget, page } = app;
   const activity = await budget.openActivity('Groceries');

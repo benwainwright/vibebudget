@@ -37,12 +37,12 @@ describe('a day’s transfers', () => {
     expect(group).toHaveTextContent('-£15.00');
   });
 
-  it('are listed under their entry by pressing it, and put away by pressing its name', async () => {
+  it('are listed under their entry by pressing its name, and put away by pressing it again', async () => {
     const { user } = setup();
     const group = await screen.findByTestId(GROUP);
-    await user.click(within(group).getByText('-£15.00'));
-    expect(shown()).toEqual([GROUP, 'transaction-Transfer', 'transaction-Transfer', 'transaction-Shop', 'transaction-Transfer']);
     const name = within(group).getByRole('button', { name: /^2 transfers on/ });
+    await user.click(name);
+    expect(shown()).toEqual([GROUP, 'transaction-Transfer', 'transaction-Transfer', 'transaction-Shop', 'transaction-Transfer']);
     expect(name).toHaveAttribute('aria-expanded', 'true');
     await user.click(name);
     expect(shown()).toHaveLength(3);
@@ -50,10 +50,11 @@ describe('a day’s transfers', () => {
 
   it('are chosen together', async () => {
     const { user } = setup();
-    const box = within(await screen.findByTestId(GROUP)).getByRole('checkbox');
-    await user.click(box);
+    const group = await screen.findByTestId(GROUP);
+    await user.click(within(group).getByRole('checkbox'));
     expect(await screen.findByText('2 transactions chosen')).toBeInTheDocument();
-    await user.click(box);
+    // Anywhere else on the entry does the same.
+    await user.click(within(group).getByText('-£15.00'));
     await waitFor(() => expect(screen.queryByText('2 transactions chosen')).toBeNull());
     await user.click(screen.getByRole('checkbox', { name: 'Choose all shown' }));
     expect(await screen.findByText('4 transactions chosen')).toBeInTheDocument();

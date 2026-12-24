@@ -59,9 +59,20 @@ export class TransactionsPage extends Component {
     await this.option(category).click();
   }
 
-  /** Presses a transaction, away from its controls, to show only its payee's. */
-  async showPayee(payee: string) {
+  /** Presses a transaction, away from its controls, to tick it. */
+  async pressRow(payee: string) {
     await this.transaction(payee).locator('.c-amt').click();
+  }
+
+  ticked(payee: string): Locator {
+    return this.transaction(payee).getByRole('checkbox', { name: `Choose ${payee}` });
+  }
+
+  /** Presses a transaction's payee, to show only theirs. */
+  async showPayee(payee: string) {
+    await this.transaction(payee)
+      .getByRole('button', { name: `Show only ${payee}` })
+      .click();
   }
 
   /** Goes to a transaction's payee on the Payees page. */
