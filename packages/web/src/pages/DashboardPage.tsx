@@ -14,7 +14,6 @@ import { Link, useNavigate } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { DashboardCustomiser } from '../components/DashboardCustomiser.tsx';
 import { ErrorBoundary, Failed } from '../components/ErrorBoundary.tsx';
-import { useForecastTargets } from '../components/ForecastReport.tsx';
 import { PanelLink, usePanelState } from '../components/SlideIn.tsx';
 import { RecentTransactions } from '../components/RecentTransactions.tsx';
 import { UpcomingPayments } from '../components/UpcomingPayments.tsx';
@@ -245,8 +244,7 @@ const FORECAST_MONTHS = 12;
 
 /** Whether money runs out in the year ahead, or bills need what's set aside for longer targets. */
 function ForecastSummary() {
-  const [targets] = useForecastTargets();
-  const forecast = useForecast({ months: String(FORECAST_MONTHS) }, targets);
+  const forecast = useForecast({ months: String(FORECAST_MONTHS) });
   const link = <Link to={`/reports?tab=forecast&months=${FORECAST_MONTHS}`}>See the forecast</Link>;
   if (forecast.error) return <Alert type="error" title={forecast.error.message} />;
   if (!forecast.data) return <Skeleton active paragraph={{ rows: 1 }} />;
@@ -272,8 +270,7 @@ function ForecastSummary() {
       )}
       <Muted small>
         At its lowest, on {formatDate(lowest.date)}, you’d have <Amount value={lowest.balance} />
-        {lowest.setAside > 0 ? `, and ${money(lowest.setAside)} set aside for longer targets` : ''}. Targets spend{' '}
-        {targets === 'funded' ? 'what’s funded for them' : 'in full'}.
+        {lowest.setAside > 0 ? `, and ${money(lowest.setAside)} set aside for longer targets` : ''}. Targets spend what’s funded for them.
       </Muted>
       {link}
     </Flex>

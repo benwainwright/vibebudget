@@ -542,18 +542,15 @@ describe('forecast report', () => {
       expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80000, balance: -58000 }),
     ]);
     // Nothing was on hand in November, so December builds a buffer up to its lowest, and January loses some.
-    expect(result.previousLowest).toEqual({ date: '2026-11-01', balance: 0, setAside: 0 });
     expect(result.months.slice(0, 2).map((month: { growth: number }) => month.growth)).toEqual([22000, -80000]);
     expect((await t.call('GET', '/reports/forecast?months=0')).body.to).toBe('2026-12-31');
-    // A target spends what's funded for it, once Ready to Assign is shared out, or with targets=full, all of it.
+    // A target spends what's funded for it, once Ready to Assign is shared out.
     const food = await category('Food');
     await t.call('PUT', `/budget/2026-12/categories/${food.id}/target`, { amount: 500000 });
     await t.call('PUT', `/budget/2026-12/categories/${food.id}`, { amount: 5000 });
-    const target = async (query: string) =>
-      (await t.call('GET', `/reports/forecast?months=0${query}`)).body.events.find((event: { kind: string }) => event.kind === 'target');
-    expect(await target('')).toMatchObject({ date: '2026-12-31', name: 'Food', amount: -102000, target: -500000, funded: 102000 });
-    expect(await target('&targets=full')).toMatchObject({ amount: -500000, funded: 102000 });
-    expect((await t.call('GET', '/reports/forecast?targets=maybe')).status).toBe(400);
+    const target = async () =>
+      (await t.call('GET', '/reports/forecast?months=0')).body.events.find((event: { kind: string }) => event.kind === 'target');
+    expect(await target()).toMatchObject({ date: '2026-12-31', name: 'Food', amount: -102000, target: -500000, funded: 102000 });
     expect((await t.call('GET', '/reports/forecast?months=61')).status).toBe(400);
     // Or any days still to come, up to five years ahead.
     const between = await t.call('GET', '/reports/forecast?from=2027-01-10&to=2027-02-10');

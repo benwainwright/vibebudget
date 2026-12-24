@@ -3,7 +3,6 @@ import {
   currentMonth,
   type HistoryCursor,
   type HistoryShow,
-  type ForecastTargets,
   type IsoDate,
   type Month,
   NO_CATEGORY,
@@ -210,10 +209,10 @@ export const queries = {
       queryFn: () => unwrap(client.transactions[':id']['pending-options'].$get({ param: { id } })),
       staleTime: 0,
     }),
-  forecast: (ahead: ForecastAhead, targets: ForecastTargets) =>
+  forecast: (ahead: ForecastAhead) =>
     queryOptions({
-      queryKey: ['reports', 'forecast', ahead, targets],
-      queryFn: () => unwrap(client.reports.forecast.$get({ query: { ...ahead, targets } })),
+      queryKey: ['reports', 'forecast', ahead],
+      queryFn: () => unwrap(client.reports.forecast.$get({ query: ahead })),
       // Any change to the budget, schedules or balances changes it, so it's worked out each time it shows.
       staleTime: 0,
     }),
@@ -307,7 +306,7 @@ export const useAwaiting = () => useQuery(queries.awaiting());
 export const useDashboardLayout = () => useQuery(queries.dashboardLayout());
 export const useCategoryExplanation = (id: string) => useQuery(queries.categoryExplanation(id));
 export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
-export const useForecast = (ahead: ForecastAhead, targets: ForecastTargets) => useQuery(queries.forecast(ahead, targets));
+export const useForecast = (ahead: ForecastAhead) => useQuery(queries.forecast(ahead));
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>
   useInfiniteQuery({ ...queries.transactions(filters), enabled });
 

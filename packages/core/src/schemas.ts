@@ -4,7 +4,6 @@ import { FREQUENCIES, MAX_REPEAT, REPEAT_UNITS, type CustomFrequency } from './m
 import { parseQuery } from './query/index.ts';
 import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
 import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from './targets.ts';
-import { FORECAST_TARGETS } from './forecast.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
 export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
@@ -215,8 +214,6 @@ export const forecastQuerySchema = z
     months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(12),
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
-    /** Whether targets spend only what's funded for them, or all they ask for. */
-    targets: z.enum(FORECAST_TARGETS).default('funded'),
   })
   .refine(({ from, to }) => (from === undefined) === (to === undefined), 'Pick both the first day and the last')
   .refine(({ from = '', to = '' }) => from <= to, 'The first day must come before the last');

@@ -317,7 +317,6 @@ describe('snoozing a target', () => {
         recurring: [],
         matches: [],
         budget: { ...input([weekly('food', 1000, '2026-12-05'), { ...holiday, dueDate: '2026-12-28' }]), snoozes },
-        targets: 'full',
       }).events.map((event) => [event.name, event.date]);
     expect(events([])).toEqual([
       ['food', '2026-12-26'],

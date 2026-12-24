@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
-import { Api, MONTH } from './support.ts';
+import { Api } from './support.ts';
 
 // The home page's forecast, overspending and budget summary, arranging the
 // home page, and the spending and forecast reports.
@@ -34,21 +34,19 @@ test('says on the home page whether money stays above zero, and links to the for
   await expect(app.page).toHaveURL(/tab=forecast&months=12/);
   await expect(reports.dates('Next 12 months')).toBeVisible();
   await expect(app.page.getByText('There’s enough to pay every bill')).toBeVisible();
-  // Rent's target takes everything there is, so no buffer builds.
-  await expect(reports.bufferIn(MONTH)).toContainText('buffer up £0.00');
+  for (const title of ['Money on hand and set aside', 'Lowest on hand each month', 'Age of money']) {
+    await expect(reports.chart(title).locator('svg')).toBeVisible();
+  }
 });
 
-test('forecasts targets spent in full, which the home page then follows', async () => {
-  const { home, reports, shell } = app;
-  await reports.targetsSpend('In full');
-  await expect(app.page.getByText(/^Money runs out on /)).toBeVisible();
+test('forecasts other dates, and says what’s on hand on the day pointed at', async () => {
+  const { reports, shell } = app;
   await expect(reports.forecastTable).toBeVisible();
   await reports.showDates('To the end of next month');
   await expect(app.page).toHaveURL(/months=1/);
-
+  await reports.chart('Money on hand and set aside').hover();
+  await expect(reports.chart('Money on hand and set aside')).toContainText(/On hand-?£[\d,.]+Set aside£/);
   await shell.go('Home');
-  await expect(home.forecast).toContainText(/Money drops below zero on /);
-  await expect(home.forecast).toContainText('Targets spend in full');
 });
 
 test('warns about overspent categories', async () => {

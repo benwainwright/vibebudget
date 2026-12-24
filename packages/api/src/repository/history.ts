@@ -1,4 +1,13 @@
-import { INCOME_CATEGORY_ID, type BudgetChange, type BudgetMoveKind, type HistoryCursor, type HistoryShow, type Month } from '@budget/core';
+import {
+  APP_TIME_ZONE,
+  INCOME_CATEGORY_ID,
+  type BudgetChange,
+  type Budgeted,
+  type BudgetMoveKind,
+  type HistoryCursor,
+  type HistoryShow,
+  type Month,
+} from '@budget/core';
 import { inArray, sql, type SQL } from 'drizzle-orm';
 import type { SavedRun } from '../auto-budget.ts';
 import * as schema from '../db/schema.ts';
@@ -84,5 +93,31 @@ export class HistoryStore extends AccessTokenStore {
       limit ${limit}
     `);
     return (result as unknown as { rows: HistoryRow[] }).rows;
+  }
+
+  /**
+   * What was budgeted on each day for the months from `from`, by auto budget
+   * or by you, oldest first. Changes made before they were recorded, and runs
+   * since cleared away, are missing. Yours are recorded by the category's
+   * name, so those made before it was renamed are missing too.
+   */
+  async budgetedSince(from: Month): Promise<Budgeted[]> {
+    const { autoBudgetRuns: runs, budgetMoves: moves, categories } = schema;
+    const result = await this.db.execute(sql`
+      select to_char(at at time zone ${APP_TIME_ZONE}, 'YYYY-MM-DD') as date, month, category_id as "categoryId", sum(amount)::int as amount
+      from (
+        select ${runs.startedAt} as at, step ->> 'month' as month, step ->> 'categoryId' as category_id, (step ->> 'amount')::int as amount
+        from ${runs}, jsonb_array_elements(${runs.outcome} -> 'steps') as step
+        union all
+        select ${moves.createdAt}, ${moves.month}, ${categories.id}, (change ->> 'amount')::int
+        from ${moves}, jsonb_array_elements(${moves.changes}) as change
+        join ${categories} on ${categories.name} = change ->> 'name'
+      ) as budgeted
+      where month >= ${from}
+      group by 1, 2, 3
+      having sum(amount) <> 0
+      order by 1
+    `);
+    return (result as unknown as { rows: Budgeted[] }).rows;
   }
 }

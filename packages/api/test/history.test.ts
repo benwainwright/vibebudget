@@ -117,4 +117,31 @@ describe('history', () => {
     expect((await t.call('GET', `/history?before=${createdAt}`)).status).toBe(400);
     expect((await t.call('GET', '/history?show=nothing')).status).toBe(400);
   });
+
+  it('says what was budgeted on each day, by you and by auto budget', async () => {
+    const { food, fun } = await setUp();
+    await change(0, 'PUT', `/categories/${food}`, { amount: 5000 });
+    await change(1, 'PUT', `/categories/${food}`, { amount: 3000 });
+    // Put back the same day, so nothing changed.
+    await change(2, 'PUT', `/categories/${fun}`, { amount: 700 });
+    await change(3, 'PUT', `/categories/${fun}`, { amount: 0 });
+    await t.call('PUT', `/budget/2026-12/categories/${fun}/target`, { amount: 2000 });
+    t.setNow(new Date('2026-12-15T09:00:00Z'));
+    const run = (await t.call('POST', '/budget/auto')).body;
+    expect(run.steps.length).toBeGreaterThan(0);
+    const steps = (month: string) =>
+      run.steps
+        .filter((step: { month: string }) => step.month === month)
+        .map((step: { categoryId: string; amount: number }) => ({
+          date: '2026-12-15',
+          month,
+          categoryId: step.categoryId,
+          amount: step.amount,
+        }));
+
+    const all = await t.repository.budgetedSince('2026-12');
+    expect(all[0]).toEqual({ date: '2026-12-14', month: '2026-12', categoryId: food, amount: 3000 });
+    expect(all.slice(1)).toEqual([...steps('2026-12'), ...steps('2027-01')]);
+    expect(await t.repository.budgetedSince('2027-02')).toEqual([]);
+  });
 });

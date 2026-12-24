@@ -19,6 +19,21 @@ export function formatDate(isoDate: string): string {
   );
 }
 
+/** A day as "17 Dec". */
+export const dayMonth = (isoDate: string) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
+
+/** A day's month along a chart: "Feb", with the year on January ("Jan 2027"). */
+export const monthLabel = (isoDate: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    month: 'short',
+    ...(isoDate.slice(5, 7) === '01' ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+
+/** "1 day", "12 days". */
+export const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
+
 /** "Fri 4 Dec": a day in a month that's already plain. */
 export const dayOf = (isoDate: string) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(

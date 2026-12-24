@@ -173,7 +173,6 @@ describe('a payment changed just once', () => {
       recurring: [pay(), rent],
       matches: seen,
       budget,
-      targets: 'funded',
     });
     expect(result.events.map((event) => [event.date, event.name, event.amount, event.balance])).toEqual([
       ['2026-12-23', 'Salary', 440000, 490000],

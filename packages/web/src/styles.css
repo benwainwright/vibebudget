@@ -66,6 +66,28 @@ body {
   text-align: right;
   white-space: nowrap;
 }
+/* The crosshair shows where you are in a chart, so it needs no outline too. */
+.recharts-surface {
+  outline: none;
+  overflow: visible;
+}
+/* What a chart says about the point being pointed at. */
+.chart-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  max-width: 280px;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+.chart-details .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 /* Every column fits a phone, so what's on hand shows without scrolling sideways. */
 @media (max-width: 575px) {
   .app-table.ledger {

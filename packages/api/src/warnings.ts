@@ -1,15 +1,4 @@
-import {
-  addMonths,
-  billsAtRisk,
-  computeBudget,
-  forecast,
-  formatMoney,
-  monthOf,
-  payPeriod,
-  toIsoDate,
-  type ForecastTargets,
-  type IsoDate,
-} from '@budget/core';
+import { addMonths, billsAtRisk, computeBudget, forecast, formatMoney, monthOf, payPeriod, toIsoDate, type IsoDate } from '@budget/core';
 import { createECDH, createHash } from 'node:crypto';
 import { sendNotification } from 'web-push';
 import { withLock } from './lock.ts';
@@ -111,7 +100,6 @@ export class Warnings {
     const period = payPeriod(recurring, today);
     const risks = billsAtRisk(budget, recurring, matches, period, today, computeBudget(input, monthOf(period.to), month));
     const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
-    const targets: ForecastTargets = 'funded';
     const { firstShortDay, firstEmptyDay } = forecast({
       today,
       months: FORECAST_MONTHS,
@@ -119,7 +107,6 @@ export class Warnings {
       recurring,
       matches,
       budget: input,
-      targets,
       recent,
     });
 

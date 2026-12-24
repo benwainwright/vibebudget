@@ -57,21 +57,13 @@ export class ReportsPage extends Component {
     return this.page.getByRole('table', { name: 'Spending by tag and month' }).getByTestId(`tag-${tag}`);
   }
 
-  /** The bars for how much buffer each month builds. */
-  get buffer(): Locator {
-    return this.page.getByRole('img', { name: 'Buffer built each month' });
-  }
-
-  bufferIn(month: string): Locator {
-    return this.buffer.getByTestId(`buffer-${month}`);
+  /** One of the forecast's charts, by its title. */
+  chart(title: string): Locator {
+    return this.page.getByRole('group', { name: title });
   }
 
   get forecastTable(): Locator {
     return this.page.getByRole('table', { name: 'Forecast by month' });
-  }
-
-  async targetsSpend(choice: string) {
-    await this.page.getByRole('radiogroup', { name: 'Targets spend' }).getByText(choice).click();
   }
 
   /** The dates chosen: one of those offered, or "Your own dates". */
