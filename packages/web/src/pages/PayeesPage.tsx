@@ -3,7 +3,7 @@ import { CloseOutlined, MergeCellsOutlined, SearchOutlined } from '@ant-design/i
 import { Alert, AutoComplete, Button, Card, Checkbox, Flex, Input, Select, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { formatDate } from '../format.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
@@ -216,7 +216,7 @@ function Payees({ linked }: { linked: string }) {
       />
       <Muted>
         Choose payees that are really the same one and merge them. Their transactions get one name, and rules rename future ones as they
-        arrive. You can change those rules on the Rules page. Tag payees to find or categorise all of a kind, as in{' '}
+        arrive. You can change those rules in <Link to="/settings/rules">Rules</Link>. Tag payees to find or categorise all of a kind, as in{' '}
         <Typography.Text code>set category = Social where payee.tag = bar</Typography.Text>.
       </Muted>
       {payees.error && <Alert type="error" title={payees.error.message} />}

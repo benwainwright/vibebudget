@@ -4,7 +4,7 @@ import { Component, queryBox } from './component.ts';
 /** Scheduled transactions, found in past payments or added by hand. */
 export class ScheduledPage extends Component {
   async goto() {
-    await this.page.goto('/scheduled');
+    await this.page.goto('/settings/scheduled');
   }
 
   schedule(name: string): Locator {

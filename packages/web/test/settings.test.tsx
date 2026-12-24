@@ -1,0 +1,87 @@
+import { screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockApi, renderApp } from './harness.tsx';
+
+const api = () =>
+  mockApi({
+    'GET /api/accounts': [],
+    'GET /api/categories': { groups: [], categories: [] },
+    'GET /api/rules': [],
+    'GET /api/recurring': [],
+    'GET /api/payees': [
+      { name: 'Tesco', count: 1, lastDate: '2026-12-01', tags: [], renamedFrom: 0 },
+      { name: 'Bakery', count: 1, lastDate: '2026-12-01', tags: [], renamedFrom: 0 },
+    ],
+  });
+
+const PAGES = [
+  'Categories',
+  'Scheduled',
+  'Rules',
+  'Payees',
+  'Monzo pots',
+  'Notifications',
+  'Import and export',
+  'Access from other programs',
+];
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('settings', () => {
+  it('lists its pages, each with links to the others', async () => {
+    api();
+    const { user } = renderApp('/');
+    const menu = await screen.findByRole('navigation', { name: 'Main' });
+    await user.click(within(menu).getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    const list = screen.getByRole('navigation', { name: 'Settings' });
+    expect(within(list).getAllByRole('link')).toHaveLength(PAGES.length);
+    await user.click(within(list).getByRole('link', { name: /^Categories/ }));
+    for (const page of PAGES) {
+      const links = screen.getByRole('navigation', { name: 'Settings' });
+      await user.click(within(links).getByRole('link', { name: page }));
+      expect(await screen.findByRole('heading', { level: 2, name: new RegExp(`^${page}`) })).toBeInTheDocument();
+      expect(within(links).getByRole('link', { name: page })).toHaveAttribute('aria-current', 'page');
+    }
+  }, 20_000);
+
+  it('goes back to the list on a phone, where the links wouldn’t fit', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    api();
+    const { user } = renderApp('/settings/notifications');
+    expect(await screen.findByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Settings' })).not.toBeInTheDocument();
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/rules', 'Rules'],
+    ['/scheduled', 'Scheduled'],
+    ['/recurring', 'Scheduled'],
+    ['/categories', 'Categories'],
+    ['/data', 'Import and export'],
+    ['/payees', 'Payees'],
+  ])('still opens %s', async (path, page) => {
+    api();
+    renderApp(path);
+    expect(await screen.findByRole('link', { name: page, current: 'page' })).toBeInTheDocument();
+  });
+
+  it('keeps what an old address asked for', async () => {
+    api();
+    renderApp('/payees?payee=Bakery');
+    expect(await screen.findByTestId('payee-Bakery')).toBeInTheDocument();
+    expect(screen.getByLabelText('Search payees')).toHaveValue('Bakery');
+    expect(screen.queryByTestId('payee-Tesco')).not.toBeInTheDocument();
+  });
+});

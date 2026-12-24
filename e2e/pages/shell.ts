@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { E2E_PASSWORD } from '../../playwright.config.ts';
 import { Component } from './component.ts';
 
@@ -30,6 +30,16 @@ export class Shell extends Component {
 
   get mainMenu(): Locator {
     return this.page.getByRole('navigation', { name: 'Main' });
+  }
+
+  /** Goes to a settings page, by way of the list of them. */
+  async goToSetting(name: string) {
+    await this.go('Settings');
+    await this.page
+      .getByRole('navigation', { name: 'Settings' })
+      .getByRole('link', { name: new RegExp(`^${escape(name)}`) })
+      .click();
+    await expect(this.page).toHaveURL(/\/settings\/./);
   }
 
   /** Goes to a page from the sidebar's menu. */

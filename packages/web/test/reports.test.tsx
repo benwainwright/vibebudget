@@ -136,7 +136,7 @@ describe('pots in the sidebar', () => {
         return {};
       },
     });
-    const { user } = renderApp('/data');
+    const { user } = renderApp('/settings/data');
     const nav = await screen.findByTestId('pots-nav');
     expect(await within(nav).findByText('Bills')).toBeInTheDocument();
     expect(within(nav).getByText('£120.00')).toBeInTheDocument();
@@ -164,7 +164,7 @@ describe('pots in the sidebar', () => {
         hiddenPotIds: [],
       },
     });
-    renderApp('/data');
+    renderApp('/settings/data');
     const nav = await screen.findByTestId('pots-nav');
     expect(await within(nav).findByText('Joint')).toBeInTheDocument();
     expect(within(nav).getByText('No pots.')).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe('pots in the sidebar', () => {
         hiddenPotIds: [],
       },
     });
-    renderApp('/data');
+    renderApp('/settings/data');
     const nav = await screen.findByTestId('pots-nav');
     expect(await within(nav).findByText('Shown pot')).toBeInTheDocument();
     expect(within(nav).queryByText('Hidden pot')).not.toBeInTheDocument();
@@ -235,7 +235,7 @@ describe('pots in the sidebar', () => {
       },
       'GET /api/pots/all': { accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [holiday], error: null }], hiddenPotIds: [] },
     });
-    const { user } = renderApp('/data');
+    const { user } = renderApp('/settings/data');
     // The pot isn't listed with the accounts, only with the pots.
     const sidebar = await screen.findByTestId('pots-nav');
     expect(screen.getAllByText('Holiday')).toHaveLength(1);
@@ -305,14 +305,14 @@ describe('pots in the sidebar', () => {
 
   it('leaves the heading out without an account that has pots', async () => {
     mockApi({ 'GET /api/accounts': [account()], 'GET /api/pots/all': { accounts: [], hiddenPotIds: [] } });
-    renderApp('/data');
+    renderApp('/settings/data');
     await screen.findByText('Current');
     expect(screen.queryByTestId('pots-nav')).not.toBeInTheDocument();
   });
 
   it('says why the pots couldn’t load, rather than leaving them out', async () => {
     mockApi({ 'GET /api/accounts': [account()], 'GET /api/pots/all': { status: 500, body: { error: 'Monzo is down' } } });
-    renderApp('/data');
+    renderApp('/settings/data');
     expect(await screen.findByText('Couldn’t load the pots: Monzo is down')).toBeInTheDocument();
   });
 });

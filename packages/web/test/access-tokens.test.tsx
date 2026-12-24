@@ -25,7 +25,7 @@ function setup() {
       return { ok: true };
     },
   });
-  return { api, ...renderApp('/data') };
+  return { api, ...renderApp('/settings/access') };
 }
 
 describe('access tokens', () => {
@@ -67,11 +67,11 @@ describe('access tokens', () => {
 
   it('says when there are none, and when they can’t load', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': [] });
-    const { unmount } = renderApp('/data');
+    const { unmount } = renderApp('/settings/access');
     expect(await screen.findByText('No tokens yet.')).toBeInTheDocument();
     unmount();
     mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': { status: 500, body: { error: 'Tokens broke' } } });
-    renderApp('/data');
+    renderApp('/settings/access');
     expect(await screen.findByText('Tokens broke')).toBeInTheDocument();
   });
 });

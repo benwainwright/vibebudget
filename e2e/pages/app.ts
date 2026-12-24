@@ -6,7 +6,7 @@ import { DataPage } from './data.ts';
 import { AutoBudgetPage } from './autobudget.ts';
 import { CategorisePage, ComingUpPage, CoverPage, HomePage } from './home.ts';
 import { PayeesPage } from './payees.ts';
-import { PotPage } from './pots.ts';
+import { PotPage, PotSettingsPage } from './pots.ts';
 import { ReportsPage } from './reports.ts';
 import { RulesPage } from './rules.ts';
 import { ScheduledPage } from './scheduled.ts';
@@ -37,6 +37,7 @@ export class App {
   readonly data: DataPage;
   readonly payees: PayeesPage;
   readonly pot: PotPage;
+  readonly potSettings: PotSettingsPage;
 
   constructor(readonly page: Page) {
     this.shell = new Shell(page);
@@ -57,6 +58,7 @@ export class App {
     this.data = new DataPage(page);
     this.payees = new PayeesPage(page);
     this.pot = new PotPage(page);
+    this.potSettings = new PotSettingsPage(page);
   }
 
   /** The app in a new browser, before signing in. */

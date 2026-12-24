@@ -804,3 +804,45 @@ input[type='date'].ant-input::-webkit-date-and-time-value {
     bottom: calc(56px + 8px + env(safe-area-inset-bottom));
   }
 }
+
+/* The list of settings pages. */
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  color: inherit;
+}
+.settings-row + .settings-row {
+  border-top: 1px solid #f0f0f0;
+}
+.settings-row:hover {
+  background: #fafafa;
+  color: inherit;
+}
+.settings-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The links between settings pages, along the top of each. */
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.settings-tabs a {
+  padding: 8px 0;
+  color: inherit;
+  border-bottom: 2px solid transparent;
+}
+.settings-tabs a:hover,
+.settings-tabs a[aria-current='page'] {
+  color: #1677ff;
+}
+.settings-tabs a[aria-current='page'] {
+  border-bottom-color: #1677ff;
+}

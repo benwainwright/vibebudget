@@ -8,7 +8,7 @@ import { inOrder, isUnsaved, tempId } from '../cache.ts';
 import { DragHandle, SortableItem, SortableLane, SortableLanes, SortableRow, type Lane } from '../components/Sortable.tsx';
 import { money } from '../format.ts';
 import { DeleteButton } from '../components/DeleteButton.tsx';
-import { PotSelect, PotsPanel, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
+import { PotSelect, potProblem, type PotStatus } from '../components/PotsPanel.tsx';
 import { useCategories, useOptimistic, usePots } from '../queries.ts';
 import { Field, Muted, PageHeader } from '../ui.tsx';
 
@@ -175,7 +175,7 @@ export function CategoriesPage() {
   // Pots can be chosen once there is an account that has them.
   const pots = potStatus?.settings.accountId ? potStatus.pots : null;
   const potName = (id: string | null) => pots?.find((pot) => pot.id === id)?.name;
-  // Shown in every pot picker, so an empty list doesn't look like a bug. The pots box says why.
+  // Shown in every pot picker, so an empty list doesn't look like a bug. The Monzo pots settings say why.
   const problem = pots ? potProblem(potStatus as PotStatus) : null;
   // Money a pot keeps back, beyond what its categories have, because the bank won't let it go below a minimum.
   const held = (potId: string | null) => {
@@ -417,7 +417,6 @@ export function CategoriesPage() {
       <Card size="small">
         <AddForm label="Category group" onAdd={(name) => addGroup.mutate(name)} />
       </Card>
-      <PotsPanel />
     </Flex>
   );
 }

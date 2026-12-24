@@ -45,7 +45,7 @@ test('dismisses a payment the home page suggests scheduling', async () => {
 
 test('schedules a payment found in past transactions', async () => {
   const { scheduled, shell } = app;
-  await shell.go('Scheduled');
+  await shell.goToSetting('Scheduled');
   const form = await scheduled.scheduleFound('Netflix');
   await expect(form.name).toHaveValue('Netflix');
   await expect(form.amount).toHaveValue('10.99');

@@ -122,7 +122,7 @@ function PossibleSchedules() {
   const recent = (suggestions.data ?? []).filter((suggestion) => suggestion.lastDate >= since);
   if (recent.length === 0) return null;
   return (
-    <Card title={<CardTitle>Possible scheduled transactions</CardTitle>} extra={<Link to="/scheduled">Scheduled</Link>}>
+    <Card title={<CardTitle>Possible scheduled transactions</CardTitle>} extra={<Link to="/settings/scheduled">Scheduled</Link>}>
       <Flex vertical gap={12}>
         <Muted small>These recent payments look like they repeat.</Muted>
         <ScheduleSuggestions suggestions={recent} />

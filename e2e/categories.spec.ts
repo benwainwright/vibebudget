@@ -41,7 +41,7 @@ test('reorders categories and groups', async () => {
   // The budget shows them in the same order.
   await shell.go('Budget');
   await expect(app.budget.firstGroup).toHaveAttribute('data-testid', 'group-Day to day');
-  await shell.go('Categories');
+  await shell.goToSetting('Categories');
 });
 
 test('moves a category to another group', async () => {
@@ -56,7 +56,7 @@ test('hides a category from the budget, and shows it again', async () => {
   await shell.go('Budget');
   await expect(budget.category('Mobile')).toBeVisible();
   await expect(budget.category('Rent')).toHaveCount(0);
-  await shell.go('Categories');
+  await shell.goToSetting('Categories');
   await categories.hidden('Rent').click();
   await expect(categories.hidden('Rent')).not.toBeChecked();
 });
@@ -67,7 +67,7 @@ test('deletes a category, moving its transactions and money to another', async (
   await expect(categories.category('Takeaway')).toHaveCount(0);
   await shell.go('Budget');
   await expect(budget.available('Groceries')).toHaveText('£25.00');
-  await shell.go('Categories');
+  await shell.goToSetting('Categories');
 });
 
 test('deletes a group with categories in it, moving what they had to another', async () => {
@@ -79,7 +79,7 @@ test('deletes a group with categories in it, moving what they had to another', a
   await shell.go('Budget');
   await expect(budget.available('Groceries')).toHaveText('£37.00');
   await expect(budget.category('Mobile')).toHaveCount(0);
-  await shell.go('Categories');
+  await shell.goToSetting('Categories');
 });
 
 test('deletes an empty group', async () => {

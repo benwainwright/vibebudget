@@ -540,7 +540,7 @@ describe('deleting categories', () => {
       'DELETE /api/categories/games': { ok: true },
       'DELETE /api/groups/g2': { ok: true },
     });
-    const { user } = renderApp('/categories');
+    const { user } = renderApp('/settings/categories');
     await user.click(await screen.findByRole('button', { name: 'Delete Games' }));
     await user.click(await screen.findByLabelText('Move its transactions and money to', { selector: 'input' }));
     // Not to itself.

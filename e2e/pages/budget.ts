@@ -180,10 +180,10 @@ export class BudgetPage extends Component {
   }
 }
 
-/** Categories and their groups: adding, renaming, ordering, hiding and deleting, and keeping Monzo pots in step. */
+/** Categories and their groups: adding, renaming, ordering, hiding and deleting, and choosing their pots. */
 export class CategoriesPage extends Component {
   async goto() {
-    await this.page.goto('/categories');
+    await this.page.goto('/settings/categories');
   }
 
   group(name: string): Locator {
@@ -236,6 +236,8 @@ export class CategoriesPage extends Component {
   async moveToGroup(category: string, group: string) {
     const handle = this.handle(category);
     const target = this.group(group).locator('[data-testid^="category-"]').first();
+    // The mouse can only reach what's on screen.
+    await handle.scrollIntoViewIfNeeded();
     const [from, to] = await Promise.all([handle.boundingBox(), target.boundingBox()]);
     const x = from!.x + from!.width / 2;
     const y = from!.y + from!.height / 2;
@@ -268,34 +270,7 @@ export class CategoriesPage extends Component {
     await popover.getByRole('button', { name: 'Delete' }).click();
   }
 
-  get pots(): Locator {
-    return this.page.getByTestId('pots');
-  }
-
-  get potPlan(): Locator {
-    return this.pots.getByTestId('pot-plan');
-  }
-
-  get potHistory(): Locator {
-    return this.pots.getByTestId('pot-history');
-  }
-
-  get moveMoneySwitch(): Locator {
-    return this.pots.getByRole('switch', { name: /^Move money between pots/ });
-  }
-
-  get autoBudgetSwitch(): Locator {
-    return this.pots.getByRole('switch', { name: /^Auto budget by itself/ });
-  }
-
   async keepInPot(group: string, pot: string) {
     await this.pick(this.group(group), `Pot for ${group}`, pot);
-  }
-
-  /** Sets what must always stay in a pot. */
-  async setPotMinimum(pot: string, pounds: string) {
-    const field = this.pots.getByLabel(`Minimum in ${pot}`);
-    await field.fill(pounds);
-    await field.blur();
   }
 }

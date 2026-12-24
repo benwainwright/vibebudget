@@ -101,7 +101,7 @@ describe('a pot whose money counts as spent', () => {
     setup('invest', {
       'GET /api/pots': { settings, accounts: [{ id: 'acc-1', name: 'Monzo' }], pots, plan: null, error: null, recent: [] },
     });
-    const { user } = renderApp('/categories');
+    const { user } = renderApp('/settings/categories');
     await user.click(await screen.findByLabelText('Pot for Savings', { selector: 'input' }));
     await findOption('Rainy day');
     expect(screen.queryByTitle('Round-ups')).not.toBeInTheDocument();

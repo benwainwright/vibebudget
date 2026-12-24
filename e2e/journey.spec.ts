@@ -203,7 +203,7 @@ test('reconnects Monzo after its 90-day approval runs out', async () => {
 test('categorises new bank transactions with rules and recurring transactions', async () => {
   const { rules, scheduled, accounts, transactions, shell } = app;
   // A rule: anything roughly like "coffee shop" under £10 is Groceries.
-  await shell.go('Rules');
+  await shell.goToSetting('Rules');
   const rule = await rules.add();
   await rule.name.fill('Coffee');
   await rule.statement.fill('set category = Groceries where payee ~~ "cofee shop" and direction = out and amount <= 10');
@@ -211,7 +211,7 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await expect(rules.rule('Coffee')).toContainText('payee ~~ "cofee shop" and direction = out and amount <= 10');
 
   // A recurring transaction: the gym, between £20 and £50 a month.
-  await shell.go('Scheduled');
+  await shell.goToSetting('Scheduled');
   const schedule = await scheduled.add();
   await schedule.name.fill('Gym');
   await schedule.date.fill(TODAY);
@@ -226,7 +226,7 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await accounts.sync(ENABLE_BANKING);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
 
-  await shell.go('Scheduled');
+  await shell.goToSetting('Scheduled');
   await expect(scheduled.schedule('Gym')).toContainText('-£35.00');
   await scheduled.matches('Gym', '1 match');
   await expect(transactions.search).toHaveValue('schedule = Gym');
@@ -245,28 +245,29 @@ test('splits a transaction and schedules another from the transaction list', asy
   await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('35.00');
   await form.getByRole('button', { name: 'Save scheduled transaction' }).click();
   await expect(form).toBeHidden();
-  await shell.go('Scheduled');
+  await shell.goToSetting('Scheduled');
   await expect(scheduled.schedule('PureGym')).toContainText('£35.00');
 });
 
 test('keeps a Monzo pot in step with a category group, once moving money is switched on', async () => {
-  const { categories, shell } = app;
-  await shell.go('Categories');
-  await expect(categories.pots).toContainText('Preview only');
+  const { categories, potSettings, shell } = app;
+  await shell.goToSetting('Categories');
   await categories.keepInPot('Everyday', 'Bills');
-  await expect(categories.potPlan).toContainText('Transfers the app would make');
-  await expect(categories.potPlan).toContainText(/£[\d.,]+ into Bills/);
+  await shell.goToSetting('Monzo pots');
+  await expect(potSettings.pots).toContainText('Preview only');
+  await expect(potSettings.potPlan).toContainText('Transfers the app would make');
+  await expect(potSettings.potPlan).toContainText(/£[\d.,]+ into Bills/);
 
   // A switch only changes once its setting is saved in the cache, a moment after the click.
-  await categories.moveMoneySwitch.click();
-  await expect(categories.moveMoneySwitch).toBeChecked();
-  await expect(categories.pots).toContainText('Moving money');
+  await potSettings.moveMoneySwitch.click();
+  await expect(potSettings.moveMoneySwitch).toBeChecked();
+  await expect(potSettings.pots).toContainText('Moving money');
   // The switch counts as a change, so the pots are brought into line a moment later,
   // after the moves have been shown with a chance to stop them.
   await expect(app.page.getByText(/Moving money between pots in \d+ seconds/)).toBeVisible({ timeout: 20_000 });
   await expect(app.page.getByText('Moved money between 1 pot')).toBeVisible({ timeout: 25_000 });
-  await expect(categories.potPlan).toContainText('Your pots match your budget.');
-  await expect(categories.potHistory).toContainText('Done');
+  await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
+  await expect(potSettings.potHistory).toContainText('Done');
 });
 
 test('auto budget covers overspending first, which here takes Rent past its target', async () => {
@@ -295,11 +296,11 @@ test('shows a summary on the home page', async () => {
 
 test('merges payees, with a rule that renames them from then on', async () => {
   const { payees, rules, shell } = app;
-  await shell.go('Payees');
+  await shell.goToSetting('Payees');
   await payees.merge(['Grocer & Co', 'Landlord Ltd'], 'Everything');
   await expect(app.page.getByText(/^Renamed \d+ transactions? to Everything and added a rule$/)).toBeVisible();
   await expect(payees.payee('Everything')).toContainText('A rule renames to this');
-  await shell.go('Rules');
+  await shell.goToSetting('Rules');
   await expect(rules.rule('Rename to Everything')).toContainText('set payee = Everything where payee in ["Grocer & Co", "Landlord Ltd"]');
 });
 

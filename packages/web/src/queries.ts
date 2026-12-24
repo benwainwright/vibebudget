@@ -319,15 +319,16 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
     queryClient.prefetchQuery(queries.categories()),
     queryClient.prefetchQuery(queries.recurring()),
   ],
-  '/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
-  '/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
-  '/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories()), queryClient.prefetchQuery(queries.pots())],
+  '/settings/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
+  '/settings/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
+  '/settings': () => [],
+  '/settings/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories()), queryClient.prefetchQuery(queries.pots())],
+  '/settings/pots': (queryClient) => [queryClient.prefetchQuery(queries.pots())],
   '/reports': (queryClient) => {
     const { from, to } = presetRange(DEFAULT_PRESET);
     return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
   },
-  '/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],
-  '/data': () => [],
+  '/settings/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],
 };
 
 /** Fetches what every page needs, so moving around the app never waits. Fresh data is left alone. */
@@ -424,7 +425,7 @@ async function syncPotsIfOn(queryClient: QueryClient) {
   if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;
   const cancel = () => {
     stopWaitingPotSync(queryClient);
-    notifySuccess('Pots left as they are. Use “Sync pots now” on the Categories page when you’re ready.');
+    notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.');
   };
   notices.show({
     key: POT_NOTICE_ID,

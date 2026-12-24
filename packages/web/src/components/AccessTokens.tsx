@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
 import { formatDate } from '../format.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
-import { CardTitle, Muted, TextField } from '../ui.tsx';
+import { Muted, TextField } from '../ui.tsx';
 
 const KEY = ['access-tokens'];
 
@@ -71,7 +71,7 @@ export function AccessTokens() {
   });
 
   return (
-    <Card title={<CardTitle>Access from other programs</CardTitle>}>
+    <Card>
       <Flex vertical gap={16}>
         <Muted>
           An access token lets a program or script use this app’s API, as if signed in, by sending it as{' '}

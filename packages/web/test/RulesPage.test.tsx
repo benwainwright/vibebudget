@@ -64,7 +64,7 @@ describe('RulesPage', () => {
   it('puts each rule’s switch and buttons under it on a phone', async () => {
     onPhone();
     setup();
-    renderApp('/rules');
+    renderApp('/settings/rules');
     const row = await screen.findByTestId('rule-Londis');
     expect(screen.queryByRole('columnheader', { name: 'On' })).not.toBeInTheDocument();
     expect(within(row).getByLabelText('Londis is on')).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('RulesPage', () => {
 
   it('lists rules in order, written as what they set and where', async () => {
     setup();
-    renderApp('/rules');
+    renderApp('/settings/rules');
     const row = await screen.findByTestId('rule-Londis');
     // Coloured as the search box colours it.
     expect(await within(row).findByText('Groceries')).toHaveAttribute('data-role', 'value');
@@ -89,7 +89,7 @@ describe('RulesPage', () => {
 
   it('edits the name a rule renames payees to', async () => {
     const api = setup({ 'PATCH /api/rules/r3': { ...tesco, payee: 'Tesco Express' } });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Edit Tesco' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
@@ -114,7 +114,7 @@ describe('RulesPage', () => {
       'GET /api/categories': { groups, categories: [{ ...categories[1], id: 'other', name: 'Snacks', sortOrder: 0 }, ...categories] },
       'PATCH /api/rules/r2': coffee,
     });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Edit Coffee' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     await user.type(within(form).getByRole('combobox', { name: 'Rule' }), ' or payee ~ cafe');
@@ -127,7 +127,7 @@ describe('RulesPage', () => {
   it('sets a memo, or clears it with ""', async () => {
     const film = { ...tesco, id: 'r6', name: 'Film', query: 'payee ~ odeon', payee: null, memo: 'Film night' };
     const api = setup({ 'GET /api/rules': [film], 'PATCH /api/rules/r6': film });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     expect(await screen.findByTestId('rule-Film')).toHaveTextContent('set memo = "Film night" where payee ~ odeon');
     for (const [written, memo] of [
       ['" Date night "', 'Date night'],
@@ -150,7 +150,7 @@ describe('RulesPage', () => {
       'PATCH /api/rules/r1': { ...londis, enabled: false },
       'DELETE /api/rules/r2': { ok: true },
     });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     await moveItem(user, 'Londis', 'down');
     await waitFor(() => expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3', 'r4', 'r5'] }));
     await moveItem(user, 'Coffee', 'up');
@@ -165,7 +165,7 @@ describe('RulesPage', () => {
   it('applies rules to saved transactions', async () => {
     let result = { categorised: 3, linked: 1, renamed: 0, memos: 0 };
     const api = setup({ 'POST /api/rules/apply': () => result });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Apply rules' }));
     expect(await screen.findByText('Categorised 3 transactions and linked 1 to recurring transactions')).toBeInTheDocument();
     result = { categorised: 1, linked: 0, renamed: 2, memos: 4 };
@@ -198,7 +198,7 @@ describe('RulesPage', () => {
           : { count: 0, examples: [] },
       'POST /api/rules': { status: 201, body: londis },
     });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     expect(await screen.findByText('No rules yet.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
@@ -264,7 +264,7 @@ describe('RulesPage', () => {
       'POST /api/rules/apply': { categorised: 2, linked: 0, renamed: 0, memos: 0 },
       'POST /api/rules/r9/recategorise': { recategorised: 3 },
     });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     await user.type(within(form).getByLabelText('Name'), 'Savings');
@@ -296,7 +296,7 @@ describe('RulesPage', () => {
       'POST /api/rules/preview': { status: 400, body: { error: 'Bad query' } },
       'PUT /api/rules/order': { status: 500, body: { error: 'Reorder failed' } },
     });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Edit Londis' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Londis');
@@ -323,7 +323,7 @@ describe('RulesPage', () => {
       'GET /api/rules': { status: 500, body: { error: 'Rules broke' } },
       'POST /api/rules/apply': { status: 500, body: { error: 'Apply broke' } },
     });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     expect(await screen.findByText('Rules broke')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Apply rules' }));
     expect(await screen.findByText('Apply broke')).toBeInTheDocument();
@@ -336,7 +336,7 @@ describe('RulesPage', () => {
 
   it('lists rules before categories and accounts load, by the ids they have', async () => {
     mockApi({ 'GET /api/rules': [londis, atm] });
-    renderApp('/rules');
+    renderApp('/settings/rules');
     expect(await screen.findByTestId('rule-Londis')).toHaveTextContent('set category = groceries where');
     expect(screen.getByTestId('rule-Cash')).toHaveTextContent('set transfer = acc-2 where');
   });

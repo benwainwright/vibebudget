@@ -14,7 +14,7 @@ describe('import and export', () => {
   it('exports everything to a file', async () => {
     const save = vi.spyOn(download, 'save').mockImplementation(() => undefined);
     mockApi({ 'GET /api/accounts': [], 'GET /api/export': file });
-    const { user } = renderApp('/data');
+    const { user } = renderApp('/settings/data');
     await user.click(await screen.findByRole('button', { name: 'Export everything' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(JSON.stringify(file), 'budget-2026-12-16.json'));
     expect(await screen.findByText('Exported 2 transactions')).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('import and export', () => {
       'GET /api/accounts': [],
       'POST /api/import': { accounts: 3, transactions: 120 },
     });
-    const { user } = renderApp('/data');
+    const { user } = renderApp('/settings/data');
     const importButton = await screen.findByRole('button', { name: 'Import' });
     expect(importButton).toBeDisabled();
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -76,7 +76,7 @@ describe('import and export', () => {
       'POST /api/import': { status: 400, body: { error: 'This isn’t a Budget export file' } },
       'GET /api/export': { status: 500, body: { error: 'Down' } },
     });
-    const { user } = renderApp('/data');
+    const { user } = renderApp('/settings/data');
     await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['{}'], 'other.json'));
     await user.click(await screen.findByRole('button', { name: 'Import' }));
     await user.click(await screen.findByRole('button', { name: 'Replace everything' }));

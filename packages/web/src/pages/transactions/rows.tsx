@@ -71,7 +71,7 @@ export interface RowContext {
 /** The schedule a transaction was matched to, opening it for editing. */
 function ScheduleTag({ id, name }: { id: string; name: string | undefined }) {
   return (
-    <Link to={`/scheduled?edit=${id}`} title="Edit this schedule">
+    <Link to={`/settings/scheduled?edit=${id}`} title="Edit this schedule">
       <Tag color="purple" icon={<RetweetOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
         {name ?? 'Recurring'}
       </Tag>

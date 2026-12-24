@@ -1,15 +1,11 @@
 import {
-  AppstoreOutlined,
   BankOutlined,
   BarChartOutlined,
-  FilterOutlined,
   HomeOutlined,
   EllipsisOutlined,
   PlusOutlined,
   LogoutOutlined,
-  ScheduleOutlined,
-  SwapOutlined,
-  TeamOutlined,
+  SettingOutlined,
   UnorderedListOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
@@ -69,12 +65,8 @@ const PAGES = [
   { to: '/budget', label: 'Budget', icon: <WalletOutlined aria-hidden /> },
   { to: '/accounts', label: 'Accounts', icon: <BankOutlined aria-hidden /> },
   { to: '/transactions', label: 'Transactions', icon: <UnorderedListOutlined aria-hidden /> },
-  { to: '/rules', label: 'Rules', icon: <FilterOutlined aria-hidden /> },
-  { to: '/payees', label: 'Payees', icon: <TeamOutlined aria-hidden /> },
-  { to: '/scheduled', label: 'Scheduled', icon: <ScheduleOutlined aria-hidden /> },
-  { to: '/categories', label: 'Categories', icon: <AppstoreOutlined aria-hidden /> },
   { to: '/reports', label: 'Reports', icon: <BarChartOutlined aria-hidden /> },
-  { to: '/data', label: 'Import and export', icon: <SwapOutlined aria-hidden /> },
+  { to: '/settings', label: 'Settings', icon: <SettingOutlined aria-hidden /> },
 ];
 
 /** Text and controls on the dark header and sidebar, as Ant Design's layout has them. */

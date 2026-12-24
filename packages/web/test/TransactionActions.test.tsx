@@ -199,7 +199,7 @@ describe('split transactions', () => {
 describe('scheduled transaction form', () => {
   it('saves a one-off payment, and checks its date and amount', async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'GET /api/recurring': [], 'POST /api/recurring': { status: 201, body: {} } });
-    const { user } = renderApp('/scheduled');
+    const { user } = renderApp('/settings/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Add scheduled transaction' }));
     const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await user.type(within(form).getByLabelText('Name'), 'Car tax');
@@ -304,7 +304,7 @@ describe('transfers', () => {
   it('can’t be chosen to merge on the Payees page', async () => {
     const payee = (name: string) => ({ name, count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: [] });
     setup([], { 'GET /api/payees': [payee('Transfer'), payee('Tesco')], 'GET /api/payees/similar': [] });
-    renderApp('/payees');
+    renderApp('/settings/payees');
     expect(await screen.findByTestId('payee-Transfer')).toBeInTheDocument();
     expect(screen.getByLabelText('Choose Tesco')).toBeInTheDocument();
     expect(screen.queryByLabelText('Choose Transfer')).not.toBeInTheDocument();

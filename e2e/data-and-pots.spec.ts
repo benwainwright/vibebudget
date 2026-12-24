@@ -30,6 +30,7 @@ test.afterAll(async () => {
 });
 
 test('makes a read-only access token that another program can use, until revoked', async ({ playwright }) => {
+  await app.data.gotoTokens();
   const token = await app.data.makeToken('Statement check');
   expect(token).toMatch(/^budget_pat_/);
   const other = await playwright.request.newContext({ extraHTTPHeaders: { authorization: `Bearer ${token}` } });
@@ -47,6 +48,7 @@ test('makes a read-only access token that another program can use, until revoked
 });
 
 test('exports everything to a file', async () => {
+  await app.data.goto();
   const download = await app.data.export();
   expect(download.suggestedFilename()).toMatch(/^budget-\d{4}-\d{2}-\d{2}\.json$/);
   exported = test.info().outputPath(download.suggestedFilename());
@@ -72,7 +74,7 @@ test('imports a file, replacing everything that was there', async () => {
 
 test('searches payees', async () => {
   const { payees, shell } = app;
-  await shell.go('Payees');
+  await shell.goToSetting('Payees');
   await expect(payees.payee('Bakery')).toBeVisible();
   await payees.search('bak');
   await expect(payees.payee('Bakery')).toBeVisible();
@@ -95,14 +97,14 @@ test('tags a payee, and finds its transactions by the tag', async () => {
 test('suggests payees to merge, and merges one in a tap', async () => {
   const { payees, shell } = app;
   await api.transaction(current, 'SQ *BAKERY 1234', -2);
-  await shell.go('Payees');
+  await shell.goToSetting('Payees');
   await payees.checkForDuplicates();
   await expect(payees.suggestion('Bakery')).toContainText('SQ *BAKERY 1234');
   await payees.mergeSuggestion('Bakery');
   await expect(payees.suggestion('Bakery')).toHaveCount(0);
   await expect(payees.payee('SQ *BAKERY 1234')).toHaveCount(0);
   await expect(payees.payee('Bakery')).toBeVisible();
-  await shell.go('Rules');
+  await shell.goToSetting('Rules');
   await expect(app.rules.rules).toContainText(['Rename to Bakery']);
 });
 
@@ -194,17 +196,19 @@ test('hides a pot from the sidebar', async () => {
 });
 
 test('leaves a pot’s minimum in it, keeping the rest of what would come out', async () => {
-  const { categories, shell } = app;
+  const { categories, potSettings, shell } = app;
   // Groceries has £46 left, so Holiday's £100 would come down to £46.
   await api.assign(groceries, 50);
-  await shell.go('Categories');
+  await shell.goToSetting('Categories');
   await categories.keepInPot('Everyday', 'Holiday');
-  await expect(categories.potPlan).toContainText('£54.00 out of Holiday');
+  await shell.goToSetting('Monzo pots');
+  await expect(potSettings.potPlan).toContainText('£54.00 out of Holiday');
 
-  await categories.setPotMinimum('Holiday', '80');
-  await expect(categories.potPlan).toContainText('£34.00 stays in Holiday, to keep its £80.00 minimum.');
-  await expect(categories.potPlan).toContainText('£20.00 out of Holiday');
-  await expect(categories.group('Everyday')).toContainText('£34.00 held by minimum');
+  await potSettings.setPotMinimum('Holiday', '80');
+  await expect(potSettings.potPlan).toContainText('£34.00 stays in Holiday, to keep its £80.00 minimum.');
+  await expect(potSettings.potPlan).toContainText('£20.00 out of Holiday');
   await app.reload();
-  await expect(categories.pots.getByLabel('Minimum in Holiday')).toHaveValue('80.00');
+  await expect(potSettings.pots.getByLabel('Minimum in Holiday')).toHaveValue('80.00');
+  await shell.goToSetting('Categories');
+  await expect(categories.group('Everyday')).toContainText('£34.00 held by minimum');
 });

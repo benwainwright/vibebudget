@@ -220,7 +220,7 @@ describe('PayeesPage', () => {
       tags: [],
     }));
     mockApi({ 'GET /api/payees': many });
-    const { user } = renderApp('/payees');
+    const { user } = renderApp('/settings/payees');
     expect(await screen.findByTestId('payee-Payee 24')).toBeInTheDocument();
     expect(screen.queryByTestId('payee-Payee 25')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Load more' }));
@@ -236,7 +236,7 @@ describe('PayeesPage', () => {
 
   it('finds payees by their tags as well as their names', async () => {
     mockApi({ 'GET /api/payees': payees });
-    const { user } = renderApp('/payees');
+    const { user } = renderApp('/settings/payees');
     await user.type(await screen.findByLabelText('Search payees'), 'caf');
     expect(screen.getByTestId('payee-Coffee')).toBeInTheDocument();
     expect(screen.queryByTestId('payee-Tesco')).not.toBeInTheDocument();
@@ -252,7 +252,7 @@ describe('PayeesPage', () => {
       'GET /api/payees': payees,
       'PUT /api/payees/tags': () => (refuse ? { status: 400, body: { error: 'No' } } : { payee: 'Tesco', tags: [] }),
     });
-    const { user } = renderApp('/payees');
+    const { user } = renderApp('/settings/payees');
     const tags = (await screen.findByLabelText('Tags for TESCO STORES 123', { selector: 'input' })) as HTMLElement;
     await user.type(tags, 'ca');
     await user.click(await screen.findByRole('option', { name: 'cafe' }));
@@ -288,7 +288,7 @@ describe('PayeesPage', () => {
       },
       'POST /api/payees/merge': { renamed: 4, rules: [] },
     });
-    const { user } = renderApp('/payees');
+    const { user } = renderApp('/settings/payees');
     await user.click(await screen.findByRole('button', { name: /Check for duplicates/ }));
     const list = await screen.findByRole('list', { name: 'Payees to merge' });
     expect(screen.getByText('7 payees may have more than one name')).toBeInTheDocument();
@@ -326,7 +326,7 @@ describe('PayeesPage', () => {
   it('checks for duplicates only when asked, and again each time you ask', async () => {
     let similar: unknown = [];
     const api = mockApi({ 'GET /api/payees': payees, 'GET /api/payees/similar': () => similar });
-    const { user } = renderApp('/payees');
+    const { user } = renderApp('/settings/payees');
     await screen.findByTestId('payee-Tesco');
     const check = screen.getByRole('button', { name: /Check for duplicates/ });
     expect(api.sent('GET', '/api/payees/similar')).toHaveLength(0);
@@ -351,7 +351,7 @@ describe('PayeesPage', () => {
       'GET /api/payees': payees,
       'POST /api/payees/merge': { renamed: 4, rules: [{ id: 'a' }, { id: 'b' }] },
     });
-    const { user } = renderApp('/payees');
+    const { user } = renderApp('/settings/payees');
     expect(within(await screen.findByTestId('payee-Tesco')).getByText('2 rules rename to this')).toBeInTheDocument();
     expect(within(screen.getByTestId('payee-Tesco Express')).getByText('A rule renames to this')).toBeInTheDocument();
     const merge = screen.getByRole('button', { name: 'Merge payees' });
@@ -388,7 +388,7 @@ describe('PayeesPage', () => {
   it('merges without rules, to a new name, and reports errors', async () => {
     let reply: unknown = { renamed: 1, rules: [{ id: 'a' }] };
     const api = mockApi({ 'GET /api/payees': payees, 'POST /api/payees/merge': () => reply });
-    const { user } = renderApp('/payees');
+    const { user } = renderApp('/settings/payees');
     await user.click(await screen.findByLabelText('Choose Coffee'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
@@ -431,11 +431,11 @@ describe('PayeesPage', () => {
 
   it('says when there are no payees, and shows errors', async () => {
     mockApi({ 'GET /api/payees': [] });
-    const { unmount } = renderApp('/payees');
+    const { unmount } = renderApp('/settings/payees');
     expect(await screen.findByText('No payees yet.')).toBeInTheDocument();
     unmount();
     mockApi({ 'GET /api/payees': { status: 500, body: { error: 'Payees broke' } } });
-    renderApp('/payees');
+    renderApp('/settings/payees');
     expect(await screen.findByText('Payees broke', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });

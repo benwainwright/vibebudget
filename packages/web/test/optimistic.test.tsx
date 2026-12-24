@@ -335,7 +335,7 @@ describe('more optimistic writes', () => {
 
   it('closes the rule form without saving', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/rules': [] });
-    const { user } = renderApp('/rules');
+    const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Add rule' }));
     await screen.findByRole('form', { name: 'Rule' });
     await user.click(screen.getByRole('button', { name: 'Close' }));

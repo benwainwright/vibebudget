@@ -4,7 +4,7 @@ import { Component } from './component.ts';
 /** Rules, which categorise and rename transactions. */
 export class RulesPage extends Component {
   async goto() {
-    await this.page.goto('/rules');
+    await this.page.goto('/settings/rules');
   }
 
   rule(name: string): Locator {

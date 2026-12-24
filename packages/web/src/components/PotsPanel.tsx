@@ -2,6 +2,7 @@ import type { PotSettings } from '@budget/core';
 import { Alert, Button, Card, Flex, Select, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
 import { money } from '../format.ts';
 import { queries, syncPots, useAccounts, useOptimistic, usePots } from '../queries.ts';
@@ -83,21 +84,18 @@ export function PotsPanel() {
   return (
     <Card data-testid="pots">
       <Flex vertical gap={12}>
-        <Flex justify="space-between" align="center">
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            Monzo pots
-          </Typography.Title>
-          {settings.accountId && (
+        {settings.accountId && (
+          <div>
             <Tag color={settings.enabled ? 'green' : 'default'}>{settings.enabled ? 'Moving money' : 'Preview only'}</Tag>
-          )}
-        </Flex>
+          </div>
+        )}
         {settings.accountId === null ? (
           <Muted>Link a Monzo account to keep its pots in step with your budget.</Muted>
         ) : (
           <>
             <Muted>
-              Choose a pot for a group or category below, and the money available in it is kept in that pot. Money you assign to later
-              months is kept in the later pot until it’s needed.
+              Choose a pot for a group or category in <Link to="/settings/categories">Categories</Link>, and the money available in it is
+              kept in that pot. Money you assign to later months is kept in the later pot until it’s needed.
             </Muted>
             {data.error && <Alert type="error" title="Couldn’t read your pots from Monzo" description={data.error} />}
             {!data.error && data.pots.length === 0 && (

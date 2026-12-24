@@ -4,7 +4,7 @@ import { quoteValue } from '@budget/core';
 export const searchLink = (query: string) => `/transactions?q=${encodeURIComponent(query)}`;
 
 /** The payees page, showing one payee, ready to be tagged. */
-export const payeeLink = (payee: string) => `/payees?payee=${encodeURIComponent(payee)}`;
+export const payeeLink = (payee: string) => `/settings/payees?payee=${encodeURIComponent(payee)}`;
 
 /** The search for a field's value, quoted if it needs it. */
 export const clause = (field: string, value: string) => `${field} = ${quoteValue(value)}`;

@@ -4,7 +4,12 @@ import { Component } from './component.ts';
 /** Exporting everything to a file, and importing one. */
 export class DataPage extends Component {
   async goto() {
-    await this.page.goto('/data');
+    await this.page.goto('/settings/data');
+  }
+
+  /** The access tokens, on a page of their own. */
+  async gotoTokens() {
+    await this.page.goto('/settings/access');
   }
 
   async export() {

@@ -37,7 +37,7 @@ export function ComingUpPage() {
 
   return (
     <Flex vertical gap={16}>
-      <PageHeader title="Coming up" extra={<Link to="/scheduled">Scheduled transactions</Link>} />
+      <PageHeader title="Coming up" extra={<Link to="/settings/scheduled">Scheduled transactions</Link>} />
       <Muted>Changing a payment here changes just that one. Later ones stay as scheduled.</Muted>
       <Flex vertical gap={4}>
         <Flex gap={12} wrap>

@@ -159,7 +159,7 @@ describe('changing one payment that’s coming up', () => {
 
   it('opens with what you chose, and puts it back as scheduled', async () => {
     const api = setup({ ...pay, ...early });
-    const { user, sheet } = await open('/scheduled');
+    const { user, sheet } = await open('/settings/scheduled');
     expect(screen.getByText(NOTE)).toBeInTheDocument();
     expect(sheet.getByLabelText('Part 1 amount')).toHaveValue('1400.00');
     expect(sheet.getByTestId('rest')).toHaveTextContent('Ready to Assign');

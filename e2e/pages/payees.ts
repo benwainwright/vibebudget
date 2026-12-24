@@ -4,7 +4,7 @@ import { Component } from './component.ts';
 /** Payees: searching them, tagging them, and merging some into one. */
 export class PayeesPage extends Component {
   async goto() {
-    await this.page.goto('/payees');
+    await this.page.goto('/settings/payees');
   }
 
   payee(name: string): Locator {

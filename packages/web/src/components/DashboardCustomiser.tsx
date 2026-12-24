@@ -2,7 +2,6 @@ import type { DashboardLayout, DashboardSection } from '@budget/core';
 import { DragHandle, SortableItem, SortableList } from './Sortable.tsx';
 import { Flex, Select, Switch, Typography } from 'antd';
 import { useCategories } from '../queries.ts';
-import { PushSwitch } from './PushSwitch.tsx';
 import { Muted } from '../ui.tsx';
 import { SlideIn } from './SlideIn.tsx';
 
@@ -97,10 +96,6 @@ export function DashboardCustomiser({
             onChange={(chosen: string[]) => onChange({ ...layout, categories: chosen })}
             style={{ width: '100%' }}
           />
-        </Flex>
-        <Flex vertical gap={6}>
-          <Typography.Text strong>Notifications</Typography.Text>
-          <PushSwitch />
         </Flex>
       </Flex>
     </SlideIn>

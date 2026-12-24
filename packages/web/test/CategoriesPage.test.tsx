@@ -38,7 +38,7 @@ function setup(extra: Record<string, unknown> = {}) {
 describe('CategoriesPage', () => {
   it('lists groups and categories in order', async () => {
     setup();
-    renderApp('/categories');
+    renderApp('/settings/categories');
     const bills = await screen.findByTestId('group-Bills');
     expect(
       within(bills)
@@ -72,7 +72,7 @@ describe('CategoriesPage', () => {
         return { ok: true };
       },
     });
-    const { user } = renderApp('/categories');
+    const { user } = renderApp('/settings/categories');
     await screen.findByTestId('group-Bills');
 
     await user.type(screen.getByLabelText('Category group name'), 'Savings{Enter}');
@@ -131,7 +131,7 @@ describe('CategoriesPage', () => {
       'PUT /api/categories/order': categories,
       'POST /api/categories': () => new Promise(() => undefined),
     });
-    const { user } = renderApp('/categories');
+    const { user } = renderApp('/settings/categories');
     await screen.findByTestId('group-Fun');
     // A category still being saved keeps its place, and is left out of the order sent.
     await user.type(screen.getByLabelText('Category in Fun name'), 'Films{Enter}');
@@ -147,7 +147,7 @@ describe('CategoriesPage', () => {
 
   it('reorders categories within a group', async () => {
     const api = setup({ 'PUT /api/categories/order': categories });
-    const { user } = renderApp('/categories');
+    const { user } = renderApp('/settings/categories');
     await moveItem(user, 'Power', 'up');
     await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body).toEqual({ ids: ['power', 'rent', 'games'] }));
     expect(api.sent('PATCH', '/api/categories/power')).toHaveLength(0);
@@ -173,7 +173,7 @@ describe('CategoriesPage', () => {
       'POST /api/groups': () => new Promise((resolve) => waiting.push(() => resolve({ id: 'g3', name: 'New', sortOrder: 3, potId: null }))),
       'POST /api/categories': () => new Promise((resolve) => waiting.push(() => resolve(cat('c', 'g1', 'Water', 3)))),
     });
-    const { user } = renderApp('/categories');
+    const { user } = renderApp('/settings/categories');
     await screen.findByTestId('group-Bills');
     await user.type(screen.getByLabelText('Category group name'), 'New{Enter}');
     const created = await screen.findByTestId('group-New');
@@ -186,13 +186,13 @@ describe('CategoriesPage', () => {
 
   it('suggests a first group, and shows load errors', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/categories': { groups: [], categories: [] } });
-    renderApp('/categories');
+    renderApp('/settings/categories');
     expect(await screen.findByText(/Start by adding a category group/)).toBeInTheDocument();
   });
 
   it('shows load errors', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/categories': { status: 500, body: { error: 'Broken' } } });
-    renderApp('/categories');
+    renderApp('/settings/categories');
     expect(await screen.findByText('Broken')).toBeInTheDocument();
   });
 });

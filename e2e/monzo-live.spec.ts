@@ -45,11 +45,11 @@ test('shows a card payment as soon as Monzo says so, and once only when it settl
 });
 
 test('auto budgets when income arrives, says so above every page, and explains what it did', async () => {
-  const { autoBudget, categories, home, page } = app;
+  const { autoBudget, home, page, potSettings } = app;
   await api.target(ids.Groceries as string, 150);
-  await categories.goto();
-  await categories.autoBudgetSwitch.click();
-  await expect(categories.autoBudgetSwitch).toBeChecked();
+  await potSettings.goto();
+  await potSettings.autoBudgetSwitch.click();
+  await expect(potSettings.autoBudgetSwitch).toBeChecked();
   await expect
     .poll(async () => (await api.call<{ settings: { autoBudgetOnIncome: boolean } }>('GET', '/pots')).settings.autoBudgetOnIncome)
     .toBe(true);
@@ -80,29 +80,30 @@ test('auto budgets when income arrives, says so above every page, and explains w
 });
 
 test('pays spending from the account back from its category’s pot, straight away', async () => {
-  const { categories, shell } = app;
+  const { categories, potSettings, shell } = app;
   // Auto budget covered what Fun had spent; this is for what comes next.
   await api.assign(ids.Fun as string, 30);
-  await shell.go('Categories');
+  await shell.goToSetting('Categories');
   await categories.keepInPot('Everyday', 'Holiday');
-  await expect(categories.potPlan).toContainText('Holiday');
+  await shell.goToSetting('Monzo pots');
+  await expect(potSettings.potPlan).toContainText('Holiday');
   await api.call('PATCH', '/pots/settings', { enabled: true });
   await api.call('POST', '/pots/sync');
   await api.sync(monzo);
   await app.reload();
-  await expect(categories.potPlan).toContainText('Your pots match your budget.');
+  await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
   const before = await potBalance('Holiday');
 
   // The same payee as before, so it's Fun, which Holiday holds the money for.
   await api.monzoPayment('-9.00', 'Noodle Bar');
   await expect.poll(() => potBalance('Holiday')).toBe(before - 900);
   await app.reload();
-  await expect(categories.potHistory).toContainText('£9.00 out of Holiday');
-  await expect(categories.potPlan).toContainText('Your pots match your budget.');
+  await expect(potSettings.potHistory).toContainText('£9.00 out of Holiday');
+  await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
 });
 
 test('shows a card payment made from a pot in its ledger, and doesn’t put the money back', async () => {
-  const { categories, page, transactions } = app;
+  const { page, potSettings, transactions } = app;
   const before = await potBalance('Holiday');
   await api.payFromPot('pot_mock_holiday', '-4.00', 'Noodle Bar');
   await api.call('POST', '/pots/sync');
@@ -124,8 +125,8 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   // Now it's Fun's, which the pot holds the money for.
   await api.call('POST', '/pots/sync');
   await app.reload();
-  await app.shell.go('Categories');
-  await expect(categories.potPlan).toContainText('Your pots match your budget.');
+  await app.shell.goToSetting('Monzo pots');
+  await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
 });
 
 /** What the app says is in a Monzo pot. */

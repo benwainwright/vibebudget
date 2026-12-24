@@ -28,6 +28,11 @@ import { LinkBankPage } from './pages/LinkBankPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { RecurringPage } from './pages/schedules/RecurringPage.tsx';
 import { RulesPage } from './pages/RulesPage.tsx';
+import { AccessPage } from './pages/settings/AccessPage.tsx';
+import { NotificationsPage } from './pages/settings/NotificationsPage.tsx';
+import { PotsPage } from './pages/settings/PotsPage.tsx';
+import { SettingsLayout } from './pages/settings/SettingsLayout.tsx';
+import { SettingsPage } from './pages/settings/SettingsPage.tsx';
 import { AddTransactionPage } from './pages/AddTransactionPage.tsx';
 import { TransactionsPage } from './pages/transactions/TransactionsPage.tsx';
 
@@ -85,6 +90,22 @@ export function Providers({ children, env = 'default', persist }: ProvidersProps
   );
 }
 
+/** Sends an old address to where its page is now, keeping what it asked for, such as which payee. */
+function Moved({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: to, search, hash }} replace />;
+}
+
+/** Where pages were before they went into Settings, for bookmarks and older links. */
+const MOVED = {
+  rules: '/settings/rules',
+  payees: '/settings/payees',
+  scheduled: '/settings/scheduled',
+  recurring: '/settings/scheduled',
+  categories: '/settings/categories',
+  data: '/settings/data',
+};
+
 export function AppRoutes() {
   const [signedIn, setSignedIn] = useState(() => tokenStore.get() !== null);
   const queryClient = useQueryClient();
@@ -123,15 +144,23 @@ export function AppRoutes() {
           <Route path="accounts/link" element={<LinkBankPage />} />
           <Route path="bank/callback" element={<BankCallbackPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
-          <Route path="rules" element={<RulesPage />} />
-          <Route path="payees" element={<PayeesPage />} />
-          <Route path="scheduled" element={<RecurringPage />} />
           <Route path="scheduled/coming-up" element={<ComingUpPage />} />
-          <Route path="recurring" element={<Navigate to="/scheduled" replace />} />
-          <Route path="categories" element={<CategoriesPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="pots/:accountId/:potId" element={<PotPage />} />
-          <Route path="data" element={<DataPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings" element={<SettingsLayout />}>
+            <Route path="categories" element={<CategoriesPage />} />
+            <Route path="scheduled" element={<RecurringPage />} />
+            <Route path="rules" element={<RulesPage />} />
+            <Route path="payees" element={<PayeesPage />} />
+            <Route path="pots" element={<PotsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="data" element={<DataPage />} />
+            <Route path="access" element={<AccessPage />} />
+          </Route>
+          {Object.entries(MOVED).map(([from, to]) => (
+            <Route key={from} path={from} element={<Moved to={to} />} />
+          ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

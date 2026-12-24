@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../api.ts';
-import { AccessTokens } from '../components/AccessTokens.tsx';
 import { ConfirmPanel } from '../components/SlideIn.tsx';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { CardTitle, Field, Muted, PageHeader } from '../ui.tsx';
@@ -118,11 +117,12 @@ export function DataPage() {
             If a bank shows up as a new account instead, choose <b>Combine with an older copy</b> from that account’s menu and pick the
             imported one.
           </li>
-          <li>Moving money between Monzo pots is switched off by the import. Switch it back on in Categories when you’re ready.</li>
+          <li>
+            Moving money between Monzo pots is switched off by the import. Switch it back on in <Link to="/settings/pots">Monzo pots</Link>{' '}
+            when you’re ready.
+          </li>
         </ul>
       </Card>
-
-      <AccessTokens />
 
       <ConfirmPanel
         open={confirming}

@@ -145,7 +145,7 @@ test('makes a rule from a transaction', async () => {
   await expect(statement).toHaveValue(/^set category = \w+ where payee = Cinema$/);
   await dialog.getByRole('button', { name: 'Save rule' }).click();
   await expect(dialog).toBeHidden();
-  await app.shell.go('Rules');
+  await app.shell.goToSetting('Rules');
   await expect(app.rules.rules).toContainText(['Cinema']);
 });
 
