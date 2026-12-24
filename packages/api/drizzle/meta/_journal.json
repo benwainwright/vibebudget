@@ -253,6 +253,13 @@
       "when": 1798121047999,
       "tag": "0035_pot_spent_on",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798124326635,
+      "tag": "0036_budget_moves",
+      "breakpoints": true
     }
   ]
 }

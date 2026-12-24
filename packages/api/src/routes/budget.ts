@@ -84,7 +84,11 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         zValidator('json', assignSchema),
         async (c) => {
           const { month, id } = c.req.valid('param');
-          return c.json(await repository.assign(month, id, c.req.valid('json').amount), 200);
+          const { amount } = c.req.valid('json');
+          const before = await repository.getAssigned(month, id);
+          const assignment = await repository.assign(month, id, amount);
+          await repository.recordBudgetMove(month, 'assign', [[id, amount - before]], now());
+          return c.json(assignment, 200);
         },
       )
 
@@ -137,7 +141,11 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
       )
 
       .post('/budget/:month/reset', zValidator('param', monthParam), async (c) => {
-        await repository.clearAssignments(c.req.valid('param').month);
+        const { month } = c.req.valid('param');
+        const assigned = (await repository.listAssignments()).filter((assignment) => assignment.month === month);
+        await repository.clearAssignments(month);
+        const changes = assigned.map(({ categoryId, amount }) => [categoryId, -amount] as const);
+        await repository.recordBudgetMove(month, 'reset assigned', changes, now());
         return c.json({ ok: true }, 200);
       })
 
@@ -149,9 +157,10 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
       .post('/budget/:month/reset-available', zValidator('param', monthParam), async (c) => {
         const month = c.req.valid('param').month;
         const budget = computeBudget(await repository.budgetInput(toIsoDate(now())), month);
-        for (const line of budget.groups.flatMap((group) => group.categories)) {
-          if (line.available > 0) await repository.assign(month, line.id, line.assigned - line.available);
-        }
+        const spare = budget.groups.flatMap((group) => group.categories).filter((line) => line.available > 0);
+        for (const line of spare) await repository.assign(month, line.id, line.assigned - line.available);
+        const changes = spare.map((line) => [line.id, -line.available] as const);
+        await repository.recordBudgetMove(month, 'reset available', changes, now());
         return c.json({ ok: true }, 200);
       })
 
@@ -167,6 +176,8 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
           throw new BadRequestError(`${name} only has ${formatMoney(Math.max(has, 0))} to move`);
         }
         await repository.moveMoney(month, fromCategoryId, toCategoryId, amount);
+        const sides = [[fromCategoryId, -amount] as const, [toCategoryId, amount] as const];
+        await repository.recordBudgetMove(month, 'move', sides, now());
         return c.json({ ok: true }, 200);
       })
 

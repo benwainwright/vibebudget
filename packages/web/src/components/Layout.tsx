@@ -1,6 +1,7 @@
 import {
   BankOutlined,
   BarChartOutlined,
+  HistoryOutlined,
   HomeOutlined,
   EllipsisOutlined,
   PlusOutlined,
@@ -66,6 +67,7 @@ const PAGES = [
   { to: '/accounts', label: 'Accounts', icon: <BankOutlined aria-hidden /> },
   { to: '/transactions', label: 'Transactions', icon: <UnorderedListOutlined aria-hidden /> },
   { to: '/reports', label: 'Reports', icon: <BarChartOutlined aria-hidden /> },
+  { to: '/history', label: 'History', icon: <HistoryOutlined aria-hidden /> },
   { to: '/settings', label: 'Settings', icon: <SettingOutlined aria-hidden /> },
 ];
 

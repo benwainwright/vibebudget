@@ -125,7 +125,8 @@ test('fits every page across the screen', async () => {
     '/settings/access',
     '/reports',
     '/reports?tab=forecast&months=12',
-    '/auto-budget',
+    '/history',
+    '/history?show=auto',
   ];
   const tooWide: string[] = [];
   for (const path of pages) {

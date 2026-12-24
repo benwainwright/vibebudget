@@ -21,3 +21,4 @@ export * from './pairing.ts';
 export * from './query/index.ts';
 export * from './statement.ts';
 export * from './caching.ts';
+export * from './history.ts';

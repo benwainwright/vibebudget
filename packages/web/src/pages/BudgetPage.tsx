@@ -498,7 +498,7 @@ export function BudgetPage() {
             </Button>
           </Dropdown>
         </Flex>
-        <Link to="/auto-budget">What auto budget did</Link>
+        <Link to="/history?show=auto">What auto budget did</Link>
       </Flex>
       <ConfirmPanel
         open={confirming !== null}

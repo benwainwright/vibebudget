@@ -1,4 +1,13 @@
-import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, type Condition, type Frequency, type PaymentPart } from '@budget/core';
+import {
+  BUDGET_MOVE_KINDS,
+  TARGET_KINDS,
+  TARGET_MODES,
+  TARGET_UNITS,
+  type BudgetChange,
+  type Condition,
+  type Frequency,
+  type PaymentPart,
+} from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
@@ -371,6 +380,20 @@ export const potTransfers = pgTable('pot_transfers', {
   status: text('status', { enum: ['done', 'failed'] }).notNull(),
   error: text('error'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+});
+
+/**
+ * Every change you made to what's assigned on the budget: an amount typed in,
+ * money moved, or a month reset. What auto budget assigned is in its runs. Each
+ * change names its category as it was then, as it may be renamed or deleted.
+ */
+export const budgetMoves = pgTable('budget_moves', {
+  id: text('id').primaryKey(),
+  month: text('month').notNull(),
+  how: text('how', { enum: BUDGET_MOVE_KINDS }).notNull(),
+  /** What each category gained, or lost (negative). Any difference came from, or went to, Ready to Assign. */
+  changes: jsonb('changes').$type<BudgetChange[]>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull(),
 });
 
 /**

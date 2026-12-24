@@ -1,6 +1,8 @@
 import {
   addMonths,
   currentMonth,
+  type HistoryCursor,
+  type HistoryShow,
   type ForecastTargets,
   type IsoDate,
   type Month,
@@ -254,6 +256,15 @@ export const queries = {
       initialPageParam: null as string | null,
       getNextPageParam: (last) => last.nextCursor,
     }),
+  /** What happened to the budget and pots, newest first. Looked at afresh each time, as almost anything adds to it. */
+  history: (show: HistoryShow) =>
+    infiniteQueryOptions({
+      queryKey: ['history', show],
+      queryFn: ({ pageParam }) => historyRequest({ show, ...pageParam }),
+      initialPageParam: null as HistoryCursor | null,
+      getNextPageParam: (last) => last.next,
+      staleTime: 0,
+    }),
 };
 
 export const useAccounts = () => useQuery(queries.accounts());
@@ -329,6 +340,8 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
     return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
   },
   '/settings/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],
+  // Read when you open it, as it's rarely looked at.
+  '/history': () => [],
 };
 
 /** Fetches what every page needs, so moving around the app never waits. Fresh data is left alone. */
@@ -376,6 +389,8 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
       // Refetching while another write is in flight would briefly undo that write on screen.
       if (queryClient.isMutating() > 1) return;
       for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
+      // Changes to the budget are listed there.
+      if (keys.some(([key]) => key === 'budget')) void queryClient.invalidateQueries({ queryKey: ['history'] });
     },
   });
 }
@@ -469,7 +484,7 @@ export async function syncPots(queryClient: QueryClient) {
     notifyError(error as Error);
     return null;
   } finally {
-    await queryClient.invalidateQueries({ queryKey: queries.pots().queryKey });
+    await Promise.all([queries.pots().queryKey, ['history']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
 }
 
@@ -487,7 +502,7 @@ export function reportAutoBudget(run: AutoBudgetRun) {
 }
 
 /** What auto budget changes, fetched afresh once it has run. */
-const AUTO_BUDGET_CHANGES = [['budget'], ['pots'], ['auto-budget-runs']];
+const AUTO_BUDGET_CHANGES = [['budget'], ['pots'], ['auto-budget-runs'], ['history']];
 
 /** Runs auto budget, then refreshes the budget and pots it changed. */
 export function useAutoBudget() {
@@ -544,7 +559,7 @@ export function useAutoBudgetRuns() {
     const known = localStorage.getItem(LAST_RUN_KEY);
     localStorage.setItem(LAST_RUN_KEY, newest);
     if (known === null || known === newest) return;
-    void Promise.all([...IMPORTED_DATA, ['pots']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    void Promise.all([...IMPORTED_DATA, ['pots'], ['history']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }, [newest, queryClient]);
   return runs;
 }
@@ -563,6 +578,19 @@ export function useMarkAutoBudgetSeen() {
     onError: notifyError,
   });
 }
+
+/** The history, looked at again every few seconds while a run of auto budget in it is still going. */
+export const useHistory = (show: HistoryShow) =>
+  useInfiniteQuery({
+    ...queries.history(show),
+    refetchInterval: (query) =>
+      query.state.data?.pages.some((page) => page.entries.some((entry) => entry.kind === 'auto' && entry.run.status === 'running'))
+        ? RUNNING_POLL_MS
+        : false,
+  });
+export type HistoryEntry = InferHistory['entries'][number];
+type InferHistory = Awaited<ReturnType<typeof historyRequest>>;
+const historyRequest = (query: { show: HistoryShow } & Partial<HistoryCursor>) => unwrap(client.history.$get({ query }));
 
 const SYNC_KEY = ['sync-account'];
 

@@ -13,8 +13,8 @@ export function AutoBudgetNotice() {
   const seen = useMarkAutoBudgetSeen();
   const location = useLocation();
   const navigate = useNavigate();
-  // The page that explains the runs says all this itself.
-  if (!data || location.pathname === '/auto-budget') return null;
+  // The history says all this itself.
+  if (!data || location.pathname === '/history') return null;
 
   const running = data.runs.find((run) => run.status === 'running');
   if (running) {
@@ -42,7 +42,7 @@ export function AutoBudgetNotice() {
       title={data.unseen === 1 ? headline(newest) : `Auto budget ran ${data.unseen} times since you last looked`}
       description={`${data.unseen === 1 ? '' : 'Last: '}${triggerText(newest.trigger)}, ${formatRunTime(newest.startedAt)}.`}
       action={
-        <Button size="small" onClick={() => navigate(`/auto-budget?run=${newest.id}`)}>
+        <Button size="small" onClick={() => navigate(`/history?show=auto&run=${newest.id}`)}>
           See what it did
         </Button>
       }

@@ -255,7 +255,7 @@ describe('what auto budget did', () => {
       card: 'autoBudget',
       title: 'Auto budget had nothing to assign',
       body: '2 payments came in. Tap to see what it did and why.',
-      url: `/auto-budget?run=${daily.id}`,
+      url: `/history?show=auto&run=${daily.id}`,
     });
 
     // Seeing the older one leaves the newer one news; seeing the newer one, then the older again, leaves none.
@@ -418,7 +418,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
         card: 'autoBudget',
         title: expect.stringMatching(/^Auto budget /),
         body: 'Gym became overfunded by £5.00. Tap to see what it did and why.',
-        url: `/auto-budget?run=${found[0].id}`,
+        url: `/history?show=auto&run=${found[0].id}`,
       },
     ]);
 

@@ -1,0 +1,148 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { mockApi, renderApp, type ApiRequest } from './harness.tsx';
+
+const run = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  trigger: { kind: 'manual' },
+  status: 'done',
+  startedAt: '2026-12-14T12:00:00.000Z',
+  finishedAt: '2026-12-14T12:00:01.000Z',
+  outcome: { available: 5000, assigned: 5000, left: 0, periods: [], steps: [], pots: null },
+  error: null,
+  ...overrides,
+});
+const auto = (id: string, at: string, overrides: Record<string, unknown> = {}) => ({ id, at, kind: 'auto', run: run(id, overrides) });
+const budget = (id: string, at: string, how: string, ...changes: { name: string; amount: number }[]) => ({
+  id,
+  at,
+  kind: 'budget',
+  month: '2026-12',
+  how,
+  changes,
+});
+const pot = (id: string, at: string, amount: number, error: string | null = null) => ({
+  id,
+  at,
+  kind: 'pot',
+  name: 'Bills',
+  amount,
+  error,
+});
+
+function setUp(history: unknown, runs: unknown = { runs: [], running: false, unseen: 0 }) {
+  return mockApi({
+    'GET /api/accounts': [],
+    'GET /api/history': history,
+    'GET /api/budget/auto/runs': runs,
+    'POST /api/budget/auto/runs/seen': { ok: true },
+  });
+}
+
+const titles = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole('listitem')
+    .map((item) => item.querySelector('.history-what')?.textContent);
+
+describe('history', () => {
+  it('lists what happened under the day it happened, newest first', async () => {
+    setUp({
+      entries: [
+        budget('b1', '2026-12-14T15:05:00Z', 'move', { name: 'Fun', amount: -2000 }, { name: 'Food', amount: 2000 }),
+        budget('b2', '2026-12-14T14:00:00Z', 'assign', { name: 'Food', amount: 1500 }),
+        budget('b3', '2026-12-14T13:00:00Z', 'assign', { name: 'Food', amount: -500 }),
+        auto('a1', '2026-12-14T12:00:00Z'),
+        pot('p1', '2026-12-13T12:00:00Z', 2000),
+        { ...pot('p2', '2026-12-13T11:00:00Z', -300), name: null },
+        pot('p3', '2026-12-13T10:00:00Z', 700, 'Monzo is down.'),
+      ],
+      next: null,
+    });
+    const { user } = renderApp('/history');
+    expect(titles(await screen.findByRole('list', { name: /^Monday,? 14 December 2026$/ }))).toEqual([
+      'Moved £20.00 from Fun to Food15:05. December 2026 budget.',
+      'Moved £15.00 from Ready to Assign to Food14:00. December 2026 budget.',
+      'Moved £5.00 from Food to Ready to Assign13:00. December 2026 budget.',
+      'Auto budget assigned £50.0012:00. You pressed Auto budget.',
+    ]);
+    expect(titles(screen.getByRole('list', { name: /^Sunday,? 13 December 2026$/ }))).toEqual([
+      'Moved £20.00 into the Bills pot12:00.',
+      'Moved £3.00 out of a pot11:00.',
+      'Couldn’t move £7.00 into the Bills pot10:00. Monzo is down.',
+    ]);
+    expect(screen.queryByRole('button', { name: 'Show earlier' })).not.toBeInTheDocument();
+
+    // Among everything else, a run says what it did only once it's opened.
+    const entry = screen.getByRole('button', { name: /Auto budget assigned £50\.00/ });
+    expect(entry).toHaveAttribute('aria-expanded', 'false');
+    await user.click(entry);
+    expect(screen.getByText(/^There was £50\.00 to share out/)).toBeInTheDocument();
+    await user.click(entry);
+    expect(screen.queryByText(/^There was £50\.00 to share out/)).not.toBeInTheDocument();
+  });
+
+  it('opens a reset to say what each category gave back', async () => {
+    setUp({
+      entries: [
+        budget('b1', '2026-12-14T15:00:00Z', 'reset available', { name: 'Fun', amount: -2000 }, { name: 'Food', amount: -100 }),
+        budget('b2', '2026-12-14T14:00:00Z', 'reset assigned', { name: 'Fun', amount: -900 }),
+      ],
+      next: null,
+    });
+    const { user } = renderApp('/history');
+    await user.click(await screen.findByRole('button', { name: /Reset what’s available in December 2026/ }));
+    const cells = within(screen.getByRole('table', { name: 'Put back in Ready to Assign' })).getAllByRole('cell');
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Fun', '£20.00', 'Food', '£1.00']);
+    expect(screen.getByRole('button', { name: /Reset what’s assigned in December 2026/ })).toBeInTheDocument();
+  });
+
+  it('shows only one kind when asked, and fetches earlier entries', async () => {
+    const next = { before: '2026-12-14T15:00:00.000000Z', beforeId: 'p1' };
+    const api = setUp(({ query }: ApiRequest) => {
+      if (query.get('show') === 'budget') return { entries: [], next: null };
+      if (query.get('beforeId')) return { entries: [pot('p2', '2026-12-14T14:00:00Z', 100)], next: null };
+      return { entries: [pot('p1', '2026-12-14T15:00:00Z', 200)], next };
+    });
+    const { user } = renderApp('/history');
+    await user.click(await screen.findByText('Pots'));
+    await waitFor(() => expect(api.sent('GET', '/api/history').at(-1)?.query.get('show')).toBe('pots'));
+    await user.click(await screen.findByRole('button', { name: 'Show earlier' }));
+    expect(await screen.findByText('Moved £1.00 into the Bills pot')).toBeInTheDocument();
+    expect(screen.getByText('Moved £2.00 into the Bills pot')).toBeInTheDocument();
+    expect(Object.fromEntries(api.sent('GET', '/api/history').at(-1)?.query ?? [])).toEqual({ show: 'pots', ...next });
+
+    await user.click(screen.getByText('Budget', { selector: '.ant-segmented-item-label' }));
+    expect(await screen.findByText(/^No changes yet\./)).toBeInTheDocument();
+    await user.click(screen.getByText('All'));
+    expect(await screen.findByText('Moved £2.00 into the Bills pot')).toBeInTheDocument();
+  });
+
+  it('looks again while auto budget is running', async () => {
+    const running = auto('a1', '2026-12-14T12:00:00Z', { status: 'running', finishedAt: null, outcome: null });
+    let asked = 0;
+    setUp(() => ({ entries: [asked++ === 0 ? running : auto('a1', '2026-12-14T12:00:00Z')], next: null }));
+    renderApp('/history');
+    expect(await screen.findByText('Running')).toBeInTheDocument();
+    expect(await screen.findByText('Auto budget assigned £50.00', {}, { timeout: 6000 })).toBeInTheDocument();
+  }, 20_000);
+
+  it('leaves auto budget’s news unseen while its runs aren’t listed', async () => {
+    const news = { runs: [run('a1', { trigger: { kind: 'income', via: 'webhook', income: [] } })], running: false, unseen: 1 };
+    const api = setUp({ entries: [], next: null }, news);
+    const { user } = renderApp('/history?show=pots');
+    expect(await screen.findByText('The app hasn’t moved money between pots yet.')).toBeInTheDocument();
+    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('a1'));
+    expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(0);
+    await user.click(screen.getByText('All'));
+    await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(1));
+  });
+
+  it('opens the run an older notification was about', async () => {
+    const api = setUp({ entries: [auto('a2', '2026-12-14T13:00:00Z'), auto('a1', '2026-12-14T12:00:00Z')], next: null });
+    renderApp('/auto-budget?run=a1');
+    const [newer, older] = await screen.findAllByRole('button', { name: /Auto budget assigned/ });
+    expect(older).toHaveAttribute('aria-expanded', 'true');
+    expect(newer).toHaveAttribute('aria-expanded', 'false');
+    expect(api.sent('GET', '/api/history')[0]?.query.get('show')).toBe('auto');
+  });
+});

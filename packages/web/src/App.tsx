@@ -12,11 +12,11 @@ import { FailedPanel, PANEL_PATHS, usePageLocation } from './components/SlideIn.
 import { NotificationHolder } from './notify.ts';
 import { AccountsPage } from './pages/accounts/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
-import { AutoBudgetPage } from './pages/AutoBudgetPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
 import { CategorisePage } from './pages/CategorisePage.tsx';
 import { CoverPage } from './pages/CoverPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
+import { HistoryPage } from './pages/HistoryPage.tsx';
 import { MovePage } from './pages/MovePage.tsx';
 import { PayeesPage } from './pages/PayeesPage.tsx';
 import { CategoriesPage } from './pages/CategoriesPage.tsx';
@@ -106,6 +106,13 @@ const MOVED = {
   data: '/settings/data',
 };
 
+/** What auto budget did is now part of the history, but older notifications still open its own page. */
+function OldAutoBudgetPage() {
+  const params = new URLSearchParams(useLocation().search);
+  params.set('show', 'auto');
+  return <Navigate to={`/history?${params}`} replace />;
+}
+
 export function AppRoutes() {
   const [signedIn, setSignedIn] = useState(() => tokenStore.get() !== null);
   const queryClient = useQueryClient();
@@ -139,7 +146,8 @@ export function AppRoutes() {
           <Route index element={<DashboardPage />} />
           <Route path="budget" element={<BudgetPage />} />
           <Route path="budget/:month" element={<BudgetPage />} />
-          <Route path="auto-budget" element={<AutoBudgetPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="auto-budget" element={<OldAutoBudgetPage />} />
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="accounts/link" element={<LinkBankPage />} />
           <Route path="bank/callback" element={<BankCallbackPage />} />

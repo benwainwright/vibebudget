@@ -33,9 +33,12 @@ const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** The home page, with auto budget's runs as given. */
+/** The app, with auto budget's runs as given, in the history too. */
 function setUp(runs: unknown, more: Record<string, unknown> = {}) {
+  const list = (runs as { runs?: { id: string; startedAt: string }[] }).runs;
+  const entries = list?.map((record) => ({ id: record.id, at: record.startedAt, kind: 'auto', run: record }));
   return mockApi({
+    'GET /api/history': entries ? { entries, next: null } : runs,
     'GET /api/accounts': [],
     'GET /api/budget/2026-12': emptyBudget('2026-12'),
     'GET /api/budget/auto/runs': runs,
@@ -97,9 +100,9 @@ describe('telling you what auto budget did', () => {
     expect(screen.getByText(/^Last: 2 payments came in, £1,050\.00 in all at the daily sync/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'See what it did' }));
     // The page says it all itself, and notes you've seen them.
-    expect(await screen.findByRole('heading', { name: 'What auto budget did' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument();
     expect(screen.queryByText('Auto budget ran 2 times since you last looked')).not.toBeInTheDocument();
-    expect(screen.getByText('It stopped part of the way through: Database is down')).toBeInTheDocument();
+    expect(await screen.findByText('It stopped part of the way through: Database is down')).toBeInTheDocument();
     await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: runs[0]?.startedAt }));
   });
 
@@ -123,7 +126,7 @@ describe('telling you what auto budget did', () => {
   it('says nothing when there’s nothing new, or the runs can’t be read', async () => {
     setUp({ runs: [run('run-1')], running: false, unseen: 0 });
     renderApp('/budget/2026-12');
-    expect(await screen.findByRole('link', { name: 'What auto budget did' })).toHaveAttribute('href', '/auto-budget');
+    expect(await screen.findByRole('link', { name: 'What auto budget did' })).toHaveAttribute('href', '/history?show=auto');
     await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1'));
     expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
   });

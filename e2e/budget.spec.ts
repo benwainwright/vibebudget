@@ -45,6 +45,17 @@ test('covers an overspent category from another', async () => {
   await expect(app.page.getByText('You’ve overspent by')).toHaveCount(0);
 });
 
+test('lists the changes made to the budget in the history', async () => {
+  const { budget, page } = app;
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'History' }).click();
+  const moves = page.getByRole('main').getByRole('listitem');
+  await expect(moves.nth(0)).toContainText('Moved £50.00 from Fun to Groceries');
+  await expect(moves.nth(1)).toContainText('Moved £100.00 from Rent to Fun');
+  await expect(moves.nth(2)).toContainText('Moved £200.00 from Ready to Assign to Groceries');
+  await budget.goto();
+  await expect(budget.readyToAssign).toContainText('£300.00');
+});
+
 test('sets a weekly target, then removes it', async () => {
   const { budget } = app;
   await budget.setTarget('Fun', '20', { kind: 'Weekly' });

@@ -65,7 +65,7 @@ test('auto budgets when income arrives, says so above every page, and explains w
   await home.goto();
   await expect(autoBudget.ranNotice).toContainText('Acme Bonus paid in £500.00 as it arrived');
   await autoBudget.seeWhatItDid();
-  await expect(page).toHaveURL(/\/auto-budget\?run=/);
+  await expect(page).toHaveURL(/\/history\?show=auto&run=/);
   await expect(autoBudget.step(/^Targets for/).first()).toContainText('Groceries');
   await expect(autoBudget.runs.first()).toContainText('Acme Bonus paid in £500.00 as it arrived');
 

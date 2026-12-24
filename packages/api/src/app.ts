@@ -23,6 +23,7 @@ import { dataRoutes } from './routes/data.ts';
 import { rulesRoutes } from './routes/rules.ts';
 import { schedulesRoutes } from './routes/schedules.ts';
 import { potsRoutes } from './routes/pots.ts';
+import { historyRoutes } from './routes/history.ts';
 import { accessTokenRoutes } from './routes/access-tokens.ts';
 import { ACCESS_TOKEN_PREFIX } from './repository/index.ts';
 
@@ -101,7 +102,8 @@ export function createApp(deps: AppDependencies) {
     .route('/', rulesRoutes(context))
     .route('/', accessTokenRoutes(context))
     .route('/', schedulesRoutes(context))
-    .route('/', potsRoutes(context));
+    .route('/', potsRoutes(context))
+    .route('/', historyRoutes(context));
 }
 
 export type AppType = ReturnType<typeof createApp>;

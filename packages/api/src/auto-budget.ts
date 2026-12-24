@@ -78,8 +78,8 @@ export interface AutoBudgetRunRecord {
 }
 
 /** How many runs are kept. */
-export const KEPT_RUNS = 30;
-/** How many the app is sent. */
+export const KEPT_RUNS = 200;
+/** How many the notice above every page is sent; the history page has them all. */
 export const SHOWN_RUNS = 10;
 /** A run that hasn't finished after this long has stopped: the function running it timed out. */
 export const RUN_TIMEOUT_MS = 5 * 60 * 1000;
@@ -102,6 +102,31 @@ export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetO
   if (result.busy) return { moves: [], error: 'Another pot sync was still moving money' };
   const name = (potId: string) => result.plan?.pots.find((pot) => pot.potId === potId)?.name ?? 'A pot';
   return { moves: result.made.map((made) => ({ name: name(made.potId), amount: made.amount, error: made.error })), error: null };
+}
+
+/** A run as the database keeps it. */
+export interface SavedRun {
+  id: string;
+  trigger: unknown;
+  startedAt: string;
+  finishedAt: string | null;
+  outcome: unknown;
+  error: string | null;
+}
+
+/** A saved run as the app shows it: one that never finished has stopped, once it's had long enough. */
+export function runRecord(row: SavedRun, now: Date): AutoBudgetRunRecord {
+  const stopped = row.finishedAt === null && now.getTime() - new Date(row.startedAt).getTime() > RUN_TIMEOUT_MS;
+  const status = row.finishedAt === null ? (stopped ? 'failed' : 'running') : row.error === null ? 'done' : 'failed';
+  return {
+    id: row.id,
+    trigger: row.trigger as AutoBudgetTrigger,
+    status,
+    startedAt: new Date(row.startedAt).toISOString(),
+    finishedAt: row.finishedAt === null ? null : new Date(row.finishedAt).toISOString(),
+    outcome: row.outcome as AutoBudgetOutcome | null,
+    error: stopped ? 'It stopped before it finished' : row.error,
+  };
 }
 
 /** Runs auto budget against the saved budget and saves what it assigns, keeping a record of what it did and why. */
@@ -240,7 +265,7 @@ export class AutoBudgeter {
                 ? `Auto budget put ${formatMoney(run.freed)} back in Ready to Assign`
                 : 'Auto budget had nothing to assign',
           body: `${why.join(' ')} Tap to see what it did and why.`,
-          url: `/auto-budget?run=${run.id}`,
+          url: `/history?show=auto&run=${run.id}`,
         },
         origin,
       );
@@ -254,20 +279,7 @@ export class AutoBudgeter {
       this.repository.recentAutoBudgetRuns(SHOWN_RUNS),
       this.repository.getSetting<string>(SEEN_KEY),
     ]);
-    const now = this.now().getTime();
-    const runs = rows.map((row): AutoBudgetRunRecord => {
-      const stopped = row.finishedAt === null && now - new Date(row.startedAt).getTime() > RUN_TIMEOUT_MS;
-      const status = row.finishedAt === null ? (stopped ? 'failed' : 'running') : row.error === null ? 'done' : 'failed';
-      return {
-        id: row.id,
-        trigger: row.trigger as AutoBudgetTrigger,
-        status,
-        startedAt: new Date(row.startedAt).toISOString(),
-        finishedAt: row.finishedAt === null ? null : new Date(row.finishedAt).toISOString(),
-        outcome: row.outcome as AutoBudgetOutcome | null,
-        error: stopped ? 'It stopped before it finished' : row.error,
-      };
-    });
+    const runs = rows.map((row) => runRecord(row, this.now()));
     return {
       runs,
       running: runs.some((run) => run.status === 'running'),
