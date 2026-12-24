@@ -105,7 +105,7 @@ describe('the home page’s sections', () => {
     const summary = await screen.findByTestId('forecast-summary');
     expect(summary).toHaveTextContent('The budget balancesEvery target and payment in the next 12 months is funded, up to 31 Dec 2027.');
     expect(summary).toHaveTextContent('At its lowest, on 1 Mar 2027, you’d have £42.00.');
-    expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute('href', '/reports?tab=forecast&months=12');
+    expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute('href', '/forecast?months=12');
   });
 
   it('says when money runs out, and leaves out the overspent card when nothing is', async () => {

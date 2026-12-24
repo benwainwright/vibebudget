@@ -16,6 +16,7 @@ const REVALIDATED = [
   /^\/api\/dashboard$/,
   /^\/api\/budget\/\d{4}-\d{2}$/,
   /^\/api\/reports\/forecast$/,
+  /^\/api\/scenarios\/base$/,
   /^\/api\/accounts$/,
   /^\/api\/settings\/dashboard$/,
   /^\/api\/recurring\/suggestions$/,

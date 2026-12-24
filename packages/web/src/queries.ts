@@ -90,8 +90,8 @@ function keepPots(queryKey: readonly string[], value: unknown) {
   localStorage.setItem(`budget.last.${queryKey.join('.')}`, JSON.stringify(value));
 }
 
-/** What a forecast covers: whole months after this one, or the days between two dates. */
-export type ForecastAhead = { months: string } | { from: IsoDate; to: IsoDate };
+/** What a forecast covers: whole months after this one, or the days between two dates; and the scenario it's of, if not the budget. */
+export type ForecastAhead = ({ months: string } | { from: IsoDate; to: IsoDate }) & { scenario?: string };
 
 export const queries = {
   accounts: () => queryOptions({ queryKey: ['accounts'], queryFn: () => unwrap(client.accounts.$get()) }),
@@ -216,6 +216,10 @@ export const queries = {
       // Any change to the budget, schedules or balances changes it, so it's worked out each time it shows.
       staleTime: 0,
     }),
+  scenarios: () => queryOptions({ queryKey: ['scenarios'], queryFn: () => unwrap(client.scenarios.$get()) }),
+  /** The budget and schedules a scenario is laid over. Kept apart from the scenarios, and looked at afresh each time one is opened. */
+  scenarioBase: () =>
+    queryOptions({ queryKey: ['scenario-base'], queryFn: () => unwrap(client.scenarios.base.$get()), staleTime: 0, gcTime: 0 }),
   spending: (from: IsoDate, to: IsoDate) =>
     queryOptions({
       queryKey: ['reports', 'spending', from, to],
@@ -307,6 +311,8 @@ export const useDashboardLayout = () => useQuery(queries.dashboardLayout());
 export const useCategoryExplanation = (id: string) => useQuery(queries.categoryExplanation(id));
 export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
 export const useForecast = (ahead: ForecastAhead) => useQuery(queries.forecast(ahead));
+export const useScenarios = () => useQuery(queries.scenarios());
+export const useScenarioBase = () => useQuery(queries.scenarioBase());
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>
   useInfiniteQuery({ ...queries.transactions(filters), enabled });
 
@@ -344,6 +350,8 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
     return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
   },
   '/settings/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],
+  // Worked out afresh each time it shows, so there's no use reading it ahead.
+  '/forecast': (queryClient) => [queryClient.prefetchQuery(queries.scenarios())],
   // Read when you open it, as it's rarely looked at.
   '/history': () => [],
 };

@@ -115,7 +115,7 @@ describe('forecast report', () => {
 
   it('starts for as far ahead as the address says', async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
-    renderApp('/reports?tab=forecast&months=6');
+    renderApp('/forecast?months=6');
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=6');
   });
@@ -140,7 +140,7 @@ describe('forecast report', () => {
               months: short.months.map((month) => (month.month === '2026-12' ? { ...month, growth: null } : month)),
             },
     });
-    const { user } = renderApp('/reports?tab=forecast');
+    const { user } = renderApp('/forecast');
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £95.00 short.')).toBeInTheDocument();
     expect(screen.getByText('Payments that couldn’t be covered: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('forecast report', () => {
       'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
         query.get('months') === '12' ? dips : query.get('months') === '6' ? all : fine,
     });
-    const { user } = renderApp('/reports?tab=forecast');
+    const { user } = renderApp('/forecast');
     expect(await screen.findByText('You’d need money set aside for longer targets on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £90.00 short, with £400.00 set aside.')).toBeInTheDocument();
     expect(screen.getByText('Payments that would use it: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
@@ -225,7 +225,7 @@ describe('forecast report', () => {
       ...['Rent', 'Gym', 'Water', 'Phone', 'Gas'].map((name) => gap('2027-06-02', name, 100, 'scheduled')),
     ];
     mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, funding: { to: '2027-12-31', gaps } } });
-    const { user } = renderApp('/reports?tab=forecast');
+    const { user } = renderApp('/forecast');
     const answer = await screen.findByTestId('budget-balance');
     expect(answer).toHaveTextContent('The budget doesn’t balance');
     expect(answer).toHaveTextContent('7 targets and payments aren’t fully funded in the next 12 months.');
@@ -266,7 +266,7 @@ describe('forecast report', () => {
         months: short.months.map((month) => (month.month === '2026-12' ? { ...month, unfunded: 10500, alreadySpent: 4500 } : month)),
       },
     });
-    renderApp('/reports?tab=forecast');
+    renderApp('/forecast');
     expect(await screen.findByTestId('event-Food-2026-12-30')).toHaveTextContent(
       '£10.00 of £40.00 fundedShort because of spending: £30.00 of it is already spent',
     );
@@ -293,7 +293,7 @@ describe('forecast report', () => {
         ],
       },
     });
-    const { unmount } = renderApp('/reports?tab=forecast');
+    const { unmount } = renderApp('/forecast');
     const ledger = await screen.findByRole('table', { name: 'Ledger' });
     expect(
       within(ledger)
@@ -310,7 +310,7 @@ describe('forecast report', () => {
 
     // On a phone they go under what they belong to, so every column fits.
     onPhone();
-    renderApp('/reports?tab=forecast');
+    renderApp('/forecast');
     expect(
       within(await screen.findByRole('table', { name: 'Ledger' }))
         .getAllByRole('row')
@@ -327,7 +327,7 @@ describe('forecast report', () => {
   it('forecasts any dates you pick, and keeps them in the address', async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
     const [start, end] = [`${addMonths(currentMonth(), 2)}-01`, `${addMonths(currentMonth(), 4)}-10`];
-    const { user } = renderApp(`/reports?tab=forecast&start=${start}&end=${end}`);
+    const { user } = renderApp(`/forecast?start=${start}&end=${end}`);
     expect(await screen.findByText('Your own dates')).toBeInTheDocument();
     expect(await screen.findByRole('table', { name: 'Ledger' })).toBeInTheDocument();
     const day = `${addMonths(currentMonth(), 3)}-10`;
@@ -346,7 +346,7 @@ describe('forecast report', () => {
   it('draws what’s on hand and set aside each day, and says how much where you point', async () => {
     const days = [day('2026-12-30', 2000, 500), day('2026-12-31', 1000, 500), day('2027-01-01', -9000, 700)];
     mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, days } });
-    renderApp('/reports?tab=forecast');
+    renderApp('/forecast');
     const balance = await chart('Money on hand and set aside');
     expect(balance.querySelectorAll('.recharts-line-curve, .recharts-area-curve')).toHaveLength(2);
     expect(ticks(balance, 'yAxis')).toEqual(['-£100', '-£50', '£0', '£50']);
@@ -368,7 +368,7 @@ describe('forecast report', () => {
         'GET /api/accounts': [],
         'GET /api/reports/forecast': { ...short, days: balances.map((balance, index) => day(`2027-01-0${index + 1}`, balance)) },
       });
-      const { unmount } = renderApp('/reports?tab=forecast');
+      const { unmount } = renderApp('/forecast');
       const stroke = (await chart('Money on hand and set aside')).querySelector('.recharts-area-curve')?.getAttribute('stroke');
       unmount();
       return stroke;
@@ -380,7 +380,7 @@ describe('forecast report', () => {
 
   it('draws the lowest on hand in each month', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
-    const { unmount } = renderApp('/reports?tab=forecast');
+    const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
     const bars = () => [...lowest.querySelectorAll('.recharts-bar-rectangle path')].map((bar) => bar.getAttribute('fill'));
     expect(bars()).toEqual(['#1677ff', '#ff4d4f']);
@@ -407,7 +407,7 @@ describe('forecast report', () => {
         ],
       },
     });
-    renderApp('/reports?tab=forecast');
+    renderApp('/forecast');
     const age = await chart('Age of money');
     expect(age.querySelectorAll('.recharts-line-dot')).toHaveLength(3);
     expect(ticks(age, 'yAxis')).toEqual(['0 days', '5 days', '10 days', '15 days', '20 days', '25 days']);
@@ -429,7 +429,7 @@ describe('forecast report', () => {
 
   it('leaves out the age of money when no payment says', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, events: [] } });
-    renderApp('/reports?tab=forecast');
+    renderApp('/forecast');
     await chart('Lowest on hand each month');
     expect(screen.queryByRole('group', { name: 'Age of money' })).not.toBeInTheDocument();
   });
@@ -446,7 +446,7 @@ describe('forecast report', () => {
         months: months.map((month) => ({ ...short.months[0], month })),
       },
     });
-    const { unmount } = renderApp('/reports?tab=forecast');
+    const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
     expect(lowest.querySelectorAll('.recharts-bar-rectangle')).toHaveLength(60);
     // Every sixth month, from January, which says the year. The amounts are left to the table.
@@ -457,7 +457,7 @@ describe('forecast report', () => {
 
     // Over five years, there's only room for the years on a phone.
     onPhone();
-    renderApp('/reports?tab=forecast');
+    renderApp('/forecast');
     expect(ticks(await chart('Money on hand and set aside'), 'xAxis')).toEqual([
       'Jan 2027',
       'Jan 2028',
@@ -472,7 +472,7 @@ describe('forecast report', () => {
       'GET /api/accounts': [],
       'GET /api/reports/forecast': { status: 500, body: { error: 'Database is down' } },
     });
-    renderApp('/reports?tab=forecast');
+    renderApp('/forecast');
     expect(await screen.findByText('Database is down')).toBeInTheDocument();
   });
 

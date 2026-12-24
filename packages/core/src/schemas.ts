@@ -214,6 +214,8 @@ export const forecastQuerySchema = z
     months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(12),
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
+    /** The id of a scenario to forecast instead of the budget as it is. */
+    scenario: z.string().min(1).optional(),
   })
   .refine(({ from, to }) => (from === undefined) === (to === undefined), 'Pick both the first day and the last')
   .refine(({ from = '', to = '' }) => from <= to, 'The first day must come before the last');
@@ -447,6 +449,58 @@ export const targetSchema = z
     message: 'Choose when a target that doesn’t repeat is due',
     path: ['dueDate'],
   });
+
+/**
+ * What a scenario lays over the budget; see scenarios.ts. It names categories
+ * and schedules by id, and leaves out any that have since been deleted.
+ */
+export const scenarioOverlaySchema = z.object({
+  targets: z
+    .array(
+      targetSchema.safeExtend({
+        categoryId: z.string().min(1),
+        /** The first month it's for. */
+        month: monthSchema,
+        /** The last month it's for, or null to carry on. */
+        until: monthSchema.nullable().default(null),
+      }),
+    )
+    .max(2000),
+  snoozes: z.array(z.object({ categoryId: z.string().min(1), month: monthSchema, snoozed: z.boolean() })).max(2000),
+  /** Payments and income the budget doesn't have, or has differently. */
+  payments: z
+    .array(
+      z
+        .object({
+          id: z.string().min(1).max(100),
+          name,
+          /** Signed like a transaction: negative for a payment. */
+          amount: amountSchema.refine((amount) => amount !== 0, 'Enter an amount'),
+          frequency: frequencySchema,
+          /** The first payment, or the only one. */
+          date: isoDateSchema,
+          /** The last day there can be one, or null to carry on. */
+          until: isoDateSchema.nullable().default(null),
+          categoryId: scheduleCategory.default(null),
+          isSalary: z.boolean().default(false),
+          /** Paid with what a longer target in its category saves up, rather than on top of it. */
+          fromTarget: z.boolean().default(false),
+          /** The schedule this stands in for, if it does. */
+          recurringId: z.string().min(1).nullable().default(null),
+        })
+        .refine(({ date, until }) => until === null || until >= date, {
+          message: 'It must end after the first payment',
+          path: ['until'],
+        }),
+    )
+    .max(2000),
+  /** The budget's own schedules that stop, and the first day they have no more payments. */
+  stopped: z.array(z.object({ recurringId: z.string().min(1), from: isoDateSchema })).max(2000),
+});
+
+export const scenarioSchema = z.object({ name, overlay: scenarioOverlaySchema });
+export type ScenarioInput = z.infer<typeof scenarioSchema>;
+export type ScenarioOverlay = z.infer<typeof scenarioOverlaySchema>;
 
 /** Whether a category's target is snoozed in a month. */
 export const snoozeSchema = z.object({ snoozed: z.boolean() });

@@ -7,6 +7,7 @@ import {
   type Condition,
   type Frequency,
   type PaymentPart,
+  type ScenarioOverlay,
 } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
@@ -409,4 +410,13 @@ export const autoBudgetRuns = pgTable('auto_budget_runs', {
   finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
   outcome: jsonb('outcome'),
   error: text('error'),
+});
+
+/** "What ifs" to forecast with: each lays changes over the budget, which stays as it is. */
+export const scenarios = pgTable('scenarios', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** The changes, which name categories and schedules by id. Ones since deleted are left out when it's used. */
+  overlay: jsonb('overlay').$type<ScenarioOverlay>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 });

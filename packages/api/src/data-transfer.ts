@@ -38,6 +38,7 @@ const TABLES = {
   payeeTags: schema.payeeTags,
   potTransfers: schema.potTransfers,
   budgetMoves: schema.budgetMoves,
+  scenarios: schema.scenarios,
 } as const;
 
 type TableName = keyof typeof TABLES;

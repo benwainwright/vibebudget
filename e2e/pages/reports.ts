@@ -73,6 +73,6 @@ export class ReportsPage extends Component {
 
   /** The dates chosen: one of those offered, or "Your own dates". */
   dates(choice: string): Locator {
-    return this.page.getByRole('tabpanel').locator('.ant-select').getByText(choice, { exact: true });
+    return this.page.getByRole('main').locator('.ant-select').getByText(choice, { exact: true });
   }
 }

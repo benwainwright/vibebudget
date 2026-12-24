@@ -922,3 +922,132 @@ button.history-row:focus-visible {
 .history-details {
   padding: 4px 16px 16px;
 }
+
+/* Editing a scenario: the grid takes what room the rest leaves, scrolling both ways under its headings. */
+.scenario-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.scenario-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 24px;
+  overflow: auto;
+}
+.scenario-actions {
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid #f0f0f0;
+}
+.scenario-incomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scenario-income {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+.scenario-grid {
+  flex: 1 0 auto;
+}
+.scenario-grid .app-table {
+  font-size: 13px;
+}
+.scenario-grid .app-table th,
+.scenario-grid .app-table td {
+  padding: 5px 10px;
+}
+.scenario-grid .sticky-left {
+  width: 200px;
+}
+.scenario-grid tbody .num:has(.plain-button) {
+  padding: 0;
+}
+.scenario-grid .plain-button {
+  width: 100%;
+  padding: 5px 10px;
+  text-align: right;
+}
+.scenario-grid .plain-button:hover {
+  background: rgba(22, 119, 255, 0.08);
+}
+.scenario-grid .group-toggle {
+  margin: -5px -10px;
+  padding: 5px 10px;
+}
+.scenario-grid tfoot td,
+.scenario-grid tfoot th {
+  background: #fafafa;
+}
+.scenario-grid td.scenario-changed,
+.app-table tbody tr:hover > td.scenario-changed,
+.scenario-income.scenario-changed {
+  background: #e6f4ff;
+  font-weight: 600;
+}
+.scenario-income.scenario-changed {
+  border-color: #91caff;
+  font-weight: inherit;
+}
+@media (min-width: 768px) {
+  .scenario-grid {
+    flex: 1 1 320px;
+    min-height: 320px;
+    overflow: auto;
+  }
+  .scenario-grid .scenario-name {
+    display: block;
+    width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scenario-grid .app-table tfoot th,
+  .scenario-grid .app-table tfoot td {
+    position: sticky;
+    z-index: 1;
+  }
+  .scenario-grid .app-table tfoot th {
+    z-index: 2;
+  }
+  /* The three rows of totals, each above the next. */
+  .scenario-grid .app-table tfoot tr {
+    height: 31px;
+  }
+  .scenario-grid .app-table tfoot tr:nth-last-child(1) > * {
+    bottom: 0;
+  }
+  .scenario-grid .app-table tfoot tr:nth-last-child(2) > * {
+    bottom: 31px;
+  }
+  .scenario-grid .app-table tfoot tr:nth-last-child(3) > * {
+    bottom: 62px;
+  }
+}
+@media (max-width: 767px) {
+  .scenario-body {
+    padding: 16px 12px;
+  }
+  .scenario-actions {
+    padding-inline: 12px;
+  }
+  .scenario-income {
+    width: 100%;
+  }
+  .scenario-grid .app-table {
+    font-size: 14px;
+  }
+  .scenario-grid .app-table td,
+  .scenario-grid .app-table th,
+  .scenario-grid .plain-button {
+    padding-block: 9px;
+  }
+}

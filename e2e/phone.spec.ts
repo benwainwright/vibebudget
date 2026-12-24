@@ -123,7 +123,7 @@ test('fits every page across the screen', async () => {
     '/settings/data',
     '/settings/access',
     '/reports',
-    '/reports?tab=forecast&months=12',
+    '/forecast?months=12',
     '/history',
     '/history?show=auto',
   ];

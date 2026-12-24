@@ -1,4 +1,5 @@
 import {
+  applyScenario,
   assignSchema,
   formatMoney,
   INCOME_CATEGORY_ID,
@@ -201,15 +202,16 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         return c.json(await repository.payeeReport(from, to), 200);
       })
 
-      /** Money on hand each day ahead, if the budget and schedules play out. */
+      /** Money on hand each day ahead, if the budget and schedules play out, as they are or as a scenario has them. */
       .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
-        const { months, from, to } = c.req.valid('query');
+        const { months, from, to, scenario: scenarioId } = c.req.valid('query');
         const today = toIsoDate(now());
         if (to && monthOf(to) > addMonths(monthOf(today), MAX_FORECAST_MONTHS)) {
           throw new BadRequestError(`A forecast looks at most ${MAX_FORECAST_MONTHS / 12} years ahead`);
         }
         const between = from && to ? { from, to } : undefined;
-        const [accounts, input, recurring, matches, recent, budgeted] = await Promise.all([
+        const [scenario, accounts, input, recurring, matches, recent, budgeted] = await Promise.all([
+          scenarioId ? repository.getScenario(scenarioId) : null,
           repository.listAccounts(),
           repository.budgetInput(today),
           repository.listRecurring(),
@@ -220,7 +222,8 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         const opening = accounts
           .filter((account) => account.onBudget && !account.closed)
           .reduce((sum, account) => sum + account.balance, 0);
-        return c.json(forecast({ today, months, between, opening, recurring, matches, budget: input, recent, budgeted }), 200);
+        const real = { today, months, between, opening, recurring, matches, budget: input, recent, budgeted };
+        return c.json(forecast(scenario ? applyScenario(real, scenario.overlay, today) : real), 200);
       })
 
       /** How the home page is laid out, the same on every device. */

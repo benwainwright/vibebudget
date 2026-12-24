@@ -97,6 +97,14 @@ runs locally with one command and no database to install.
   `set category = Fun and memo = "Film night" where payee ~ cinema`; **scheduled transactions** (repeating or
   one-off, with an expected amount) recognise bills and pay. Mark your pay as
   **salary**. Any transaction's menu can start a rule or a schedule from it.
+- **Forecast** plays the budget and schedules forward, and says whether every
+  target and payment is funded. **Create scenario** there asks "what if": a grid
+  of what each category needs each month, where pressing an amount changes its
+  target, or adds, changes and removes payments, with recurring income above it.
+  A scenario is laid over the budget from this month on and never changes it.
+  Pick one at the top of the page to forecast that instead. A payment added to a
+  category with a target comes on top of the target, unless it's what a longer
+  target is saving for.
 - **Auto budget** first takes money back from overfunded categories: ones
   with more towards their target than it asks for. What they haven't spent goes
   back to Ready to Assign, less what their scheduled payments still need. A

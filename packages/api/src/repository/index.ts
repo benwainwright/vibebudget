@@ -1,4 +1,4 @@
-import { HistoryStore } from './history.ts';
+import { ScenarioStore } from './scenarios.ts';
 
 export type { HistoryRow } from './history.ts';
 export { ACCESS_TOKEN_PREFIX } from './access-tokens.ts';
@@ -24,6 +24,7 @@ export {
  * All reads and writes of budget data go through here. Each part of it is a
  * store of its own, each building on the ones before: shared helpers in
  * splits, then categories, accounts, pending payments, transactions, ones
- * typed in, imports, schedules, rules, settings, access tokens and history.
+ * typed in, imports, schedules, rules, settings, access tokens, history and
+ * scenarios.
  */
-export class Repository extends HistoryStore {}
+export class Repository extends ScenarioStore {}

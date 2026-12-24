@@ -7,11 +7,10 @@ import {
   type ReportKind,
   type SpendingRow,
 } from '@budget/core';
-import { LineChartOutlined, ShopOutlined, TableOutlined } from '@ant-design/icons';
-import { ForecastReport } from '../components/ForecastReport.tsx';
+import { ShopOutlined, TableOutlined } from '@ant-design/icons';
 import { Alert, Flex, Spin, Tabs } from 'antd';
 import { Fragment, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
 import { ActivityPanel, type ActivityOf } from '../components/ActivityPanel.tsx';
 import { useReportRange } from '../components/ReportRangePicker.tsx';
 import { ReportHeading, totals } from '../components/ReportTable.tsx';
@@ -170,12 +169,18 @@ function SpendingTable() {
   );
 }
 
-const TABS = ['spending', 'payees', 'forecast'] as const;
+const TABS = ['spending', 'payees'] as const;
 
 /** Reports, a tab each. */
 export function ReportsPage() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((value) => value === params.get('tab')) ?? 'spending';
+  // The forecast was a tab here before it had a page of its own.
+  if (params.get('tab') === 'forecast') {
+    const rest = new URLSearchParams(params);
+    rest.delete('tab');
+    return <Navigate to={`/forecast?${rest}`} replace />;
+  }
   return (
     <Flex vertical gap={16}>
       <PageHeader title="Reports" />
@@ -200,12 +205,6 @@ export function ReportsPage() {
             label: 'Spending by payee',
             icon: <ShopOutlined aria-hidden />,
             children: <PayeeReport />,
-          },
-          {
-            key: 'forecast',
-            label: 'Forecast',
-            icon: <LineChartOutlined aria-hidden />,
-            children: <ForecastReport />,
           },
         ]}
       />

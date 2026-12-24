@@ -14,7 +14,7 @@ import {
   type TargetUnit,
 } from '@budget/core';
 import { Button, Flex, Segmented, Select, Typography } from 'antd';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { Field, Muted, NumberField, PlainButton, SelectField, SwitchField, TextField } from '../ui.tsx';
 import { FocusOnceOpen, SlideIn } from './SlideIn.tsx';
@@ -176,7 +176,7 @@ function snoozeEffect(rule: TargetRule, month: Month): string {
 }
 
 /** Snoozes a target in one month, or wakes it, apart from changing the target itself. */
-function Snooze({
+export function Snooze({
   month,
   rule,
   snoozed,
@@ -200,10 +200,12 @@ function Snooze({
   );
 }
 
-function TargetForm({
+/** What a target asks for, to set or change it from a month on. */
+export function TargetForm({
   month,
   rule,
   setHere,
+  extra,
   onCancel,
   onDelete,
   onSave,
@@ -211,6 +213,8 @@ function TargetForm({
   month: Month;
   rule: TargetRule | null;
   setHere: boolean;
+  /** More to choose, above the buttons, given whether the target would come round at least monthly. */
+  extra?: (short: boolean) => ReactNode;
   onCancel: () => void;
   onDelete?: () => void;
   onSave: (rule: TargetRule) => void;
@@ -340,6 +344,7 @@ function TargetForm({
             )}
           </>
         )}
+        {extra?.(kind === 'weekly' || kind === 'monthly' || (kind === 'custom' && isShortTarget({ repeat, every, unit })))}
         {problem && (
           <Typography.Text type="danger" style={{ fontSize: 12 }}>
             {problem}

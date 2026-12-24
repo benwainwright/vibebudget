@@ -33,8 +33,8 @@ export function SlideIn({
   onClose: () => void;
   /** Once it has finished sliding away. */
   onClosed?: () => void;
-  /** How wide the sidebar is, on a wide screen. */
-  width?: number;
+  /** How wide the sidebar is, on a wide screen: pixels, or a share of the screen such as '90%'. */
+  width?: number | string;
   /** Only a few lines, so on a phone the sheet is no taller than what's in it. */
   short?: boolean;
   bodyStyle?: CSSProperties;

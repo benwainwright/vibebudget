@@ -6,7 +6,8 @@ import { formatDate, money } from '../format.ts';
 type Funding = Forecast['funding'];
 
 /** The answer the forecast is for: whether the budget balances. */
-export const balanceTitle = ({ gaps }: Funding) => (gaps.length === 0 ? 'The budget balances' : 'The budget doesn’t balance');
+export const balanceTitle = ({ gaps }: Funding, subject = 'The budget') =>
+  gaps.length === 0 ? `${subject} balances` : `${subject} doesn’t balance`;
 
 /** Everything that isn't funded, each once with every date it's short on, the first to go short first. */
 function byName(gaps: readonly FundingGap[]): FundingGap[][] {
@@ -29,7 +30,7 @@ export const firstShort = ({ name, short, date }: FundingGap) => `The first is $
 const LISTED = 6;
 
 /** Says whether the budget balances, and lists what isn't funded when it doesn't. */
-export function BudgetBalance({ funding }: { funding: Funding }) {
+export function BudgetBalance({ funding, subject }: { funding: Funding; subject?: string }) {
   const [all, setAll] = useState(false);
   const short = byName(funding.gaps);
   return (
@@ -37,7 +38,7 @@ export function BudgetBalance({ funding }: { funding: Funding }) {
       data-testid="budget-balance"
       type={short.length === 0 ? 'success' : 'error'}
       showIcon
-      title={<strong>{balanceTitle(funding)}</strong>}
+      title={<strong>{balanceTitle(funding, subject)}</strong>}
       description={
         <Flex vertical gap={8} align="start">
           <span>{balanceReason(funding)}</span>

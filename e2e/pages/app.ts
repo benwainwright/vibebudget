@@ -9,6 +9,7 @@ import { PayeesPage } from './payees.ts';
 import { PotPage, PotSettingsPage } from './pots.ts';
 import { ReportsPage } from './reports.ts';
 import { RulesPage } from './rules.ts';
+import { ScenarioEditor } from './scenario.ts';
 import { ScheduledPage } from './scheduled.ts';
 import { Shell, SignInPage } from './shell.ts';
 import { AddTransactionPage, TransactionsPage } from './transactions.ts';
@@ -33,6 +34,7 @@ export class App {
   readonly rules: RulesPage;
   readonly scheduled: ScheduledPage;
   readonly reports: ReportsPage;
+  readonly scenario: ScenarioEditor;
   readonly data: DataPage;
   readonly payees: PayeesPage;
   readonly pot: PotPage;
@@ -53,6 +55,7 @@ export class App {
     this.rules = new RulesPage(page);
     this.scheduled = new ScheduledPage(page);
     this.reports = new ReportsPage(page);
+    this.scenario = new ScenarioEditor(page);
     this.data = new DataPage(page);
     this.payees = new PayeesPage(page);
     this.pot = new PotPage(page);

@@ -260,6 +260,13 @@
       "when": 1798124326635,
       "tag": "0036_budget_moves",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798137149664,
+      "tag": "0037_scenarios",
+      "breakpoints": true
     }
   ]
 }

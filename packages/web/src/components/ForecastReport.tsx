@@ -1,4 +1,4 @@
-import { toIsoDate, type Forecast, type ForecastEvent } from '@budget/core';
+import { toIsoDate, type Forecast, type ForecastEvent, type Scenario } from '@budget/core';
 import { Alert, Flex, Grid, Spin, Tag, Typography } from 'antd';
 import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router';
@@ -83,12 +83,15 @@ function SpentReason({ event }: { event: ForecastEvent }) {
   );
 }
 
-/** Money on hand from today if the schedules and the budget play out, and whether the bills are covered. */
-export function ForecastReport() {
+/** Money on hand from today if the schedules and the budget play out, as they are or in a scenario, and whether the bills are covered. */
+export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
   const [params, setParams] = useSearchParams();
   const range = forecastRange(params);
   const narrow = Grid.useBreakpoint().sm === false;
-  const report = useForecast(range.preset ? { months: range.preset } : { from: range.from, to: range.to });
+  const report = useForecast({
+    ...(range.preset ? { months: range.preset } : { from: range.from, to: range.to }),
+    ...(scenario ? { scenario: scenario.id } : {}),
+  });
   const data = report.data;
   const show = (next: { preset: ForecastPreset } | ReportRange) => {
     const updated = new URLSearchParams(params);
@@ -120,7 +123,7 @@ export function ForecastReport() {
       )}
       {data && (
         <>
-          <BudgetBalance funding={data.funding} />
+          <BudgetBalance funding={data.funding} subject={scenario ? `“${scenario.name}”` : undefined} />
           <LowestPoint forecast={data} />
           <ErrorBoundary fallback={<Failed title="The graphs couldn’t be shown" />}>
             <Suspense

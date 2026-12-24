@@ -16,6 +16,7 @@ import { BudgetPage } from './pages/BudgetPage.tsx';
 import { CategorisePage } from './pages/CategorisePage.tsx';
 import { CoverPage } from './pages/CoverPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
+import { ForecastPage } from './pages/forecast/ForecastPage.tsx';
 import { HistoryPage } from './pages/HistoryPage.tsx';
 import { MovePage } from './pages/MovePage.tsx';
 import { PayeesPage } from './pages/PayeesPage.tsx';
@@ -153,6 +154,7 @@ export function AppRoutes() {
           <Route path="bank/callback" element={<BankCallbackPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="scheduled/coming-up" element={<ComingUpPage />} />
+          <Route path="forecast" element={<ForecastPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="pots/:accountId/:potId" element={<PotPage />} />
           <Route path="settings" element={<SettingsPage />} />

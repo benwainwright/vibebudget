@@ -23,3 +23,4 @@ export * from './query/index.ts';
 export * from './statement.ts';
 export * from './caching.ts';
 export * from './history.ts';
+export * from './scenarios.ts';

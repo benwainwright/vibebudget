@@ -246,7 +246,7 @@ const FORECAST_MONTHS = 12;
 /** Whether the budget balances over the year ahead, and whether money runs out or bills need what's set aside for longer targets. */
 function ForecastSummary() {
   const forecast = useForecast({ months: String(FORECAST_MONTHS) });
-  const link = <Link to={`/reports?tab=forecast&months=${FORECAST_MONTHS}`}>See the forecast</Link>;
+  const link = <Link to={`/forecast?months=${FORECAST_MONTHS}`}>See the forecast</Link>;
   if (forecast.error) return <Alert type="error" title={forecast.error.message} />;
   if (!forecast.data) return <Skeleton active paragraph={{ rows: 1 }} />;
   const { firstShortDay, firstEmptyDay, lowest, funding } = forecast.data;
