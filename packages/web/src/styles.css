@@ -66,6 +66,19 @@ body {
   text-align: right;
   white-space: nowrap;
 }
+/* Every column fits a phone, so what's on hand shows without scrolling sideways. */
+@media (max-width: 575px) {
+  .app-table.ledger {
+    font-size: 13px;
+  }
+  .app-table.ledger th,
+  .app-table.ledger td {
+    padding-inline: 6px;
+  }
+  .ledger .ant-tag {
+    white-space: normal;
+  }
+}
 .app-table .sticky-left {
   position: sticky;
   left: 0;

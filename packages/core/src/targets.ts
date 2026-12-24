@@ -1,6 +1,6 @@
 import { addDays } from './matching.ts';
 import type { Minor } from './money.ts';
-import { addMonths, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
+import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 
 /** How the target is set up on the page. Weekly, monthly and yearly are custom targets with a fixed repeat. */
 export const TARGET_KINDS = ['weekly', 'monthly', 'yearly', 'custom'] as const;
@@ -152,6 +152,28 @@ export interface TargetFunding {
   snoozedIn?: (month: Month) => boolean;
 }
 
+/** When a target that comes round less than monthly, or once, is next due, seen from a month: within one repeat of its start. */
+function longDue(rule: TargetRule, month: Month): IsoDate {
+  const firstDue = rule.dueDate as IsoDate;
+  if (!rule.repeat) return firstDue;
+  const first = `${month}-01`;
+  const span = rule.every * { day: 1, week: 7, month: 31, year: 366 }[rule.unit];
+  return targetDates(rule, first, addDays(firstDue > first ? firstDue : first, span))[0] as IsoDate;
+}
+
+/**
+ * The day in a month when a longer target's share for it is put away: the day
+ * of the month it's due on, or the last day of a shorter month. Null once a
+ * target that doesn't repeat is past.
+ */
+export function shareDate(rule: TargetRule, month: Month): IsoDate | null {
+  const due = longDue(rule, month);
+  if (monthOf(due) < month) return null;
+  // By months, it goes by the date it was set for: due on the 31st, it's put away on the 31st even if it's next due in June.
+  const day = (rule.unit === 'month' || rule.unit === 'year' ? (rule.dueDate as IsoDate) : due).slice(8);
+  return [`${month}-${day}`, lastDayOf(month)].sort()[0] as IsoDate;
+}
+
 const never = () => false;
 
 /**
@@ -183,10 +205,8 @@ export function targetMonth(rule: TargetRule, setIn: Month, month: Month, fundin
     const funded = assigned + (rule.mode === 'refill' ? funding.leftover : 0);
     return { need, funded, dates, progress: { saved: funded, total: need, steps: dates.length, step: dates.length, due: need } };
   }
-  // The next time it's due, from this month on: within one repeat of the month's start.
-  const span = rule.every * { day: 1, week: 7, month: 31, year: 366 }[rule.unit];
   const firstDue = rule.dueDate as IsoDate;
-  const due = rule.repeat ? (targetDates(rule, first, addDays(firstDue > first ? firstDue : first, span))[0] as IsoDate) : firstDue;
+  const due = longDue(rule, month);
   if (monthOf(due) < month) return { need: 0, funded: assigned, dates: [], progress: null };
   const before = rule.repeat && !(rule.kind === 'custom' && due === firstDue) ? stepBack(rule, due) : null;
   const start = before !== null && addMonths(monthOf(before), 1) > setIn ? addMonths(monthOf(before), 1) : setIn;

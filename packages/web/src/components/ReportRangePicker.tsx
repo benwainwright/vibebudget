@@ -1,3 +1,4 @@
+import type { IsoDate } from '@budget/core';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Button, DatePicker, Flex, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -40,21 +41,44 @@ export function ReportRangePicker({
   return (
     <Flex gap={8} align="center" wrap>
       <Button icon={<LeftOutlined aria-hidden />} aria-label="Earlier" onClick={() => onChange(stepRange(range, -1))} />
-      <Select
+      <DatesFields range={range} presets={RANGE_PRESETS} onChange={onChange} />
+      <Button icon={<RightOutlined aria-hidden />} aria-label="Later" onClick={() => onChange(stepRange(range, 1))} />
+    </Flex>
+  );
+}
+
+/** A list of presets, and a calendar for any two days, from `first` to `last` when those are given. */
+export function DatesFields<Preset extends string>({
+  range,
+  presets,
+  onChange,
+  first,
+  last,
+}: {
+  range: ReportRange & { preset: Preset | null };
+  presets: readonly { value: Preset; label: string }[];
+  onChange: (next: { preset: Preset } | ReportRange) => void;
+  first?: IsoDate;
+  last?: IsoDate;
+}) {
+  return (
+    <>
+      <Select<Preset | typeof CUSTOM>
         aria-label="Dates shown"
         value={range.preset ?? CUSTOM}
-        onChange={(value: RangePreset | typeof CUSTOM) => value !== CUSTOM && onChange({ preset: value })}
-        options={[...RANGE_PRESETS, ...(range.preset ? [] : [{ value: CUSTOM, label: 'Your own dates' }])]}
+        onChange={(value) => value !== CUSTOM && onChange({ preset: value })}
+        options={[...presets, ...(range.preset ? [] : [{ value: CUSTOM, label: 'Your own dates' } as const])]}
         style={{ minWidth: 160 }}
       />
       <DatePicker.RangePicker
         aria-label="From and to"
         allowClear={false}
         format="D MMM YYYY"
+        minDate={first ? dayjs(first) : undefined}
+        maxDate={last ? dayjs(last) : undefined}
         value={[dayjs(range.from), dayjs(range.to)]}
         onChange={(dates) => onChange(pickedRange(dates, range))}
       />
-      <Button icon={<RightOutlined aria-hidden />} aria-label="Later" onClick={() => onChange(stepRange(range, 1))} />
-    </Flex>
+    </>
   );
 }

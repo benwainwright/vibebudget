@@ -74,11 +74,8 @@ export class ReportsPage extends Component {
     await this.page.getByRole('radiogroup', { name: 'Targets spend' }).getByText(choice).click();
   }
 
-  async forecastAhead(choice: string) {
-    await this.page.getByRole('radiogroup', { name: 'How far ahead' }).getByText(choice).click();
-  }
-
-  ahead(choice: string): Locator {
-    return this.page.getByRole('radio', { name: choice });
+  /** The dates chosen: one of those offered, or "Your own dates". */
+  dates(choice: string): Locator {
+    return this.page.getByRole('tabpanel').locator('.ant-select').getByText(choice, { exact: true });
   }
 }

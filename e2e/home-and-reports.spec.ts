@@ -32,7 +32,7 @@ test('says on the home page whether money stays above zero, and links to the for
   await expect(home.forecast).toContainText('Targets spend what’s funded for them');
   await home.forecast.getByRole('link', { name: 'See the forecast' }).click();
   await expect(app.page).toHaveURL(/tab=forecast&months=12/);
-  await expect(reports.ahead('12 months')).toBeChecked();
+  await expect(reports.dates('Next 12 months')).toBeVisible();
   await expect(app.page.getByText('There’s enough to pay every bill')).toBeVisible();
   // Rent's target takes everything there is, so no buffer builds.
   await expect(reports.bufferIn(MONTH)).toContainText('buffer up £0.00');
@@ -43,7 +43,7 @@ test('forecasts targets spent in full, which the home page then follows', async 
   await reports.targetsSpend('In full');
   await expect(app.page.getByText(/^Money runs out on /)).toBeVisible();
   await expect(reports.forecastTable).toBeVisible();
-  await reports.forecastAhead('Next month');
+  await reports.showDates('To the end of next month');
   await expect(app.page).toHaveURL(/months=1/);
 
   await shell.go('Home');

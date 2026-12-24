@@ -91,6 +91,9 @@ function keepPots(queryKey: readonly string[], value: unknown) {
   localStorage.setItem(`budget.last.${queryKey.join('.')}`, JSON.stringify(value));
 }
 
+/** What a forecast covers: whole months after this one, or the days between two dates. */
+export type ForecastAhead = { months: string } | { from: IsoDate; to: IsoDate };
+
 export const queries = {
   accounts: () => queryOptions({ queryKey: ['accounts'], queryFn: () => unwrap(client.accounts.$get()) }),
   categories: () => queryOptions({ queryKey: ['categories'], queryFn: () => unwrap(client.categories.$get()) }),
@@ -207,10 +210,10 @@ export const queries = {
       queryFn: () => unwrap(client.transactions[':id']['pending-options'].$get({ param: { id } })),
       staleTime: 0,
     }),
-  forecast: (months: number, targets: ForecastTargets) =>
+  forecast: (ahead: ForecastAhead, targets: ForecastTargets) =>
     queryOptions({
-      queryKey: ['reports', 'forecast', months, targets],
-      queryFn: () => unwrap(client.reports.forecast.$get({ query: { months: String(months), targets } })),
+      queryKey: ['reports', 'forecast', ahead, targets],
+      queryFn: () => unwrap(client.reports.forecast.$get({ query: { ...ahead, targets } })),
       // Any change to the budget, schedules or balances changes it, so it's worked out each time it shows.
       staleTime: 0,
     }),
@@ -304,7 +307,7 @@ export const useAwaiting = () => useQuery(queries.awaiting());
 export const useDashboardLayout = () => useQuery(queries.dashboardLayout());
 export const useCategoryExplanation = (id: string) => useQuery(queries.categoryExplanation(id));
 export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
-export const useForecast = (months: number, targets: ForecastTargets) => useQuery(queries.forecast(months, targets));
+export const useForecast = (ahead: ForecastAhead, targets: ForecastTargets) => useQuery(queries.forecast(ahead, targets));
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>
   useInfiniteQuery({ ...queries.transactions(filters), enabled });
 

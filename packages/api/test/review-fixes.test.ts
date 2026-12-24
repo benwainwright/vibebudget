@@ -536,13 +536,13 @@ describe('forecast report', () => {
     });
 
     const result = (await t.call('GET', '/reports/forecast')).body;
-    expect(result).toMatchObject({ from: '2026-12-14', to: '2027-03-31', opening: 102000, firstShortDay: '2027-01-20' });
+    expect(result).toMatchObject({ from: '2026-12-14', to: '2027-12-31', opening: 102000, firstShortDay: '2027-01-20' });
     expect(result.events.slice(0, 2)).toEqual([
       expect.objectContaining({ date: '2026-12-20', name: 'Rent', amount: -80000, balance: 22000 }),
       expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80000, balance: -58000 }),
     ]);
     // Nothing was on hand in November, so December builds a buffer up to its lowest, and January loses some.
-    expect(result.lastMonthLowest).toEqual({ date: '2026-11-01', balance: 0, setAside: 0 });
+    expect(result.previousLowest).toEqual({ date: '2026-11-01', balance: 0, setAside: 0 });
     expect(result.months.slice(0, 2).map((month: { growth: number }) => month.growth)).toEqual([22000, -80000]);
     expect((await t.call('GET', '/reports/forecast?months=0')).body.to).toBe('2026-12-31');
     // A target spends what's funded for it, once Ready to Assign is shared out, or with targets=full, all of it.
@@ -554,7 +554,13 @@ describe('forecast report', () => {
     expect(await target('')).toMatchObject({ date: '2026-12-31', name: 'Food', amount: -102000, target: -500000, funded: 102000 });
     expect(await target('&targets=full')).toMatchObject({ amount: -500000, funded: 102000 });
     expect((await t.call('GET', '/reports/forecast?targets=maybe')).status).toBe(400);
-    expect((await t.call('GET', '/reports/forecast?months=13')).status).toBe(400);
+    expect((await t.call('GET', '/reports/forecast?months=61')).status).toBe(400);
+    // Or any days still to come, up to five years ahead.
+    const between = await t.call('GET', '/reports/forecast?from=2027-01-10&to=2027-02-10');
+    expect(between.body).toMatchObject({ from: '2027-01-10', to: '2027-02-10' });
+    for (const query of ['from=2027-01-10', 'from=2027-02-10&to=2027-01-10', 'from=2027-01-10&to=2032-01-01']) {
+      expect((await t.call('GET', `/reports/forecast?${query}`)).status).toBe(400);
+    }
   });
 });
 

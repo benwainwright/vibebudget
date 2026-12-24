@@ -7,6 +7,7 @@ import {
   isShortTarget,
   nextYearlyDate,
   ruleOf,
+  shareDate,
   targetDates,
   targetMonth,
   type BudgetInput,
@@ -307,7 +308,7 @@ describe('snoozing a target', () => {
     }
   });
 
-  it('leaves a snoozed weekly target’s spending out of the forecast, but not a longer one’s', () => {
+  it('leaves a snoozed target out of the forecast, whether it’s spent or saved up for', () => {
     const events = (snoozes: BudgetInput['snoozes']) =>
       forecast({
         today: '2026-12-20',
@@ -322,7 +323,24 @@ describe('snoozing a target', () => {
       ['food', '2026-12-26'],
       ['holiday', '2026-12-28'],
     ]);
-    expect(events(['food', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' })))).toEqual([['holiday', '2026-12-28']]);
+    expect(events(['food', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' })))).toEqual([]);
+  });
+});
+
+describe('shareDate', () => {
+  const long = (fields: Partial<TargetRule>) => rule({ kind: 'custom', unit: 'month', every: 3, ...fields });
+
+  it('is the day of the month the target is due, or the last day of a shorter month', () => {
+    expect(shareDate(long({ dueDate: '2027-03-31' }), '2027-02')).toBe('2027-02-28');
+    expect(shareDate(long({ dueDate: '2027-03-31' }), '2027-05')).toBe('2027-05-31');
+    expect(shareDate(long({ dueDate: '2027-09-26', repeat: false }), '2026-12')).toBe('2026-12-26');
+    // Every so many weeks, it's the day it's next due.
+    expect(shareDate(long({ dueDate: '2027-01-10', unit: 'week', every: 6 }), '2027-01')).toBe('2027-01-10');
+    expect(shareDate(long({ dueDate: '2027-01-10', unit: 'week', every: 6 }), '2027-02')).toBe('2027-02-21');
+  });
+
+  it('is nothing once a target that doesn’t repeat is past', () => {
+    expect(shareDate(long({ dueDate: '2026-11-26', repeat: false }), '2026-12')).toBeNull();
   });
 });
 

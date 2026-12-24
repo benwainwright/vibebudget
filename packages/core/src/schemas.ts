@@ -207,13 +207,19 @@ export const reportActivityQuerySchema = z.intersection(
 );
 
 /** The longest a forecast looks ahead, in months after this one. */
-export const MAX_FORECAST_MONTHS = 12;
+export const MAX_FORECAST_MONTHS = 60;
 
-export const forecastQuerySchema = z.object({
-  months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(3),
-  /** Whether targets spend only what's funded for them, or all they ask for. */
-  targets: z.enum(FORECAST_TARGETS).default('funded'),
-});
+/** Forecasts some whole months ahead, or the days from `from` to `to`, both included. */
+export const forecastQuerySchema = z
+  .object({
+    months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(12),
+    from: isoDateSchema.optional(),
+    to: isoDateSchema.optional(),
+    /** Whether targets spend only what's funded for them, or all they ask for. */
+    targets: z.enum(FORECAST_TARGETS).default('funded'),
+  })
+  .refine(({ from, to }) => (from === undefined) === (to === undefined), 'Pick both the first day and the last')
+  .refine(({ from = '', to = '' }) => from <= to, 'The first day must come before the last');
 
 /** A query that rules and schedules match transactions with; see query.ts. */
 export const querySchema = z

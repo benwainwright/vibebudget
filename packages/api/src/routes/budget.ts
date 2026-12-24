@@ -20,6 +20,7 @@ import {
   reportQuerySchema,
   reportActivityQuerySchema,
   forecastQuerySchema,
+  MAX_FORECAST_MONTHS,
   forecast,
 } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
@@ -199,8 +200,12 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
 
       /** Money on hand each day ahead, if the budget and schedules play out. */
       .get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
-        const { months, targets } = c.req.valid('query');
+        const { months, from, to, targets } = c.req.valid('query');
         const today = toIsoDate(now());
+        if (to && monthOf(to) > addMonths(monthOf(today), MAX_FORECAST_MONTHS)) {
+          throw new BadRequestError(`A forecast looks at most ${MAX_FORECAST_MONTHS / 12} years ahead`);
+        }
+        const between = from && to ? { from, to } : undefined;
         const [accounts, input, recurring, matches, recent] = await Promise.all([
           repository.listAccounts(),
           repository.budgetInput(today),
@@ -211,7 +216,7 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
         const opening = accounts
           .filter((account) => account.onBudget && !account.closed)
           .reduce((sum, account) => sum + account.balance, 0);
-        return c.json(forecast({ today, months, opening, recurring, matches, budget: input, targets, recent }), 200);
+        return c.json(forecast({ today, months, between, opening, recurring, matches, budget: input, targets, recent }), 200);
       })
 
       /** How the home page is laid out, the same on every device. */

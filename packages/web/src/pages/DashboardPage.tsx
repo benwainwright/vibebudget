@@ -246,7 +246,7 @@ const FORECAST_MONTHS = 12;
 /** Whether money runs out in the year ahead, or bills need what's set aside for longer targets. */
 function ForecastSummary() {
   const [targets] = useForecastTargets();
-  const forecast = useForecast(FORECAST_MONTHS, targets);
+  const forecast = useForecast({ months: String(FORECAST_MONTHS) }, targets);
   const link = <Link to={`/reports?tab=forecast&months=${FORECAST_MONTHS}`}>See the forecast</Link>;
   if (forecast.error) return <Alert type="error" title={forecast.error.message} />;
   if (!forecast.data) return <Skeleton active paragraph={{ rows: 1 }} />;

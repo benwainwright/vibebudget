@@ -1,4 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { addMonths, currentMonth, monthRange, toIsoDate } from '@budget/core';
+import { screen, waitFor, within } from '@testing-library/react';
+import dayjs from 'dayjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chartScale } from '../src/components/ForecastReport.tsx';
 import { mockApi, renderApp } from './harness.tsx';
@@ -12,6 +14,7 @@ const event = (fields: Record<string, unknown>) => ({
   target: null,
   funded: null,
   alreadySpent: 0,
+  catchUp: 0,
   fromSetAside: 0,
   setAside: 0,
   ...fields,
@@ -20,6 +23,7 @@ const short = {
   from: '2026-12-30',
   to: '2027-01-31',
   opening: 5000,
+  setAside: 0,
   days: [day('2026-12-30', 2000), day('2026-12-31', 1000), day('2027-01-01', -9000), day('2027-01-02', 290000), day('2027-02-01', 290000)],
   events: [
     event({ date: '2026-12-30', name: 'Gym', amount: -3000, late: true, balance: 2000 }),
@@ -53,10 +57,26 @@ const short = {
     },
   ],
   lowest: day('2027-01-01', -9500),
-  lastMonthLowest: day('2026-11-28', 600),
+  previousLowest: day('2026-11-28', 600),
   firstShortDay: '2027-01-01',
   firstEmptyDay: '2027-01-01',
   shortPayments: [event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000 })],
+};
+
+const pick = async (user: ReturnType<typeof renderApp>['user'], label: string) => {
+  await user.click(screen.getByLabelText('Dates shown'));
+  await user.click(await screen.findByText(label, { selector: '.ant-select-item-option-content' }));
+};
+
+const onPhone = () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 };
 
 describe('forecast report', () => {
@@ -68,20 +88,13 @@ describe('forecast report', () => {
   it('starts as last chosen on this device, for as far ahead as the address says', async () => {
     localStorage.setItem('forecast-targets', 'full');
     const api = mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
-    renderApp('/reports?tab=forecast&months=12');
+    renderApp('/reports?tab=forecast&months=6');
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
-    expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=12&targets=full');
+    expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=6&targets=full');
   });
 
   it('draws a narrower chart on a phone, so its text stays readable', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: false,
-      media: query,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
+    onPhone();
     mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
     renderApp('/reports?tab=forecast');
     const chart = await screen.findByRole('img', { name: 'Money on hand each day' });
@@ -98,7 +111,7 @@ describe('forecast report', () => {
       'GET /api/categories': { groups: [], categories: [] },
       'GET /api/reports/spending': { months: [], rows: [], income: [] },
       'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
-        query.get('months') === '3'
+        query.get('months') === '12'
           ? short
           : {
               ...short,
@@ -108,7 +121,7 @@ describe('forecast report', () => {
               lowest: day('2026-12-31', 1000),
               events: [],
               // Last month isn't known, so only January says how much buffer it builds.
-              lastMonthLowest: null,
+              previousLowest: null,
               months: short.months.map((month) => (month.month === '2026-12' ? { ...month, growth: null } : month)),
             },
     });
@@ -135,24 +148,24 @@ describe('forecast report', () => {
     expect(within(buffer).getByTestId('buffer-2027-01')).toHaveTextContent('-£105.00');
     expect(within(buffer).getByText('Dec 26: buffer up £4.00')).toBeInTheDocument();
     expect(within(buffer).getByText('Jan 27: buffer down £105.00')).toBeInTheDocument();
-    expect(screen.getByText(/Last month’s was £6.00, on 28 Nov/)).toBeInTheDocument();
+    expect(screen.getByText(/Before the first, it was £6.00, on 28 Nov/)).toBeInTheDocument();
 
     // Targets can be spent in full instead, which is remembered.
     await user.click(screen.getByText('In full'));
     expect(await screen.findByText('All they ask for, funded or not')).toBeInTheDocument();
     expect(localStorage.getItem('forecast-targets')).toBe('full');
 
-    await user.click(screen.getByText('Next month'));
+    await pick(user, 'To the end of next month');
     expect(await screen.findByText('There’s enough to pay every bill')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 31 Dec 2026, you’d have £10.00.')).toBeInTheDocument();
-    expect(screen.getByText(/No scheduled payments in this time/)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing is expected in or out in this time/)).toBeInTheDocument();
     expect(await screen.findByTestId('buffer-2027-01')).toBeInTheDocument();
     expect(screen.queryByTestId('buffer-2026-12')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Last month’s was/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Before the first/)).not.toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[8]).toHaveTextContent('–');
     expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual([
-      'months=3&targets=funded',
-      'months=3&targets=full',
+      'months=12&targets=funded',
+      'months=12&targets=full',
       'months=1&targets=full',
     ]);
   });
@@ -182,23 +195,23 @@ describe('forecast report', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
-        query.get('months') === '3' ? dips : query.get('months') === '6' ? all : fine,
+        query.get('months') === '12' ? dips : query.get('months') === '6' ? all : fine,
     });
     const { user } = renderApp('/reports?tab=forecast');
     expect(await screen.findByText('You’d need money set aside for longer targets on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £90.00 short, with £400.00 set aside.')).toBeInTheDocument();
     expect(screen.getByText('Payments that would use it: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
-    expect(screen.getByText('£400.00 from set aside')).toBeInTheDocument();
+    expect(screen.getByText('£400.00 more from set aside')).toBeInTheDocument();
     expect(screen.getByText('30 Dec: £10.00, and £400.00 set aside')).toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[6]).toHaveTextContent('£400.00');
 
     // Once the accounts themselves run out, it says so first, and lists only what nothing is left for.
-    await user.click(screen.getByText('6 months'));
+    await pick(user, 'Next 6 months');
     expect(await screen.findByText('Money runs out on 2 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('You’d be using money set aside for longer targets from 1 Jan 2027.')).toBeInTheDocument();
     expect(screen.getByText('Payments that couldn’t be covered: House on 2 Jan (£400.00).')).toBeInTheDocument();
 
-    await user.click(screen.getByText('12 months'));
+    await pick(user, 'Next 3 months');
     expect(
       await screen.findByText('At its lowest, on 30 Dec 2026, you’d have £10.00, and £400.00 more set aside for longer targets.'),
     ).toBeInTheDocument();
@@ -237,10 +250,100 @@ describe('forecast report', () => {
     expect(within(screen.getByTestId('month-2027-01')).getAllByRole('cell')[4]).toHaveTextContent('£15.00');
   });
 
+  it('lists the ledger from what’s in the accounts, less what’s set aside already, with each share put away', async () => {
+    const saving = (fields: Record<string, unknown>) =>
+      event({ date: '2026-12-30', name: 'Holiday', kind: 'saving', recurringId: null, ...fields });
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': {
+        ...short,
+        opening: 100000,
+        setAside: 40000,
+        events: [
+          saving({ amount: -2330, target: -2330, funded: 2330, balance: 57670 }),
+          saving({ date: '2027-01-02', name: 'Car', amount: 1000, balance: 58670 }),
+        ],
+      },
+    });
+    renderApp('/reports?tab=forecast');
+    const ledger = await screen.findByRole('table', { name: 'Ledger' });
+    expect(
+      within(ledger)
+        .getAllByRole('row')
+        .map((row) => row.textContent),
+    ).toEqual([
+      'DatePaymentAmountOn hand',
+      '30 DecIn your accounts£1,000.00',
+      '30 DecAlready set aside for longer targets-£400.00£600.00',
+      '30 DecHoliday Saving-£23.30£576.70',
+      '2 Jan 27Car Taken back from saving£10.00£586.70',
+    ]);
+  });
+
+  it('forecasts any dates you pick, and keeps them in the address', async () => {
+    const api = mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
+    const [start, end] = [`${addMonths(currentMonth(), 2)}-01`, `${addMonths(currentMonth(), 4)}-10`];
+    const { user } = renderApp(`/reports?tab=forecast&start=${start}&end=${end}`);
+    expect(await screen.findByText('Your own dates')).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Ledger' })).toBeInTheDocument();
+    const day = `${addMonths(currentMonth(), 3)}-10`;
+    const input = screen.getAllByLabelText('From and to')[0] as HTMLElement;
+    await user.click(input);
+    await user.clear(input);
+    await user.type(input, dayjs(day).format('D MMM YYYY'));
+    await user.keyboard('{Enter}{Enter}');
+    await waitFor(() => expect(api.sent('GET', '/api/reports/forecast')).toHaveLength(2));
+    expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual([
+      `from=${start}&to=${end}&targets=funded`,
+      `from=${day}&to=${end}&targets=funded`,
+    ]);
+  });
+
+  it('says where today is on the chart', async () => {
+    mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, days: [day(toIsoDate(new Date()), 100), ...short.days] } });
+    renderApp('/reports?tab=forecast');
+    expect(within(await screen.findByRole('img', { name: 'Money on hand each day' })).getByText('Today')).toBeInTheDocument();
+  });
+
+  it('leaves out some of the labels when there are too many months to fit', async () => {
+    const months = monthRange('2027-01', '2031-12');
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': {
+        ...short,
+        from: '2027-01-01',
+        days: months.flatMap((month) => [day(`${month}-01`, 100), day(`${month}-15`, 100)]),
+        months: months.map((month) => ({ ...short.months[0], month })),
+      },
+    });
+    const { unmount } = renderApp('/reports?tab=forecast');
+    const buffer = await screen.findByRole('img', { name: 'Buffer built each month' });
+    expect(buffer.querySelectorAll('rect')).toHaveLength(60);
+    // Every fourth month, from January. The amounts are left to the table.
+    expect(within(buffer).getAllByText(/^(Jan 20\d\d|May|Sept)$/)).toHaveLength(15);
+    expect(within(buffer).queryByText('£4.00')).not.toBeInTheDocument();
+    // It doesn't start today, so it says when it does.
+    const chart = screen.getByRole('img', { name: 'Money on hand each day' });
+    expect(within(chart).getByText('1 Jan')).toBeInTheDocument();
+    expect(within(chart).queryByText('Today')).not.toBeInTheDocument();
+    expect(within(chart).getAllByText(/^(Jan 20\d\d|Mar|May|Jul|Sept|Nov)$/).length).toBeGreaterThan(5);
+    unmount();
+
+    // Over five years, there's only room for the years on a phone.
+    onPhone();
+    renderApp('/reports?tab=forecast');
+    const narrow = await screen.findByRole('img', { name: 'Money on hand each day' });
+    expect(
+      within(narrow)
+        .getAllByText(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Oct|Nov|Dec)/)
+        .map((text) => text.textContent),
+    ).toEqual(['Jan 2028', 'Jan 2029', 'Jan 2030', 'Jan 2031']);
+  });
+
   it('draws no buffer chart when no month can say how its lowest point moved', async () => {
     mockApi({
       'GET /api/accounts': [],
-      'GET /api/reports/forecast': { ...short, lastMonthLowest: null, months: short.months.map((month) => ({ ...month, growth: null })) },
+      'GET /api/reports/forecast': { ...short, previousLowest: null, months: short.months.map((month) => ({ ...month, growth: null })) },
     });
     renderApp('/reports?tab=forecast');
     expect(await screen.findByRole('img', { name: 'Money on hand each day' })).toBeInTheDocument();
