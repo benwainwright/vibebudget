@@ -2,6 +2,9 @@ import { formatMoney, parseMoney, type Minor } from '@budget/core';
 
 export const money = (amount: Minor, currency = 'GBP') => formatMoney(amount, currency);
 
+/** An amount without its pence when it has none, as on an axis: "£1,500". */
+export const whole = (amount: Minor) => money(amount).replace(/\.00$/, '');
+
 /** Parses what someone typed into a money field. Returns null if it isn't a number. */
 export function parseMoneyInput(value: string): Minor | null {
   const cleaned = value.replace(/[£€$\s]/g, '');

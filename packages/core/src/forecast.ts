@@ -88,7 +88,19 @@ export interface ForecastMonth {
 /** A target or payment that isn't all funded. */
 export type FundingGap = Pick<ForecastEvent, 'date' | 'name' | 'kind' | 'short'>;
 
-/** How far ahead every target and payment has to be funded for the budget to balance, in months after this one. */
+/** The straight line that best fits what's lowest on hand in each of some months. */
+export interface LowestTrend {
+  /** The first and last month it's worked out from. */
+  from: Month;
+  to: Month;
+  /** Where the line is in those two. */
+  start: Minor;
+  end: Minor;
+  /** How much it rises each month, to the nearest pound. Negative when it falls. */
+  perMonth: Minor;
+}
+
+/** How far ahead the budget has to balance, in months after this one. */
 export const BALANCE_MONTHS = 12;
 
 export interface Forecast {
@@ -109,12 +121,14 @@ export interface Forecast {
   firstEmptyDay: IsoDate | null;
   /** Payments there wouldn't be enough for without using what's set aside for longer targets. */
   shortPayments: ForecastEvent[];
+  /** How the lowest on hand each month is moving over the whole months forecast after this one, or null with fewer than two. */
+  trend: LowestTrend | null;
   /**
    * Whether the budget balances: it does when every target and payment up to
-   * `to` is funded, so there are no `gaps`. That's the next twelve months,
-   * whichever days are forecast.
+   * `to` is funded, so there are no `gaps`, and the lowest on hand each month
+   * isn't falling. That's the next twelve months, whichever days are forecast.
    */
-  funding: { to: IsoDate; gaps: FundingGap[] };
+  funding: { to: IsoDate; balances: boolean; gaps: FundingGap[]; trend: LowestTrend };
 }
 
 export interface ForecastInput {
@@ -234,6 +248,19 @@ export function forecast(input: ForecastInput): Forecast {
     });
   }
 
+  // This month is left out of the trend: its days gone by are partly estimated, and what's in it now may be all but spent.
+  const nextMonth = addMonths(monthOf(today), 1);
+  const wholeMonths = months.filter(({ month }) => month >= nextMonth && lastDayOf(month) <= to);
+  const gaps = played.events
+    .filter((event) => event.short > 0 && event.date <= balancedTo)
+    .map(({ date, name, kind, short }) => ({ date, name, kind, short }));
+  const trend = trendOf(
+    monthRange(nextMonth, monthOf(balancedTo)).map((month) => ({
+      month,
+      lowest: lowestOf(played.days.filter((day) => monthOf(day.date) === month)) as ForecastDay,
+    })),
+  );
+
   return {
     from,
     to,
@@ -246,12 +273,24 @@ export function forecast(input: ForecastInput): Forecast {
     firstShortDay: days.find((day) => day.balance < 0)?.date ?? null,
     firstEmptyDay: days.find((day) => day.balance + day.setAside < 0)?.date ?? null,
     shortPayments: events.filter((event) => event.amount < 0 && event.balance < 0),
-    funding: {
-      to: balancedTo,
-      gaps: played.events
-        .filter((event) => event.short > 0 && event.date <= balancedTo)
-        .map(({ date, name, kind, short }) => ({ date, name, kind, short })),
-    },
+    trend: wholeMonths.length < 2 ? null : trendOf(wholeMonths),
+    funding: { to: balancedTo, balances: gaps.length === 0 && trend.perMonth >= 0, gaps, trend },
+  };
+}
+
+/** The line of best fit (least squares) through the lowest on hand of two or more months in a row. */
+function trendOf(months: readonly Pick<ForecastMonth, 'month' | 'lowest'>[]): LowestTrend {
+  const middle = (months.length - 1) / 2;
+  const mean = months.reduce((total, { lowest }) => total + lowest.balance, 0) / months.length;
+  const spread = months.reduce((total, _, index) => total + (index - middle) ** 2, 0);
+  const slope = months.reduce((total, { lowest }, index) => total + (index - middle) * (lowest.balance - mean), 0) / spread;
+  return {
+    from: (months[0] as ForecastMonth).month,
+    to: (months.at(-1) as ForecastMonth).month,
+    start: Math.round(mean - slope * middle),
+    end: Math.round(mean + slope * middle),
+    // Pennies either way are flat. Adding zero turns -0 into 0.
+    perMonth: Math.round(slope / 100) * 100 + 0,
   };
 }
 

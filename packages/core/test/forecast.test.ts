@@ -627,6 +627,21 @@ describe('forecast, playing the budget forward', () => {
     expect(result).toEqual(play(false));
   });
 
+  it('fits a line to the lowest on hand of the whole months it shows after this one', () => {
+    const play = (fields: Partial<Parameters<typeof forecast>[0]>) =>
+      forecast({
+        today: '2026-12-15',
+        opening: 100000,
+        recurring: [schedule({ id: 'Gym', amount: -3000, anchorDate: '2026-12-20' })],
+        matches: [],
+        budget: setup({ categories: [] }),
+        ...fields,
+      }).trend;
+    expect(play({ months: 3 })).toEqual({ from: '2027-01', to: '2027-03', start: 94000, end: 88000, perMonth: -3000 });
+    expect(play({ between: { from: '2027-02-10', to: '2027-05-15' } })).toMatchObject({ from: '2027-02', to: '2027-04', perMonth: -3000 });
+    expect(play({ months: 1 })).toBeNull();
+  });
+
   describe('says whether the budget balances', () => {
     const pay = schedule({ id: 'Pay', isSalary: true, amount: 100000, anchorDate: '2026-12-22', categoryId: INCOME_CATEGORY_ID });
     const funding = (
@@ -655,12 +670,32 @@ describe('forecast, playing the budget forward', () => {
     });
 
     it('when every target and payment in the next twelve months is funded, however few days are shown', () => {
-      expect(funding([pay, rent(60000)], [food(30000)])).toEqual({ to: '2027-12-31', gaps: [] });
+      expect(funding([pay, rent(60000)], [food(30000)])).toMatchObject({ to: '2027-12-31', balances: true, gaps: [] });
       const over = funding([pay, rent(80000)], [food(30000)]);
+      expect(over.balances).toBe(false);
       expect(over.gaps[0]).toMatchObject({ name: 'food', kind: 'target' });
       expect(over.gaps.at(-1)?.date.slice(0, 7)).toBe('2027-12');
       // Looking further ahead changes nothing.
       expect(funding([pay, rent(80000)], [food(30000)], { months: 24 })).toEqual(over);
+    });
+
+    it('only when the lowest on hand each month isn’t falling over the twelve whole months after this one', () => {
+      // Nothing goes short, as there's plenty to start with.
+      const spending = (amount: number, more: RecurringTransaction[] = []) =>
+        funding([pay, schedule({ id: 'Loan', amount: -amount, anchorDate: '2026-12-28' }), ...more], [], { opening: 5000000 });
+      expect(spending(110000)).toMatchObject({
+        balances: false,
+        gaps: [],
+        trend: { from: '2027-01', to: '2027-12', start: 4980000, end: 4870000, perMonth: -10000 },
+      });
+      expect(spending(90000)).toMatchObject({ balances: true, trend: { start: 5010000, end: 5120000, perMonth: 10000 } });
+      // Within 50p a month either way is flat.
+      for (const amount of [100000, 100040, 99960]) expect(spending(amount)).toMatchObject({ balances: true, trend: { perMonth: 0 } });
+      expect(spending(100060)).toMatchObject({ balances: false, trend: { perMonth: -100 } });
+      // A big payment this month isn't a trend, but one partway through the year tips it.
+      const once = (anchorDate: string) => [schedule({ id: 'Roof', amount: -200000, anchorDate, frequency: 'once' })];
+      expect(spending(100000, once('2026-12-20'))).toMatchObject({ balances: true, trend: { perMonth: 0 } });
+      expect(spending(100000, once('2027-06-20')).trend.perMonth).toBeLessThan(0);
     });
 
     it('but not when a bill’s category doesn’t have enough for it on the day', () => {

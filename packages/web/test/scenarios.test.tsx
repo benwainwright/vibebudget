@@ -86,7 +86,8 @@ const forecast = {
   firstShortDay: null,
   firstEmptyDay: null,
   shortPayments: [],
-  funding: { to: '2027-12-31', gaps: [] },
+  trend: null,
+  funding: { to: '2027-12-31', balances: true, gaps: [], trend: { from: '2027-01', to: '2027-12', start: 1000, end: 1000, perMonth: 0 } },
 };
 
 function setUp(saved: Scenario[] = [], routes: Record<string, unknown> = {}, path = '/forecast') {

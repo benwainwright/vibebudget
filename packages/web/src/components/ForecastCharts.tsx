@@ -1,10 +1,9 @@
-import { addDays, monthOf, monthRange, type Forecast, type ForecastEvent, type IsoDate, type Month } from '@budget/core';
+import { addDays, monthOf, monthRange, type Forecast, type ForecastEvent, type IsoDate, type LowestTrend, type Month } from '@budget/core';
 import { Card, Flex, Grid, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import {
   Area,
   Bar,
-  BarChart,
   CartesianGrid,
   ComposedChart,
   LabelList,
@@ -17,12 +16,13 @@ import {
   YAxis,
   type TooltipContentProps,
 } from 'recharts';
-import { days, formatDate, money, monthLabel, shortMonth } from '../format.ts';
+import { days, formatDate, money, monthLabel, shortMonth, whole } from '../format.ts';
 import { Muted } from '../ui.tsx';
 
 const ON_HAND = '#1677ff';
 const SET_ASIDE = '#d46b08';
 const AGE = '#1677ff';
+const TREND = 'rgba(0,0,0,0.65)';
 const BELOW_ZERO = '#ff4d4f';
 
 const HEIGHT = 260;
@@ -34,8 +34,6 @@ const Y_AXIS = { ...AXIS, axisLine: false, width: 'auto' as const, interval: 0 }
 const POUND = 100;
 const CROSSHAIR = { stroke: 'rgba(0,0,0,0.25)', strokeWidth: 1 };
 
-/** An amount without its pence when it has none, as on an axis: "£1,500". */
-const whole = (amount: number) => money(amount).replace(/\.00$/, '');
 /** To the nearest pound, where there's little room. */
 const pounds = (amount: number) => whole(Math.round(amount / 100) * 100);
 
@@ -72,11 +70,25 @@ function Chart({ title, note, legend, children }: { title: string; note: string;
   );
 }
 
-const Key = ({ colour, dot = false, children }: { colour: string; dot?: boolean; children: ReactNode }) => (
+const Key = ({
+  colour,
+  dot = false,
+  dashed = false,
+  children,
+}: {
+  colour: string;
+  dot?: boolean;
+  dashed?: boolean;
+  children: ReactNode;
+}) => (
   <Flex align="center" gap={6}>
     <span
       aria-hidden
-      style={{ width: dot ? 5 : 12, height: dot ? 5 : 3, borderRadius: 3, background: colour, opacity: dot ? 0.5 : 1, flex: 'none' }}
+      style={
+        dashed
+          ? { width: 14, borderTop: `2px dashed ${colour}`, flex: 'none' }
+          : { width: dot ? 5 : 12, height: dot ? 5 : 3, borderRadius: 3, background: colour, opacity: dot ? 0.5 : 1, flex: 'none' }
+      }
     />
     <span>{children}</span>
   </Flex>
@@ -192,23 +204,47 @@ function BalanceChart({ forecast }: { forecast: Forecast }) {
   );
 }
 
-/** A bar a month for the least there'd be on hand in it, red below zero. */
+/** Which way the trend goes, and how fast. */
+const direction = ({ perMonth }: LowestTrend) =>
+  perMonth === 0 ? 'flat' : `${perMonth > 0 ? 'up' : 'down'} ${whole(Math.abs(perMonth))} a month`;
+
+/** A bar a month for the least there'd be on hand in it, red below zero, and the line of best fit through them. This month is left out, as part of it has gone. */
 function LowestChart({ forecast }: { forecast: Forecast }) {
   const narrow = Grid.useBreakpoint().sm === false;
-  const ticks = useLabelled(forecast.months.map(({ month }) => month));
-  const months = forecast.months.map(({ month, lowest }) => ({
+  const { trend, funding } = forecast;
+  // The balance's trend starts next month.
+  const ahead = forecast.months.filter(({ month }) => month >= funding.trend.from);
+  const ticks = useLabelled(ahead.map(({ month }) => month));
+  const trended = trend ? monthRange(trend.from, trend.to) : [];
+  const months = ahead.map(({ month, lowest }) => ({
     ...lowest,
     month,
+    trend:
+      trend && trended.includes(month) ? trend.start + ((trend.end - trend.start) * trended.indexOf(month)) / (trended.length - 1) : null,
     fill: lowest.balance < 0 ? BELOW_ZERO : ON_HAND,
   }));
+  if (months.length === 0) return null;
   return (
-    <Chart title="Lowest on hand each month" note="The least there’d be at the end of any day">
-      <BarChart data={months} margin={MARGIN}>
+    <Chart
+      title="Lowest on hand each month"
+      note="The least there’d be at the end of any day"
+      legend={
+        trend && (
+          <Flex gap={16} style={{ fontSize: 12 }}>
+            <Key colour={ON_HAND}>Lowest</Key>
+            <Key colour={TREND} dashed>
+              Trend, {direction(trend)}
+            </Key>
+          </Flex>
+        )
+      }
+    >
+      <ComposedChart data={months} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="month" ticks={ticks} tickFormatter={(month: string) => monthLabel(`${month}-01`)} {...X_AXIS} />
         <YAxis
           {...scale(
-            months.map((month) => month.balance),
+            months.flatMap((month) => [month.balance, month.trend ?? 0]),
             POUND,
           )}
           tickFormatter={whole}
@@ -223,6 +259,7 @@ function LowestChart({ forecast }: { forecast: Forecast }) {
               rows={[
                 { name: `Lowest, on ${formatDate(month.date)}`, value: money(month.balance) },
                 { name: 'Set aside then', value: money(month.setAside) },
+                ...(month.trend === null ? [] : [{ name: 'Trend', value: pounds(month.trend) }]),
               ]}
             />
           ))}
@@ -235,10 +272,24 @@ function LowestChart({ forecast }: { forecast: Forecast }) {
               formatter={(value) => pounds(value as number)}
               fontSize={12}
               fill="rgba(0,0,0,0.75)"
+              // Edged in white, so they can be read where the trend crosses them.
+              stroke="#fff"
+              strokeWidth={4}
+              strokeLinejoin="round"
+              paintOrder="stroke"
             />
           )}
         </Bar>
-      </BarChart>
+        <Line
+          dataKey="trend"
+          stroke={TREND}
+          strokeWidth={2}
+          strokeDasharray="6 4"
+          dot={false}
+          activeDot={false}
+          isAnimationActive={false}
+        />
+      </ComposedChart>
     </Chart>
   );
 }

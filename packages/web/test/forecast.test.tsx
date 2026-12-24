@@ -21,6 +21,7 @@ const event = (fields: Record<string, unknown>) => ({
   short: 0,
   ...fields,
 });
+const trend = (perMonth: number, from = '2027-01', to = '2027-12') => ({ from, to, start: 100000, end: 100000 + perMonth * 11, perMonth });
 const short = {
   from: '2026-12-30',
   to: '2027-01-31',
@@ -71,7 +72,13 @@ const short = {
   lowest: day('2027-01-01', -9500),
   firstShortDay: '2027-01-01',
   firstEmptyDay: '2027-01-01',
-  funding: { to: '2027-12-31', gaps: [{ date: '2027-01-01', name: 'Rent', kind: 'scheduled', short: 9000 }] },
+  trend: null,
+  funding: {
+    to: '2027-12-31',
+    balances: false,
+    gaps: [{ date: '2027-01-01', name: 'Rent', kind: 'scheduled', short: 9000 }],
+    trend: trend(500),
+  },
   shortPayments: [event({ date: '2027-01-01', name: 'Rent', amount: -10000, balance: -9000 })],
 };
 
@@ -132,7 +139,7 @@ describe('forecast report', () => {
               ...short,
               firstShortDay: null,
               firstEmptyDay: null,
-              funding: { to: '2027-12-31', gaps: [] },
+              funding: { to: '2027-12-31', balances: true, gaps: [], trend: trend(500) },
               shortPayments: [],
               lowest: day('2026-12-31', 1000),
               events: [],
@@ -159,7 +166,11 @@ describe('forecast report', () => {
 
     await pick(user, 'To the end of next month');
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
-    expect(screen.getByText('Every target and payment in the next 12 months is funded, up to 31 Dec 2027.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Every target and payment in the next 12 months is funded, up to 31 Dec 2027, and the lowest you’d have on hand each month is growing by about £5 a month.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('At its lowest in the days shown, on 31 Dec 2026, you’d have £10.00 on hand.')).toBeInTheDocument();
     expect(screen.getByText(/Nothing is expected in or out in this time/)).toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[8]).toHaveTextContent('–');
@@ -224,7 +235,10 @@ describe('forecast report', () => {
       gap('2027-06-01', 'Holiday', 5000, 'saving'),
       ...['Rent', 'Gym', 'Water', 'Phone', 'Gas'].map((name) => gap('2027-06-02', name, 100, 'scheduled')),
     ];
-    mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, funding: { to: '2027-12-31', gaps } } });
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': { ...short, funding: { to: '2027-12-31', balances: false, gaps, trend: trend(0) } },
+    });
     const { user } = renderApp('/forecast');
     const answer = await screen.findByTestId('budget-balance');
     expect(answer).toHaveTextContent('The budget doesn’t balance');
@@ -378,17 +392,68 @@ describe('forecast report', () => {
     expect(await line([100, -200])).toBe('url(#on-hand-line)');
   });
 
-  it('draws the lowest on hand in each month', async () => {
-    mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
+  it('says the budget doesn’t balance when only the lowest on hand is falling', async () => {
+    const funding = { to: '2027-12-31', balances: false, gaps: [], trend: trend(-3000) };
+    mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, funding } });
+    renderApp('/forecast');
+    const answer = await screen.findByTestId('budget-balance');
+    expect(answer).toHaveTextContent('The budget doesn’t balance');
+    expect(answer).toHaveTextContent(
+      'is funded, up to 31 Dec 2027, but the lowest you’d have on hand each month is falling by about £30 a month.',
+    );
+    expect(within(answer).queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('draws the lowest on hand in each month after this one, with a trendline', async () => {
+    const month = (id: string, balance: number) => ({ ...short.months[1], month: id, lowest: day(`${id}-20`, balance) });
+    const months = [short.months[0], ...[month('2027-01', 1000), month('2027-02', -9500), month('2027-03', 4000), month('2027-04', 500)]];
+    const line = { from: '2027-01', to: '2027-03', start: -3000, end: 0, perMonth: 1500 };
+    const show = (fields: Record<string, unknown>) =>
+      mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, months, trend: line, ...fields } });
+    show({});
     const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
     const bars = () => [...lowest.querySelectorAll('.recharts-bar-rectangle path')].map((bar) => bar.getAttribute('fill'));
-    expect(bars()).toEqual(['#1677ff', '#ff4d4f']);
-    expect([...lowest.querySelectorAll('.recharts-label-list text')].map((label) => label.textContent)).toEqual(['£10', '-£95']);
-    pointAt(lowest, 700);
-    expect(await within(lowest).findByText('Lowest, on 1 Jan 2027')).toBeInTheDocument();
-    expect(lowest).toHaveTextContent('Jan 27Lowest, on 1 Jan 2027-£95.00Set aside then£0.00');
+    expect(bars().slice(0, 3)).toEqual(['#1677ff', '#ff4d4f', '#1677ff']);
+    expect([...lowest.querySelectorAll('.recharts-label-list text')].map((label) => label.textContent)).toEqual([
+      '£10',
+      '-£95',
+      '£40',
+      '£5',
+    ]);
+    expect(lowest.querySelectorAll('.recharts-line-curve')).toHaveLength(1);
+    expect(screen.getByText('Trend, up £15 a month')).toBeInTheDocument();
+    pointAt(lowest, 330);
+    expect(await within(lowest).findByText('Lowest, on 20 Feb 2027')).toBeInTheDocument();
+    expect(lowest).toHaveTextContent('Feb 27Lowest, on 20 Feb 2027-£95.00Set aside then£0.00Trend-£15');
+    // The last month is only partly shown, so the trend stops before it.
+    pointAt(lowest, 780);
+    expect(await within(lowest).findByText('Lowest, on 20 Apr 2027')).toBeInTheDocument();
+    expect(lowest).toHaveTextContent('Set aside then£0.00');
+    expect(lowest).not.toHaveTextContent('Trend-');
     unmount();
+
+    for (const [perMonth, says] of [
+      [0, 'Trend, flat'],
+      [-2000, 'Trend, down £20 a month'],
+    ] as const) {
+      show({ trend: { ...line, perMonth } });
+      const { unmount: close } = renderApp('/forecast');
+      expect(await screen.findByText(says)).toBeInTheDocument();
+      close();
+    }
+
+    // With nothing after this month there's nothing to draw, and one month has no trend.
+    show({ months: months.slice(0, 1), trend: null });
+    const { unmount: close } = renderApp('/forecast');
+    await chart('Money on hand and set aside');
+    expect(screen.queryByRole('group', { name: 'Lowest on hand each month' })).not.toBeInTheDocument();
+    close();
+    show({ months: months.slice(0, 2), trend: null });
+    renderApp('/forecast');
+    const one = await chart('Lowest on hand each month');
+    expect(one.querySelectorAll('.recharts-bar-rectangle path')).toHaveLength(1);
+    expect(screen.queryByText(/^Trend,/)).not.toBeInTheDocument();
   });
 
   it('draws how old the money for each day’s payments is, with the average over the last 30 days', async () => {

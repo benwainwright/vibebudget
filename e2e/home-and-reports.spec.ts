@@ -38,6 +38,8 @@ test('says on the home page whether the budget balances, and links to the foreca
   for (const title of ['Money on hand and set aside', 'Lowest on hand each month', 'Age of money']) {
     await expect(reports.chart(title).locator('svg')).toBeVisible();
   }
+  // Rent takes all there is each month, so there's nothing left to fall.
+  await expect(app.page.getByText('Trend, flat')).toBeVisible();
 });
 
 test('forecasts other dates, and says what’s on hand on the day pointed at', async () => {

@@ -64,11 +64,12 @@ const budget = {
     },
   ],
 };
+const trend = (perMonth: number) => ({ from: '2027-01', to: '2027-12', start: 100000, end: 100000 + perMonth * 11, perMonth });
 const forecast = (fields: Record<string, unknown> = {}) => ({
   firstShortDay: null,
   firstEmptyDay: null,
   lowest: { date: '2027-03-01', balance: 4200, setAside: 0 },
-  funding: { to: '2027-12-31', gaps: [] },
+  funding: { to: '2027-12-31', balances: true, gaps: [], trend: trend(0) },
   ...fields,
 });
 const layout = (fields: Record<string, unknown> = {}) => ({ order: [...DASHBOARD_SECTIONS], hidden: [], categories: [], ...fields });
@@ -103,7 +104,9 @@ describe('the home page’s sections', () => {
     expect(within(over).getByRole('link', { name: 'Cover Eating out' })).toHaveAttribute('href', expect.stringMatching(/^\/cover\//));
     expect(within(over).queryByRole('link', { name: 'Cover it in the budget' })).not.toBeInTheDocument();
     const summary = await screen.findByTestId('forecast-summary');
-    expect(summary).toHaveTextContent('The budget balancesEvery target and payment in the next 12 months is funded, up to 31 Dec 2027.');
+    expect(summary).toHaveTextContent(
+      'The budget balancesEvery target and payment in the next 12 months is funded, up to 31 Dec 2027, and the lowest you’d have on hand each month is holding steady.',
+    );
     expect(summary).toHaveTextContent('At its lowest, on 1 Mar 2027, you’d have £42.00.');
     expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute('href', '/forecast?months=12');
   });
@@ -134,6 +137,8 @@ describe('the home page’s sections', () => {
         lowest: { date: '2027-02-03', balance: -500, setAside: 90000 },
         funding: {
           to: '2027-12-31',
+          balances: false,
+          trend: trend(-1250),
           gaps: [
             { date: '2027-02-01', name: 'Rent', kind: 'scheduled', short: 5000 },
             { date: '2027-03-01', name: 'Rent', kind: 'scheduled', short: 7000 },
@@ -145,9 +150,19 @@ describe('the home page’s sections', () => {
     expect(await screen.findByText('You’d need money set aside for longer targets on 1 Feb 2027')).toBeInTheDocument();
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent('The budget doesn’t balance');
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent(
-      '1 target or payment isn’t fully funded in the next 12 months. The first is Rent, £50.00 short on 1 Feb 2027.',
+      '1 target or payment isn’t fully funded in the next 12 months, and the lowest you’d have on hand each month is falling by about £12.50 a month. The first is Rent, £50.00 short on 1 Feb 2027.',
     );
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent('you’d have -£5.00, and £900.00 set aside for longer targets.');
+  });
+
+  it('says when only the trend stops the budget balancing', async () => {
+    base({
+      'GET /api/reports/forecast': forecast({ funding: { to: '2027-12-31', balances: false, gaps: [], trend: trend(-3000) } }),
+    });
+    renderApp('/');
+    expect(await screen.findByTestId('forecast-summary')).toHaveTextContent(
+      'The budget doesn’t balanceEvery target and payment in the next 12 months is funded, up to 31 Dec 2027, but the lowest you’d have on hand each month is falling by about £30 a month.',
+    );
   });
 
   it('shows why the forecast or budget couldn’t load', async () => {

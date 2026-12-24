@@ -252,7 +252,7 @@ function ForecastSummary() {
   const { firstShortDay, firstEmptyDay, lowest, funding } = forecast.data;
   return (
     <Flex vertical gap={6} data-testid="forecast-summary">
-      {funding.gaps.length === 0 ? (
+      {funding.balances ? (
         <Flex gap={8} align="center">
           <CheckCircleTwoTone aria-hidden twoToneColor="#52c41a" />
           <Typography.Text strong>{balanceTitle(funding)}</Typography.Text>
