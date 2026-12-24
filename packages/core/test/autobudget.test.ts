@@ -331,6 +331,67 @@ describe('autoBudget', () => {
     });
   });
 
+  describe('targets due early next month, before the next pay day', () => {
+    // Paid every four weeks, so 16 December's pay has to last until 12 January.
+    const pay = schedule('Salary', {
+      amount: 300000,
+      anchorDate: '2026-12-16',
+      frequency: 'every 4 weeks',
+      isSalary: true,
+      categoryId: INCOME_CATEGORY_ID,
+    });
+    const rent = schedule('Rent', { amount: -100000, anchorDate: '2027-01-20', categoryId: 'rent' });
+    // Due every Friday: five times in January, and on the 1st and 8th before the next pay.
+    const weekly = { ...target('fun', 1000, '2027-01'), kind: 'weekly' as const, dueDate: '2027-01-01', unit: 'week' as const };
+    const gives = (income: number, targets: BudgetInput['targets'] = [weekly, target('phone', 3000, '2027-01')]) =>
+      autoBudget({
+        budget: budget({
+          assignments: [],
+          targets,
+          transactions: [{ date: '2026-12-01', amount: income, categoryId: INCOME_CATEGORY_ID }],
+        }),
+        schedules: [pay, rent],
+        paid: new Map(),
+        today: '2026-12-16',
+        maxPeriods: 2,
+      });
+
+    it('are funded before payments the next pay could cover', () => {
+      const { periods, assignments } = gives(10000);
+      expect(periods).toEqual([
+        { start: '2026-12-16', end: '2027-01-12', month: '2026-12' },
+        { start: '2027-01-13', end: '2027-02-09', month: '2027-01' },
+      ]);
+      // The phone's is due on the 31st, so it waits.
+      expect(assignments).toEqual([
+        { month: '2027-01', categoryId: 'fun', amount: 2000 },
+        { month: '2027-01', categoryId: 'rent', amount: 8000 },
+      ]);
+    });
+
+    it('come after the targets of the month the pay mostly covers', () => {
+      expect(gives(4000, [weekly, target('phone', 3000)]).assignments).toEqual([
+        { month: '2026-12', categoryId: 'phone', amount: 3000 },
+        { month: '2027-01', categoryId: 'fun', amount: 1000 },
+      ]);
+    });
+
+    it('aren’t funded twice once their month’s turn comes', () => {
+      expect(gives(500000).assignments).toEqual([
+        { month: '2027-01', categoryId: 'fun', amount: 5000 },
+        { month: '2027-01', categoryId: 'rent', amount: 100000 },
+        { month: '2027-01', categoryId: 'phone', amount: 3000 },
+        // The second pay has to last until 9 February.
+        { month: '2027-02', categoryId: 'fun', amount: 1000 },
+      ]);
+    });
+
+    it('leave a longer target’s share for its month’s turn', () => {
+      const yearly = { ...target('car', 12000, '2027-01'), kind: 'yearly' as const, dueDate: '2027-01-05', unit: 'year' as const };
+      expect(gives(10000, [yearly]).assignments).toEqual([{ month: '2027-01', categoryId: 'rent', amount: 10000 }]);
+    });
+  });
+
   describe('a pay period that runs into the next month', () => {
     const today = '2026-12-27';
     const pay = schedule('Salary', { amount: 300000, anchorDate: '2026-12-21', isSalary: true, categoryId: INCOME_CATEGORY_ID });

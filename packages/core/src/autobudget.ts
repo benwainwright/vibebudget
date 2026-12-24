@@ -51,7 +51,7 @@ export type AutoBudgetReason =
 export interface AutoBudgetPeriod {
   start: IsoDate;
   end: IsoDate;
-  /** The month whose targets the period fills. */
+  /** The month whose targets the period fills. It also funds the ones due in the days it runs into the next. */
   month: Month;
 }
 
@@ -233,6 +233,10 @@ export function newlyOverfunded(
  *    target is only topped up to what its payments need, so anything it has
  *    that this month's don't need goes towards the next's. A target snoozed in the month
  *    gets nothing, though the category's scheduled payments are still funded.
+ *    c. Then, when the period runs into the next month, that month's targets
+ *       that come round at least monthly, each time they fall due before the
+ *       next pay day. The rest of that month's wait for the next period, but
+ *       these would be due before its pay came.
  * 3. Then the next pay period, from that pay day, and so on until the money
  *    runs out.
  *
@@ -406,8 +410,8 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     }
   };
 
-  // Funds a month's targets: each time one falls due, by date, then shares of longer ones.
-  const fundTargets = (month: Month) => {
+  /** Funds a month's targets: each time one falls due, by date, then shares of longer ones. With `until`, only the times up to that day. */
+  const fundTargets = (month: Month, until?: IsoDate) => {
     const targets = ordered.flatMap((line) => {
       const found = targetFor(line.id, month);
       if (!found) return [];
@@ -421,12 +425,14 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
       // A stable sort keeps the budget's order on the same day.
       .sort((a, b) => a.date.localeCompare(b.date));
     for (const { target, date, count } of times) {
+      if (until !== undefined && date > until) break;
       // The first `count` times, less what the month has for them so far.
       const { funded } = targetMonth(target.rule, target.setIn, month, target.funding);
       const want = target.rule.amount * count - funded;
       if (want > 0)
         give(month, target.id, want, { kind: 'target', date, rule: target.rule, goal: target.rule.amount * count, had: funded });
     }
+    if (until !== undefined) return;
     for (const target of targets) {
       // Snoozed ones ask for nothing, but get back what re-budgeting took out of them.
       const snoozed = target.funding.snoozedIn(month);
@@ -483,6 +489,8 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
       fundTargets(month);
     }
     planned = addMonths(period.month, 1);
+    // The next pay comes too late for targets due before it, so they come before anything it could pay for.
+    if (anyLeft()) for (const month of monthRange(planned, monthOf(end))) fundTargets(month, end);
 
     if (!next) break;
     start = next;

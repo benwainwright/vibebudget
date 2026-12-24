@@ -116,7 +116,9 @@ runs locally with one command and no database to install.
   one pay period at a time, from today: it funds each
   unpaid scheduled payment up to the day before the next pay day, starting with any
   up to a month late, then tops
-  categories up to their targets from the top of the list down. A target is per
+  categories up to their targets from the top of the list down. When pay has to last into
+  the next month, weekly and monthly targets due there before the next pay day come next, ahead of
+  any later payments. A target is per
   calendar month, so planning next month while this one runs funds both months'
   targets. A category with no target is only topped up to what its scheduled payments
   need, counting money it already has; last month's leftovers and what's assigned in those months count

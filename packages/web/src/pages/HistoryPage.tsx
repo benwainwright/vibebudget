@@ -173,7 +173,7 @@ export function HistoryPage() {
           Auto budget runs when you press it on the budget, and, if that’s switched on in the <Link to="/settings/pots">pot settings</Link>,
           when income comes in or a synced transaction leaves a category overfunded. It first takes back what overfunded categories can
           spare, then covers overspending. Then, one pay period at a time, it funds each scheduled payment before it’s due, and then that
-          month’s targets, until the money runs out.
+          month’s targets and any due before the next pay day, until the money runs out.
         </Typography.Paragraph>
       )}
       {history.isPending && <Spin />}
