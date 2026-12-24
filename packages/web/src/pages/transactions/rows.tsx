@@ -55,8 +55,6 @@ export interface RowContext {
   groups: CategoryGroup[];
   categories: Category[];
   actions: TransactionActions;
-  /** The tag searched for, if any, which its tags show picked. */
-  tag?: string;
   onTag: (tag: string) => void;
   /** The payees the Payees page has, by name. */
   payees: ReadonlyMap<string, unknown>;
@@ -260,7 +258,7 @@ function PayeeCell({ transaction, context }: { transaction: Transaction; context
         <Flex gap={4} wrap style={{ marginTop: 2 }}>
           {transaction.tags.map((name) => (
             <PlainButton key={name} aria-label={`Show transactions tagged ${name}`} onClick={() => context.onTag(name)}>
-              <Tag color={name === context.tag ? 'blue-inverse' : 'blue'} icon={<TagOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
+              <Tag color="blue" icon={<TagOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
                 {name}
               </Tag>
             </PlainButton>

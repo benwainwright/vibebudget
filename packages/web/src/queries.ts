@@ -34,9 +34,6 @@ export const TRANSACTION_PAGE_SIZE = 100;
 
 export interface TransactionFilters {
   accountId?: string;
-  uncategorised?: boolean;
-  /** Only transactions with this tag. */
-  tag?: string;
   /** Only transactions a search query matches. */
   q?: string;
   /** Newest first unless given. */
@@ -61,11 +58,9 @@ const sortParams = (filters: TransactionFilters) =>
 
 /** Drops unset filters and the usual order, so the same list always has the same cache key. */
 const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, uncategorised, tag, q } = filters;
+  const { accountId, q } = filters;
   return {
     ...(accountId ? { accountId } : {}),
-    ...(uncategorised ? { uncategorised } : {}),
-    ...(tag ? { tag } : {}),
     ...(q ? { q } : {}),
     ...sortParams(filters),
   };
@@ -245,8 +240,6 @@ export const queries = {
               limit: String(TRANSACTION_PAGE_SIZE),
               ...(pageParam ? { cursor: pageParam } : {}),
               ...(filters.accountId ? { accountId: filters.accountId } : {}),
-              ...(filters.uncategorised ? { uncategorised: 'true' as const } : {}),
-              ...(filters.tag ? { tag: filters.tag } : {}),
               ...(filters.q ? { q: filters.q } : {}),
               ...sortParams(filters),
             },

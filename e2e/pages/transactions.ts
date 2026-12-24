@@ -96,10 +96,6 @@ export class TransactionsPage extends Component {
     return this.page.getByTestId('balance');
   }
 
-  get onlyUncategorised(): Locator {
-    return this.page.getByLabel('Only uncategorised');
-  }
-
   get empty(): Locator {
     return this.page.getByText('No transactions.');
   }
@@ -222,12 +218,6 @@ export class TransactionsPage extends Component {
 
   async sortBy(column: string) {
     await this.page.getByRole('button', { name: `Sort by ${column}` }).click();
-  }
-
-  /** Shows one account's transactions, or every account's. */
-  async showAccount(name: string) {
-    await this.page.getByLabel('Account', { exact: true }).first().click();
-    await this.option(name).click();
   }
 }
 

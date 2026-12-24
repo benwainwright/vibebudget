@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { categoryOptions } from '../src/components/CategorySelect.tsx';
-import { account, choose, clearSelect, findOption, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
+import { account, findOption, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
@@ -328,29 +328,20 @@ describe('TransactionsPage', () => {
     expect(api.sent('GET', '/api/transactions')).toHaveLength(requests);
   });
 
-  it('filters by account and by uncategorised', async () => {
+  it('shows one account’s or every account’s, with nothing but the search to narrow them', async () => {
     const api = setup({ 'GET /api/tags': [{ tag: 'holiday', count: 1 }] });
-    const { user } = renderApp('/transactions?accountId=acc-1');
+    const { unmount } = renderApp('/transactions?accountId=acc-1');
     expect(await screen.findByRole('heading', { name: 'Current' })).toBeInTheDocument();
-    expect(api.requests.some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
-
-    await user.click(screen.getByRole('switch', { name: 'Only uncategorised' }));
-    await waitFor(() => expect(api.requests.some((request) => request.query.get('uncategorised') === 'true')).toBe(true));
-    await user.click(screen.getByRole('switch', { name: 'Only uncategorised' }));
-
-    const filter = screen.getAllByLabelText('Account', { selector: 'input' })[0] as HTMLElement;
-    await user.click(filter);
-    await user.click(await screen.findByRole('option', { name: 'Savings' }));
-    expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
-    await choose(user, document.body, 'Tag', 'holiday (1)');
-    // Other lists load alongside, so any request for the list, not only the last.
-    await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('holiday'));
-    await clearSelect(user, screen.getByLabelText('Tag', { selector: 'input' }));
-    await waitFor(() => expect(screen.getByText('Any tag')).toBeInTheDocument());
-    await user.click(screen.getAllByLabelText('Account', { selector: 'input' })[0] as HTMLElement);
-    await user.click(await findOption('All accounts'));
+    expect(await screen.findByTestId('transaction-Landlord')).toBeInTheDocument();
+    expect(api.sent('GET', '/api/transactions').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
+    expect(screen.queryByLabelText('Account', { selector: 'input' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Tag', { selector: 'input' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Only uncategorised' })).not.toBeInTheDocument();
+    unmount();
+    renderApp('/transactions?accountId=all');
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
-    await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.has('accountId')).toBe(false));
+    // Other lists load alongside, so any request for the list, not only the last.
+    await waitFor(() => expect(api.sent('GET', '/api/transactions').some((request) => !request.query.has('accountId'))).toBe(true));
   });
 
   it('opens on the first account in the sidebar, unless something else narrows it', async () => {
@@ -365,7 +356,7 @@ describe('TransactionsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
     expect(api.requests.some((request) => request.path === '/api/transactions' && !request.query.has('accountId'))).toBe(false);
     unmount();
-    renderApp('/transactions?uncategorised=true');
+    renderApp('/transactions?q=category%20%3D%20none');
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
   });
 
@@ -391,7 +382,7 @@ describe('TransactionsPage', () => {
 
   it('opens the add panel with no account chosen when showing every account', async () => {
     setup();
-    const { user } = renderApp('/transactions?uncategorised=true');
+    const { user } = renderApp('/transactions?q=category%20%3D%20none');
     await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
     expect(await screen.findByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
   });

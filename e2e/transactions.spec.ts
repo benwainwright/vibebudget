@@ -93,10 +93,10 @@ test('sorts by a column, both ways', async () => {
 test('shows every account’s transactions, or one account’s', async () => {
   const { transactions, shell } = app;
   await api.transaction(savings, 'Interest', 1);
-  await transactions.showAccount('All accounts');
+  await transactions.goto('all');
   await expect(transactions.transaction('Interest')).toBeVisible();
   await expect(shell.heading('All transactions')).toBeVisible();
-  await transactions.showAccount('Current');
+  await shell.account('Current').click();
   await expect(transactions.transaction('Interest')).toHaveCount(0);
   await expect(shell.heading('Current')).toBeVisible();
 });

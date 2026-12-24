@@ -114,7 +114,6 @@ export function SelectField<T extends string>({
   options,
   placeholder,
   disabled,
-  allowClear,
   showSearch,
   ...field
 }: FieldProps & {
@@ -123,7 +122,6 @@ export function SelectField<T extends string>({
   options: (Option<T> | { label: ReactNode; options: Option<T>[] })[];
   placeholder?: string;
   disabled?: boolean;
-  allowClear?: boolean;
   showSearch?: boolean;
 }) {
   return (
@@ -135,9 +133,8 @@ export function SelectField<T extends string>({
           options={options}
           placeholder={placeholder}
           disabled={disabled}
-          allowClear={allowClear}
           showSearch={showSearch ? { optionFilterProp: 'label' } : undefined}
-          onChange={(next) => onChange((next as T | undefined) ?? null)}
+          onChange={onChange}
           style={{ width: '100%' }}
         />
       )}

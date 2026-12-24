@@ -550,7 +550,7 @@ describe('notes and tags', () => {
       'GET /api/transactions': ({ query }: { query: URLSearchParams }) =>
         page(
           saved.filter((row) => {
-            const tag = query.get('tag') ?? /^tag = (\w+)$/.exec(query.get('q') ?? '')?.[1];
+            const tag = /^tag = (\w+)$/.exec(query.get('q') ?? '')?.[1];
             return !tag || (row.tags as string[]).includes(tag);
           }),
         ),
@@ -585,23 +585,5 @@ describe('notes and tags', () => {
     await user.clear(screen.getByRole('combobox', { name: 'Search transactions' }));
     await user.keyboard('{Enter}');
     expect(await screen.findByTestId('transaction-Cafe')).toBeInTheDocument();
-
-    // Or pick one from the Tag filter.
-    await choose(user, document.body, 'Tag', 'work (1)');
-    await waitFor(() => expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('tag')).toBe('work'));
-    await user.click(await screen.findByRole('button', { name: 'Show all tags' }));
-    await waitFor(() => expect(screen.queryByText(/Showing transactions tagged/)).not.toBeInTheDocument());
   }, 30_000);
-
-  it('says when there are no tags yet, and keeps the tag shown in the filter', async () => {
-    mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [],
-      'GET /api/transactions': page([]),
-    });
-    renderApp('/transactions?accountId=acc-1&tag=work');
-    // The tag being shown stays in the filter, even with no tags to pick.
-    await waitFor(() => expect(screen.getByLabelText('Tag', { selector: 'input' }).closest('.ant-select')).toHaveTextContent('work'));
-  });
 });

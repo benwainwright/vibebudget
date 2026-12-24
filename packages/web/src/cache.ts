@@ -29,11 +29,7 @@ interface TransactionPage {
 type TransactionPages = InfiniteData<TransactionPage, string | null>;
 
 function fits(transaction: Transaction, filters: TransactionFilters): boolean {
-  return (
-    (!filters.accountId || transaction.accountId === filters.accountId) &&
-    (!filters.uncategorised || transaction.categoryId === null) &&
-    (!filters.tag || transaction.tags.includes(filters.tag))
-  );
+  return !filters.accountId || transaction.accountId === filters.accountId;
 }
 
 function eachTransactionList(queryClient: QueryClient, change: (pages: TransactionPages, filters: TransactionFilters) => TransactionPages) {

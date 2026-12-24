@@ -663,15 +663,6 @@ input[type='date'].ant-input::-webkit-date-and-time-value {
   cursor: grabbing;
 }
 
-/* On a phone, the account and tag share a line, and the switch goes under them. */
-@media (max-width: 575px) {
-  .tx-filters > div:has(.ant-select) {
-    flex: 1 1 140px;
-    width: auto !important;
-    min-width: 0;
-  }
-}
-
 /* What to do with the transactions ticked, kept in reach while scrolling. */
 .bulk-actions {
   position: sticky;

@@ -36,12 +36,11 @@ describe('cache helpers', () => {
   it('changes and removes cached transactions, dropping ones that leave a filtered list', () => {
     const client = new QueryClient();
     client.setQueryData(['transactions', 'list', {}], pages({ items: [tx('a', '2026-12-02'), tx('b', '2026-12-01')], nextCursor: null }));
-    client.setQueryData(['transactions', 'list', { uncategorised: true }], pages({ items: [tx('a', '2026-12-02')], nextCursor: null }));
     client.setQueryData(['transactions', 'list', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
     client.setQueryData(
-      ['transactions', 'list', { tag: 'x', accountId: 'acc-1' }],
+      ['transactions', 'list', { accountId: 'acc-1' }],
       pages({
-        items: [tx('c', '2026-12-03', { tags: ['x'] }), tx('a', '2026-12-02'), tx('d', '2026-11-30')],
+        items: [tx('c', '2026-12-03'), tx('a', '2026-12-02')],
         nextCursor: null,
       }),
     );
@@ -52,9 +51,8 @@ describe('cache helpers', () => {
     client.setQueryData(queries.categoryActivity('2026-12', 'rent').queryKey, activity as never);
 
     updateTransactions(client, (t) => (t.id === 'a' ? { ...t, categoryId: 'rent', accountId: 'acc-2' } : t.id === 'b' ? null : t));
-    expect(ids(client, { tag: 'x', accountId: 'acc-1' })).toEqual([['c']]);
+    expect(ids(client, { accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
-    expect(ids(client, { uncategorised: true })).toEqual([[]]);
     expect(client.getQueryData(queries.categoryActivity('2026-12', 'rent').queryKey)).toBe(activity);
   });
 

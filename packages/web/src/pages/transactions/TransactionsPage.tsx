@@ -8,8 +8,8 @@ import {
   type QueryNames,
   type TransactionSort,
 } from '@budget/core';
-import { PlusOutlined, TagOutlined } from '@ant-design/icons';
-import { Alert, Button, Checkbox, Flex, Spin, Switch } from 'antd';
+import { PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Checkbox, Flex, Spin } from 'antd';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { MoreRows, useDrawnRows } from '../../components/MoreRows.tsx';
@@ -18,7 +18,7 @@ import { usePanelState } from '../../components/SlideIn.tsx';
 import { useAccounts, useCategories, usePayees, usePending, useRecurring, useTags, useTransactions } from '../../queries.ts';
 import { useQueryValues } from '../../queryValues.ts';
 import { clause } from '../../searchLink.ts';
-import { Muted, PageHeader, SelectField } from '../../ui.tsx';
+import { Muted, PageHeader } from '../../ui.tsx';
 import { listOrder, orderedBy } from './order.ts';
 import { BulkActions } from './BulkEdit.tsx';
 import { PendingRow, TransactionRow, type RowContext } from './rows.tsx';
@@ -28,12 +28,12 @@ import { useTransactionActions } from './useTransactionActions.ts';
 
 /** How many transactions to draw at a time. */
 
-/** The account filter's value for every account, as no account shows the first. */
+/** The address's account for every account, as no account shows the first. */
 const ALL_ACCOUNTS = 'all';
 
 /**
  * Every transaction, or one account's. Given a pot's account, that pot's,
- * without the page's heading and account controls, for the pot's own page.
+ * without the page's heading, for the pot's own page.
  */
 export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const [params, setParams] = useSearchParams();
@@ -41,7 +41,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const panel = usePanelState();
   const accounts = useAccounts();
   // With nothing else to narrow it, the list opens on the first account in the sidebar.
-  const narrowed = ['accountId', 'uncategorised', 'tag', 'q'].some((key) => params.has(key));
+  const narrowed = params.has('accountId') || params.has('q');
   const firstAccount =
     pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden && !account.pot)?.id;
   const chosenAccount = params.get('accountId');
@@ -52,8 +52,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     next.set('accountId', firstAccount);
     setParams(next, { replace: true });
   }, [firstAccount, params, setParams]);
-  const uncategorised = params.get('uncategorised') === 'true';
-  const tag = params.get('tag') ?? undefined;
   const q = params.get('q') ?? '';
   const { sort, order } = listOrder(q, params.get('sort'), params.get('order'));
 
@@ -63,7 +61,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const payees = usePayees();
   const pending = usePending(accountId);
   const transactions = useTransactions(
-    { accountId, uncategorised, tag, q, sort, order },
+    { accountId, q, sort, order },
     // Waits to know the first account rather than fetching every account's first.
     Boolean(pot || narrowed || !accounts.isPending),
   );
@@ -84,10 +82,10 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       return next;
     });
 
-  const setFilter = (key: string, value: string | null, replace = false) => {
+  const search = (query: string, replace = false) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
+    if (query) next.set('q', query);
+    else next.delete('q');
     setParams(next, { replace });
   };
   const sortBy = (column: TransactionSort) => {
@@ -125,13 +123,12 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     groups: categories.data?.groups ?? [],
     categories: categoryList,
     actions,
-    tag,
-    onTag: (name) => setFilter('q', clause('tag', name)),
+    onTag: (name) => search(clause('tag', name)),
     payees: payeeTags,
     onPayee: (name) => {
       const query = clause('payee', name);
       // Pressing a row already filtered to its payee changes nothing, so adds nothing to go back through.
-      if (query !== q.trim()) setFilter('q', query);
+      if (query !== q.trim()) search(query);
     },
     onDialog: setDialog,
     picked,
@@ -145,7 +142,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   // A search picks them out too, as payments that aren't settled.
   const parsed = parseQuery(q);
   const searched = (payment: PendingTransaction) => !parsed.ok || matchesQuery(parsed.query, { ...payment, pending: true }, names);
-  const showPending = sort === 'date' && order === 'desc' && !uncategorised && !tag;
+  const showPending = sort === 'date' && order === 'desc';
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
   // They carry the running balance on from the account's, oldest first. The newest row listed
   // may not be its newest transaction, as when searching.
@@ -179,55 +176,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           }
         />
       )}
-      {tag && (
-        <Alert
-          type="info"
-          showIcon
-          icon={<TagOutlined aria-hidden />}
-          title={
-            <>
-              Showing transactions tagged “{tag}”.{' '}
-              <Button type="link" size="small" onClick={() => setFilter('tag', null)}>
-                Show all tags
-              </Button>
-            </>
-          }
-        />
-      )}
-      <QueryInput value={q} onSearch={(query) => setFilter('q', query || null, true)} valuesFor={valuesFor} />
-      <Flex className="tx-filters" align="flex-end" gap={12} wrap>
-        {!pot && (
-          <SelectField
-            label="Account"
-            options={[
-              { value: ALL_ACCOUNTS, label: 'All accounts' },
-              ...(accounts.data ?? []).map((candidate) => ({ value: candidate.id, label: candidate.name })),
-            ]}
-            value={accountId ?? ALL_ACCOUNTS}
-            onChange={(value) => setFilter('accountId', value)}
-            width={260}
-          />
-        )}
-        <SelectField
-          label="Tag"
-          placeholder={tags.data?.length ? 'Any tag' : 'No tags yet'}
-          options={(tags.data ?? []).map((item) => ({ value: item.tag, label: `${item.tag} (${item.count})` }))}
-          value={tag ?? null}
-          onChange={(value) => setFilter('tag', value)}
-          showSearch
-          allowClear
-          width={220}
-        />
-        <Flex gap={8} align="center" style={{ paddingBottom: 6 }}>
-          <Switch
-            id="only-uncategorised"
-            checked={uncategorised}
-            onChange={(checked) => setFilter('uncategorised', checked ? 'true' : null)}
-          />
-          <label htmlFor="only-uncategorised">Only uncategorised</label>
-        </Flex>
-      </Flex>
-
+      <QueryInput value={q} onSearch={(query) => search(query, true)} valuesFor={valuesFor} />
       {pendingRows.length > 0 && (
         <Muted small>
           Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
