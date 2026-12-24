@@ -80,10 +80,11 @@ runs locally with one command and no database to install.
   then). Imported history before that isn't budgeted month by month: it only
   adds up to the money you started with, so years of unbudgeted spending don't
   show as overspending.
-- **Settings** holds the pages for categories, scheduled transactions, rules,
+- **Settings** holds the pages for scheduled transactions, rules,
   payees, Monzo pots, notifications, import and export, and access from other
   programs. Their old addresses still work.
-- **Categories** (in Settings) can be reordered, renamed and deleted.
+- **Categories** and their groups can be added, renamed, moved, hidden and
+  deleted on the budget, and kept in Monzo pots.
 - Each category can have a **target**, set on the Budget page under its name:
   what you want given to it each month. A target carries on into later months
   until a later month sets a different one (or none), so it can change over the

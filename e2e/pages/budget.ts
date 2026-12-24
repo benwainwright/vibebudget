@@ -104,6 +104,24 @@ export class BudgetPage extends Component {
     await expect(panel).toBeHidden();
   }
 
+  /** Keeps a group's money, or a category's, in a pot. */
+  async keepInPot(name: string, pot: string) {
+    const panel = await this.edit(name);
+    await this.pick(panel, `Pot for ${name}`, pot);
+    await this.save(panel);
+  }
+
+  /** Deletes a category or group from its panel, moving what it has to another when one is given. */
+  async delete(name: string, warning: string, moveTo?: string) {
+    const panel = await this.edit(name);
+    await this.settled();
+    await panel.getByRole('button', { name: `Delete ${name}` }).click();
+    const popover = this.popover(warning);
+    if (moveTo) await this.pick(popover, 'Move its transactions and money to', moveTo);
+    await popover.getByRole('button', { name: 'Delete' }).click();
+    await expect(panel).toBeHidden();
+  }
+
   async rename(from: string, to: string) {
     const panel = await this.edit(from);
     await panel.getByLabel('Name').fill(to);
@@ -257,100 +275,5 @@ export class BudgetPage extends Component {
 
   async previousMonth() {
     await this.page.getByRole('button', { name: 'Previous month' }).click();
-  }
-}
-
-/** Categories and their groups: adding, renaming, ordering, hiding and deleting, and choosing their pots. */
-export class CategoriesPage extends Component {
-  async goto() {
-    await this.page.goto('/settings/categories');
-  }
-
-  group(name: string): Locator {
-    return this.page.getByTestId(`group-${name}`);
-  }
-
-  category(name: string): Locator {
-    return this.page.getByTestId(`category-${name}`);
-  }
-
-  /** The names of a group's categories, in order. */
-  categories(group: string) {
-    return this.names(this.group(group), 'category-');
-  }
-
-  /** The names of the groups, in order. */
-  groups() {
-    return this.names(this.page, 'group-');
-  }
-
-  /** A category's or group's name, which can be changed in place. */
-  name(of: string): Locator {
-    return this.page.getByLabel(`Name of ${of}`);
-  }
-
-  async rename(from: string, to: string) {
-    await this.name(from).fill(to);
-    await this.name(from).press('Enter');
-  }
-
-  async addGroup(name: string) {
-    await this.addNamed('Category group', name);
-  }
-
-  async addCategory(group: string, name: string) {
-    await this.addNamed(`Category in ${group}`, name);
-  }
-
-  private async addNamed(form: string, name: string) {
-    const add = this.page.getByRole('form', { name: form, exact: true });
-    await add.getByLabel(`${form} name`).fill(name);
-    await add.getByRole('button', { name: 'Add' }).click();
-  }
-
-  async moveUp(name: string) {
-    await this.dragUp(this.page, name);
-  }
-
-  /** Drags a category by its handle onto another group's first category, as a mouse would. */
-  async moveToGroup(category: string, group: string) {
-    const handle = this.handle(category);
-    const target = this.group(group).locator('[data-testid^="category-"]').first();
-    // The mouse can only reach what's on screen.
-    await handle.scrollIntoViewIfNeeded();
-    const [from, to] = await Promise.all([handle.boundingBox(), target.boundingBox()]);
-    const x = from!.x + from!.width / 2;
-    const y = from!.y + from!.height / 2;
-    await this.page.mouse.move(x, y);
-    await this.page.mouse.down();
-    await this.page.mouse.move(x, y + 10, { steps: 2 });
-    await this.page.mouse.move(x, to!.y + to!.height / 2, { steps: 15 });
-    await this.page.mouse.up();
-    await expect(this.group(group).getByTestId(`category-${category}`)).toBeVisible();
-  }
-
-  hidden(name: string): Locator {
-    return this.page.getByLabel(`Hide ${name}`);
-  }
-
-  /** Deletes a category, moving what it has to another. */
-  async deleteCategory(name: string, moveTo: string) {
-    await this.page.getByRole('button', { name: `Delete ${name}` }).click();
-    const popover = this.popover(`Delete ${name}?`);
-    await popover.getByLabel('Move its transactions and money to').click();
-    await this.option(moveTo).click();
-    await popover.getByRole('button', { name: 'Delete' }).click();
-  }
-
-  /** Deletes a group, moving what its categories have to another when it has any. */
-  async deleteGroup(name: string, categories = 0, moveTo?: string) {
-    await this.page.getByRole('button', { name: `Delete ${name}` }).click();
-    const popover = this.popover(`Delete ${name} and its ${categories} categories?`);
-    if (moveTo) await this.pick(popover, 'Move its transactions and money to', moveTo);
-    await popover.getByRole('button', { name: 'Delete' }).click();
-  }
-
-  async keepInPot(group: string, pot: string) {
-    await this.pick(this.group(group), `Pot for ${group}`, pot);
   }
 }

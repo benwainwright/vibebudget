@@ -116,7 +116,6 @@ test('fits every page across the screen', async () => {
     '/settings',
     '/settings/scheduled',
     '/scheduled/coming-up',
-    '/settings/categories',
     '/settings/payees',
     '/settings/rules',
     '/settings/pots',

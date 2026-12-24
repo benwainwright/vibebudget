@@ -1,22 +1,7 @@
-import {
-  AppstoreOutlined,
-  BellOutlined,
-  FilterOutlined,
-  KeyOutlined,
-  ScheduleOutlined,
-  SwapOutlined,
-  TeamOutlined,
-  WalletOutlined,
-} from '@ant-design/icons';
+import { BellOutlined, FilterOutlined, KeyOutlined, ScheduleOutlined, SwapOutlined, TeamOutlined, WalletOutlined } from '@ant-design/icons';
 
 /** The pages in Settings, in the order they're listed. */
 export const SETTINGS = [
-  {
-    to: '/settings/categories',
-    label: 'Categories',
-    about: 'Name, order, hide and delete categories, and choose their pots',
-    icon: <AppstoreOutlined aria-hidden />,
-  },
   {
     to: '/settings/scheduled',
     label: 'Scheduled',

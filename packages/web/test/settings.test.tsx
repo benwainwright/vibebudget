@@ -14,16 +14,7 @@ const api = () =>
     ],
   });
 
-const PAGES = [
-  'Categories',
-  'Scheduled',
-  'Rules',
-  'Payees',
-  'Monzo pots',
-  'Notifications',
-  'Import and export',
-  'Access from other programs',
-];
+const PAGES = ['Scheduled', 'Rules', 'Payees', 'Monzo pots', 'Notifications', 'Import and export', 'Access from other programs'];
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -38,7 +29,7 @@ describe('settings', () => {
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     const list = screen.getByRole('navigation', { name: 'Settings' });
     expect(within(list).getAllByRole('link')).toHaveLength(PAGES.length);
-    await user.click(within(list).getByRole('link', { name: /^Categories/ }));
+    await user.click(within(list).getByRole('link', { name: /^Scheduled/ }));
     for (const page of PAGES) {
       const links = screen.getByRole('navigation', { name: 'Settings' });
       await user.click(within(links).getByRole('link', { name: page }));
@@ -68,13 +59,18 @@ describe('settings', () => {
     ['/rules', 'Rules'],
     ['/scheduled', 'Scheduled'],
     ['/recurring', 'Scheduled'],
-    ['/categories', 'Categories'],
     ['/data', 'Import and export'],
     ['/payees', 'Payees'],
   ])('still opens %s', async (path, page) => {
     api();
     renderApp(path);
     expect(await screen.findByRole('link', { name: page, current: 'page' })).toBeInTheDocument();
+  });
+
+  it.each(['/categories', '/settings/categories'])('opens the budget from %s, where categories are changed now', async (path) => {
+    api();
+    renderApp(path);
+    expect(await screen.findByRole('button', { name: 'Previous month' })).toBeInTheDocument();
   });
 
   it('keeps what an old address asked for', async () => {

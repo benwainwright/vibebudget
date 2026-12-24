@@ -311,7 +311,10 @@ export const useTransactions = (filters: TransactionFilters, enabled = true) =>
 /** What each page shows, so it can be fetched before you get there. */
 export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
   '/': (queryClient) => [queryClient.prefetchQuery(queries.dashboard()), queryClient.prefetchQuery(queries.accounts())],
-  '/budget': (queryClient) => [-1, 0, 1].map((delta) => queryClient.prefetchQuery(queries.budget(addMonths(currentMonth(), delta)))),
+  '/budget': (queryClient) => [
+    ...[-1, 0, 1].map((delta) => queryClient.prefetchQuery(queries.budget(addMonths(currentMonth(), delta)))),
+    queryClient.prefetchQuery(queries.categories()),
+  ],
   '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
   '/transactions': (queryClient) => [
     // Each account's own list, as the page opens on the first and the sidebar opens the rest.
@@ -333,7 +336,6 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   '/settings/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
   '/settings/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
   '/settings': () => [],
-  '/settings/categories': (queryClient) => [queryClient.prefetchQuery(queries.categories()), queryClient.prefetchQuery(queries.pots())],
   '/settings/pots': (queryClient) => [queryClient.prefetchQuery(queries.pots())],
   '/reports': (queryClient) => {
     const { from, to } = presetRange(DEFAULT_PRESET);

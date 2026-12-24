@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateMoneyInput } from '../src/format.ts';
 import { assignInBudget, moveInBudget, partlyFundedBy, shownGroups } from '../src/pages/BudgetPage.tsx';
 import { deleteWarning } from '../src/pages/transactions/rows.tsx';
-import { account, choose, clearSelect, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
+import { account, choose, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
 const line = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -519,46 +519,6 @@ describe('accounts', () => {
     const dialog = await screen.findByRole('dialog');
     await choose(user, dialog, 'Type', 'Credit card');
     expect(within(dialog).getByText(/as a negative amount/)).toBeInTheDocument();
-  });
-});
-
-describe('deleting categories', () => {
-  it('moves the money and transactions to the chosen category', async () => {
-    const both = [
-      { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
-      { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },
-    ];
-    const cats = [
-      { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
-      { id: 'games', groupId: 'g2', name: 'Games', sortOrder: 1, hidden: false, potId: null },
-      { id: 'films', groupId: 'g2', name: 'Films', sortOrder: 2, hidden: false, potId: null },
-    ];
-    const api = mockApi({
-      'GET /api/categories': { groups: both, categories: cats },
-      'GET /api/accounts': [],
-      'GET /api/pots': { status: 500, body: { error: 'No pots' } },
-      'DELETE /api/categories/games': { ok: true },
-      'DELETE /api/groups/g2': { ok: true },
-    });
-    const { user } = renderApp('/settings/categories');
-    await user.click(await screen.findByRole('button', { name: 'Delete Games' }));
-    await user.click(await screen.findByLabelText('Move its transactions and money to', { selector: 'input' }));
-    // Not to itself.
-    expect(screen.queryByRole('option', { name: 'Games' })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('option', { name: 'Films' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(api.sent('DELETE', '/api/categories/games')[0]?.query.get('moveTo')).toBe('films'));
-
-    await user.click(screen.getByRole('button', { name: 'Delete Fun' }));
-    await user.click(await screen.findByLabelText('Move its transactions and money to', { selector: 'input' }));
-    // Not to a category in the group going.
-    expect(screen.queryByRole('option', { name: 'Films' })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('option', { name: 'Rent' }));
-    // Changing your mind and picking again.
-    await clearSelect(user, screen.getByLabelText('Move its transactions and money to', { selector: 'input' }));
-    await choose(user, document.body, 'Move its transactions and money to', 'Rent');
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(api.sent('DELETE', '/api/groups/g2')[0]?.query.get('moveTo')).toBe('rent'));
   });
 });
 

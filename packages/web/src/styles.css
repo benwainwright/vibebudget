@@ -454,8 +454,7 @@ tr[data-pressable] {
   .app-table td {
     padding: 8px 6px;
   }
-  .app-table.tx-table,
-  .app-table.cat-table {
+  .app-table.tx-table {
     min-width: 0 !important;
   }
   .app-table.tx-table {
@@ -464,8 +463,6 @@ tr[data-pressable] {
   .tx-table colgroup {
     display: none;
   }
-  .cat-table,
-  .cat-table tbody,
   .tx-table tbody {
     display: block;
   }
@@ -487,8 +484,7 @@ tr[data-pressable] {
   .tx-table thead th.c-act {
     display: none;
   }
-  .tx-table tbody tr,
-  .cat-table tbody tr {
+  .tx-table tbody tr {
     display: grid;
     column-gap: 8px;
     row-gap: 4px;
@@ -496,8 +492,7 @@ tr[data-pressable] {
     padding: 10px 12px;
     border-bottom: 1px solid #f0f0f0;
   }
-  .tx-table tbody td,
-  .cat-table tbody td {
+  .tx-table tbody td {
     display: block;
     width: auto !important;
     min-width: 0 !important;
@@ -536,32 +531,6 @@ tr[data-pressable] {
   }
   .tx-table .c-act {
     grid-area: act;
-  }
-  .cat-table tbody tr {
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
-    grid-template-areas:
-      'move name name del'
-      'pot pot pot pot'
-      'hide hide hide hide';
-  }
-  .cat-table .c-move {
-    grid-area: move;
-  }
-  .cat-table .c-name {
-    grid-area: name;
-  }
-  .cat-table .c-del {
-    grid-area: del;
-  }
-  .cat-table .c-pot {
-    grid-area: pot;
-  }
-  .cat-table .c-hide {
-    grid-area: hide;
-  }
-  .cat-table .ant-select {
-    width: 100% !important;
-    min-width: 0 !important;
   }
   .tx-table tbody td.hide-narrow {
     display: none;
@@ -798,7 +767,6 @@ input[type='date'].ant-input::-webkit-date-and-time-value {
 }
 
 /* Where a category dragged between groups will land, while a copy of it follows the pointer. */
-.cat-table [data-dragging='true'],
 .budget-table tr[data-dragging='true'] {
   opacity: 0.4;
   box-shadow: none;

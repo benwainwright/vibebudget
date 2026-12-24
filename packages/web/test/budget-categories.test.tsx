@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { arrangeBudget, moveAmongShown } from '../src/categoryEdits.ts';
 import { fillShown } from '../src/components/Sortable.tsx';
-import { choose, emptyBudget, mockApi, moveItem, placeholderOf, renderApp } from './harness.tsx';
+import { choose, clearSelect, emptyBudget, mockApi, moveItem, placeholderOf, renderApp } from './harness.tsx';
 
 // The props of the budget's DndContext, to send it the events a drag would.
 const lanes = vi.hoisted(() => ({ current: null as Record<string, (event: unknown) => void> | null }));
@@ -210,9 +210,12 @@ describe('categories on the budget', () => {
   });
 
   it('drags a category into another group', async () => {
-    const { api } = setup();
-    renderApp(`/budget/${month}`);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Move Rent' })).toBeEnabled());
+    const { api } = setup({ 'POST /api/categories': () => new Promise(() => undefined) });
+    const { user } = renderApp(`/budget/${month}`);
+    // One still being saved keeps its place, and is left out of the order sent.
+    const panel = await open(user, 'Add a category to Fun', 'New category in Fun');
+    await user.type(within(panel).getByLabelText('Name'), 'Films{Enter}');
+    await screen.findByTestId('category-Films');
     const send = (name: string, event: unknown) => act(() => lanes.current![name]!(event));
     send('onDragStart', { active: { id: 'rent' } });
     send('onDragOver', { active: { id: 'rent' }, over: { id: 'games' } });
@@ -220,4 +223,90 @@ describe('categories on the budget', () => {
     await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body.ids).toEqual(['water', 'power', 'gym', 'rent', 'games']));
     expect(api.sent('PATCH', '/api/categories/rent')[0]?.body).toEqual({ groupId: 'g3' });
   });
+
+  it('says when pots can’t be read or there are none, and what a pot’s minimum keeps in it', async () => {
+    let reply: object = { ...pots, pots: [], error: 'Monzo is down' };
+    setup({ 'GET /api/pots': () => reply });
+    const look = async (name: string) => {
+      const { user, unmount } = renderApp(`/budget/${month}`);
+      const panel = await open(user, `Edit ${name}`, `Edit ${name}`);
+      const pot = await within(panel).findByLabelText(`Pot for ${name}`, { selector: 'input' });
+      return { panel, pot, unmount };
+    };
+    let shown = await look('Rent');
+    expect(placeholderOf(shown.pot)).toBe('Couldn’t load pots');
+    expect(shown.pot).toBeDisabled();
+    shown.unmount();
+    reply = { ...pots, pots: [] };
+    shown = await look('Rent');
+    expect(placeholderOf(shown.pot)).toBe('No pots found');
+    shown.unmount();
+    reply = { ...pots, plan: { pots: [{ potId: 'pot-1', keptByMinimum: 20000 }] } };
+    shown = await look('Bills');
+    expect(within(shown.panel).getByText(/£200\.00 more stays there, to keep the pot’s minimum\./)).toBeInTheDocument();
+  }, 20_000);
+
+  it('takes a group out of its pot', async () => {
+    const { api } = setup();
+    const { user } = renderApp(`/budget/${month}`);
+    const panel = await open(user, 'Edit Bills', 'Edit Bills');
+    await clearSelect(user, await within(panel).findByLabelText('Pot for Bills', { selector: 'input' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('PATCH', '/api/groups/g1')[0]?.body).toEqual({ potId: null }));
+  }, 20_000);
+
+  it('deletes a category or a group, moving what it has to another category if asked', async () => {
+    const { api, data } = setup({
+      'DELETE /api/categories/power': () => {
+        data.categories = data.categories.filter((category) => category.id !== 'power');
+        return { ok: true };
+      },
+      'DELETE /api/groups/g1': () => {
+        data.groups = data.groups.filter((item) => item.id !== 'g1');
+        data.categories = data.categories.filter((category) => category.groupId !== 'g1');
+        return { ok: true };
+      },
+      'DELETE /api/groups/g3': { ok: true },
+      'DELETE /api/categories/rent': { ok: true },
+    });
+    const { user } = renderApp(`/budget/${month}`);
+    const moveTo = () => screen.findByLabelText('Move its transactions and money to', { selector: 'input' });
+
+    let panel = await open(user, 'Edit Power', 'Edit Power');
+    await user.click(within(panel).getByRole('button', { name: 'Delete Power' }));
+    await user.click(await moveTo());
+    // Not to itself.
+    expect(screen.queryByRole('option', { name: 'Power' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Rent' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByTestId('category-Power')).not.toBeInTheDocument());
+    expect(api.sent('DELETE', '/api/categories/power')[0]?.query.get('moveTo')).toBe('rent');
+
+    panel = await open(user, 'Edit Rent', 'Edit Rent');
+    await user.click(within(panel).getByRole('button', { name: 'Delete Rent' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep' }));
+    expect(api.sent('DELETE', '/api/categories/rent')).toHaveLength(0);
+    await user.click(within(panel).getByRole('button', { name: 'Delete Rent' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.sent('DELETE', '/api/categories/rent')[0]?.query.get('moveTo')).toBeNull());
+
+    panel = await open(user, 'Edit Bills', 'Edit Bills');
+    await user.click(within(panel).getByRole('button', { name: 'Delete Bills' }));
+    expect(await screen.findByText('Delete Bills and its 2 categories? That includes 1 hidden.')).toBeInTheDocument();
+    await user.click(await moveTo());
+    await user.click(await screen.findByRole('option', { name: 'Games' }));
+    // Changing your mind: they go nowhere.
+    await clearSelect(user, await moveTo());
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByTestId('group-Bills')).not.toBeInTheDocument());
+    expect(api.sent('DELETE', '/api/groups/g1')[0]?.query.get('moveTo')).toBeNull();
+
+    panel = await open(user, 'Edit Fun', 'Edit Fun');
+    await user.click(within(panel).getByRole('button', { name: 'Delete Fun' }));
+    expect(await screen.findByText('Delete Fun and its 1 category?')).toBeInTheDocument();
+    await user.click(await moveTo());
+    await user.click(await screen.findByRole('option', { name: 'Gym' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.sent('DELETE', '/api/groups/g3')[0]?.query.get('moveTo')).toBe('gym'));
+  }, 30_000);
 });

@@ -1,6 +1,8 @@
+import type { BudgetMonth } from '@budget/core';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { account, choose, findOption, mockApi, renderApp } from './harness.tsx';
+import { arrangeBudget } from '../src/categoryEdits.ts';
+import { account, choose, emptyBudget, findOption, mockApi, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g', name: 'Savings', sortOrder: 0, potId: null }];
 const categories = [{ id: 'invest', groupId: 'g', name: 'Investments', sortOrder: 0, hidden: false, potId: null }];
@@ -99,9 +101,12 @@ describe('a pot whose money counts as spent', () => {
     ];
     const settings = { accountId: 'acc-1', laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false };
     setup('invest', {
+      'GET /api/budget/2026-12': arrangeBudget(emptyBudget('2026-12') as BudgetMonth, { groups, categories }),
       'GET /api/pots': { settings, accounts: [{ id: 'acc-1', name: 'Monzo' }], pots, plan: null, error: null, recent: [] },
     });
-    const { user } = renderApp('/settings/categories');
+    const { user } = renderApp('/budget/2026-12');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Savings' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Edit Savings' }));
     await user.click(await screen.findByLabelText('Pot for Savings', { selector: 'input' }));
     await findOption('Rainy day');
     expect(screen.queryByTitle('Round-ups')).not.toBeInTheDocument();

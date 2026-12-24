@@ -253,7 +253,7 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('Nope')).toBeInTheDocument();
   });
 
-  it('shows targets, and links to the categories page', async () => {
+  it('shows targets', async () => {
     const [bills] = budget().groups;
     const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     setup(
@@ -278,7 +278,6 @@ describe('BudgetPage', () => {
     expect(within(rent).getByText('Target £50.00 by the last day of each month')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Power')).getByText('Target £225.00 every Saturday · £900.00 to go')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Phone')).getByText('Set target')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit categories' })).toHaveAttribute('href', '/settings/categories');
   });
 
   it('shows how far through funding each target is, marking the steps of a longer one', async () => {

@@ -1,7 +1,7 @@
 import type { Browser, BrowserContextOptions, Page } from '@playwright/test';
 import type { Api } from '../support.ts';
 import { AccountsPage } from './accounts.ts';
-import { BudgetPage, CategoriesPage } from './budget.ts';
+import { BudgetPage } from './budget.ts';
 import { DataPage } from './data.ts';
 import { AutoBudgetPage } from './autobudget.ts';
 import { CategorisePage, ComingUpPage, CoverPage, HomePage } from './home.ts';
@@ -27,7 +27,6 @@ export class App {
   readonly categorise: CategorisePage;
   readonly autoBudget: AutoBudgetPage;
   readonly budget: BudgetPage;
-  readonly categories: CategoriesPage;
   readonly accounts: AccountsPage;
   readonly transactions: TransactionsPage;
   readonly addTransaction: AddTransactionPage;
@@ -48,7 +47,6 @@ export class App {
     this.categorise = new CategorisePage(page);
     this.autoBudget = new AutoBudgetPage(page);
     this.budget = new BudgetPage(page);
-    this.categories = new CategoriesPage(page);
     this.accounts = new AccountsPage(page);
     this.transactions = new TransactionsPage(page);
     this.addTransaction = new AddTransactionPage(page);

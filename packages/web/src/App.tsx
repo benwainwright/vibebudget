@@ -19,7 +19,6 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { HistoryPage } from './pages/HistoryPage.tsx';
 import { MovePage } from './pages/MovePage.tsx';
 import { PayeesPage } from './pages/PayeesPage.tsx';
-import { CategoriesPage } from './pages/CategoriesPage.tsx';
 import { ComingUpPage } from './pages/schedules/ComingUpPage.tsx';
 import { PotPage } from './pages/PotPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
@@ -96,13 +95,14 @@ function Moved({ to }: { to: string }) {
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 }
 
-/** Where pages were before they went into Settings, for bookmarks and older links. */
+/** Where pages were before they moved, mostly into Settings, for bookmarks and older links. */
 const MOVED = {
   rules: '/settings/rules',
   payees: '/settings/payees',
   scheduled: '/settings/scheduled',
   recurring: '/settings/scheduled',
-  categories: '/settings/categories',
+  categories: '/budget',
+  'settings/categories': '/budget',
   data: '/settings/data',
 };
 
@@ -157,7 +157,6 @@ export function AppRoutes() {
           <Route path="pots/:accountId/:potId" element={<PotPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings" element={<SettingsLayout />}>
-            <Route path="categories" element={<CategoriesPage />} />
             <Route path="scheduled" element={<RecurringPage />} />
             <Route path="rules" element={<RulesPage />} />
             <Route path="payees" element={<PayeesPage />} />

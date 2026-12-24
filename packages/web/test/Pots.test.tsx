@@ -6,7 +6,7 @@ import type { ReactElement } from 'react';
 import { Providers } from '../src/App.tsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, queries, schedulePotSync } from '../src/queries.ts';
-import { choose, clearSelect, mockApi, placeholderOf, renderApp } from './harness.tsx';
+import { choose, mockApi, renderApp } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: 'pot-bills' },
@@ -473,57 +473,4 @@ describe('the Monzo pots settings', () => {
     await user.click(button);
     expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
   }, 20_000);
-});
-
-describe('choosing pots on the Categories page', () => {
-  it('has no pickers when there is no Monzo account', async () => {
-    setup(status({ settings: { ...settings, accountId: null }, accounts: [], pots: [], plan: null, recent: [] }));
-    renderApp('/settings/categories');
-    expect(await screen.findByTestId('group-Bills')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Pot for Bills')).not.toBeInTheDocument();
-  });
-
-  it('says in the pickers when pots could not be read, or there are none', async () => {
-    setup(status({ pots: [], plan: null, error: 'Monzo request failed with status 403', recent: [] }));
-    const { unmount } = renderApp('/settings/categories');
-    const picker = await screen.findByLabelText('Pot for Bills', { selector: 'input' });
-    expect(placeholderOf(picker)).toBe('Couldn’t load pots');
-    expect(picker).toBeDisabled();
-    unmount();
-
-    setup(status({ pots: [], plan: null, recent: [] }));
-    renderApp('/settings/categories');
-    expect(placeholderOf(await screen.findByLabelText('Pot for Rent', { selector: 'input' }))).toBe('No pots found');
-  });
-
-  it('links pots to groups and categories', async () => {
-    const api = setup(status(), {
-      'PATCH /api/groups/g2': (request: { body: unknown }) => ({ ...groups[1], ...(request.body as object) }),
-      'PATCH /api/categories/holiday': (request: { body: unknown }) => ({ ...categories[1], ...(request.body as object) }),
-    });
-    const { user } = renderApp('/settings/categories');
-    // A category without a pot of its own uses its group's.
-    expect(placeholderOf(await screen.findByLabelText('Pot for Rent', { selector: 'input' }))).toBe('Bills pot (group’s pot)');
-    expect(placeholderOf(screen.getByLabelText('Pot for Games', { selector: 'input' }))).toBe('No pot');
-    await choose(user, screen.getByTestId('group-Fun'), 'Pot for Fun', 'Later');
-    await waitFor(() => expect(api.sent('PATCH', '/api/groups/g2')[0]?.body).toEqual({ potId: 'pot-later' }));
-    await choose(user, screen.getByTestId('category-Holiday'), 'Pot for Holiday', 'Bills pot');
-    await waitFor(() => expect(api.sent('PATCH', '/api/categories/holiday')[0]?.body).toEqual({ potId: 'pot-bills' }));
-    await clearSelect(user, screen.getByLabelText('Pot for Holiday', { selector: 'input' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/categories/holiday')[1]?.body).toEqual({ potId: null }));
-  }, 20_000);
-
-  it('says on a category what its pot’s minimum keeps there', async () => {
-    const plan = {
-      ...status().plan,
-      pots: [
-        { potId: 'pot-holiday', name: 'Holiday', balance: 30000, target: 0, sources: ['Holiday'], minimum: 20000, keptByMinimum: 20000 },
-        { potId: 'pot-bills', name: 'Bills pot', balance: 15000, target: 15000, sources: ['Rent'], minimum: 0, keptByMinimum: 0 },
-      ],
-    };
-    setup(status({ plan }));
-    renderApp('/settings/categories');
-    // On the category whose pot it is, and not on the group with a pot that keeps nothing back.
-    expect(await screen.findAllByText('£200.00 held by minimum')).toHaveLength(1);
-  });
 });

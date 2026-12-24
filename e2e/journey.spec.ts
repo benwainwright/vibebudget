@@ -245,9 +245,9 @@ test('splits a transaction and schedules another from the transaction list', asy
 });
 
 test('keeps a Monzo pot in step with a category group, once moving money is switched on', async () => {
-  const { categories, potSettings, shell } = app;
-  await shell.goToSetting('Categories');
-  await categories.keepInPot('Everyday', 'Bills');
+  const { budget, potSettings, shell } = app;
+  await shell.go('Budget');
+  await budget.keepInPot('Everyday', 'Bills');
   await shell.goToSetting('Monzo pots');
   await expect(potSettings.pots).toContainText('Preview only');
   await expect(potSettings.potPlan).toContainText('Transfers the app would make');

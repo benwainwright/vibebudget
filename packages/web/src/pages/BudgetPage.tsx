@@ -674,9 +674,6 @@ export function BudgetPage() {
                 Hidden categories ({hiddenCount})
               </Button>
             )}
-            <Link to="/settings/categories" style={{ marginInlineStart: 'auto' }}>
-              Edit categories
-            </Link>
           </Flex>
           {list && <CategoryEditor data={list} edits={edits} editing={editing} onClose={() => setEditing(null)} />}
         </>

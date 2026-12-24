@@ -196,11 +196,11 @@ test('hides a pot from the sidebar', async () => {
 });
 
 test('leaves a pot’s minimum in it, keeping the rest of what would come out', async () => {
-  const { categories, potSettings, shell } = app;
+  const { budget, potSettings, shell } = app;
   // Groceries has £46 left, so Holiday's £100 would come down to £46.
   await api.assign(groceries, 50);
-  await shell.goToSetting('Categories');
-  await categories.keepInPot('Everyday', 'Holiday');
+  await shell.go('Budget');
+  await budget.keepInPot('Everyday', 'Holiday');
   await shell.goToSetting('Monzo pots');
   await expect(potSettings.potPlan).toContainText('£54.00 out of Holiday');
 
@@ -209,6 +209,6 @@ test('leaves a pot’s minimum in it, keeping the rest of what would come out', 
   await expect(potSettings.potPlan).toContainText('£20.00 out of Holiday');
   await app.reload();
   await expect(potSettings.pots.getByLabel('Minimum in Holiday')).toHaveValue('80.00');
-  await shell.goToSetting('Categories');
-  await expect(categories.group('Everyday')).toContainText('£34.00 held by minimum');
+  await shell.go('Budget');
+  await expect(await budget.edit('Everyday')).toContainText('£34.00 more stays there, to keep the pot’s minimum.');
 });

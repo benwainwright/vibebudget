@@ -62,7 +62,7 @@ function changeCategories(queryClient: QueryClient, change: (data: CategoriesDat
 /** Changes show in the category list and the budget at once; the budget's totals are then refetched. */
 const AFFECTS = [['categories'], ['budget']];
 
-/** Every change to categories and their groups, for the Categories page and the budget. */
+/** Every change to categories and their groups, made from the budget. */
 export function useCategoryEdits() {
   const addGroup = useOptimistic({
     mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),

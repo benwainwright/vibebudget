@@ -80,11 +80,11 @@ test('auto budgets when income arrives, says so above every page, and explains w
 });
 
 test('pays spending from the account back from its category’s pot, straight away', async () => {
-  const { categories, potSettings, shell } = app;
+  const { budget, potSettings, shell } = app;
   // Auto budget covered what Fun had spent; this is for what comes next.
   await api.assign(ids.Fun as string, 30);
-  await shell.goToSetting('Categories');
-  await categories.keepInPot('Everyday', 'Holiday');
+  await shell.go('Budget');
+  await budget.keepInPot('Everyday', 'Holiday');
   await shell.goToSetting('Monzo pots');
   await expect(potSettings.potPlan).toContainText('Holiday');
   await api.call('PATCH', '/pots/settings', { enabled: true });

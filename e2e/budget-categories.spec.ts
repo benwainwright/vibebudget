@@ -71,13 +71,24 @@ test('keeps a category in a pot', async () => {
   const { budget } = app;
   const { pots } = await api.call<{ pots: { id: string; name: string }[] }>('GET', '/pots');
   const pot = pots[0]!;
-  const panel = await budget.edit('Cinema');
-  await budget.pick(panel, 'Pot for Cinema', pot.name);
-  await budget.save(panel);
+  await budget.keepInPot('Cinema', pot.name);
   await expect
     .poll(async () => {
       const { categories } = await api.call<{ categories: { name: string; potId: string | null }[] }>('GET', '/categories');
       return categories.find((category) => category.name === 'Cinema')?.potId;
     })
     .toBe(pot.id);
+});
+
+test('deletes a category, moving its money to another, and then its group', async () => {
+  const { budget } = app;
+  await budget.assign('Cinema', '40');
+  await budget.assign('Water', '12');
+  await expect(budget.available('Water')).toHaveText('£12.00');
+  await budget.delete('Cinema', 'Delete Cinema?', 'Groceries');
+  await expect(budget.category('Cinema')).toHaveCount(0);
+  await expect(budget.available('Groceries')).toHaveText('£40.00');
+  await budget.delete('Treats', 'Delete Treats and its 1 category?', 'Groceries');
+  await expect.poll(() => budget.groups()).toEqual(['Bills', 'Day to day']);
+  await expect(budget.available('Groceries')).toHaveText('£52.00');
 });
