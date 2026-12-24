@@ -1,5 +1,5 @@
 import { boundedQuery, dateBounds, toIsoDate, type RecurringSummary } from '@budget/core';
-import { EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
+import { CalendarOutlined, EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Grid, Modal, Popconfirm, Table, Tag, Typography, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
 import { useState } from 'react';
@@ -101,7 +101,8 @@ function NextDue({ series, today }: { series: RecurringSummary; today: string })
       <Flex gap={6} align="center">
         <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
         {series.nextDue < today && <Tag color="orange">Late</Tag>}
-        {series.next && <ChangePayment payment={series.next} />}
+        {/* Not a pencil, which edits the whole schedule in the same row. */}
+        {series.next && <ChangePayment payment={series.next} icon={<CalendarOutlined aria-hidden />} />}
       </Flex>
       {series.next && <ChangedNote payment={series.next} />}
     </Flex>

@@ -164,10 +164,20 @@ describe('DashboardPage', () => {
     });
     renderApp('/');
     const list = await screen.findByTestId('upcoming');
-    expect(list).toHaveTextContent('10 Dec 2026GymOverdueMatch or dismissChange-£35.00');
-    expect(list).toHaveTextContent('18 Dec 2026PayChange£2,500.00');
-    expect(list).toHaveTextContent('20 Dec 2026PhoneChangeAny amount');
+    expect(list).toHaveTextContent('10 Dec 2026GymOverdue-£35.00');
+    expect(list).toHaveTextContent('18 Dec 2026Pay£2,500.00');
+    expect(list).toHaveTextContent('20 Dec 2026PhoneAny amount');
     expect(within(list).getAllByText('Overdue')).toHaveLength(1);
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual([
+      'Match or dismiss Gym, due 10 Dec 2026',
+      'Change Gym, due 10 Dec 2026',
+      'Change Pay, due 18 Dec 2026',
+      'Change Phone, due 20 Dec 2026',
+    ]);
     expect(within(list).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Gym');
   });
 

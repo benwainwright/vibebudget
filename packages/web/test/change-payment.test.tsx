@@ -127,7 +127,7 @@ describe('changing one payment that’s coming up', () => {
     await user.click(save());
     expect(await screen.findByText(NOTE)).toBeInTheDocument();
     expect(api.sent('PUT', PATH)[0]?.body).toEqual(early);
-    expect(screen.getByTestId('upcoming')).toHaveTextContent('23 Dec 2026SalaryChange£4,400.00');
+    expect(screen.getByTestId('upcoming')).toHaveTextContent('23 Dec 2026Salary£4,400.00');
   });
 
   it('says what’s wrong, and takes a part away again', async () => {

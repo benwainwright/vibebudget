@@ -1,13 +1,13 @@
 import { INCOME_CATEGORY_ID, toDecimalString, type ExpectedPayment, type PaymentChangeInput, type RecurringSummary } from '@budget/core';
-import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
+import { CloseOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { client, unwrap } from '../api.ts';
 import { updateList, updateUpcoming } from '../cache.ts';
 import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { categoryName } from '../labels.ts';
 import { useCategories, useOptimistic } from '../queries.ts';
-import { Amount, Muted, PlainButton, TextField } from '../ui.tsx';
+import { Amount, Muted, TextField } from '../ui.tsx';
 import { CategorySelect } from './CategorySelect.tsx';
 import { SETTLING_AFFECTS } from './OverduePayment.tsx';
 import { SlideIn } from './SlideIn.tsx';
@@ -201,17 +201,18 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
 }
 
 /** Beside a payment that's coming up: opens a sheet to change just that one. */
-export function ChangePayment({ payment }: { payment: ExpectedPayment }) {
+export function ChangePayment({ payment, icon = <EditOutlined aria-hidden /> }: { payment: ExpectedPayment; icon?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PlainButton
+      <Button
+        type="text"
         className="row-action"
+        icon={icon}
+        title="Change just this payment"
         aria-label={`Change ${payment.name}, due ${formatDate(payment.date)}`}
         onClick={() => setOpen(true)}
-      >
-        <Typography.Link style={{ fontSize: 12 }}>Change</Typography.Link>
-      </PlainButton>
+      />
       <SlideIn open={open} onClose={() => setOpen(false)} title={`Change ${payment.name}`}>
         <ChangeForm payment={payment} onDone={() => setOpen(false)} />
       </SlideIn>

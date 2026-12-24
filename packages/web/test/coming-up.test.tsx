@@ -60,10 +60,7 @@ describe('everything coming up', () => {
     expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(asked(api)).toEqual([['2026-12-22', '2027-01-22']]);
-    expect(lists()).toEqual([
-      '10 Dec 2026GymOverdueMatch or dismissChange-£35.0024 Dec 2026GymChange-£35.00',
-      '21 Jan 2027GymChange-£35.00',
-    ]);
+    expect(lists()).toEqual(['10 Dec 2026GymOverdue-£35.0024 Dec 2026Gym-£35.00', '21 Jan 2027Gym-£35.00']);
   });
 
   it('looks further ahead, or between your own dates', async () => {
@@ -121,7 +118,7 @@ describe('everything coming up', () => {
     fireEvent.change(sheet.getByLabelText('Date'), { target: { value: '2026-12-23' } });
     await user.click(sheet.getByRole('button', { name: 'Save for this payment' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'January 2027' })).not.toBeInTheDocument());
-    expect(lists()[0]).toMatch(/23 Dec 2026GymChange-£35\.00Just this once, usually 21 Jan 2027.*24 Dec 2026Gym/);
+    expect(lists()[0]).toMatch(/23 Dec 2026Gym-£35\.00Just this once, usually 21 Jan 2027.*24 Dec 2026Gym/);
     answer();
   });
 
@@ -131,7 +128,7 @@ describe('everything coming up', () => {
     await user.click(await screen.findByRole('button', { name: /^Match or dismiss/ }));
     await user.click(await screen.findByRole('button', { name: 'Dismiss, it isn’t coming' }));
     await waitFor(() => expect(screen.queryByText('Overdue')).not.toBeInTheDocument());
-    expect(lists()[0]).toBe('24 Dec 2026GymChange-£35.00');
+    expect(lists()[0]).toBe('24 Dec 2026Gym-£35.00');
   });
 
   it('says when there’s nothing, or it can’t be read', async () => {

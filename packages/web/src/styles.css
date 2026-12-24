@@ -287,10 +287,9 @@ body {
 .plain-button:disabled {
   cursor: default;
 }
-/* A small link in a row, with more room to tap than its text. */
+/* An icon button in a row of text, which mustn’t make the row much taller. */
 .row-action {
-  padding: 8px 6px;
-  margin: -8px -6px;
+  margin-block: -3px;
 }
 /* One part of a payment being split, in a sheet. */
 .sheet-part {

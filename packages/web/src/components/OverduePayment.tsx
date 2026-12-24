@@ -1,4 +1,5 @@
 import { originalPayee, type ScheduledPayment, type Transaction } from '@budget/core';
+import { CheckCircleOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Input, Spin, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
@@ -6,7 +7,7 @@ import { updateUpcoming } from '../cache.ts';
 import { formatDate, money } from '../format.ts';
 import { notifySuccess } from '../notify.ts';
 import { useAccounts, useOptimistic, useOverdueOptions } from '../queries.ts';
-import { Amount, Muted, PlainButton } from '../ui.tsx';
+import { Amount, Muted } from '../ui.tsx';
 import { SlideIn } from './SlideIn.tsx';
 
 /** What matching or dismissing a scheduled payment changes. */
@@ -114,9 +115,14 @@ export function OverduePayment({ payment }: { payment: ScheduledPayment }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PlainButton aria-label={`Match or dismiss ${payment.name}, due ${formatDate(payment.date)}`} onClick={() => setOpen(true)}>
-        <Typography.Link style={{ fontSize: 12 }}>Match or dismiss</Typography.Link>
-      </PlainButton>
+      <Button
+        type="text"
+        className="row-action"
+        icon={<CheckCircleOutlined aria-hidden />}
+        title="Match or dismiss"
+        aria-label={`Match or dismiss ${payment.name}, due ${formatDate(payment.date)}`}
+        onClick={() => setOpen(true)}
+      />
       <SlideIn open={open} onClose={() => setOpen(false)} title={`Overdue: ${payment.name}`}>
         <Settle payment={payment} onDone={() => setOpen(false)} />
       </SlideIn>
