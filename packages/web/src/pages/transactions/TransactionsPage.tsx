@@ -146,9 +146,8 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     picked,
     onPick: (id, on) => pick([id], on),
   };
-  // A day's transfers only sit together in date order. A search may be for
-  // transfers, and a pot's list is nearly all transfers, so both show each one.
-  const canCollapse = !pot && sort === 'date' && withOrder(q, null).trim() === '';
+  // A day's transfers only sit together in date order, and a search may be for transfers, so it shows each one.
+  const canCollapse = sort === 'date' && withOrder(q, null).trim() === '';
   const entries: Entry[] =
     canCollapse && collapse ? collapseTransfers(rows) : rows.map((transaction) => ({ kind: 'transaction', transaction }));
   const shownEntries = entries.slice(0, drawn);
@@ -174,14 +173,18 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         .filter(({ payment }) => searched(payment))
     : [];
 
+  const collapseSwitch = canCollapse && <SwitchField label="Collapse transfers" checked={collapse} onChange={setCollapse} />;
+
   return (
     <Flex vertical gap={16}>
+      {/* A pot's page has its own heading. */}
+      {pot && collapseSwitch}
       {!pot && (
         <PageHeader
           title={account ? account.name : 'All transactions'}
           extra={
             <Flex gap={16} align="center">
-              {canCollapse && <SwitchField label="Collapse transfers" checked={collapse} onChange={setCollapse} />}
+              {collapseSwitch}
               {/* Transactions are added in a panel over this page. On a phone, the round button above the tabs opens it. */}
               {screens.md !== false && accounts.data && accounts.data.length > 0 && (
                 <Button

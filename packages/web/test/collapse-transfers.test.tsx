@@ -72,6 +72,21 @@ describe('a day’s transfers', () => {
     expect(shown()).toContain(GROUP);
   });
 
+  it('collapse on a pot’s own page too, with the same switch', async () => {
+    mockApi({
+      'GET /api/accounts': [
+        account(),
+        account({ id: 'pot-acc', name: 'Holiday', pot: { accountId: 'acc-1', potId: 'pot-1', deleted: false, spentOn: null } }),
+      ],
+      'GET /api/categories': { groups: [], categories: [] },
+      'GET /api/transactions': page(transactions),
+    });
+    const { user } = renderApp('/pots/acc-1/pot-1');
+    expect(await screen.findByTestId(GROUP)).toBeInTheDocument();
+    await user.click(toggle() as HTMLElement);
+    expect(shown()).toEqual(APART);
+  });
+
   it('collapse for every account, and with the oldest first', async () => {
     setup('/transactions?accountId=all&q=order by date asc');
     expect(await screen.findByTestId(GROUP)).toBeInTheDocument();

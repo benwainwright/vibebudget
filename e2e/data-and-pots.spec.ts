@@ -138,6 +138,28 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveValue('Transfer: Monzo Current Account ••1234');
 });
 
+test('shows a day’s moves in and out of a pot as one entry, unless that’s turned off', async () => {
+  const { pot } = app;
+  const accounts = await api.call<{ id: string; name: string; pot: { accountId: string } | null }[]>('GET', '/accounts');
+  const holiday = accounts.find((account) => account.pot && account.name === 'Holiday');
+  const parent = holiday?.pot?.accountId as string;
+  const moves = [];
+  for (const amount of [-8, 3]) {
+    moves.push(await api.transaction(parent, '', amount, { categoryId: 'transfer', transferAccountId: holiday?.id }));
+  }
+  await app.reload();
+  await expect(app.transactions.collapsedTransfers).toContainText('transfers');
+  await app.transactions.collapseTransfers.click();
+  await expect(app.transactions.collapsedTransfers).toHaveCount(0);
+  await expect(pot.transaction('Transfer').first()).toBeVisible();
+  await app.transactions.collapseTransfers.click();
+  await expect(app.transactions.collapsedTransfers).toHaveCount(1);
+  // Taken back, for the tests after this one.
+  for (const { id } of moves) await api.call('DELETE', `/transactions/${id}`);
+  await app.reload();
+  await expect(app.transactions.collapsedTransfers).toHaveCount(0);
+});
+
 test('counts money put in a pot as spent, once you choose what on', async () => {
   const { shell, pot, page } = app;
   const { Investments: invest } = await api.categories({ Saving: ['Investments'] });
