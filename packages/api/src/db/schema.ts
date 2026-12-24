@@ -52,6 +52,8 @@ export const accounts = pgTable('accounts', {
   bankBalance: integer('bank_balance'),
   /** For a savings pot (Monzo's), the account it belongs to; its external id is then the pot's id. */
   potOf: text('pot_of').references((): AnyPgColumn => accounts.id, { onDelete: 'cascade' }),
+  /** For a pot you can't spend from: the category money put in it counts as spent on. The pot is then off the budget. */
+  spentOn: text('spent_on'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 });
 

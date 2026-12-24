@@ -256,7 +256,8 @@ export function bankRoutes({ deps, repository, bank, pots, autoBudgeter, warning
             const origin = new URL(address(c)).origin;
             const budgeted = await autoBudgeter.afterSync([result], 'webhook', origin, before);
             // Auto budget has already brought every pot into line.
-            if (!budgeted && payment.amount < 0 && !payment.potTransfer) await repay(account.id, payment);
+            // Money put in a pot counts too, when that's spending it; otherwise it has no category to repay from.
+            if (!budgeted && payment.amount < 0) await repay(account.id, payment);
             await warnings.check(origin);
             logEvent('webhook', data.settled ? 'Recorded in the ledger' : 'Recorded as pending', {
               account: account.id,

@@ -129,7 +129,9 @@ export function EditTransactionForm({
           <TextField label="Amount" value={amount} disabled={split} onChange={setAmount} width={140} />
         </Flex>
         {split && <Muted small>Undo the split to change the amount, so the parts still add up.</Muted>}
-        {other && <Muted small>A transfer: its other side in {other.name} changes to match, unless it came from the bank.</Muted>}
+        {other && (
+          <Muted small>Money moved between accounts: its other side in {other.name} changes to match, unless it came from the bank.</Muted>
+        )}
         {split ? (
           <Field label="Category">
             {(id) => (

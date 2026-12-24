@@ -20,9 +20,12 @@ interface Props {
 
 const TRANSFER_PREFIX = `${TRANSFER_CATEGORY_ID}:`;
 
-/** The picker's value for a category, or for a transfer to or from an account. */
+/**
+ * The picker's value for a category, or for a transfer to or from an account.
+ * Money spent by going into a pot has both, and shows its category.
+ */
 export function toChoice(categoryId: string | null, transferAccountId: string | null): string | null {
-  return transferAccountId ? `${TRANSFER_PREFIX}${transferAccountId}` : categoryId;
+  return transferAccountId && categoryId === TRANSFER_CATEGORY_ID ? `${TRANSFER_PREFIX}${transferAccountId}` : categoryId;
 }
 
 /** What a picker's value means: a category, or a transfer and its other account. */

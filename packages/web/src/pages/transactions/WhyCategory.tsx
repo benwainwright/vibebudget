@@ -55,7 +55,7 @@ export function WhyCategory({
 
   return (
     <Flex vertical gap={12}>
-      <Alert type="info" title={verdict(why, transaction, name)} />
+      <Alert type="info" title={verdict(why, transaction, name, accounts)} />
       <ol style={{ margin: 0, paddingInlineStart: 20 }}>
         <li>
           <Typography.Text strong>Rules that rename the payee: </Typography.Text>
@@ -108,8 +108,13 @@ function verdict(
   why: CategoryExplanation,
   transaction: Transaction,
   name: (categoryId: string | null, transferAccountId?: string | null) => string,
+  accounts: Account[] | undefined,
 ): string {
   const current = name(why.categoryId, transaction.transferAccountId);
+  const pot = accounts?.find((account) => account.id === transaction.transferAccountId);
+  if (pot?.pot?.spentOn && pot.pot.spentOn === why.categoryId) {
+    return `Money put in ${pot.name} counts as spent on ${current}. You can change that on the pot’s page.`;
+  }
   switch (why.source) {
     case 'schedule':
       return `The schedule “${(why.schedules[0] as ScheduleStep).name}” gave it ${current}. A schedule’s category comes before any rule’s.`;

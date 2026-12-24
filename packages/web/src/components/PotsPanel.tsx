@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
 import { money } from '../format.ts';
-import { queries, syncPots, useOptimistic, usePots } from '../queries.ts';
+import { queries, syncPots, useAccounts, useOptimistic, usePots } from '../queries.ts';
 import { Muted, NumberField, SelectField, SwitchField } from '../ui.tsx';
 
 export type PotStatus = NonNullable<ReturnType<typeof usePots>['data']>;
@@ -31,6 +31,12 @@ export function PotSelect({
   problem?: string | null;
   onChange: (potId: string | null) => void;
 }) {
+  // A pot whose money counts as spent can't hold what's budgeted.
+  const spent = new Set(
+    useAccounts()
+      .data?.filter((account) => account.pot?.spentOn)
+      .map((account) => account.pot?.potId),
+  );
   return (
     <Select
       aria-label={label}
@@ -38,7 +44,7 @@ export function PotSelect({
       placeholder={problem ?? placeholder}
       disabled={problem !== null}
       status={problem === 'Couldn’t load pots' ? 'error' : undefined}
-      options={pots.map((pot) => ({ value: pot.id, label: pot.name }))}
+      options={pots.filter((pot) => !spent.has(pot.id)).map((pot) => ({ value: pot.id, label: pot.name }))}
       // A pot that's gone, or couldn't be read, shows as no pot rather than its id.
       value={pots.some((pot) => pot.id === value) ? (value as string) : undefined}
       onChange={(potId: string | undefined) => onChange(potId ?? null)}

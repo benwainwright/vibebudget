@@ -58,8 +58,10 @@ interface CachedSuggestions {
  * splits and transfers, which need more than a category to undo.
  */
 const theirsToChange = (transaction: Transaction): boolean =>
-  transaction.categoryId === null ||
-  (!transaction.categoryByHand && transaction.categoryId !== SPLIT_CATEGORY_ID && transaction.categoryId !== TRANSFER_CATEGORY_ID);
+  // One with another side and a category of its own is money spent by going into a pot.
+  transaction.transferAccountId === null &&
+  (transaction.categoryId === null ||
+    (!transaction.categoryByHand && transaction.categoryId !== SPLIT_CATEGORY_ID && transaction.categoryId !== TRANSFER_CATEGORY_ID));
 
 /** Applies rules and recurring transactions to transactions as they arrive, or on request. */
 export class Automation {

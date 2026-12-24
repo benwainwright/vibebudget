@@ -4,6 +4,7 @@ import {
   planPots,
   potOf,
   toIsoDate,
+  type Account,
   type Pot,
   type PotPlan,
   type PotSettings,
@@ -11,6 +12,7 @@ import {
   type PotTransfer,
 } from '@budget/core';
 import type { BankService } from './bank-service.ts';
+import { BadRequestError } from './errors.ts';
 import { withLock } from './lock.ts';
 import type { PotTransferRecord, Repository } from './repository/index.ts';
 
@@ -101,9 +103,21 @@ export class PotSync {
   }
 
   async updateSettings(changes: PotSettingsInput): Promise<PotSettings> {
+    await this.repository.requirePotToHold(changes.laterPotId);
     const saved = (await this.repository.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
     await this.repository.setSetting(SETTINGS_KEY, { ...saved, ...changes });
     return this.settings();
+  }
+
+  /** Makes money put in a pot count as spent on a category, or with none, makes it transfers again. */
+  async spendOn(accountId: string, categoryId: string | null): Promise<Account> {
+    await this.repository.requireCategory(categoryId, false);
+    const { pot } = await this.repository.getAccount(accountId);
+    if (categoryId !== null && pot && pot.potId === (await this.settings()).laterPotId) {
+      throw new BadRequestError('This pot holds the money for later months. Choose another pot for that first.');
+    }
+    await this.repository.setPotSpending(accountId, categoryId);
+    return this.repository.getAccount(accountId);
   }
 
   /**

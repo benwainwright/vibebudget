@@ -37,6 +37,7 @@ export class CategoryStore extends SplitStore {
   }
 
   async updateGroup(groupId: string, changes: UpdateGroupInput): Promise<CategoryGroup> {
+    await this.requirePotToHold(changes.potId);
     const [group] = await this.db.update(schema.categoryGroups).set(changes).where(eq(schema.categoryGroups.id, groupId)).returning();
     if (!group) throw new NotFoundError('Category group', groupId);
     return group;
@@ -78,6 +79,7 @@ export class CategoryStore extends SplitStore {
 
   async updateCategory(categoryId: string, changes: UpdateCategoryInput): Promise<Category> {
     if (changes.groupId) await this.requireGroup(changes.groupId);
+    await this.requirePotToHold(changes.potId);
     const [category] = await this.db.update(schema.categories).set(changes).where(eq(schema.categories.id, categoryId)).returning();
     if (!category) throw new NotFoundError('Category', categoryId);
     return category;
@@ -101,6 +103,7 @@ export class CategoryStore extends SplitStore {
         .update(schema.recurringTransactions)
         .set({ categoryId: moveTo })
         .where(eq(schema.recurringTransactions.categoryId, categoryId));
+      await this.db.update(schema.accounts).set({ spentOn: moveTo }).where(eq(schema.accounts.spentOn, categoryId));
       await this.replanSplits(categoryId, moveTo);
       for (const assignment of await this.db.select().from(schema.assignments).where(eq(schema.assignments.categoryId, categoryId))) {
         await this.db
@@ -112,6 +115,13 @@ export class CategoryStore extends SplitStore {
           });
       }
     } else {
+      // Pots whose money counted as spent on it go back to transfers.
+      for (const pot of await this.db
+        .select({ id: schema.accounts.id })
+        .from(schema.accounts)
+        .where(eq(schema.accounts.spentOn, categoryId))) {
+        await this.setPotSpending(pot.id, null);
+      }
       // A split with a part in this category no longer adds up, so it's undone.
       const split = await this.db
         .selectDistinct({ id: schema.transactionSplits.transactionId })

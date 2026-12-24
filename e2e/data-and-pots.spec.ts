@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { API_URL } from '../playwright.config.ts';
-import { Api } from './support.ts';
+import { Api, MONTH, pounds } from './support.ts';
 
 // Exporting everything and importing it again, Monzo pots in the sidebar,
 // and searching payees.
@@ -136,6 +136,29 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   // The move into it from the account, a transfer in both.
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveValue('Transfer: Monzo Current Account ••1234');
+});
+
+test('counts money put in a pot as spent, once you choose what on', async () => {
+  const { shell, pot, page } = app;
+  const { Investments: invest } = await api.categories({ Saving: ['Investments'] });
+  // The page has the categories from before.
+  await page.reload();
+  await shell.pot('Holiday').click();
+  await page.getByLabel('Money put in here is spent').click();
+  await page.getByLabel('Spent on').click();
+  await page.getByTitle('Investments', { exact: true }).last().click();
+  await expect(page.getByText('This pot is outside the budget')).toBeVisible();
+  // What was in the pot already is spent, and the pot's own ledger is unchanged.
+  await expect(pot.transaction('Transfer')).toContainText('£100.00');
+  const spent = async () =>
+    (await api.call<{ activity: number; groups: { categories: { id: string; activity: number }[] }[] }>('GET', `/budget/${MONTH}`)).groups
+      .flatMap((group) => group.categories)
+      .find((category) => category.id === invest)?.activity;
+  await expect.poll(spent).toBe(pounds(-100));
+  // Put back, for the tests after this one.
+  await page.getByLabel('Money put in here is spent').click();
+  await expect(page.getByText('No part of the budget is kept in this pot.')).toBeVisible();
+  await expect.poll(spent).toBe(0);
 });
 
 test('hides a pot from the sidebar', async () => {

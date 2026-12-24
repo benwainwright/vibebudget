@@ -47,9 +47,10 @@ export interface Account {
   bank: LinkedBank | null;
   /**
    * For a bank's savings pot, kept as an account of its own: the account it
-   * belongs to and the bank's id for the pot. Money moved between them is a transfer.
+   * belongs to and the bank's id for the pot. Money moved between them is a
+   * transfer, unless `spentOn` names the category it counts as spent on.
    */
-  pot: { accountId: string; potId: string } | null;
+  pot: { accountId: string; potId: string; spentOn: string | null } | null;
 }
 
 /** How a bank account's webhook stands: where the bank sends news of payments, and what it sent last. */

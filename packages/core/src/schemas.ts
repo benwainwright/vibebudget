@@ -462,6 +462,9 @@ export const potSettingsSchema = z
   })
   .partial();
 
+/** The category money put in a pot counts as spent on, or null for a pot whose money is still yours to budget. */
+export const potSpendingSchema = z.object({ categoryId: z.string().min(1).nullable() });
+
 export type PotSettingsInput = z.infer<typeof potSettingsSchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;

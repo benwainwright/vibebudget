@@ -1,7 +1,7 @@
-import { potSettingsSchema } from '@budget/core';
+import { potSettingsSchema, potSpendingSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { type AppContext } from './context.ts';
+import { type AppContext, idParam } from './context.ts';
 
 /** Savings pots, kept in step with category groups. */
 export function potsRoutes({ pots }: AppContext) {
@@ -14,6 +14,11 @@ export function potsRoutes({ pots }: AppContext) {
 
       .patch('/pots/settings', zValidator('json', potSettingsSchema), async (c) =>
         c.json(await pots.updateSettings(c.req.valid('json')), 200),
+      )
+
+      /** Makes money put in a pot, by its account's id, count as spent on a category, or stops it. */
+      .put('/accounts/:id/spent-on', zValidator('param', idParam), zValidator('json', potSpendingSchema), async (c) =>
+        c.json(await pots.spendOn(c.req.valid('param').id, c.req.valid('json').categoryId), 200),
       )
 
       /** Brings in payments made from the pots, which the bank doesn't tell the app about as they happen. */

@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, type Account, type CreateAccountInput, type UpdateAccountInput } from '@budget/core';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type CreateAccountInput, type UpdateAccountInput } from '@budget/core';
 import { and, asc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
@@ -60,7 +60,7 @@ export class AccountStore extends CategoryStore {
       balance,
       bankBalance: row.bankBalance,
       lastSyncedAt: toIso(row.lastSyncedAt),
-      pot: row.potOf ? { accountId: row.potOf, potId: row.externalId as string } : null,
+      pot: row.potOf ? { accountId: row.potOf, potId: row.externalId as string, spentOn: row.spentOn } : null,
       bank: link
         ? {
             provider: link.provider,
@@ -122,6 +122,9 @@ export class AccountStore extends CategoryStore {
   }
 
   async updateAccount(accountId: string, changes: UpdateAccountInput): Promise<Account> {
+    if (changes.onBudget && (await this.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
+      throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
+    }
     const updated = await this.db
       .update(schema.accounts)
       .set(changes)

@@ -412,7 +412,11 @@ export class TransactionStore extends PendingStore {
    */
   async makeTransfer(transactionId: string, toAccountId: string): Promise<void> {
     const row = await this.transactionRow(transactionId);
-    if (row.transferId !== null && row.transferAccountId === toAccountId) return;
+    const categoryId = await this.transferCategory(toAccountId);
+    if (row.transferId !== null && row.transferAccountId === toAccountId) {
+      await this.db.update(schema.transactions).set({ categoryId }).where(eq(schema.transactions.id, transactionId));
+      return;
+    }
     await this.requireTransferAccount(row.accountId, toAccountId);
     await this.breakTransfer(row);
     if (row.categoryId === SPLIT_CATEGORY_ID) await this.breakSplitTransfers(transactionId);
@@ -420,8 +424,13 @@ export class TransactionStore extends PendingStore {
     const otherId = await this.otherSide(row, row.amount, row.payee, toAccountId);
     await this.db
       .update(schema.transactions)
-      .set({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: toAccountId, transferId: otherId })
+      .set({ categoryId, transferAccountId: toAccountId, transferId: otherId })
       .where(eq(schema.transactions.id, transactionId));
+  }
+
+  /** Whether a transaction moves money in or out of a pot whose money counts as spent, so it has a category as well as another side. */
+  private async spentInPot({ transferAccountId }: TransactionRow): Promise<boolean> {
+    return transferAccountId !== null && (await this.transferCategory(transferAccountId)) !== TRANSFER_CATEGORY_ID;
   }
 
   /**
@@ -431,6 +440,7 @@ export class TransactionStore extends PendingStore {
    */
   async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
     const existing = await this.transactionRow(transactionId);
+    if (await this.spentInPot(existing)) throw new BadRequestError('Money moved to or from a pot can’t be split');
     if (splits.length > 0 && splits.reduce((total, split) => total + split.amount, 0) !== existing.amount) {
       throw new BadRequestError('The parts of a split must add up to the transaction’s amount');
     }
@@ -499,7 +509,10 @@ export class TransactionStore extends PendingStore {
         .set({ date: fields.date })
         .where(and(eq(schema.transactions.transferId, transactionId), eq(schema.transactions.madeForTransfer, true)));
     }
-    const stopsTransfer = transferAccountId === null || (fields.categoryId !== undefined && fields.categoryId !== TRANSFER_CATEGORY_ID);
+    // One spent by going into a pot is still a move to it, whatever its category.
+    const stopsTransfer =
+      (transferAccountId === null || (fields.categoryId !== undefined && fields.categoryId !== TRANSFER_CATEGORY_ID)) &&
+      !(await this.spentInPot(current));
     if (stopsTransfer) await this.breakTransfer(current);
     if (Object.keys(saved).length > 0) {
       await this.db.update(schema.transactions).set(saved).where(eq(schema.transactions.id, transactionId));
