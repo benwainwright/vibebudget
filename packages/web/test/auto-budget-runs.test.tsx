@@ -177,6 +177,13 @@ describe('what auto budget did', () => {
     },
     {
       month: '2027-01',
+      categoryId: 'boiler',
+      categoryName: 'Boiler',
+      amount: 800,
+      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12000, dueDate: '2027-06-01', unit: 'year' }), goal: 0, had: -1000 },
+    },
+    {
+      month: '2027-01',
       categoryId: 'gym',
       categoryName: 'Gym',
       amount: 1000,
@@ -239,7 +246,10 @@ describe('what auto budget did', () => {
       ['Rent', 'Landlord, £1,000.00 due 1 Jan', '£1,000.00'],
       ['Gym', 'PureGym, £35.00 due 5 Jan', '£10.00£20.00 still short'],
     ]);
-    expect(rows('Savings targets in January 2027')).toEqual([['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short']]);
+    expect(rows('Savings targets in January 2027')).toEqual([
+      ['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short'],
+      ['Boiler', '£120.00 by 1 Jun each year. Got back what had been taken out of it.', '£8.00£2.00 still short'],
+    ]);
     const pots = screen.getByRole('region', { name: 'Pots' });
     expect(within(pots).getByText('£1,000.00 into Bills')).toBeInTheDocument();
     expect(within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused')).toBeInTheDocument();

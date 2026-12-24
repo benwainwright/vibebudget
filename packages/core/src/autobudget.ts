@@ -40,7 +40,8 @@ export interface AutoBudgetStep {
  * - `target`: the month's target asks for `goal` by now (by `date`, for one
  *   that comes round at least monthly) and the month had only `had` towards it.
  *   Snoozed, it asks for nothing, and only gets back what had been taken out
- *   of the category this month.
+ *   of the category this month. With a `goal` of nothing, it got back what had
+ *   been taken out of a month still to come.
  */
 export type AutoBudgetReason =
   | { kind: 'overfunded'; rule: TargetRule | null; goal: Minor; had: Minor }
@@ -243,9 +244,10 @@ export function newlyOverfunded(
  * Money taken out of a month still to come, by resetting it say, is only there
  * from that month on. So Ready to Assign doesn't show it yet, but it's shared
  * out too, to that month and the ones after it: otherwise it would turn up in
- * Ready to Assign once this month's money had been assigned. Any category left
- * with less than nothing in such a month is brought back up to nothing before
- * the month's targets.
+ * Ready to Assign once this month's money had been assigned. What was taken
+ * out of a category that way is put back before the month's payments and
+ * targets: all of it with a target, as what was saved up for it would
+ * otherwise pay for them, and enough to have nothing without one.
  *
  * Without a salary, there is just one period, to the end of this month.
  */
@@ -401,12 +403,20 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     }
   }
 
-  // Brings categories with less than nothing in a month still to come back up to nothing.
-  const coverAhead = (month: Month) => {
-    if (!ahead.some((assignment) => assignment.month === month && assignment.amount < 0)) return;
-    const planned = computeBudget({ ...budget, assignments: [...input.budget.assignments, ...steps] }, month, startMonth);
-    for (const line of planned.groups.flatMap((group) => group.categories)) {
-      if (line.available < 0) give(month, line.id, -line.available, { kind: 'overspend', overspent: -line.available, ahead: true });
+  // Puts back what had been taken out of a month still to come, by resetting it say. A category with a
+  // target gets it all back, as its target counts on what was there; any other, enough to have nothing.
+  const putBack = (month: Month) => {
+    for (const { id } of ordered) {
+      const had = existing.get(key(month, id)) ?? 0;
+      if (had >= 0) continue;
+      const rule = targetFor(id, month)?.rule;
+      if (rule) {
+        const snoozed = isSnoozed(budget.snoozes, id, month);
+        give(month, id, -had, { kind: 'target', rule, goal: 0, had, ...(snoozed && { snoozed }) });
+        continue;
+      }
+      const overspent = -(balance.get(id) as Minor);
+      if (overspent > 0) give(month, id, overspent, { kind: 'overspend', overspent, ahead: true });
     }
   };
 
@@ -474,6 +484,8 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
           balance.set(line.id, carries + already);
         }
         walked = month;
+        // Before the month's bills, or its money could run out on them with savings still taken out.
+        putBack(month);
       }
       for (const { name, date, categoryId, cost } of bills.get(day) ?? []) {
         const had = balance.get(categoryId) as Minor;
@@ -485,7 +497,6 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
     }
 
     for (const month of monthRange(planned, period.month)) {
-      coverAhead(month);
       fundTargets(month);
     }
     planned = addMonths(period.month, 1);

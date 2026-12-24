@@ -162,6 +162,8 @@ function row(step: Step): Section['rows'][number] {
     case 'target':
       if (reason.snoozed)
         return { step, short: reason.goal - reason.had, detail: `${describeTarget(reason.rule)}, snoozed. Got back what it already had.` };
+      if (reason.goal === 0)
+        return { step, short: -reason.had, detail: `${describeTarget(reason.rule)}. Got back what had been taken out of it.` };
       return {
         step,
         short: reason.goal - reason.had,

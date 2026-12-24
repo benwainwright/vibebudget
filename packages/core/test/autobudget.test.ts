@@ -961,6 +961,70 @@ describe('money taken out of a month still to come', () => {
     expect(at('2027-02').readyToAssign).toBe(0);
   });
 
+  it('puts savings back before the bills of the month they were taken from use up the money', () => {
+    const yearly = { ...target('car', 410000, '2026-12'), kind: 'yearly' as const, dueDate: '2026-12-31', unit: 'year' as const };
+    const water = schedule('Water', { amount: -90000, anchorDate: '2027-02-10', categoryId: 'subs' });
+    const input = {
+      budget: budget({
+        targets: [yearly],
+        assignments: [
+          { month: '2026-12', categoryId: 'car', amount: 410000 },
+          { month: '2027-02', categoryId: 'car', amount: -34167 },
+        ],
+        transactions: [
+          { ...income, amount: 500000 },
+          { date: '2026-12-23', amount: -410000, categoryId: 'car' },
+        ],
+      }),
+      schedules: [{ ...salary, anchorDate: '2026-12-28' }, water],
+      paid: new Map(),
+      today: '2026-12-24',
+    };
+    const result = autoBudget(input);
+    // January's share stays saved, and only what's left goes to February's bill.
+    expect(result.steps).toMatchObject([
+      { month: '2027-01', categoryId: 'car', amount: 34167, reason: { kind: 'target' } },
+      { month: '2027-02', categoryId: 'car', amount: 34167, reason: { kind: 'target', goal: 0, had: -34167 } },
+      { month: '2027-02', categoryId: 'subs', amount: 90000 - 34167, reason: { kind: 'payment' } },
+    ]);
+    const after = { ...input.budget, assignments: [...input.budget.assignments, ...result.assignments] };
+    const [car] = computeBudget(after, '2027-02', '2026-12').groups[0]!.categories.filter(({ id }) => id === 'car');
+    // So the month asks for its own share, not double.
+    expect(car).toMatchObject({ assigned: 0, available: 34167, targetLikely: 34167, targetFunded: 0 });
+    expect(result.left).toBe(0);
+  });
+
+  it('gives a snoozed target back only what was taken out', () => {
+    const { result } = run({
+      targets: [target('phone', 3000)],
+      snoozes: [{ categoryId: 'phone', month: '2027-01' }],
+      assignments: [{ month: '2027-01', categoryId: 'phone', amount: -2000 }],
+    });
+    expect(result.steps.filter(({ month, categoryId }) => month === '2027-01' && categoryId === 'phone')).toMatchObject([
+      { amount: 2000, reason: { kind: 'target', goal: 0, had: -2000, snoozed: true } },
+    ]);
+  });
+
+  it('only tops up a category without a target as its payments need, while it still has something', () => {
+    const gym = schedule('Gym', { frequency: 'once', amount: -3000, anchorDate: '2027-01-10', categoryId: 'fun' });
+    const input = {
+      budget: budget({
+        targets: [],
+        transactions: [income],
+        assignments: [
+          { month: '2026-12', categoryId: 'fun', amount: 3000 },
+          { month: '2027-01', categoryId: 'fun', amount: -2000 },
+        ],
+      }),
+      schedules: [salary, gym],
+      paid: new Map(),
+      today: '2026-12-24',
+    };
+    expect(autoBudget(input).steps).toMatchObject([
+      { month: '2027-01', categoryId: 'fun', amount: 2000, reason: { kind: 'payment', cost: 3000, had: 1000 } },
+    ]);
+  });
+
   it("doesn't share out what this month's overspending will take", () => {
     const { result, at } = run({
       targets: [target('phone', 3000)],
