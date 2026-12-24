@@ -8,7 +8,7 @@ import {
   type PendingTransaction,
   type RecentTransaction,
 } from '@budget/core';
-import { EditOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, EditOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Skeleton, Tag, Typography } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -57,7 +57,7 @@ function CategoryPill({
   );
 }
 
-/** The date, whose year is left out where there's little room. */
+/** The date. A narrow card leaves out its year, and a phone's the whole of it. */
 function RecentDate({ date }: { date: string }) {
   const full = formatDate(date);
   const year = full.lastIndexOf(' ');
@@ -143,7 +143,12 @@ export function RecentTransactions() {
             </Link>
             <span className="recent-category">
               <CategoryPill item={item} categories={lists.categories} accounts={accounts} />
-              {isPending(item) && <Muted small>Pending</Muted>}
+              {isPending(item) && (
+                <Muted small>
+                  <span className="recent-pending-word">Pending</span>
+                  <ClockCircleOutlined className="recent-pending-icon" title="Pending" aria-label="Pending" />
+                </Muted>
+              )}
             </span>
             <span className="recent-edit">
               {/* A pending payment typed in as a split can't be changed until it settles. */}

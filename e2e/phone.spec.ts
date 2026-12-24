@@ -85,6 +85,18 @@ test('edits a recent transaction from the home page, category and all', async ()
   await expect(home.recentOne('Bakery')).toContainText('Groceries');
 });
 
+test('keeps each recent transaction to one line, however narrow the card', async () => {
+  const { home, page } = app;
+  const phone = page.viewportSize() as { width: number; height: number };
+  for (const width of [320, phone.width, 768, 1000, 1200]) {
+    await page.setViewportSize({ ...phone, width });
+    for (const payee of ['Bakery', 'Cinema']) {
+      await expect.poll(async () => (await home.recentOne(payee).boundingBox())?.height, `${payee} at ${width}px`).toBeLessThan(32);
+    }
+  }
+  await page.setViewportSize(phone);
+});
+
 test('counts what was categorised in the budget', async () => {
   const { budget } = app;
   await budget.goto();

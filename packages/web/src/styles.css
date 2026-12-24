@@ -300,14 +300,17 @@ body {
 }
 .recent-row {
   display: grid;
-  grid-template: 'payee payee amount' 'date category edit' / auto minmax(0, 1fr) auto;
+  grid-template: 'payee category edit amount' / minmax(0, 1fr) fit-content(40%) auto minmax(58px, auto);
   align-items: center;
-  column-gap: 8px;
+  column-gap: 6px;
+}
+/* A phone's line has no room for the date, which the pencil opens, or for the word Pending. */
+.recent-date,
+.recent-pending-word {
+  display: none;
 }
 .recent-date {
   grid-area: date;
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 12px;
 }
 .recent-payee {
   grid-area: payee;
@@ -349,11 +352,17 @@ a > .recent-pill {
 @container (min-width: 370px) {
   .recent-row {
     grid-template: 'date payee category edit amount' / auto minmax(0, 1fr) fit-content(40%) auto minmax(64px, auto);
+    column-gap: 8px;
   }
   .recent-date {
+    display: inline;
     min-width: 48px;
-    color: inherit;
-    font-size: inherit;
+  }
+  .recent-pending-word {
+    display: inline;
+  }
+  .recent-pending-icon {
+    display: none;
   }
   /* The year is what a line can best do without. */
   .recent-year {
