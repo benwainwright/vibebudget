@@ -9,7 +9,7 @@ import {
   type TransactionSort,
 } from '@budget/core';
 import { PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Checkbox, Flex, Spin } from 'antd';
+import { Alert, Button, Checkbox, Flex, Grid, Spin } from 'antd';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { MoreRows, useDrawnRows } from '../../components/MoreRows.tsx';
@@ -39,6 +39,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const panel = usePanelState();
+  const screens = Grid.useBreakpoint();
   const accounts = useAccounts();
   // With nothing else to narrow it, the list opens on the first account in the sidebar.
   const narrowed = params.has('accountId') || params.has('q');
@@ -162,7 +163,8 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         <PageHeader
           title={account ? account.name : 'All transactions'}
           extra={
-            // Transactions are added in a panel over this page, the one the round button opens on a phone.
+            // Transactions are added in a panel over this page. On a phone, the round button above the tabs opens it.
+            screens.md !== false &&
             accounts.data &&
             accounts.data.length > 0 && (
               <Button

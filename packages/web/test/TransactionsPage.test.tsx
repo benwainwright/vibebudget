@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { categoryOptions } from '../src/components/CategorySelect.tsx';
-import { account, findOption, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
+import { account, findOption, mockApi, onPhone, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
@@ -46,6 +46,8 @@ function setup(extra: Record<string, unknown> = {}) {
     ...extra,
   });
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('categoryOptions', () => {
   it('offers transfers to the accounts given', () => {
@@ -376,6 +378,17 @@ describe('TransactionsPage', () => {
     setup();
     const { user } = renderApp('/transactions?accountId=acc-2');
     await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
+    expect((await panel.findByLabelText('Account', { selector: 'input' })).closest('.ant-select')).toHaveTextContent('Savings');
+  });
+
+  it('leaves adding to the round button on a phone, which starts in the account shown too', async () => {
+    onPhone();
+    setup();
+    const { user } = renderApp('/transactions?accountId=acc-2');
+    expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Add a transaction' }));
     const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
     expect((await panel.findByLabelText('Account', { selector: 'input' })).closest('.ant-select')).toHaveTextContent('Savings');
   });

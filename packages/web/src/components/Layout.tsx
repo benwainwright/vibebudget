@@ -214,7 +214,13 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
         </AntLayout.Content>
       </AntLayout>
       {narrow && (
-        <PanelLink to="/add" className="fab" aria-label="Add a transaction" onClick={close}>
+        // From an account's transactions, it starts in that account.
+        <PanelLink
+          to={shownAccount ? `/add?account=${shownAccount}` : '/add'}
+          className="fab"
+          aria-label="Add a transaction"
+          onClick={close}
+        >
           <PlusOutlined aria-hidden />
         </PanelLink>
       )}
