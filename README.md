@@ -44,9 +44,11 @@ runs locally with one command and no database to install.
   **"£x short"** badge means the category's available money won't cover the
   payments still to come that month.
 - **Recent**, on the home page, lists the last seven transactions in any account
-  or pot, leaving out transfers, each with the category it went to. Tap one that
-  says **Uncategorised** to choose, seeing what each category would have left; the
-  pencil edits everything about it (just the category while it's still pending).
+  or pot, leaving out transfers, each with the category it went to. Older ones
+  with no category stay too, until you choose one; those from before your budget
+  starts don't. Tap one that says **Uncategorised** to choose, seeing what each
+  category would have left; the pencil edits everything about it (just the
+  category while it's still pending).
 - Editors opened from the home page (**Cover**, **Fund**, **Categorise**, **Add
   transaction** and the rest) slide in over it: a sidebar on a wide screen, a
   full width sheet on a phone. Close one, or go back, and you're where you were.

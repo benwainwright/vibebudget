@@ -291,7 +291,7 @@ body {
 .row-action {
   margin-block: -3px;
 }
-/* The latest transactions on the home page: a line each where there's room, or two on a phone. */
+/* The latest transactions on the home page: a line each where there's room, or two in a narrow card. */
 .recent-list {
   display: flex;
   flex-direction: column;
@@ -346,13 +346,26 @@ a > .recent-pill {
   grid-area: amount;
   justify-self: end;
 }
-@container (min-width: 400px) {
+@container (min-width: 370px) {
   .recent-row {
-    grid-template: 'date payee category edit amount' / 90px minmax(0, max-content) minmax(0, max-content) auto 1fr;
+    grid-template: 'date payee category edit amount' / auto minmax(0, 1fr) fit-content(40%) auto minmax(64px, auto);
   }
   .recent-date {
+    min-width: 48px;
     color: inherit;
     font-size: inherit;
+  }
+  /* The year is what a line can best do without. */
+  .recent-year {
+    display: none;
+  }
+}
+@container (min-width: 520px) {
+  .recent-date {
+    min-width: 90px;
+  }
+  .recent-year {
+    display: inline;
   }
 }
 /* One part of a payment being split, in a sheet. */

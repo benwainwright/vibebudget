@@ -185,14 +185,14 @@ describe('categorising from the home page', () => {
     expect(await screen.findByRole('heading', { name: 'Categorise Octopus' })).toBeInTheDocument();
   });
 
-  it('opens a recent one that isn’t among those to do, then goes on to them', async () => {
+  it('takes in recent ones that aren’t among those to do, then goes round to those', async () => {
     const old = toDo('old', 'Hotel', -2500, { date: '2026-11-28' });
     const tesco = toDo('t2', 'Tesco', -1500);
     const api = setup([tesco], [], [tesco, old]);
     const { user } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Categorise Hotel' }));
     expect(await screen.findByRole('heading', { name: 'Categorise Hotel' })).toBeInTheDocument();
-    expect(screen.getByTestId('categorise-item')).toHaveTextContent('1 of 2');
+    expect(screen.getByTestId('categorise-item')).toHaveTextContent('2 of 2');
     // Found in Transactions by its own month.
     expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute(
       'href',
@@ -210,13 +210,11 @@ describe('categorising from the home page', () => {
     const boiler = toDo('b1', 'Boiler', -7000, { accountId: 'house' });
     const hire = toDo('pending:house:p9', 'Skip hire', -100, { accountId: 'house', importId: 'p9' });
     setup([], [], [boiler, hire]);
-    const { user, unmount } = renderApp('/categorise/b1');
+    const { user } = renderApp('/categorise/b1');
     expect(within(await screen.findByTestId('option-Food')).getByText('£60.00 left after this')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Put it in Food' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    unmount();
-    renderApp(`/categorise/${encodeURIComponent('pending:house:p9')}`);
-    expect(within(await screen.findByTestId('categorise-item')).getByText('Pending')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Categorise Skip hire' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('categorise-item')).getByText('Pending')).toBeInTheDocument();
   });
 
   it('says when everything has a category', async () => {

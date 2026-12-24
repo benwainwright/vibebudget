@@ -184,13 +184,16 @@ export interface Dashboard {
   upcoming: ExpectedPayment[];
   /** On-budget transactions this month, then pending card payments, with no category yet; oldest first. */
   toCategorise: ToCategorise[];
-  /** The last few transactions in any account, pending card payments among them, newest first. Transfers are left out. */
+  /**
+   * The last few transactions in any account, pending card payments among them, and any older ones with no
+   * category yet; newest first. Transfers are left out.
+   */
   recent: RecentTransaction[];
   /** The month those to categorise are in ("YYYY-MM"). */
   month: string;
 }
 
-/** How many of the latest transactions the home page lists. */
+/** How many of the latest transactions the home page lists, besides older ones with no category. */
 export const RECENT_COUNT = 7;
 
 /** A transaction, or a card payment the bank hasn't settled yet. */

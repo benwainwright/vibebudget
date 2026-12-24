@@ -100,13 +100,14 @@ export function CategorisePage() {
   if (budget.error) return slideIn('Categorise', <Alert type="error" title={budget.error.message} />);
   if (!dashboard.data || !budget.data) return slideIn('Categorise', <Skeleton active />);
   const toDo = dashboard.data.toCategorise;
-  // One the home page lists as recent can be from an earlier month, or an account off the budget, so not among those to do.
-  const recent = toDo.some((candidate) => candidate.key === key)
-    ? undefined
-    : dashboard.data.recent.find((candidate) => recentKey(candidate) === key && candidate.categoryId === null);
-  const list: ToCategorise[] = recent
-    ? [{ ...recent, key: recentKey(recent), importId: isPending(recent) ? recent.importId : null }, ...toDo]
-    : toDo;
+  // The home page also lists ones from earlier months, or in accounts off the budget, which come after those.
+  const others = dashboard.data.recent.filter(
+    (candidate) => candidate.categoryId === null && !toDo.some((other) => other.key === recentKey(candidate)),
+  );
+  const list: ToCategorise[] = [
+    ...toDo,
+    ...others.map((other) => ({ ...other, key: recentKey(other), importId: isPending(other) ? other.importId : null })),
+  ];
   // One already done, or none named: the first still to do.
   const item = list.find((candidate) => candidate.key === key) ?? list[0];
   if (!item) {

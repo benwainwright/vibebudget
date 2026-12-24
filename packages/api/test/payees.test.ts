@@ -331,9 +331,10 @@ describe('dashboard', () => {
     const payment = { date: '2026-12-02', amount: -300, memo: '' };
     await m.repository.replacePending(account, [
       { ...payment, importId: 'p1', payee: 'Card shop' },
+      { ...payment, importId: 'p0', payee: 'Old card shop', date: '2026-10-30' },
       { ...payment, importId: 'p2', payee: 'To the house', categoryId: 'transfer', transferAccountId: house },
     ]);
-    // Seven, newest first, and what's pending before what has settled the same day.
+    // The last seven, newest first, and what's pending before what has settled the same day.
     expect(await recent()).toEqual([
       ['Card shop', null],
       ['Lunch', food],
@@ -342,7 +343,17 @@ describe('dashboard', () => {
       ['Shop 6', null],
       ['Shop 5', null],
       ['Shop 4', null],
+      // Older, and still without a category.
+      ['Old card shop', null],
     ]);
     expect((await m.call('GET', '/dashboard')).body.recent[2].splits).toHaveLength(2);
+
+    // Once the budget takes in November, its ones with no category stay however many come after.
+    await m.call('PUT', `/budget/2026-11/categories/${food}`, { amount: 100 });
+    const names = async () => (await recent()).map(([payee]: [string]) => payee);
+    expect((await names()).slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 2', 'Shop 1', 'Old card shop']);
+    const older = (await m.call('GET', '/dashboard')).body.recent.at(-3);
+    await m.call('PATCH', `/transactions/${older.id}`, { categoryId: food });
+    expect((await names()).slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 1', 'Old card shop']);
   });
 });

@@ -61,7 +61,7 @@ export function budgetRoutes({ repository, now, autoBudgeter }: AppContext) {
           repository.listRecurring(),
           repository.recurringMatches(),
           repository.toCategorise(monthOf(today)),
-          repository.recentTransactions(RECENT_COUNT),
+          repository.recentTransactions(RECENT_COUNT, today),
         ]);
         const period = payPeriod(recurring, today);
         const thisMonth = computeBudget(input, monthOf(today));

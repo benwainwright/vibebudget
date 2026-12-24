@@ -57,6 +57,18 @@ function CategoryPill({
   );
 }
 
+/** The date, whose year is left out where there's little room. */
+function RecentDate({ date }: { date: string }) {
+  const full = formatDate(date);
+  const year = full.lastIndexOf(' ');
+  return (
+    <span className="recent-date" title={full}>
+      {full.slice(0, year)}
+      <span className="recent-year">{full.slice(year)}</span>
+    </span>
+  );
+}
+
 /** What can be changed about a payment the bank hasn't settled: its category. The bank still replaces the rest. */
 function PendingForm({
   payment,
@@ -125,7 +137,7 @@ export function RecentTransactions() {
       <div className="recent-list" data-testid="recent">
         {data.recent.map((item) => (
           <div key={recentKey(item)} className="recent-row" data-testid={`recent-${item.payee}`}>
-            <span className="recent-date">{formatDate(item.date)}</span>
+            <RecentDate date={item.date} />
             <Link className="recent-payee" to={searchLink(clause('payee', item.payee))} title={item.payee}>
               {item.payee}
             </Link>

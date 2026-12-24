@@ -1,4 +1,5 @@
 import {
+  isPending,
   parseQuery,
   quoteValue,
   TRANSFER_CATEGORY_ID,
@@ -11,13 +12,14 @@ import {
   type PayeeTagsInput,
   type QueryNode,
   type RecentTransaction,
+  type IsoDate,
   type Month,
   type Rule,
   type RuleInput,
   type ToCategorise,
   type UpdateRuleInput,
 } from '@budget/core';
-import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, like, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError, NotFoundError } from '../errors.ts';
 import { RULE_COLUMNS, id, NEWEST_FIRST, ON_BOOKS, SHOWN_PAYEE, toTransaction } from './shared.ts';
@@ -153,25 +155,37 @@ export class RuleStore extends ScheduleStore {
 
   /**
    * The latest transactions in every account, pending card payments among
-   * them, newest first. Transfers, such as moves to and from pots, are left out.
+   * them, newest first, then any older ones still without a category, which
+   * stay until they have one. History from before the budget starts isn't
+   * waiting for categories, so it doesn't stay. Transfers, such as moves to
+   * and from pots, are left out.
    */
-  async recentTransactions(limit: number): Promise<RecentTransaction[]> {
-    const [rows, pending] = await Promise.all([
+  async recentTransactions(limit: number, today: IsoDate): Promise<RecentTransaction[]> {
+    const start = await this.budgetStart(today);
+    const [latest, waiting, pending] = await Promise.all([
       this.db
         .select()
         .from(schema.transactions)
         .where(and(ON_BOOKS, sql`${schema.transactions.categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`))
         .orderBy(...NEWEST_FIRST)
         .limit(limit),
+      this.db
+        .select()
+        .from(schema.transactions)
+        .where(and(ON_BOOKS, isNull(schema.transactions.categoryId), gte(schema.transactions.date, `${start}-01`)))
+        .orderBy(...NEWEST_FIRST),
       this.listPending(),
     ]);
+    const listed = new Set(latest.map((row) => row.id));
+    const rows = [...latest, ...waiting.filter((row) => !listed.has(row.id))];
+    const stays = new Set(waiting.map((row) => row.id));
     // On the same day, what's still pending is the newer.
     return [
       ...pending.filter((payment) => payment.categoryId !== TRANSFER_CATEGORY_ID),
       ...(await this.withSplits(rows.map(toTransaction))),
     ]
       .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, limit);
+      .filter((item, index) => index < limit || (isPending(item) ? item.categoryId === null : stays.has(item.id)));
   }
 
   /** Each payee you've tagged, by name, with its tags. */
