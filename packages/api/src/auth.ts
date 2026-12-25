@@ -1,6 +1,12 @@
 import { timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { sign, verify } from 'hono/jwt';
 
+/**
+ * The first person, who had the app to themselves before others could be
+ * added. Sessions from then name them like this, so they stay signed in.
+ */
+export const OWNER_ID = 'owner';
+
 const SESSION_DAYS = 30;
 
 /** Compares two secrets in constant time. */
@@ -11,22 +17,34 @@ export function secretsMatch(provided: string, expected: string): boolean {
 
 /**
  * The secret in the address Monzo sends webhooks to. Monzo doesn't sign its
- * webhooks, so only a caller who knows the address can make the app sync.
+ * webhooks, so only a caller who knows the address can make the app sync. Each
+ * person has their own, which says whose budget a payment belongs in.
  */
-export function webhookSecret(authSecret: string): string {
-  return createHmac('sha256', authSecret).update('monzo-webhook').digest('hex').slice(0, 32);
+export function webhookSecret(authSecret: string, personId = OWNER_ID): string {
+  // The first person's is as it was before there were others, so Monzo's webhooks still find them.
+  const about = personId === OWNER_ID ? 'monzo-webhook' : `monzo-webhook:${personId}`;
+  return createHmac('sha256', authSecret).update(about).digest('hex').slice(0, 32);
 }
 
-export async function createSessionToken(secret: string, now: Date): Promise<string> {
+/** Who a session is for. */
+export interface Session {
+  personId: string;
+  /** Their password's version when they signed in: the session ends when it changes. */
+  version: number;
+}
+
+export async function createSessionToken({ personId, version }: Session, secret: string, now: Date): Promise<string> {
   const issuedAt = Math.floor(now.getTime() / 1000);
-  return sign({ sub: 'owner', iat: issuedAt, exp: issuedAt + SESSION_DAYS * 24 * 60 * 60 }, secret, 'HS256');
+  return sign({ sub: personId, ver: version, iat: issuedAt, exp: issuedAt + SESSION_DAYS * 24 * 60 * 60 }, secret, 'HS256');
 }
 
-export async function isValidSessionToken(token: string, secret: string): Promise<boolean> {
+/** The session a token is for, or null if it isn't one of ours or has run out. */
+export async function readSessionToken(token: string, secret: string): Promise<Session | null> {
   try {
-    await verify(token, secret, 'HS256');
-    return true;
+    const { sub, ver } = await verify(token, secret, 'HS256');
+    // Sessions from before there were other people have no version.
+    return { personId: sub as string, version: (ver as number | undefined) ?? 0 };
   } catch {
-    return false;
+    return null;
   }
 }

@@ -6,6 +6,7 @@ const api = () =>
   mockApi({
     'GET /api/accounts': [],
     'GET /api/categories': { groups: [], categories: [] },
+    'GET /api/me': { id: 'u1', name: 'Sam', isAdmin: false, createdAt: '2026-12-25T09:00:00.000Z', ownMonzoClient: true },
     'GET /api/rules': [],
     'GET /api/recurring': [],
     'GET /api/payees': [
@@ -14,7 +15,16 @@ const api = () =>
     ],
   });
 
-const PAGES = ['Scheduled', 'Rules', 'Payees', 'Monzo pots', 'Notifications', 'Import and export', 'Access from other programs'];
+const PAGES = [
+  'Scheduled',
+  'Rules',
+  'Payees',
+  'Monzo pots',
+  'Notifications',
+  'Import and export',
+  'Access from other programs',
+  'Your account',
+];
 
 afterEach(() => {
   vi.unstubAllGlobals();

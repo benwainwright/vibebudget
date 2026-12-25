@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSessionToken, isValidSessionToken, secretsMatch } from '../src/auth.ts';
+import { createSessionToken, readSessionToken, secretsMatch } from '../src/auth.ts';
 import { loadConfig } from '../src/config.ts';
 
 describe('loadConfig', () => {
@@ -22,6 +22,7 @@ describe('loadConfig', () => {
         ENABLE_BANKING_PRIVATE_KEY: '-----BEGIN KEY-----\\nabc\\n-----END KEY-----',
         ENABLE_BANKING_BASE_URL: 'http://localhost:4010/enablebanking',
         MONZO_CLIENT_ID: 'oauth2client_1',
+        ADMIN_NAME: 'ben',
         MONZO_CLIENT_SECRET: 'mnzconf.secret',
         MONZO_API_URL: 'http://localhost:4010/monzo',
         MONZO_AUTH_URL: 'http://localhost:4010/monzo/auth',
@@ -43,6 +44,7 @@ describe('loadConfig', () => {
         baseUrl: 'http://localhost:4010/enablebanking',
       },
       appPassword: 'p',
+      adminName: 'ben',
       authSecret: 's',
       databaseUrl: 'postgres://db',
       cronSecret: 'c',
@@ -58,6 +60,7 @@ describe('loadConfig', () => {
   it('uses local defaults in development', () => {
     expect(loadConfig({ CRON_SECRET: '' }, { development: true })).toEqual({
       appPassword: 'budget',
+      adminName: 'admin',
       authSecret: 'local-development-secret-change-me',
       databaseUrl: '.data/budget',
       publicUrl: undefined,
@@ -103,11 +106,12 @@ describe('auth', () => {
   });
 
   it('issues tokens that expire after 30 days', async () => {
-    const token = await createSessionToken('secret', new Date());
-    expect(await isValidSessionToken(token, 'secret')).toBe(true);
-    expect(await isValidSessionToken(token, 'other')).toBe(false);
-    const old = await createSessionToken('secret', new Date(Date.now() - 31 * 24 * 60 * 60 * 1000));
-    expect(await isValidSessionToken(old, 'secret')).toBe(false);
+    const session = { personId: 'someone', version: 2 };
+    const token = await createSessionToken(session, 'secret', new Date());
+    expect(await readSessionToken(token, 'secret')).toEqual(session);
+    expect(await readSessionToken(token, 'other')).toBeNull();
+    const old = await createSessionToken(session, 'secret', new Date(Date.now() - 31 * 24 * 60 * 60 * 1000));
+    expect(await readSessionToken(old, 'secret')).toBeNull();
     vi.restoreAllMocks();
   });
 });

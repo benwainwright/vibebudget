@@ -2,19 +2,27 @@ import { monthSchema } from '@budget/core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { Automation } from '../automation.ts';
+import type { BankJobs } from '../bank-jobs.ts';
 import type { BankService } from '../bank-service.ts';
 import { AutoBudgeter } from '../auto-budget.ts';
 import type { BankWatch } from '../bank-watch.ts';
+import type { People, Person } from '../people.ts';
 import { PotSync } from '../pot-sync.ts';
 import type { Repository } from '../repository/index.ts';
 import { Warnings, type PushSender } from '../warnings.ts';
 
-export interface AppDependencies {
+/** One person's budget, and the banks linked to it. */
+export interface Budget {
   repository: Repository;
   bank: BankService;
+}
+
+export interface AppDependencies {
+  people: People;
+  /** Opens someone's budget. The app keeps what it gives, until their Monzo client changes. */
+  openBudget(person: Person): Promise<Budget>;
   /** Tells whether the quick sync has anything to do; null without Monzo. */
   watch: BankWatch | null;
-  appPassword: string;
   authSecret: string;
   cronSecret: string | undefined;
   /** The app's lasting public address, when it has one; otherwise the address each request came in at. */
@@ -26,16 +34,17 @@ export interface AppDependencies {
   sendPush?: PushSender;
 }
 
-/** What the routes work with: the app's dependencies, and the services built from them. */
-export interface AppContext {
+/** What the routes work with: the budget of whoever's signed in, and the services built from it. */
+export interface AppContext extends Budget {
   deps: AppDependencies;
-  repository: Repository;
-  bank: BankService;
+  /** Whose budget it is, as they were when it was opened. */
+  person: Person;
   now: () => Date;
   automation: Automation;
   pots: PotSync;
   autoBudgeter: AutoBudgeter;
   warnings: Warnings;
+  jobs: BankJobs;
 }
 
 export const monthParam = z.object({ month: monthSchema });

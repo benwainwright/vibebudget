@@ -4,6 +4,7 @@ import { client, tokenStore, unwrap } from '../api.ts';
 import { Field, Muted } from '../ui.tsx';
 
 export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -13,7 +14,7 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const { token } = await unwrap(client.auth.login.$post({ json: { password } }));
+      const { token } = await unwrap(client.auth.login.$post({ json: { name, password } }));
       tokenStore.set(token);
       onSignedIn();
     } catch (caught) {
@@ -34,9 +35,28 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
               <Muted>Give every pound a job.</Muted>
             </div>
             {error && <Alert type="error" title={error} />}
+            <Field label="Name" required>
+              {(id) => (
+                <Input
+                  id={id}
+                  value={name}
+                  onChange={(event) => setName(event.currentTarget.value)}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  required
+                  autoFocus
+                />
+              )}
+            </Field>
             <Field label="Password" required>
               {(id) => (
-                <Input.Password id={id} value={password} onChange={(event) => setPassword(event.currentTarget.value)} required autoFocus />
+                <Input.Password
+                  id={id}
+                  value={password}
+                  onChange={(event) => setPassword(event.currentTarget.value)}
+                  autoComplete="current-password"
+                  required
+                />
               )}
             </Field>
             <Button type="primary" htmlType="submit" loading={busy}>

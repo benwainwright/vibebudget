@@ -2,7 +2,7 @@ import { conditionsToQuery, type Condition } from '@budget/core';
 import { sendNotification } from 'web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { vapidKeys, Warnings, webPushSender } from '../src/warnings.ts';
-import { createTestApp, NOW } from './helpers.ts';
+import { createTestApp, NOW, ownersReport } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -32,7 +32,7 @@ async function sync(): Promise<string[]> {
   const response = await m.app.request('http://budget.test/api/cron/sync', {
     headers: { authorization: 'Bearer cron', 'x-forwarded-proto': 'https' },
   });
-  return ((await response.json()) as { warned: string[] }).warned;
+  return (await ownersReport<{ warned: string[] }>(response)).warned;
 }
 
 async function seed() {

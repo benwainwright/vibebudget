@@ -1,8 +1,8 @@
 import { loginSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { createSessionToken, secretsMatch } from '../auth.ts';
-import { type AppContext } from './context.ts';
+import { createSessionToken } from '../auth.ts';
+import type { People } from '../people.ts';
 
 /** Wrong passwords allowed from one address in a window before it has to wait. */
 export const SIGN_IN_ATTEMPTS = 10;
@@ -36,7 +36,7 @@ class SignInLimiter {
 }
 
 /** Health checks and signing in. */
-export function authRoutes({ deps, now }: AppContext) {
+export function authRoutes(people: People, authSecret: string, now: () => Date) {
   const signIns = new SignInLimiter();
   return new Hono()
     .get('/health', (c) => c.json({ ok: true }))
@@ -46,10 +46,12 @@ export function authRoutes({ deps, now }: AppContext) {
       if (signIns.blocked(caller, now())) {
         return c.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, 429);
       }
-      if (!secretsMatch(c.req.valid('json').password, deps.appPassword)) {
+      const { name, password } = c.req.valid('json');
+      const person = await people.signIn(name, password);
+      if (!person) {
         signIns.failed(caller, now());
-        return c.json({ error: 'Wrong password' }, 401);
+        return c.json({ error: 'Wrong name or password' }, 401);
       }
-      return c.json({ token: await createSessionToken(deps.authSecret, now()) }, 200);
+      return c.json({ token: await createSessionToken({ personId: person.id, version: person.sessionVersion }, authSecret, now()) }, 200);
     });
 }

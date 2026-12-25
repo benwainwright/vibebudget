@@ -10,15 +10,18 @@ describe('signing in', () => {
   it('shows an error for a wrong password, then signs in', async () => {
     mockApi({
       'POST /api/auth/login': ({ body }: ApiRequest) =>
-        body.password === 'right' ? { token: 'new-token' } : { status: 401, body: { error: 'Wrong password' } },
+        body.name === 'ben' && body.password === 'right'
+          ? { token: 'new-token' }
+          : { status: 401, body: { error: 'Wrong name or password' } },
       [`GET /api/budget/${month}`]: emptyBudget(month),
       'GET /api/accounts': [],
     });
     const { user } = renderApp('/budget', { signedIn: false });
 
+    await user.type(screen.getByLabelText(/Name/), 'ben');
     await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'wrong');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByText('Wrong password')).toBeInTheDocument();
+    expect(await screen.findByText('Wrong name or password')).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText(/Password/, { selector: 'input' }));
     await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'right');
@@ -29,10 +32,16 @@ describe('signing in', () => {
 
   it('signs out from the header', async () => {
     mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
+    localStorage.setItem('budget.cache', '{}');
+    localStorage.setItem('budget.last.pots.all', '{}');
+    localStorage.setItem('budget.lastAutoBudgetRun', 'r1');
+    localStorage.setItem('budget.collapsedGroups', 'g1');
     const { user } = renderApp('/budget');
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     expect(tokenStore.get()).toBeNull();
+    // Nothing is left for whoever signs in next, but how the page looks is this device's.
+    expect(Object.keys(localStorage)).toEqual(['budget.collapsedGroups']);
   });
 
   it('shows the sign-in page when the session expires', async () => {

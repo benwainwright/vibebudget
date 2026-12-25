@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { PersistQueryClientProvider, type PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
-import { SIGNED_OUT_EVENT, tokenStore } from './api.ts';
+import { forgetEverything, SIGNED_OUT_EVENT, tokenStore } from './api.ts';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Layout } from './components/Layout.tsx';
 import { FailedPanel, PANEL_PATHS, usePageLocation } from './components/SlideIn.tsx';
@@ -28,6 +28,8 @@ import { LinkBankPage } from './pages/LinkBankPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { RecurringPage } from './pages/schedules/RecurringPage.tsx';
 import { RulesPage } from './pages/RulesPage.tsx';
+import { AccountPage } from './pages/settings/AccountPage.tsx';
+import { UsersPage } from './pages/settings/UsersPage.tsx';
 import { AccessPage } from './pages/settings/AccessPage.tsx';
 import { NotificationsPage } from './pages/settings/NotificationsPage.tsx';
 import { PotsPage } from './pages/settings/PotsPage.tsx';
@@ -121,12 +123,12 @@ export function AppRoutes() {
   const page = usePageLocation();
 
   useEffect(() => {
-    const signOut = () => {
+    const signedOut = () => {
       queryClient.clear();
       setSignedIn(false);
     };
-    window.addEventListener(SIGNED_OUT_EVENT, signOut);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, signOut);
+    window.addEventListener(SIGNED_OUT_EVENT, signedOut);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, signedOut);
   }, [queryClient]);
 
   if (!signedIn) {
@@ -134,9 +136,9 @@ export function AppRoutes() {
   }
 
   const signOut = () => {
-    tokenStore.clear();
     // Nothing of yours stays in the browser once you sign out.
     queryClient.clear();
+    forgetEverything();
     setSignedIn(false);
   };
 
@@ -166,6 +168,8 @@ export function AppRoutes() {
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="data" element={<DataPage />} />
             <Route path="access" element={<AccessPage />} />
+            <Route path="account" element={<AccountPage />} />
+            <Route path="users" element={<UsersPage />} />
           </Route>
           {Object.entries(MOVED).map(([from, to]) => (
             <Route key={from} path={from} element={<Moved to={to} />} />

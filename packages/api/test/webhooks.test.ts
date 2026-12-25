@@ -3,7 +3,7 @@ import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condi
 import { webhookSecret } from '../src/auth.ts';
 import { AutoBudgeter, type AutoBudgetRun } from '../src/auto-budget.ts';
 import { POT_SYNC_LOCK, PotSync } from '../src/pot-sync.ts';
-import { NOW, createTestApp } from './helpers.ts';
+import { NOW, createTestApp, ownersReport } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -66,12 +66,12 @@ describe('Monzo webhooks', () => {
 
     // Monzo can't reach an app on localhost or plain http, so nothing changes from there.
     for (const site of ['http://budget.test', 'https://localhost:5173', 'https://127.0.0.1']) {
-      expect(((await (await cron(site)).json()) as { webhooks: unknown[] }).webhooks).toEqual([]);
+      expect((await ownersReport<{ webhooks: unknown[] }>(await cron(site))).webhooks).toEqual([]);
     }
     expect(await registered()).toEqual([`${SITE}${hookPath}`]);
 
     // The daily sync moves it if the app's address changes.
-    const moved = (await (await cron('https://moved.test')).json()) as { webhooks: unknown[] };
+    const moved = await ownersReport<{ webhooks: unknown[] }>(await cron('https://moved.test'));
     expect(moved.webhooks).toEqual([{ accountId, found: [`${SITE}${hookPath}`], removed: [`${SITE}${hookPath}`], added: true }]);
     expect(await registered()).toEqual([`https://moved.test${hookPath}`]);
 
@@ -551,7 +551,7 @@ describe('Monzo webhooks', () => {
         '[webhook] Recording failed, so Monzo will try again {"monzoAccount":"acc_mock_monzo","transaction":"tx_1","amount":-100,"settled":false,"error":"Database asleep"}',
       ]),
     );
-    const daily = (await (await cron(SITE)).json()) as { webhooks: { error?: string }[] };
+    const daily = await ownersReport<{ webhooks: { error?: string }[] }>(await cron(SITE));
     expect(daily.webhooks[0]?.error).toMatch(/re-approve access every 90 days/);
     expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Couldn’t register the webhook \(daily sync\) .*re-approve access/));
 

@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 export interface Config {
   /** postgres:// URL, a directory for embedded Postgres, or memory://. */
   databaseUrl: string | undefined;
-  /** The password you sign in to the app with. */
+  /** The first person's password, until they choose another in the app. */
   appPassword: string;
+  /** The name the first person signs in with to begin with. They can change it in the app. */
+  adminName: string;
   /** Secret used to sign session tokens. */
   authSecret: string;
   /**
@@ -62,6 +64,7 @@ export function loadConfig(env: Env, { development = false, readFile = (path: st
   return {
     databaseUrl: source.DATABASE_URL,
     appPassword: required('APP_PASSWORD'),
+    adminName: source.ADMIN_NAME || 'admin',
     authSecret: required('AUTH_SECRET'),
     publicUrl: source.PUBLIC_URL || (source.VERCEL_PROJECT_PRODUCTION_URL ? `https://${source.VERCEL_PROJECT_PRODUCTION_URL}` : undefined),
     buildId: source.VERCEL_DEPLOYMENT_ID || undefined,

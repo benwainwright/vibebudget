@@ -1,7 +1,18 @@
-import { BellOutlined, FilterOutlined, KeyOutlined, ScheduleOutlined, SwapOutlined, TeamOutlined, WalletOutlined } from '@ant-design/icons';
+import {
+  BellOutlined,
+  FilterOutlined,
+  KeyOutlined,
+  ScheduleOutlined,
+  SwapOutlined,
+  TeamOutlined,
+  UserOutlined,
+  UsergroupAddOutlined,
+  WalletOutlined,
+} from '@ant-design/icons';
+import { useMe } from '../../queries.ts';
 
 /** The pages in Settings, in the order they're listed. */
-export const SETTINGS = [
+const SETTINGS = [
   {
     to: '/settings/scheduled',
     label: 'Scheduled',
@@ -39,4 +50,18 @@ export const SETTINGS = [
     about: 'Tokens that let a script use your budget',
     icon: <KeyOutlined aria-hidden />,
   },
+  { to: '/settings/account', label: 'Your account', about: 'Your name and password', icon: <UserOutlined aria-hidden /> },
 ];
+
+/** Only for the admin. */
+const USERS = {
+  to: '/settings/users',
+  label: 'Users',
+  about: 'Add and remove people, each with a budget of their own',
+  icon: <UsergroupAddOutlined aria-hidden />,
+};
+
+/** The settings pages that whoever's signed in can use. */
+export function useSettingsSections() {
+  return useMe().data?.isAdmin ? [...SETTINGS, USERS] : SETTINGS;
+}

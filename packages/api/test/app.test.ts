@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestApp } from './helpers.ts';
+import { createTestApp, ownersReport } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
@@ -614,7 +614,7 @@ describe('bank linking', () => {
     expect((await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer wrong' } })).status).toBe(403);
     const response = await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } });
     // With no account that has pots, the pot sync has nothing to do.
-    expect(await response.json()).toEqual({ results: [], pots: { live: false, plan: null, made: [] }, webhooks: [], warned: [] });
+    expect(await ownersReport(response)).toEqual({ results: [], pots: { live: false, plan: null, made: [] }, webhooks: [], warned: [] });
   });
 
   it('reports a GoCardless link the user did not finish', async () => {
@@ -685,7 +685,7 @@ describe('with one provider or none', () => {
   it('skips the cron sync', async () => {
     const app = await createTestApp({ providers: [], cronSecret: 'c' });
     const response = await app.app.request('/api/cron/sync', { headers: { authorization: 'Bearer c' } });
-    expect(await response.json()).toEqual({ results: [] });
+    expect(await ownersReport(response)).toEqual({ results: [] });
     await app.close();
   });
 });

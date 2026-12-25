@@ -2,8 +2,12 @@ import { expect, type Locator } from '@playwright/test';
 import { E2E_PASSWORD } from '../../playwright.config.ts';
 import { Component } from './component.ts';
 
-/** The sign-in page, shown until the app has a password. */
+/** The sign-in page, for a name and password. */
 export class SignInPage extends Component {
+  get name(): Locator {
+    return this.page.getByRole('textbox', { name: 'Name' });
+  }
+
   get password(): Locator {
     return this.page.getByRole('textbox', { name: 'Password' });
   }
@@ -13,10 +17,11 @@ export class SignInPage extends Component {
   }
 
   get wrongPassword(): Locator {
-    return this.page.getByText('Wrong password');
+    return this.page.getByText('Wrong name or password');
   }
 
-  async signIn(password = E2E_PASSWORD) {
+  async signIn(password = E2E_PASSWORD, name = 'admin') {
+    await this.name.fill(name);
     await this.password.fill(password);
     await this.signInButton.click();
   }

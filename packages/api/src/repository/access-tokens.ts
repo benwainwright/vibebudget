@@ -1,6 +1,7 @@
 import type { AccessToken, CreateAccessTokenInput } from '@budget/core';
 import { createHash, randomBytes } from 'node:crypto';
 import { asc, eq } from 'drizzle-orm';
+import { OWNER_ID } from '../auth.ts';
 import * as schema from '../db/schema.ts';
 import { NotFoundError } from '../errors.ts';
 import { id } from './shared.ts';
@@ -8,6 +9,9 @@ import { SettingsStore } from './settings.ts';
 
 /** How every access token starts, which tells it from a session token. */
 export const ACCESS_TOKEN_PREFIX = 'budget_pat_';
+
+/** Whose budget a token is for. Tokens from before there were other people don't say: they're the first person's. */
+export const accessTokenPerson = (token: string): string => token.split('.')[1] ?? OWNER_ID;
 
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -21,9 +25,12 @@ const summary = (row: typeof schema.accessTokens.$inferSelect): AccessToken => (
 
 /** Tokens for reaching the API from other programs. */
 export class AccessTokenStore extends SettingsStore {
-  /** Makes a token. It's only returned now: just its hash is kept. */
-  async createAccessToken(input: CreateAccessTokenInput, now: Date): Promise<AccessToken & { token: string }> {
-    const token = `${ACCESS_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
+  /**
+   * Makes a token for `personId`, whose budget this is, which it ends with so
+   * the app knows where to look for it. It's only returned now: just its hash is kept.
+   */
+  async createAccessToken(input: CreateAccessTokenInput, now: Date, personId: string): Promise<AccessToken & { token: string }> {
+    const token = `${ACCESS_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}.${personId}`;
     const [row] = await this.db
       .insert(schema.accessTokens)
       .values({ id: id(), name: input.name, canChange: input.canChange, hash: hashOf(token), createdAt: now.toISOString() })

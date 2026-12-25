@@ -43,16 +43,25 @@ export interface Seen {
   holding: string;
 }
 
-interface Kept extends Seen {
+interface KeptFor extends Seen {
   /** When to sync next, even if nothing has moved. */
   syncBy: number;
 }
+
+/** What was seen of each person's bank, by their id. */
+interface Kept {
+  people: Record<string, KeptFor>;
+}
+
+/** Tells why to sync someone's bank now, or null when there's no need. */
+export type Due = (personId: string) => string | null;
 
 /**
  * Decides, every minute, whether there's anything to sync, by asking Monzo
  * what the accounts and their pots hold. It works without the database, which
  * sleeps (and costs nothing) while nothing happens. It never renews access
  * to Monzo, which has to be saved there: when that runs out, it's time to sync.
+ * What it keeps for everyone is under one key, so a quiet minute reads it once.
  */
 export class BankWatch {
   private readonly seal: Seal;
@@ -66,12 +75,32 @@ export class BankWatch {
     this.seal = new Seal('bank-watch', secret);
   }
 
-  /** Why to sync now, or null when there's no need. */
-  async due(): Promise<string | null> {
+  private async kept(): Promise<Kept['people'] | null> {
     const stored = await this.store.get();
     const opened = stored === null ? null : this.seal.open(stored);
-    if (opened === null) return 'nothing to compare with';
-    const { accounts, holding, syncBy } = JSON.parse(opened) as Kept;
+    return opened === null ? null : (JSON.parse(opened) as Kept).people;
+  }
+
+  /**
+   * Whose bank to sync now, or null when there's no need for anyone's.
+   *
+   * When it's time for one person, it's also time for anyone who would be due
+   * soon and anyone new, since the database is awake by then: otherwise each
+   * person would wake it at a different time of the hour.
+   */
+  async due(): Promise<Due | null> {
+    const people = await this.kept();
+    if (!people) return () => 'nothing to compare with';
+    const reasons = new Map(await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const)));
+    if ([...reasons.values()].every((reason) => reason === null)) return null;
+    return (personId) => {
+      const kept = people[personId];
+      if (!kept) return 'nothing to compare with';
+      return reasons.get(personId) ?? (this.now() >= kept.syncBy - QUIET_MS / 2 ? 'soon due, along with someone else' : null);
+    };
+  }
+
+  private async why({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {
     if (this.now() >= syncBy) return 'none for a while';
     try {
       return (await this.look(accounts)).holding === holding ? null : 'money moved';
@@ -96,10 +125,27 @@ export class BankWatch {
     return { accounts, holding: JSON.stringify(holding) };
   }
 
-  /** Keeps what was seen, to compare with. With null, it only waits: there's no use asking Monzo. */
-  async remember(seen: Seen | null, waitMs: number): Promise<void> {
-    const kept: Kept = { ...(seen ?? { accounts: [], holding: '[]' }), syncBy: this.now() + waitMs };
-    await this.store.set(this.seal.close(JSON.stringify(kept)));
+  /**
+   * Keeps what was seen of someone's bank, to compare with. With null, it only
+   * waits: there's no use asking Monzo. If two syncs save at once and one is
+   * lost, that person is synced once more than needed.
+   */
+  async remember(personId: string, seen: Seen | null, waitMs: number): Promise<void> {
+    await this.save({
+      ...(await this.kept()),
+      [personId]: { ...(seen ?? { accounts: [], holding: '[]' }), syncBy: this.now() + waitMs },
+    });
+  }
+
+  /** Stops watching for anyone but these people, as someone removed would otherwise always be due. */
+  async keepOnly(personIds: readonly string[]): Promise<void> {
+    const people = (await this.kept()) ?? {};
+    const left = Object.entries(people).filter(([id]) => personIds.includes(id));
+    if (left.length < Object.keys(people).length) await this.save(Object.fromEntries(left));
+  }
+
+  private async save(people: Kept['people']): Promise<void> {
+    await this.store.set(this.seal.close(JSON.stringify({ people })));
   }
 }
 

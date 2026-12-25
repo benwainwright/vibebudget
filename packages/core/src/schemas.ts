@@ -11,7 +11,22 @@ export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in th
 export const amountSchema = z.number().int().safe();
 const name = z.string().trim().min(1).max(100);
 
-export const loginSchema = z.object({ password: z.string().min(1) });
+/** Without a name, it's the first person signing in, as when the app had only one. */
+export const loginSchema = z.object({ name: z.string().trim().max(100).optional(), password: z.string().min(1).max(200) });
+
+export const MIN_PASSWORD_LENGTH = 10;
+const newPassword = z.string().min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters`).max(200);
+
+export const createUserSchema = z.object({ name, password: newPassword });
+export const resetPasswordSchema = z.object({ password: newPassword });
+export const updateMeSchema = z.object({ name });
+export const changePasswordSchema = z.object({ current: z.string().min(1).max(200), password: newPassword });
+
+/** A client made at developers.monzo.com. */
+export const monzoClientSchema = z.object({
+  clientId: z.string().trim().min(1).max(200),
+  clientSecret: z.string().trim().min(1).max(500),
+});
 
 /** A token for reaching the API from another program, such as a script. */
 export const createAccessTokenSchema = z.object({

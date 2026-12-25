@@ -15,6 +15,7 @@ import { GoCardlessProvider } from '../src/gocardless/provider.ts';
 import { MonzoClient } from '../src/monzo/client.ts';
 import { createMonzoMock } from '../src/monzo/mock-bank.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
+import { People } from '../src/people.ts';
 import { Repository } from '../src/repository/index.ts';
 import { EncryptedTokenStore } from '../src/token-store.ts';
 
@@ -33,7 +34,8 @@ export async function createRepository() {
   await database.db.execute(
     sql`truncate table transactions, assignments, categories, category_targets, category_groups, accounts, bank_links, rules, recurring_transactions, transaction_splits, settings, pot_transfers, access_tokens, auto_budget_runs, budget_moves, scenarios cascade`,
   );
-  return { repository: new Repository(database.db), close: async () => undefined };
+  await database.db.execute(sql`truncate table shared.users`);
+  return { repository: new Repository(database.db), database, close: async () => undefined };
 }
 
 /** A GoCardless client wired to the in-process mock bank. */
@@ -83,7 +85,7 @@ export function mockMonzo(today: () => Date = () => NOW, now: () => number = () 
 export async function createTestApp(
   options: { providers?: ('monzo' | 'enablebanking' | 'gocardless')[]; cronSecret?: string; publicUrl?: string; buildId?: string } = {},
 ) {
-  const { repository, close } = await createRepository();
+  const { repository, database, close } = await createRepository();
   const mock = mockGoCardless();
   const eb = mockEnableBanking();
   const monzo = mockMonzo(
@@ -91,42 +93,43 @@ export async function createTestApp(
     () => now.getTime(),
   );
   let now = NOW;
-  const available: Record<string, BankProvider> = {
-    monzo: new MonzoProvider(monzo.client, new EncryptedTokenStore(repository, 'auth-secret'), () => now.getTime()),
-    enablebanking: new EnableBankingProvider(eb.client),
-    gocardless: new GoCardlessProvider(mock.client),
+  const offered = options.providers ?? ['enablebanking', 'gocardless'];
+  const bankFor = (store: Repository, withMonzo = true) => {
+    const available: Record<string, BankProvider> = {
+      monzo: new MonzoProvider(monzo.client, new EncryptedTokenStore(store, 'auth-secret'), () => now.getTime()),
+      enablebanking: new EnableBankingProvider(eb.client),
+      gocardless: new GoCardlessProvider(mock.client),
+    };
+    const providers = offered.filter((id) => withMonzo || id !== 'monzo').map((id) => available[id] as BankProvider);
+    return new BankService(store, providers, () => now);
   };
-  const providers = (options.providers ?? ['enablebanking', 'gocardless']).map((id) => available[id] as BankProvider);
-  const bank = new BankService(repository, providers, () => now);
+  const bank = bankFor(repository);
+  const people = new People(database.db, 'secret', 'auth-secret');
+  await people.ensureOwner('admin');
   /** Push notifications sent, and what the next send does instead of succeeding. */
   const pushes: { endpoint: string; payload: Record<string, string>; origin: string }[] = [];
   const pushFailures: unknown[] = [];
-  const watch = providers.includes(available.monzo as BankProvider)
-    ? new BankWatch(memoryStore(), 'auth-secret', monzo.client, () => now.getTime())
-    : null;
+  const watch = offered.includes('monzo') ? new BankWatch(memoryStore(), 'auth-secret', monzo.client, () => now.getTime()) : null;
   const app = createApp({
     sendPush: async (subscription, payload, origin) => {
       if (pushFailures.length > 0) throw pushFailures.shift();
       pushes.push({ endpoint: subscription.endpoint, payload: JSON.parse(payload) as Record<string, string>, origin });
     },
-    repository,
-    bank,
+    people,
+    openBudget: async (person) => {
+      const schema = people.budgetOf(person);
+      if (schema === null) return { repository, bank };
+      const theirs = new Repository(await database.openBudget(schema));
+      return { repository: theirs, bank: bankFor(theirs, people.monzoClientOf(person) !== null) };
+    },
     watch,
-    appPassword: 'secret',
     authSecret: 'auth-secret',
     cronSecret: options.cronSecret,
     ...(options.publicUrl ? { publicUrl: options.publicUrl } : {}),
     ...(options.buildId ? { buildId: options.buildId } : {}),
     now: () => now,
   });
-  const login = await app.request('/api/auth/login', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ password: 'secret' }),
-  });
-  const { token } = (await login.json()) as { token: string };
-
-  const call = async (method: string, path: string, body?: unknown) => {
+  const send = async (method: string, path: string, body?: unknown, token = '') => {
     const response = await app.request(`/api${path}`, {
       method,
       headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
@@ -134,6 +137,12 @@ export async function createTestApp(
     });
     return { status: response.status, body: (await response.json()) as any };
   };
+  /** Signs in, and gives what calls the API as that person. Without a name, it's the first person. */
+  const signIn = async (password: string, name?: string) => {
+    const { token } = (await send('POST', '/auth/login', { name, password })).body as { token: string };
+    return Object.assign((method: string, path: string, body?: unknown) => send(method, path, body, token), { token });
+  };
+  const call = await signIn('secret');
 
   /** Answers a cron request as Vercel's function does: only starting the app when there's something to sync. */
   const cron = async (path: string, secret = options.cronSecret) => {
@@ -153,9 +162,21 @@ export async function createTestApp(
     pushes,
     pushFailures,
     call,
+    send,
+    signIn,
+    people,
+    database,
+    watch,
     setNow: (value: Date) => {
       now = value;
     },
     close,
   };
+}
+
+/** What the daily sync did for the first person. */
+export async function ownersReport<T = Record<string, unknown>>(response: Response): Promise<T> {
+  const [{ person, ...report }] = ((await response.json()) as { people: [{ person: string } & T] }).people;
+  if (person !== 'owner') throw new Error(`${person} came before the first person`);
+  return report as unknown as T;
 }

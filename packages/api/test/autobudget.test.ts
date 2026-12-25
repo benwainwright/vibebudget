@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AUTO_BUDGET_LOCK, potMoves } from '../src/auto-budget.ts';
 import type { PotTransferRecord } from '../src/repository/index.ts';
 import { webhookSecret } from '../src/auth.ts';
-import { createTestApp } from './helpers.ts';
+import { createTestApp, ownersReport } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -148,10 +148,9 @@ describe('auto budget when income arrives', () => {
     // With a pay day, later periods get rent too.
     expect(all.autoBudget.periods.length).toBeGreaterThan(1);
     await pay('13');
-    const cron = (await (await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } })).json()) as {
-      autoBudget: { assigned: number; pots: unknown };
-      pots: unknown;
-    };
+    const cron = await ownersReport<{ autoBudget: { assigned: number; pots: unknown }; pots: unknown }>(
+      await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } }),
+    );
     expect(cron.autoBudget.assigned).toBe(1300);
     expect(cron.pots).toEqual(cron.autoBudget.pots);
   });

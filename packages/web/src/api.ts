@@ -9,6 +9,15 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+/** What this device keeps of someone's budget, besides choices about how pages look. */
+const KEPT = /^budget\.(cache$|last)/;
+
+/** Forgets whoever was signed in, so none of their budget is here for the next person, who may be someone else. */
+export function forgetEverything() {
+  tokenStore.clear();
+  for (const key of Object.keys(localStorage)) if (KEPT.test(key)) localStorage.removeItem(key);
+}
+
 /** Fired when the API says the session has expired, so the app can show the sign-in page. */
 export const SIGNED_OUT_EVENT = 'budget:signed-out';
 
@@ -35,7 +44,7 @@ export const client = hc<AppType>(window.location.origin, {
     if (token) headers.set('authorization', `Bearer ${token}`);
     const response = await fetch(input, { ...init, headers });
     if (response.status === 401 && token) {
-      tokenStore.clear();
+      forgetEverything();
       window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     }
     return response;

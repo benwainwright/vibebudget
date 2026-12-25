@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { migrationsFolder } from './helpers.ts';
 
-const pool = { end: vi.fn(async () => undefined), on: vi.fn() };
+const client = { query: vi.fn(async (_query: unknown) => ({ rows: [{ last: null }] as unknown[] })), release: vi.fn() };
+const pool = { connect: async () => client, end: vi.fn(async () => undefined), on: vi.fn() };
 const migrate = vi.fn(async () => undefined);
 vi.mock('pg', () => ({
   Pool: vi.fn(function Pool() {
@@ -75,7 +76,8 @@ describe('openDatabase', () => {
       });
     migrate.mockRejectedValueOnce(reset()).mockRejectedValueOnce(reset());
     await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
-    expect(migrate).toHaveBeenCalledTimes(3);
+    // The last go does the budget's, then what's shared.
+    expect(migrate).toHaveBeenCalledTimes(4);
     expect(pool.end).not.toHaveBeenCalled();
     // The database's own reason, not Drizzle's query.
     expect(info).toHaveBeenCalledWith('The database wasn’t ready (read ECONNRESET); trying again in 1ms');
@@ -84,12 +86,34 @@ describe('openDatabase', () => {
     await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(': read ECONNRESET');
     expect(migrate).toHaveBeenCalledTimes(4);
     expect(pool.end).toHaveBeenCalled();
+    // Another copy of the app that started at the same moment applied them first.
     migrate.mockReset();
+    migrate.mockRejectedValueOnce(Object.assign(new Error('Failed query'), { cause: { message: 'duplicate key value', code: '23505' } }));
+    await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
+    expect(migrate).toHaveBeenCalledTimes(3);
     info.mockRestore();
     expect(isPassingProblem(new Error('Connection terminated unexpectedly'))).toBe(true);
     expect(isPassingProblem({ cause: { code: '57P01' } })).toBe(true);
     expect(isPassingProblem(new Error('password authentication failed'))).toBe(false);
     expect(isPassingProblem(undefined)).toBe(false);
+  });
+
+  it('opens other people’s budgets, each in a schema of its own', async () => {
+    const { openDatabase } = await import('../src/db/client.ts');
+    const { openBudget } = await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
+    const name = `budget_${'a'.repeat(32)}`;
+    const asked = () => client.query.mock.calls.map(([query]) => (typeof query === 'string' ? query : (query as { text: string }).text));
+    await openBudget(name);
+    expect(asked()[0]).toBe(`begin; set local search_path to "${name}"`);
+    expect(asked()).toContain(`create schema if not exists "${name}"`);
+    // The foreign keys in the migrations name the first person's schema.
+    expect(asked().filter((text) => text.includes('REFERENCES')).length).toBeGreaterThan(10);
+    expect(asked().filter((text) => text.includes('"public"'))).toEqual([]);
+    // One that's up to date isn't touched.
+    client.query.mockClear();
+    client.query.mockResolvedValue({ rows: [{ last: '9999999999999' }] });
+    await openBudget(name);
+    expect(asked().some((text) => text.includes('CREATE'))).toBe(false);
   });
 
   it('stores embedded Postgres on disk when given a directory', async () => {
@@ -130,6 +154,7 @@ describe('bootstrap', () => {
         {
           databaseUrl: 'memory://',
           appPassword: 'p',
+          adminName: 'admin',
           authSecret: 's',
           publicUrl: undefined,
           buildId: undefined,
@@ -147,6 +172,24 @@ describe('bootstrap', () => {
         body: JSON.stringify({ password: 'p' }),
       });
       expect(login.status).toBe(200);
+      const call = async (token: string, method: string, path: string, body?: object) => {
+        const response = await app.request(`/api${path}`, {
+          method,
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+        return (await response.json()) as Record<string, unknown>;
+      };
+      const mine = ((await login.json()) as { token: string }).token;
+      const providers = [...(monzo ? ['monzo', 'enablebanking', 'gocardless'] : [])];
+      expect((await call(mine, 'GET', '/bank/status')).providers).toEqual(providers);
+      // Someone else brings their own Monzo client, and shares the rest.
+      const them = { name: 'Sam', password: 'correct horse' };
+      await call(mine, 'POST', '/users', them);
+      const theirs = (await call('', 'POST', '/auth/login', them)).token as string;
+      expect((await call(theirs, 'GET', '/bank/status')).providers).toEqual(providers.filter((id) => id !== 'monzo'));
+      await call(theirs, 'PUT', '/me/monzo-client', { clientId: 'theirs', clientSecret: 'secret' });
+      expect((await call(theirs, 'GET', '/bank/status')).providers).toEqual(monzo ? providers : ['monzo']);
       await close();
     }
   });
@@ -156,6 +199,8 @@ describe('schema', () => {
   it('declares foreign keys between tables', async () => {
     const { getTableConfig } = await import('drizzle-orm/pg-core');
     const schema = await import('../src/db/schema.ts');
+    const { users } = await import('../src/db/shared-schema.ts');
+    expect(getTableConfig(users).indexes.map((index) => index.config.name)).toEqual(['users_name_idx']);
     const references = [
       schema.bankTokens,
       schema.accounts,

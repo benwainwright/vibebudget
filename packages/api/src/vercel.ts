@@ -15,7 +15,8 @@ import { loadConfig } from './config.ts';
 // minute, often in a new instance, and starting opens the database: quiet
 // minutes are answered without it, so the database can sleep.
 const config = loadConfig(process.env);
-const WATCH_KEY = 'bank-watch';
+// Named anew when what's kept changes shape.
+const WATCH_KEY = 'bank-watch-2';
 const watch = createWatch(config, {
   // Vercel's Runtime Cache is shared by every instance.
   get: async () => ((await getCache().get(WATCH_KEY)) as string | null | undefined) ?? null,

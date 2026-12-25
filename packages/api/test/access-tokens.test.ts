@@ -31,7 +31,7 @@ describe('access tokens', () => {
       canChange: false,
       createdAt: NOW.toISOString(),
       lastUsedAt: null,
-      token: expect.stringMatching(/^budget_pat_[\w-]{43}$/),
+      token: expect.stringMatching(/^budget_pat_[\w-]{43}\.owner$/),
     });
     const { token } = made.body;
     expect((await withToken(token, 'GET', '/accounts')).status).toBe(200);
@@ -52,7 +52,7 @@ describe('access tokens', () => {
     expect((await withToken(token, 'POST', '/accounts', { name: 'Cash', type: 'cash' })).status).toBe(201);
     expect(await withToken(token, 'GET', '/access-tokens')).toEqual({
       status: 403,
-      body: { error: 'Access tokens are managed from the app' },
+      body: { error: 'Accounts and access tokens are managed from the app' },
     });
     expect((await withToken(token, 'POST', '/access-tokens', { name: 'More' })).status).toBe(403);
   });

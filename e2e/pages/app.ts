@@ -12,6 +12,7 @@ import { RulesPage } from './rules.ts';
 import { ScenarioEditor } from './scenario.ts';
 import { ScheduledPage } from './scheduled.ts';
 import { Shell, SignInPage } from './shell.ts';
+import { AccountPage, UsersPage } from './users.ts';
 import { AddTransactionPage, TransactionsPage } from './transactions.ts';
 
 /**
@@ -39,9 +40,13 @@ export class App {
   readonly payees: PayeesPage;
   readonly pot: PotPage;
   readonly potSettings: PotSettingsPage;
+  readonly users: UsersPage;
+  readonly account: AccountPage;
 
   constructor(readonly page: Page) {
     this.shell = new Shell(page);
+    this.users = new UsersPage(page);
+    this.account = new AccountPage(page);
     this.signIn = new SignInPage(page);
     this.home = new HomePage(page);
     this.comingUp = new ComingUpPage(page);

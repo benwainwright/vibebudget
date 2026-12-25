@@ -1,7 +1,7 @@
 import { ScenarioStore } from './scenarios.ts';
 
 export type { HistoryRow } from './history.ts';
-export { ACCESS_TOKEN_PREFIX } from './access-tokens.ts';
+export { ACCESS_TOKEN_PREFIX, accessTokenPerson } from './access-tokens.ts';
 
 export {
   type BankLink,

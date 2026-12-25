@@ -2,7 +2,7 @@ import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condi
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
-import { createTestApp } from './helpers.ts';
+import { createTestApp, ownersReport } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -218,9 +218,9 @@ describe('pots', () => {
     expect((await m.call('GET', '/pots')).body).toMatchObject({ settings: { accountId: null }, accounts: [], plan: null });
     await link();
     const cron = async () =>
-      (await (await m.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } })).json()) as {
-        pots: { error?: string };
-      };
+      ownersReport<{ pots: { error?: string } }>(
+        await m.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } }),
+      );
     expect((await cron()).pots).toMatchObject({ live: false, made: [] });
 
     const all = (await m.call('GET', '/pots/all')).body;

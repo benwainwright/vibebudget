@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { client, unwrap } from '../api.ts';
 import { notifyError } from '../notify.ts';
-import { useBankStatus } from '../queries.ts';
+import { MonzoClientForm } from '../components/MonzoClientForm.tsx';
+import { useBankStatus, useMe } from '../queries.ts';
 import { Muted, PageHeader, SelectField, TextField } from '../ui.tsx';
 
 const COUNTRIES = [
@@ -28,12 +29,35 @@ const COUNTRIES = [
 export const browser = { go: (url: string) => window.location.assign(url) };
 
 export function LinkBankPage() {
+  // Anyone but the first person has to set Monzo up before it can be linked.
+  const me = useMe();
+  const needsMonzoClient = me.data?.ownMonzoClient === false;
+  return (
+    <Flex vertical gap={16}>
+      <PageHeader title="Link a bank account" />
+      {needsMonzoClient && (
+        <Card title="Set up Monzo" style={{ maxWidth: 720 }}>
+          <MonzoClientForm />
+        </Card>
+      )}
+      <Banks quiet={me.isPending || needsMonzoClient} />
+      <div>
+        <Button type="text" href="/accounts">
+          Cancel
+        </Button>
+      </div>
+    </Flex>
+  );
+}
+
+/** The banks to choose from. `quiet` when there's something else to do if there are none. */
+function Banks({ quiet }: { quiet: boolean }) {
   const status = useBankStatus();
   const providers = status.data?.providers ?? [];
   const [chosen, setChosen] = useState<BankProviderId | null>(null);
   const provider = chosen ?? providers[0];
   if (provider) return <ChooseBank providers={providers} provider={provider} onProviderChange={setChosen} />;
-  if (status.data) return <Alert type="info" title="Bank syncing is not set up on the server." />;
+  if (status.data) return quiet ? null : <Alert type="info" title="Bank syncing is not set up on the server." />;
   return <Spin />;
 }
 
@@ -69,7 +93,6 @@ function ChooseBank({
 
   return (
     <Flex vertical gap={16}>
-      <PageHeader title="Link a bank account" />
       <Muted>
         You'll be sent to your bank to approve read-only access through {BANK_PROVIDER_NAMES[provider]}. Banks usually allow 90 to 180 days
         of access before you need to approve again.
@@ -122,11 +145,6 @@ function ChooseBank({
             </button>
           </Card>
         ))}
-      </div>
-      <div>
-        <Button type="text" href="/accounts">
-          Cancel
-        </Button>
       </div>
     </Flex>
   );

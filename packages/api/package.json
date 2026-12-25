@@ -11,7 +11,7 @@
     "dev": "tsx watch src/dev.ts",
     "start": "tsx src/server.ts",
     "mock-bank": "tsx src/mock-bank-server.ts",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "drizzle-kit generate && drizzle-kit generate --config drizzle.shared.config.ts",
     "typecheck": "tsc -p tsconfig.json",
     "mock-bank:key": "node -e \"const c=require('node:crypto'),f=require('node:fs');f.mkdirSync('.data',{recursive:true});if(!f.existsSync('.data/mock-enablebanking.pem'))f.writeFileSync('.data/mock-enablebanking.pem',c.generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}}).privateKey)\"",
     "build:vercel": "node scripts/build-vercel.mjs"

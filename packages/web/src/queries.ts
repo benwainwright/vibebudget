@@ -105,6 +105,8 @@ export const queries = {
       queryFn: () => unwrap(client.budget[':month'].categories[':id'].activity.$get({ param: { month, id } })),
       staleTime: 0,
     }),
+  me: () => queryOptions({ queryKey: ['me'], queryFn: () => unwrap(client.me.$get()) }),
+  users: () => queryOptions({ queryKey: ['users'], queryFn: () => unwrap(client.users.$get()) }),
   bankStatus: () => queryOptions({ queryKey: ['bank-status'], queryFn: () => unwrap(client.bank.status.$get()) }),
   webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: () => unwrap(client.bank.webhooks.$get()) }),
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
@@ -277,6 +279,8 @@ export const useAccounts = () => useQuery(queries.accounts());
 export const useCategories = () => useQuery(queries.categories());
 export const useBudget = (month: Month) => useQuery(queries.budget(month));
 export const useCategoryActivity = (month: Month, id: string) => useQuery(queries.categoryActivity(month, id));
+/** Whoever is signed in. */
+export const useMe = () => useQuery(queries.me());
 export const useBankStatus = () => useQuery(queries.bankStatus());
 export const useWebhooks = () => useQuery(queries.webhooks());
 
@@ -343,7 +347,7 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   ],
   '/settings/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
   '/settings/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
-  '/settings': () => [],
+  '/settings': (queryClient) => [queryClient.prefetchQuery(queries.me())],
   '/settings/pots': (queryClient) => [queryClient.prefetchQuery(queries.pots())],
   '/reports': (queryClient) => {
     const { from, to } = presetRange(DEFAULT_PRESET);

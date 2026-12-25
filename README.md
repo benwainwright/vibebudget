@@ -149,6 +149,35 @@ runs locally with one command and no database to install.
 
 The maths lives in [`packages/core/src`](packages/core/src): `budget.ts`, `autobudget.ts` and `pots.ts`.
 
+## People
+
+The app is for you and people you know. The first person is the **admin**, who
+adds and removes the others in **Settings**, **Users**. There's no signing up.
+Each person has their own budget, accounts, settings, notifications and access
+tokens, and changes their name and password in **Settings**, **Your account**.
+The admin doesn't see anyone else's budget in the app, though whoever runs the
+database can read what's in it.
+
+- **The first person** starts as `admin` (or `ADMIN_NAME`), with `APP_PASSWORD`
+  as their password until they choose another in the app. If the app was in use
+  before it had users, that budget is theirs, where it always was.
+- **Linking Monzo**: Monzo only lets a client reach the accounts of whoever
+  made it, so everyone else makes their own at
+  [developers.monzo.com](https://developers.monzo.com) and gives it to the app,
+  which says how. It's kept encrypted.
+- **Removing someone** deletes their budget for good.
+- **Forgotten password**: the admin sets a new one from **Users**. If the admin
+  forgets theirs, `update shared.users set password_hash = null, session_version = session_version + 1 where id = 'owner'`
+  in the database goes back to `APP_PASSWORD`.
+
+Each budget is a Postgres schema with the same tables: `public` for the first
+person, `budget_…` for the rest, and `shared` for who can sign in. Queries never
+name a schema, so one can't reach another budget by leaving out a condition
+(see [`budget-schema.ts`](packages/api/src/db/budget-schema.ts)). A new
+migration made with `npm run db:generate` is applied to every budget, each when
+it's next opened; it can use plain table names or `"public".`, which is taken off
+for the others.
+
 ## Repository layout
 
 ```
@@ -170,7 +199,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and sign in with the password `budget`. Data is kept
+Open http://localhost:5173 and sign in as `admin` with the password `budget`. Data is kept
 in `packages/api/.data/budget` (embedded Postgres), so it survives restarts. Copy
 `.env.example` to `.env` (or `.env.local`, which wins over `.env`) to change the
 password or other settings.
@@ -232,14 +261,14 @@ only asked for what's new and what was still pending.
 Monzo has no such limit, and doesn't say when a pot pays by card, so every
 minute the app asks it what your account and pots hold, and syncs if that has
 changed. What it saw last is kept, encrypted, in Vercel's Runtime Cache, and quiet
-minutes are answered without starting the rest of the app, so they leave the
+minutes (when nobody's has changed) are answered without starting the rest of the app, so they leave the
 database asleep: Neon's free plan would run out if it were woken every minute.
 It also syncs after an hour without changes, for payments that have settled.
 
 Monzo also tells the app about each transaction as it happens. When you link
 Monzo from the deployed app, it registers a webhook at
 `/api/webhooks/monzo/<secret>` (the secret comes from `AUTH_SECRET`, since
-Monzo doesn't sign its webhooks), and each one syncs that account straight
+Monzo doesn't sign its webhooks, and is different for each person), and each one syncs that account straight
 away. The daily sync re-registers the webhook and picks up anything a lost
 webhook missed. Monzo can't reach `localhost`, so there are no webhooks while
 developing.
@@ -303,7 +332,7 @@ to build the app, and Vercel does the rest.
 
    | Variable                                 | Value                                                          |
    | ---------------------------------------- | -------------------------------------------------------------- |
-   | `APP_PASSWORD`                           | The password you'll sign in with                               |
+   | `APP_PASSWORD`                           | The password you'll sign in with, as `admin`                   |
    | `AUTH_SECRET`                            | A long random string, e.g. `openssl rand -hex 32`              |
    | `CRON_SECRET`                            | Another long random string; Vercel sends it with cron requests |
    | `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | Your Monzo client, for Monzo                                   |
@@ -352,7 +381,8 @@ environment so every deploy waits for your approval.
 
 | Variable                                                          | Where | Purpose                                                                                     |
 | ----------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------- |
-| `APP_PASSWORD`                                                    | API   | Password you sign in with                                                                   |
+| `APP_PASSWORD`                                                    | API   | The first person's password, until they choose another in the app                           |
+| `ADMIN_NAME`                                                      | API   | The first person's name to begin with (`admin`)                                             |
 | `AUTH_SECRET`                                                     | API   | Signs session tokens (30-day sessions)                                                      |
 | `DATABASE_URL`                                                    | API   | `postgres://…`, a folder for embedded Postgres, or `memory://`                              |
 | `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET`                          | API   | Monzo Developer API client                                                                  |

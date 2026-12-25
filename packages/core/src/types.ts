@@ -380,3 +380,21 @@ export interface AccessToken {
   /** When it was last used, or null if it never has been. */
   lastUsedAt: string | null;
 }
+
+/** Someone who can sign in, each with a budget of their own. */
+export interface User {
+  id: string;
+  name: string;
+  /** Can add and remove people. */
+  isAdmin: boolean;
+  createdAt: string;
+}
+
+/** Whoever is signed in. */
+export interface Me extends User {
+  /**
+   * Whether they've given the app a Monzo client of their own, which linking
+   * Monzo needs. Null for the first person, who uses the one the app is set up with.
+   */
+  ownMonzoClient: boolean | null;
+}

@@ -186,28 +186,28 @@ describe('what the bank held at the last sync', () => {
   it('is shared by every copy of the app, and can only be read with its secret', async () => {
     const store = memoryStore();
     const first = new BankWatch(store, 'secret', client);
-    await first.remember(await first.look(accounts), MINUTE);
+    await first.remember('owner', await first.look(accounts), MINUTE);
     expect(await new BankWatch(store, 'secret', client).due()).toBeNull();
-    expect(await new BankWatch(store, 'another', client).due()).toBe('nothing to compare with');
+    expect((await new BankWatch(store, 'another', client).due())?.('owner')).toBe('nothing to compare with');
     expect(await store.get()).not.toContain('token-1');
   });
 
   it('is asked for again by the app when Monzo refuses, but not when it fails', async () => {
     const watch = new BankWatch(memoryStore(), 'secret', client);
-    await watch.remember(await watch.look(accounts), MINUTE);
+    await watch.remember('owner', await watch.look(accounts), MINUTE);
     for (const [status, why] of [
       [401, 'access ran out'],
       [403, 'access ran out'],
       [500, null],
     ] as const) {
       vi.spyOn(client, 'balance').mockRejectedValueOnce(new MonzoError(status, '{}'));
-      expect(await watch.due()).toBe(why);
+      expect((await watch.due())?.('owner') ?? null).toBe(why);
     }
   });
 
   it('is only used for the minute’s request, with the cron secret', async () => {
     const watch = new BankWatch(memoryStore(), 'secret', client);
-    await watch.remember(await watch.look(accounts), MINUTE);
+    await watch.remember('owner', await watch.look(accounts), MINUTE);
     const request = (authorization?: string) =>
       new Request('http://localhost/api/cron/quick-sync', { headers: authorization ? { authorization } : {} });
     expect(await (await quietMinute(request('Bearer cron'), 'cron', watch))?.json()).toEqual({ results: [] });

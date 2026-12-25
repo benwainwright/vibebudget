@@ -1,11 +1,16 @@
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { join } from 'node:path';
 import * as schema from './schema.ts';
+import { BudgetPool, budgetPGlite, migrateBudget } from './budget-schema.ts';
 import { convertConditions } from './convert-conditions.ts';
 
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export interface DatabaseHandle {
+  /** The first person's budget, and what's shared by everyone. */
   db: Database;
+  /** Another person's budget, kept in the schema named: created if it's new, and brought up to date. */
+  openBudget(name: string): Promise<Database>;
   close(): Promise<void>;
 }
 
@@ -40,6 +45,12 @@ export function withSslMode(url: string): string {
 /** Codes for a connection that dropped or wasn't ready, which trying again can fix. */
 const PASSING_PROBLEMS = new Set(['ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ECONNREFUSED', 'EAI_AGAIN', '57P01', '57P03', '08006', '08001']);
 
+/**
+ * Codes for making something that's just been made: another copy of the app
+ * started at the same moment, and applied the migrations first.
+ */
+const LOST_RACE = new Set(['23505', '42P06', '42P07', '42701', '42710']);
+
 /** Whether a failure is the connection dropping rather than something wrong with the database. */
 export function isPassingProblem(error: unknown): boolean {
   for (
@@ -53,6 +64,14 @@ export function isPassingProblem(error: unknown): boolean {
   return false;
 }
 
+const lostRace = (error: unknown) => LOST_RACE.has((error as { cause?: { code?: string } }).cause?.code ?? '');
+
+/** What isn't part of a budget has migrations of its own, and its own record of them. */
+const sharedMigrations = (migrationsFolder: string) => ({
+  migrationsFolder: join(migrationsFolder, 'shared'),
+  migrationsTable: '__shared_migrations',
+});
+
 /** How long to wait before each further try at setting up the database. */
 export const SETUP_RETRY_MS = [250, 1000, 3000];
 
@@ -64,6 +83,9 @@ export const SETUP_RETRY_MS = [250, 1000, 3000];
  * - `memory://` (or no url) uses an in-memory embedded Postgres (PGlite).
  * - Anything else is treated as a directory for an on-disk embedded Postgres,
  *   which is what local development uses, so there is no database to install.
+ *
+ * This is the database as a whole, and the first person's budget; `openBudget`
+ * gives anyone else's (see budget-schema.ts).
  *
  * Pending migrations from `migrationsFolder` are applied before it returns, and
  * rules and schedules from before the query language are converted to it.
@@ -86,10 +108,11 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
     for (let attempt = 0; ; attempt++) {
       try {
         await migrate(db, { migrationsFolder });
+        await migrate(db, sharedMigrations(migrationsFolder));
         break;
       } catch (error) {
         const wait = SETUP_RETRY_MS[attempt];
-        if (wait === undefined || !isPassingProblem(error)) {
+        if (wait === undefined || !(isPassingProblem(error) || lostRace(error))) {
           await pool.end();
           throw databaseProblem(error);
         }
@@ -99,7 +122,12 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
       }
     }
     await convertConditions(db as unknown as Database);
-    return { db: db as unknown as Database, close: () => pool.end() };
+    const openBudget = async (name: string) => {
+      const budget = drizzle(new BudgetPool(pool, name) as never, { schema }) as unknown as Database;
+      await migrateBudget(budget, name, migrationsFolder);
+      return budget;
+    };
+    return { db: db as unknown as Database, openBudget, close: () => pool.end() };
   }
 
   const [{ PGlite }, { drizzle }, { migrate }] = await Promise.all([
@@ -110,6 +138,12 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
   const client = new PGlite(url && url !== 'memory://' ? url : undefined);
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
+  await migrate(db, sharedMigrations(migrationsFolder));
   await convertConditions(db as unknown as Database);
-  return { db: db as unknown as Database, close: () => client.close() };
+  const openBudget = async (name: string) => {
+    const budget = drizzle(budgetPGlite(client, name) as never, { schema }) as unknown as Database;
+    await migrateBudget(budget, name, migrationsFolder);
+    return budget;
+  };
+  return { db: db as unknown as Database, openBudget, close: () => client.close() };
 }
