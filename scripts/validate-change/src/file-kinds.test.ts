@@ -6,6 +6,7 @@ import {
   isAppEntry,
   isAppWideSetting,
   isLintable,
+  isTest,
   isTestHelper,
   isUnitTestBeside,
   isWholeAppTest,
@@ -46,6 +47,11 @@ test('knows settings from code', () => {
 test('knows a test helper from a test', () => {
   expect(isTestHelper('packages/web/test/harness.tsx')).toBe(true);
   expect(isTestHelper('packages/web/test/rules.test.tsx')).toBe(false);
+});
+
+test('counts end-to-end tests as tests, but not what they share', () => {
+  expect(isTest('e2e/rules.spec.ts')).toBe(true);
+  expect(isTest('e2e/pages/rules.ts')).toBe(false);
 });
 
 test('knows the tests of a whole app', () => {
