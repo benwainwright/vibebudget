@@ -1,5 +1,5 @@
 import type { IsoDate } from '@budget/core';
-import { queryOptions } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import type { UpcomingRange } from '#src/lib/upcoming-range.ts';
@@ -12,6 +12,7 @@ export const scheduleQueries = {
       queryKey: [...UPCOMING_LISTS, from, to],
       queryFn: () => unwrap(client.recurring.upcoming.$get({ query: { from, to } })),
       staleTime: 0,
+      placeholderData: keepPreviousData,
     }),
   scheduleSuggestions: (scope: 'recent' | 'all') =>
     queryOptions({

@@ -17,7 +17,7 @@ export function useTransactionsPage({ pot }: TransactionsPageProperties) {
   const valuesFor = useQueryValues({ rows: list.rows });
   const [dialog, setDialog] = useState<DialogChoice>(null);
   const { picked, pick, pickNone } = usePicked();
-  const isBalanceShown = shown.accountId !== undefined && search.sort === 'date';
+  const isBalanceShown = shown.accountId !== undefined && list.rowsSort === 'date';
   const context = useRowContext({ ...shown, known, list: search, picked, pick, showBalance: isBalanceShown, onDialog: setDialog });
   return {
     ...search,

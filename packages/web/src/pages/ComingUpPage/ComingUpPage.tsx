@@ -6,6 +6,7 @@ import { rangeProblem } from '#src/lib/upcoming-range.ts';
 import { toIsoDate, formatMonth } from '@budget/core';
 import { Flex, Typography, Alert, Skeleton, Card } from 'antd';
 import { PageHeader } from '#src/components/PageHeader.tsx';
+import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
 import { CardTitle } from '#src/components/CardTitle.tsx';
@@ -26,13 +27,15 @@ export function ComingUpPage() {
       {upcoming.error && <Alert type="error" title={upcoming.error.message} />}
       {upcoming.isPending && <Skeleton active />}
       {upcoming.data?.length === 0 && <Muted>Nothing is scheduled between these dates.</Muted>}
-      <Flex vertical gap={16} data-testid="coming-up">
-        {months.map(([month, payments]) => (
-          <Card key={month} title={<CardTitle>{formatMonth(month)}</CardTitle>}>
-            <UpcomingPayments payments={payments} />
-          </Card>
-        ))}
-      </Flex>
+      <Outdated isOutdated={upcoming.isPlaceholderData}>
+        <Flex vertical gap={16} data-testid="coming-up">
+          {months.map(([month, payments]) => (
+            <Card key={month} title={<CardTitle>{formatMonth(month)}</CardTitle>}>
+              <UpcomingPayments payments={payments} />
+            </Card>
+          ))}
+        </Flex>
+      </Outdated>
     </Flex>
   );
 }

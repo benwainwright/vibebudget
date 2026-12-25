@@ -1,0 +1,9 @@
+.outdated {
+  animation: fade 150ms 200ms both;
+}
+
+@keyframes fade {
+  to {
+    opacity: 0.4;
+  }
+}

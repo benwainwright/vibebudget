@@ -1,5 +1,6 @@
 import { valueFor, type HistoryShow } from '@budget/core';
 import { Alert, Button, Flex, Spin } from 'antd';
+import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { AutoBudgetNote } from './AutoBudgetNote.tsx';
 import { DayEntries } from './DayEntries/DayEntries.tsx';
@@ -14,17 +15,21 @@ const NOTHING: Record<HistoryShow, string> = {
 };
 
 export function HistoryPage() {
-  const { choose, show, history, days, ...opening } = useHistoryPage();
+  const { choose, show, listed, history, days, ...opening } = useHistoryPage();
   return (
     <Flex vertical gap={16}>
       <HistoryHeader show={show} choose={choose} />
       {show === 'auto' && <AutoBudgetNote />}
       {history.isPending && <Spin />}
       {history.error && <Alert type="error" title={history.error.message} />}
-      {history.data && days.length === 0 && <Muted>{valueFor(NOTHING, show)}</Muted>}
-      {days.map(({ day, entries }) => (
-        <DayEntries key={day} day={day} happened={entries} {...opening} />
-      ))}
+      {history.data && days.length === 0 && <Muted>{valueFor(NOTHING, listed)}</Muted>}
+      <Outdated isOutdated={history.isPlaceholderData}>
+        <Flex vertical gap={16}>
+          {days.map(({ day, entries }) => (
+            <DayEntries key={day} day={day} happened={entries} {...opening} />
+          ))}
+        </Flex>
+      </Outdated>
       {history.hasNextPage && (
         <Button style={{ alignSelf: 'center' }} loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
           Show earlier

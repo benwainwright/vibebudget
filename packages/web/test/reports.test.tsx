@@ -75,6 +75,34 @@ describe('sorting transactions and their running balance', () => {
     expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
   }, 30_000);
 
+  it('keeps the rows on screen, faded, until the new ones come, but not another account’s', async () => {
+    const found = Promise.withResolvers();
+    mockApi({
+      'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/transactions': ({ query }: { query: URLSearchParams }) => {
+        if (query.get('accountId') === 'acc-2') {
+          return new Promise(() => undefined);
+        }
+        return query.has('sort') ? found.promise : page([tx('Cafe')]);
+      },
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    const row = await screen.findByTestId('transaction-Cafe');
+    await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
+    expect(screen.getByRole('columnheader', { name: /Payee/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(row).toBeInTheDocument();
+    expect(row.closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('columnheader', { name: 'Balance' })).toBeInTheDocument();
+    found.resolve(page([tx('Bakery')]));
+    expect(await screen.findByTestId('transaction-Bakery')).toBeInTheDocument();
+    expect(row).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /Savings/ }));
+    expect(screen.queryByTestId('transaction-Bakery')).not.toBeInTheDocument();
+  });
+
   it('shows the running balance for one account in date order, and reads the order from the address', async () => {
     mockApi({
       'GET /api/accounts': [account()],

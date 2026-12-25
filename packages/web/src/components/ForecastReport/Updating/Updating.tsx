@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { WorkingOut } from '#src/components/ForecastReport/WorkingOut.tsx';
 import styles from './Updating.module.css';
 
@@ -9,7 +10,7 @@ interface UpdatingProperties {
 
 export function Updating({ isUpdating, children }: UpdatingProperties) {
   return (
-    <div aria-busy={isUpdating}>
+    <div>
       {isUpdating && (
         <div className={styles['notice']}>
           <div className={styles['label']}>
@@ -17,7 +18,7 @@ export function Updating({ isUpdating, children }: UpdatingProperties) {
           </div>
         </div>
       )}
-      <div className={isUpdating ? styles['outdated'] : undefined}>{children}</div>
+      <Outdated isOutdated={isUpdating}>{children}</Outdated>
     </div>
   );
 }

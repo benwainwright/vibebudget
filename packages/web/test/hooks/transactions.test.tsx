@@ -555,6 +555,8 @@ describe('useTransactionsPage', () => {
     await hook.act(({ sortBy }) => {
       sortBy('payee');
     });
-    expect(hook.current().context.showBalance).toBe(false);
+    await waitFor(() => {
+      expect(hook.current().context.showBalance).toBe(false);
+    });
   });
 });

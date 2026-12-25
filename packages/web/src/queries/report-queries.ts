@@ -1,5 +1,5 @@
 import { type ReportKind, type IsoDate, NO_CATEGORY } from '@budget/core';
-import { queryOptions } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 
@@ -28,6 +28,7 @@ export const reportQueries = {
       queryKey: ['reports', 'spending', from, to],
       queryFn: () => unwrap(client.reports.spending.$get({ query: { from, to } })),
       staleTime: 0,
+      placeholderData: keepPreviousData,
     }),
   reportActivity: ({ from, to, kind, categoryIds }: ReportActivityFilter) =>
     queryOptions({
@@ -45,5 +46,6 @@ export const reportQueries = {
       queryKey: ['reports', 'payees', from, to],
       queryFn: () => unwrap(client.reports.payees.$get({ query: { from, to } })),
       staleTime: 0,
+      placeholderData: keepPreviousData,
     }),
 };

@@ -2,6 +2,7 @@ import { Alert, Flex } from 'antd';
 import { ActivityPanel } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { Muted } from '#src/components/Muted.tsx';
+import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { ReportHeading } from '#src/components/ReportTable/ReportHeading/ReportHeading.tsx';
 import { SpendingRows } from './SpendingRows.tsx';
 import { useSpendingTable } from './useSpendingTable.ts';
@@ -17,7 +18,11 @@ export function SpendingTable() {
       {report.error && <Alert type="error" title={report.error.message} />}
       {report.isPending && <Loading />}
       {report.data && !isAny && <Muted>No spending or income between these dates.</Muted>}
-      {isAny && <SpendingRows {...rows} />}
+      {isAny && (
+        <Outdated isOutdated={report.isPlaceholderData}>
+          <SpendingRows {...rows} />
+        </Outdated>
+      )}
       <ActivityPanel of={opened} onClose={close} />
     </Flex>
   );

@@ -1,10 +1,13 @@
 import { hasText, type HistoryShow, type HistoryCursor } from '@budget/core';
-import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { type TransactionFilters, normalise, TRANSACTION_PAGE_SIZE, sortParameters, SEARCH_PARAMETER } from './transaction-filters.ts';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { historyRequest } from './history-request.ts';
+
+const hasRows = (list: { readonly pages: readonly { readonly items: readonly unknown[] }[] } | undefined) =>
+  list?.pages.some((page) => page.items.length > 0) === true;
 
 export const transactionQueries = {
   transactions: (filters: TransactionFilters) =>
@@ -24,6 +27,10 @@ export const transactionQueries = {
         ),
       initialPageParam: null as string | null,
       getNextPageParam: (last) => last.nextCursor,
+      placeholderData: (previous, previousQuery) =>
+        (previousQuery?.queryKey[2] as TransactionFilters | undefined)?.accountId === filters.accountId && hasRows(previous)
+          ? previous
+          : undefined,
     }),
   pending: (accountId?: string) =>
     queryOptions({
@@ -66,5 +73,6 @@ export const transactionQueries = {
       initialPageParam: null as HistoryCursor | null,
       getNextPageParam: (last) => last.next,
       staleTime: 0,
+      placeholderData: keepPreviousData,
     }),
 };

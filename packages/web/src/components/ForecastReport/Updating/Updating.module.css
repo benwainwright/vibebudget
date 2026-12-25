@@ -17,18 +17,8 @@
   animation: appear 150ms 200ms both;
 }
 
-.outdated {
-  animation: fade 150ms 200ms both;
-}
-
 @keyframes appear {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes fade {
-  to {
-    opacity: 0.4;
   }
 }

@@ -1,5 +1,6 @@
 import { hasText } from '@budget/core';
 import { Flex } from 'antd';
+import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import { BulkActions } from './BulkActions/BulkActions.tsx';
@@ -25,7 +26,9 @@ export function TransactionsPage({ pot }: TransactionsPageProperties = {}) {
       {hasText(pot) ? collapseSwitch : <TransactionsHeader account={page.account}>{collapseSwitch}</TransactionsHeader>}
       <QueryInput value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
       <ListNotes {...page} />
-      <TransactionList {...page} />
+      <Outdated isOutdated={page.isOutdated}>
+        <TransactionList {...page} />
+      </Outdated>
       <BulkActions selected={page.selected} context={page.context} onClear={page.pickNone} />
       <EndOfList {...page} pot={pot} />
       <PageDialog {...page} />
