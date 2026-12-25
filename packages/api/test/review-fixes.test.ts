@@ -6,6 +6,7 @@ import {
   conditionsToQuery,
   type Condition,
 } from '@budget/core';
+import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '../src/app.ts';
 import { createTestApp, NOW } from './helpers.ts';
@@ -717,6 +718,16 @@ describe('what still points at something deleted', () => {
       cashpoint: { categoryId: null, transferAccountId: null, chosen: false },
       kept: { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings, chosen: true },
     });
+  });
+
+  it('doesn’t carry over a choice left behind by something deleted before it was cleared up', async () => {
+    const food = await category('Food');
+    await t.repository.replacePending(current, [waiting('kept', null), waiting('gone', null), waiting('nowhere', null)]);
+    await t.repository.categorisePending(current, 'kept', { categoryId: food.id, transferAccountId: null });
+    await t.repository.categorisePending(current, 'gone', { categoryId: food.id, transferAccountId: null });
+    await t.database.db.execute(sql`update pending_transactions set category_id = 'deleted' where import_id = 'gone'`);
+    await t.repository.categorisePending(current, 'nowhere', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: null });
+    expect([...(await t.repository.pendingChoices(current)).keys()]).toEqual(['kept']);
   });
 });
 
