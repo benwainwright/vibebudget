@@ -1,18 +1,14 @@
 import { ForecastLoading } from './ForecastLoading.tsx';
-import { BalanceNote } from './BalanceNote.tsx';
-import { Ledger } from './Ledger/Ledger.tsx';
+import { ForecastDetails } from './ForecastDetails.tsx';
 
 import { Updating } from './Updating/Updating.tsx';
-import { MonthTable } from './MonthTable.tsx';
-
-import { LazyCharts } from './LazyCharts.tsx';
 import { ForecastDates } from './ForecastDates.tsx';
 
 import { type Scenario } from '@budget/core';
 
 import { Flex, Alert } from 'antd';
 
-import { Muted } from '#src/components/Muted.tsx';
+import { DrawnAfter } from '#src/components/FirstRows/DrawnAfter.tsx';
 
 import { BudgetBalance } from '#src/components/BudgetBalance/BudgetBalance.tsx';
 import { LowestPoint } from './LowestPoint/LowestPoint.tsx';
@@ -35,14 +31,9 @@ export function ForecastReport({ scenario }: ForecastReportProperties) {
           <Flex vertical gap={16}>
             <BudgetBalance funding={data.funding} subject={scenario ? `“${scenario.name}”` : undefined} />
             <LowestPoint forecast={data} />
-            <LazyCharts data={data} />
-            <MonthTable data={data} />
-            {data.events.length === 0 ? (
-              <Muted>Nothing is expected in or out in this time. Add schedules or targets to see them here.</Muted>
-            ) : (
-              <Ledger isNarrow={isNarrow} data={data} />
-            )}
-            <BalanceNote />
+            <DrawnAfter>
+              <ForecastDetails isNarrow={isNarrow} data={data} />
+            </DrawnAfter>
           </Flex>
         </Updating>
       )}

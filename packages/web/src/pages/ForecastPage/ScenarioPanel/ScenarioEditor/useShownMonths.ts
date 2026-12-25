@@ -1,11 +1,11 @@
 import { addMonths, monthOf, monthRange, type IsoDate } from '@budget/core';
-import { Grid } from 'antd';
 import { useState } from 'react';
+import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 const DEFAULT_MONTHS = 12;
 
 export function useShownMonths(today: IsoDate) {
-  const isNarrow = Grid.useBreakpoint().md === false;
+  const isNarrow = !useIsAtLeast('md');
   const thisMonth = monthOf(today);
   const [count, setCount] = useState(DEFAULT_MONTHS);
   const [shown, setShown] = useState(thisMonth);

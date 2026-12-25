@@ -16,6 +16,18 @@ describe('fetching a page’s data before it opens', () => {
     expect(api.sent('GET', '/api/reports/forecast').map(({ query }) => query.toString())).toEqual(['months=12']);
   });
 
+  it('fetches the payments coming up in the next month', async () => {
+    const api = mockApi({ 'GET /api/recurring/upcoming': [] });
+    await prefetchPage(new QueryClient(), '/scheduled/coming-up');
+    expect(api.sent('GET', '/api/recurring/upcoming')).toHaveLength(1);
+  });
+
+  it('fetches the latest history', async () => {
+    const api = mockApi({ 'GET /api/history': { entries: [], next: null } });
+    await prefetchPage(new QueryClient(), '/history');
+    expect(api.sent('GET', '/api/history')).toHaveLength(1);
+  });
+
   it('fetches nothing for a page with no data to fetch ahead', async () => {
     const api = mockApi({});
     await prefetchPage(new QueryClient(), '/settings/data');

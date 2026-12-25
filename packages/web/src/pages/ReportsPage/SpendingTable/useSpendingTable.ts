@@ -1,3 +1,4 @@
+import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
 import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
 import { useSpending, useCategories } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
@@ -24,6 +25,8 @@ const datesIn = ({ from, to }: Range, month: Month | null): Pick<Range, 'from' |
   const [first, last] = [`${month}-01`, lastDayOf(month)];
   return { from: first > from ? first : from, to: last < to ? last : to };
 };
+
+const ROWS_ON_SCREEN = 20;
 
 export function useSpendingTable() {
   const { range } = useReportRange();
@@ -52,5 +55,6 @@ export function useSpendingTable() {
   const close = () => {
     setOpened(null);
   };
-  return { report, opened, close, months, income, sections, isAny, spent, left, drill };
+  const drawn = useFirstRows({ items: sections, count: ROWS_ON_SCREEN, rowsIn: (section) => section.rows.length + 1 });
+  return { report, opened, close, months, income, sections: drawn, isAny, spent, left, drill };
 }

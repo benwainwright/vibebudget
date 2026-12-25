@@ -1,15 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Grid } from 'antd';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { prefetchEverything, prefetchPage } from '#src/queries/route-data.ts';
+import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { useStartAtTop } from './useStartAtTop.ts';
 import { PAGES } from './menu-pages.tsx';
 
 const isPageAt = (to: string, pathname: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
 
 export function useLayout() {
-  const isNarrow = Grid.useBreakpoint().md === false;
+  const isNarrow = !useIsAtLeast('md');
   const [opened, setOpened] = useState(false);
   const queryClient = useQueryClient();
   const { pathname, search } = useLocation();

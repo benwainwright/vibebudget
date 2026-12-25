@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Grid } from 'antd';
+import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 export function useSlideIn() {
   const [settled, setSettled] = useState(false);
-  const isNarrow = Grid.useBreakpoint().md === false;
+  const isNarrow = !useIsAtLeast('md');
   return { settled, setSettled, isNarrow };
 }

@@ -60,7 +60,7 @@ describe('everything coming up', () => {
     await user.click(await screen.findByRole('link', { name: 'View all' }));
     expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
-    expect(asked(api)).toEqual([['2026-12-22', '2027-01-22']]);
+    expect(asked(api).at(-1)).toEqual(['2026-12-22', '2027-01-22']);
     expect(lists()).toEqual(['10 Dec 2026GymOverdue-£35.0024 Dec 2026Gym-£35.00', '21 Jan 2027Gym-£35.00']);
   });
 
@@ -113,7 +113,7 @@ describe('everything coming up', () => {
     const api = setup();
     renderApp(`${PATH}?from=2026-12-01&to=2027-02-20`);
     await screen.findByRole('heading', { name: 'February 2027' });
-    expect(asked(api)).toEqual([['2026-12-22', '2027-02-20']]);
+    expect(asked(api)[0]).toEqual(['2026-12-22', '2027-02-20']);
   });
 
   it('changes one payment, moving it to its new month straight away', async () => {

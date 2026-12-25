@@ -1,8 +1,8 @@
 import { monthRange, type Forecast, type LowestTrend, type Month } from '@budget/core';
-import { Grid } from 'antd';
 import { BELOW_ZERO, ON_HAND, POUND } from '#src/components/ForecastCharts/chart-style.ts';
 import { scale } from '#src/components/ForecastCharts/scale.ts';
 import { useLabelled } from '#src/components/ForecastCharts/useLabelled.ts';
+import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 const MOST_LABELS = { narrow: 5, wide: 14 };
 
@@ -25,7 +25,7 @@ const lowestByMonth = ({ months, trend, funding }: Forecast) =>
 export type LowestMonth = ReturnType<typeof lowestByMonth>[number];
 
 export function useLowestChart(forecast: Forecast) {
-  const mostLabels = Grid.useBreakpoint().sm === false ? MOST_LABELS.narrow : MOST_LABELS.wide;
+  const mostLabels = useIsAtLeast('sm') ? MOST_LABELS.wide : MOST_LABELS.narrow;
   const months = lowestByMonth(forecast);
   const ticks = useLabelled(months.map(({ month }) => month));
   const upright = scale(

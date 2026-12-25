@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { quietly } from '#src/lib/quietly.ts';
 import { DEFAULT_FORECAST } from '#src/lib/forecast-range.ts';
 import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
+import { upcomingRange } from '#src/lib/upcoming-range.ts';
 import { queries } from './queries.ts';
 
 async function fetchAccountTransactions(queryClient: QueryClient) {
@@ -29,6 +30,11 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
   ],
   '/settings/rules': (queryClient) => [queryClient.query(queries.rules()), queryClient.query(queries.categories())],
   '/settings/scheduled': (queryClient) => [queryClient.query(queries.recurring()), queryClient.query(queries.categories())],
+  '/scheduled/coming-up': (queryClient) => {
+    const range = upcomingRange(new URLSearchParams());
+    return [queryClient.query(queries.upcoming(range))];
+  },
+  '/history': (queryClient) => [queryClient.infiniteQuery(queries.history('all'))],
   '/settings': (queryClient) => [queryClient.query(queries.me())],
   '/settings/pots': (queryClient) => [queryClient.query(queries.pots())],
   '/reports': (queryClient) => {

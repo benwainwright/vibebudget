@@ -1,8 +1,8 @@
 import { useSettingsSections } from '#src/pages/settings/useSettingsSections.ts';
-import { Grid } from 'antd';
+import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 export function useSettingsLayout() {
   const sections = useSettingsSections();
-  const isNarrow = Grid.useBreakpoint().md === false;
+  const isNarrow = !useIsAtLeast('md');
   return { sections, isNarrow };
 }

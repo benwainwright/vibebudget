@@ -6,6 +6,7 @@ import { useIsReturning } from '#src/app/AppRoutes/useIsReturning.ts';
 import { firstRows } from '#src/components/FirstRows/first-rows.ts';
 import { Returning } from '#src/components/FirstRows/returning-context.ts';
 import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
+import { useIsAllDrawn } from '#src/components/FirstRows/useIsAllDrawn.ts';
 import { useStartAtTop } from '#src/components/Layout/useStartAtTop.ts';
 
 const items = ['a', 'b', 'c', 'd'];
@@ -83,5 +84,15 @@ describe('useStartAtTop', () => {
 
   it('leaves the place alone on going back', () => {
     expect(visit({ from: '/', to: '/rules', wrapper: Back })).toBe(300);
+  });
+});
+
+describe('useIsAllDrawn', () => {
+  it('waits for the first screen', () => {
+    const drawn: boolean[] = [];
+    renderHook(() => {
+      drawn.push(useIsAllDrawn());
+    });
+    expect([...new Set(drawn)]).toEqual([false, true]);
   });
 });

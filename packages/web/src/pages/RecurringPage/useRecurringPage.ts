@@ -1,8 +1,8 @@
 import { toIsoDate } from '@budget/core';
-import { Grid } from 'antd';
 import { useState } from 'react';
 import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
 import { useCategories, useRecurring } from '#src/queries/use-queries.ts';
+import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { inSortedOrder, isInactive } from './sorting.ts';
 import { useEditedSchedule } from './useEditedSchedule.ts';
 import { useScheduleChanges } from './useScheduleChanges.ts';
@@ -11,7 +11,7 @@ import { useScheduleSorting } from './useScheduleSorting.ts';
 const ROWS_ON_SCREEN = 10;
 
 export function useRecurringPage() {
-  const isNarrow = Grid.useBreakpoint().sm === false;
+  const isNarrow = !useIsAtLeast('sm');
   const recurring = useRecurring();
   const categories = useCategories().data?.categories ?? [];
   const all = recurring.data ?? [];

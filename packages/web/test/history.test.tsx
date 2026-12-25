@@ -186,6 +186,6 @@ describe('history', () => {
     const [newer, older] = await screen.findAllByRole('button', { name: /Auto budget assigned/ });
     expect(older).toHaveAttribute('aria-expanded', 'true');
     expect(newer).toHaveAttribute('aria-expanded', 'false');
-    expect(api.sent('GET', '/api/history')[0]?.query.get('show')).toBe('auto');
+    expect(api.sent('GET', '/api/history').map(({ query }) => query.get('show'))).toContain('auto');
   });
 });

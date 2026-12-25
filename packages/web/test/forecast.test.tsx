@@ -88,7 +88,7 @@ describe('forecast report', () => {
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £95.00 short.')).toBeInTheDocument();
     expect(screen.getByText('Payments that couldn’t be covered: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
-    expect(screen.getByText('Late')).toBeInTheDocument();
+    expect(await screen.findByText('Late')).toBeInTheDocument();
     expect(screen.getAllByText('Target')).toHaveLength(2);
     expect(screen.getByText('£5.00 of £20.00 funded')).toBeInTheDocument();
     expect(screen.getByTestId('event-Rent-2027-01-01')).toHaveTextContent('£90.00 not funded');
@@ -151,7 +151,7 @@ describe('forecast report', () => {
     expect(await screen.findByText('You’d need money set aside for longer targets on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £90.00 short, with £400.00 set aside.')).toBeInTheDocument();
     expect(screen.getByText('Payments that would use it: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
-    expect(screen.getByText('£400.00 more from set aside')).toBeInTheDocument();
+    expect(await screen.findByText('£400.00 more from set aside')).toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[6]).toHaveTextContent('£400.00');
 
     await pick(user, 'Next 6 months');
