@@ -183,9 +183,14 @@ describe('useRemoveScenario', () => {
     const onDeleted = vi.fn();
     const hook = runHook(() => useRemoveScenario(onDeleted), { routes: { 'DELETE /api/scenarios/s1': { ok: true } } });
     hook.queryClient.setQueryData(['scenarios'], [existing(), { ...existing(), id: 's2' }]);
-    await hook.act(({ mutateAsync }) => mutateAsync('s1'));
+    await hook.act((remove) => {
+      remove('s1');
+      expect(onDeleted).toHaveBeenCalledOnce();
+    });
     expect(hook.queryClient.getQueryData(['scenarios'])).toMatchObject([{ id: 's2' }]);
-    expect(onDeleted).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(hook.api.sent('DELETE', '/api/scenarios/s1')).toHaveLength(1);
+    });
   });
 });
 

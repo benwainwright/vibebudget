@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Transaction } from '@budget/core';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, TRANSFER_PAYEE, type Account, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { useSplitEditor } from '#src/components/SplitEditor/useSplitEditor.ts';
@@ -30,6 +30,8 @@ import { useTransactionNames } from '#src/pages/TransactionsPage/useTransactionN
 import { useTransactionSearch } from '#src/pages/TransactionsPage/useTransactionSearch.ts';
 import { useTransactionsHeader } from '#src/pages/TransactionsPage/TransactionsHeader/useTransactionsHeader.ts';
 import { useTransactionsPage } from '#src/pages/TransactionsPage/useTransactionsPage.ts';
+import { withBulkChanges } from '#src/pages/TransactionsPage/BulkActions/BulkEditForm/with-bulk-changes.ts';
+import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { KEEP } from '#src/pages/TransactionsPage/BulkActions/BulkEditForm/bulk-choices.ts';
 import { account, page, pendingPayment, transaction } from '#test/support/harness.tsx';
 import { runHook, submitted } from '#test/support/run-hook.tsx';
@@ -276,33 +278,37 @@ describe('useSaveTransaction', () => {
 
 describe('useBulk', () => {
   it('says what was changed, and why some weren’t', async () => {
-    const onDone = vi.fn();
+    const update = vi.fn();
     const skipped = [{ reason: 'Splits stay split.' }, { reason: 'Splits stay split.' }];
     const mutationFunction = () => Promise.resolve({ changed: 1, skipped } as never);
-    const hook = runHook(() => useBulk({ mutationFn: mutationFunction, done: 'Changed', onDone }));
+    const hook = runHook(() => useBulk({ mutationFn: mutationFunction, done: 'Changed', update }));
     await hook.act(({ mutateAsync }) => mutateAsync(null));
-    expect(onDone).toHaveBeenCalledOnce();
+    expect(update).toHaveBeenCalledWith(hook.queryClient, null);
     expect(document.body).toHaveTextContent('Changed 1 transaction; left 2 as they were: Splits stay split.');
   });
 });
 
 describe('useBulkActions', () => {
   it('opens and closes the editor, and deletes', async () => {
-    const onClear = vi.fn();
-    const hook = runHook(() => useBulkActions({ onClear }), {
-      routes: { 'POST /api/transactions/bulk-delete': { changed: 2, skipped: [] } },
+    const [removed, kept] = [transaction({ amount: -1000 }), transaction({ id: 't2' })];
+    const hook = runHook(useBulkActions, {
+      routes: { 'POST /api/transactions/bulk-delete': { changed: 1, skipped: [] } },
     });
+    const list = [...TRANSACTION_LISTS, {}];
+    hook.queryClient.setQueryData(list, { pages: [{ items: [removed, kept], nextCursor: null }], pageParams: [null] });
+    hook.queryClient.setQueryData(['accounts'], [account({ id: removed.accountId, balance: 5000 })]);
     await hook.act(({ openEditor }) => {
       openEditor();
     });
     expect(hook.current().editing).toBe(true);
     await hook.act(({ closeEditor, remove }) => {
       closeEditor();
-      return remove.mutateAsync(['t1', 't2']);
+      return remove.mutateAsync([removed]);
     });
     expect(hook.current().editing).toBe(false);
-    expect(onClear).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('POST', '/api/transactions/bulk-delete')).toEqual([{ ids: ['t1', 't2'] }]);
+    expect(hook.api.bodies('POST', '/api/transactions/bulk-delete')).toEqual([{ ids: [removed.id] }]);
+    expect(hook.queryClient.getQueryData(list)).toMatchObject({ pages: [{ items: [{ id: 't2' }] }] });
+    expect(hook.queryClient.getQueryData(['accounts'])).toMatchObject([{ balance: 6000 }]);
   });
 });
 
@@ -320,17 +326,35 @@ describe('useBulkEditForm', () => {
       routes: { 'POST /api/transactions/bulk': { changed: 2, skipped: [] } },
     });
     expect(hook.current()).toMatchObject({ isUnchanged: true, theirTags: ['fun', 'pub'] });
+    hook.queryClient.setQueryData(['dashboard'], { recent: [pendingPayment(), selected[0]] });
     await hook.act(({ setPayee }) => {
       setPayee(' Cafe ');
     });
     expect(hook.current().isUnchanged).toBe(false);
     await hook.act(({ submit }) => {
       submit(submitted());
-    });
-    await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce();
     });
     expect(hook.api.bodies('POST', '/api/transactions/bulk')).toEqual([{ ids: ['t1', 't2'], payee: 'Cafe' }]);
+    expect(hook.queryClient.getQueryData(['dashboard'])).toMatchObject({ recent: [pendingPayment(), { id: 't1', payee: 'Cafe' }] });
+  });
+});
+
+describe('withBulkChanges', () => {
+  const row = transaction({ payee: 'Shop', tags: ['pub', 'fun'] });
+
+  it('leaves the others alone', () => {
+    expect(withBulkChanges(row, { ids: ['another'], payee: 'Cafe' })).toBe(row);
+  });
+
+  it('changes only what’s asked', () => {
+    expect(withBulkChanges(row, { ids: [row.id], payee: 'Cafe' })).toEqual({ ...row, payee: 'Cafe' });
+    expect(withBulkChanges(row, { ids: [row.id], addTags: ['new', 'fun'], removeTags: ['pub'] })).toEqual({ ...row, tags: ['fun', 'new'] });
+  });
+
+  it('names a transfer as one', () => {
+    const changes = { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'savings' };
+    expect(withBulkChanges(row, { ids: [row.id], ...changes })).toMatchObject({ ...changes, payee: TRANSFER_PAYEE });
   });
 });
 

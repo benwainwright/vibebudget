@@ -1,18 +1,25 @@
+import type { Transaction } from '@budget/core';
 import { useState } from 'react';
-import { useBulk } from './useBulk.ts';
-import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { adjustBalance } from '#src/cache/lists.ts';
+import { updateTransactions } from '#src/cache/transaction-lists.ts';
+import { useBulk } from './useBulk.ts';
 
-interface UseBulkActionsInput {
-  readonly onClear: () => void;
-}
+const idsOf = (transactions: readonly Transaction[]) => transactions.map(({ id }) => id);
 
-export function useBulkActions({ onClear }: UseBulkActionsInput) {
+export function useBulkActions() {
   const [editing, setEditing] = useState(false);
   const remove = useBulk({
-    mutationFn: (ids: string[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids } })),
+    mutationFn: (removed: Transaction[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids: idsOf(removed) } })),
     done: 'Deleted',
-    onDone: onClear,
+    update: (queryClient, removed) => {
+      const ids = new Set(idsOf(removed));
+      updateTransactions(queryClient, (transaction) => (ids.has(transaction.id) ? null : transaction));
+      for (const { accountId, amount } of removed) {
+        adjustBalance({ queryClient, accountId, delta: -amount });
+      }
+    },
   });
   const openEditor = () => {
     setEditing(true);

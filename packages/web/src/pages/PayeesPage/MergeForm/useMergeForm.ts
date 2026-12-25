@@ -1,32 +1,41 @@
+import type { PayeeSummary } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
-import { type PayeeSummary } from '@budget/core';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
-import { notifySuccess, notifyError } from '#src/notify/notify.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateList } from '#src/cache/lists.ts';
+import { updateTransactions } from '#src/cache/transaction-lists.ts';
+import { notifySuccess } from '#src/notify/notify.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
-import { type MergeFormProperties } from './MergeForm.tsx';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
+import { mergedPayees, withMergedPayee, type Merge } from './merged.ts';
+import type { MergeFormProperties } from './MergeForm.tsx';
+
+interface MergeRequest extends Merge {
+  readonly shouldAddRules: boolean;
+}
+
+async function mergePayees({ names, name, shouldAddRules }: MergeRequest) {
+  const { renamed, rules } = await unwrap(client.payees.merge.$post({ json: { payees: [...names], name, addRules: shouldAddRules } }));
+  notifySuccess(
+    `Renamed ${String(renamed)} transaction${renamed === 1 ? '' : 's'} to ${name}` + (rules.length > 0 ? ' and added a rule' : ''),
+  );
+}
 
 export function useMergeForm({ payees, onDone }: MergeFormProperties) {
   const [name, setName] = useState((payees[0] as PayeeSummary).name);
   const [shouldAddRules, setAddRules] = useState(true);
-  const queryClient = useQueryClient();
-  const merge = useMutation({
-    mutationFn: () =>
-      unwrap(client.payees.merge.$post({ json: { payees: payees.map((payee) => payee.name), name, addRules: shouldAddRules } })),
-    onSuccess: ({ renamed, rules }) => {
-      notifySuccess(
-        `Renamed ${String(renamed)} transaction${renamed === 1 ? '' : 's'} to ${name.trim()}` +
-          (rules.length > 0 ? ' and added a rule' : ''),
-      );
-      onDone();
+  const merge = useOptimistic({
+    mutationFn: mergePayees,
+    affects: [...IMPORTED_DATA, ['rules']],
+    update: (queryClient, request) => {
+      updateList<PayeeSummary>({ queryClient, queryKey: ['payees'], change: (list) => mergedPayees(list, request) });
+      updateTransactions(queryClient, (transaction) => withMergedPayee(transaction, request));
     },
-    onError: notifyError,
-    onSettled: () => Promise.all([...IMPORTED_DATA, ['rules']].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    merge.mutate();
+    merge.mutate({ names: payees.map((payee) => payee.name), name: name.trim(), shouldAddRules });
+    onDone();
   };
-  return { name, setName, shouldAddRules, setAddRules, merge, submit };
+  return { name, setName, shouldAddRules, setAddRules, submit };
 }

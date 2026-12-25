@@ -499,6 +499,25 @@ describe('spending report', () => {
     expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=income&categories=income');
   }, 30_000);
 
+  it('shows the whole report when it was fetched before opening', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [],
+      'GET /api/categories': { groups, categories },
+      'GET /api/reports/spending': {
+        months: ['2026-12'],
+        rows: [...categories.map(({ id }) => row(id)), ...Array.from({ length: 30 }, (_item, index) => row(`gone-${String(index)}`))],
+        income: [],
+      },
+    });
+    const { user } = renderApp('/settings/data');
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/reports/spending')).toHaveLength(1);
+    });
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Reports' }));
+    expect(await screen.findByTestId('group-Other')).toBeInTheDocument();
+    expect(screen.getByTestId('row-Rent')).toBeInTheDocument();
+  });
+
   it('says when nothing was spent, and when the report fails', async () => {
     let isFail = false;
     mockApi({

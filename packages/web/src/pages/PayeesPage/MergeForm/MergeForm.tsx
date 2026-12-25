@@ -11,7 +11,7 @@ export interface MergeFormProperties {
 }
 
 export function MergeForm({ payees, onDone }: MergeFormProperties) {
-  const { name, setName, shouldAddRules, setAddRules, merge, submit } = useMergeForm({ payees, onDone });
+  const { name, setName, shouldAddRules, setAddRules, submit } = useMergeForm({ payees, onDone });
 
   return (
     <form onSubmit={submit} aria-label="Merge payees">
@@ -26,7 +26,7 @@ export function MergeForm({ payees, onDone }: MergeFormProperties) {
         >
           Add a rule so future transactions with these payees get this name
         </Checkbox>
-        <Button type="primary" htmlType="submit" loading={merge.isPending} disabled={name.trim() === ''}>
+        <Button type="primary" htmlType="submit" disabled={name.trim() === ''}>
           Merge
         </Button>
       </Flex>

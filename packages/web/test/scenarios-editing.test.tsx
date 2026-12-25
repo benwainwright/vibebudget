@@ -227,7 +227,7 @@ describe('scenarios editingx', () => {
       await waitFor(() => {
         expect(screen.getAllByText('Database is down').length).toBeGreaterThan(1);
       });
-      expect(screen.getByRole('table', { name: 'What each category needs' })).toBeInTheDocument();
+      expect(await screen.findByLabelText('Forecast of')).toBeInTheDocument();
     });
 
     it('says when the budget it is laid over can’t be read', async () => {

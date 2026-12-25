@@ -226,7 +226,12 @@ describe('PayeesPage', () => {
     form = await screen.findByRole('form', { name: 'Merge payees' });
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
+    expect(await screen.findByTestId('payee-Coffee')).toBeInTheDocument();
     reply = { renamed: 2, rules: [] };
+    await user.click(screen.getByLabelText('Choose Coffee'));
+    await user.click(screen.getByLabelText('Choose Tesco'));
+    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    form = await screen.findByRole('form', { name: 'Merge payees' });
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     expect(await screen.findByText('Renamed 2 transactions to Tesco')).toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose Coffee'));

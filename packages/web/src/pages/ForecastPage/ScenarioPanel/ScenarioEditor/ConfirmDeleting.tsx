@@ -15,7 +15,7 @@ export function ConfirmDeleting({ deleting, remove, setDeleting, scenario }: Rea
       cancelText="Keep"
       danger
       onConfirm={() => {
-        remove.mutate(scenario.id);
+        remove(scenario.id);
       }}
       onClose={() => {
         setDeleting(false);

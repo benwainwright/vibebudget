@@ -8,7 +8,7 @@ import type { BulkProperties } from './types.ts';
 import { useBulkActions } from './useBulkActions.ts';
 
 export function BulkActions({ selected, context, onClear }: BulkProperties) {
-  const { editing, openEditor, closeEditor, remove } = useBulkActions({ onClear });
+  const { editing, openEditor, closeEditor, remove } = useBulkActions();
   if (selected.length === 0) {
     return null;
   }

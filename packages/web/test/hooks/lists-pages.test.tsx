@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { toIsoDate, type PayeeSummary, type RecurringSummary, type Rule } from '@budget/core';
+import { toIsoDate, TRANSFER_CATEGORY_ID, type PayeeSummary, type RecurringSummary, type Rule, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
+import { mergedPayees, withMergedPayee } from '#src/pages/PayeesPage/MergeForm/merged.ts';
 import { useMergeForm } from '#src/pages/PayeesPage/MergeForm/useMergeForm.ts';
 import { useDuplicates } from '#src/pages/PayeesPage/Payees/useDuplicates.ts';
 import { useMerging } from '#src/pages/PayeesPage/Payees/useMerging.ts';
@@ -39,12 +40,39 @@ describe('useMergeForm', () => {
     const hook = runHook(() => useMergeForm({ payees: [tesco, express], onDone }), { routes: { 'POST /api/payees/merge': reply } });
     await hook.act(({ submit }) => {
       submit(submitted());
-    });
-    await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce();
     });
-    expect(document.body).toHaveTextContent(said);
+    await waitFor(() => {
+      expect(document.body).toHaveTextContent(said);
+    });
     expect(hook.api.bodies('POST', '/api/payees/merge')).toEqual([{ payees: ['Tesco', 'Tesco Express'], name: 'Tesco', addRules: true }]);
+  });
+});
+
+const seen = (known: PayeeSummary, details: Partial<PayeeSummary>) => ({ ...known, renamedFrom: 0, ...details });
+
+const from = (name: string, fields = {}): Transaction => ({ ...transaction({ payee: name }), ...fields });
+
+describe('merging payees before the server has', () => {
+  const merge = { names: ['Tesco Express', 'Cafe'], name: 'Tesco' };
+
+  it('adds them up under the name kept', () => {
+    const before = [
+      seen(express, { count: 2, lastDate: '2026-12-01', renamedFrom: 1, tags: ['shop'] }),
+      payee('Other'),
+      seen(cafe, { count: 3, lastDate: '2026-12-09' }),
+      seen(tesco, { count: 4, lastDate: '2026-12-05' }),
+    ];
+    expect(mergedPayees(before, merge)).toEqual([
+      { name: 'Tesco', count: 9, lastDate: '2026-12-09', renamedFrom: 1, tags: ['shop', 'treats'] },
+      payee('Other'),
+    ]);
+  });
+
+  it('renames their transactions, but not transfers', () => {
+    expect(withMergedPayee(from('Cafe'), merge).payee).toBe('Tesco');
+    expect(withMergedPayee(from('Other'), merge).payee).toBe('Other');
+    expect(withMergedPayee(from('Cafe', { categoryId: TRANSFER_CATEGORY_ID }), merge).payee).toBe('Cafe');
   });
 });
 

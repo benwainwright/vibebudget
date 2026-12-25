@@ -12,7 +12,7 @@ export interface BulkEditFormProperties extends Omit<BulkProperties, 'onClear'> 
 }
 
 export function BulkEditForm({ selected, context, onDone }: BulkEditFormProperties) {
-  const { submit, isSaving, isUnchanged, ...form } = useBulkEditForm({ selected, onDone });
+  const { submit, isUnchanged, ...form } = useBulkEditForm({ selected, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit transactions">
       <Flex vertical gap={16}>
@@ -21,7 +21,7 @@ export function BulkEditForm({ selected, context, onDone }: BulkEditFormProperti
         <BulkPayee {...form} />
         <TagsToAdd {...form} />
         <TagsToRemove {...form} />
-        <Button type="primary" htmlType="submit" loading={isSaving} disabled={isUnchanged}>
+        <Button type="primary" htmlType="submit" disabled={isUnchanged}>
           Change {plural(selected.length)}
         </Button>
       </Flex>

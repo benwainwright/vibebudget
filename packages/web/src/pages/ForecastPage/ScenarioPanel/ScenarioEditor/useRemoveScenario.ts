@@ -1,17 +1,21 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Scenario } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
-import { notifyError } from '#src/notify/notify.ts';
+import { updateList } from '#src/cache/lists.ts';
 import { queries } from '#src/queries/queries.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 export function useRemoveScenario(onDeleted: () => void) {
-  const queryClient = useQueryClient();
-  return useMutation({
+  const { queryKey } = queries.scenarios();
+  const { mutate } = useOptimistic({
     mutationFn: (id: string) => unwrap(client.scenarios[':id'].$delete({ param: { id } })),
-    onSuccess: (_item, id) => {
-      queryClient.setQueryData(queries.scenarios().queryKey, (list) => list?.filter((each) => each.id !== id));
-      onDeleted();
+    affects: [queryKey],
+    update: (queryClient, id) => {
+      updateList<Scenario>({ queryClient, queryKey, change: (list) => list.filter((each) => each.id !== id) });
     },
-    onError: notifyError,
   });
+  return (id: string) => {
+    mutate(id);
+    onDeleted();
+  };
 }

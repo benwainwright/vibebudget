@@ -21,10 +21,10 @@ export function BulkDelete({ remove, selected }: Readonly<BulkDeleteProperties>)
       okText="Delete"
       okButtonProps={{ danger: true }}
       onConfirm={() => {
-        remove.mutate(selected.map((transaction) => transaction.id));
+        remove.mutate(selected);
       }}
     >
-      <Button danger icon={<DeleteOutlined aria-hidden />} loading={remove.isPending}>
+      <Button danger icon={<DeleteOutlined aria-hidden />}>
         Delete
       </Button>
     </Popconfirm>

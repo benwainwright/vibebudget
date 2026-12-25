@@ -1,9 +1,9 @@
 import type { BulkResult } from '@budget/core';
-import { notifySuccess, notifyError } from '#src/notify/notify.ts';
-import { plural } from './plural.ts';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import type { QueryClient } from '@tanstack/react-query';
+import { notifySuccess } from '#src/notify/notify.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
+import { plural } from './plural.ts';
 
 function report(done: string, { changed, skipped }: BulkResult) {
   const reasons = [...new Set(skipped.map((skip) => skip.reason))];
@@ -12,26 +12,20 @@ function report(done: string, { changed, skipped }: BulkResult) {
   );
 }
 
-export function useBulk<TInput>({
-  mutationFn,
-  done,
-  onDone,
-}: {
-  mutationFn: (input: TInput) => Promise<BulkResult>;
-  done: string;
-  onDone: () => void;
-}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: (result) => {
+interface BulkInput<TInput> {
+  readonly mutationFn: (input: TInput) => Promise<BulkResult>;
+  readonly done: string;
+  readonly update: (queryClient: QueryClient, input: TInput) => void;
+}
+
+export function useBulk<TInput>({ mutationFn, done, update }: BulkInput<TInput>) {
+  return useOptimistic({
+    mutationFn: async (input: TInput) => {
+      const result = await mutationFn(input);
       report(done, result);
-      onDone();
+      return result;
     },
-    onError: notifyError,
-    onSettled: () => {
-      schedulePotSync(queryClient);
-      return Promise.all([...IMPORTED_DATA, ['tags']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-    },
+    affects: [...IMPORTED_DATA, ['tags']],
+    update,
   });
 }
