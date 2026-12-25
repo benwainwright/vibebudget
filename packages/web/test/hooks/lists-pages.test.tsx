@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { toIsoDate, TRANSFER_CATEGORY_ID, type PayeeSummary, type RecurringSummary, type Rule, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
+import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { mergedPayees, withMergedPayee } from '#src/pages/PayeesPage/MergeForm/merged.ts';
 import { useMergeForm } from '#src/pages/PayeesPage/MergeForm/useMergeForm.ts';
 import { useDuplicates } from '#src/pages/PayeesPage/Payees/useDuplicates.ts';
@@ -31,6 +32,8 @@ const [tesco, express, cafe] = [payee('Tesco'), payee('Tesco Express'), payee('C
 const names = (payees: readonly PayeeSummary[]) => payees.map(({ name }) => name);
 const schedules = [rent, gym, netflix] as unknown as RecurringSummary[];
 
+const from = (name: string, fields = {}): Transaction => ({ ...transaction({ payee: name }), ...fields });
+
 describe('useMergeForm', () => {
   it.each([
     { renamed: 1, rules: [], said: 'Renamed 1 transaction to Tesco' },
@@ -38,6 +41,8 @@ describe('useMergeForm', () => {
   ])('says “$said”', async ({ said, ...reply }) => {
     const onDone = vi.fn();
     const hook = runHook(() => useMergeForm({ payees: [tesco, express], onDone }), { routes: { 'POST /api/payees/merge': reply } });
+    const list = [...TRANSACTION_LISTS, {}];
+    hook.queryClient.setQueryData(list, { pages: [{ items: [from('Tesco Express')], nextCursor: null }], pageParams: [null] });
     await hook.act(({ submit }) => {
       submit(submitted());
       expect(onDone).toHaveBeenCalledOnce();
@@ -45,13 +50,12 @@ describe('useMergeForm', () => {
     await waitFor(() => {
       expect(document.body).toHaveTextContent(said);
     });
+    expect(hook.queryClient.getQueryData(list)).toMatchObject({ pages: [{ items: [{ payee: 'Tesco' }] }] });
     expect(hook.api.bodies('POST', '/api/payees/merge')).toEqual([{ payees: ['Tesco', 'Tesco Express'], name: 'Tesco', addRules: true }]);
   });
 });
 
 const seen = (known: PayeeSummary, details: Partial<PayeeSummary>) => ({ ...known, renamedFrom: 0, ...details });
-
-const from = (name: string, fields = {}): Transaction => ({ ...transaction({ payee: name }), ...fields });
 
 describe('merging payees before the server has', () => {
   const merge = { names: ['Tesco Express', 'Cafe'], name: 'Tesco' };
