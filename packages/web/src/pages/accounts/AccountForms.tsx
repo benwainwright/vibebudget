@@ -1,10 +1,10 @@
-import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
+import { ACCOUNT_TYPES, type Account, type AccountType, valueFor } from '@budget/core';
 import { Button, Flex } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../../api.ts';
 import { parseMoneyInput } from '../../format.ts';
 import { notifyError } from '../../notify.ts';
-import { tempId, updateList } from '../../cache.ts';
+import { temporaryId, updateList } from '../../cache.ts';
 import { useOptimistic } from '../../queries.ts';
 import { SelectField, SwitchField, TextField } from '../../ui.tsx';
 
@@ -22,7 +22,7 @@ interface NewAccount {
   onBudget: boolean;
 }
 
-export function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { name: string; type: AccountType } }) {
+export function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?: { name: string; type: AccountType } | undefined }) {
   const [name, setName] = useState(preset?.name ?? '');
   const [type, setType] = useState<AccountType>(preset?.type ?? 'current');
   const [balance, setBalance] = useState('0.00');
@@ -31,21 +31,25 @@ export function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?
     mutationFn: (input: NewAccount) => unwrap(client.accounts.$post({ json: input })),
     affects: [['accounts'], ['budget'], ['transactions']],
     update: (queryClient, { startingBalance, ...input }) => {
-      updateList<Account>(queryClient, ['accounts'], (accounts) => [
-        ...accounts,
-        {
-          id: tempId(),
-          ...input,
-          closed: false,
-          hidden: false,
-          currency: 'GBP',
-          balance: startingBalance,
-          bankBalance: null,
-          lastSyncedAt: null,
-          bank: null,
-          pot: null,
-        },
-      ]);
+      updateList<Account>({
+        queryClient,
+        queryKey: ['accounts'],
+        change: (accounts) => [
+          ...accounts,
+          {
+            id: temporaryId(),
+            ...input,
+            closed: false,
+            hidden: false,
+            currency: 'GBP',
+            balance: startingBalance,
+            bankBalance: null,
+            lastSyncedAt: null,
+            bank: null,
+            pot: null,
+          },
+        ],
+      });
     },
   });
 
@@ -66,7 +70,7 @@ export function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?
         <TextField label="Account name" value={name} onChange={setName} required />
         <SelectField
           label="Type"
-          options={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          options={ACCOUNT_TYPES.map((value) => ({ value, label: valueFor(TYPE_LABELS, value) }))}
           value={type}
           onChange={(value) => {
             setType(value as AccountType);
@@ -112,9 +116,11 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
     mutationFn: (changes: AccountChanges) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: changes })),
     affects: [['accounts'], ['budget']],
     update: (queryClient, changes) => {
-      updateList<Account>(queryClient, ['accounts'], (accounts) =>
-        accounts.map((item) => (item.id === account.id ? { ...item, ...changes } : item)),
-      );
+      updateList<Account>({
+        queryClient,
+        queryKey: ['accounts'],
+        change: (accounts) => accounts.map((item) => (item.id === account.id ? { ...item, ...changes } : item)),
+      });
     },
   });
   const submit = (event: FormEvent) => {
@@ -129,7 +135,7 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
         <TextField label="Account name" value={name} onChange={setName} required />
         <SelectField
           label="Type"
-          options={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          options={ACCOUNT_TYPES.map((value) => ({ value, label: valueFor(TYPE_LABELS, value) }))}
           value={type}
           onChange={(value) => {
             setType(value as AccountType);

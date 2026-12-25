@@ -21,52 +21,43 @@ export interface PotPaymentsRequest {
   quick: boolean;
 }
 
-export class PotPaymentsImport {
-  constructor(
-    private readonly repository: Repository,
-    private readonly linked: LinkedMonzo,
-    private readonly automation: Automation,
-    private readonly now: () => Date,
-  ) {}
+interface PotPaymentsImportParts {
+  repository: Repository;
+  linked: LinkedMonzo;
+  automation: Automation;
+  now: () => Date;
+}
 
-  async rememberBankAccounts(fetched: readonly ImportedTransaction[]): Promise<void> {
-    const known = await this.bankAccounts();
-    const found = Object.fromEntries(
-      fetched.flatMap(({ potId, potAccountId }) =>
-        potAccountId && known[potId as string] !== potAccountId ? [[potId as string, potAccountId]] : [],
-      ),
-    );
-    if (Object.keys(found).length > 0) await this.repository.settings.setSetting(POT_BANK_ACCOUNTS_KEY, { ...known, ...found });
+interface ReadInput {
+  potPaymentsRequest: PotPaymentsRequest;
+  pot: PotAccountRow;
+  potAccountId: string;
+}
+
+export class PotPaymentsImport {
+  private readonly repository: Repository;
+  private readonly linked: LinkedMonzo;
+  private readonly automation: Automation;
+  private readonly now: () => Date;
+
+  constructor({ repository, linked, automation, now }: PotPaymentsImportParts) {
+    this.repository = repository;
+    this.linked = linked;
+    this.automation = automation;
+    this.now = now;
   }
 
   private async bankAccounts(): Promise<Partial<Record<string, string>>> {
     return (await this.repository.settings.getSetting<Record<string, string>>(POT_BANK_ACCOUNTS_KEY)) ?? {};
   }
 
-  async import(request: PotPaymentsRequest): Promise<{ imported: number; owed: Map<string, Minor> }> {
-    const bankAccounts = await this.bankAccounts();
-    const read = [...request.pots.values()].flatMap((pot) => {
-      const potAccountId = bankAccounts[pot.potId];
-      return potAccountId ? [this.read(request, pot, potAccountId)] : [];
-    });
-    const owed = new Map<string, Minor>();
-    let imported = 0;
-    for (const { pot, payments } of await Promise.all(read)) {
-      if (!payments) continue;
-      const outcome = await this.record(pot, payments);
-      imported += outcome.imported;
-      owed.set(pot.potId, outcome.owed);
-    }
-    return { imported, owed };
-  }
-
-  private async read({ account, oldestPending, quick }: PotPaymentsRequest, pot: PotAccountRow, potAccountId: string) {
+  private async read({ potPaymentsRequest: { account, oldestPending, quick }, pot, potAccountId }: ReadInput) {
     const oldest = this.now().getTime() - POT_HISTORY_DAYS * MS_PER_DAY;
     const from = quick ? Date.parse(quickSyncFrom(account.lastSyncedAt as string, oldestPending.get(pot.id))) : 0;
     const since = new Date(Math.max(oldest, Date.parse(pot.createdAt), from)).toISOString();
     const monzo = this.linked.require();
     const payments = await this.linked.ask(account.bankLinkId, () =>
-      monzo.potPayments({ id: pot.potId, potAccountId }, since, account.bankLinkId),
+      monzo.potPayments({ pot: { id: pot.potId, potAccountId }, since, linkId: account.bankLinkId }),
     );
     return { pot, payments };
   }
@@ -80,5 +71,32 @@ export class PotPaymentsImport {
     const inLedger = await this.repository.imports.knownImports(pot.id, pendingIds);
     const waiting = pending.filter((payment) => !inLedger.has(payment.importId));
     return { imported: added.length, owed: sum(waiting.map((payment) => payment.amount)) };
+  }
+
+  async rememberBankAccounts(fetched: readonly ImportedTransaction[]): Promise<void> {
+    const known = await this.bankAccounts();
+    const found = Object.fromEntries(
+      fetched.flatMap(({ potId, potAccountId }) =>
+        potAccountId && known[potId as string] !== potAccountId ? [[potId as string, potAccountId]] : [],
+      ),
+    );
+    if (Object.keys(found).length > 0) await this.repository.settings.setSetting(POT_BANK_ACCOUNTS_KEY, { ...known, ...found });
+  }
+
+  async import(request: PotPaymentsRequest): Promise<{ imported: number; owed: Map<string, Minor> }> {
+    const bankAccounts = await this.bankAccounts();
+    const read = [...request.pots.values()].flatMap((pot) => {
+      const potAccountId = bankAccounts[pot.potId];
+      return potAccountId ? [this.read({ potPaymentsRequest: request, pot, potAccountId })] : [];
+    });
+    const owed = new Map<string, Minor>();
+    let imported = 0;
+    for (const { pot, payments } of await Promise.all(read)) {
+      if (!payments) continue;
+      const outcome = await this.record(pot, payments);
+      imported += outcome.imported;
+      owed.set(pot.potId, outcome.owed);
+    }
+    return { imported, owed };
   }
 }

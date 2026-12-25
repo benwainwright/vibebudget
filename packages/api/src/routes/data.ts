@@ -6,9 +6,9 @@ import type { AppContext } from './context.ts';
 import { uploadedText } from './upload.ts';
 import { HttpStatus } from '../http-status.ts';
 
-async function uploadedExport(c: Context): Promise<string> {
+async function uploadedExport(request: Context): Promise<string> {
   try {
-    return await uploadedText(c);
+    return await uploadedText(request);
   } catch {
     throw new BadRequestError('The file couldn’t be unpacked. Choose the file the export made.');
   }
@@ -16,13 +16,13 @@ async function uploadedExport(c: Context): Promise<string> {
 
 export function dataRoutes({ repository, now }: AppContext) {
   return new Hono()
-    .get('/export', async (c) =>
-      c.json(await repository.copies.exportAll(now()), HttpStatus.Ok, {
+    .get('/export', async (request) =>
+      request.json(await repository.copies.exportAll(now()), HttpStatus.Ok, {
         'content-disposition': `attachment; filename="budget-${toIsoDate(now())}.json"`,
       }),
     )
 
-    .post('/import', async (c) => {
-      return c.json(await repository.copies.importAll(parseExport(await uploadedExport(c))), HttpStatus.Ok);
+    .post('/import', async (request) => {
+      return request.json(await repository.copies.importAll(parseExport(await uploadedExport(request))), HttpStatus.Ok);
     });
 }

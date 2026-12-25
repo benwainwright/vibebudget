@@ -1,5 +1,5 @@
 import { BankOutlined, DownOutlined, RightOutlined, ThunderboltOutlined, WalletOutlined } from '@ant-design/icons';
-import { formatMonth, HISTORY_SHOWS, type HistoryShow } from '@budget/core';
+import { formatMonth, HISTORY_SHOWS, type HistoryShow, valueFor } from '@budget/core';
 import { Alert, Button, Card, Flex, Segmented, Spin, Tag, Typography } from 'antd';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -123,25 +123,25 @@ function byDay(entries: HistoryEntry[]): { day: string; entries: HistoryEntry[] 
   return days;
 }
 
-function useSeen(listed: boolean) {
+function useSeen(isListed: boolean) {
   const { data } = useAutoBudgetRuns();
   const { mutate: markSeen } = useMarkAutoBudgetSeen();
   const latest = data?.runs.find((run) => run.status !== 'running')?.startedAt;
   const unseen = data?.unseen ?? 0;
   useEffect(() => {
-    if (listed && latest && unseen > 0) markSeen(latest);
-  }, [listed, latest, unseen, markSeen]);
+    if (isListed && latest && unseen > 0) markSeen(latest);
+  }, [isListed, latest, unseen, markSeen]);
 }
 
 export function HistoryPage() {
-  const [params, setParams] = useSearchParams();
-  const show = HISTORY_SHOWS.find((candidate) => candidate === params.get('show')) ?? 'all';
+  const [parameters, setParameters] = useSearchParams();
+  const show = HISTORY_SHOWS.find((candidate) => candidate === parameters.get('show')) ?? 'all';
   const history = useHistory(show);
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
   useSeen(show === 'all' || show === 'auto');
 
   const entries = history.data?.pages.flatMap((page) => page.entries) ?? [];
-  const opened = params.get('run') ?? (show === 'auto' ? entries[0]?.id : null);
+  const opened = parameters.get('run') ?? (show === 'auto' ? entries[0]?.id : null);
   const isOpen = (id: string) => toggled.get(id) ?? id === opened;
 
   return (
@@ -152,9 +152,9 @@ export function HistoryPage() {
           <Segmented
             aria-label="Show"
             value={show}
-            options={HISTORY_SHOWS.map((value) => ({ value, label: LABELS[value] }))}
+            options={HISTORY_SHOWS.map((value) => ({ value, label: valueFor(LABELS, value) }))}
             onChange={(value) => {
-              setParams(value === 'all' ? {} : { show: value }, { replace: true });
+              setParameters(value === 'all' ? {} : { show: value }, { replace: true });
             }}
           />
         }
@@ -169,7 +169,7 @@ export function HistoryPage() {
       )}
       {history.isPending && <Spin />}
       {history.error && <Alert type="error" title={history.error.message} />}
-      {history.data && entries.length === 0 && <Muted>{NOTHING[show]}</Muted>}
+      {history.data && entries.length === 0 && <Muted>{valueFor(NOTHING, show)}</Muted>}
       {byDay(entries).map(({ day, entries: happened }) => (
         <div key={day}>
           <Typography.Title level={3} style={{ fontSize: 15, marginBottom: 8 }}>

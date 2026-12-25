@@ -28,33 +28,61 @@ interface SyncPlan {
   dateFrom: IsoDate | undefined;
 }
 
-export class AccountSync {
-  constructor(
-    private readonly repository: Repository,
-    private readonly linked: LinkedMonzo,
-    private readonly automation: Automation,
-    private readonly potAccounts: PotAccounts,
-    private readonly potPayments: PotPaymentsImport,
-    private readonly now: () => Date,
-  ) {}
+interface AccountSyncParts {
+  repository: Repository;
+  linked: LinkedMonzo;
+  automation: Automation;
+  potAccounts: PotAccounts;
+  potPayments: PotPaymentsImport;
+  now: () => Date;
+}
 
-  async sync(accountId: string, options: SyncOptions): Promise<SyncResult> {
-    const plan = await this.plan(accountId, options);
-    const { account, pots, firstSync, dateFrom } = plan;
-    const monzo = this.linked.require();
-    const reading = await this.linked.ask(account.bankLinkId, () => monzo.read(account.externalId, dateFrom, account.bankLinkId));
-    const potAccounts = await this.potAccounts.save(account, pots, reading.transactions);
-    const booked = await this.toBook(plan, reading, potAccounts);
-    const added = new Set(await this.repository.imports.importNew(accountId, booked));
-    if (dateFrom) await logDifferences(this.repository, accountId, dateFrom, { booked, balance: reading.balance });
-    const balance = reading.balance + (await this.alreadyBooked(accountId, reading.pending));
-    await this.repository.pending.replacePending(accountId, await this.automation.forImport(accountId, reading.pending));
-    await this.potPayments.rememberBankAccounts(reading.transactions);
-    const paid = await this.potPayments.import({ ...plan, pots: plan.known });
-    await this.balancePots(plan, potAccounts, reading.balance);
-    await this.markSynced(plan, potAccounts, balance, paid.owed);
-    const income = firstSync ? [] : await incomeIn(this.repository, booked, added);
-    return { accountId, imported: added.size + paid.imported, ...incomeResult(income) };
+interface UsualFromInput {
+  linkedAccount: LinkedAccount;
+  quick: boolean;
+  oldestPending: IsoDate | undefined;
+}
+
+interface ToBookInput {
+  plan: SyncPlan;
+  accountReading: AccountReading;
+  potAccounts: ReadonlyMap<string, PotAccount>;
+}
+
+interface MovesThroughPotsInput {
+  syncPlan: SyncPlan;
+  fetched: readonly ImportedTransaction[];
+  pots: ReadonlyMap<string, PotAccount>;
+}
+
+interface BalancePotsInput {
+  syncPlan: SyncPlan;
+  potAccounts: ReadonlyMap<string, PotAccount>;
+  bankBalance: Minor;
+}
+
+interface MarkSyncedInput {
+  syncPlan: SyncPlan;
+  potAccounts: ReadonlyMap<string, PotAccount>;
+  balance: Minor;
+  owed: ReadonlyMap<string, Minor>;
+}
+
+export class AccountSync {
+  private readonly repository: Repository;
+  private readonly linked: LinkedMonzo;
+  private readonly automation: Automation;
+  private readonly potAccounts: PotAccounts;
+  private readonly potPayments: PotPaymentsImport;
+  private readonly now: () => Date;
+
+  constructor({ repository, linked, automation, potAccounts, potPayments, now }: AccountSyncParts) {
+    this.repository = repository;
+    this.linked = linked;
+    this.automation = automation;
+    this.potAccounts = potAccounts;
+    this.potPayments = potPayments;
+    this.now = now;
   }
 
   private async plan(accountId: string, { full = false }: SyncOptions): Promise<SyncPlan> {
@@ -63,26 +91,22 @@ export class AccountSync {
     const pots = await this.linked.ask(account.bankLinkId, () => monzo.allPots(account.externalId, account.bankLinkId));
     const known = await this.repository.pots.potAccounts(accountId);
     const oldestPending = await this.repository.pending.oldestPending();
-    const newPot = pots.some((pot) => !pot.deleted && !known.has(pot.id));
-    const firstSync = account.lastSyncedAt === null;
-    const quick = !full && !firstSync && !newPot;
-    const usualFrom = this.usualFrom(account, quick, oldestPending.get(accountId));
-    const dateFrom = usualFrom && newPot ? earliestOf(usualFrom, daysBefore(this.now().toISOString(), POT_HISTORY_DAYS)) : usualFrom;
-    return { account, pots, known, oldestPending, firstSync, quick, dateFrom };
+    const isNewPot = pots.some((pot) => !pot.deleted && !known.has(pot.id));
+    const isFirstSync = account.lastSyncedAt === null;
+    const isQuick = !full && !isFirstSync && !isNewPot;
+    const usualFrom = this.usualFrom({ linkedAccount: account, quick: isQuick, oldestPending: oldestPending.get(accountId) });
+    const dateFrom = usualFrom && isNewPot ? earliestOf(usualFrom, daysBefore(this.now().toISOString(), POT_HISTORY_DAYS)) : usualFrom;
+    return { account, pots, known, oldestPending, firstSync: isFirstSync, quick: isQuick, dateFrom };
   }
 
-  private usualFrom({ lastSyncedAt }: LinkedAccount, quick: boolean, oldestPending: IsoDate | undefined): IsoDate | undefined {
+  private usualFrom({ linkedAccount: { lastSyncedAt }, quick, oldestPending }: UsualFromInput): IsoDate | undefined {
     if (lastSyncedAt === null) return undefined;
     return quick ? quickSyncFrom(lastSyncedAt, oldestPending) : daysBefore(lastSyncedAt, OVERLAP_DAYS);
   }
 
-  private async toBook(
-    plan: SyncPlan,
-    { transactions, balance }: AccountReading,
-    potAccounts: ReadonlyMap<string, PotAccount>,
-  ): Promise<ImportedTransaction[]> {
+  private async toBook({ plan, accountReading: { transactions, balance }, potAccounts }: ToBookInput): Promise<ImportedTransaction[]> {
     const accountId = plan.account.id;
-    const moves = await this.movesThroughPots(plan, transactions, potAccounts);
+    const moves = await this.movesThroughPots({ syncPlan: plan, fetched: transactions, pots: potAccounts });
     const others = await this.automation.forImport(
       accountId,
       transactions.filter((transaction) => !transaction.potTransfer),
@@ -93,11 +117,11 @@ export class AccountSync {
     return [...booked, ...opening].map((transaction) => ({ ...transaction, ...chosen.get(transaction.importId) }));
   }
 
-  private async movesThroughPots(
-    { account, quick, dateFrom }: SyncPlan,
-    fetched: readonly ImportedTransaction[],
-    pots: ReadonlyMap<string, PotAccount>,
-  ): Promise<ImportedTransaction[]> {
+  private async movesThroughPots({
+    syncPlan: { account, quick, dateFrom },
+    fetched,
+    pots,
+  }: MovesThroughPotsInput): Promise<ImportedTransaction[]> {
     const bills = fetched.filter((transaction) => transaction.potId && !transaction.potTransfer);
     const covered = await this.repository.imports.knownImports(
       account.id,
@@ -124,29 +148,53 @@ export class AccountSync {
     return sum(spent.filter((payment) => inLedger.has(payment.importId)).map((payment) => payment.amount));
   }
 
-  private async balancePots({ account, pots, firstSync }: SyncPlan, potAccounts: ReadonlyMap<string, PotAccount>, bankBalance: Minor) {
-    const openings = await this.potAccounts.open(account.id, pots, potAccounts);
+  private async balancePots({ syncPlan: { account, pots, firstSync }, potAccounts, bankBalance }: BalancePotsInput) {
+    const openings = await this.potAccounts.open({ accountId: account.id, pots, potAccounts });
     if (!firstSync) await this.removeRetired(account, bankBalance);
-    else if (openings !== 0) await this.repository.statements.adjustStartingBalance(account.id, openings, toIsoDate(this.now()));
+    else if (openings !== 0)
+      await this.repository.statements.adjustStartingBalance({ accountId: account.id, by: openings, today: toIsoDate(this.now()) });
   }
 
   private async removeRetired(account: LinkedAccount, bankBalance: Minor): Promise<void> {
     if ((await this.repository.transactionEdits.deleteImportedByPayee(account.id, POT_TRANSFER_PAYEE)) === 0) return;
     const { balance } = await this.repository.accounts.getAccount(account.id);
     if (bankBalance === balance) return;
-    await this.repository.statements.adjustStartingBalance(account.id, bankBalance - balance, toIsoDate(this.now()));
+    await this.repository.statements.adjustStartingBalance({
+      accountId: account.id,
+      by: bankBalance - balance,
+      today: toIsoDate(this.now()),
+    });
   }
 
-  private async markSynced(
-    { account, pots }: SyncPlan,
-    potAccounts: ReadonlyMap<string, PotAccount>,
-    balance: Minor,
-    owed: ReadonlyMap<string, Minor>,
-  ): Promise<void> {
-    await this.repository.bankLinks.markSynced(account.id, this.now().toISOString(), balance);
+  private async markSynced({ syncPlan: { account, pots }, potAccounts, balance, owed }: MarkSyncedInput): Promise<void> {
+    await this.repository.bankLinks.markSynced({ accountId: account.id, at: this.now().toISOString(), bankBalance: balance });
     for (const pot of pots) {
       const potBalance = pot.balance - (owed.get(pot.id) ?? 0);
-      await this.repository.bankLinks.markSynced(potAccounts.get(pot.id)?.accountId as string, this.now().toISOString(), potBalance);
+      await this.repository.bankLinks.markSynced({
+        accountId: potAccounts.get(pot.id)?.accountId as string,
+        at: this.now().toISOString(),
+        bankBalance: potBalance,
+      });
     }
+  }
+
+  async sync(accountId: string, options: SyncOptions): Promise<SyncResult> {
+    const plan = await this.plan(accountId, options);
+    const { account, pots, firstSync, dateFrom } = plan;
+    const monzo = this.linked.require();
+    const reading = await this.linked.ask(account.bankLinkId, () => monzo.read(account.externalId, dateFrom, account.bankLinkId));
+    const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
+    const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
+    const added = new Set(await this.repository.imports.importNew(accountId, booked));
+    if (dateFrom)
+      await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance: reading.balance } });
+    const balance = reading.balance + (await this.alreadyBooked(accountId, reading.pending));
+    await this.repository.pending.replacePending(accountId, await this.automation.forImport(accountId, reading.pending));
+    await this.potPayments.rememberBankAccounts(reading.transactions);
+    const paid = await this.potPayments.import({ ...plan, pots: plan.known });
+    await this.balancePots({ syncPlan: plan, potAccounts, bankBalance: reading.balance });
+    await this.markSynced({ syncPlan: plan, potAccounts, balance, owed: paid.owed });
+    const income = firstSync ? [] : await incomeIn({ repository: this.repository, booked, added });
+    return { accountId, imported: added.size + paid.imported, ...incomeResult(income) };
   }
 }

@@ -5,10 +5,10 @@ import { useSettingsSections } from './sections.tsx';
 
 export function SettingsLayout() {
   const sections = useSettingsSections();
-  const narrow = Grid.useBreakpoint().md === false;
+  const isNarrow = Grid.useBreakpoint().md === false;
   return (
     <Flex vertical gap={16}>
-      {narrow ? (
+      {isNarrow ? (
         <Link to="/settings">
           <LeftOutlined aria-hidden /> Settings
         </Link>

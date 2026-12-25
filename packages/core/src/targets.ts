@@ -1,3 +1,5 @@
+import { valueFor } from './lookup.ts';
+import { inTextOrder } from './collections.ts';
 import { sum, type Minor } from './money.ts';
 import { addDays, addMonths, dayPartOf, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
 import { addRepeats, longestRepeatDays, repeatDates, type RepeatUnit } from './repeats.ts';
@@ -16,8 +18,10 @@ export interface TargetRule {
   kind: TargetKind;
   mode: TargetMode;
   amount: Minor;
+
   dueDate: IsoDate | null;
   repeat: boolean;
+
   every: number;
   unit: TargetUnit;
 }
@@ -38,48 +42,64 @@ export function ruleOf(target: Partial<Omit<TargetRule, 'amount'>> & { amount: M
 
 const REPEAT_UNIT_OF: Record<TargetUnit, RepeatUnit> = { day: 'days', week: 'weeks', month: 'months', year: 'years' };
 
-export function targetDates(rule: Omit<TargetRule, 'amount' | 'mode'>, start: IsoDate, to: IsoDate): IsoDate[] {
+export function targetDates({ rule, start, to }: { rule: Omit<TargetRule, 'amount' | 'mode'>; start: IsoDate; to: IsoDate }): IsoDate[] {
   const anchor = rule.dueDate ?? LAST_DAY_ANCHOR;
   const from = rule.kind === 'custom' && anchor > start ? anchor : start;
   if (!rule.repeat) return anchor >= from && anchor <= to ? [anchor] : [];
-  return repeatDates(anchor, { count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] }, from, to);
+  return repeatDates({ anchor, repeat: { count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] }, from, to });
 }
 
 export function nextYearlyDate(rule: TargetRule & { dueDate: IsoDate }, month: Month): IsoDate {
   const first = `${month}-01`;
-  return rule.dueDate >= first ? rule.dueDate : (targetDates(rule, first, addDays(first, LONGEST_YEAR_DAYS))[0] as IsoDate);
+  return rule.dueDate >= first ? rule.dueDate : (targetDates({ rule, start: first, to: addDays(first, LONGEST_YEAR_DAYS) })[0] as IsoDate);
 }
 
 const MOST_REPEATS_IN_MONTH: Record<TargetUnit, number> = { day: LONGEST_MONTH_DAYS, week: 4, month: 1, year: 0 };
 
 export function isShortTarget({ repeat, every, unit }: Pick<TargetRule, 'repeat' | 'every' | 'unit'>): boolean {
-  return repeat && every <= MOST_REPEATS_IN_MONTH[unit];
+  return repeat && every <= valueFor(MOST_REPEATS_IN_MONTH, unit);
 }
 
-export function leftoverCounts(rule: TargetRule | null, month: Month, current: Month, spent: boolean): boolean {
-  if (month <= current || rule === null) return true;
-  if (!isShortTarget(rule)) return true;
-  return rule.mode === 'refill' && rule.unit !== 'month' && month === addMonths(current, 1) && !spent;
+interface LeftoverCountsInput {
+  rule: TargetRule | null;
+  month: Month;
+  current: Month;
+  spent: boolean;
+}
+
+export function isLeftoverCounted({ rule, month, current, spent }: LeftoverCountsInput): boolean {
+  if (rule === null || month <= current || !isShortTarget(rule)) return true;
+  const isNextMonth = month === addMonths(current, 1);
+  return isNextMonth && !spent && rule.mode === 'refill' && rule.unit !== 'month';
 }
 
 export interface TargetProgress {
   saved: Minor;
+
   total: Minor;
+
   steps: number;
+
   step: number;
+
   due: Minor;
 }
 
 export interface TargetMonth {
   need: Minor;
+
   funded: Minor;
+
   dates: IsoDate[];
+
   progress: TargetProgress | null;
 }
 
 export interface TargetFunding {
   assignedIn: (month: Month) => Minor;
+
   leftover: Minor;
+
   snoozedIn?: (month: Month) => boolean;
 }
 
@@ -88,7 +108,7 @@ function longDue(rule: TargetRule, month: Month): IsoDate {
   if (!rule.repeat) return firstDue;
   const first = `${month}-01`;
   const span = longestRepeatDays({ count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] });
-  return targetDates(rule, first, addDays(firstDue > first ? firstDue : first, span))[0] as IsoDate;
+  return targetDates({ rule, start: first, to: addDays(firstDue > first ? firstDue : first, span) })[0] as IsoDate;
 }
 
 const isByMonth = ({ unit }: TargetRule): boolean => unit === 'month' || unit === 'year';
@@ -96,23 +116,42 @@ const isByMonth = ({ unit }: TargetRule): boolean => unit === 'month' || unit ==
 export function shareDate(rule: TargetRule, month: Month): IsoDate | null {
   const due = longDue(rule, month);
   if (monthOf(due) < month) return null;
+
   const day = dayPartOf(isByMonth(rule) ? (rule.dueDate as IsoDate) : due);
-  return [`${month}-${day}`, lastDayOf(month)].sort()[0] as IsoDate;
+  return [`${month}-${day}`, lastDayOf(month)].toSorted(inTextOrder)[0] as IsoDate;
 }
 
-const never = () => false;
+const isSnoozedByDefault = () => false;
 
-export function targetMonth(rule: TargetRule, setIn: Month, month: Month, funding: TargetFunding): TargetMonth {
-  if (isShortTarget(rule)) return shortTargetMonth(rule, month, funding);
+interface TargetMonthInput {
+  rule: TargetRule;
+  setIn: Month;
+  month: Month;
+  funding: TargetFunding;
+}
+
+export function targetMonth({ rule, setIn, month, funding }: TargetMonthInput): TargetMonth {
+  if (isShortTarget(rule)) return shortTargetMonth({ rule, month, targetFunding: funding });
   const due = longDue(rule, month);
-  if (monthOf(due) < month) return { need: 0, funded: funding.assignedIn(month), dates: [], progress: null };
-  return longTargetMonth(rule, { start: firstSavingMonth(rule, due, setIn), month, due }, funding);
+  return monthOf(due) < month
+    ? { need: 0, funded: funding.assignedIn(month), dates: [], progress: null }
+    : longTargetMonth({ rule, savingRun: { start: firstSavingMonth({ rule, due, setIn }), month, due }, funding });
 }
 
-function shortTargetMonth(rule: TargetRule, month: Month, { assignedIn, leftover, snoozedIn = never }: TargetFunding): TargetMonth {
+interface ShortTargetMonthInput {
+  rule: TargetRule;
+  month: Month;
+  targetFunding: TargetFunding;
+}
+
+function shortTargetMonth({
+  rule,
+  month,
+  targetFunding: { assignedIn, leftover, snoozedIn = isSnoozedByDefault },
+}: ShortTargetMonthInput): TargetMonth {
   const assigned = assignedIn(month);
   if (snoozedIn(month)) return { need: 0, funded: assigned, dates: [], progress: null };
-  const dates = targetDates(rule, `${month}-01`, lastDayOf(month));
+  const dates = targetDates({ rule, start: `${month}-01`, to: lastDayOf(month) });
   const need = rule.amount * dates.length;
   const funded = assigned + (rule.mode === 'refill' ? leftover : 0);
   return { need, funded, dates, progress: { saved: funded, total: need, steps: dates.length, step: dates.length, due: need } };
@@ -124,19 +163,25 @@ interface SavingRun {
   due: IsoDate;
 }
 
-function firstSavingMonth(rule: TargetRule, due: IsoDate, setIn: Month): Month {
+function firstSavingMonth({ rule, due, setIn }: { rule: TargetRule; due: IsoDate; setIn: Month }): Month {
   const isFirstTime = !rule.repeat || (rule.kind === 'custom' && due === rule.dueDate);
   if (isFirstTime) return setIn;
   const afterLast = addMonths(monthOf(stepBack(rule, due)), 1);
   return afterLast > setIn ? afterLast : setIn;
 }
 
-function longTargetMonth(rule: TargetRule, { start, month, due }: SavingRun, funding: TargetFunding): TargetMonth {
-  const { assignedIn, leftover, snoozedIn = never } = funding;
+interface LongTargetMonthInput {
+  rule: TargetRule;
+  savingRun: SavingRun;
+  funding: TargetFunding;
+}
+
+function longTargetMonth({ rule, savingRun: { start, month, due }, funding }: LongTargetMonthInput): TargetMonth {
+  const { assignedIn, leftover, snoozedIn = isSnoozedByDefault } = funding;
   const assigned = assignedIn(month);
   const end = monthOf(due);
   const awake = (from: Month, to: Month) => monthRange(from, to).filter((each) => !snoozedIn(each)).length;
-  const found = rule.mode === 'refill' ? leftover : sum(monthRange(start, addMonths(month, -1)).map(assignedIn));
+  const found = rule.mode === 'refill' ? leftover : sum(monthRange(start, addMonths(month, -1)).map((month) => assignedIn(month)));
   return {
     need: snoozedIn(month) ? 0 : Math.ceil(Math.max(rule.amount - found, 0) / awake(month, end)),
     funded: assigned,
@@ -144,14 +189,23 @@ function longTargetMonth(rule: TargetRule, { start, month, due }: SavingRun, fun
     progress: {
       saved: found + assigned,
       total: rule.amount,
+
       steps: Math.max(awake(start, end), 1),
       step: awake(start, month),
-      due: dueBy(rule.amount, start, month, end, snoozedIn),
+      due: dueBy({ amount: rule.amount, start, month, end, snoozedIn }),
     },
   };
 }
 
-function dueBy(amount: Minor, start: Month, month: Month, end: Month, snoozedIn: (month: Month) => boolean): Minor {
+interface DueByInput {
+  amount: Minor;
+  start: Month;
+  month: Month;
+  end: Month;
+  snoozedIn: (month: Month) => boolean;
+}
+
+function dueBy({ amount, start, month, end, snoozedIn }: DueByInput): Minor {
   let found = 0;
   for (const each of monthRange(start, month)) {
     if (snoozedIn(each)) continue;
@@ -163,7 +217,7 @@ function dueBy(amount: Minor, start: Month, month: Month, end: Month, snoozedIn:
 
 function stepBack(rule: TargetRule, due: IsoDate): IsoDate {
   const repeat = { count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] };
-  if (!isByMonth(rule)) return addRepeats(due, repeat, -1);
-  const [found] = targetDates(rule, addRepeats(`${monthOf(due)}-01`, repeat, -1), addDays(due, -1));
+  if (!isByMonth(rule)) return addRepeats({ date: due, repeat, times: -1 });
+  const [found] = targetDates({ rule, start: addRepeats({ date: `${monthOf(due)}-01`, repeat, times: -1 }), to: addDays(due, -1) });
   return found as IsoDate;
 }

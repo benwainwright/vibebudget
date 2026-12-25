@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   completeQuery,
-  matchesQueryText,
+  isQueryTextMatch,
   withOrder,
   highlightQuery,
-  matchesQuery,
+  isQueryMatch,
   operatorsFor,
   parseQuery,
   quoteValue,
@@ -38,7 +38,7 @@ const query = (text: string): QueryNode | null => {
   if (!parsed.ok) throw new Error(parsed.error.message);
   return parsed.query;
 };
-const matches = (text: string, overrides: Partial<Searchable> = {}) => matchesQuery(query(text), item(overrides), names);
+const isMatch = (text: string, overrides: Partial<Searchable> = {}) => isQueryMatch({ query: query(text), item: item(overrides), names });
 const error = (text: string) => {
   const parsed = parseQuery(text);
   return parsed.ok ? null : parsed.error;
@@ -61,6 +61,10 @@ describe('helpers', () => {
   });
 });
 
+const at = (text: string) => completeQuery(text, text.length);
+
+const roles = (text: string) => highlightQuery(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
+
 describe('lists, order and the newer fields', () => {
   it('matches the tags its payee has, or a split part’s payee has', () => {
     const tagged = {
@@ -70,16 +74,19 @@ describe('lists, order and the newer fields', () => {
         ['Cafe', ['cafe']],
       ]),
     };
-    const check = (text: string, overrides: Partial<Searchable> = {}) => matchesQuery(query(text), item(overrides), tagged);
-    expect(check('payee.tag = shop')).toBe(true);
-    expect(check('payee.tag = cafe')).toBe(false);
-    expect(check('payee.tag = cafe', { splits: [{ categoryId: 'fun', payee: 'Cafe' }] })).toBe(true);
-    expect(check('payee.tag != shop', { payee: 'Nowhere' })).toBe(true);
-    expect(matches('payee.tag = shop')).toBe(false);
+    const isTaggedMatch = (text: string, overrides: Partial<Searchable> = {}) =>
+      isQueryMatch({ query: query(text), item: item(overrides), names: tagged });
+    expect(isTaggedMatch('payee.tag = shop')).toBe(true);
+    expect(isTaggedMatch('payee.tag = cafe')).toBe(false);
+    expect(isTaggedMatch('payee.tag = cafe', { splits: [{ categoryId: 'fun', payee: 'Cafe' }] })).toBe(true);
+    expect(isTaggedMatch('payee.tag != shop', { payee: 'Nowhere' })).toBe(true);
+
+    expect(isMatch('payee.tag = shop')).toBe(false);
   });
 
   const all = { ...names, schedules: new Map([['s1', 'Rent']]) };
-  const has = (text: string, overrides: Partial<Searchable> = {}) => matchesQuery(query(text), item(overrides), all);
+  const hasMatch = (text: string, overrides: Partial<Searchable> = {}) =>
+    isQueryMatch({ query: query(text), item: item(overrides), names: all });
 
   it('reads a list after in, where brackets and commas mean nothing elsewhere', () => {
     expect(tokenize('a [b, c] in [x, "y z"]').map((token) => token.kind)).toEqual([
@@ -94,10 +101,10 @@ describe('lists, order and the newer fields', () => {
       'list-close',
     ]);
     expect(query('category in [Fun, groceries]')).toEqual({ type: 'in', field: 'category', values: ['Fun', 'groceries'] });
-    expect(has('category in [Fun, groceries]')).toBe(true);
-    expect(has('category in [Fun]')).toBe(false);
-    expect(has('amount in [1, 25.99]')).toBe(true);
-    expect(has('category in [none]', { categoryId: null })).toBe(true);
+    expect(hasMatch('category in [Fun, groceries]')).toBe(true);
+    expect(hasMatch('category in [Fun]')).toBe(false);
+    expect(hasMatch('amount in [1, 25.99]')).toBe(true);
+    expect(hasMatch('category in [none]', { categoryId: null })).toBe(true);
     expect(error('category in Fun')?.message).toBe('Expected [ to start the list');
     expect(error('category in [Fun Rent]')?.message).toBe('Expected , or ] in the list');
     expect(error('category in [Fun,')?.message).toBe('Expected a value for category after ,');
@@ -106,27 +113,28 @@ describe('lists, order and the newer fields', () => {
   });
 
   it('matches schedules, months, settled and split, and payees of split parts', () => {
-    expect(has('schedule = rent', { recurringId: 's1' })).toBe(true);
-    expect(has('schedule = none')).toBe(true);
-    expect(has('schedule != none', { recurringId: 's1' })).toBe(true);
-    expect(has('schedule ~ old', { recurringId: 'old-id' })).toBe(true);
-    expect(has('schedule = rent')).toBe(false);
-    expect(matchesQuery(query('schedule = s1'), item({ recurringId: 's1' }), names)).toBe(true);
-    expect(has('month = 2026-12 and month > 2026-11')).toBe(true);
+    expect(hasMatch('schedule = rent', { recurringId: 's1' })).toBe(true);
+    expect(hasMatch('schedule = none')).toBe(true);
+    expect(hasMatch('schedule != none', { recurringId: 's1' })).toBe(true);
+    expect(hasMatch('schedule ~ old', { recurringId: 'old-id' })).toBe(true);
+    expect(hasMatch('schedule = rent')).toBe(false);
+    expect(isQueryMatch({ query: query('schedule = s1'), item: item({ recurringId: 's1' }), names })).toBe(true);
+    expect(hasMatch('month = 2026-12 and month > 2026-11')).toBe(true);
     expect(error('month = 2026-13')?.message).toBe('Expected a month for month, like 2026-12 or last month');
-    expect(has('settled = yes')).toBe(true);
-    expect(has('settled = no', { pending: true })).toBe(true);
-    expect(has('settled = true and split = false')).toBe(true);
+    expect(hasMatch('settled = yes')).toBe(true);
+    expect(hasMatch('settled = no', { pending: true })).toBe(true);
+    expect(hasMatch('settled = true and split = false')).toBe(true);
     expect(error('settled = maybe')?.message).toBe('Expected yes or no for settled');
     const split = { categoryId: 'split', splits: [{ categoryId: 'fun', payee: 'Cinema' }, { categoryId: 'groceries' }] };
-    expect(has('split = yes and payee = cinema and category = fun', split)).toBe(true);
-    expect(has('cinema', split)).toBe(true);
-    expect(has('text ~ cinema', split)).toBe(true);
+    expect(hasMatch('split = yes and payee = cinema and category = fun', split)).toBe(true);
+    expect(hasMatch('cinema', split)).toBe(true);
+    expect(hasMatch('text ~ cinema', split)).toBe(true);
   });
 
   it('orders by a column, either way, after the query or on its own', () => {
     expect(parseQuery('payee ~ x order by amount desc')).toMatchObject({ ok: true, order: { field: 'amount', direction: 'desc' } });
     expect(parseQuery('order by Payee')).toEqual({ ok: true, query: null, order: { field: 'payee', direction: 'asc' } });
+
     expect(query('order')).toEqual({ type: 'text', value: 'order' });
     expect(error('order by memo')?.message).toBe('Expected date, account, payee, category, amount to order by');
     expect(error('order by')?.message).toBe('Expected date, account, payee, category, amount to order by');
@@ -134,11 +142,10 @@ describe('lists, order and the newer fields', () => {
     expect(withOrder('payee ~ x order by date', { field: 'amount', direction: 'desc' })).toBe('payee ~ x order by amount desc');
     expect(withOrder('', { field: 'date', direction: 'asc' })).toBe('order by date asc');
     expect(withOrder('payee ~ x  order by date', null)).toBe('payee ~ x');
-    expect(matchesQueryText('order by date', item())).toBe(false);
+    expect(isQueryTextMatch({ text: 'order by date', item: item() })).toBe(false);
   });
 
   it('colours lists, order and errors after them', () => {
-    const roles = (text: string) => highlightQuery(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
     expect(roles('category in [Fun, "Eating out"] order by date desc x')).toEqual([
       'category:field',
       'in:operator',
@@ -163,7 +170,6 @@ describe('lists, order and the newer fields', () => {
   });
 
   it('suggests what goes in a list, and order by', () => {
-    const at = (text: string) => completeQuery(text, text.length);
     expect(at('category in ')).toMatchObject({ expect: 'list' });
     expect(at('category in [')).toMatchObject({ expect: 'value', field: 'category', inList: true });
     expect(at('category in [Fu')).toMatchObject({ expect: 'value', field: 'category', inList: true, prefix: 'Fu' });

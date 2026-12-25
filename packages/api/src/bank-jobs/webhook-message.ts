@@ -27,11 +27,10 @@ type MessageData = NonNullable<MonzoWebhookMessage['data']>;
 
 export type AccountMessage = MessageData & { account_id: string };
 
-const TRANSACTION_MESSAGES = ['transaction.created', 'transaction.updated'];
+const TRANSACTION_MESSAGES = new Set(['transaction.created', 'transaction.updated']);
 
 export function transactionIn({ type, data }: MonzoWebhookMessage): AccountMessage | null {
-  if (!TRANSACTION_MESSAGES.includes(type) || !data?.account_id) return null;
-  return { ...data, account_id: data.account_id };
+  return TRANSACTION_MESSAGES.has(type) && data?.account_id ? { ...data, account_id: data.account_id } : null;
 }
 
 export const isLeftOut = ({ decline_reason, amount }: MessageData): boolean => Boolean(decline_reason) || amount === 0;

@@ -11,12 +11,12 @@ let ids: Record<string, string>;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  current = (await api.account('Current', 200)).id;
+  current = (await api.account({ name: 'Current', startingBalance: 200 })).id;
   ids = await api.categories({ Everyday: ['Eating out', 'Fuel'] });
-  await api.transaction(current, 'Costa Coffee', -3);
-  await api.transaction(current, 'COSTA LTD', -2.5);
-  await api.transaction(current, 'Shell', -40);
-  app = await App.signedIn(browser, api);
+  await api.transaction({ accountId: current, payee: 'Costa Coffee', amount: -3 });
+  await api.transaction({ accountId: current, payee: 'COSTA LTD', amount: -2.5 });
+  await api.transaction({ accountId: current, payee: 'Shell', amount: -40 });
+  app = await App.signedIn({ browser, api });
   await app.rules.goto();
 });
 
@@ -44,10 +44,14 @@ test('previews what a new rule matches, then saves and applies it', async () => 
 });
 
 test('applies saved rules to transactions without a category', async () => {
-  await api.call('POST', '/rules', {
-    name: 'Fuel',
-    query: 'payee ~ shell',
-    categoryId: ids.Fuel,
+  await api.call({
+    method: 'POST',
+    path: '/rules',
+    data: {
+      name: 'Fuel',
+      query: 'payee ~ shell',
+      categoryId: ids['Fuel'],
+    },
   });
   await app.reload();
   await app.rules.applyRules();

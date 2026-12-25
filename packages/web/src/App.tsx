@@ -1,3 +1,4 @@
+import { valueFor } from '@budget/core';
 import { App as AntApp, ConfigProvider, type ThemeConfig } from 'antd';
 import enGB from 'antd/locale/en_GB';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
@@ -44,7 +45,7 @@ const theme: ThemeConfig = {};
 const testTheme: ThemeConfig = { token: { motion: false } };
 const THEMES = { default: theme, test: testTheme };
 
-interface ProvidersProps {
+interface ProvidersProperties {
   children: ReactNode;
   env?: 'default' | 'test';
   persist?: PersistOptions;
@@ -66,10 +67,10 @@ export const browserCache = (storage: Storage, buster: string): PersistOptions =
   buster,
 });
 
-export function Providers({ children, env = 'default', persist }: ProvidersProps) {
+export function Providers({ children, env: environment = 'default', persist }: ProvidersProperties) {
   const [client] = useState(createQueryClient);
   return (
-    <ConfigProvider theme={THEMES[env]} locale={enGB} virtual={env !== 'test'}>
+    <ConfigProvider theme={valueFor(THEMES, environment)} locale={enGB} virtual={environment !== 'test'}>
       <AntApp>
         <NotificationHolder />
         {persist ? (
@@ -100,9 +101,9 @@ const MOVED = {
 };
 
 function OldAutoBudgetPage() {
-  const params = new URLSearchParams(useLocation().search);
-  params.set('show', 'auto');
-  return <Navigate to={`/history?${params}`} replace />;
+  const parameters = new URLSearchParams(useLocation().search);
+  parameters.set('show', 'auto');
+  return <Navigate to={`/history?${parameters}`} replace />;
 }
 
 export function AppRoutes() {
@@ -127,11 +128,11 @@ export function AppRoutes() {
       void queryClient.resetQueries();
       setSignedIn(true);
     };
-    window.addEventListener(SIGNED_OUT_EVENT, signedOut);
-    window.addEventListener('storage', inAnotherTab);
+    globalThis.addEventListener(SIGNED_OUT_EVENT, signedOut);
+    globalThis.addEventListener('storage', inAnotherTab);
     return () => {
-      window.removeEventListener(SIGNED_OUT_EVENT, signedOut);
-      window.removeEventListener('storage', inAnotherTab);
+      globalThis.removeEventListener(SIGNED_OUT_EVENT, signedOut);
+      globalThis.removeEventListener('storage', inAnotherTab);
     };
   }, [queryClient]);
 

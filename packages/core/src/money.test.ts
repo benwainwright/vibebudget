@@ -7,7 +7,7 @@ describe('parseMoney', () => {
     ['-12.34', -1234],
     ['+5', 500],
     ['0.5', 50],
-    ['1,250.00', 125000],
+    ['1,250.00', 125_000],
     ['  -0.01 ', -1],
     ['-0.00', 0],
     ['3.14159', 314],
@@ -22,8 +22,8 @@ describe('parseMoney', () => {
 
 describe('money formatting', () => {
   it('formats as currency', () => {
-    expect(formatMoney(123456)).toBe('£1,234.56');
-    expect(formatMoney(-50, 'EUR', 'en-GB')).toBe('-€0.50');
+    expect(formatMoney({ amount: 123_456 })).toBe('£1,234.56');
+    expect(formatMoney({ amount: -50, currency: 'EUR', locale: 'en-GB' })).toBe('-€0.50');
   });
 
   it('formats as a decimal string', () => {

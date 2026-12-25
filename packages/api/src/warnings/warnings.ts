@@ -10,6 +10,8 @@ import {
   SECONDS_PER_DAY,
   toIsoDate,
   type IsoDate,
+  valueFor,
+  valueIfKnown,
 } from '@budget/core';
 import { createECDH, createHash } from 'node:crypto';
 import { sendNotification } from 'web-push';
@@ -65,16 +67,78 @@ export function webPushSender(authSecret: string): PushSender {
 }
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${String(names.at(-1))}`);
-const count = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
+const count = ({ amount, one, many }: { amount: number; one: string; many: string }) => `${String(amount)} ${amount === 1 ? one : many}`;
 const day = (date: IsoDate) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
+interface WarningsParts {
+  repository: Repository;
+  now: () => Date;
+  send: PushSender;
+}
+
+interface SendAllInput {
+  subscriptions: PushSubscriptionRecord[];
+  message: PushMessage;
+  origin: string;
+}
+
 export class Warnings {
-  constructor(
-    private readonly repository: Repository,
-    private readonly now: () => Date,
-    private readonly send: PushSender,
-  ) {}
+  private readonly repository: Repository;
+  private readonly now: () => Date;
+  private readonly send: PushSender;
+
+  constructor({ repository, now, send }: WarningsParts) {
+    this.repository = repository;
+    this.now = now;
+    this.send = send;
+  }
+
+  private async sendAll({ subscriptions, message, origin }: SendAllInput): Promise<PushSubscriptionRecord[]> {
+    const payload = JSON.stringify(message);
+    const kept: PushSubscriptionRecord[] = [];
+    for (const subscription of subscriptions) {
+      try {
+        await this.send(subscription, payload, origin);
+        kept.push(subscription);
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === HttpStatus.NotFound || status === HttpStatus.Gone) await this.unsubscribe(subscription.endpoint);
+        else {
+          kept.push(subscription);
+          logEvent({
+            area: 'push',
+            message: 'Couldn’t send a notification',
+            details: { card: message.card, error: (error as Error).message },
+          });
+        }
+      }
+    }
+    return kept;
+  }
+
+  private async checkLocked(origin: string): Promise<WarningCard[]> {
+    const [warnings, before, subscriptions] = await Promise.all([
+      this.current(),
+      this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
+      this.subscriptions(),
+    ]);
+    await this.repository.settings.setSetting(
+      STATE_KEY,
+      Object.fromEntries(WARNING_CARDS.map((card) => [card, valueFor(warnings, card).keys])),
+    );
+    if (before === null) return [];
+    const turned = WARNING_CARDS.filter((card) =>
+      valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
+    );
+    let devices = subscriptions;
+    for (const card of turned) {
+      const { title, body } = valueFor(warnings, card);
+      devices = await this.sendAll({ subscriptions: devices, message: { card, title, body, url: '/' }, origin });
+      logEvent({ area: 'push', message: 'Warning turned red', details: { card, devices: subscriptions.length } });
+    }
+    return turned;
+  }
 
   async current(): Promise<Record<WarningCard, Warning>> {
     const today = toIsoDate(this.now());
@@ -87,11 +151,18 @@ export class Warnings {
       this.repository.accounts.budgetChangesSince(`${addMonths(month, -1)}-01`),
       this.repository.transactions.toCategorise(month),
     ]);
-    const budget = computeBudget(input, month);
+    const budget = computeBudget({ input, month });
 
     const over = budget.groups.flatMap((group) => group.categories).filter((line) => line.available < 0);
     const period = payPeriod(recurring, today);
-    const risks = billsAtRisk(budget, recurring, matches, period, today, computeBudget(input, monthOf(period.to), month));
+    const risks = billsAtRisk({
+      budget,
+      recurring,
+      matches,
+      period,
+      today,
+      later: computeBudget({ input, month: monthOf(period.to), current: month }),
+    });
     const opening = accounts.filter((account) => account.onBudget && !account.closed).reduce((sum, account) => sum + account.balance, 0);
     const { firstShortDay, firstEmptyDay } = forecast({
       today,
@@ -103,28 +174,28 @@ export class Warnings {
       recent,
     });
 
-    const dips = firstShortDay !== null && firstShortDay !== firstEmptyDay;
-    const dipping = dips ? `You’d be using money set aside for longer targets from ${day(firstShortDay)}. ` : '';
+    const isDips = firstShortDay !== null && firstShortDay !== firstEmptyDay;
+    const dipping = isDips ? `You’d be using money set aside for longer targets from ${day(firstShortDay)}. ` : '';
 
     return {
       overspent: {
         keys: over.map((line) => line.id),
         title: over.length === 1 ? `${String(over[0]?.name)} is overspent` : `${String(over.length)} categories are overspent`,
-        body: `${list(over.map((line) => `${line.name} by ${formatMoney(-line.available)}`))}. Tap to cover it.`,
+        body: `${list(over.map((line) => `${line.name} by ${formatMoney({ amount: -line.available })}`))}. Tap to cover it.`,
       },
       bills: {
         keys: risks.map((risk) => risk.categoryId),
         title: risks.length === 1 ? `A bill might bounce` : `${String(risks.length)} bills might bounce`,
-        body: `${list(risks.map((risk) => `${risk.name} is ${formatMoney(risk.short)} short`))}. Tap to fund it.`,
+        body: `${list(risks.map((risk) => `${risk.name} is ${formatMoney({ amount: risk.short })} short`))}. Tap to fund it.`,
       },
       forecast: {
-        keys: [...(dips ? [`set-aside:${firstShortDay}`] : []), ...(firstEmptyDay ? [firstEmptyDay] : [])],
+        keys: [...(isDips ? [`set-aside:${firstShortDay}`] : []), ...(firstEmptyDay ? [firstEmptyDay] : [])],
         title: firstEmptyDay ? 'Money is forecast to run out' : 'Bills are forecast to need money you set aside',
         body: `${dipping}${firstEmptyDay ? `Your money drops below zero on ${day(firstEmptyDay)}. ` : ''}Tap to see the forecast.`,
       },
       uncategorised: {
         keys: toCategorise.map((item) => item.key),
-        title: `${count(toCategorise.length, 'transaction needs', 'transactions need')} a category`,
+        title: `${count({ amount: toCategorise.length, one: 'transaction needs', many: 'transactions need' })} a category`,
         body: 'No rule matched them. Tap to categorise them.',
       },
     };
@@ -147,59 +218,22 @@ export class Warnings {
   }
 
   async notify(message: PushMessage, origin: string): Promise<void> {
-    await this.sendAll(await this.subscriptions(), message, origin);
-  }
-
-  private async sendAll(subscriptions: PushSubscriptionRecord[], message: PushMessage, origin: string): Promise<PushSubscriptionRecord[]> {
-    const payload = JSON.stringify(message);
-    const kept: PushSubscriptionRecord[] = [];
-    for (const subscription of subscriptions) {
-      try {
-        await this.send(subscription, payload, origin);
-        kept.push(subscription);
-      } catch (error) {
-        const status = (error as { statusCode?: number }).statusCode;
-        if (status === HttpStatus.NotFound || status === HttpStatus.Gone) await this.unsubscribe(subscription.endpoint);
-        else {
-          kept.push(subscription);
-          logEvent('push', 'Couldn’t send a notification', { card: message.card, error: (error as Error).message });
-        }
-      }
-    }
-    return kept;
+    await this.sendAll({ subscriptions: await this.subscriptions(), message, origin });
   }
 
   async check(origin: string): Promise<WarningCard[]> {
     try {
-      return await withLock(
-        this.repository,
-        LOCK_KEY,
-        WARNING_LOCK,
-        this.now,
-        () => this.checkLocked(origin),
-        () => [],
-      );
+      return await withLock({
+        repository: this.repository,
+        key: LOCK_KEY,
+        times: WARNING_LOCK,
+        now: this.now,
+        work: () => this.checkLocked(origin),
+        busy: () => [],
+      });
     } catch (error) {
-      logEvent('push', 'Couldn’t check the warnings', { error: (error as Error).message });
+      logEvent({ area: 'push', message: 'Couldn’t check the warnings', details: { error: (error as Error).message } });
       return [];
     }
-  }
-
-  private async checkLocked(origin: string): Promise<WarningCard[]> {
-    const [warnings, before, subscriptions] = await Promise.all([
-      this.current(),
-      this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
-      this.subscriptions(),
-    ]);
-    await this.repository.settings.setSetting(STATE_KEY, Object.fromEntries(WARNING_CARDS.map((card) => [card, warnings[card].keys])));
-    if (before === null) return [];
-    const turned = WARNING_CARDS.filter((card) => warnings[card].keys.some((key) => !(before[card] ?? []).includes(key)));
-    let devices = subscriptions;
-    for (const card of turned) {
-      const { title, body } = warnings[card];
-      devices = await this.sendAll(devices, { card, title, body, url: '/' }, origin);
-      logEvent('push', 'Warning turned red', { card, devices: subscriptions.length });
-    }
-    return turned;
   }
 }

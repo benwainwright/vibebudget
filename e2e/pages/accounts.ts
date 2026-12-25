@@ -27,7 +27,7 @@ export class AccountsPage extends Component {
     await this.page.getByRole('button', { name: 'Add account' }).click();
     const dialog = this.dialog('Add account');
     await dialog.getByLabel('Account name').fill(name);
-    if (type) await this.pick(dialog, 'Type', type);
+    if (type) await this.pick({ within: dialog, label: 'Type', name: type });
     if (balance) await dialog.getByLabel('Current balance').fill(balance);
     if (!onBudget) await dialog.getByLabel('Include in budget').click();
     await dialog.getByRole('button', { name: 'Add account' }).click();

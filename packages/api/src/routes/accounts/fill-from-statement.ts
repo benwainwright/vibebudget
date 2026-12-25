@@ -15,47 +15,63 @@ function settledRows(rows: readonly StatementRow[], now: Date): StatementRow[] {
   return rows.filter((row) => row.date < recent);
 }
 
-async function addMissing(
-  { repository, automation }: StatementFiller,
-  accountId: string,
-  missing: readonly StatementRow[],
-): Promise<Added> {
+interface AddMissingInput {
+  statementFiller: StatementFiller;
+  accountId: string;
+  missing: readonly StatementRow[];
+}
+
+async function addMissing({ statementFiller: { repository, automation }, accountId, missing }: AddMissingInput): Promise<Added> {
   const categorised = await automation.forImport(
     accountId,
-    missing.map(({ potTransfer: _, ...row }) => row),
+    missing.map(({ potTransfer: _potTransfer, ...row }) => row),
   );
   const added = new Set(await repository.imports.importNew(accountId, categorised));
   const addedTotal = sum(categorised.filter((row) => added.has(row.importId)).map((row) => row.amount));
   return { added: added.size, addedTotal };
 }
 
-async function addPotMoves({ repository, now }: StatementFiller, accountId: string, moves: readonly StatementRow[]) {
+interface AddPotMovesInput {
+  statementFiller: StatementFiller;
+  accountId: string;
+  moves: readonly StatementRow[];
+}
+
+async function addPotMoves({ statementFiller: { repository, now }, accountId, moves }: AddPotMovesInput) {
   const added = await repository.statements.addEarlierPotMoves(accountId, moves);
   const total = sum(moves.map((move) => move.amount));
-  if (total !== 0) await repository.statements.adjustStartingBalance(accountId, -total, toIsoDate(now()));
+  if (total !== 0) await repository.statements.adjustStartingBalance({ accountId, by: -total, today: toIsoDate(now()) });
   return { added, total };
 }
 
-async function matchBank({ repository, now }: StatementFiller, accountId: string, bankBalance: Minor | null) {
+interface MatchBankInput {
+  statementFiller: StatementFiller;
+  accountId: string;
+  bankBalance: Minor | null;
+}
+
+async function matchBank({ statementFiller: { repository, now }, accountId, bankBalance }: MatchBankInput) {
   const { balance } = await repository.accounts.getAccount(accountId);
   const change = bankBalance === null ? 0 : bankBalance - balance;
-  if (change !== 0) await repository.statements.adjustStartingBalance(accountId, change, toIsoDate(now()));
+  if (change !== 0) await repository.statements.adjustStartingBalance({ accountId, by: change, today: toIsoDate(now()) });
   return { change, balance: balance + change };
 }
 
-export async function fillFromStatement(
-  filler: StatementFiller,
-  accountId: string,
-  rows: readonly StatementRow[],
-  withPotMoves: boolean,
-): Promise<StatementFill> {
+interface FillFromStatementInput {
+  filler: StatementFiller;
+  accountId: string;
+  rows: readonly StatementRow[];
+  withPotMoves: boolean;
+}
+
+export async function fillFromStatement({ filler, accountId, rows, withPotMoves }: FillFromStatementInput): Promise<StatementFill> {
   const { repository, bank, now } = filler;
   await bank.syncAccount(accountId);
   const { bankBalance } = await repository.accounts.getAccount(accountId);
   const { missing, deleted, potMoves } = await repository.statements.missingFromStatement(accountId, settledRows(rows, now()));
-  const added = await addMissing(filler, accountId, missing);
-  const moved = withPotMoves ? await addPotMoves(filler, accountId, potMoves) : { added: 0, total: 0 };
-  const matched = await matchBank(filler, accountId, bankBalance);
+  const added = await addMissing({ statementFiller: filler, accountId, missing });
+  const moved = withPotMoves ? await addPotMoves({ statementFiller: filler, accountId, moves: potMoves }) : { added: 0, total: 0 };
+  const matched = await matchBank({ statementFiller: filler, accountId, bankBalance });
   return {
     ...added,
     deleted,

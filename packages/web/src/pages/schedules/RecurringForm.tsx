@@ -11,7 +11,7 @@ import {
 import { Button, Flex, Segmented } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../../api.ts';
-import { tempId, updateList } from '../../cache.ts';
+import { temporaryId, updateList } from '../../cache.ts';
 import { CategorySelect } from '../../components/CategorySelect.tsx';
 import { FrequencyField } from '../../components/FrequencyField.tsx';
 import { QueryEditor } from '../../components/QueryEditor.tsx';
@@ -73,24 +73,27 @@ export function RecurringForm({
         : unwrap(client.recurring.$post({ json: input })),
     affects: [['recurring'], ['transactions'], ['budget']],
     update: (queryClient, input) => {
-      updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
-        series
-          ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
-          : [
-              ...list,
-              {
-                id: tempId(),
-                sortOrder: Number.MAX_SAFE_INTEGER,
-                matched: 0,
-                lastDate: null,
-                lastAmount: null,
-                nextDue: input.nextDate ?? input.anchorDate,
-                next: null,
-                settledByHand: null,
-                ...input,
-              },
-            ],
-      );
+      updateList<RecurringSummary>({
+        queryClient,
+        queryKey: ['recurring'],
+        change: (list) =>
+          series
+            ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
+            : [
+                ...list,
+                {
+                  id: temporaryId(),
+                  sortOrder: Number.MAX_SAFE_INTEGER,
+                  matched: 0,
+                  lastDate: null,
+                  lastAmount: null,
+                  nextDue: input.nextDate ?? input.anchorDate,
+                  next: null,
+                  settledByHand: null,
+                  ...input,
+                },
+              ],
+      });
     },
   });
 

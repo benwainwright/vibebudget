@@ -4,44 +4,65 @@ import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { BadRequestError } from '../../errors.ts';
 import { HttpStatus } from '../../http-status.ts';
-import { type AppContext, appAddress, idParam } from '../context.ts';
+import { type AppContext, appAddress, idParameter } from '../context.ts';
 import { uploadedText } from '../upload.ts';
 import { fillFromStatement } from './fill-from-statement.ts';
 
 const statementQuery = z.object({ potMoves: z.enum(['true', 'false']).optional() });
 
-async function uploadedStatement(c: Context): Promise<StatementRow[]> {
+async function uploadedStatement(request: Context): Promise<StatementRow[]> {
   try {
-    return parseMonzoExport(await uploadedText(c));
+    return parseMonzoExport(await uploadedText(request));
   } catch (error) {
     throw new BadRequestError((error as Error).message);
   }
 }
 
-async function syncByHand({ bank, autoBudgeter }: AppContext, accountId: string, origin: string) {
+interface SyncByHandInput {
+  appContext: AppContext;
+  accountId: string;
+  origin: string;
+}
+
+async function syncByHand({ appContext: { bank, autoBudgeter }, accountId, origin }: SyncByHandInput) {
   const before = await autoBudgeter.beforeSync();
   const result = await bank.syncAccount(accountId);
-  const autoBudget = await autoBudgeter.afterSync([result], 'sync', origin, before);
-  return { ...result, ...(autoBudget ? { autoBudget } : {}) };
+  const autoBudget = await autoBudgeter.afterSync({ results: [result], via: 'sync', origin, before });
+  return { ...result, ...(autoBudget && { autoBudget }) };
 }
 
 export function accountSyncRoutes(context: AppContext) {
   const { deps, repository, now } = context;
   return new Hono()
-    .post('/accounts/:id/unlink', zValidator('param', idParam), async (c) =>
-      c.json(await repository.bankLinks.unlinkAccount(c.req.valid('param').id), HttpStatus.Ok),
+    .post('/accounts/:id/unlink', zValidator('param', idParameter), async (request) =>
+      request.json(await repository.bankLinks.unlinkAccount(request.req.valid('param').id), HttpStatus.Ok),
     )
 
-    .post('/accounts/:id/statement', zValidator('param', idParam), zValidator('query', statementQuery), async (c) => {
-      const withPotMoves = c.req.valid('query').potMoves === 'true';
-      return c.json(await fillFromStatement(context, c.req.valid('param').id, await uploadedStatement(c), withPotMoves), HttpStatus.Ok);
+    .post('/accounts/:id/statement', zValidator('param', idParameter), zValidator('query', statementQuery), async (request) => {
+      const isWithPotMoves = request.req.valid('query').potMoves === 'true';
+      return request.json(
+        await fillFromStatement({
+          filler: context,
+          accountId: request.req.valid('param').id,
+          rows: await uploadedStatement(request),
+          withPotMoves: isWithPotMoves,
+        }),
+        HttpStatus.Ok,
+      );
     })
 
-    .post('/accounts/:id/reconcile', zValidator('param', idParam), async (c) =>
-      c.json(await repository.accounts.reconcileAccount(c.req.valid('param').id, toIsoDate(now())), HttpStatus.Ok),
+    .post('/accounts/:id/reconcile', zValidator('param', idParameter), async (request) =>
+      request.json(await repository.accounts.reconcileAccount(request.req.valid('param').id, toIsoDate(now())), HttpStatus.Ok),
     )
 
-    .post('/accounts/:id/sync', zValidator('param', idParam), async (c) =>
-      c.json(await syncByHand(context, c.req.valid('param').id, new URL(appAddress(deps, c)).origin), HttpStatus.Ok),
+    .post('/accounts/:id/sync', zValidator('param', idParameter), async (request) =>
+      request.json(
+        await syncByHand({
+          appContext: context,
+          accountId: request.req.valid('param').id,
+          origin: new URL(appAddress(deps, request)).origin,
+        }),
+        HttpStatus.Ok,
+      ),
     );
 }

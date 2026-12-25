@@ -10,7 +10,13 @@ export interface DrillDown {
   open: (month: string | null) => void;
 }
 
-const cell = (amount: number, strong = false, press?: { label: string; open: () => void }) => (
+interface CellInput {
+  amount: number;
+  strong?: boolean;
+  press?: { label: string; open: () => void } | undefined;
+}
+
+const cell = ({ amount, strong = false, press }: CellInput) => (
   <td className="num" style={{ fontWeight: strong ? 600 : undefined, color: amount === 0 ? 'rgba(0,0,0,0.45)' : undefined }}>
     {amount === 0 ? (
       '–'
@@ -24,7 +30,7 @@ const cell = (amount: number, strong = false, press?: { label: string; open: () 
   </td>
 );
 
-export const totals = (amounts: number[], strong = false, drill?: DrillDown) => {
+export const totals = ({ amounts, strong = false, drill }: { amounts: number[]; strong?: boolean; drill?: DrillDown }) => {
   const press = (month: string | null) =>
     drill && {
       label: `${drill.name}, ${month === null ? 'total' : shortMonth(month)}`,
@@ -36,10 +42,10 @@ export const totals = (amounts: number[], strong = false, drill?: DrillDown) => 
   return (
     <>
       {amounts.map((amount, index) => (
-        <Fragment key={index}>{cell(amount, strong, press(drill?.months[index] ?? null))}</Fragment>
+        <Fragment key={index}>{cell({ amount, strong, press: press(drill?.months.at(index) ?? null) })}</Fragment>
       ))}
-      {cell(total, true, press(null))}
-      {cell(Math.round(total / amounts.length), strong)}
+      {cell({ amount: total, strong: true, press: press(null) })}
+      {cell({ amount: Math.round(total / amounts.length), strong })}
     </>
   );
 };

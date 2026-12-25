@@ -1,4 +1,7 @@
-import { TRANSACTION_SORTS, type SortOrder, type TransactionSort } from '../types.ts';
+import { valueFor, valueIfKnown } from '../lookup.ts';
+import type { SortOrder, TransactionSort } from '../types.ts';
+
+export { TRANSACTION_SORTS as ORDER_FIELDS } from '../types.ts';
 
 export type QueryFieldKind = 'text' | 'money' | 'date' | 'month' | 'day' | 'direction' | 'flag';
 
@@ -41,14 +44,12 @@ const TEXT_OPERATORS: QueryOperator[] = ['=', '!=', '~', '!~', '^', '~~', 'in'];
 const ORDER_OPERATORS: QueryOperator[] = ['=', '!=', '<', '<=', '>', '>=', 'in'];
 
 export function operatorsFor(field: QueryField): QueryOperator[] {
-  const { kind } = QUERY_FIELDS[field];
+  const { kind } = valueFor(QUERY_FIELDS, field);
   if (kind === 'text') return TEXT_OPERATORS;
   if (kind === 'flag') return ['=', '!='];
   if (kind === 'direction') return ['=', '!=', 'in'];
   return ORDER_OPERATORS;
 }
-
-export const ORDER_FIELDS = TRANSACTION_SORTS;
 
 export interface QueryOrder {
   field: TransactionSort;
@@ -68,17 +69,21 @@ export type Keyword = (typeof QUERY_KEYWORDS)[number];
 
 export interface QueryToken {
   kind: 'word' | 'string' | 'operator' | 'open' | 'close' | 'list-open' | 'list-close' | 'comma' | 'unknown';
+
   text: string;
+
   value: string;
   start: number;
   end: number;
+
   unterminated?: boolean;
 }
 
 const OPERATOR_TEXTS = Object.keys(QUERY_OPERATORS)
   .filter((operator) => operator !== 'in')
-  .sort((a, b) => b.length - a.length);
+  .toSorted((first, second) => second.length - first.length);
 const WORD_END = /[\s()"=!~^<>]/;
+
 export const LIST_WORD_END = /[\s()"=!~^<>,\]]/;
 
 export const lower = (text: string) => text.toLowerCase();
@@ -94,55 +99,69 @@ function readString(text: string, start: number): QueryToken {
     value += text.charAt(end);
     end++;
   }
-  const closed = end < text.length;
-  if (closed) end++;
-  return { kind: 'string', text: text.slice(start, end), value, start, end, ...(closed ? {} : { unterminated: true }) };
+  const isClosed = end < text.length;
+  if (isClosed) end++;
+  return { kind: 'string', text: text.slice(start, end), value, start, end, ...(!isClosed && { unterminated: true }) };
 }
 
-function readWord(text: string, start: number, ends: RegExp): QueryToken {
+function readWord({ text, start, ends }: { text: string; start: number; ends: RegExp }): QueryToken {
   let end = start;
   while (end < text.length && !ends.test(text.charAt(end))) end++;
-  return tokenAt(text, 'word', start, end);
+  return tokenAt({ text, kind: 'word', start, end });
 }
 
-function tokenAt(text: string, kind: QueryToken['kind'], start: number, end: number): QueryToken {
+function tokenAt({ text, kind, start, end }: { text: string; kind: QueryToken['kind']; start: number; end: number }): QueryToken {
   const written = text.slice(start, end);
   return { kind, text: written, value: written, start, end };
 }
 
-function readListPart(text: string, start: number, previous: QueryToken | undefined, inList: boolean): QueryToken | null {
-  const char = text.charAt(start);
-  if (char === '[' && !inList && isKeyword(previous, 'in')) return tokenAt(text, 'list-open', start, start + 1);
-  if (char === ']' && inList) return tokenAt(text, 'list-close', start, start + 1);
-  return char === ',' && inList ? tokenAt(text, 'comma', start, start + 1) : null;
+interface ReadListPartInput {
+  text: string;
+  start: number;
+  previous: QueryToken | undefined;
+  inList: boolean;
 }
 
-function readToken(text: string, start: number, previous: QueryToken | undefined, inList: boolean): QueryToken {
+function readListPart({ text, start, previous, inList }: ReadListPartInput): QueryToken | null {
   const char = text.charAt(start);
-  const bracket = BRACKETS[char];
-  if (bracket) return tokenAt(text, bracket, start, start + 1);
-  const listPart = readListPart(text, start, previous, inList);
+  if (char === '[' && !inList && isKeyword(previous, 'in')) return tokenAt({ text, kind: 'list-open', start, end: start + 1 });
+  if (char === ']' && inList) return tokenAt({ text, kind: 'list-close', start, end: start + 1 });
+  return char === ',' && inList ? tokenAt({ text, kind: 'comma', start, end: start + 1 }) : null;
+}
+
+interface ReadTokenInput {
+  text: string;
+  start: number;
+  previous: QueryToken | undefined;
+  inList: boolean;
+}
+
+function readToken({ text, start, previous, inList }: ReadTokenInput): QueryToken {
+  const char = text.charAt(start);
+  const bracket = valueIfKnown(BRACKETS, char);
+  if (bracket) return tokenAt({ text, kind: bracket, start, end: start + 1 });
+  const listPart = readListPart({ text, start, previous, inList });
   if (listPart) return listPart;
   if (char === '"') return readString(text, start);
   const operator = OPERATOR_TEXTS.find((candidate) => text.startsWith(candidate, start));
-  if (operator) return tokenAt(text, 'operator', start, start + operator.length);
-  if (char === '!') return tokenAt(text, 'unknown', start, start + 1);
-  return readWord(text, start, inList ? LIST_WORD_END : WORD_END);
+  if (operator) return tokenAt({ text, kind: 'operator', start, end: start + operator.length });
+  if (char === '!') return tokenAt({ text, kind: 'unknown', start, end: start + 1 });
+  return readWord({ text, start, ends: inList ? LIST_WORD_END : WORD_END });
 }
 
 export function tokenize(text: string): QueryToken[] {
   const tokens: QueryToken[] = [];
   let at = 0;
-  let inList = false;
+  let isInList = false;
   while (at < text.length) {
     if (/\s/.test(text.charAt(at))) {
       at++;
       continue;
     }
-    const token = readToken(text, at, tokens.at(-1), inList);
+    const token = readToken({ text, start: at, previous: tokens.at(-1), inList: isInList });
     tokens.push(token);
-    if (token.kind === 'list-open') inList = true;
-    if (token.kind === 'list-close') inList = false;
+    if (token.kind === 'list-open') isInList = true;
+    else if (token.kind === 'list-close') isInList = false;
     at = token.end;
   }
   return tokens;

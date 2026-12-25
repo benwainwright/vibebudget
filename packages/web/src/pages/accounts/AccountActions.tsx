@@ -26,9 +26,11 @@ export function BalanceCheck({ account }: { account: Account }) {
     mutationFn: (id: string) => unwrap(client.accounts[':id'].reconcile.$post({ param: { id } })),
     affects: [['accounts'], ['budget'], ['transactions']],
     update: (queryClient, id) => {
-      updateList<Account>(queryClient, ['accounts'], (accounts) =>
-        accounts.map((item) => (item.id === id ? { ...item, balance: account.bankBalance as number } : item)),
-      );
+      updateList<Account>({
+        queryClient,
+        queryKey: ['accounts'],
+        change: (accounts) => accounts.map((item) => (item.id === id ? { ...item, balance: account.bankBalance as number } : item)),
+      });
     },
   });
   if (account.bankBalance === null || account.bankBalance === account.balance) return null;
@@ -54,28 +56,32 @@ export function BalanceCheck({ account }: { account: Account }) {
 export function AccountActions({ account }: { account: Account }) {
   const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | 'statement' | null>(null);
   const hide = useOptimistic({
-    mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
+    mutationFn: (isHidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden: isHidden } })),
     affects: [['accounts']],
     update: (queryClient, hidden) => {
-      updateList<Account>(queryClient, ['accounts'], (accounts) =>
-        accounts.map((item) => (item.id === account.id ? { ...item, hidden } : item)),
-      );
+      updateList<Account>({
+        queryClient,
+        queryKey: ['accounts'],
+        change: (accounts) => accounts.map((item) => (item.id === account.id ? { ...item, hidden } : item)),
+      });
     },
   });
   const unlink = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].unlink.$post({ param: { id } })),
     affects: [['accounts'], ['pots']],
     update: (queryClient, id) => {
-      updateList<Account>(queryClient, ['accounts'], (accounts) =>
-        accounts.map((item) => (item.id === id ? { ...item, bank: null } : item)),
-      );
+      updateList<Account>({
+        queryClient,
+        queryKey: ['accounts'],
+        change: (accounts) => accounts.map((item) => (item.id === id ? { ...item, bank: null } : item)),
+      });
     },
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].$delete({ param: { id } })),
     affects: [['accounts'], ['budget'], ['transactions'], ['pots']],
     update: (queryClient, id) => {
-      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.filter((item) => item.id !== id));
+      updateList<Account>({ queryClient, queryKey: ['accounts'], change: (accounts) => accounts.filter((item) => item.id !== id) });
     },
   });
 

@@ -1,9 +1,10 @@
+import { definedOnly } from '@budget/core';
 import type { IsoDate } from '@budget/core';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Button, DatePicker, Flex, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useSearchParams } from 'react-router';
-import { RANGE_PRESETS, rangeFromParams, stepRange, type RangePreset, type ReportRange } from '../reportRange.ts';
+import { RANGE_PRESETS, rangeFromParameters, stepRange, type RangePreset, type ReportRange } from '../reportRange.ts';
 
 const CUSTOM = 'custom';
 
@@ -13,17 +14,17 @@ export function pickedRange(dates: [Dayjs | null, Dayjs | null] | null, before: 
 }
 
 export function useReportRange() {
-  const [params, setParams] = useSearchParams();
-  const range = rangeFromParams(params);
-  const change = (next: { preset: RangePreset } | ReportRange) => {
-    const updated = new URLSearchParams(params);
+  const [parameters, setParameters] = useSearchParams();
+  const range = rangeFromParameters(parameters);
+  const change = (next: ReportRange | { preset: RangePreset }) => {
+    const updated = new URLSearchParams(parameters);
     for (const key of ['range', 'from', 'to']) updated.delete(key);
     if ('preset' in next) updated.set('range', next.preset);
     else {
       updated.set('from', next.from);
       updated.set('to', next.to);
     }
-    setParams(updated, { replace: true });
+    setParameters(updated, { replace: true });
   };
   return { range, change };
 }
@@ -32,7 +33,7 @@ export function ReportRangePicker({
   range,
   onChange,
 }: {
-  range: ReturnType<typeof rangeFromParams>;
+  range: ReturnType<typeof rangeFromParameters>;
   onChange: ReturnType<typeof useReportRange>['change'];
 }) {
   return (
@@ -65,7 +66,7 @@ export function DatesFields<Preset extends string>({
 }: {
   range: ReportRange & { preset: Preset | null };
   presets: readonly { value: Preset; label: string }[];
-  onChange: (next: { preset: Preset } | ReportRange) => void;
+  onChange: (next: ReportRange | { preset: Preset }) => void;
   first?: IsoDate;
   last?: IsoDate;
 }) {
@@ -82,8 +83,8 @@ export function DatesFields<Preset extends string>({
         aria-label="From and to"
         allowClear={false}
         format="D MMM YYYY"
-        minDate={first ? dayjs(first) : undefined}
-        maxDate={last ? dayjs(last) : undefined}
+        {...definedOnly({ minDate: first ? dayjs(first) : undefined, maxDate: last ? dayjs(last) : undefined })}
+
         value={[dayjs(range.from), dayjs(range.to)]}
         onChange={(dates) => {
           onChange(pickedRange(dates, range));

@@ -19,7 +19,7 @@ import { formatDate, money, parseMoneyInput } from '../format.ts';
 import { Field, Muted, NumberField, PlainButton, SelectField, SwitchField, TextField } from '../ui.tsx';
 import { FocusOnceOpen, SlideIn } from './SlideIn.tsx';
 
-interface Props {
+interface Properties {
   name: string;
   month: Month;
   rule: TargetRule | null;
@@ -31,7 +31,7 @@ interface Props {
   disabled?: boolean;
   onSave: (rule: TargetRule | null) => void;
   onReset: (before: TargetRule) => void;
-  onSnooze: (snoozed: boolean) => void;
+  onSnooze: (isSnoozed: boolean) => void;
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -58,14 +58,16 @@ export function describeTarget(rule: TargetRule): string {
   const amount = money(rule.amount);
   const due = rule.dueDate;
   switch (rule.kind) {
-    case 'weekly':
+    case 'weekly': {
       return `${amount} every ${String(WEEKDAYS[weekday(due as string)])}`;
+    }
     case 'monthly': {
       const day = due === null ? LAST_DAY : Number(due.slice(8));
       return `${amount} by the ${day === LAST_DAY ? 'last day' : ordinal(day)} of each month`;
     }
-    case 'yearly':
+    case 'yearly': {
       return `${amount} by ${formatDate(due as string).replace(/ \d{4}$/, '')} each year`;
+    }
     case 'custom': {
       if (!rule.repeat) return `${amount} by ${formatDate(due as string)}`;
       const unit = rule.unit + (rule.every === 1 ? '' : 's');
@@ -74,7 +76,20 @@ export function describeTarget(rule: TargetRule): string {
   }
 }
 
-export function TargetEditor({ name, month, rule, need, funded, setHere, before, snoozed, disabled, onSave, onReset, onSnooze }: Props) {
+export function TargetEditor({
+  name,
+  month,
+  rule,
+  need,
+  funded,
+  setHere,
+  before,
+  snoozed,
+  disabled,
+  onSave,
+  onReset,
+  onSnooze,
+}: Properties) {
   const toGo = need === null || snoozed ? 0 : Math.max(need - funded, 0);
   const [opened, setOpened] = useState(false);
   const [shown, setShown] = useState(false);
@@ -168,8 +183,8 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
 
 function snoozeEffect(rule: TargetRule, month: Month): string {
   if (isShortTarget(rule)) return `It’s back as normal in ${formatMonth(addMonths(month, 1))}.`;
-  const dueNow = targetDates(rule, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1)).length > 0;
-  return dueNow
+  const isDueNow = targetDates({ rule, start: `${month}-01`, to: addDays(`${addMonths(month, 1)}-01`, -1) }).length > 0;
+  return isDueNow
     ? 'It’s due this month, so there are no later months to make up the difference before then.'
     : 'The other months up to when it’s due make up the difference.';
 }
@@ -183,7 +198,7 @@ export function Snooze({
   month: Month;
   rule: TargetRule;
   snoozed: boolean;
-  onChange: (snoozed: boolean) => void;
+  onChange: (isSnoozed: boolean) => void;
 }) {
   return (
     <Flex vertical gap={8} align="flex-start" className="target-action">
@@ -214,9 +229,9 @@ export function TargetForm({
   month: Month;
   rule: TargetRule | null;
   setHere: boolean;
-  extra?: (short: boolean) => ReactNode;
+  extra?: (isShort: boolean) => ReactNode;
   onCancel: () => void;
-  onDelete?: () => void;
+  onDelete?: (() => void) | undefined;
   onSave: (rule: TargetRule) => void;
 }) {
   const [kind, setKind] = useState<TargetKind>(rule?.kind ?? 'monthly');
@@ -257,8 +272,8 @@ export function TargetForm({
       setProblem('Enter an amount, such as 46 or 12.50');
       return;
     }
-    const needsDate = kind === 'yearly' || kind === 'custom';
-    if (needsDate && !date) {
+    const isNeedsDate = kind === 'yearly' || kind === 'custom';
+    if (isNeedsDate && !date) {
       setProblem('Choose when it’s due');
       return;
     }
@@ -278,9 +293,9 @@ export function TargetForm({
     <form onSubmit={submit}>
       <Flex vertical gap={16}>
         <Muted small>
-          {rule !== null && !setHere
-            ? `Carried on from an earlier month. Saving applies from ${formatMonth(month)} on.`
-            : `Applies from ${formatMonth(month)} until a later month sets another.`}
+          {rule === null || setHere
+            ? `Applies from ${formatMonth(month)} until a later month sets another.`
+            : `Carried on from an earlier month. Saving applies from ${formatMonth(month)} on.`}
         </Muted>
         <Segmented<TargetKind>
           block
@@ -324,7 +339,7 @@ export function TargetForm({
               setDayOfMonth(Number(next));
             }}
             options={[
-              ...Array.from({ length: LAST_DAY - 1 }, (_, index) => ({ value: String(index + 1), label: `The ${ordinal(index + 1)}` })),
+              ...Array.from({ length: LAST_DAY - 1 }, (_item, index) => ({ value: String(index + 1), label: `The ${ordinal(index + 1)}` })),
               { value: String(LAST_DAY), label: 'Last day of the month' },
             ]}
           />

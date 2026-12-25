@@ -5,21 +5,26 @@ export interface QueryError {
 }
 
 export class ParseError extends Error {
-  constructor(
-    message: string,
-    readonly start: number,
-    readonly end: number,
-  ) {
+  readonly start: number;
+  readonly end: number;
+
+  constructor({ message, start, end }: QueryError) {
     super(message);
+    this.start = start;
+    this.end = end;
   }
 }
 
-export function parsedOrError<Parsed extends object>(parse: () => Parsed): ({ ok: true } & Parsed) | { ok: false; error: QueryError } {
+type Parse<Parsed> = ({ ok: true } & Parsed) | { ok: false; error: QueryError };
+
+export function parsedOrError<Parsed extends object>(parse: () => Parsed): Parse<Parsed> {
+  let result: Parse<Parsed>;
   try {
-    return { ok: true, ...parse() };
+    result = { ok: true, ...parse() };
   } catch (error) {
     if (!(error instanceof ParseError)) throw error;
     const { message, start, end } = error;
-    return { ok: false, error: { message, start, end } };
+    result = { ok: false, error: { message, start, end } };
   }
+  return result;
 }

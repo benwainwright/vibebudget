@@ -14,10 +14,12 @@ export interface ApiRequest {
   headers: Headers;
 }
 
-type Reply = unknown | { status: number; body: unknown };
-type Handler = Reply | ((request: ApiRequest) => Reply | Promise<Reply>);
+type Handler = (request: ApiRequest) => unknown;
 
-export function mockApi(routes: Record<string, Handler>) {
+const hasStatus = (reply: unknown): reply is { status: number; body: unknown } =>
+  typeof reply === 'object' && reply !== null && 'status' in reply && 'body' in reply;
+
+export function mockApi(routes: Record<string, unknown>) {
   const requests: ApiRequest[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -32,17 +34,18 @@ export function mockApi(routes: Record<string, Handler>) {
     requests.push(request);
     const handler = routes[`${method} ${url.pathname}`];
     if (handler === undefined) {
-      return new Response(JSON.stringify({ error: `No mock for ${method} ${url.pathname}` }), { status: 404 });
+      return Response.json({ error: `No mock for ${method} ${url.pathname}` }, { status: 404 });
     }
-    const reply = typeof handler === 'function' ? await (handler as (request: ApiRequest) => Reply)(request) : handler;
-    const { status, body } =
-      reply && typeof reply === 'object' && 'status' in reply && 'body' in reply
-        ? (reply as { status: number; body: unknown })
-        : { status: 200, body: reply };
-    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    const reply = typeof handler === 'function' ? await (handler as Handler)(request) : handler;
+    const { status, body } = hasStatus(reply) ? reply : { status: 200, body: reply };
+    return Response.json(body, { status, headers: { 'content-type': 'application/json' } });
   });
   vi.stubGlobal('fetch', fetch);
-  return { fetch, requests, sent: (method: string, path: string) => requests.filter((r) => r.method === method && r.path === path) };
+  return {
+    fetch,
+    requests,
+    sent: (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path),
+  };
 }
 
 export function renderApp(path = '/', { signedIn = true } = {}) {
@@ -78,7 +81,7 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   closed: false,
   hidden: false,
   currency: 'GBP',
-  balance: 10000,
+  balance: 10_000,
   bankBalance: null,
   lastSyncedAt: null,
   bank: null,
@@ -124,11 +127,21 @@ export function findOption(option: string) {
   return waitFor(() => {
     const found = screen.queryAllByTitle(option, { exact: true }).filter((element) => element.classList.contains('ant-select-item-option'));
     if (found.length === 0) throw new Error(`No option “${option}” is open`);
-    return found[found.length - 1] as HTMLElement;
+    return found.at(-1) as HTMLElement;
   });
 }
 
-export async function choose(user: UserEvent, container: HTMLElement, label: string, option: string) {
+export async function choose({
+  user,
+  container,
+  label,
+  option,
+}: {
+  user: UserEvent;
+  container: HTMLElement;
+  label: string;
+  option: string;
+}) {
   await user.click(within(container).getByLabelText(label, { selector: 'input' }));
   await user.click(await findOption(option));
 }
@@ -139,14 +152,14 @@ export const placeholderOf = (input: HTMLElement) => input.closest('.ant-select'
 
 export async function closeDialog(user: UserEvent) {
   const dialogs = screen.getAllByRole('dialog');
-  await user.click(within(dialogs[dialogs.length - 1] as HTMLElement).getByRole('button', { name: 'Close' }));
+  await user.click(within(dialogs.at(-1) as HTMLElement).getByRole('button', { name: 'Close' }));
 }
 
 export async function clearSelect(user: UserEvent, input: HTMLElement) {
   await user.click(input.closest('.ant-select')?.querySelector('.ant-select-clear') as HTMLElement);
 }
 
-export async function moveItem(user: UserEvent, name: string, direction: 'up' | 'down') {
+export async function moveItem({ user, name, direction }: { user: UserEvent; name: string; direction: 'up' | 'down' }) {
   (await screen.findByRole('button', { name: `Move ${name}` })).focus();
   await user.keyboard(direction === 'up' ? '{ArrowUp}' : '{ArrowDown}');
 }

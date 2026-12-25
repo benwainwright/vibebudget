@@ -1,3 +1,4 @@
+import { definedOnly } from '@budget/core';
 import type { PotSettings } from '@budget/core';
 import { Alert, Button, Card, Flex, Select, Tag, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
@@ -41,14 +42,18 @@ export function PotSelect({
   );
   return (
     <Select
-      id={id}
+      {...definedOnly({
+        id,
+        status: problem === 'Couldn’t load pots' ? 'error' : undefined,
+        value: pots.some((pot) => pot.id === value) ? value : undefined,
+      })}
       aria-label={label}
       size={size}
       placeholder={problem ?? placeholder}
       disabled={problem !== null}
-      status={problem === 'Couldn’t load pots' ? 'error' : undefined}
+
       options={pots.filter((pot) => !spent.has(pot.id)).map((pot) => ({ value: pot.id, label: pot.name }))}
-      value={pots.some((pot) => pot.id === value) ? value : undefined}
+
       onChange={(potId: string | undefined) => {
         onChange(potId ?? null);
       }}

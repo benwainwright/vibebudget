@@ -1,3 +1,4 @@
+import { valueIfKnown } from '@budget/core';
 import {
   BankOutlined,
   BarChartOutlined,
@@ -34,7 +35,7 @@ export function SideLink({
   active: boolean;
   label: ReactNode;
   right?: ReactNode;
-  onClick?: () => void;
+  onClick?: (() => void) | undefined;
   onMouseEnter?: () => void;
 }) {
   const { token } = theme.useToken();
@@ -75,12 +76,12 @@ function OnDark({ children }: { children: ReactNode }) {
   return <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>{children}</ConfigProvider>;
 }
 
-const TABS = ['/', '/budget', '/transactions', '/accounts'];
+const TABS = new Set(['/', '/budget', '/transactions', '/accounts']);
 const TAB_BAR_HEIGHT = 56;
 
 export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const screens = Grid.useBreakpoint();
-  const narrow = screens.md === false;
+  const isNarrow = screens.md === false;
   const [opened, setOpened] = useState(false);
   const close = () => {
     setOpened(false);
@@ -95,7 +96,8 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
     void prefetchEverything(queryClient);
   }, [queryClient]);
 
-  const warm = (to: string) => () => void Promise.all((ROUTE_DATA[to] as (client: typeof queryClient) => Promise<unknown>[])(queryClient));
+  const warm = (to: string) => () =>
+    void Promise.all((valueIfKnown(ROUTE_DATA, to) as (client: typeof queryClient) => Promise<unknown>[])(queryClient));
 
   return (
     <AntLayout style={{ minHeight: '100vh' }}>
@@ -125,20 +127,18 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
         <AntLayout.Sider
           width={260}
           collapsedWidth={0}
-          collapsed={narrow && !opened}
+          collapsed={isNarrow && !opened}
           trigger={null}
           style={{
             overflowY: 'auto',
-            ...(narrow
-              ? {
-                  position: 'fixed',
-                  top: 'calc(64px + env(safe-area-inset-top))',
-                  bottom: `calc(${String(TAB_BAR_HEIGHT)}px + env(safe-area-inset-bottom))`,
-                  left: 0,
-                  zIndex: 20,
-                  overscrollBehavior: 'contain',
-                }
-              : {}),
+            ...(isNarrow && {
+              position: 'fixed',
+              top: 'calc(64px + env(safe-area-inset-top))',
+              bottom: `calc(${String(TAB_BAR_HEIGHT)}px + env(safe-area-inset-bottom))`,
+              left: 0,
+              zIndex: 20,
+              overscrollBehavior: 'contain',
+            }),
           }}
         >
           <OnDark>
@@ -182,11 +182,11 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             </div>
           </OnDark>
         </AntLayout.Sider>
-        {narrow && opened && <div className="nav-backdrop" data-testid="nav-backdrop" onClick={close} />}
+        {isNarrow && opened && <div className="nav-backdrop" data-testid="nav-backdrop" onClick={close} />}
         <AntLayout.Content
           style={{
-            padding: narrow ? 12 : 24,
-            paddingBottom: narrow ? `calc(${String(TAB_BAR_HEIGHT + 12)}px + env(safe-area-inset-bottom))` : 24,
+            padding: isNarrow ? 12 : 24,
+            paddingBottom: isNarrow ? `calc(${String(TAB_BAR_HEIGHT + 12)}px + env(safe-area-inset-bottom))` : 24,
             minWidth: 0,
           }}
         >
@@ -198,7 +198,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           </ErrorBoundary>
         </AntLayout.Content>
       </AntLayout>
-      {narrow && (
+      {isNarrow && (
         <PanelLink
           to={shownAccount ? `/add?account=${shownAccount}` : '/add'}
           className="fab"
@@ -208,9 +208,9 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           <PlusOutlined aria-hidden />
         </PanelLink>
       )}
-      {narrow && (
+      {isNarrow && (
         <nav aria-label="Tabs" className="tab-bar" style={{ height: `calc(${String(TAB_BAR_HEIGHT)}px + env(safe-area-inset-bottom))` }}>
-          {PAGES.filter((item) => TABS.includes(item.to)).map((item) => (
+          {PAGES.filter((item) => TABS.has(item.to)).map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -226,7 +226,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             type="button"
             className="tab-bar-item"
             aria-expanded={opened}
-            aria-current={opened || (page !== undefined && !TABS.includes(page.to)) ? 'page' : undefined}
+            aria-current={opened || (page !== undefined && !TABS.has(page.to)) ? 'page' : undefined}
             onClick={() => {
               setOpened(!opened);
             }}

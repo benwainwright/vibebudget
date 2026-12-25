@@ -5,7 +5,7 @@ import { emptyBudget, mockApi, renderApp } from './harness.tsx';
 const rule = (overrides: Record<string, unknown> = {}) => ({
   kind: 'monthly',
   mode: 'add',
-  amount: 30000,
+  amount: 30_000,
   dueDate: null,
   repeat: true,
   every: 1,
@@ -13,7 +13,7 @@ const rule = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const payroll = { kind: 'income', via: 'webhook', income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 250000 }] };
+const payroll = { kind: 'income', via: 'webhook', income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 250_000 }] };
 
 const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -22,9 +22,9 @@ const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   startedAt: '2026-12-14T12:00:00.000Z',
   finishedAt: '2026-12-14T12:00:01.000Z',
   outcome: {
-    available: 250000,
-    assigned: 50000,
-    left: 200000,
+    available: 250_000,
+    assigned: 50_000,
+    left: 200_000,
     periods: [{ start: '2026-12-14', end: '2027-01-13', month: '2026-12' }],
     steps: [],
     pots: null,
@@ -45,6 +45,8 @@ function setUp(runs: unknown, more: Record<string, unknown> = {}) {
     ...more,
   });
 }
+
+const over = (via: string, ...categories: { name: string; amount: number }[]) => ({ kind: 'overfunded', via, categories });
 
 describe('telling you what auto budget did', () => {
   it('says while it runs, and fetches the budget afresh once a run you didn’t see finishes', async () => {
@@ -94,7 +96,7 @@ describe('telling you what auto budget did', () => {
       kind: 'income',
       via: 'daily sync',
       income: [
-        { date: '2026-12-14', payee: 'ACME Payroll', amount: 100000 },
+        { date: '2026-12-14', payee: 'ACME Payroll', amount: 100_000 },
         { date: '2026-12-14', payee: 'Bonus Ltd', amount: 5000 },
       ],
     };
@@ -117,7 +119,6 @@ describe('telling you what auto budget did', () => {
   });
 
   it('says when a sync left categories overfunded', async () => {
-    const over = (via: string, ...categories: { name: string; amount: number }[]) => ({ kind: 'overfunded', via, categories });
     const gym = { name: 'Gym', amount: 500 };
     setUp({
       runs: [
@@ -163,6 +164,12 @@ describe('telling you what auto budget did', () => {
   });
 });
 
+const names = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
+
 describe('what auto budget did', () => {
   const steps = [
     { month: '2026-12', categoryId: 'fun', categoryName: 'Fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
@@ -172,8 +179,8 @@ describe('what auto budget did', () => {
       month: '2027-01',
       categoryId: 'rent',
       categoryName: 'Rent',
-      amount: 100000,
-      reason: { kind: 'payment', name: 'Landlord', date: '2027-01-01', cost: 100000, had: 0 },
+      amount: 100_000,
+      reason: { kind: 'payment', name: 'Landlord', date: '2027-01-01', cost: 100_000, had: 0 },
     },
     {
       month: '2026-12',
@@ -187,14 +194,14 @@ describe('what auto budget did', () => {
       categoryId: 'car',
       categoryName: 'Car',
       amount: 500,
-      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12000, dueDate: '2027-06-01', unit: 'year' }), goal: 1000, had: 0 },
+      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12_000, dueDate: '2027-06-01', unit: 'year' }), goal: 1000, had: 0 },
     },
     {
       month: '2027-01',
       categoryId: 'boiler',
       categoryName: 'Boiler',
       amount: 800,
-      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12000, dueDate: '2027-06-01', unit: 'year' }), goal: 0, had: -1000 },
+      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12_000, dueDate: '2027-06-01', unit: 'year' }), goal: 0, had: -1000 },
     },
     {
       month: '2027-01',
@@ -206,8 +213,8 @@ describe('what auto budget did', () => {
   ];
   const full = run('full', {
     outcome: {
-      available: 106500,
-      assigned: 106500,
+      available: 106_500,
+      assigned: 106_500,
       left: 0,
       periods: [
         { start: '2026-12-14', end: '2026-12-27', month: '2026-12' },
@@ -216,7 +223,7 @@ describe('what auto budget did', () => {
       steps,
       pots: {
         moves: [
-          { name: 'Bills', amount: 100000, error: null },
+          { name: 'Bills', amount: 100_000, error: null },
           { name: 'Holiday', amount: -2000, error: 'Refused' },
         ],
         error: null,
@@ -268,30 +275,39 @@ describe('what auto budget did', () => {
     expect(within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused')).toBeInTheDocument();
   });
 
+  const weekly = ({
+    id,
+    categoryName,
+    target,
+    date,
+    amount,
+    goal,
+    had,
+  }: {
+    id: string;
+    categoryName: string;
+    target: Record<string, unknown>;
+    date: string;
+    amount: number;
+    goal: number;
+    had: number;
+  }) => ({
+    month: '2026-12',
+    categoryId: id,
+    categoryName,
+    amount,
+    reason: { kind: 'target', date, rule: rule({ kind: 'weekly', unit: 'week', amount: 1000, ...target }), goal, had },
+  });
+
   it('gives a weekly target one row for the whole month', async () => {
-    const weekly = (
-      id: string,
-      categoryName: string,
-      target: Record<string, unknown>,
-      date: string,
-      amount: number,
-      goal: number,
-      had: number,
-    ) => ({
-      month: '2026-12',
-      categoryId: id,
-      categoryName,
-      amount,
-      reason: { kind: 'target', date, rule: rule({ kind: 'weekly', unit: 'week', amount: 1000, ...target }), goal, had },
-    });
     const food = { dueDate: '2026-12-05' };
     const coffee = { kind: 'custom', unit: 'day', amount: 200, dueDate: '2026-12-01' };
     const steps = [
-      weekly('food', 'Food', food, '2026-12-12', 1000, 2000, 1000),
-      weekly('coffee', 'Coffee', coffee, '2026-12-01', 200, 200, 0),
-      weekly('food', 'Food', food, '2026-12-19', 1000, 3000, 2000),
-      weekly('coffee', 'Coffee', coffee, '2026-12-02', 200, 400, 200),
-      weekly('food', 'Food', food, '2026-12-26', 1000, 4000, 3000),
+      weekly({ id: 'food', categoryName: 'Food', target: food, date: '2026-12-12', amount: 1000, goal: 2000, had: 1000 }),
+      weekly({ id: 'coffee', categoryName: 'Coffee', target: coffee, date: '2026-12-01', amount: 200, goal: 200, had: 0 }),
+      weekly({ id: 'food', categoryName: 'Food', target: food, date: '2026-12-19', amount: 1000, goal: 3000, had: 2000 }),
+      weekly({ id: 'coffee', categoryName: 'Coffee', target: coffee, date: '2026-12-02', amount: 200, goal: 400, had: 200 }),
+      weekly({ id: 'food', categoryName: 'Food', target: food, date: '2026-12-26', amount: 1000, goal: 4000, had: 3000 }),
     ];
     setUp({ runs: [run('weeks', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
     renderApp('/auto-budget');
@@ -310,22 +326,25 @@ describe('what auto budget did', () => {
     ]);
   });
 
+  const yearly = ({ id, categoryName, dueDate }: { id: string; categoryName: string; dueDate: string }) => ({
+    month: '2026-12',
+    categoryId: id,
+    categoryName,
+    amount: 1000,
+    reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12_000, dueDate, unit: 'year' }), goal: 1000, had: 0 },
+  });
+
   it('splits targets due in the month from those being saved up for', async () => {
-    const yearly = (id: string, categoryName: string, dueDate: string) => ({
-      month: '2026-12',
-      categoryId: id,
-      categoryName,
-      amount: 1000,
-      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12000, dueDate, unit: 'year' }), goal: 1000, had: 0 },
-    });
-    const outcome = { ...full.outcome, steps: [yearly('car', 'Car', '2026-06-01'), yearly('gifts', 'Gifts', '2025-12-20'), steps[4]] };
+    const outcome = {
+      ...full.outcome,
+      steps: [
+        yearly({ id: 'car', categoryName: 'Car', dueDate: '2026-06-01' }),
+        yearly({ id: 'gifts', categoryName: 'Gifts', dueDate: '2025-12-20' }),
+        steps[4],
+      ],
+    };
     setUp({ runs: [run('split', { outcome })], running: false, unseen: 0 });
     renderApp('/auto-budget');
-    const names = (table: HTMLElement) =>
-      within(table)
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
     expect(names(await screen.findByRole('table', { name: 'Targets for December 2026' }))).toEqual(['Gifts', 'Phone']);
     expect(names(screen.getByRole('table', { name: 'Savings targets in December 2026' }))).toEqual(['Car']);
   });
@@ -373,8 +392,8 @@ describe('what auto budget did', () => {
       ...took,
       categoryId: 'parking',
       categoryName: 'Parking',
-      amount: -12500,
-      reason: { ...took.reason, rule: null, goal: 0, had: 12500 },
+      amount: -12_500,
+      reason: { ...took.reason, rule: null, goal: 0, had: 12_500 },
     };
     const outcome = (overrides: Record<string, unknown>) => ({
       outcome: { available: 0, assigned: 0, left: 0, periods: [], steps: [took], pots: null, ...overrides },
@@ -405,9 +424,15 @@ describe('what auto budget did', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual([
-      ...['Phone', 'Had £80.00 towards £30.00 by the last day of each month', '£50.00'],
-      ...['TV', 'Had £25.98, and its scheduled payments need £15.99', '£9.99'],
-      ...['Parking', 'Had £125.00, with no target or scheduled payments that need it', '£125.00'],
+      'Phone',
+      'Had £80.00 towards £30.00 by the last day of each month',
+      '£50.00',
+      'TV',
+      'Had £25.98, and its scheduled payments need £15.99',
+      '£9.99',
+      'Parking',
+      'Had £125.00, with no target or scheduled payments that need it',
+      '£125.00',
     ]);
 
     const others = screen.getAllByText('Auto budget put £50.00 back in Ready to Assign');

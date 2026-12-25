@@ -49,18 +49,18 @@ describe('signing in', () => {
     mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
     renderApp('/budget');
     await screen.findByText('All money assigned');
-    window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    globalThis.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 });
 
-describe('signing in or out in another tab', () => {
-  const elsewhere = (token: string | null, key: string | null = 'budget.token') => {
-    if (token === null) tokenStore.clear();
-    else tokenStore.set(token);
-    act(() => void window.dispatchEvent(new StorageEvent('storage', { key })));
-  };
+const elsewhere = (token: string | null, key: string | null = 'budget.token') => {
+  if (token === null) tokenStore.clear();
+  else tokenStore.set(token);
+  act(() => void globalThis.dispatchEvent(new StorageEvent('storage', { key })));
+};
 
+describe('signing in or out in another tab', () => {
   it('follows it, showing only what whoever is now signed in may see', async () => {
     const api = mockApi({
       [`GET /api/budget/${month}`]: ({ headers }: ApiRequest) => ({
@@ -72,7 +72,7 @@ describe('signing in or out in another tab', () => {
     renderApp('/budget');
     await screen.findByText('All money assigned');
     const asked = api.requests.length;
-    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'budget.cache' })));
+    act(() => void globalThis.dispatchEvent(new StorageEvent('storage', { key: 'budget.cache' })));
     expect(api.requests).toHaveLength(asked);
 
     elsewhere('sams');
@@ -93,8 +93,8 @@ describe('a pot sync waiting when you sign out', () => {
     await screen.findByText('All money assigned');
     const hide = vi.spyOn(notices, 'hide');
     if (how === 'by you') await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    else if (how === 'by the session ending') act(() => void window.dispatchEvent(new Event(SIGNED_OUT_EVENT)));
-    else act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'budget.token' })));
+    else if (how === 'by the session ending') act(() => void globalThis.dispatchEvent(new Event(SIGNED_OUT_EVENT)));
+    else act(() => void globalThis.dispatchEvent(new StorageEvent('storage', { key: 'budget.token' })));
     expect(hide).toHaveBeenCalledWith(POT_NOTICE_ID);
   });
 });

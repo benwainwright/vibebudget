@@ -14,7 +14,17 @@ import { closeDialog, choose, mockApi, onPhone, renderApp } from './harness.tsx'
 afterEach(() => vi.unstubAllGlobals());
 
 const today = '2026-12-17';
-const schedule = (id: string, amount: number | null, anchorDate: string, fields: Record<string, unknown> = {}) => ({
+const schedule = ({
+  id,
+  amount,
+  anchorDate,
+  fields = {},
+}: {
+  id: string;
+  amount: number | null;
+  anchorDate: string;
+  fields?: Record<string, unknown>;
+}) => ({
   id,
   name: id,
   amount,
@@ -28,7 +38,7 @@ const schedule = (id: string, amount: number | null, anchorDate: string, fields:
   changes: [],
   ...fields,
 });
-const category = (id: string, groupId: string, sortOrder: number, hidden = false) => ({
+const category = ({ id, groupId, sortOrder, hidden = false }: { id: string; groupId: string; sortOrder: number; hidden?: boolean }) => ({
   id: id.toLowerCase(),
   name: id,
   groupId,
@@ -44,14 +54,19 @@ const base = {
       { id: 'g1', name: 'Bills', sortOrder: 1, potId: null },
       { id: 'g3', name: 'Empty', sortOrder: 3, potId: null },
     ],
-    categories: [category('Rent', 'g1', 1), category('Food', 'g2', 1), category('Holiday', 'g2', 1), category('Old', 'g2', 3, true)],
+    categories: [
+      category({ id: 'Rent', groupId: 'g1', sortOrder: 1 }),
+      category({ id: 'Food', groupId: 'g2', sortOrder: 1 }),
+      category({ id: 'Holiday', groupId: 'g2', sortOrder: 1 }),
+      category({ id: 'Old', groupId: 'g2', sortOrder: 3, hidden: true }),
+    ],
     assignments: [],
     snoozes: [],
     targets: [
       {
         categoryId: 'food',
         month: '2026-12',
-        amount: 40000,
+        amount: 40_000,
         kind: 'monthly',
         mode: 'refill',
         dueDate: null,
@@ -73,7 +88,7 @@ const base = {
       {
         categoryId: 'holiday',
         month: '2026-12',
-        amount: 120000,
+        amount: 120_000,
         kind: 'custom',
         mode: 'add',
         dueDate: '2027-11-30',
@@ -85,12 +100,12 @@ const base = {
     transactions: [],
   },
   recurring: [
-    schedule('Salary', 250000, '2026-12-28', { categoryId: INCOME_CATEGORY_ID, isSalary: true }),
-    schedule('Refund', 3000, '2020-01-01', { frequency: 'once' }),
-    schedule('Rent bill', -100000, '2027-01-01', { categoryId: 'rent' }),
-    schedule('Deposit', -5000, '2026-12-10', { categoryId: 'rent', frequency: 'once' }),
-    schedule('Water', null, '2027-01-05', { categoryId: 'rent' }),
-    schedule('Loan', -7000, '2027-01-09'),
+    schedule({ id: 'Salary', amount: 250_000, anchorDate: '2026-12-28', fields: { categoryId: INCOME_CATEGORY_ID, isSalary: true } }),
+    schedule({ id: 'Refund', amount: 3000, anchorDate: '2020-01-01', fields: { frequency: 'once' } }),
+    schedule({ id: 'Rent bill', amount: -100_000, anchorDate: '2027-01-01', fields: { categoryId: 'rent' } }),
+    schedule({ id: 'Deposit', amount: -5000, anchorDate: '2026-12-10', fields: { categoryId: 'rent', frequency: 'once' } }),
+    schedule({ id: 'Water', amount: null, anchorDate: '2027-01-05', fields: { categoryId: 'rent' } }),
+    schedule({ id: 'Loan', amount: -7000, anchorDate: '2027-01-09' }),
   ],
 };
 const forecast = {
@@ -109,7 +124,15 @@ const forecast = {
   funding: { to: '2027-12-31', balances: true, gaps: [], trend: { from: '2027-01', to: '2027-12', start: 1000, end: 1000, perMonth: 0 } },
 };
 
-function setUp(saved: Scenario[] = [], routes: Record<string, unknown> = {}, path = '/forecast') {
+const dialog = () => screen.getAllByRole('dialog').at(-1) as HTMLElement;
+
+const cell = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: `) });
+
+function setUp({
+  saved = [],
+  routes = {},
+  path = '/forecast',
+}: { saved?: Scenario[]; routes?: Record<string, unknown>; path?: string } = {}) {
   const kept = [...saved];
   const api = mockApi({
     'GET /api/accounts': [],
@@ -132,17 +155,15 @@ function setUp(saved: Scenario[] = [], routes: Record<string, unknown> = {}, pat
     ...routes,
   });
   const { user } = renderApp(path);
-  const dialog = () => screen.getAllByRole('dialog').at(-1) as HTMLElement;
   const press = async (name: string | RegExp) => user.click(within(dialog()).getByRole('button', { name }));
-  const fill = (label: string, value: string) => fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
-  const cell = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: `) });
+  const fillField = (label: string, value: string) => fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
   const amount = (name: string) => cell(name).textContent;
   return {
     api,
     user,
     dialog,
     press,
-    fill,
+    fill: fillField,
     cell,
     amount,
     open: async (name: string) => user.click(cell(name)),
@@ -161,7 +182,7 @@ const existing = (overlay: Partial<ScenarioOverlay> = {}): Scenario => ({
 
 describe('scenarios', () => {
   it('has the forecast on a page of its own, and still opens it from its old address', async () => {
-    const { api } = setUp([], {}, '/reports?tab=forecast&months=3');
+    const { api } = setUp({ saved: [], routes: {}, path: '/reports?tab=forecast&months=3' });
     expect(await screen.findByRole('heading', { name: 'Forecast' })).toBeInTheDocument();
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=3');
@@ -170,20 +191,20 @@ describe('scenarios', () => {
   });
 
   it('forecasts a scenario instead of the budget, and goes back', async () => {
-    const { api, user } = setUp([existing()], {}, '/forecast?scenario=s1');
+    const { api, user } = setUp({ saved: [existing()], routes: {}, path: '/forecast?scenario=s1' });
     expect(await screen.findByText('“New job” balances')).toBeInTheDocument();
     expect(screen.getByText('This is the scenario “New job”, not your real budget.')).toBeInTheDocument();
     const asked = () => api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString());
     expect(asked()).toEqual(['months=12&scenario=s1']);
-    await choose(user, document.body, 'Forecast of', 'Your budget');
+    await choose({ user, container: document.body, label: 'Forecast of', option: 'Your budget' });
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
     expect(asked().at(-1)).toBe('months=12');
-    await choose(user, document.body, 'Forecast of', 'New job');
+    await choose({ user, container: document.body, label: 'Forecast of', option: 'New job' });
     expect(await screen.findByText('“New job” balances')).toBeInTheDocument();
   });
 
   it('says when scenarios can’t be read, and still forecasts the budget', async () => {
-    const { create, fill, press } = setUp([], { 'GET /api/scenarios': { status: 500, body: { error: 'Oh no' } } });
+    const { create, fill, press } = setUp({ saved: [], routes: { 'GET /api/scenarios': { status: 500, body: { error: 'Oh no' } } } });
     expect(await screen.findByText('Scenarios couldn’t be read: Oh no')).toBeInTheDocument();
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
     await create();
@@ -268,7 +289,7 @@ describe('scenarios', () => {
     await press('Save scenario');
     await waitFor(() => {
       expect(saved().targets.map((target) => [target.categoryId, target.month, target.amount])).toEqual([
-        ['rent', '2027-03', 120000],
+        ['rent', '2027-03', 120_000],
         ['food', '2027-05', null],
       ]);
     });
@@ -367,7 +388,7 @@ describe('scenarios', () => {
     expect(await screen.findByText('“Dog” balances')).toBeInTheDocument();
     expect(saved().payments).toMatchObject([
       { name: 'Dog food', amount: -4000, until: '2027-03-31', categoryId: 'food' },
-      { name: 'Flights', amount: -30000, frequency: 'once', date: '2027-05-01', categoryId: 'holiday', fromTarget: true },
+      { name: 'Flights', amount: -30_000, frequency: 'once', date: '2027-05-01', categoryId: 'holiday', fromTarget: true },
       { name: 'Fine', amount: -6000, categoryId: null },
     ]);
   });
@@ -403,9 +424,12 @@ describe('scenarios', () => {
   });
 
   it('changes a one-off payment of the budget’s', async () => {
-    const boiler = schedule('Boiler', -20000, '2027-02-03', { categoryId: 'rent', frequency: 'once' });
-    const { create, open, press, fill, dialog } = setUp([], {
-      'GET /api/scenarios/base': { ...base, recurring: [...base.recurring, boiler] },
+    const boiler = schedule({ id: 'Boiler', amount: -20_000, anchorDate: '2027-02-03', fields: { categoryId: 'rent', frequency: 'once' } });
+    const { create, open, press, fill, dialog } = setUp({
+      saved: [],
+      routes: {
+        'GET /api/scenarios/base': { ...base, recurring: [...base.recurring, boiler] },
+      },
     });
     await create();
     await open('Rent, February 2027');
@@ -443,7 +467,7 @@ describe('scenarios', () => {
     fill('Name', 'Lodger');
     fill('Amount', '500');
     await user.click(within(dialog()).getByLabelText('This is my salary'));
-    await choose(user, dialog(), 'How often', 'Custom');
+    await choose({ user, container: dialog(), label: 'How often', option: 'Custom' });
     await press('Save income');
     expect(screen.getByTestId('income-Lodger')).toHaveTextContent('£500.00Every month, from 17 Dec 2026');
     await press('Add income');
@@ -458,7 +482,7 @@ describe('scenarios', () => {
     await press('Save scenario');
     await waitFor(() => {
       expect(saved()).toMatchObject({
-        payments: [{ name: 'Lodger', amount: 50000, categoryId: INCOME_CATEGORY_ID, isSalary: true, frequency: 'every 1 months' }],
+        payments: [{ name: 'Lodger', amount: 50_000, categoryId: INCOME_CATEGORY_ID, isSalary: true, frequency: 'every 1 months' }],
         stopped: [{ recurringId: 'Salary' }],
       });
     });
@@ -466,16 +490,21 @@ describe('scenarios', () => {
 
   it('puts changed income back, and says when there is none', async () => {
     const raise = { id: 'p', name: 'Pay', amount: 1, frequency: 'monthly' as const, date: '2027-04-28', until: null, categoryId: null };
-    const { user, press } = setUp(
-      [
+    const { user, press } = setUp({
+      saved: [
         existing({
           payments: [{ ...raise, isSalary: true, fromTarget: false, recurringId: 'Salary' }],
           stopped: [{ recurringId: 'Salary', from: '2027-04-01' }],
         }),
       ],
-      { 'GET /api/scenarios/base': { ...base, recurring: [schedule('Salary', null, '2026-12-28', { isSalary: true })] } },
-      '/forecast?scenario=s1',
-    );
+      routes: {
+        'GET /api/scenarios/base': {
+          ...base,
+          recurring: [schedule({ id: 'Salary', amount: null, anchorDate: '2026-12-28', fields: { isSalary: true } })],
+        },
+      },
+      path: '/forecast?scenario=s1',
+    });
     await user.click(await screen.findByRole('button', { name: 'Edit scenario' }));
     await user.click(within(await screen.findByTestId('income-Pay')).getByRole('button', { name: 'Put Pay back' }));
     expect(screen.queryByTestId('income-Pay')).not.toBeInTheDocument();
@@ -493,8 +522,8 @@ describe('scenarios', () => {
       fromTarget: false,
       recurringId: 'gone',
     };
-    const { user, press, open, fill } = setUp(
-      [
+    const { user, press, open, fill } = setUp({
+      saved: [
         existing({
           payments: [
             { ...orphan, id: 'a', amount: -100, categoryId: 'rent' },
@@ -502,9 +531,9 @@ describe('scenarios', () => {
           ],
         }),
       ],
-      { 'GET /api/scenarios/base': { ...base, recurring: [] } },
-      '/forecast?scenario=s1',
-    );
+      routes: { 'GET /api/scenarios/base': { ...base, recurring: [] } },
+      path: '/forecast?scenario=s1',
+    });
     await user.click(await screen.findByRole('button', { name: 'Edit scenario' }));
     await screen.findByTestId('income-Perk');
     await press('Change Perk');
@@ -542,7 +571,7 @@ describe('scenarios', () => {
   });
 
   it('edits a scenario, and deletes it', async () => {
-    const { api, user, press, fill, dialog } = setUp([existing()], {}, '/forecast?scenario=s1');
+    const { api, user, press, fill, dialog } = setUp({ saved: [existing()], routes: {}, path: '/forecast?scenario=s1' });
     await user.click(await screen.findByRole('button', { name: 'Edit scenario' }));
     await screen.findByRole('table', { name: 'What each category needs' });
     fill('Name', 'Better job');
@@ -562,7 +591,11 @@ describe('scenarios', () => {
 
   it('says when the budget can’t be read, or a scenario can’t be saved or deleted', async () => {
     const no = { status: 500, body: { error: 'Database is down' } };
-    const { user, press } = setUp([existing()], { 'PUT /api/scenarios/s1': no, 'DELETE /api/scenarios/s1': no }, '/forecast?scenario=s1');
+    const { user, press } = setUp({
+      saved: [existing()],
+      routes: { 'PUT /api/scenarios/s1': no, 'DELETE /api/scenarios/s1': no },
+      path: '/forecast?scenario=s1',
+    });
     await user.click(await screen.findByRole('button', { name: 'Edit scenario' }));
     await screen.findByRole('table', { name: 'What each category needs' });
     await press('Save scenario');
@@ -576,7 +609,7 @@ describe('scenarios', () => {
   });
 
   it('says when the budget it is laid over can’t be read', async () => {
-    const { user } = setUp([], { 'GET /api/scenarios/base': { status: 500, body: { error: 'Database is down' } } });
+    const { user } = setUp({ saved: [], routes: { 'GET /api/scenarios/base': { status: 500, body: { error: 'Database is down' } } } });
     await user.click(await screen.findByRole('button', { name: 'Create scenario' }));
     expect(await screen.findByText('The budget couldn’t be read: Database is down')).toBeInTheDocument();
   });
@@ -592,19 +625,19 @@ describe('scenarios', () => {
     await user.click(screen.getByRole('button', { name: 'Month after' }));
     expect(amount('Rent, January 2027')).toBe('£1,000');
     await user.click(screen.getByRole('button', { name: 'Month before' }));
-    await choose(user, dialog(), 'Month', 'April 2027');
+    await choose({ user, container: dialog(), label: 'Month', option: 'April 2027' });
     expect(amount('Food, April 2027')).toBe('£400');
   });
 });
 
 it('starts what stands in for a payment moved just once from its usual day', () => {
-  const rent = schedule('Rent bill', -100000, '2026-12-28') as unknown as RecurringTransaction;
-  const from = (due: string, date: string, fields: Partial<RecurringTransaction> = {}) =>
-    standIn({ ...rent, ...fields }, { due, date, amount: -100000, splits: [] }, today).date;
-  expect(from('2026-12-28', '2026-12-28')).toBe('2026-12-28');
-  expect(from('2026-12-28', '2026-12-30')).toBe('2026-12-28');
-  expect(from('2026-12-17', '2026-12-30')).toBe('2026-12-17');
-  expect(from('2026-12-16', '2026-12-30')).toBe('2026-12-30');
-  expect(from('2026-12-28', '2027-01-02')).toBe('2027-01-02');
-  expect(from('2026-12-28', '2026-12-30', { frequency: 'once' })).toBe('2026-12-30');
+  const rent = schedule({ id: 'Rent bill', amount: -100_000, anchorDate: '2026-12-28' }) as unknown as RecurringTransaction;
+  const from = ({ due, date, fields = {} }: { due: string; date: string; fields?: Partial<RecurringTransaction> }) =>
+    standIn({ schedule: { ...rent, ...fields }, paymentChange: { due, date, amount: -100_000, splits: [] }, today }).date;
+  expect(from({ due: '2026-12-28', date: '2026-12-28' })).toBe('2026-12-28');
+  expect(from({ due: '2026-12-28', date: '2026-12-30' })).toBe('2026-12-28');
+  expect(from({ due: '2026-12-17', date: '2026-12-30' })).toBe('2026-12-17');
+  expect(from({ due: '2026-12-16', date: '2026-12-30' })).toBe('2026-12-30');
+  expect(from({ due: '2026-12-28', date: '2027-01-02' })).toBe('2027-01-02');
+  expect(from({ due: '2026-12-28', date: '2026-12-30', fields: { frequency: 'once' } })).toBe('2026-12-30');
 });

@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { NumberField } from '../src/ui.tsx';
 
+let saved: (value: number) => void = () => undefined;
+
 describe('NumberField', () => {
   it('leaves an amount as it’s typed when its save shows between two digits, and tidies it when left', () => {
-    let saved: (value: number) => void = () => undefined;
     const typed: number[] = [];
     function Amount() {
       const [value, setValue] = useState(100);

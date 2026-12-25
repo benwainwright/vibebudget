@@ -13,7 +13,7 @@ const gym = {
   usual: { amount: -3500, categoryId: null, isSalary: false },
 };
 const nextGym = { ...gym, date: '2026-12-17', due: '2026-12-17', status: 'due' };
-const option = (id: string, payee: string, amount: number) => ({
+const option = ({ id, payee, amount }: { id: string; payee: string; amount: number }) => ({
   id,
   accountId: 'acc-1',
   date: '2026-12-12',
@@ -26,21 +26,21 @@ const option = (id: string, payee: string, amount: number) => ({
 const PATH = '/api/recurring/gym/payments/2026-12-10';
 
 function setup(extra: Record<string, unknown> = {}, payment = gym) {
-  let settled = false;
+  let isSettled = false;
   return mockApi({
     'GET /api/accounts': [account({ name: 'Current' })],
     'GET /api/dashboard': () => ({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
       billsAtRisk: [],
       billsDue: [],
-      upcoming: settled ? [nextGym] : [payment, nextGym],
+      upcoming: isSettled ? [nextGym] : [payment, nextGym],
       toCategorise: [],
       recent: [],
       month: '2026-12',
     }),
-    [`GET ${PATH}/options`]: [option('t1', 'PURE GYM', -3700), option('t2', 'Coffee', -300)],
+    [`GET ${PATH}/options`]: [option({ id: 't1', payee: 'PURE GYM', amount: -3700 }), option({ id: 't2', payee: 'Coffee', amount: -300 })],
     [`POST ${PATH}`]: () => {
-      settled = true;
+      isSettled = true;
       return { ok: true };
     },
     ...extra,
@@ -87,7 +87,9 @@ describe('an overdue payment on the home page', () => {
     const api = setup(
       {
         'GET /api/accounts': { status: 500, body: { error: 'No accounts' } },
-        [`GET ${PATH}/options`]: Array.from({ length: 12 }, (_, index) => option(`t${String(index)}`, `Shop ${String(index)}`, -100)),
+        [`GET ${PATH}/options`]: Array.from({ length: 12 }, (_item, index) =>
+          option({ id: `t${String(index)}`, payee: `Shop ${String(index)}`, amount: -100 }),
+        ),
       },
       { ...gym, amount: null },
     );

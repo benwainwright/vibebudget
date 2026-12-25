@@ -1,4 +1,14 @@
-import { addDays, addMonths, formatMonth, isShortTarget, targetDates, type IsoDate, type Month, type TargetRule } from '@budget/core';
+import {
+  addDays,
+  addMonths,
+  formatMonth,
+  isShortTarget,
+  targetDates,
+  type IsoDate,
+  type Month,
+  type TargetRule,
+  valueFor,
+} from '@budget/core';
 import { describeTarget, ordinal } from './components/TargetEditor.tsx';
 import { formatDate, money } from './format.ts';
 import type { AutoBudgetRunRecord } from './queries.ts';
@@ -87,9 +97,10 @@ const WHY: Record<Kind | 'savings', string> = {
   savings: 'Then targets due in a later month get the month’s share of what they still need.',
 };
 
-const comesRoundInMonth = (rule: TargetRule) => isShortTarget(rule) && rule.unit !== 'month';
+const isDueAgainInMonth = (rule: TargetRule) => isShortTarget(rule) && rule.unit !== 'month';
 
-const datesIn = (rule: TargetRule, month: Month): IsoDate[] => targetDates(rule, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1));
+const datesIn = (rule: TargetRule, month: Month): IsoDate[] =>
+  targetDates({ rule, start: `${month}-01`, to: addDays(`${addMonths(month, 1)}-01`, -1) });
 
 const MOST_DATES = 5;
 
@@ -105,24 +116,24 @@ function describeMonth(rule: TargetRule, month: Month): string {
 
 function joinWeeks(steps: Step[]): Step[] {
   const joined = new Map<string, Step>();
-  steps.forEach((step, index) => {
+  for (const [index, step] of steps.entries()) {
     const { reason, month, categoryId, amount } = step;
-    if (reason.kind !== 'target' || reason.snoozed || !comesRoundInMonth(reason.rule)) {
+    if (reason.kind !== 'target' || reason.snoozed || !isDueAgainInMonth(reason.rule)) {
       joined.set(String(index), step);
-      return;
+      continue;
     }
     const key = `${month}|${categoryId}`;
     const first = joined.get(key);
     const goal = reason.rule.amount * datesIn(reason.rule, month).length;
     joined.set(key, first ? { ...first, amount: first.amount + amount } : { ...step, reason: { ...reason, goal } });
-  });
+  }
   return [...joined.values()];
 }
 
 function row(step: Step): Section['rows'][number] {
   const { reason } = step;
   switch (reason.kind) {
-    case 'overfunded':
+    case 'overfunded': {
       return {
         step,
         short: step.amount,
@@ -132,7 +143,8 @@ function row(step: Step): Section['rows'][number] {
             ? `Had ${money(reason.had)}, and its scheduled payments need ${money(reason.goal)}`
             : `Had ${money(reason.had)}, with no target or scheduled payments that need it`,
       };
-    case 'overspend':
+    }
+    case 'overspend': {
       return {
         step,
         short: reason.overspent,
@@ -140,9 +152,11 @@ function row(step: Step): Section['rows'][number] {
           ? `Had ${money(reason.overspent)} less than nothing in ${formatMonth(step.month)}`
           : `Overspent by ${money(reason.overspent)}`,
       };
-    case 'payment':
+    }
+    case 'payment': {
       return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${day(reason.date)}` };
-    case 'target':
+    }
+    case 'target': {
       if (reason.snoozed)
         return { step, short: reason.goal - reason.had, detail: `${describeTarget(reason.rule)}, snoozed. Got back what it already had.` };
       if (reason.goal === 0)
@@ -150,10 +164,11 @@ function row(step: Step): Section['rows'][number] {
       return {
         step,
         short: reason.goal - reason.had,
-        detail: comesRoundInMonth(reason.rule)
+        detail: isDueAgainInMonth(reason.rule)
           ? describeMonth(reason.rule, step.month)
           : `${describeTarget(reason.rule)}${reason.date ? `, due ${day(reason.date)}` : ''}`,
       };
+    }
   }
 }
 
@@ -165,23 +180,26 @@ const groupOf = ({ month, reason }: Step) =>
 export function sections(steps: Step[]): Section[] {
   const rank = (step: Step) => {
     const group = groupOf(step);
-    return group === 'overfunded' ? '0' : group === 'overspend' ? '1' : `${step.month}${String(ORDER[group])}`;
+    return group === 'overfunded' ? '0' : group === 'overspend' ? '1' : `${step.month}${String(valueFor(ORDER, group))}`;
   };
   const found: Section[] = [];
-  for (const step of joinWeeks(steps).sort((a, b) => rank(a).localeCompare(rank(b)))) {
+  for (const step of joinWeeks(steps).toSorted((first, second) => rank(first).localeCompare(rank(second)))) {
     const group = groupOf(step);
     const key = rank(step);
     let section = found.at(-1);
     if (section?.key !== key) {
       const month = formatMonth(step.month);
-      const title = {
-        overfunded: 'Took back from overfunded categories',
-        overspend: 'Covered overspending',
-        payment: `Scheduled payments in ${month}`,
-        target: `Targets for ${month}`,
-        savings: `Savings targets in ${month}`,
-      }[group];
-      section = { key, kind: step.reason.kind, title, why: WHY[group], rows: [] };
+      const title = valueFor(
+        {
+          overfunded: 'Took back from overfunded categories',
+          overspend: 'Covered overspending',
+          payment: `Scheduled payments in ${month}`,
+          target: `Targets for ${month}`,
+          savings: `Savings targets in ${month}`,
+        },
+        group,
+      );
+      section = { key, kind: step.reason.kind, title, why: valueFor(WHY, group), rows: [] };
       found.push(section);
     }
     section.rows.push(row(step));

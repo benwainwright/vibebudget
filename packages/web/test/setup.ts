@@ -4,7 +4,7 @@ import { afterEach, vi } from 'vitest';
 
 configure({ asyncUtilTimeout: 5000 });
 
-Object.defineProperty(window, 'matchMedia', {
+Object.defineProperty(globalThis, 'matchMedia', {
   writable: true,
   value: (query: string) => ({
     matches: /min-width/.test(query),
@@ -17,14 +17,14 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => false,
   }),
 });
-window.ResizeObserver = class {
+globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
 Element.prototype.scrollIntoView = () => undefined;
-window.HTMLElement.prototype.scrollIntoView = () => undefined;
-Object.defineProperty(window, 'getComputedStyle', { value: window.getComputedStyle, writable: true });
+HTMLElement.prototype.scrollIntoView = () => undefined;
+Object.defineProperty(globalThis, 'getComputedStyle', { value: getComputedStyle, writable: true });
 
 afterEach(() => {
   cleanup();

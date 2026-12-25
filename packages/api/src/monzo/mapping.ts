@@ -15,7 +15,7 @@ export function isPending(transaction: MonzoTransaction): boolean {
 }
 
 export function isPotTransfer(transaction: MonzoTransaction): boolean {
-  const potId = transaction.metadata?.pot_id;
+  const potId = transaction.metadata?.['pot_id'];
   return Boolean(potId) && (transaction.scheme === 'uk_retail_pot' || transaction.description === potId);
 }
 
@@ -26,8 +26,9 @@ export function isCardPayment(transaction: MonzoTransaction): boolean {
 export const POT_TRANSFER_PAYEE = 'Monzo pot';
 
 function payee(transaction: MonzoTransaction): string {
-  if (typeof transaction.merchant === 'object' && transaction.merchant?.name) return transaction.merchant.name;
-  return transaction.counterparty?.name || transaction.description;
+  return typeof transaction.merchant === 'object' && transaction.merchant?.name
+    ? transaction.merchant.name
+    : transaction.counterparty?.name || transaction.description;
 }
 
 export function mapTransaction(transaction: MonzoTransaction): ImportedTransaction {
@@ -37,9 +38,9 @@ export function mapTransaction(transaction: MonzoTransaction): ImportedTransacti
     amount: transaction.amount,
     payee: payee(transaction),
     memo: transaction.notes ?? '',
-    ...(transaction.metadata?.pot_id ? { potId: transaction.metadata.pot_id } : {}),
-    ...(isPotTransfer(transaction) ? { potTransfer: true } : {}),
-    ...(isPotTransfer(transaction) && transaction.metadata?.pot_account_id ? { potAccountId: transaction.metadata.pot_account_id } : {}),
+    ...(transaction.metadata?.['pot_id'] && { potId: transaction.metadata['pot_id'] }),
+    ...(isPotTransfer(transaction) && { potTransfer: true }),
+    ...(isPotTransfer(transaction) && transaction.metadata?.['pot_account_id'] && { potAccountId: transaction.metadata['pot_account_id'] }),
   };
 }
 

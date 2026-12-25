@@ -22,9 +22,9 @@ export interface AppDependencies {
   watch: BankWatch | null;
   authSecret: string;
   cronSecret: string | undefined;
-  publicUrl?: string;
+  publicUrl?: string | undefined;
   now?: () => Date;
-  buildId?: string;
+  buildId?: string | undefined;
   sendPush?: PushSender;
 }
 
@@ -39,17 +39,18 @@ export interface AppContext extends Budget {
   jobs: BankJobs;
 }
 
-export const monthParam = z.object({ month: monthSchema });
-export const idParam = z.object({ id: z.string().min(1) });
+export const monthParameter = z.object({ month: monthSchema });
+export const idParameter = z.object({ id: z.string().min(1) });
 
-export function publicUrl(requestUrl: string, forwardedProto: string | undefined): string {
+export function publicUrl(requestUrl: string, forwardedPrototype: string | undefined): string {
   const url = new URL(requestUrl);
-  const proto = forwardedProto?.split(',')[0]?.trim();
-  if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`;
+  const prototype = forwardedPrototype?.split(',', 1)[0]?.trim();
+  if (prototype === 'https' || prototype === 'http') url.protocol = `${prototype}:`;
   return url.toString();
 }
 
-export const appAddress = (deps: AppDependencies, c: Context) => deps.publicUrl ?? publicUrl(c.req.url, c.req.header('x-forwarded-proto'));
+export const appAddress = (dependencies: AppDependencies, context: Context) =>
+  dependencies.publicUrl ?? publicUrl(context.req.url, context.req.header('x-forwarded-proto'));
 
 export function bearer(header: string | undefined): string {
   return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';

@@ -28,10 +28,10 @@ export function AutoBudgetNotice() {
   if (data.unseen === 0) return null;
   const newest = data.runs.find((run) => run.trigger.kind !== 'manual');
   if (!newest) return null;
-  const failed = newest.status === 'failed';
+  const isFailed = newest.status === 'failed';
   return (
     <Alert
-      type={failed ? 'warning' : 'success'}
+      type={isFailed ? 'warning' : 'success'}
       showIcon
       style={{ marginBottom: 16 }}
       title={data.unseen === 1 ? headline(newest) : `Auto budget ran ${String(data.unseen)} times since you last looked`}

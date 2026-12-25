@@ -26,13 +26,13 @@ async function readDashboard(repository: Repository, today: IsoDate): Promise<Da
     repository.transactions.recentTransactions(RECENT_COUNT, today),
   ]);
   const period = payPeriod(recurring, today);
-  const thisMonth = computeBudget(input, month);
-  const later = computeBudget(input, monthOf(period.to), month);
+  const thisMonth = computeBudget({ input, month });
+  const later = computeBudget({ input, month: monthOf(period.to), current: month });
   return {
     period,
-    billsAtRisk: billsAtRisk(thisMonth, recurring, matches, period, today, later),
-    billsDue: billsDue(thisMonth, recurring, matches, period, today, later),
-    upcoming: upcomingPayments(recurring, matches, today),
+    billsAtRisk: billsAtRisk({ budget: thisMonth, recurring, matches, period, today, later }),
+    billsDue: billsDue({ budget: thisMonth, recurring, matches, period, today, later }),
+    upcoming: upcomingPayments({ recurring, matches, today }),
     toCategorise,
     recent,
     month,
@@ -41,11 +41,11 @@ async function readDashboard(repository: Repository, today: IsoDate): Promise<Da
 
 export function dashboardRoutes({ repository, now }: AppContext) {
   return new Hono()
-    .get('/dashboard', async (c) => c.json(await readDashboard(repository, toIsoDate(now())), HttpStatus.Ok))
+    .get('/dashboard', async (request) => request.json(await readDashboard(repository, toIsoDate(now())), HttpStatus.Ok))
 
-    .get('/settings/dashboard', async (c) => c.json(await repository.settings.dashboardLayout(), HttpStatus.Ok))
+    .get('/settings/dashboard', async (request) => request.json(await repository.settings.dashboardLayout(), HttpStatus.Ok))
 
-    .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (c) =>
-      c.json(await repository.settings.setDashboardLayout(c.req.valid('json')), HttpStatus.Ok),
+    .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (request) =>
+      request.json(await repository.settings.setDashboardLayout(request.req.valid('json')), HttpStatus.Ok),
     );
 }

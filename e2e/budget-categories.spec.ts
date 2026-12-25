@@ -11,7 +11,7 @@ test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   await api.linkMonzo();
   await api.categories({ Bills: ['Rent', 'Phone', 'Water'], Everyday: ['Groceries'] });
-  app = await App.signedIn(browser, api);
+  app = await App.signedIn({ browser, api });
   await app.budget.goto();
 });
 
@@ -50,7 +50,7 @@ test('moves a category to another group, by dragging it or from its panel', asyn
   await budget.dragOnto('Rent', 'Groceries');
   await expect.poll(() => budget.categories('Day to day')).toContain('Rent');
   const panel = await budget.edit('Water');
-  await budget.pick(panel, 'Group', 'Treats');
+  await budget.pick({ within: panel, label: 'Group', name: 'Treats' });
   await budget.save(panel);
   await expect.poll(() => budget.categories('Treats')).toEqual(['Cinema', 'Water']);
 });
@@ -66,12 +66,15 @@ test('moves a group', async () => {
 
 test('keeps a category in a pot', async () => {
   const { budget } = app;
-  const { pots } = await api.call<{ pots: { id: string; name: string }[] }>('GET', '/pots');
+  const { pots } = await api.call<{ pots: { id: string; name: string }[] }>({ method: 'GET', path: '/pots' });
   const pot = pots[0]!;
   await budget.keepInPot('Cinema', pot.name);
   await expect
     .poll(async () => {
-      const { categories } = await api.call<{ categories: { name: string; potId: string | null }[] }>('GET', '/categories');
+      const { categories } = await api.call<{ categories: { name: string; potId: string | null }[] }>({
+        method: 'GET',
+        path: '/categories',
+      });
       return categories.find((category) => category.name === 'Cinema')?.potId;
     })
     .toBe(pot.id);
@@ -82,10 +85,10 @@ test('deletes a category, moving its money to another, and then its group', asyn
   await budget.assign('Cinema', '40');
   await budget.assign('Water', '12');
   await expect(budget.available('Water')).toHaveText('£12.00');
-  await budget.delete('Cinema', 'Delete Cinema?', 'Groceries');
+  await budget.delete({ name: 'Cinema', warning: 'Delete Cinema?', moveTo: 'Groceries' });
   await expect(budget.category('Cinema')).toHaveCount(0);
   await expect(budget.available('Groceries')).toHaveText('£40.00');
-  await budget.delete('Treats', 'Delete Treats and its 1 category?', 'Groceries');
+  await budget.delete({ name: 'Treats', warning: 'Delete Treats and its 1 category?', moveTo: 'Groceries' });
   await expect.poll(() => budget.groups()).toEqual(['Bills', 'Day to day']);
   await expect(budget.available('Groceries')).toHaveText('£52.00');
 });

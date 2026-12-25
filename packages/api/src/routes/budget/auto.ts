@@ -8,12 +8,12 @@ const autoBudgetSeenSchema = z.object({ startedAt: z.iso.datetime() });
 
 export function autoBudgetRoutes({ autoBudgeter }: AppContext) {
   return new Hono()
-    .post('/budget/auto', async (c) => c.json(await autoBudgeter.run(), HttpStatus.Ok))
+    .post('/budget/auto', async (request) => request.json(await autoBudgeter.run(), HttpStatus.Ok))
 
-    .get('/budget/auto/runs', async (c) => c.json(await autoBudgeter.recent(), HttpStatus.Ok))
+    .get('/budget/auto/runs', async (request) => request.json(await autoBudgeter.recent(), HttpStatus.Ok))
 
-    .post('/budget/auto/runs/seen', zValidator('json', autoBudgetSeenSchema), async (c) => {
-      await autoBudgeter.markSeen(c.req.valid('json').startedAt);
-      return c.json({ ok: true }, HttpStatus.Ok);
+    .post('/budget/auto/runs/seen', zValidator('json', autoBudgetSeenSchema), async (request) => {
+      await autoBudgeter.markSeen(request.req.valid('json').startedAt);
+      return request.json({ ok: true }, HttpStatus.Ok);
     });
 }

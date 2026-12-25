@@ -7,8 +7,8 @@ export const MONZO_AUTH_URL = 'https://auth.monzo.com';
 export interface MonzoConfig {
   clientId: string;
   clientSecret: string;
-  apiUrl?: string;
-  authUrl?: string;
+  apiUrl?: string | undefined;
+  authUrl?: string | undefined;
   fetch?: typeof fetch;
   now?: () => number;
 }
@@ -36,11 +36,11 @@ export interface MonzoTransaction {
   amount: number;
   currency: string;
   description: string;
-  merchant?: { name?: string | null } | string | null;
+  merchant?: string | { name?: string | null } | null;
   counterparty?: { name?: string | null } | null;
   notes?: string | null;
-  settled?: string | null;
-  scheme?: string;
+  settled?: string | null | undefined;
+  scheme?: string | undefined;
   decline_reason?: string | null;
   metadata?: Record<string, string> | null;
 }
@@ -100,16 +100,7 @@ export class MonzoClient {
     this.now = config.now ?? Date.now;
     this.apiUrl = (config.apiUrl ?? MONZO_API_URL).replace(/\/$/, '');
     this.authUrl = config.authUrl ?? MONZO_AUTH_URL;
-    this.fetch = config.fetch ?? globalThis.fetch.bind(globalThis);
-  }
-
-  authorizeUrl(input: { redirectUri: string; state: string }): string {
-    const url = new URL(this.authUrl);
-    url.searchParams.set('client_id', this.config.clientId);
-    url.searchParams.set('redirect_uri', input.redirectUri);
-    url.searchParams.set('response_type', 'code');
-    url.searchParams.set('state', input.state);
-    return url.toString();
+    this.fetch = config.fetch ?? fetch.bind(globalThis);
   }
 
   private async send<T>(path: string, init: RequestInit): Promise<T> {
@@ -126,6 +117,22 @@ export class MonzoClient {
     });
   }
 
+  private get<T>({ accessToken, path, query }: { accessToken: string; path: string; query: URLSearchParams }): Promise<T> {
+    return this.send(`${path}?${String(query)}`, {
+      method: 'GET',
+      headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
+    });
+  }
+
+  authorizeUrl(input: { redirectUri: string; state: string }): string {
+    const url = new URL(this.authUrl);
+    url.searchParams.set('client_id', this.config.clientId);
+    url.searchParams.set('redirect_uri', input.redirectUri);
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('state', input.state);
+    return url.toString();
+  }
+
   exchangeCode(input: { code: string; redirectUri: string }): Promise<MonzoTokenResponse> {
     return this.token({ grant_type: 'authorization_code', code: input.code, redirect_uri: input.redirectUri });
   }
@@ -134,33 +141,28 @@ export class MonzoClient {
     return this.token({ grant_type: 'refresh_token', refresh_token: refreshToken });
   }
 
-  private get<T>(accessToken: string, path: string, query: URLSearchParams): Promise<T> {
-    return this.send(`${path}?${String(query)}`, {
-      method: 'GET',
-      headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
-    });
-  }
-
   async accounts(accessToken: string): Promise<MonzoAccount[]> {
-    return (await this.get<{ accounts: MonzoAccount[] }>(accessToken, '/accounts', new URLSearchParams())).accounts;
+    return (await this.get<{ accounts: MonzoAccount[] }>({ accessToken, path: '/accounts', query: new URLSearchParams() })).accounts;
   }
 
   balance(accessToken: string, accountId: string): Promise<MonzoBalance> {
-    return this.get(accessToken, '/balance', new URLSearchParams({ account_id: accountId }));
+    return this.get({ accessToken, path: '/balance', query: new URLSearchParams({ account_id: accountId }) });
   }
 
   async pots(accessToken: string, accountId: string): Promise<MonzoPot[]> {
-    return (await this.get<{ pots: MonzoPot[] }>(accessToken, '/pots', new URLSearchParams({ current_account_id: accountId }))).pots;
+    return (
+      await this.get<{ pots: MonzoPot[] }>({ accessToken, path: '/pots', query: new URLSearchParams({ current_account_id: accountId }) })
+    ).pots;
   }
 
   async movePot(accessToken: string, input: { potId: string; accountId: string; amount: number; dedupeId: string }): Promise<MonzoPot> {
-    const deposit = input.amount > 0;
+    const isDeposit = input.amount > 0;
     const form = new URLSearchParams({
-      [deposit ? 'source_account_id' : 'destination_account_id']: input.accountId,
+      [isDeposit ? 'source_account_id' : 'destination_account_id']: input.accountId,
       amount: String(Math.abs(input.amount)),
       dedupe_id: input.dedupeId,
     });
-    return this.send(`/pots/${encodeURIComponent(input.potId)}/${deposit ? 'deposit' : 'withdraw'}`, {
+    return this.send(`/pots/${encodeURIComponent(input.potId)}/${isDeposit ? 'deposit' : 'withdraw'}`, {
       method: 'PUT',
       headers: {
         authorization: `Bearer ${accessToken}`,
@@ -172,11 +174,16 @@ export class MonzoClient {
   }
 
   async webhooks(accessToken: string, accountId: string): Promise<MonzoWebhook[]> {
-    return (await this.get<{ webhooks: MonzoWebhook[] }>(accessToken, '/webhooks', new URLSearchParams({ account_id: accountId })))
-      .webhooks;
+    return (
+      await this.get<{ webhooks: MonzoWebhook[] }>({
+        accessToken,
+        path: '/webhooks',
+        query: new URLSearchParams({ account_id: accountId }),
+      })
+    ).webhooks;
   }
 
-  async registerWebhook(accessToken: string, accountId: string, url: string): Promise<MonzoWebhook> {
+  async registerWebhook({ accessToken, accountId, url }: { accessToken: string; accountId: string; url: string }): Promise<MonzoWebhook> {
     return (
       await this.send<{ webhook: MonzoWebhook }>('/webhooks', {
         method: 'POST',
@@ -206,7 +213,7 @@ export class MonzoClient {
       for (;;) {
         const query = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
         query.append('expand[]', 'merchant');
-        const page = (await this.get<{ transactions: MonzoTransaction[] }>(accessToken, '/transactions', query)).transactions;
+        const page = (await this.get<{ transactions: MonzoTransaction[] }>({ accessToken, path: '/transactions', query })).transactions;
         transactions.push(...page);
         const last = page.at(-1);
         if (page.length < PAGE_SIZE || !last) break;

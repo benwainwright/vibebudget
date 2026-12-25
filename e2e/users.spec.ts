@@ -4,8 +4,8 @@ import { Api, pounds } from './support.ts';
 
 test('the admin adds a friend, who has a budget nobody else sees', async ({ browser, playwright }) => {
   const api = await Api.fresh(playwright);
-  await api.call('POST', '/accounts', { name: 'Admin’s savings', type: 'savings', startingBalance: pounds(5000) });
-  const admin = await App.signedIn(browser, api);
+  await api.call({ method: 'POST', path: '/accounts', data: { name: 'Admin’s savings', type: 'savings', startingBalance: pounds(5000) } });
+  const admin = await App.signedIn({ browser, api });
   await admin.page.goto('/');
   await admin.shell.goToSetting('Users');
   await admin.users.add('Sam', 'first password');

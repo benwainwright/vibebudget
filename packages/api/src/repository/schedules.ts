@@ -17,30 +17,30 @@ export interface RecurringMatch {
 
 export class SchedulesStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
   async listRecurring(): Promise<RecurringTransaction[]> {
     const [schedules, changes] = await Promise.all([
-      this.db
+      this.database
         .select(RECURRING_COLUMNS)
         .from(schema.recurringTransactions)
         .orderBy(asc(schema.recurringTransactions.sortOrder), asc(schema.recurringTransactions.id)),
-      this.db.select().from(schema.paymentChanges).orderBy(asc(schema.paymentChanges.due)),
+      this.database.select().from(schema.paymentChanges).orderBy(asc(schema.paymentChanges.due)),
     ]);
     return schedules.map((schedule) => ({
       ...schedule,
-      changes: changes.filter((change) => change.recurringId === schedule.id).map(({ recurringId: _, ...change }) => change),
+      changes: changes.filter((change) => change.recurringId === schedule.id).map(({ recurringId: _recurringId, ...change }) => change),
     }));
   }
 
   async createRecurring(input: RecurringInput): Promise<RecurringTransaction> {
     await this.repository.categories.requireCategory(input.categoryId, true);
-    const [{ next }] = (await this.db
+    const [{ next }] = (await this.database
       .select({ next: sql<number>`coalesce(max(${schema.recurringTransactions.sortOrder}), 0) + 1` })
       .from(schema.recurringTransactions)) as [{ next: number }];
-    const [row] = (await this.db
+    const [row] = (await this.database
       .insert(schema.recurringTransactions)
       .values({ id: id(), ...input, sortOrder: next })
       .returning(RECURRING_COLUMNS)) as [RecurringTransaction];
@@ -49,7 +49,7 @@ export class SchedulesStore {
 
   async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
-    const [current] = await this.db
+    const [current] = await this.database
       .select(RECURRING_COLUMNS)
       .from(schema.recurringTransactions)
       .where(eq(schema.recurringTransactions.id, recurringId));
@@ -57,7 +57,7 @@ export class SchedulesStore {
     if ((changes.anchorDate || changes.nextDate) && anchorDate && nextDate && nextDate <= anchorDate) {
       throw new BadRequestError('The next payment must come after the first');
     }
-    const [row] = await this.db
+    const [row] = await this.database
       .update(schema.recurringTransactions)
       .set(changes)
       .where(eq(schema.recurringTransactions.id, recurringId))
@@ -67,7 +67,7 @@ export class SchedulesStore {
   }
 
   async deleteRecurring(recurringId: string): Promise<void> {
-    const deleted = await this.db
+    const deleted = await this.database
       .delete(schema.recurringTransactions)
       .where(eq(schema.recurringTransactions.id, recurringId))
       .returning({ id: schema.recurringTransactions.id });
@@ -75,16 +75,16 @@ export class SchedulesStore {
   }
 
   async reorderRecurring(ids: readonly string[]): Promise<RecurringTransaction[]> {
-    await reorder(this.db, schema.recurringTransactions, ids);
+    await reorder({ database: this.database, table: schema.recurringTransactions, ids });
     return this.listRecurring();
   }
 
   async unlinkRecurring(recurringId: string): Promise<void> {
-    const byHand = this.db
+    const byHand = this.database
       .select({ id: schema.settledPayments.transactionId })
       .from(schema.settledPayments)
       .where(isNotNull(schema.settledPayments.transactionId));
-    await this.db
+    await this.database
       .update(schema.transactions)
       .set({ recurringId: null })
       .where(and(eq(schema.transactions.recurringId, recurringId), notInArray(schema.transactions.id, byHand)));
@@ -99,7 +99,7 @@ export class SchedulesStore {
 
   async recurringMatches(): Promise<RecurringMatch[]> {
     const [seen, dismissed] = await Promise.all([
-      this.db
+      this.database
         .select({
           recurringId: schema.transactions.recurringId,
           date: schema.transactions.date,
@@ -110,7 +110,7 @@ export class SchedulesStore {
         .leftJoin(schema.settledPayments, eq(schema.settledPayments.transactionId, schema.transactions.id))
         .where(and(isNotNull(schema.transactions.recurringId), ON_BOOKS))
         .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt)),
-      this.db.select().from(schema.settledPayments).where(isNull(schema.settledPayments.transactionId)),
+      this.database.select().from(schema.settledPayments).where(isNull(schema.settledPayments.transactionId)),
     ]);
     return [
       ...seen.map(({ recurringId, date, amount, due }) => ({

@@ -6,7 +6,7 @@ export const TRANSACTION_LISTS = ['transactions', 'list'] as const;
 
 const TEMP = 'optimistic-';
 
-export const tempId = () => `${TEMP}${crypto.randomUUID()}`;
+export const temporaryId = () => `${TEMP}${crypto.randomUUID()}`;
 
 export const isUnsaved = (id: string) => id.startsWith(TEMP);
 
@@ -16,7 +16,7 @@ interface TransactionPage {
 }
 type TransactionPages = InfiniteData<TransactionPage, string | null>;
 
-function fits(transaction: Transaction, filters: TransactionFilters): boolean {
+function isListedWith(transaction: Transaction, filters: TransactionFilters): boolean {
   return !filters.accountId || transaction.accountId === filters.accountId;
 }
 
@@ -33,32 +33,46 @@ export function updateTransactions(queryClient: QueryClient, change: (transactio
       ...page,
       items: page.items.flatMap((transaction) => {
         const next = change(transaction);
-        return next && fits(next, filters) ? [next] : [];
+        return next && isListedWith(next, filters) ? [next] : [];
       }),
     })),
   }));
 }
 
-export function adjustBalance(queryClient: QueryClient, accountId: string, delta: number) {
-  updateList<Account>(queryClient, ['accounts'], (accounts) =>
-    accounts.map((account) => (account.id === accountId ? { ...account, balance: account.balance + delta } : account)),
-  );
+export function adjustBalance({ queryClient, accountId, delta }: { queryClient: QueryClient; accountId: string; delta: number }) {
+  updateList<Account>({
+    queryClient,
+    queryKey: ['accounts'],
+    change: (accounts) =>
+      accounts.map((account) => (account.id === accountId ? { ...account, balance: account.balance + delta } : account)),
+  });
 }
 
-export function updateList<T>(queryClient: QueryClient, queryKey: QueryKey, change: (list: T[]) => T[]) {
+export function updateList<T>({
+  queryClient,
+  queryKey,
+  change,
+}: {
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  change: (list: T[]) => T[];
+}) {
   queryClient.setQueryData<T[]>(queryKey, (list) => (list ? change(list) : list));
 }
 
 export const UPCOMING_LISTS = ['recurring', 'upcoming'] as const;
 
 export function updateUpcoming(queryClient: QueryClient, change: (payment: ExpectedPayment) => ExpectedPayment | null) {
-  const changed = (list: ExpectedPayment[]) => list.flatMap((payment) => change(payment) ?? []).sort(soonestFirst);
+  const changed = (list: ExpectedPayment[]) => list.flatMap((payment) => change(payment) ?? []).toSorted(soonestFirst);
   queryClient.setQueryData<Dashboard>(['dashboard'], (dashboard) => dashboard && { ...dashboard, upcoming: changed(dashboard.upcoming) });
   queryClient.setQueriesData<ExpectedPayment[]>({ queryKey: UPCOMING_LISTS }, (list) => list && changed(list));
 }
 
 export function updateRecent(queryClient: QueryClient, change: (item: RecentTransaction) => RecentTransaction) {
-  queryClient.setQueryData<Dashboard>(['dashboard'], (dashboard) => dashboard && { ...dashboard, recent: dashboard.recent.map(change) });
+  queryClient.setQueryData<Dashboard>(
+    ['dashboard'],
+    (dashboard) => dashboard && { ...dashboard, recent: dashboard.recent.map((item) => change(item)) },
+  );
 }
 
 export function inOrder<T extends { id: string }>(items: readonly T[], ids: readonly string[]): T[] {

@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { fuzzyIncludes, pairDistance, payeesAlike } from './index.ts';
+import { hasSimilarText, pairDistance, arePayeesAlike } from './index.ts';
 
 describe('text that’s nearly right', () => {
   it('counts two letters swapped as one typo, but not two that only look it', () => {
-    expect(fuzzyIncludes('netflix', 'nteflix')).toBe(true);
-    expect(fuzzyIncludes('My Netflix', 'netfilx')).toBe(true);
-    expect(fuzzyIncludes('netflix', 'ntaflix')).toBe(false);
-    expect(fuzzyIncludes('netflix', 'aneflix')).toBe(false);
-    expect(fuzzyIncludes('netflix', 'ntefilx')).toBe(false);
-    expect(fuzzyIncludes('spotify', 'spotxfy')).toBe(true);
-    expect(fuzzyIncludes('spotify', 'sbotyfi')).toBe(false);
+    expect(hasSimilarText('netflix', 'nteflix')).toBe(true);
+    expect(hasSimilarText('My Netflix', 'netfilx')).toBe(true);
+
+    expect(hasSimilarText('netflix', 'ntaflix')).toBe(false);
+    expect(hasSimilarText('netflix', 'aneflix')).toBe(false);
+
+    expect(hasSimilarText('netflix', 'ntefilx')).toBe(false);
+
+    expect(hasSimilarText('spotify', 'spotxfy')).toBe(true);
+    expect(hasSimilarText('spotify', 'sbotyfi')).toBe(false);
   });
 
   it('pairs payees and amounts by how near they are', () => {
@@ -19,9 +22,10 @@ describe('text that’s nearly right', () => {
     expect(far({ amount: -1100 })).toBe(100);
     expect(far({ date: '2026-12-12' })).toBe(200);
     expect(far({ date: '2026-12-08' })).toBe(200);
-    expect(payeesAlike('Tesco', '')).toBe(false);
-    expect(payeesAlike('Tesco', 'te')).toBe(false);
-    expect(payeesAlike('TfL', 'TFL TRAVEL')).toBe(true);
-    expect(payeesAlike('Go Ape', 'GO SPORT')).toBe(false);
+    expect(arePayeesAlike('Tesco', '')).toBe(false);
+    expect(arePayeesAlike('Tesco', 'te')).toBe(false);
+    expect(arePayeesAlike('TfL', 'TFL TRAVEL')).toBe(true);
+
+    expect(arePayeesAlike('Go Ape', 'GO SPORT')).toBe(false);
   });
 });

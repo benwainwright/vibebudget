@@ -27,9 +27,13 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
     mutationFn: (key: string) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } })),
     affects: [['recurring', 'suggestions']],
     update: (queryClient, key) => {
-      (['recent', 'all'] as const).forEach((scope) => {
-        updateList<ScheduleSuggestion>(queryClient, ['recurring', 'suggestions', scope], (list) => list.filter((item) => item.key !== key));
-      });
+      for (const scope of ['recent', 'all'] as const) {
+        updateList<ScheduleSuggestion>({
+          queryClient,
+          queryKey: ['recurring', 'suggestions', scope],
+          change: (list) => list.filter((item) => item.key !== key),
+        });
+      }
     },
   });
   return (

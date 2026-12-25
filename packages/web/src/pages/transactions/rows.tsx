@@ -58,20 +58,20 @@ export interface RowContext {
   onPayee: (payee: string) => void;
   onDialog: (dialog: DialogChoice) => void;
   picked: ReadonlySet<string>;
-  onPick: (id: string, on: boolean) => void;
+  onPick: (id: string, isOn: boolean) => void;
 }
 
-function ScheduleTag({ id, name }: { id: string; name: string | undefined }) {
+function ScheduleTag({ id, name = 'Recurring' }: { id: string; name: string | undefined }) {
   return (
     <Link to={`/settings/scheduled?edit=${id}`} title="Edit this schedule">
       <Tag color="purple" icon={<RetweetOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
-        {name ?? 'Recurring'}
+        {name}
       </Tag>
     </Link>
   );
 }
 
-function RowMenu({ label, items }: { label: string; items: MenuProps['items'] }) {
+function RowMenu({ label, items }: { label: string; items: NonNullable<MenuProps['items']> }) {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
   const button = <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={label} />;
@@ -151,7 +151,15 @@ function PayeeName({ payee, listed, context }: { payee: string; listed: boolean;
   );
 }
 
-export function PendingRow({ payment, balance, context }: { payment: PendingTransaction; balance?: number; context: RowContext }) {
+export function PendingRow({
+  payment,
+  balance,
+  context,
+}: {
+  payment: PendingTransaction;
+  balance?: number | undefined;
+  context: RowContext;
+}) {
   return (
     <tr
       data-testid={`pending-${payment.payee}`}
@@ -270,7 +278,7 @@ function CategoryCell({ transaction, context }: { transaction: Transaction; cont
       {transaction.categoryId === SPLIT_CATEGORY_ID ? (
         <Input
           aria-label={`Category for ${transaction.payee}`}
-          value={`Split: ${splitNames(transaction.splits, context.categories, context.accounts)}`}
+          value={`Split: ${splitNames({ splits: transaction.splits, categories: context.categories, accounts: context.accounts })}`}
           readOnly
           size="small"
           style={{ cursor: 'pointer' }}
@@ -306,19 +314,19 @@ export function TransactionRow({
   const open = (kind: NonNullable<DialogChoice>['kind']) => () => {
     context.onDialog({ kind, transaction });
   };
-  const picked = context.picked.has(transaction.id);
+  const isPicked = context.picked.has(transaction.id);
   return (
     <tr
       data-testid={`transaction-${transaction.payee}`}
       className={inGroup ? 'tx-in-group' : undefined}
       {...pressableRow(() => {
-        context.onPick(transaction.id, !picked);
+        context.onPick(transaction.id, !isPicked);
       }, CATEGORY_CELL)}
     >
       <td className="c-pick">
         <Checkbox
           aria-label={`Choose ${transaction.payee}`}
-          checked={picked}
+          checked={isPicked}
           onChange={(event) => {
             context.onPick(transaction.id, event.target.checked);
           }}
@@ -368,11 +376,11 @@ export function TransfersRow({
 }) {
   const label = `${String(transfers.length)} transfers`;
   const chosen = transfers.filter((transfer) => context.picked.has(transfer.id)).length;
-  const allChosen = chosen === transfers.length;
-  const choose = (on: boolean) => {
-    transfers.forEach((transfer) => {
-      context.onPick(transfer.id, on);
-    });
+  const isAllChosen = chosen === transfers.length;
+  const choose = (isOn: boolean) => {
+    for (const transfer of transfers) {
+      context.onPick(transfer.id, isOn);
+    }
   };
   const others = new Set(transfers.map((transfer) => transfer.transferAccountId && context.accountName.get(transfer.transferAccountId)));
   return (
@@ -381,14 +389,14 @@ export function TransfersRow({
         data-testid={`transfers-${date}`}
         className="tx-transfers"
         {...pressableRow(() => {
-          choose(!allChosen);
+          choose(!isAllChosen);
         })}
       >
         <td className="c-pick">
           <Checkbox
             aria-label={`Choose ${label} on ${formatDate(date)}`}
-            checked={allChosen}
-            indeterminate={chosen > 0 && !allChosen}
+            checked={isAllChosen}
+            indeterminate={chosen > 0 && !isAllChosen}
             onChange={(event) => {
               choose(event.target.checked);
             }}

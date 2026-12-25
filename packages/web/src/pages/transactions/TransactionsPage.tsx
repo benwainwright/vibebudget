@@ -1,6 +1,6 @@
 import {
   INCOME_CATEGORY_ID,
-  matchesQuery,
+  isQueryMatch,
   parseQuery,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
@@ -31,31 +31,31 @@ import { useTransactionActions } from './useTransactionActions.ts';
 const ALL_ACCOUNTS = 'all';
 
 export function TransactionsPage({ pot }: { pot?: string } = {}) {
-  const [params, setParams] = useSearchParams();
+  const [parameters, setParameters] = useSearchParams();
   const navigate = useNavigate();
   const panel = usePanelState();
   const screens = Grid.useBreakpoint();
   const accounts = useAccounts();
-  const narrowed = params.has('accountId') || params.has('q');
+  const isNarrowed = parameters.has('accountId') || parameters.has('q');
   const firstAccount =
-    pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden && !account.pot)?.id;
-  const chosenAccount = params.get('accountId');
+    pot || isNarrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden && !account.pot)?.id;
+  const chosenAccount = parameters.get('accountId');
   const accountId = pot ?? (chosenAccount === ALL_ACCOUNTS ? undefined : (chosenAccount ?? firstAccount));
   useEffect(() => {
     if (!firstAccount) return;
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(parameters);
     next.set('accountId', firstAccount);
-    setParams(next, { replace: true });
-  }, [firstAccount, params, setParams]);
-  const q = params.get('q') ?? '';
-  const { sort, order } = listOrder(q, params.get('sort'), params.get('order'));
+    setParameters(next, { replace: true });
+  }, [firstAccount, parameters, setParameters]);
+  const queryText = parameters.get('q') ?? '';
+  const { sort, order } = listOrder({ q: queryText, sortParam: parameters.get('sort'), orderParam: parameters.get('order') });
 
   const tags = useTags();
   const categories = useCategories();
   const recurring = useRecurring();
   const payees = usePayees();
   const pending = usePending(accountId);
-  const transactions = useTransactions({ accountId, q, sort, order }, Boolean(pot || narrowed || !accounts.isPending));
+  const transactions = useTransactions({ accountId, q: queryText, sort, order }, Boolean(pot || isNarrowed || !accounts.isPending));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
   const valuesFor = useQueryValues(rows);
   const actions = useTransactionActions();
@@ -71,31 +71,31 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     });
   };
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const pick = (ids: string[], on: boolean) => {
+  const pick = (ids: string[], isOn: boolean) => {
     setPicked((current) => {
       const next = new Set(current);
       for (const id of ids) {
-        if (on) next.add(id);
+        if (isOn) next.add(id);
         else next.delete(id);
       }
       return next;
     });
   };
 
-  const search = (query: string, replace = false) => {
-    const next = new URLSearchParams(params);
+  const search = (query: string, shouldReplace = false) => {
+    const next = new URLSearchParams(parameters);
     if (query) next.set('q', query);
     else next.delete('q');
-    setParams(next, { replace });
+    setParameters(next, { replace: shouldReplace });
   };
   const sortBy = (column: TransactionSort) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(parameters);
     next.delete('sort');
     next.delete('order');
-    const query = orderedBy(q, column, { sort, order });
+    const query = orderedBy({ q: queryText, column, current: { sort, order } });
     if (query) next.set('q', query);
     else next.delete('q');
-    setParams(next);
+    setParameters(next);
   };
 
   const categoryList = categories.data?.categories ?? [];
@@ -112,10 +112,10 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     schedules: scheduleName,
     payeeTags,
   };
-  const showBalance = accountId !== undefined && sort === 'date';
+  const isShowBalance = accountId !== undefined && sort === 'date';
   const context: RowContext = {
     showAccount: !accountId,
-    showBalance,
+    showBalance: isShowBalance,
     accounts: accounts.data,
     accountName: names.accounts,
     scheduleName,
@@ -128,7 +128,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     payees: payeeTags,
     onPayee: (name) => {
       const query = clause('payee', name);
-      if (query !== q.trim()) search(query);
+      if (query !== queryText.trim()) search(query);
     },
     onDialog: setDialog,
     picked,
@@ -136,26 +136,27 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       pick([id], on);
     },
   };
-  const canCollapse = sort === 'date' && withOrder(q, null).trim() === '';
+  const canCollapse = sort === 'date' && withOrder(queryText, null).trim() === '';
   const entries: Entry[] =
     canCollapse && collapse ? collapseTransfers(rows) : rows.map((transaction) => ({ kind: 'transaction', transaction }));
   const shownEntries = entries.slice(0, drawn);
-  const shownRows = shownEntries.flatMap(entryTransactions);
+  const shownRows = shownEntries.flatMap((entry) => entryTransactions(entry));
   const selected = rows.filter((transaction) => picked.has(transaction.id));
-  const allShownPicked = shownRows.length > 0 && shownRows.every((transaction) => picked.has(transaction.id));
+  const isAllShownPicked = shownRows.length > 0 && shownRows.every((transaction) => picked.has(transaction.id));
 
-  const parsed = parseQuery(q);
-  const searched = (payment: PendingTransaction) => !parsed.ok || matchesQuery(parsed.query, { ...payment, pending: true }, names);
-  const showPending = sort === 'date' && order === 'desc';
+  const parsed = parseQuery(queryText);
+  const isSearched = (payment: PendingTransaction) =>
+    !parsed.ok || isQueryMatch({ query: parsed.query, item: { ...payment, pending: true }, names });
+  const isShowPending = sort === 'date' && order === 'desc';
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
   const settled = account?.balance;
-  const pendingRows = showPending
+  const pendingRows = isShowPending
     ? (pending.data ?? [])
         .map((payment, index, list) => ({
           payment,
           balance: settled === undefined ? undefined : list.slice(index).reduce((total, item) => total + item.amount, settled),
         }))
-        .filter(({ payment }) => searched(payment))
+        .filter(({ payment }) => isSearched(payment))
     : [];
 
   const collapseSwitch = canCollapse && <SwitchField label="Collapse transfers" checked={collapse} onChange={setCollapse} />;
@@ -183,7 +184,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         />
       )}
       <QueryInput
-        value={q}
+        value={queryText}
         onSearch={(query) => {
           search(query, true);
         }}
@@ -199,15 +200,15 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
 
       <TransactionTable
         showAccount={!accountId}
-        showBalance={showBalance}
+        showBalance={isShowBalance}
         sort={sort}
         order={order}
         onSort={sortBy}
         pickAll={
           <Checkbox
             aria-label="Choose all shown"
-            checked={allShownPicked}
-            indeterminate={selected.length > 0 && !allShownPicked}
+            checked={isAllShownPicked}
+            indeterminate={selected.length > 0 && !isAllShownPicked}
             disabled={shownRows.length === 0}
             onChange={(event) => {
               pick(

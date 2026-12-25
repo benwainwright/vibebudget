@@ -8,6 +8,7 @@ const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const DATE = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 const MONTH_LENGTH = 7;
+
 const DAY_START = MONTH_LENGTH + 1;
 const ISO_DATE_LENGTH = 10;
 const YEAR_DIGITS = 4;

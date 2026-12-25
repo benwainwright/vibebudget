@@ -8,6 +8,10 @@ export class LinkedMonzo {
     readonly monzo: MonzoProvider | null,
   ) {}
 
+  private async find(accountId: string): Promise<LinkedAccount | undefined> {
+    return (await this.repository.bankLinks.linkedAccounts()).find((candidate) => candidate.id === accountId);
+  }
+
   require(): MonzoProvider {
     if (!this.monzo) {
       throw new BadRequestError('Syncing with Monzo is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.');
@@ -29,10 +33,6 @@ export class LinkedMonzo {
     const account = await this.find(accountId);
     if (!account || !this.monzo) throw new BadRequestError('That account has no pots the app can use.');
     return { account, monzo: this.monzo };
-  }
-
-  private async find(accountId: string): Promise<LinkedAccount | undefined> {
-    return (await this.repository.bankLinks.linkedAccounts()).find((candidate) => candidate.id === accountId);
   }
 
   async ask<T>(linkId: string, call: () => Promise<T>): Promise<T> {

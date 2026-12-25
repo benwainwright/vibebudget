@@ -4,15 +4,15 @@ import { type DashboardLayout, DASHBOARD_SECTIONS, type DashboardSection } from 
 import type { Database } from '../db/client.ts';
 
 export class SettingsStore {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly database: Database) {}
 
   async getSetting<T>(key: string): Promise<T | null> {
-    const [row] = await this.db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
+    const [row] = await this.database.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
     return (row?.value as T | undefined) ?? null;
   }
 
   async setSetting(key: string, value: unknown): Promise<void> {
-    await this.db.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
+    await this.database.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
   }
 
   async dashboardLayout(): Promise<DashboardLayout> {
@@ -33,8 +33,8 @@ export class SettingsStore {
     return this.dashboardLayout();
   }
 
-  async claimLock(key: string, token: string, now: string, until: string): Promise<boolean> {
-    const claimed = await this.db
+  async claimLock({ key, token, now, until }: { key: string; token: string; now: string; until: string }): Promise<boolean> {
+    const claimed = await this.database
       .insert(schema.settings)
       .values({ key, value: { token, until } })
       .onConflictDoUpdate({
@@ -47,6 +47,8 @@ export class SettingsStore {
   }
 
   async releaseLock(key: string, token: string): Promise<void> {
-    await this.db.delete(schema.settings).where(and(eq(schema.settings.key, key), sql`${schema.settings.value}->>'token' = ${token}`));
+    await this.database
+      .delete(schema.settings)
+      .where(and(eq(schema.settings.key, key), sql`${schema.settings.value}->>'token' = ${token}`));
   }
 }

@@ -6,8 +6,9 @@ import type { BudgetCategoryLine } from '../types.ts';
 export class StandingBudget {
   private readonly transactions: BudgetInput['transactions'][number][];
   private readonly assignments: BudgetInput['assignments'][number][];
-  readonly budget: BudgetInput;
   private standing: { month: Month; lines: Map<string, BudgetCategoryLine> } | null = null;
+
+  readonly budget: BudgetInput;
 
   constructor(budget: BudgetInput) {
     this.transactions = [...budget.transactions];
@@ -17,7 +18,7 @@ export class StandingBudget {
 
   linesIn(month: Month): ReadonlyMap<string, BudgetCategoryLine> {
     if (this.standing?.month !== month) {
-      this.standing = { month, lines: new Map(linesOf(computeBudget(this.budget, month)).map((line) => [line.id, line])) };
+      this.standing = { month, lines: new Map(linesOf(computeBudget({ input: this.budget, month })).map((line) => [line.id, line])) };
     }
     return this.standing.lines;
   }
@@ -31,7 +32,7 @@ export class StandingBudget {
     this.standing = null;
   }
 
-  spend(date: IsoDate, categoryId: string | null, amount: Minor): void {
+  spend({ date, categoryId, amount }: { date: IsoDate; categoryId: string | null; amount: Minor }): void {
     this.transactions.push({ date, amount, categoryId });
     const line = categoryId === null ? undefined : this.linesIn(monthOf(date)).get(categoryId);
     if (line) line.available += amount;

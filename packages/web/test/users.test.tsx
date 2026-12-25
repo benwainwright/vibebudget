@@ -3,35 +3,40 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '../src/api.ts';
 import { mockApi, renderApp, type ApiRequest } from './harness.tsx';
 
-const user = (id: string, name: string, isAdmin = false) => ({ id, name, isAdmin, createdAt: '2026-12-25T09:00:00.000Z' });
-const ben = { ...user('owner', 'Ben', true), ownMonzoClient: null };
-const sam = { ...user('u1', 'Sam'), ownMonzoClient: false };
+const user = ({ id, name, isAdmin = false }: { id: string; name: string; isAdmin?: boolean }) => ({
+  id,
+  name,
+  isAdmin,
+  createdAt: '2026-12-25T09:00:00.000Z',
+});
+const ben = { ...user({ id: 'owner', name: 'Ben', isAdmin: true }), ownMonzoClient: null };
+const sam = { ...user({ id: 'u1', name: 'Sam' }), ownMonzoClient: false };
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('users', () => {
-  function setup() {
-    const state = { users: [user('owner', 'Ben', true), user('u1', 'Sam')] };
-    const api = mockApi({
-      'GET /api/accounts': [],
-      'GET /api/me': ben,
-      'GET /api/users': () => state.users,
-      'POST /api/users': ({ body }: ApiRequest) => {
-        if (body.name === 'Sam') return { status: 400, body: { error: 'Someone is already called Sam' } };
-        const added = user('u2', body.name);
-        state.users = [...state.users, added];
-        return { status: 201, body: added };
-      },
-      'POST /api/users/u1/password': ({ body }: ApiRequest) =>
-        body.password === 'not allowed' ? { status: 400, body: { error: 'Not that one' } } : { ok: true },
-      'DELETE /api/users/u1': () => {
-        state.users = state.users.filter((one) => one.id !== 'u1');
-        return { ok: true };
-      },
-    });
-    return { api, state };
-  }
+function setup() {
+  const state = { users: [user({ id: 'owner', name: 'Ben', isAdmin: true }), user({ id: 'u1', name: 'Sam' })] };
+  const api = mockApi({
+    'GET /api/accounts': [],
+    'GET /api/me': ben,
+    'GET /api/users': () => state.users,
+    'POST /api/users': ({ body }: ApiRequest) => {
+      if (body.name === 'Sam') return { status: 400, body: { error: 'Someone is already called Sam' } };
+      const added = user({ id: 'u2', name: body.name });
+      state.users = [...state.users, added];
+      return { status: 201, body: added };
+    },
+    'POST /api/users/u1/password': ({ body }: ApiRequest) =>
+      body.password === 'not allowed' ? { status: 400, body: { error: 'Not that one' } } : { ok: true },
+    'DELETE /api/users/u1': () => {
+      state.users = state.users.filter((one) => one.id !== 'u1');
+      return { ok: true };
+    },
+  });
+  return { api, state };
+}
 
+describe('users', () => {
   it('are listed in settings for the admin, who can add one', async () => {
     const { api } = setup();
     const { user } = renderApp('/settings');
@@ -189,7 +194,7 @@ describe('linking Monzo with a client of your own', () => {
     });
     const { user } = renderApp('/accounts/link');
     expect(await screen.findByText('Set up Monzo')).toBeInTheDocument();
-    expect(screen.getByText(`${window.location.origin}/bank/callback`)).toBeInTheDocument();
+    expect(screen.getByText(`${location.origin}/bank/callback`)).toBeInTheDocument();
     expect(screen.queryByText(/not set up on the server/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Client ID/), 'oauth2client_1');
     await user.type(screen.getByLabelText(/^Client secret/), 'wrong');

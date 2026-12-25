@@ -1,9 +1,9 @@
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryGroup } from '@budget/core';
+import { definedOnly, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryGroup } from '@budget/core';
 import { Select } from 'antd';
 import { useId, useState } from 'react';
 import { categoryName } from '../labels.ts';
 
-interface Props {
+interface Properties {
   label: string;
   value: string | null;
   groups: CategoryGroup[];
@@ -25,7 +25,13 @@ export function fromChoice(choice: string | null): { categoryId: string | null; 
     : { categoryId: choice, transferAccountId: null };
 }
 
-export function categoryOptions(groups: CategoryGroup[], categories: Category[], transferAccounts: Account[] = []) {
+interface CategoryOptionsInput {
+  groups: CategoryGroup[];
+  categories: Category[];
+  transferAccounts?: Account[] | undefined;
+}
+
+export function categoryOptions({ groups, categories, transferAccounts = [] }: CategoryOptionsInput) {
   return [
     { label: 'Income', title: 'Income', options: [{ value: INCOME_CATEGORY_ID, label: 'Ready to Assign' }] },
     ...(transferAccounts.length > 0
@@ -64,33 +70,39 @@ export function CategorySelect({
   onSplit,
   transferAccounts,
   offerNone,
-}: Props & { opened?: boolean; onClose?: () => void; onSplit?: () => void; offerNone?: boolean }) {
+}: Properties & { opened?: boolean; onClose?: () => void; onSplit?: (() => void) | undefined; offerNone?: boolean }) {
   const options = [
     ...(offerNone && value !== null ? [{ label: 'None', title: 'None', options: [{ value: NONE_OPTION, label: 'Uncategorised' }] }] : []),
-    ...categoryOptions(groups, categories, transferAccounts),
+    ...categoryOptions({ groups, categories, transferAccounts }),
   ];
   const id = useId();
   const select = (
     <Select
       id={id}
-      defaultOpen={opened}
-      autoFocus={opened}
+      {...definedOnly({
+        defaultOpen: opened,
+        autoFocus: opened,
+        'aria-label': hideLabel ? label : undefined,
+        value: value ?? undefined,
+        status: hideLabel && value === null ? 'error' : undefined,
+      })}
+
       onOpenChange={(open) => !open && onClose?.()}
-      aria-label={hideLabel ? label : undefined}
+
       placeholder="Uncategorised"
       options={
         onSplit
           ? [...options, { label: 'More', title: 'More', options: [{ value: SPLIT_OPTION, label: 'Split across categories…' }] }]
           : options
       }
-      value={value ?? undefined}
+
       onChange={(next: string | undefined) => {
         next === SPLIT_OPTION ? onSplit?.() : onChange(next === undefined || next === NONE_OPTION ? null : next);
       }}
       showSearch={{ optionFilterProp: 'label' }}
       allowClear
       size={hideLabel ? 'small' : 'middle'}
-      status={hideLabel && value === null ? 'error' : undefined}
+
       style={{ width: '100%', minWidth: 160 }}
       popupMatchSelectWidth={false}
     />
@@ -108,8 +120,8 @@ export function CategorySelect({
 
 export function LazyCategorySelect({
   accounts,
-  ...props
-}: Props & {
+  ...properties
+}: Properties & {
   accounts: Account[] | undefined;
   onSplit?: () => void;
 }) {
@@ -117,12 +129,12 @@ export function LazyCategorySelect({
   if (active) {
     return (
       <CategorySelect
-        {...props}
+        {...properties}
         onSplit={
-          props.onSplit &&
+          properties.onSplit &&
           (() => {
             setActive(false);
-            props.onSplit?.();
+            properties.onSplit?.();
           })
         }
         opened
@@ -132,19 +144,19 @@ export function LazyCategorySelect({
         }}
         onChange={(categoryId) => {
           setActive(false);
-          props.onChange(categoryId);
+          properties.onChange(categoryId);
         }}
       />
     );
   }
-  const name = props.value === null ? '' : categoryName(props.value, props.categories, accounts);
+  const name = properties.value === null ? '' : categoryName({ categoryId: properties.value, categories: properties.categories, accounts });
   return (
     <input
-      aria-label={props.label}
+      aria-label={properties.label}
       placeholder="Uncategorised"
       value={name}
       readOnly
-      className={props.value === null ? 'cell-field cell-field-error' : 'cell-field'}
+      className={properties.value === null ? 'cell-field cell-field-error' : 'cell-field'}
       onFocus={() => {
         setActive(true);
       }}

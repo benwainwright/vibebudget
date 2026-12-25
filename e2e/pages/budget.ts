@@ -2,6 +2,17 @@ import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class BudgetPage extends Component {
+  private groupRows(name: string): Locator {
+    return this.page.locator('tbody', { has: this.page.getByTestId(`group-${name}`) });
+  }
+
+  private async addNamed(title: string, name: string) {
+    const panel = this.dialog(title);
+    await panel.getByLabel('Name').fill(name);
+    await panel.getByRole('button', { name: 'Add' }).click();
+    await expect(panel).toBeHidden();
+  }
+
   async goto(month?: string) {
     await this.page.goto(month ? `/budget/${month}` : '/budget');
   }
@@ -63,10 +74,6 @@ export class BudgetPage extends Component {
     return this.names(this.page, 'group-');
   }
 
-  private groupRows(name: string): Locator {
-    return this.page.locator('tbody', { has: this.page.getByTestId(`group-${name}`) });
-  }
-
   async addGroup(name: string) {
     await this.page.getByRole('button', { name: 'Add group' }).click();
     await this.addNamed('New category group', name);
@@ -75,13 +82,6 @@ export class BudgetPage extends Component {
   async addCategory(group: string, name: string) {
     await this.page.getByRole('button', { name: `Add a category to ${group}`, exact: true }).click();
     await this.addNamed(`New category in ${group}`, name);
-  }
-
-  private async addNamed(title: string, name: string) {
-    const panel = this.dialog(title);
-    await panel.getByLabel('Name').fill(name);
-    await panel.getByRole('button', { name: 'Add' }).click();
-    await expect(panel).toBeHidden();
   }
 
   async edit(name: string): Promise<Locator> {
@@ -96,16 +96,16 @@ export class BudgetPage extends Component {
 
   async keepInPot(name: string, pot: string) {
     const panel = await this.edit(name);
-    await this.pick(panel, `Pot for ${name}`, pot);
+    await this.pick({ within: panel, label: `Pot for ${name}`, name: pot });
     await this.save(panel);
   }
 
-  async delete(name: string, warning: string, moveTo?: string) {
+  async delete({ name, warning, moveTo }: { name: string; warning: string; moveTo?: string }) {
     const panel = await this.edit(name);
     await this.settled();
     await panel.getByRole('button', { name: `Delete ${name}` }).click();
     const popover = this.popover(warning);
-    if (moveTo) await this.pick(popover, 'Move its transactions and money to', moveTo);
+    if (moveTo) await this.pick({ within: popover, label: 'Move its transactions and money to', name: moveTo });
     await popover.getByRole('button', { name: 'Delete' }).click();
     await expect(panel).toBeHidden();
   }
@@ -137,12 +137,12 @@ export class BudgetPage extends Component {
   async dragOnto(name: string, other: string) {
     const handle = this.handle(name);
     const [from, to] = await Promise.all([handle.boundingBox(), this.category(other).boundingBox()]);
-    const x = from!.x + from!.width / 2;
-    const y = from!.y + from!.height / 2;
-    await this.page.mouse.move(x, y);
+    const fromX = from!.x + from!.width / 2;
+    const fromY = from!.y + from!.height / 2;
+    await this.page.mouse.move(fromX, fromY);
     await this.page.mouse.down();
-    await this.page.mouse.move(x, y + 10, { steps: 2 });
-    await this.page.mouse.move(x, to!.y + to!.height / 2, { steps: 15 });
+    await this.page.mouse.move(fromX, fromY + 10, { steps: 2 });
+    await this.page.mouse.move(fromX, to!.y + to!.height / 2, { steps: 15 });
     const target = this.page.locator('tbody', { has: this.category(other) });
     await expect(target.getByTestId(`category-${name}`)).toBeVisible();
     await this.page.mouse.up();
@@ -160,7 +160,7 @@ export class BudgetPage extends Component {
     await expect(panel).toHaveCount(0);
   }
 
-  async moveMoney(name: string, amount: string, other: { to: string } | { from: string }) {
+  async moveMoney({ name, amount, other }: { name: string; amount: string; other: { to: string } | { from: string } }) {
     await this.openMoveMoney(name);
     await this.move(amount, other);
   }
@@ -190,16 +190,16 @@ export class BudgetPage extends Component {
     const dialog = await this.openTarget(name);
     if (kind) await dialog.getByText(kind, { exact: true }).click();
     await dialog.getByLabel(kind === 'Custom' ? 'Amount' : 'I need').fill(amount);
-    if (refill) await this.pick(dialog, 'Next month I want to', /^Refill up to/);
+    if (refill) await this.pick({ within: dialog, label: 'Next month I want to', name: /^Refill up to/ });
     if (due) await dialog.getByLabel('Due on').fill(due);
     if (once) await dialog.getByRole('switch', { name: 'Repeat' }).click();
     await dialog.getByRole('button', { name: 'Save target' }).click();
     await expect(dialog).toBeHidden();
   }
 
-  async snoozeTarget(name: string, snoozed = true) {
+  async snoozeTarget(name: string, isSnoozed = true) {
     const dialog = await this.openTarget(name);
-    await dialog.getByRole('button', { name: snoozed ? /^Snooze in/ : /^Stop snoozing in/ }).click();
+    await dialog.getByRole('button', { name: isSnoozed ? /^Snooze in/ : /^Stop snoozing in/ }).click();
     await expect(dialog).toBeHidden();
   }
 

@@ -16,6 +16,23 @@ import { AccountPage, UsersPage } from './users.ts';
 import { AddTransactionPage, TransactionsPage } from './transactions.ts';
 
 export class App {
+  static async open(browser: Browser): Promise<App> {
+    return new App(await browser.newPage());
+  }
+
+  static async signedIn({ browser, api, options = {} }: { browser: Browser; api: Api; options?: BrowserContextOptions }): Promise<App> {
+    const context = await browser.newContext(options);
+    await context.addInitScript((token) => {
+      if (sessionStorage.getItem('e2e.started')) {
+        return;
+      }
+
+      sessionStorage.setItem('e2e.started', '1');
+      localStorage.setItem('budget.token', token);
+    }, api.token);
+    return new App(await context.newPage());
+  }
+
   readonly shell: Shell;
   readonly signIn: SignInPage;
   readonly home: HomePage;
@@ -26,7 +43,7 @@ export class App {
   readonly budget: BudgetPage;
   readonly accounts: AccountsPage;
   readonly transactions: TransactionsPage;
-  readonly addTransaction: AddTransactionPage;
+  readonly newTransactionPath: AddTransactionPage;
   readonly rules: RulesPage;
   readonly scheduled: ScheduledPage;
   readonly reports: ReportsPage;
@@ -51,7 +68,7 @@ export class App {
     this.budget = new BudgetPage(page);
     this.accounts = new AccountsPage(page);
     this.transactions = new TransactionsPage(page);
-    this.addTransaction = new AddTransactionPage(page);
+    this.newTransactionPath = new AddTransactionPage(page);
     this.rules = new RulesPage(page);
     this.scheduled = new ScheduledPage(page);
     this.reports = new ReportsPage(page);
@@ -60,21 +77,6 @@ export class App {
     this.payees = new PayeesPage(page);
     this.pot = new PotPage(page);
     this.potSettings = new PotSettingsPage(page);
-  }
-
-  static async open(browser: Browser): Promise<App> {
-    return new App(await browser.newPage());
-  }
-
-  static async signedIn(browser: Browser, api: Api, options: BrowserContextOptions = {}): Promise<App> {
-    const context = await browser.newContext(options);
-    await context.addInitScript((token) => {
-      if (!sessionStorage.getItem('e2e.started')) {
-        sessionStorage.setItem('e2e.started', '1');
-        localStorage.setItem('budget.token', token);
-      }
-    }, api.token);
-    return new App(await context.newPage());
   }
 
   async reload() {

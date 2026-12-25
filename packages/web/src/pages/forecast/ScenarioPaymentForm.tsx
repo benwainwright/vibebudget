@@ -35,7 +35,7 @@ export function ScenarioPaymentForm({
   const [isSalary, setIsSalary] = useState(payment.isSalary);
   const [fromTarget, setFromTarget] = useState(payment.fromTarget);
   const [problem, setProblem] = useState<string | null>(null);
-  const once = frequency === 'once';
+  const isOnce = frequency === 'once';
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -52,11 +52,11 @@ export function ScenarioPaymentForm({
       setProblem('Choose a date');
       return;
     }
-    if (once && date < today) {
+    if (isOnce && date < today) {
       setProblem('Scenarios start from today, so choose a later date');
       return;
     }
-    if (!once && until && until < date) {
+    if (!isOnce && until && until < date) {
       setProblem('It must end after the first payment');
       return;
     }
@@ -66,7 +66,7 @@ export function ScenarioPaymentForm({
       amount: kind === 'income' ? amount : -amount,
       frequency,
       date,
-      until: once || !until ? null : until,
+      until: isOnce || !until ? null : until,
       isSalary,
       fromTarget,
     });
@@ -75,7 +75,7 @@ export function ScenarioPaymentForm({
   return (
     <form onSubmit={submit} aria-label="Scenario payment">
       <Flex vertical gap={16}>
-        {replaces && !once && (
+        {replaces && !isOnce && (
           <Muted small>Takes the place of your real {replaces.name} from the first payment below. Before then it stays as it is.</Muted>
         )}
         <FocusOnceOpen>
@@ -95,14 +95,14 @@ export function ScenarioPaymentForm({
         )}
         <Flex gap={12}>
           <TextField
-            label={once ? 'Date' : 'First payment'}
+            label={isOnce ? 'Date' : 'First payment'}
             type="date"
             value={date}
             onChange={setDate}
             style={{ flex: 1, minWidth: 0 }}
-            description={!once && payment.date < today ? `Only counts from today, ${formatDate(today)}` : undefined}
+            description={!isOnce && payment.date < today ? `Only counts from today, ${formatDate(today)}` : undefined}
           />
-          {!once && <TextField label="Ends (optional)" type="date" value={until} onChange={setUntil} style={{ flex: 1, minWidth: 0 }} />}
+          {!isOnce && <TextField label="Ends (optional)" type="date" value={until} onChange={setUntil} style={{ flex: 1, minWidth: 0 }} />}
         </Flex>
         {kind === 'income' && (
           <SwitchField

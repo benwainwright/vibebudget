@@ -7,6 +7,7 @@ import {
   type BudgetGroupLine,
   type BudgetMonth,
   type TargetRule,
+  valueFor,
 } from '@budget/core';
 import {
   DownOutlined,
@@ -60,7 +61,7 @@ function ReadyToAssign({ amount }: { amount: number }) {
   );
 }
 
-export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: number): BudgetMonth {
+export function assignInBudget({ budget, categoryId, amount }: { budget: BudgetMonth; categoryId: string; amount: number }): BudgetMonth {
   const old = budget.groups.flatMap((group) => group.categories).find((category) => category.id === categoryId);
   if (!old) return budget;
   const delta = amount - old.assigned;
@@ -85,7 +86,11 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
                     billsShort:
                       budget.month < currentMonth()
                         ? 0
-                        : billsShort(category.scheduled, category.available + delta - (category.owedBefore ?? 0), budget.billsUntil),
+                        : billsShort({
+                            scheduled: category.scheduled,
+                            available: category.available + delta - (category.owedBefore ?? 0),
+                            until: budget.billsUntil,
+                          }),
                   }
                 : category,
             ),
@@ -95,7 +100,13 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
   };
 }
 
-export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: TargetRule | null): BudgetMonth {
+interface TargetInBudgetInput {
+  budget: BudgetMonth;
+  categoryId: string;
+  rule: TargetRule | null;
+}
+
+export function targetInBudget({ budget, categoryId, rule }: TargetInBudgetInput): BudgetMonth {
   return {
     ...budget,
     groups: budget.groups.map((group) => ({
@@ -116,7 +127,13 @@ export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: Ta
   };
 }
 
-export function resetTargetInBudget(budget: BudgetMonth, categoryId: string, before: TargetRule): BudgetMonth {
+interface ResetTargetInBudgetInput {
+  budget: BudgetMonth;
+  categoryId: string;
+  before: TargetRule;
+}
+
+export function resetTargetInBudget({ budget, categoryId, before }: ResetTargetInBudgetInput): BudgetMonth {
   return {
     ...budget,
     groups: budget.groups.map((group) => ({
@@ -137,7 +154,13 @@ export function resetTargetInBudget(budget: BudgetMonth, categoryId: string, bef
   };
 }
 
-export function snoozeInBudget(budget: BudgetMonth, categoryId: string, snoozed: boolean): BudgetMonth {
+interface SnoozeInBudgetInput {
+  budget: BudgetMonth;
+  categoryId: string;
+  snoozed: boolean;
+}
+
+export function snoozeInBudget({ budget, categoryId, snoozed }: SnoozeInBudgetInput): BudgetMonth {
   return {
     ...budget,
     groups: budget.groups.map((group) => ({
@@ -149,22 +172,25 @@ export function snoozeInBudget(budget: BudgetMonth, categoryId: string, snoozed:
 
 export function moveInBudget(budget: BudgetMonth, move: { fromCategoryId: string; toCategoryId: string; amount: number }): BudgetMonth {
   const assigned = (id: string) => budget.groups.flatMap((group) => group.categories).find((category) => category.id === id)?.assigned ?? 0;
-  const taken = assignInBudget(budget, move.fromCategoryId, assigned(move.fromCategoryId) - move.amount);
-  return assignInBudget(taken, move.toCategoryId, assigned(move.toCategoryId) + move.amount);
+  const taken = assignInBudget({ budget, categoryId: move.fromCategoryId, amount: assigned(move.fromCategoryId) - move.amount });
+  return assignInBudget({ budget: taken, categoryId: move.toCategoryId, amount: assigned(move.toCategoryId) + move.amount });
 }
 
 export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
   return groups.flatMap((group) => {
     const categories = group.categories.filter((category) => !category.hidden);
     if (categories.length === 0 && group.categories.length > 0) return [];
-    const total = (of: 'assigned' | 'activity' | 'available') => categories.reduce((sum, category) => sum + category[of], 0);
+    const total = (of: 'assigned' | 'activity' | 'available') => categories.reduce((sum, category) => sum + valueFor(category, of), 0);
     return [{ ...group, categories, assigned: total('assigned'), activity: total('activity'), available: total('available') }];
   });
 }
 
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
   if (category.available <= 0) return 0;
-  const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available - (category.leftoverNotCounted ?? 0));
+  const toBills =
+    month < currentMonth()
+      ? 0
+      : billsShort({ scheduled: category.scheduled, available: category.available - (category.leftoverNotCounted ?? 0) });
   return Math.max(targetToGo(category), toBills);
 }
 
@@ -205,13 +231,13 @@ function GroupRows({
   list: CategoriesData | undefined;
   onEdit: (editing: Editing) => void;
   expanded: boolean;
-  onToggle?: () => void;
+  onToggle?: (() => void) | undefined;
   ticked: ReadonlySet<string>;
-  onTick: (ids: readonly string[], on: boolean) => void;
+  onTick: (ids: readonly string[], isOn: boolean) => void;
 }) {
   const ids = group.categories.map((category) => category.id);
   const count = ids.filter((id) => ticked.has(id)).length;
-  const allTicked = count > 0 && count === ids.length;
+  const isAllTicked = count > 0 && count === ids.length;
   const assign = useOptimistic({
     mutationFn: (input: { categoryId: string; amount: number }) =>
       unwrap(
@@ -222,11 +248,11 @@ function GroupRows({
       ),
     affects: [['budget']],
     update: (queryClient, { categoryId, amount }) =>
-      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && assignInBudget(budget, categoryId, amount)),
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && assignInBudget({ budget, categoryId, amount })),
   });
   const navigate = useNavigate();
   const panelState = usePanelState();
-  const setTarget = useOptimistic({
+  const targetChange = useOptimistic({
     mutationFn: (input: { categoryId: string; rule: TargetRule | null }) =>
       unwrap(
         client.budget[':month'].categories[':id'].target.$put({
@@ -236,14 +262,14 @@ function GroupRows({
       ),
     affects: [['budget']],
     update: (queryClient, { categoryId, rule }) =>
-      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget(budget, categoryId, rule)),
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget({ budget, categoryId, rule })),
   });
   const resetTarget = useOptimistic({
     mutationFn: (input: { categoryId: string; before: TargetRule }) =>
       unwrap(client.budget[':month'].categories[':id'].target.$delete({ param: { month, id: input.categoryId } })),
     affects: [['budget']],
     update: (queryClient, { categoryId, before }) =>
-      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && resetTargetInBudget(budget, categoryId, before)),
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && resetTargetInBudget({ budget, categoryId, before })),
   });
   const snooze = useOptimistic({
     mutationFn: (input: { categoryId: string; snoozed: boolean }) =>
@@ -255,11 +281,11 @@ function GroupRows({
       ),
     affects: [['budget']],
     update: (queryClient, { categoryId, snoozed }) =>
-      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && snoozeInBudget(budget, categoryId, snoozed)),
+      queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && snoozeInBudget({ budget, categoryId, snoozed })),
   });
   const saved = list?.groups.find((candidate) => candidate.id === group.id && !isUnsaved(candidate.id));
   const savedCategory = (id: string) => list?.categories.find((candidate) => candidate.id === id && !isUnsaved(id));
-  const fixed = !onToggle;
+  const isFixed = !onToggle;
   return (
     <SortableBody id={group.id}>
       <tr
@@ -267,20 +293,20 @@ function GroupRows({
         data-testid={`group-${group.name}`}
         {...(ids.length > 0 &&
           pressableRow(() => {
-            onTick(ids, !allTicked);
+            onTick(ids, !isAllTicked);
           }))}
       >
         <td>
           <Flex gap={8} align="center">
             <span className="row-tool row-move">
-              <DragHandle name={group.name} disabled={fixed || !saved} />
+              <DragHandle name={group.name} disabled={isFixed || !saved} />
             </span>
             <Checkbox
               className="category-tick"
               aria-label={`Select all of ${group.name}`}
               disabled={ids.length === 0}
-              checked={allTicked}
-              indeterminate={count > 0 && !allTicked}
+              checked={isAllTicked}
+              indeterminate={count > 0 && !isAllTicked}
               onChange={(event) => {
                 onTick(ids, event.target.checked);
               }}
@@ -324,7 +350,7 @@ function GroupRows({
             <td>
               <Flex gap={8} align="flex-start">
                 <span className="row-tool row-move">
-                  <DragHandle name={category.name} disabled={fixed || !savedCategory(category.id)} />
+                  <DragHandle name={category.name} disabled={isFixed || !savedCategory(category.id)} />
                 </span>
                 <Checkbox
                   className="category-tick"
@@ -367,7 +393,7 @@ function GroupRows({
                       snoozed={category.targetSnoozed}
                       disabled={isUnsaved(category.id)}
                       onSave={(rule) => {
-                        setTarget.mutate({ categoryId: category.id, rule });
+                        targetChange.mutate({ categoryId: category.id, rule });
                       }}
                       onReset={(before) => {
                         resetTarget.mutate({ categoryId: category.id, before });
@@ -415,12 +441,11 @@ function GroupRows({
   );
 }
 
-type Confirming = 'rebudget' | 'assigned' | 'available';
-
 export function BudgetPage() {
-  const params = useParams();
+  type Confirming = 'rebudget' | 'assigned' | 'available';
+  const parameters = useParams();
   const navigate = useNavigate();
-  const month = params.month ?? currentMonth();
+  const month = parameters['month'] ?? currentMonth();
   const budget = useBudget(month);
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -438,7 +463,9 @@ export function BudgetPage() {
         ['budget', month],
         (current) =>
           current &&
-          current.groups.flatMap((group) => group.categories).reduce((next, category) => assignInBudget(next, category.id, 0), current),
+          current.groups
+            .flatMap((group) => group.categories)
+            .reduce((next, category) => assignInBudget({ budget: next, categoryId: category.id, amount: 0 }), current),
       ),
   });
 
@@ -453,7 +480,10 @@ export function BudgetPage() {
           current.groups
             .flatMap((group) => group.categories)
             .filter((category) => category.available !== 0)
-            .reduce((next, category) => assignInBudget(next, category.id, category.assigned - category.available), current),
+            .reduce(
+              (next, category) => assignInBudget({ budget: next, categoryId: category.id, amount: category.assigned - category.available }),
+              current,
+            ),
       ),
   });
 
@@ -463,7 +493,7 @@ export function BudgetPage() {
 
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const [search, setSearch] = useState('');
-  const searching = search.trim() !== '';
+  const isSearching = search.trim() !== '';
   const visible = shownGroups(budget.data?.groups ?? []);
   const found = searchGroups(visible, search);
   const { ticked, tick, clear } = useTicked();
@@ -635,7 +665,7 @@ export function BudgetPage() {
                 lanes={lanes}
                 onReorderLanes={reorderGroups}
                 onMoveItem={(id, moved) => {
-                  edits.moveCategory.mutate(moveAmongShown(list!, id, moved));
+                  edits.moveCategory.mutate(moveAmongShown({ categoriesData: list!, id, shown: moved }));
                 }}
                 overlay={(id) => (
                   <div className="drag-overlay">
@@ -660,13 +690,16 @@ export function BudgetPage() {
                         month={month}
                         group={{
                           ...group,
-                          categories: shown[index]!.items.map((id) => lines.get(id)).filter((line) => line !== undefined),
+                          categories: shown
+                            .at(index)!
+                            .items.map((id) => lines.get(id))
+                            .filter((line) => line !== undefined),
                         }}
                         list={list}
                         onEdit={setEditing}
-                        expanded={searching || !collapsed.has(group.id)}
+                        expanded={isSearching || !collapsed.has(group.id)}
                         onToggle={
-                          searching
+                          isSearching
                             ? undefined
                             : () => {
                                 toggleGroup(group.id);
@@ -682,7 +715,7 @@ export function BudgetPage() {
             </div>
             {chosen.length > 0 && <CategorySummary categories={chosen} onClear={clear} />}
           </Flex>
-          {searching && found.length === 0 && <Muted>No categories match.</Muted>}
+          {isSearching && found.length === 0 && <Muted>No categories match.</Muted>}
           {budget.data.groups.length === 0 && <Muted>Start by adding a category group, such as “Bills” or “Everyday spending”.</Muted>}
           <Flex gap={8} align="center" wrap>
             <Button

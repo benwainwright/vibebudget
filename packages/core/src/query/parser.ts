@@ -1,3 +1,4 @@
+import { valueFor } from '../lookup.ts';
 import type { TransactionSort } from '../types.ts';
 import { compareValue } from './compare-value.ts';
 import {
@@ -26,14 +27,6 @@ export class QueryParser {
     this.reader = new TokenReader(text);
   }
 
-  readQuery(): { query: QueryNode | null; order?: QueryOrder } {
-    const query = this.reader.tokens.length === 0 || this.isOrderNext() ? null : this.readOr();
-    const order = this.isOrderNext() ? this.readOrder() : undefined;
-    const extra = this.reader.peek();
-    if (extra) this.reader.fail(extra.kind === 'close' ? 'Didn’t expect ) without its (' : `Didn’t expect ${extra.text}`);
-    return { query, ...(order ? { order } : {}) };
-  }
-
   private isOrderNext(): boolean {
     return this.reader.isNext('order') && isKeyword(this.reader.remaining()[1], 'by');
   }
@@ -41,7 +34,8 @@ export class QueryParser {
   private isTermNext(): boolean {
     const token = this.reader.peek();
     if (token === undefined || this.isOrderNext()) return false;
-    return token.kind === 'open' || token.kind === 'string' || (token.kind === 'word' && !isKeyword(token, 'or'));
+    const isWord = token.kind === 'word' && !isKeyword(token, 'or');
+    return isWord || token.kind === 'open' || token.kind === 'string';
   }
 
   private readOr(): QueryNode {
@@ -69,12 +63,12 @@ export class QueryParser {
   }
 
   private readTerm(): QueryNode {
-    const token = this.reader.peek();
-    if (token === undefined) return this.reader.fail('Expected something to search for');
-    if (token.kind === 'open') return this.readBrackets();
-    if (token.kind === 'string') return this.readText(token);
-    if (token.kind === 'word' && !isKeyword(token, 'and') && !isKeyword(token, 'or')) return this.readClause(token);
-    return this.reader.fail(token.kind === 'operator' ? `Expected a field before ${token.text}` : `Didn’t expect ${token.text}`);
+    const next = this.reader.peek();
+    if (next === undefined) return this.reader.fail('Expected something to search for');
+    if (next.kind === 'open') return this.readBrackets();
+    if (next.kind === 'string') return this.readText(next);
+    if (next.kind === 'word' && !isKeyword(next, 'and') && !isKeyword(next, 'or')) return this.readClause(next);
+    return this.reader.fail(next.kind === 'operator' ? `Expected a field before ${next.text}` : `Didn’t expect ${next.text}`);
   }
 
   private readBrackets(): QueryNode {
@@ -96,16 +90,16 @@ export class QueryParser {
     const field = fieldOf(token);
     const operator = this.reader.peek();
     if (field !== null && isKeyword(operator, 'in')) {
-      this.takeOperator(field, 'in', operator);
+      this.takeOperator({ field, operator: 'in', token: operator });
       return this.readList(field);
     }
     if (field === null || operator?.kind !== 'operator') return { type: 'text', value: token.value };
     const symbol = operator.text as Exclude<QueryOperator, 'in'>;
-    this.takeOperator(field, symbol, operator);
+    this.takeOperator({ field, operator: symbol, token: operator });
     return { type: 'compare', field, operator: symbol, value: this.readValue(field, symbol) };
   }
 
-  private takeOperator(field: QueryField, operator: QueryOperator, token: QueryToken | undefined): void {
+  private takeOperator({ field, operator, token }: { field: QueryField; operator: QueryOperator; token: QueryToken | undefined }): void {
     if (!operatorsFor(field).includes(operator)) this.reader.fail(`${field} can’t use ${operator}`, token);
     this.reader.skip();
   }
@@ -125,16 +119,18 @@ export class QueryParser {
 
   private readValue(field: QueryField, after: string): QueryValue {
     const value = this.reader.peek();
-    if (value?.kind !== 'word' && value?.kind !== 'string') return this.reader.fail(`Expected a value for ${field} after ${after}`, value);
+    if (value?.kind !== 'word' && value?.kind !== 'string') this.reader.fail(`Expected a value for ${field} after ${after}`, value);
     if (value.unterminated) this.reader.fail('Expected a closing "', value);
-    const relative = this.readRelativeDate(field, value);
-    if (relative) return relative;
+    return this.readRelativeDate(field, value) ?? this.readPlainValue(field, value);
+  }
+
+  private readPlainValue(field: QueryField, value: QueryToken): QueryValue {
     this.reader.skip();
     return compareValue(field, value);
   }
 
   private readRelativeDate(field: QueryField, value: QueryToken): string | null {
-    const { kind } = QUERY_FIELDS[field];
+    const { kind } = valueFor(QUERY_FIELDS, field);
     if (kind !== 'date' && kind !== 'month') return null;
     const isString = value.kind === 'string';
     const words = isString ? lower(value.value).trim().split(/\s+/) : relativeWordsFrom(this.reader.remaining(), 0);
@@ -151,7 +147,15 @@ export class QueryParser {
     if (!ORDER_FIELDS.includes(name) || field?.kind !== 'word') this.reader.fail(`Expected ${ORDER_FIELDS.join(', ')} to order by`, field);
     this.reader.skip();
     const isDescending = this.reader.isNext('desc');
-    if (this.reader.isNext('asc') || isDescending) this.reader.skip();
+    if (isDescending || this.reader.isNext('asc')) this.reader.skip();
     return { field: name, direction: isDescending ? 'desc' : 'asc' };
+  }
+
+  readQuery(): { query: QueryNode | null; order?: QueryOrder } {
+    const query = this.reader.tokens.length === 0 || this.isOrderNext() ? null : this.readOr();
+    const order = this.isOrderNext() ? this.readOrder() : undefined;
+    const extra = this.reader.peek();
+    if (extra) this.reader.fail(extra.kind === 'close' ? 'Didn’t expect ) without its (' : `Didn’t expect ${extra.text}`);
+    return { query, ...(order && { order }) };
   }
 }

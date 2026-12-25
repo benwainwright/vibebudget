@@ -8,6 +8,7 @@ import {
   type Frequency,
   type NamedFrequency,
   type Split,
+  valueFor,
 } from '@budget/core';
 
 export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
@@ -20,12 +21,18 @@ export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
 };
 
 export function frequencyLabel(frequency: Frequency): string {
-  if (!isCustom(frequency)) return FREQUENCY_LABELS[frequency];
+  if (!isCustom(frequency)) return valueFor(FREQUENCY_LABELS, frequency);
   const { count, unit } = repeatOf(frequency);
   return count === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${String(count)} ${unit}`;
 }
 
-export function categoryName(categoryId: string | null, categories: Category[], accounts: Account[] = []): string {
+interface CategoryNameInput {
+  categoryId: string | null;
+  categories: Category[];
+  accounts?: Account[] | undefined;
+}
+
+export function categoryName({ categoryId, categories, accounts = [] }: CategoryNameInput): string {
   if (categoryId === null) return 'No category';
   if (categoryId.startsWith(`${TRANSFER_CATEGORY_ID}:`)) {
     const accountId = categoryId.slice(TRANSFER_CATEGORY_ID.length + 1);
@@ -36,11 +43,20 @@ export function categoryName(categoryId: string | null, categories: Category[], 
   return categories.find((category) => category.id === categoryId)?.name ?? 'Unknown category';
 }
 
-export const splitNames = (splits: Split[], categories: Category[], accounts?: Account[]) =>
+interface SplitNamesInput {
+  splits: Split[];
+  categories: Category[];
+  accounts?: Account[] | undefined;
+}
+
+export const splitNames = ({ splits, categories, accounts }: SplitNamesInput) =>
   splits
     .map(
       (part) =>
-        categoryName(part.transferAccountId ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}` : part.categoryId, categories, accounts) +
-        (part.payee ? ` (${part.payee})` : ''),
+        categoryName({
+          categoryId: part.transferAccountId ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}` : part.categoryId,
+          categories,
+          accounts,
+        }) + (part.payee ? ` (${part.payee})` : ''),
     )
     .join(', ');

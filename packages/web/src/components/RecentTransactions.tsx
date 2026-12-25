@@ -43,12 +43,12 @@ function CategoryPill({
   }
   if (item.categoryId === SPLIT_CATEGORY_ID) {
     return (
-      <Tag className="recent-pill" title={isPending(item) ? undefined : splitNames(item.splits, categories, accounts)}>
+      <Tag className="recent-pill" title={isPending(item) ? undefined : splitNames({ splits: item.splits, categories, accounts })}>
         Split
       </Tag>
     );
   }
-  const name = categoryName(item.categoryId, categories);
+  const name = categoryName({ categoryId: item.categoryId, categories });
   return (
     <Tag color="blue" className="recent-pill" title={name}>
       {name}

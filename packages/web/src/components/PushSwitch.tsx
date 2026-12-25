@@ -5,7 +5,7 @@ import { notifyError } from '../notify.ts';
 import { Muted, SwitchField } from '../ui.tsx';
 
 export function canPush(): boolean {
-  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  return 'serviceWorker' in navigator && 'PushManager' in globalThis && 'Notification' in globalThis;
 }
 
 export function stopPush(): void {
@@ -19,18 +19,18 @@ export function stopPush(): void {
 export function PushSwitch() {
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
-  const supported = canPush();
+  const isSupported = canPush();
 
   useEffect(() => {
-    if (!supported) return;
+    if (!isSupported) return;
     void navigator.serviceWorker.ready
       .then((registration) => registration.pushManager.getSubscription())
       .then((subscription) => {
         setSubscribed(subscription !== null);
       });
-  }, [supported]);
+  }, [isSupported]);
 
-  if (!supported) {
+  if (!isSupported) {
     return (
       <Muted small>
         To be told when a warning turns red, add the app to your home screen, open it from there, and switch notifications on here.
@@ -38,11 +38,11 @@ export function PushSwitch() {
     );
   }
 
-  const change = async (on: boolean) => {
+  const change = async (isOn: boolean) => {
     setBusy(true);
     try {
       const registration = await navigator.serviceWorker.ready;
-      if (on) {
+      if (isOn) {
         if ((await Notification.requestPermission()) !== 'granted') {
           notifyError(new Error('Notifications are blocked for this app. Allow them in your settings, then try again.'));
           return;

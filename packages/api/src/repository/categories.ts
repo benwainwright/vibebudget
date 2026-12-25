@@ -9,32 +9,40 @@ import type { Repository } from './index.ts';
 
 export class CategoriesStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
+  private async requireGroup(groupId: string): Promise<void> {
+    const [group] = await this.database
+      .select({ id: schema.categoryGroups.id })
+      .from(schema.categoryGroups)
+      .where(eq(schema.categoryGroups.id, groupId));
+    if (!group) throw new NotFoundError('Category group', groupId);
+  }
+
   async listGroups(): Promise<CategoryGroup[]> {
-    return this.db.select().from(schema.categoryGroups).orderBy(asc(schema.categoryGroups.sortOrder));
+    return this.database.select().from(schema.categoryGroups).orderBy(asc(schema.categoryGroups.sortOrder));
   }
 
   async createGroup(name: string): Promise<CategoryGroup> {
-    const [{ next }] = (await this.db
+    const [{ next }] = (await this.database
       .select({ next: sql<number>`coalesce(max(${schema.categoryGroups.sortOrder}), 0) + 1` })
       .from(schema.categoryGroups)) as [{ next: number }];
     const group = { id: id(), name, sortOrder: next, potId: null };
-    await this.db.insert(schema.categoryGroups).values(group);
+    await this.database.insert(schema.categoryGroups).values(group);
     return group;
   }
 
   async updateGroup(groupId: string, changes: UpdateGroupInput): Promise<CategoryGroup> {
     await this.repository.pots.requirePotToHold(changes.potId);
-    const [group] = await this.db.update(schema.categoryGroups).set(changes).where(eq(schema.categoryGroups.id, groupId)).returning();
+    const [group] = await this.database.update(schema.categoryGroups).set(changes).where(eq(schema.categoryGroups.id, groupId)).returning();
     if (!group) throw new NotFoundError('Category group', groupId);
     return group;
   }
 
   async deleteGroup(groupId: string, moveTo?: string): Promise<void> {
-    const categories = await this.db
+    const categories = await this.database
       .select({ id: schema.categories.id })
       .from(schema.categories)
       .where(eq(schema.categories.groupId, groupId));
@@ -44,7 +52,7 @@ export class CategoriesStore {
     for (const category of categories) {
       await this.repository.categoryDeletion.deleteCategory(category.id, moveTo);
     }
-    const deleted = await this.db
+    const deleted = await this.database
       .delete(schema.categoryGroups)
       .where(eq(schema.categoryGroups.id, groupId))
       .returning({ id: schema.categoryGroups.id });
@@ -52,43 +60,35 @@ export class CategoriesStore {
   }
 
   async listCategories(): Promise<Category[]> {
-    return this.db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder));
+    return this.database.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder));
   }
 
   async createCategory(groupId: string, name: string): Promise<Category> {
     await this.requireGroup(groupId);
-    const [{ next }] = (await this.db
+    const [{ next }] = (await this.database
       .select({ next: sql<number>`coalesce(max(${schema.categories.sortOrder}), 0) + 1` })
       .from(schema.categories)
       .where(eq(schema.categories.groupId, groupId))) as [{ next: number }];
     const category = { id: id(), groupId, name, sortOrder: next, hidden: false, potId: null };
-    await this.db.insert(schema.categories).values(category);
+    await this.database.insert(schema.categories).values(category);
     return category;
   }
 
   async updateCategory(categoryId: string, changes: UpdateCategoryInput): Promise<Category> {
     if (changes.groupId) await this.requireGroup(changes.groupId);
     await this.repository.pots.requirePotToHold(changes.potId);
-    const [category] = await this.db.update(schema.categories).set(changes).where(eq(schema.categories.id, categoryId)).returning();
+    const [category] = await this.database.update(schema.categories).set(changes).where(eq(schema.categories.id, categoryId)).returning();
     if (!category) throw new NotFoundError('Category', categoryId);
     return category;
   }
 
-  private async requireGroup(groupId: string): Promise<void> {
-    const [group] = await this.db
-      .select({ id: schema.categoryGroups.id })
-      .from(schema.categoryGroups)
-      .where(eq(schema.categoryGroups.id, groupId));
-    if (!group) throw new NotFoundError('Category group', groupId);
-  }
-
-  async requireCategory(categoryId: string | null | undefined, allowReserved: boolean): Promise<void> {
+  async requireCategory(categoryId: string | null | undefined, canUseReserved: boolean): Promise<void> {
     if (categoryId == null) return;
     if ((RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId)) {
-      if (allowReserved) return;
+      if (canUseReserved) return;
       throw new BadRequestError(`Money cannot be assigned to "${categoryId}"`);
     }
-    const [category] = await this.db
+    const [category] = await this.database
       .select({ id: schema.categories.id })
       .from(schema.categories)
       .where(eq(schema.categories.id, categoryId));
@@ -96,12 +96,12 @@ export class CategoriesStore {
   }
 
   async reorderGroups(ids: readonly string[]): Promise<CategoryGroup[]> {
-    await reorder(this.db, schema.categoryGroups, ids);
+    await reorder({ database: this.database, table: schema.categoryGroups, ids });
     return this.listGroups();
   }
 
   async reorderCategories(ids: readonly string[]): Promise<Category[]> {
-    await reorder(this.db, schema.categories, ids);
+    await reorder({ database: this.database, table: schema.categories, ids });
     return this.listCategories();
   }
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dateBounds, similarPayments, parseQuery, parseRuleStatement } from '../index.ts';
-import { matchesQueryText } from './index.ts';
+import { isQueryTextMatch } from './index.ts';
+
+const canRead = (query: string) => parseQuery(query).ok;
 
 describe('queries', () => {
   const item = { accountId: 'a', date: '2026-12-10', amount: -1000, payee: 'Shop', memo: '', categoryId: null, recurringId: null };
@@ -9,17 +11,16 @@ describe('queries', () => {
     categories: new Map([['food', 'Food']]),
     schedules: new Map([['s', 'Gym']]),
   };
-  const matches = (query: string, fields: object = {}) => matchesQueryText(query, { ...item, ...fields }, names);
-  const reads = (query: string) => parseQuery(query).ok;
+  const isMatch = (query: string, fields: object = {}) => isQueryTextMatch({ text: query, item: { ...item, ...fields }, names });
 
   it('draws the line exactly at the amount', () => {
-    expect(['amount < 10', 'amount > 10', 'amount <= 10', 'amount >= 10'].map((query) => matches(query))).toEqual([
+    expect(['amount < 10', 'amount > 10', 'amount <= 10', 'amount >= 10'].map((query) => isMatch(query))).toEqual([
       false,
       false,
       true,
       true,
     ]);
-    expect(['amount < 10.01', 'amount > 9.99', 'amount <= 9.99', 'amount >= 10.01'].map((query) => matches(query))).toEqual([
+    expect(['amount < 10.01', 'amount > 9.99', 'amount <= 9.99', 'amount >= 10.01'].map((query) => isMatch(query))).toEqual([
       true,
       true,
       false,
@@ -28,20 +29,22 @@ describe('queries', () => {
   });
 
   it('finds what a transfer came with, and says what has no category or schedule', () => {
-    expect(matches('payee = Joe', { payee: 'Transfer', originalPayee: 'Joe' })).toBe(true);
-    expect(matches('schedule = none')).toBe(true);
-    expect(matches('schedule = none', { recurringId: 's' })).toBe(false);
-    expect(matches('schedule != none', { recurringId: 's' })).toBe(true);
-    expect(matches('schedule != none')).toBe(false);
-    expect(matches('category != none')).toBe(false);
-    expect(matches('category != none', { categoryId: 'food' })).toBe(true);
-    expect(matches('category ~ none')).toBe(false);
-    expect(matches('schedule ~ none')).toBe(false);
-    expect(matches('category ^ ""')).toBe(false);
+    expect(isMatch('payee = Joe', { payee: 'Transfer', originalPayee: 'Joe' })).toBe(true);
+    expect(isMatch('schedule = none')).toBe(true);
+    expect(isMatch('schedule = none', { recurringId: 's' })).toBe(false);
+    expect(isMatch('schedule != none', { recurringId: 's' })).toBe(true);
+    expect(isMatch('schedule != none')).toBe(false);
+    expect(isMatch('category != none')).toBe(false);
+    expect(isMatch('category != none', { categoryId: 'food' })).toBe(true);
+
+    expect(isMatch('category ~ none')).toBe(false);
+    expect(isMatch('schedule ~ none')).toBe(false);
+
+    expect(isMatch('category ^ ""')).toBe(false);
   });
 
   it('takes a whole value or none of it', () => {
-    expect(['day = 1', 'day = 31', 'month = 2026-10', 'amount = 1,234.5'].map(reads)).toEqual([true, true, true, true]);
+    expect(['day = 1', 'day = 31', 'month = 2026-10', 'amount = 1,234.5'].map((query) => canRead(query))).toEqual([true, true, true, true]);
     expect(
       [
         'day = 0',
@@ -52,17 +55,15 @@ describe('queries', () => {
         'month = 2026-101',
         'month = 2026-1a',
         'date = 2026-12-011',
-      ].map(reads),
+      ].map((query) => canRead(query)),
     ).toEqual([false, false, false, false, false, false, false, false]);
-    expect(['amount = 12x', 'amount = x12', 'amount = 1.234', 'date = "last 3 weeks ago"', 'date = "last"'].map(reads)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
     expect(
-      ['date = " last 12 weeks "', 'date = last 12 weeks', 'date = next week', 'date >= tomorrow', 'date = yesterday'].map(reads),
+      ['amount = 12x', 'amount = x12', 'amount = 1.234', 'date = "last 3 weeks ago"', 'date = "last"'].map((query) => canRead(query)),
+    ).toEqual([false, false, false, false, false]);
+    expect(
+      ['date = " last 12 weeks "', 'date = last 12 weeks', 'date = next week', 'date >= tomorrow', 'date = yesterday'].map((query) =>
+        canRead(query),
+      ),
     ).toEqual([true, true, true, true, true]);
   });
 

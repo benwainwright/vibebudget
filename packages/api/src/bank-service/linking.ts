@@ -2,16 +2,36 @@ import { ApprovalPendingError } from '../errors.ts';
 import type { BankLink, Repository } from '../repository/index.ts';
 import type { LinkedMonzo } from './linked-monzo.ts';
 
+interface LinkingParts {
+  repository: Repository;
+  linked: LinkedMonzo;
+  now: () => Date;
+}
+
 export class Linking {
-  constructor(
-    private readonly repository: Repository,
-    private readonly linked: LinkedMonzo,
-    private readonly now: () => Date,
-  ) {}
+  private readonly repository: Repository;
+  private readonly linked: LinkedMonzo;
+  private readonly now: () => Date;
+
+  constructor({ repository, linked, now }: LinkingParts) {
+    this.repository = repository;
+    this.linked = linked;
+    this.now = now;
+  }
+
+  private async askMonzo({ id, externalId }: BankLink, code: string | undefined) {
+    const monzo = this.linked.require();
+    try {
+      return await monzo.completeLink({ reference: id, externalId, code });
+    } catch (error) {
+      if (!(error instanceof ApprovalPendingError)) await this.repository.bankLinks.updateBankLink(id, { status: 'failed' });
+      throw error;
+    }
+  }
 
   async start(redirectOrigin: string): Promise<{ link: string }> {
     const reference = crypto.randomUUID();
-    const redirectUrl = new URL('/bank/callback', redirectOrigin).toString();
+    const redirectUrl = new URL('/bank/callback', redirectOrigin).href;
     const { url, ...started } = this.linked.require().startLink({ reference, redirectUrl, now: this.now() });
     await this.repository.bankLinks.createBankLink({ id: reference, status: 'pending', ...started });
     return { link: url };
@@ -26,15 +46,5 @@ export class Linking {
     }
     await this.repository.bankLinks.updateBankLink(reference, { status: 'linked', externalId: completed.externalId });
     return { accountIds };
-  }
-
-  private async askMonzo({ id, externalId }: BankLink, code: string | undefined) {
-    const monzo = this.linked.require();
-    try {
-      return await monzo.completeLink({ reference: id, externalId, code });
-    } catch (error) {
-      if (!(error instanceof ApprovalPendingError)) await this.repository.bankLinks.updateBankLink(id, { status: 'failed' });
-      throw error;
-    }
   }
 }

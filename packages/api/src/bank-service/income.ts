@@ -2,11 +2,13 @@ import { INCOME_CATEGORY_ID } from '@budget/core';
 import type { ImportedTransaction, Repository } from '../repository/index.ts';
 import type { IncomeArrived } from './types.ts';
 
-export async function incomeIn(
-  repository: Repository,
-  booked: readonly ImportedTransaction[],
-  added: ReadonlySet<string>,
-): Promise<IncomeArrived[]> {
+interface IncomeInInput {
+  repository: Repository;
+  booked: readonly ImportedTransaction[];
+  added: ReadonlySet<string>;
+}
+
+export async function incomeIn({ repository, booked, added }: IncomeInInput): Promise<IncomeArrived[]> {
   const schedules = await repository.schedules.listRecurring();
   const salaries = new Set(schedules.filter((schedule) => schedule.isSalary).map((schedule) => schedule.id));
   const isIncome = ({ categoryId, recurringId }: ImportedTransaction) =>

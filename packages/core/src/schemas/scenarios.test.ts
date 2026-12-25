@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_OVERLAY, scenarioOverlaySchema } from './index.ts';
+import { EMPTY_OVERLAY, scenarioOverlaySchema } from '../index.ts';
+
+const parse = (fields: Record<string, unknown>) =>
+  scenarioOverlaySchema.safeParse({
+    ...EMPTY_OVERLAY,
+    payments: [{ id: 'a', name: 'A', amount: -1, frequency: 'monthly', date: '2027-02-01', ...fields }],
+  });
 
 describe('the scenario schema', () => {
   it('fills in what is left out, and refuses a payment of nothing or one that ends before it starts', () => {
-    const parse = (fields: Record<string, unknown>) =>
-      scenarioOverlaySchema.safeParse({
-        ...EMPTY_OVERLAY,
-        payments: [{ id: 'a', name: 'A', amount: -1, frequency: 'monthly', date: '2027-02-01', ...fields }],
-      });
     expect(parse({}).data?.payments[0]).toMatchObject({
       until: null,
       categoryId: null,

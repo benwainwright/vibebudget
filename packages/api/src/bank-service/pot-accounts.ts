@@ -7,17 +7,25 @@ const POT_OPENINGS_KEY = 'potOpenings';
 
 export const potOpeningId = (potId: string): string => `pot-opening:${potId}`;
 
+interface SaveInput {
+  linkedAccount: LinkedAccount;
+  pots: readonly BankPot[];
+  fetched: readonly ImportedTransaction[];
+}
+
+interface OpenInput {
+  accountId: string;
+  pots: readonly BankPot[];
+  potAccounts: ReadonlyMap<string, PotAccount>;
+}
+
 export class PotAccounts {
   constructor(
     private readonly repository: Repository,
     private readonly now: () => Date,
   ) {}
 
-  async save(
-    { id, bankLinkId }: LinkedAccount,
-    pots: readonly BankPot[],
-    fetched: readonly ImportedTransaction[],
-  ): Promise<Map<string, PotAccount>> {
+  async save({ linkedAccount: { id, bankLinkId }, pots, fetched }: SaveInput): Promise<Map<string, PotAccount>> {
     if (pots.length === 0) return new Map();
     const { currency } = await this.repository.accounts.getAccount(id);
     const known = await this.repository.pots.potAccounts(id);
@@ -30,7 +38,7 @@ export class PotAccounts {
     return saved;
   }
 
-  async open(accountId: string, pots: readonly BankPot[], potAccounts: ReadonlyMap<string, PotAccount>): Promise<Minor> {
+  async open({ accountId, pots, potAccounts }: OpenInput): Promise<Minor> {
     const opened = (await this.repository.settings.getSetting<string[]>(POT_OPENINGS_KEY)) ?? [];
     const fresh = pots.filter((pot) => potAccounts.has(pot.id) && !opened.includes(pot.id));
     if (fresh.length === 0) return 0;
@@ -41,7 +49,8 @@ export class PotAccounts {
     for (const pot of fresh) {
       const potAccountId = (potAccounts.get(pot.id) as PotAccount).accountId;
       const opening = pot.balance - (balances.get(potAccountId) as Minor);
-      if (opening !== 0) await this.repository.imports.importNew(accountId, [openingMove(pot.id, potAccountId, opening, date)]);
+      if (opening !== 0)
+        await this.repository.imports.importNew(accountId, [openingMove({ potId: pot.id, potAccountId, amount: opening, date })]);
       total += opening;
     }
     await this.repository.settings.setSetting(POT_OPENINGS_KEY, [...opened, ...fresh.map((pot) => pot.id)]);
@@ -49,7 +58,14 @@ export class PotAccounts {
   }
 }
 
-const openingMove = (potId: string, potAccountId: string, amount: Minor, date: string): ImportedTransaction => ({
+interface OpeningMoveInput {
+  potId: string;
+  potAccountId: string;
+  amount: Minor;
+  date: string;
+}
+
+const openingMove = ({ potId, potAccountId, amount, date }: OpeningMoveInput): ImportedTransaction => ({
   importId: potOpeningId(potId),
   date,
   amount: -amount,

@@ -9,12 +9,12 @@ let api: Api;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  await api.account('Current', 5000);
+  await api.account({ name: 'Current', startingBalance: 5000 });
   const ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
-  await api.target(ids.Groceries as string, 100);
+  await api.target({ categoryId: ids['Groceries'] as string, amount: 100 });
   await api.schedule({ name: 'Pay', amount: pounds(1000), anchorDate: `${MONTH}-28`, categoryId: 'income', isSalary: true });
-  await api.schedule({ name: 'Landlord', amount: pounds(-600), anchorDate: `${MONTH}-01`, categoryId: ids.Rent });
-  app = await App.signedIn(browser, api);
+  await api.schedule({ name: 'Landlord', amount: pounds(-600), anchorDate: `${MONTH}-01`, categoryId: ids['Rent'] });
+  app = await App.signedIn({ browser, api });
   await app.home.goto();
 });
 

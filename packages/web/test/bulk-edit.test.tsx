@@ -5,7 +5,7 @@ import { account, choose, mockApi, page, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
 const categories = [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
-const tx = (id: string, payee: string, extra: Record<string, unknown> = {}) => ({
+const tx = ({ id, payee, extra = {} }: { id: string; payee: string; extra?: Record<string, unknown> }) => ({
   id,
   accountId: 'acc-1',
   date: '2026-12-02',
@@ -18,7 +18,11 @@ const tx = (id: string, payee: string, extra: Record<string, unknown> = {}) => (
   source: 'bank',
   ...extra,
 });
-const transactions = [tx('t1', 'Landlord', { tags: ['home'] }), tx('t2', 'Shop', { source: 'manual' }), tx('t3', 'Cafe')];
+const transactions = [
+  tx({ id: 't1', payee: 'Landlord', extra: { tags: ['home'] } }),
+  tx({ id: 't2', payee: 'Shop', extra: { source: 'manual' } }),
+  tx({ id: 't3', payee: 'Cafe' }),
+];
 
 function setup(extra: Record<string, unknown> = {}) {
   return mockApi({
@@ -49,10 +53,10 @@ describe('bulk editing transactions', () => {
     const form = await screen.findByRole('form', { name: 'Edit transactions' });
     const save = within(form).getByRole('button', { name: 'Change 2 transactions' });
     expect(save).toBeDisabled();
-    await choose(user, form, 'Category', 'Rent');
+    await choose({ user, container: form, label: 'Category', option: 'Rent' });
     await user.type(within(form).getByLabelText('Payee'), ' Landlords ');
     await user.type(within(form).getByLabelText('Add tags', { selector: 'input' }), 'Bills,');
-    await choose(user, form, 'Take off tags', 'home');
+    await choose({ user, container: form, label: 'Take off tags', option: 'home' });
     await user.click(save);
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({
@@ -81,7 +85,7 @@ describe('bulk editing transactions', () => {
     await user.click(within(toolbar).getByRole('button', { name: /Edit/ }));
     let form = await screen.findByRole('form', { name: 'Edit transactions' });
     expect(within(form).queryByLabelText('Take off tags')).not.toBeInTheDocument();
-    await choose(user, form, 'Category', 'Uncategorised');
+    await choose({ user, container: form, label: 'Category', option: 'Uncategorised' });
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({ ids: ['t3'], categoryId: null, transferAccountId: null });
@@ -91,7 +95,7 @@ describe('bulk editing transactions', () => {
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
     form = await screen.findByRole('form', { name: 'Edit transactions' });
     await user.type(within(form).getByLabelText('Payee'), 'Someone');
-    await choose(user, form, 'Category', 'Transfer: Savings');
+    await choose({ user, container: form, label: 'Category', option: 'Transfer: Savings' });
     expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
     expect(within(form).getByLabelText('Payee')).toBeDisabled();
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
@@ -120,7 +124,7 @@ describe('bulk editing transactions', () => {
     await user.click(await screen.findByLabelText('Choose Cafe'));
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
     const form = await screen.findByRole('form', { name: 'Edit transactions' });
-    await choose(user, form, 'Category', 'Rent');
+    await choose({ user, container: form, label: 'Category', option: 'Rent' });
     const timers = vi.spyOn(globalThis, 'setTimeout');
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
     await waitFor(() => {

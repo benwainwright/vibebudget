@@ -1,8 +1,9 @@
+import { definedOnly } from '@budget/core';
 import { DeleteOutlined } from '@ant-design/icons';
 import { Button, Flex, Popover, Typography } from 'antd';
 import { cloneElement, useState, type ReactNode } from 'react';
 
-interface Props {
+interface Properties {
   label: string;
   warning: ReactNode;
   onConfirm: () => void;
@@ -10,10 +11,10 @@ interface Props {
   children?: ReactNode;
 }
 
-export function DeleteButton({ label, warning, onConfirm, disabled, children }: Props) {
+export function DeleteButton({ label, warning, onConfirm, disabled, children }: Properties) {
   const [opened, setOpened] = useState(false);
   const [used, setUsed] = useState(false);
-  const button = <Button type="text" icon={<DeleteOutlined aria-hidden />} aria-label={label} disabled={disabled} />;
+  const button = <Button type="text" icon={<DeleteOutlined aria-hidden />} aria-label={label} {...definedOnly({ disabled })} />;
   if (!used) {
     return cloneElement(button, {
       onClick: () => {

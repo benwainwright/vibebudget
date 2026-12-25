@@ -35,7 +35,7 @@ export class ApiError extends Error {
   }
 }
 
-export const client = hc<AppType>(window.location.origin, {
+export const client = hc<AppType>(location.origin, {
   fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
     const token = tokenStore.get();
@@ -43,7 +43,7 @@ export const client = hc<AppType>(window.location.origin, {
     const response = await fetch(input, { ...init, headers });
     if (response.status === 401 && token && token === tokenStore.get()) {
       forgetEverything();
-      window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+      globalThis.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     }
     return response;
   },

@@ -13,7 +13,7 @@ interface Line {
   payee: string;
 }
 
-interface Props {
+interface Properties {
   transaction: Transaction;
   groups: CategoryGroup[];
   categories: Category[];
@@ -21,7 +21,7 @@ interface Props {
   onSave: (splits: Split[]) => void;
 }
 
-export function SplitEditor({ transaction, groups, categories, transferAccounts, onSave }: Props) {
+export function SplitEditor({ transaction, groups, categories, transferAccounts, onSave }: Properties) {
   const sign = transaction.amount < 0 ? -1 : 1;
   const [lines, setLines] = useState<Line[]>(() =>
     transaction.splits.length > 0
@@ -42,8 +42,10 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
   const parsed = lines.map((line) => (line.amount.trim() === '' ? 0 : parseMoneyInput(line.amount)));
   const total = parsed.reduce<number>((sum, amount) => sum + Math.abs(amount ?? 0), 0);
   const left = Math.abs(transaction.amount) - total;
-  const valid =
-    lines.length >= 2 && left === 0 && lines.every((line, index) => line.choice !== null && parsed[index] !== null && parsed[index] !== 0);
+  const isValid =
+    lines.length >= 2 &&
+    left === 0 &&
+    lines.every((line, index) => line.choice !== null && parsed.at(index) !== null && parsed.at(index) !== 0);
 
   const change = (index: number, patch: Partial<Line>) => {
     setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
@@ -57,7 +59,7 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
         return {
           categoryId: categoryId as string,
           transferAccountId,
-          amount: sign * Math.abs(parsed[index] as number),
+          amount: sign * Math.abs(parsed.at(index) as number),
           payee: transferAccountId ? '' : line.payee.trim(),
         };
       }),
@@ -101,7 +103,7 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
               value={line.amount}
               inputMode="decimal"
               width={110}
-              error={parsed[index] === null ? 'Not a number' : undefined}
+              error={parsed.at(index) === null ? 'Not a number' : undefined}
               onChange={(amount) => {
                 change(index, { amount });
               }}
@@ -112,7 +114,7 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
               aria-label={`Remove part ${String(index + 1)}`}
               disabled={lines.length <= 2}
               onClick={() => {
-                setLines(lines.filter((_, position) => position !== index));
+                setLines(lines.filter((_item, position) => position !== index));
               }}
             />
           </Flex>
@@ -142,7 +144,7 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
               Undo split
             </Button>
           )}
-          <Button type="primary" htmlType="submit" disabled={!valid}>
+          <Button type="primary" htmlType="submit" disabled={!isValid}>
             Save split
           </Button>
         </Flex>

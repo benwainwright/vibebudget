@@ -10,9 +10,16 @@ import { Repository } from './repository/index.ts';
 import { EncryptedTokenStore } from './token-store.ts';
 
 export const createWatch = (config: Config, store: WatchStore): BankWatch | null =>
-  config.monzo && new BankWatch(store, config.authSecret, new MonzoClient(config.monzo));
+  config.monzo && new BankWatch({ store, secret: config.authSecret, client: new MonzoClient(config.monzo) });
 
-function monzoFor(person: Person, people: People, repository: Repository, config: Config): MonzoProvider | null {
+interface MonzoForInput {
+  person: Person;
+  people: People;
+  repository: Repository;
+  config: Config;
+}
+
+function monzoFor({ person, people, repository, config }: MonzoForInput): MonzoProvider | null {
   const own = people.me(person).ownMonzoClient === null ? config.monzo : people.monzoClientOf(person);
   if (!own) return null;
   const client = new MonzoClient({ apiUrl: config.monzo?.apiUrl, authUrl: config.monzo?.authUrl, ...own });
@@ -21,14 +28,14 @@ function monzoFor(person: Person, people: People, repository: Repository, config
 
 export async function bootstrap(config: Config, migrationsFolder: string, watch = createWatch(config, memoryStore())) {
   const database = await openDatabase(config.databaseUrl, migrationsFolder);
-  const people = new People(database.db, config.appPassword, config.authSecret);
+  const people = new People({ db: database.db, appPassword: config.appPassword, authSecret: config.authSecret });
   await people.ensureOwner(config.adminName);
   const app = createApp({
     people,
     openBudget: async (person) => {
       const schema = people.budgetOf(person);
       const repository = new Repository(schema === null ? database.db : await database.openBudget(schema));
-      return { repository, bank: new BankService(repository, monzoFor(person, people, repository, config)) };
+      return { repository, bank: new BankService({ repository, monzo: monzoFor({ person, people, repository, config }) }) };
     },
     watch,
     authSecret: config.authSecret,

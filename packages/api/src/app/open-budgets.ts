@@ -15,22 +15,38 @@ export interface OpenBudget {
   routes: ReturnType<typeof budgetRoutesFor>;
 }
 
-async function openBudget(deps: AppDependencies, person: Person, now: () => Date): Promise<OpenBudget> {
-  const { repository, bank } = await deps.openBudget(person);
+interface OpenBudgetInput {
+  dependencies: AppDependencies;
+  person: Person;
+  now: () => Date;
+}
+
+async function openBudget({ dependencies, person, now }: OpenBudgetInput): Promise<OpenBudget> {
+  const { repository, bank } = await dependencies.openBudget(person);
   const pots = new PotSync(repository, bank, now);
-  const warnings = new Warnings(repository, now, deps.sendPush ?? webPushSender(deps.authSecret));
+  const warnings = new Warnings({ repository, now, send: dependencies.sendPush ?? webPushSender(dependencies.authSecret) });
   const autoBudgeter = new AutoBudgeter(repository, pots, now, warnings);
-  const context = { deps, person, repository, bank, now, automation: new Automation(repository), pots, autoBudgeter, warnings };
+  const context = {
+    deps: dependencies,
+    person,
+    repository,
+    bank,
+    now,
+    automation: new Automation(repository),
+    pots,
+    autoBudgeter,
+    warnings,
+  };
   const jobs = bankJobs(context);
   return { repository, jobs, routes: budgetRoutesFor({ ...context, jobs }).onError(answerError) };
 }
 
-export function openBudgets(deps: AppDependencies, now: () => Date): (person: Person) => Promise<OpenBudget> {
+export function openBudgets(dependencies: AppDependencies, now: () => Date): (person: Person) => Promise<OpenBudget> {
   const opened = new Map<string, { monzoClient: string | null; budget: Promise<OpenBudget> }>();
   return (person) => {
     const known = opened.get(person.id);
     if (known?.monzoClient === person.monzoClient) return known.budget;
-    const budget = openBudget(deps, person, now);
+    const budget = openBudget({ dependencies, person, now });
     opened.set(person.id, { monzoClient: person.monzoClient, budget });
     budget.catch(() => opened.delete(person.id));
     return budget;

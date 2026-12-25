@@ -1,6 +1,9 @@
-import type { IsoDate, Minor } from '@budget/core';
 import { requireOnBooks } from './shared.ts';
 import {
+  definedOnly,
+  type IsoDate,
+  type Minor,
+  type PossiblyUndefined,
   type CreateTransactionInput,
   type Transaction,
   type UpdateTransactionInput,
@@ -22,7 +25,7 @@ import type { Repository } from './index.ts';
 const isRecategorised = ({ categoryId, transferAccountId }: UpdateTransactionInput): boolean =>
   categoryId !== undefined || transferAccountId !== undefined;
 
-const asksToStopTransfer = ({ categoryId, transferAccountId }: UpdateTransactionInput): boolean =>
+const shouldStopTransfer = ({ categoryId, transferAccountId }: UpdateTransactionInput): boolean =>
   transferAccountId === null || (categoryId !== undefined && categoryId !== TRANSFER_CATEGORY_ID);
 
 function withoutTransferPayee(current: TransactionRow, changes: UpdateTransactionInput): UpdateTransactionInput {
@@ -38,23 +41,81 @@ function chosenByHand(current: TransactionRow, changes: UpdateTransactionInput):
   const { categoryId, memo } = changes;
   const isRetyped = memo !== undefined && memo !== current.memo;
   return {
-    ...(isRecategorised(changes) ? { categoryByHand: categoryId !== null } : {}),
-    ...(isRetyped ? { memoByHand: memo !== '' } : {}),
+    ...(isRecategorised(changes) && { categoryByHand: categoryId !== null }),
+    ...(isRetyped && { memoByHand: memo !== '' }),
   };
 }
 
 export class TransactionEditsStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
+
+  private async requireCanChange(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
+    const { categoryId, transferAccountId, amount } = changes;
+    if (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId && current.transferAccountId === null) {
+      throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
+    }
+    if (transferAccountId) {
+      requireOnBooks(current);
+      await this.repository.accounts.requireTransferAccount(current.accountId, transferAccountId);
+    }
+    const isChangesAmount = amount !== undefined && amount !== current.amount;
+    if (isChangesAmount && current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
+      throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
+    }
+  }
+
+  private async save(transactionId: string, fields: PossiblyUndefined<TransactionRow>): Promise<void> {
+    if (Object.keys(fields).length === 0) return;
+    await this.database.update(schema.transactions).set(definedOnly(fields)).where(eq(schema.transactions.id, transactionId));
+  }
+
+  private async moveSplitTransfers(transactionId: string, date: IsoDate): Promise<void> {
+    await this.database
+      .update(schema.transactions)
+      .set({ date })
+      .where(and(eq(schema.transactions.transferId, transactionId), eq(schema.transactions.madeForTransfer, true)));
+  }
+
+  private async updateOtherSide(
+    current: TransactionRow,
+    { amount, date }: { amount?: Minor | undefined; date?: IsoDate | undefined },
+  ): Promise<void> {
+    if (current.transferId === null || (amount === undefined && date === undefined)) return;
+    await this.database
+      .update(schema.transactions)
+      .set({ amount: -(amount ?? current.amount), date: date ?? current.date })
+      .where(
+        and(
+          eq(schema.transactions.id, current.transferId),
+          eq(schema.transactions.source, 'manual'),
+          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
+        ),
+      );
+  }
+
+  private async eachOf(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
+    const result: BulkResult = { changed: 0, skipped: [] };
+    for (const transactionId of new Set(ids)) {
+      try {
+        await change(transactionId);
+        result.changed++;
+      } catch (error) {
+        if (!(error instanceof BadRequestError || error instanceof NotFoundError)) throw error;
+        result.skipped.push({ id: transactionId, reason: error.message });
+      }
+    }
+    return result;
+  }
 
   async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
     const { transferAccountId, ...fields } = input;
     await this.repository.accounts.getAccount(fields.accountId);
     await this.repository.categories.requireCategory(fields.categoryId, true);
     if (transferAccountId) await this.repository.accounts.requireTransferAccount(fields.accountId, transferAccountId);
-    const [row] = (await this.db
+    const [row] = (await this.database
       .insert(schema.transactions)
       .values({
         id: id(),
@@ -76,53 +137,12 @@ export class TransactionEditsStore {
     const { transferAccountId, ...fields } = withoutTransferPayee(current, changes);
     if (isRecategorised(changes)) await this.repository.splits.clearSplits(transactionId);
     else if (current.categoryId === SPLIT_CATEGORY_ID && fields.date !== undefined) await this.moveSplitTransfers(current.id, fields.date);
-    const stopsTransfer = asksToStopTransfer(changes) && !(await this.repository.transfers.spentInPot(current));
-    if (stopsTransfer) await this.repository.transfers.breakTransfer(current);
+    const isStopsTransfer = shouldStopTransfer(changes) && !(await this.repository.transfers.spentInPot(current));
+    if (isStopsTransfer) await this.repository.transfers.breakTransfer(current);
     await this.save(transactionId, { ...fields, ...chosenByHand(current, changes) });
     if (transferAccountId) await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
-    else if (!stopsTransfer) await this.updateOtherSide(current, fields);
+    else if (!isStopsTransfer) await this.updateOtherSide(current, fields);
     return this.repository.transactions.getTransaction(transactionId);
-  }
-
-  private async requireCanChange(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
-    const { categoryId, transferAccountId, amount } = changes;
-    if (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId && current.transferAccountId === null) {
-      throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
-    }
-    if (transferAccountId) {
-      requireOnBooks(current);
-      await this.repository.accounts.requireTransferAccount(current.accountId, transferAccountId);
-    }
-    const changesAmount = amount !== undefined && amount !== current.amount;
-    if (changesAmount && current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
-      throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
-    }
-  }
-
-  private async save(transactionId: string, fields: Partial<TransactionRow>): Promise<void> {
-    if (Object.keys(fields).length === 0) return;
-    await this.db.update(schema.transactions).set(fields).where(eq(schema.transactions.id, transactionId));
-  }
-
-  private async moveSplitTransfers(transactionId: string, date: IsoDate): Promise<void> {
-    await this.db
-      .update(schema.transactions)
-      .set({ date })
-      .where(and(eq(schema.transactions.transferId, transactionId), eq(schema.transactions.madeForTransfer, true)));
-  }
-
-  private async updateOtherSide(current: TransactionRow, { amount, date }: { amount?: Minor; date?: IsoDate }): Promise<void> {
-    if (current.transferId === null || (amount === undefined && date === undefined)) return;
-    await this.db
-      .update(schema.transactions)
-      .set({ amount: -(amount ?? current.amount), date: date ?? current.date })
-      .where(
-        and(
-          eq(schema.transactions.id, current.transferId),
-          eq(schema.transactions.source, 'manual'),
-          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
-        ),
-      );
   }
 
   async bulkEdit({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
@@ -134,7 +154,7 @@ export class TransactionEditsStore {
               .filter((tag) => !removeTags?.includes(tag))
               .concat(addTags ?? [])
           : undefined;
-      await this.updateTransaction(transactionId, { ...changes, ...(tags ? { tags: [...new Set(tags)] } : {}) });
+      await this.updateTransaction(transactionId, { ...changes, ...(tags && { tags: [...new Set(tags)] }) });
     });
   }
 
@@ -142,32 +162,18 @@ export class TransactionEditsStore {
     return this.eachOf(ids, (transactionId) => this.deleteTransaction(transactionId));
   }
 
-  private async eachOf(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
-    const result: BulkResult = { changed: 0, skipped: [] };
-    for (const transactionId of new Set(ids)) {
-      try {
-        await change(transactionId);
-        result.changed++;
-      } catch (error) {
-        if (!(error instanceof BadRequestError || error instanceof NotFoundError)) throw error;
-        result.skipped.push({ id: transactionId, reason: error.message });
-      }
-    }
-    return result;
-  }
-
   async deleteTransaction(transactionId: string): Promise<void> {
     const row = await this.repository.transactions.transactionRow(transactionId);
     await this.repository.transfers.breakTransfer(row);
     if (row.categoryId === SPLIT_CATEGORY_ID) await this.repository.splits.breakSplitTransfers(transactionId);
     if (row.importId !== null && row.importId !== STARTING_BALANCE_ID) {
-      await this.db.insert(schema.deletedImports).values({ accountId: row.accountId, importId: row.importId }).onConflictDoNothing();
+      await this.database.insert(schema.deletedImports).values({ accountId: row.accountId, importId: row.importId }).onConflictDoNothing();
     }
-    await this.db.delete(schema.transactions).where(eq(schema.transactions.id, transactionId));
+    await this.database.delete(schema.transactions).where(eq(schema.transactions.id, transactionId));
   }
 
   async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
-    const deleted = await this.db
+    const deleted = await this.database
       .delete(schema.transactions)
       .where(
         and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.source, 'bank'), eq(schema.transactions.payee, payee)),

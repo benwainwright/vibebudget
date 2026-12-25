@@ -6,12 +6,12 @@ import { loadConfig } from './config.ts';
 
 const DEFAULT_PORT = 3001;
 
-const config = loadConfig(process.env, { development: process.env.NODE_ENV !== 'production' });
+const config = loadConfig(process.env, { development: process.env['NODE_ENV'] !== 'production' });
 if (config.databaseUrl && !config.databaseUrl.includes('://')) {
   mkdirSync(config.databaseUrl, { recursive: true });
 }
 const { app } = await bootstrap(config, fileURLToPath(new URL('../drizzle', import.meta.url)));
-const port = Number(process.env.PORT ?? DEFAULT_PORT);
+const port = Number(process.env['PORT'] ?? DEFAULT_PORT);
 serve({ fetch: app.fetch, port }, () => {
   console.log(`Budget API listening on http://localhost:${String(port)}`);
   if (!config.monzo) {

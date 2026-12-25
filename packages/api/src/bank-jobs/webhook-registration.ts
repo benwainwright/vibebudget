@@ -5,20 +5,30 @@ import { WEBHOOK_PATH } from '../monzo/provider.ts';
 import type { JobContext } from './context.ts';
 import type { WebhookStatuses } from './webhook-statuses.ts';
 
-const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
 function webhookUrl(requestUrl: string, secret: string): string | null {
   const { protocol, hostname, origin } = new URL(requestUrl);
-  if (protocol !== 'https:' || LOCAL_HOSTS.includes(hostname)) return null;
-  return `${origin}${WEBHOOK_PATH}${secret}`;
+  return protocol !== 'https:' || LOCAL_HOSTS.has(hostname) ? null : `${origin}${WEBHOOK_PATH}${secret}`;
 }
 
-const masked = (urls: string[] | undefined) => urls?.map(maskWebhookUrl);
+const masked = (urls: string[] | undefined) => urls?.map((url) => maskWebhookUrl(url));
 
-function logResult({ accountId, error, found, removed, added }: WebhookResult, url: string, why: string): void {
+interface LogResultInput {
+  webhookResult: WebhookResult;
+  url: string;
+  why: string;
+}
+
+function logResult({ webhookResult: { accountId, error, found, removed, added }, url, why }: LogResultInput): void {
   const about = { account: accountId, url: maskWebhookUrl(url) };
-  if (error) logEvent('webhook', `Couldn’t register the webhook (${why})`, { ...about, error });
-  else logEvent('webhook', `Webhook checked (${why})`, { ...about, alreadyThere: masked(found), removed: masked(removed), added });
+  if (error) logEvent({ area: 'webhook', message: `Couldn’t register the webhook (${why})`, details: { ...about, error } });
+  else
+    logEvent({
+      area: 'webhook',
+      message: `Webhook checked (${why})`,
+      details: { ...about, alreadyThere: masked(found), removed: masked(removed), added },
+    });
 }
 
 export class WebhookRegistration {
@@ -27,29 +37,33 @@ export class WebhookRegistration {
     private readonly statuses: WebhookStatuses,
   ) {}
 
-  async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
-    const { deps, person, bank } = this.context;
-    const url = webhookUrl(requestUrl, webhookSecret(deps.authSecret, person.id));
-    if (!url) {
-      logEvent('webhook', `Not registering webhooks (${why}): Monzo can only reach a public https address`, {
-        address: new URL(requestUrl).origin,
-      });
-      return [];
-    }
-    const results = await bank.ensureWebhooks(url);
-    for (const result of results) {
-      await this.noteResult(result, url);
-      logResult(result, url, why);
-    }
-    if (results.length === 0) logEvent('webhook', `No linked accounts to have webhooks (${why})`);
-    return results;
-  }
-
   private async noteResult({ accountId, error }: WebhookResult, url: string): Promise<void> {
     await this.statuses.note(accountId, {
       checkedAt: this.context.now().toISOString(),
       address: error ? null : maskWebhookUrl(url),
       error: error ?? null,
     });
+  }
+
+  async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
+    const { deps, person, bank } = this.context;
+    const url = webhookUrl(requestUrl, webhookSecret(deps.authSecret, person.id));
+    if (!url) {
+      logEvent({
+        area: 'webhook',
+        message: `Not registering webhooks (${why}): Monzo can only reach a public https address`,
+        details: {
+          address: new URL(requestUrl).origin,
+        },
+      });
+      return [];
+    }
+    const results = await bank.ensureWebhooks(url);
+    for (const result of results) {
+      await this.noteResult(result, url);
+      logResult({ webhookResult: result, url, why });
+    }
+    if (results.length === 0) logEvent({ area: 'webhook', message: `No linked accounts to have webhooks (${why})` });
+    return results;
   }
 }

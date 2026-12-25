@@ -1,11 +1,11 @@
 const CACHE = 'budget-shell-2';
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) =>
+globalThis.addEventListener('install', () => globalThis.skipWaiting());
+globalThis.addEventListener('activate', (event) =>
   event.waitUntil(
     (async () => {
       for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
-      await self.clients.claim();
+      await globalThis.clients.claim();
     })(),
   ),
 );
@@ -18,17 +18,17 @@ async function remember(response) {
   const [before, now] = await Promise.all([kept ? kept.text() : '', response.clone().text()]);
   await cache.put('/', response);
   if (before === now) return;
-  const used = new Set(now.match(/\/assets\/[^"' )]+/g) ?? []);
+  const used = new Set(now.match(/\/assets\/[^"' )]+/g));
   for (const request of await cache.keys()) {
     const path = new URL(request.url).pathname;
     if (path.startsWith('/assets/') && !used.has(path)) await cache.delete(request);
   }
 }
 
-self.addEventListener('fetch', (event) => {
+globalThis.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -59,10 +59,10 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-self.addEventListener('push', (event) => {
+globalThis.addEventListener('push', (event) => {
   const message = event.data ? event.data.json() : {};
   event.waitUntil(
-    self.registration.showNotification(message.title ?? 'Budget', {
+    globalThis.registration.showNotification(message.title ?? 'Budget', {
       body: message.body,
       tag: message.card,
       renotify: true,
@@ -73,14 +73,14 @@ self.addEventListener('push', (event) => {
   );
 });
 
-self.addEventListener('notificationclick', (event) => {
+globalThis.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url ?? '/', self.location.origin).href;
+  const url = new URL(event.notification.data?.url ?? '/', location.origin).href;
   event.waitUntil(
     (async () => {
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
-      if (!open) return self.clients.openWindow(url);
+      const windows = await globalThis.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).origin === location.origin);
+      if (!open) return globalThis.clients.openWindow(url);
       await open.focus();
       return open.navigate(url);
     })(),

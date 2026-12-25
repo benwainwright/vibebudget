@@ -13,22 +13,24 @@ interface Choice {
   available: Minor | null;
 }
 
-export function useCategoryChoices(income: boolean): Choice[] {
+export function useCategoryChoices(canPickIncome: boolean): Choice[] {
   const categories = useCategories();
   const budget = useBudget(currentMonth());
   return useMemo(() => {
-    const left = new Map(budget.data?.groups.flatMap((group) => group.categories).map((line) => [line.id, line.available]) ?? []);
-    const groups = [...(categories.data?.groups ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
+    const left = new Map(budget.data?.groups.flatMap((group) => group.categories).map((line) => [line.id, line.available]));
+    const groups = (categories.data?.groups ?? []).toSorted((first, second) => first.sortOrder - second.sortOrder);
     const all = categories.data?.categories ?? [];
-    const choices: Choice[] = income ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: null }] : [];
+    const choices: Choice[] = canPickIncome ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: null }] : [];
     for (const group of groups) {
-      const inGroup = all.filter((category) => category.groupId === group.id).sort((a, b) => a.sortOrder - b.sortOrder);
+      const inGroup = all
+        .filter((category) => category.groupId === group.id)
+        .toSorted((first, second) => first.sortOrder - second.sortOrder);
       choices.push(
         ...inGroup.map((category) => ({ id: category.id, name: category.name, group: group.name, available: left.get(category.id) ?? 0 })),
       );
     }
     return choices;
-  }, [categories.data, budget.data, income]);
+  }, [categories.data, budget.data, canPickIncome]);
 }
 
 export function CategoryPicker({
@@ -42,7 +44,7 @@ export function CategoryPicker({
   value: string | null;
   onChange: (categoryId: string) => void;
   income?: boolean;
-  error?: string;
+  error?: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');

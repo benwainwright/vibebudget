@@ -30,7 +30,7 @@ export const firstShort = ({ name, short, date }: FundingGap) => `The first is $
 
 const LISTED = 6;
 
-export function BudgetBalance({ funding, subject }: { funding: Funding; subject?: string }) {
+export function BudgetBalance({ funding, subject }: { funding: Funding; subject?: string | undefined }) {
   const [all, setAll] = useState(false);
   const short = byName(funding.gaps);
   return (

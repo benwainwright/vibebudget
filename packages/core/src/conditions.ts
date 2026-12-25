@@ -1,3 +1,4 @@
+import { valueFor } from './lookup.ts';
 import type { Minor } from './money.ts';
 import type { IsoDate } from './month.ts';
 import { amountClauses, quoteValue } from './query/index.ts';
@@ -12,6 +13,7 @@ export type Join = 'and' | 'or';
 
 interface ConditionBase {
   not?: boolean;
+
   join?: Join;
 }
 
@@ -50,42 +52,51 @@ export type Condition = TextCondition | AmountCondition | DateCondition | DayOfM
 
 function conditionGroups<T extends Condition>(conditions: readonly T[]): T[][] {
   const groups: T[][] = [];
-  conditions.forEach((condition, index) => {
+  for (const [index, condition] of conditions.entries()) {
     if (index === 0 || condition.join === 'or') groups.push([condition]);
     else (groups.at(-1) as T[]).push(condition);
-  });
+  }
   return groups;
 }
 
 const TEXT_SYMBOLS: Record<TextOperator, string> = { contains: '~', is: '=', starts_with: '^', fuzzy: '~~' };
 const TEXT_FIELD_NAMES: Record<TextField, string> = { payee: 'payee', memo: 'memo', either: 'text' };
 
+const textClause = ({ field, operator, value }: TextCondition): string =>
+  `${valueFor(TEXT_FIELD_NAMES, field)} ${valueFor(TEXT_SYMBOLS, operator)} ${quoteValue(value)}`;
+
+function amountClause({ direction, min, max }: AmountCondition): string {
+  const parts = amountClauses({ outflow: direction === 'either' ? null : direction === 'outflow', min, max });
+  return parts.length > 0 ? parts.join(' and ') : 'amount >= 0';
+}
+
+function dateClause({ from, to }: DateCondition): string {
+  const parts = [...(from === null ? [] : [`date >= ${from}`]), ...(to === null ? [] : [`date <= ${to}`])];
+  return parts.length > 0 ? parts.join(' and ') : 'date >= 0001-01-01';
+}
+
+function dayOfMonthClause({ from, to }: DayOfMonthCondition): string {
+  if (from === to) return `day = ${String(from)}`;
+  return from < to ? `day >= ${String(from)} and day <= ${String(to)}` : `(day >= ${String(from)} or day <= ${String(to)})`;
+}
+
 function conditionClause(condition: Condition, accountName: (id: string) => string): string {
   switch (condition.type) {
-    case 'text':
-      return `${TEXT_FIELD_NAMES[condition.field]} ${TEXT_SYMBOLS[condition.operator]} ${quoteValue(condition.value)}`;
+    case 'text': {
+      return textClause(condition);
+    }
     case 'amount': {
-      const parts = amountClauses(
-        condition.direction === 'either' ? null : condition.direction === 'outflow',
-        condition.min,
-        condition.max,
-      );
-      return parts.length > 0 ? parts.join(' and ') : 'amount >= 0';
+      return amountClause(condition);
     }
     case 'date': {
-      const parts = [
-        ...(condition.from === null ? [] : [`date >= ${condition.from}`]),
-        ...(condition.to === null ? [] : [`date <= ${condition.to}`]),
-      ];
-      return parts.length > 0 ? parts.join(' and ') : 'date >= 0001-01-01';
+      return dateClause(condition);
     }
-    case 'day_of_month':
-      if (condition.from === condition.to) return `day = ${String(condition.from)}`;
-      return condition.from < condition.to
-        ? `day >= ${String(condition.from)} and day <= ${String(condition.to)}`
-        : `(day >= ${String(condition.from)} or day <= ${String(condition.to)})`;
-    case 'account':
+    case 'day_of_month': {
+      return dayOfMonthClause(condition);
+    }
+    case 'account': {
       return `account = ${quoteValue(accountName(condition.accountId))}`;
+    }
   }
 }
 

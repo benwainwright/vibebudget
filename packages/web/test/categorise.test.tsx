@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { spendInBudget } from '../src/pages/CategorisePage.tsx';
 import { account, emptyBudget, mockApi, pendingPayment, renderApp, transaction } from './harness.tsx';
 
-const line = (id: string, name: string, available: number, extra: Record<string, unknown> = {}) => ({
+const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
   id,
   name,
   hidden: false,
@@ -29,7 +29,7 @@ const budget = (readyToAssign: number, lines: ReturnType<typeof line>[]) => ({
   ],
 });
 
-const toDo = (key: string, payee: string, amount: number, extra: Record<string, unknown> = {}) => ({
+const toDo = ({ key, payee, amount, extra = {} }: { key: string; payee: string; amount: number; extra?: Record<string, unknown> }) => ({
   key,
   accountId: 'acc-1',
   importId: null,
@@ -40,7 +40,13 @@ const toDo = (key: string, payee: string, amount: number, extra: Record<string, 
   ...extra,
 });
 
-const bill = (name: string, date: string, amount: number) => ({ recurringId: name, name, date, amount: -amount, status: 'due' as const });
+const bill = ({ name, date, amount }: { name: string; date: string; amount: number }) => ({
+  recurringId: name,
+  name,
+  date,
+  amount: -amount,
+  status: 'due' as const,
+});
 
 const due = (categoryId: string, ...payments: ReturnType<typeof bill>[]) => ({
   categoryId,
@@ -49,18 +55,26 @@ const due = (categoryId: string, ...payments: ReturnType<typeof bill>[]) => ({
 });
 
 const LINES = [
-  line('rent', 'Rent', 60000),
-  line('energy', 'Energy', 9000),
-  line('food', 'Food', 6000),
-  line('fun', 'Fun', 500),
-  line('old', 'Old', 100, { hidden: true }),
+  line({ id: 'rent', name: 'Rent', available: 60_000 }),
+  line({ id: 'energy', name: 'Energy', available: 9000 }),
+  line({ id: 'food', name: 'Food', available: 6000 }),
+  line({ id: 'fun', name: 'Fun', available: 500 }),
+  line({ id: 'old', name: 'Old', available: 100, extra: { hidden: true } }),
 ];
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(items: ReturnType<typeof toDo>[], dues: unknown[] = [], recent = items) {
+function setup({
+  items,
+  dues = [],
+  recent = items,
+}: {
+  items: ReturnType<typeof toDo>[];
+  dues?: unknown[];
+  recent?: { key: string; accountId: string; importId: null; date: string; amount: number; payee: string; memo: string }[];
+}) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
   const state = { items: [...items], done: new Set<string>() };
@@ -102,13 +116,21 @@ const options = () =>
 
 describe('categorising from the home page', () => {
   it('opens a transaction from its row, shows each category’s balance and bills, and moves on to the next', async () => {
-    const api = setup(
-      [toDo('t1', 'Octopus', -4000, { memo: 'Direct debit' }), toDo('t2', 'Tesco', -1500), toDo('t3', 'Cinema', -800)],
-      [
-        due('energy', bill('Water', '2026-12-18', 3000), bill('Council tax', '2026-12-20', 2000)),
-        due('rent', bill('Landlord', '2026-12-27', 50000)),
+    const api = setup({
+      items: [
+        toDo({ key: 't1', payee: 'Octopus', amount: -4000, extra: { memo: 'Direct debit' } }),
+        toDo({ key: 't2', payee: 'Tesco', amount: -1500 }),
+        toDo({ key: 't3', payee: 'Cinema', amount: -800 }),
       ],
-    );
+      dues: [
+        due(
+          'energy',
+          bill({ name: 'Water', date: '2026-12-18', amount: 3000 }),
+          bill({ name: 'Council tax', date: '2026-12-20', amount: 2000 }),
+        ),
+        due('rent', bill({ name: 'Landlord', date: '2026-12-27', amount: 50_000 })),
+      ],
+    });
     const { user } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Categorise Octopus' }));
     expect(await screen.findByRole('heading', { name: 'Categorise Octopus' })).toBeInTheDocument();
@@ -137,7 +159,16 @@ describe('categorising from the home page', () => {
   });
 
   it('warns when spending in a category leaves its bills short', async () => {
-    setup([toDo('t1', 'Big shop', -5000)], [due('energy', bill('Water', '2026-12-18', 3000), bill('Council tax', '2026-12-20', 2000))]);
+    setup({
+      items: [toDo({ key: 't1', payee: 'Big shop', amount: -5000 })],
+      dues: [
+        due(
+          'energy',
+          bill({ name: 'Water', date: '2026-12-18', amount: 3000 }),
+          bill({ name: 'Council tax', date: '2026-12-20', amount: 2000 }),
+        ),
+      ],
+    });
     renderApp('/categorise/t1');
     const energy = await screen.findByTestId('option-Energy');
     expect(within(energy).getByText(/Puts Council tax at risk, due 20 Dec 2026: its bills would be £10.00 short/)).toBeInTheDocument();
@@ -145,7 +176,9 @@ describe('categorising from the home page', () => {
   });
 
   it('offers Ready to Assign for money in, finds a category by name, and goes home after the last', async () => {
-    const api = setup([toDo('pending:acc-1:p1', 'Refund', 2500, { importId: 'p1', date: '2026-12-13' })]);
+    const api = setup({
+      items: [toDo({ key: 'pending:acc-1:p1', payee: 'Refund', amount: 2500, extra: { importId: 'p1', date: '2026-12-13' } })],
+    });
     const { user } = renderApp(`/categorise/${encodeURIComponent('pending:acc-1:p1')}`);
     expect(await screen.findByRole('heading', { name: 'Categorise Refund' })).toBeInTheDocument();
     expect(within(screen.getByTestId('categorise-item')).getByText('Pending')).toBeInTheDocument();
@@ -171,7 +204,7 @@ describe('categorising from the home page', () => {
   });
 
   it('skips round to the first, and opens the first when none is named or that one is done', async () => {
-    setup([toDo('t1', 'Octopus', -4000), toDo('t2', 'Tesco', -1500)]);
+    setup({ items: [toDo({ key: 't1', payee: 'Octopus', amount: -4000 }), toDo({ key: 't2', payee: 'Tesco', amount: -1500 })] });
     const { user, unmount } = renderApp('/categorise/t2');
     expect(await screen.findByRole('heading', { name: 'Categorise Tesco' })).toBeInTheDocument();
     expect(screen.getByTestId('categorise-item')).toHaveTextContent('2 of 2');
@@ -183,9 +216,9 @@ describe('categorising from the home page', () => {
   });
 
   it('takes in recent ones that aren’t among those to do, then goes round to those', async () => {
-    const old = toDo('old', 'Hotel', -2500, { date: '2026-11-28' });
-    const tesco = toDo('t2', 'Tesco', -1500);
-    const api = setup([tesco], [], [tesco, old]);
+    const old = toDo({ key: 'old', payee: 'Hotel', amount: -2500, extra: { date: '2026-11-28' } });
+    const tesco = toDo({ key: 't2', payee: 'Tesco', amount: -1500 });
+    const api = setup({ items: [tesco], dues: [], recent: [tesco, old] });
     const { user } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Categorise Hotel' }));
     expect(await screen.findByRole('heading', { name: 'Categorise Hotel' })).toBeInTheDocument();
@@ -205,9 +238,9 @@ describe('categorising from the home page', () => {
   });
 
   it('counts nothing against the budget for one in an account off it, and opens a pending one too', async () => {
-    const boiler = toDo('b1', 'Boiler', -7000, { accountId: 'house' });
-    const hire = toDo('pending:house:p9', 'Skip hire', -100, { accountId: 'house', importId: 'p9' });
-    setup([], [], [boiler, hire]);
+    const boiler = toDo({ key: 'b1', payee: 'Boiler', amount: -7000, extra: { accountId: 'house' } });
+    const hire = toDo({ key: 'pending:house:p9', payee: 'Skip hire', amount: -100, extra: { accountId: 'house', importId: 'p9' } });
+    setup({ items: [], dues: [], recent: [boiler, hire] });
     const { user } = renderApp('/categorise/b1');
     expect(within(await screen.findByTestId('option-Food')).getByText('£60.00 left after this')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Put it in Food' }));
@@ -216,7 +249,7 @@ describe('categorising from the home page', () => {
   });
 
   it('says when everything has a category', async () => {
-    setup([]);
+    setup({ items: [] });
     const { user } = renderApp('/categorise');
     expect(await screen.findByText('Every transaction has a category.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Home' }));
@@ -251,9 +284,9 @@ describe('categorising from the home page', () => {
 describe('spendInBudget', () => {
   it('adds to a category’s spending, or to Ready to Assign for income', () => {
     const before = budget(1000, LINES);
-    const spent = spendInBudget(before, 'food', -500);
+    const spent = spendInBudget({ budget: before, categoryId: 'food', amount: -500 });
     expect(spent.groups[1]?.categories[0]).toMatchObject({ available: 5500, activity: -500 });
     expect(spent.groups[0]?.categories[0]).toBe(before.groups[0]?.categories[0]);
-    expect(spendInBudget(before, 'income', 700).readyToAssign).toBe(1700);
+    expect(spendInBudget({ budget: before, categoryId: 'income', amount: 700 }).readyToAssign).toBe(1700);
   });
 });

@@ -2,14 +2,14 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { account, mockApi, page, renderApp, transaction } from './harness.tsx';
 
-const transfer = (id: string, date: string, amount: number, transferAccountId: string) =>
+const transfer = ({ id, date, amount, transferAccountId }: { id: string; date: string; amount: number; transferAccountId: string }) =>
   transaction({ id, date, amount, payee: 'Transfer', categoryId: 'transfer', transferAccountId });
 
 const transactions = [
-  transfer('t1', '2026-12-05', -1000, 'acc-2'),
+  transfer({ id: 't1', date: '2026-12-05', amount: -1000, transferAccountId: 'acc-2' }),
   transaction({ id: 'shop', date: '2026-12-05', amount: -350, payee: 'Shop' }),
-  transfer('t2', '2026-12-05', -500, 'acc-3'),
-  transfer('t3', '2026-12-04', -200, 'acc-2'),
+  transfer({ id: 't2', date: '2026-12-05', amount: -500, transferAccountId: 'acc-3' }),
+  transfer({ id: 't3', date: '2026-12-04', amount: -200, transferAccountId: 'acc-2' }),
 ];
 
 const setup = (path = '/transactions?accountId=acc-1') => {
@@ -21,7 +21,7 @@ const setup = (path = '/transactions?accountId=acc-1') => {
   return renderApp(path);
 };
 
-const shown = () => screen.getAllByTestId(/^trans(action|fers)-/).map((row) => row.dataset.testid);
+const shown = () => screen.getAllByTestId(/^trans(action|fers)-/).map((row) => row.dataset['testid']);
 const toggle = () => screen.queryByRole('switch', { name: 'Collapse transfers' });
 const GROUP = 'transfers-2026-12-05';
 const APART = ['transaction-Transfer', 'transaction-Shop', 'transaction-Transfer', 'transaction-Transfer'];
@@ -93,8 +93,8 @@ describe('a day’s transfers', () => {
     expect(await screen.findByTestId(GROUP)).toBeInTheDocument();
   });
 
-  it.each(['payee = Transfer', 'order by amount'])('show apart, with nothing to turn on, for “%s”', async (q) => {
-    setup(`/transactions?accountId=acc-1&q=${q}`);
+  it.each(['payee = Transfer', 'order by amount'])('show apart, with nothing to turn on, for “%s”', async (query) => {
+    setup(`/transactions?accountId=acc-1&q=${query}`);
     await screen.findByTestId('transaction-Shop');
     expect(shown()).toEqual(APART);
     expect(toggle()).toBeNull();

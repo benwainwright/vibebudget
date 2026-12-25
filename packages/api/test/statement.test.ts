@@ -3,35 +3,40 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
-let t: TestApp;
+let testApp: TestApp;
 let bank: string;
 let food: string;
 
 const HEADER =
   'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description';
-const line = (id: string, date: string, type: string, name: string, amount: string) =>
+const line = ({ id, date, type, name, amount }: { id: string; date: string; type: string; name: string; amount: string }) =>
   `${id},${date},12:00:00,${type},${name},,,${amount},GBP,${amount},GBP,,,,`;
 
 beforeEach(async () => {
-  t = await createTestApp();
-  await t.repository.bankLinks.createBankLink({
+  testApp = await createTestApp();
+  await testApp.repository.bankLinks.createBankLink({
     id: 'link',
     externalId: 'user',
     status: 'linked',
     historyDays: 90,
     accessExpiresAt: '2027-03-14T12:00:00.000Z',
   });
-  bank = await t.repository.bankLinks.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
-  const group = (await t.call('POST', '/groups', { name: 'Everyday' })).body;
-  food = (await t.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id;
-  vi.spyOn(t.bank, 'syncAccount').mockImplementation(async (accountId) => ({ accountId, imported: 0 }));
+  bank = await testApp.repository.bankLinks.createLinkedAccount({
+    name: 'Current',
+    currency: 'GBP',
+    bankLinkId: 'link',
+    externalId: 'ext',
+  });
+  const group = (await testApp.call('POST', '/groups', { name: 'Everyday' })).body;
+  food = (await testApp.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id;
+  vi.spyOn(testApp.bank, 'syncAccount').mockImplementation(async (accountId) => ({ accountId, imported: 0 }));
 });
 afterEach(async () => {
-  await t.close();
+  await testApp.close();
 });
 
-const send = async (text: string, gzip = false, query = '') => {
-  const response = await t.app.request(`/api/accounts/${bank}/statement${query}`, {
+const send = async ({ text, gzip = false, query = '' }: { text: string; gzip?: boolean; query?: string }) => {
+  const response = await testApp.app.request(`/api/accounts/${bank}/statement${query}`, {
     method: 'POST',
     headers: { authorization: `Bearer ${await login()}`, 'content-type': gzip ? 'application/gzip' : 'text/csv' },
     body: gzip ? gzipSync(text) : text,
@@ -42,7 +47,7 @@ const send = async (text: string, gzip = false, query = '') => {
 const login = async () =>
   (
     (await (
-      await t.app.request('/api/auth/login', {
+      await testApp.app.request('/api/auth/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ password: 'secret' }),
@@ -52,104 +57,117 @@ const login = async () =>
 
 describe('filling gaps from a bank’s export', () => {
   it('adds what the app is missing and keeps the balance matching the bank’s', async () => {
-    await t.repository.imports.importTransactions(bank, [
+    await testApp.repository.imports.importTransactions(bank, [
       { importId: 'starting-balance', date: '2026-01-01', amount: 10_500, payee: 'Starting balance', memo: '', categoryId: 'income' },
       { importId: 'tx_kept', date: '2026-01-02', amount: -500, payee: 'Tesco', memo: '', categoryId: food },
       { importId: 'tx_gone', date: '2026-01-03', amount: -700, payee: 'Gym', memo: '' },
     ]);
-    const gone = (await t.call('GET', `/transactions?accountId=${bank}`)).body.items.find((row: any) => row.payee === 'Gym');
-    await t.call('DELETE', `/transactions/${String(gone.id)}`);
-    await t.repository.pending.savePending(bank, { importId: 'tx_pending', date: '2026-12-13', amount: -300, payee: 'Cafe', memo: '' });
-    await t.repository.bankLinks.markSynced(bank, '2026-12-14T12:00:00.000Z', 8_000);
+    const gone = (await testApp.call('GET', `/transactions?accountId=${bank}`)).body.items.find((row: any) => row.payee === 'Gym');
+    await testApp.call('DELETE', `/transactions/${String(gone.id)}`);
+    await testApp.repository.pending.savePending(bank, {
+      importId: 'tx_pending',
+      date: '2026-12-13',
+      amount: -300,
+      payee: 'Cafe',
+      memo: '',
+    });
+    await testApp.repository.bankLinks.markSynced({ accountId: bank, at: '2026-12-14T12:00:00.000Z', bankBalance: 8000 });
     const csv = [
       HEADER,
-      line('tx_kept', '02/01/2026', 'Card payment', 'Tesco', '-5.00'),
-      line('tx_gone', '03/01/2026', 'Direct Debit', 'Gym', '-7.00'),
-      line('tx_uber', '24/10/2026', 'Card payment', 'Tesco', '-12.20'),
-      line('tx_old', '15/06/2025', 'Card payment', 'Amazon', '-30.00'),
-      line('tx_pot', '04/01/2026', 'Pot transfer', 'Savings Pot', '-25.00'),
-      line('tx_check', '05/01/2026', 'Card payment', 'Hotel', '0.00'),
-      line('tx_pending', '13/12/2026', 'Card payment', 'Cafe', '-3.00'),
-      line('tx_recent', '01/12/2026', 'Card payment', 'Aldi', '-1.95'),
+      line({ id: 'tx_kept', date: '02/01/2026', type: 'Card payment', name: 'Tesco', amount: '-5.00' }),
+      line({ id: 'tx_gone', date: '03/01/2026', type: 'Direct Debit', name: 'Gym', amount: '-7.00' }),
+      line({ id: 'tx_uber', date: '24/10/2026', type: 'Card payment', name: 'Tesco', amount: '-12.20' }),
+      line({ id: 'tx_old', date: '15/06/2025', type: 'Card payment', name: 'Amazon', amount: '-30.00' }),
+      line({ id: 'tx_pot', date: '04/01/2026', type: 'Pot transfer', name: 'Savings Pot', amount: '-25.00' }),
+      line({ id: 'tx_check', date: '05/01/2026', type: 'Card payment', name: 'Hotel', amount: '0.00' }),
+      line({ id: 'tx_pending', date: '13/12/2026', type: 'Card payment', name: 'Cafe', amount: '-3.00' }),
+      line({ id: 'tx_recent', date: '01/12/2026', type: 'Card payment', name: 'Aldi', amount: '-1.95' }),
     ].join('\n');
-    const result = await send(csv);
+    const result = await send({ text: csv });
     expect(result).toEqual({
       status: 200,
-      body: { added: 2, addedTotal: -4220, deleted: 1, potMovesAdded: 0, potMoves: 1, startingBalanceChange: 2220, balance: 8_000 },
+      body: { added: 2, addedTotal: -4220, deleted: 1, potMovesAdded: 0, potMoves: 1, startingBalanceChange: 2220, balance: 8000 },
     });
-    const items = (await t.call('GET', `/transactions?accountId=${bank}`)).body.items;
+    const items = (await testApp.call('GET', `/transactions?accountId=${bank}`)).body.items;
     expect(items.find((row: any) => row.amount === -1220)).toMatchObject({ payee: 'Tesco', categoryId: food, date: '2026-10-24' });
     expect(items.find((row: any) => row.payee === 'Starting balance').amount).toBe(12_720);
-    expect((await send(csv, true)).body).toMatchObject({ added: 0, addedTotal: 0, startingBalanceChange: 0 });
+    expect((await send({ text: csv, gzip: true })).body).toMatchObject({ added: 0, addedTotal: 0, startingBalanceChange: 0 });
   });
 
   it('syncs first, so it matches the bank’s balance as it is now, not as it was at the last sync', async () => {
-    await t.repository.imports.importTransactions(bank, [
+    await testApp.repository.imports.importTransactions(bank, [
       { importId: 'starting-balance', date: '2026-01-01', amount: 10_000, payee: 'Starting balance', memo: '', categoryId: 'income' },
     ]);
-    await t.repository.bankLinks.markSynced(bank, '2026-12-14T09:00:00.000Z', 10_000);
-    vi.mocked(t.bank.syncAccount).mockImplementationOnce(async (accountId) => {
-      await t.repository.imports.importTransactions(bank, [
-        { importId: 'tx_zara', date: '2026-12-14', amount: -6_000, payee: 'Zara', memo: '', categoryId: food },
+    await testApp.repository.bankLinks.markSynced({ accountId: bank, at: '2026-12-14T09:00:00.000Z', bankBalance: 10_000 });
+    vi.mocked(testApp.bank.syncAccount).mockImplementationOnce(async (accountId) => {
+      await testApp.repository.imports.importTransactions(bank, [
+        { importId: 'tx_zara', date: '2026-12-14', amount: -6000, payee: 'Zara', memo: '', categoryId: food },
       ]);
-      await t.repository.bankLinks.markSynced(bank, '2026-12-14T12:00:00.000Z', 4_000);
+      await testApp.repository.bankLinks.markSynced({ accountId: bank, at: '2026-12-14T12:00:00.000Z', bankBalance: 4000 });
       return { accountId, imported: 1 };
     });
-    const result = await send([HEADER, line('tx_zara', '14/12/2026', 'Card payment', 'Zara', '-60.00')].join('\n'));
-    expect(result.body).toMatchObject({ added: 0, startingBalanceChange: 0, balance: 4_000 });
-    expect(t.bank.syncAccount).toHaveBeenCalledWith(bank);
+    const result = await send({
+      text: [HEADER, line({ id: 'tx_zara', date: '14/12/2026', type: 'Card payment', name: 'Zara', amount: '-60.00' })].join('\n'),
+    });
+    expect(result.body).toMatchObject({ added: 0, startingBalanceChange: 0, balance: 4000 });
+    expect(testApp.bank.syncAccount).toHaveBeenCalledWith(bank);
   });
 
   it('adds earlier pot moves as transfers to a closed account, changing neither the balance nor the budget', async () => {
-    await t.repository.imports.importTransactions(bank, [
-      { importId: 'starting-balance', date: '2026-01-01', amount: 7_000, payee: 'Starting balance', memo: '', categoryId: 'income' },
-      { importId: 'tx_shop', date: '2026-01-02', amount: -1_000, payee: 'Tesco', memo: '', categoryId: food },
+    await testApp.repository.imports.importTransactions(bank, [
+      { importId: 'starting-balance', date: '2026-01-01', amount: 7000, payee: 'Starting balance', memo: '', categoryId: 'income' },
+      { importId: 'tx_shop', date: '2026-01-02', amount: -1000, payee: 'Tesco', memo: '', categoryId: food },
     ]);
-    await t.repository.bankLinks.markSynced(bank, '2026-12-14T12:00:00.000Z', 6_000);
-    const readyToAssign = async (month: string) => (await t.call('GET', `/budget/${month}`)).body.readyToAssign;
+    await testApp.repository.bankLinks.markSynced({ accountId: bank, at: '2026-12-14T12:00:00.000Z', bankBalance: 6000 });
+    const readyToAssign = async (month: string) => (await testApp.call('GET', `/budget/${month}`)).body.readyToAssign;
     const before = [await readyToAssign('2026-01'), await readyToAssign('2026-12')];
     const csv = [
       HEADER,
-      line('tx_shop', '02/01/2026', 'Card payment', 'Tesco', '-10.00'),
-      line('tx_in', '03/01/2026', 'Pot transfer', 'Holiday Pot', '-30.00'),
-      line('tx_out', '20/03/2026', 'Pot transfer', 'Holiday Pot', '20.00'),
+      line({ id: 'tx_shop', date: '02/01/2026', type: 'Card payment', name: 'Tesco', amount: '-10.00' }),
+      line({ id: 'tx_in', date: '03/01/2026', type: 'Pot transfer', name: 'Holiday Pot', amount: '-30.00' }),
+      line({ id: 'tx_out', date: '20/03/2026', type: 'Pot transfer', name: 'Holiday Pot', amount: '20.00' }),
     ].join('\n');
-    expect((await send(csv, false, '?potMoves=true')).body).toEqual({
+    expect((await send({ text: csv, gzip: false, query: '?potMoves=true' })).body).toEqual({
       added: 0,
       addedTotal: 0,
       deleted: 0,
       potMovesAdded: 2,
       potMoves: 0,
-      startingBalanceChange: 1_000,
-      balance: 6_000,
+      startingBalanceChange: 1000,
+      balance: 6000,
     });
-    const accounts = (await t.call('GET', '/accounts')).body;
+    const accounts = (await testApp.call('GET', '/accounts')).body;
     const history = accounts.find((account: any) => account.name === 'Current: earlier pot moves');
     expect(history).toMatchObject({ balance: 0, closed: true, hidden: true, onBudget: true });
-    const items = (await t.call('GET', `/transactions?accountId=${bank}&sort=date&order=asc`)).body.items;
+    const items = (await testApp.call('GET', `/transactions?accountId=${bank}&sort=date&order=asc`)).body.items;
     expect(items.map((row: any) => [row.date, row.amount, row.balance])).toEqual([
-      ['2026-01-01', 8_000, 8_000],
-      ['2026-01-02', -1_000, 7_000],
-      ['2026-01-03', -3_000, 4_000],
-      ['2026-03-20', 2_000, 6_000],
+      ['2026-01-01', 8000, 8000],
+      ['2026-01-02', -1000, 7000],
+      ['2026-01-03', -3000, 4000],
+      ['2026-03-20', 2000, 6000],
     ]);
     expect(items[2]).toMatchObject({ payee: 'Transfer', originalPayee: 'Holiday Pot', transferAccountId: history.id });
     expect([await readyToAssign('2026-01'), await readyToAssign('2026-12')]).toEqual(before);
-    expect((await send(csv, false, '?potMoves=true')).body).toMatchObject({ potMovesAdded: 0, startingBalanceChange: 0 });
-    const more = [HEADER, line('tx_more', '01/04/2026', 'Pot transfer', 'Holiday Pot', '-1.00')].join('\n');
-    expect((await send(more, false, '?potMoves=true')).body).toMatchObject({
+    expect((await send({ text: csv, gzip: false, query: '?potMoves=true' })).body).toMatchObject({
+      potMovesAdded: 0,
+      startingBalanceChange: 0,
+    });
+    const more = [HEADER, line({ id: 'tx_more', date: '01/04/2026', type: 'Pot transfer', name: 'Holiday Pot', amount: '-1.00' })].join(
+      '\n',
+    );
+    expect((await send({ text: more, gzip: false, query: '?potMoves=true' })).body).toMatchObject({
       potMovesAdded: 1,
       startingBalanceChange: 100,
-      balance: 6_000,
+      balance: 6000,
     });
-    expect((await t.call('GET', '/accounts')).body.filter((account: any) => account.name === 'Current: earlier pot moves')).toEqual([
+    expect((await testApp.call('GET', '/accounts')).body.filter((account: any) => account.name === 'Current: earlier pot moves')).toEqual([
       expect.objectContaining({ balance: 0 }),
     ]);
   });
 
   it('leaves the starting balance be when the bank hasn’t given a balance, and refuses what isn’t an export', async () => {
-    const csv = [HEADER, line('tx_1', '02/01/2026', 'Card payment', 'Tesco', '-5.00')].join('\n');
-    expect((await send(csv)).body).toEqual({
+    const csv = [HEADER, line({ id: 'tx_1', date: '02/01/2026', type: 'Card payment', name: 'Tesco', amount: '-5.00' })].join('\n');
+    expect((await send({ text: csv })).body).toEqual({
       added: 1,
       addedTotal: -500,
       deleted: 0,
@@ -158,18 +176,18 @@ describe('filling gaps from a bank’s export', () => {
       startingBalanceChange: 0,
       balance: -500,
     });
-    expect(await send('Date,Amount\n1/1/2026,5')).toEqual({
+    expect(await send({ text: 'Date,Amount\n1/1/2026,5' })).toEqual({
       status: 400,
       body: { error: 'That isn’t a Monzo export. In the Monzo app, export your transactions as a CSV file.' },
     });
-    expect((await send('not gzip')).status).toBe(400);
-    const response = await t.app.request(`/api/accounts/${bank}/statement`, {
+    expect((await send({ text: 'not gzip' })).status).toBe(400);
+    const response = await testApp.app.request(`/api/accounts/${bank}/statement`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await login()}`, 'content-type': 'application/gzip' },
       body: 'not gzip',
     });
     expect(response.status).toBe(400);
-    const missing = await t.app.request('/api/accounts/nope/statement', {
+    const missing = await testApp.app.request('/api/accounts/nope/statement', {
       method: 'POST',
       headers: { authorization: `Bearer ${await login()}`, 'content-type': 'text/csv' },
       body: HEADER,

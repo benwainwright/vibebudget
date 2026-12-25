@@ -14,11 +14,16 @@ let exported: string;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  current = (await api.account('Current', 100)).id;
+  current = (await api.account({ name: 'Current', startingBalance: 100 })).id;
   const ids = await api.categories({ Everyday: ['Groceries'] });
-  groceries = ids.Groceries as string;
-  await api.transaction(current, 'Bakery', -4, { categoryId: groceries, note: 'Birthday cake', tags: ['party'] });
-  app = await App.signedIn(browser, api);
+  groceries = ids['Groceries'] as string;
+  await api.transaction({
+    accountId: current,
+    payee: 'Bakery',
+    amount: -4,
+    fields: { categoryId: groceries, note: 'Birthday cake', tags: ['party'] },
+  });
+  app = await App.signedIn({ browser, api });
   await app.data.goto();
 });
 
@@ -58,7 +63,7 @@ test('exports everything to a file', async () => {
 
 test('imports a file, replacing everything that was there', async () => {
   const { data, transactions, shell } = app;
-  await api.transaction(current, 'After the export', -1);
+  await api.transaction({ accountId: current, payee: 'After the export', amount: -1 });
   const confirm = await data.import(exported);
   await expect(confirm).toContainText('replaced by budget-');
   await confirm.getByRole('button', { name: 'Replace everything' }).click();
@@ -94,7 +99,7 @@ test('tags a payee, and finds its transactions by the tag', async () => {
 
 test('suggests payees to merge, and merges one in a tap', async () => {
   const { payees, shell } = app;
-  await api.transaction(current, 'SQ *BAKERY 1234', -2);
+  await api.transaction({ accountId: current, payee: 'SQ *BAKERY 1234', amount: -2 });
   await shell.goToSetting('Payees');
   await payees.checkForDuplicates();
   await expect(payees.suggestion('Bakery')).toContainText('SQ *BAKERY 1234');
@@ -108,7 +113,8 @@ test('suggests payees to merge, and merges one in a tap', async () => {
 
 test('stops suggesting payees said not to be the same, or only the one left out', async () => {
   const { payees } = app;
-  for (const payee of ['Greenway', 'Greenways', 'Greenway Ltd', 'Harbour', 'Harbours']) await api.transaction(current, payee, -1);
+  for (const payee of ['Greenway', 'Greenways', 'Greenway Ltd', 'Harbour', 'Harbours'])
+    await api.transaction({ accountId: current, payee, amount: -1 });
   await payees.goto();
   await payees.checkForDuplicates();
   await payees.notTheSame('Harbour');
@@ -138,12 +144,14 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
 
 test('shows a day’s moves in and out of a pot as one entry, unless that’s turned off', async () => {
   const { pot } = app;
-  const accounts = await api.call<{ id: string; name: string; pot: { accountId: string } | null }[]>('GET', '/accounts');
+  const accounts = await api.call<{ id: string; name: string; pot: { accountId: string } | null }[]>({ method: 'GET', path: '/accounts' });
   const holiday = accounts.find((account) => account.pot && account.name === 'Holiday');
   const parent = holiday?.pot?.accountId as string;
   const moves = [];
   for (const amount of [-8, 3]) {
-    moves.push(await api.transaction(parent, '', amount, { categoryId: 'transfer', transferAccountId: holiday?.id }));
+    moves.push(
+      await api.transaction({ accountId: parent, payee: '', amount, fields: { categoryId: 'transfer', transferAccountId: holiday?.id } }),
+    );
   }
   await app.reload();
   await expect(app.transactions.collapsedTransfers).toContainText('transfers');
@@ -152,7 +160,7 @@ test('shows a day’s moves in and out of a pot as one entry, unless that’s tu
   await expect(pot.transaction('Transfer').first()).toBeVisible();
   await app.transactions.collapseTransfers.click();
   await expect(app.transactions.collapsedTransfers).toHaveCount(1);
-  for (const { id } of moves) await api.call('DELETE', `/transactions/${id}`);
+  for (const { id } of moves) await api.call({ method: 'DELETE', path: `/transactions/${id}` });
   await app.reload();
   await expect(app.transactions.collapsedTransfers).toHaveCount(0);
 });
@@ -168,7 +176,12 @@ test('counts money put in a pot as spent, once you choose what on', async () => 
   await expect(page.getByText('This pot is outside the budget')).toBeVisible();
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   const spent = async () =>
-    (await api.call<{ activity: number; groups: { categories: { id: string; activity: number }[] }[] }>('GET', `/budget/${MONTH}`)).groups
+    (
+      await api.call<{ activity: number; groups: { categories: { id: string; activity: number }[] }[] }>({
+        method: 'GET',
+        path: `/budget/${MONTH}`,
+      })
+    ).groups
       .flatMap((group) => group.categories)
       .find((category) => category.id === invest)?.activity;
   await expect.poll(spent).toBe(pounds(-100));
@@ -189,7 +202,7 @@ test('hides a pot from the sidebar', async () => {
 
 test('leaves a pot’s minimum in it, keeping the rest of what would come out', async () => {
   const { budget, potSettings, shell } = app;
-  await api.assign(groceries, 50);
+  await api.assign({ categoryId: groceries, amount: 50 });
   await shell.go('Budget');
   await budget.keepInPot('Everyday', 'Holiday');
   await shell.goToSetting('Monzo pots');

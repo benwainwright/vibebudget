@@ -17,7 +17,7 @@ export async function hashPassword(password: string): Promise<string> {
   return savedPassword(salt, await derive(password, salt));
 }
 
-export async function passwordMatches(password: string, hash: string): Promise<boolean> {
+export async function isPasswordCorrect(password: string, hash: string): Promise<boolean> {
   const [, salt, key] = hash.split('.') as [string, string, string];
   return timingSafeEqual(await derive(password, Buffer.from(salt, 'base64url')), Buffer.from(key, 'base64url'));
 }

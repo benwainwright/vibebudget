@@ -29,12 +29,12 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
     setEdited({ kind: 'income', month: null, target: null, ...fields });
   };
   const real = base.recurring.filter(isIncome).flatMap((schedule) => {
-    const next = nextIn(schedule, months, today);
+    const next = nextIn({ schedule, months, today });
     if (!next) return [];
     const stop = overlay.stopped.find((each) => each.recurringId === schedule.id);
-    const left = nextIn(applied.find((each) => each.id === schedule.id) as RecurringTransaction, months, today);
-    const replaced = overlay.payments.some((payment) => payment.recurringId === schedule.id);
-    return replaced && !left ? [] : [{ schedule, next, stop, left }];
+    const left = nextIn({ schedule: applied.find((each) => each.id === schedule.id) as RecurringTransaction, months, today });
+    const isReplaced = overlay.payments.some((payment) => payment.recurringId === schedule.id);
+    return isReplaced && !left ? [] : [{ schedule, next, stop, left }];
   });
   const own = overlay.payments.filter((payment) => payment.amount > 0);
   return (
@@ -59,25 +59,25 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
             name={schedule.name}
             amount={schedule.amount}
             detail={
-              !stop
-                ? `${frequencyLabel(schedule.frequency)}, next on ${formatDate(next.date)}`
-                : left
+              stop
+                ? left
                   ? `${frequencyLabel(schedule.frequency)}, until ${formatDate(stop.from)}`
                   : 'Removed'
+                : `${frequencyLabel(schedule.frequency)}, next on ${formatDate(next.date)}`
             }
             gone={stop !== undefined && !left}
             onEdit={
               stop
                 ? undefined
                 : () => {
-                    edit({ payment: standIn(schedule, next, today), replaces: schedule });
+                    edit({ payment: standIn({ schedule, paymentChange: next, today }), replaces: schedule });
                   }
             }
             onRemove={
               stop
                 ? undefined
                 : () => {
-                    onChange(stopSchedule(overlay, schedule, null));
+                    onChange(stopSchedule({ overlay, schedule, month: null }));
                   }
             }
             onPutBack={
@@ -91,7 +91,7 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
         ))}
         {own.map((payment) => {
           const { id, name, amount, frequency, recurringId } = payment;
-          const next = nextIn(applied.find((each) => each.id === scenarioId(payment)) as RecurringTransaction, months, today);
+          const next = nextIn({ schedule: applied.find((each) => each.id === scenarioId(payment)) as RecurringTransaction, months, today });
           return (
             <Income
               key={id}
@@ -144,9 +144,9 @@ function Income({
   detail: string;
   changed?: boolean;
   gone?: boolean;
-  onEdit?: () => void;
-  onRemove?: () => void;
-  onPutBack?: () => void;
+  onEdit?: (() => void) | undefined;
+  onRemove?: (() => void) | undefined;
+  onPutBack?: (() => void) | undefined;
 }) {
   return (
     <div className={changed || gone ? 'scenario-income scenario-changed' : 'scenario-income'} data-testid={`income-${name}`}>

@@ -12,11 +12,11 @@ test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   const ids = await api.categories({ Everyday: ['Groceries', 'Eating out', 'Fun money'] });
   [monzo] = (await api.linkMonzo()) as [string];
-  await api.assign(ids.Groceries as string, 300);
-  await api.assign(ids['Eating out'] as string, 80);
-  await api.assign(ids['Fun money'] as string, 50);
+  await api.assign({ categoryId: ids['Groceries'] as string, amount: 300 });
+  await api.assign({ categoryId: ids['Eating out'] as string, amount: 80 });
+  await api.assign({ categoryId: ids['Fun money'] as string, amount: 50 });
   const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
-  app = await App.signedIn(browser, api, { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent });
+  app = await App.signedIn({ browser, api, options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } });
   await app.home.goto();
 });
 
@@ -25,16 +25,16 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-async function addByHand(amount: string, payee: string, category: string) {
+async function addByHand({ amount, payee, category }: { amount: string; payee: string; category: string }) {
   await app.home.add();
-  await app.addTransaction.fill({ amount, payee, category });
-  await app.addTransaction.submit();
+  await app.newTransactionPath.fill({ amount, payee, category });
+  await app.newTransactionPath.submit();
   await expect(app.page.getByText(/^Added/).first()).toBeVisible();
-  await app.addTransaction.closed();
+  await app.newTransactionPath.closed();
 }
 
 test('only puts the cursor in a field once it’s on the screen, so an iPhone has no need to scroll the page', async () => {
-  const { home, addTransaction, page } = app;
+  const { home, newTransactionPath: addTransaction, page } = app;
   await page.evaluate(`
     window.below = [];
     document.addEventListener('focusin', ({ target }) => {
@@ -52,7 +52,7 @@ test('only puts the cursor in a field once it’s on the screen, so an iPhone ha
 });
 
 test('adds a transaction from the round button, with a category found by searching', async () => {
-  const { home, addTransaction, shell } = app;
+  const { home, newTransactionPath: addTransaction, shell } = app;
   await home.add();
   await expect(shell.heading('Add a transaction')).toBeVisible();
   await addTransaction.amount.fill('12.50');
@@ -70,7 +70,7 @@ test('adds a transaction from the round button, with a category found by searchi
 
 test('pairs by itself with the bank’s transaction when it arrives, taking the bank’s amount', async () => {
   const { home, transactions } = app;
-  await api.bankSends('-12.80', 'Pret A Manger');
+  await api.bankSends({ amount: '-12.80', name: 'Pret A Manger' });
   await api.sync(monzo);
   await app.reload();
   await expect(home.waitingFor('Pret')).toHaveCount(0);
@@ -82,7 +82,7 @@ test('pairs by itself with the bank’s transaction when it arrives, taking the 
 });
 
 test('splits a transaction between categories and payees', async () => {
-  const { home, addTransaction } = app;
+  const { home, newTransactionPath: addTransaction } = app;
   await home.add();
   await addTransaction.fill({ amount: '30', payee: 'Tesco', category: 'Groceries' });
   await addTransaction.split();
@@ -98,8 +98,8 @@ test('splits a transaction between categories and payees', async () => {
 });
 
 test('pairs a split by hand, changing its parts to the bank’s amount first', async () => {
-  const { home, addTransaction, transactions } = app;
-  await api.bankSends('-32.00', 'Tesco Stores');
+  const { home, newTransactionPath: addTransaction, transactions } = app;
+  await api.bankSends({ amount: '-32.00', name: 'Tesco Stores' });
   await api.sync(monzo);
   await app.reload();
   await home.openWaiting('Tesco');
@@ -122,8 +122,8 @@ test('pairs a split by hand, changing its parts to the bank’s amount first', a
 
 test('keeps one that won’t come from the bank, and deletes one added by mistake', async () => {
   const { home, transactions } = app;
-  await addByHand('15', 'Window cleaner', 'Fun money');
-  await addByHand('9.99', 'Oops', 'Groceries');
+  await addByHand({ amount: '15', payee: 'Window cleaner', category: 'Fun money' });
+  await addByHand({ amount: '9.99', payee: 'Oops', category: 'Groceries' });
   await transactions.goto(monzo);
   await expect(transactions.transaction('Window cleaner')).toHaveCount(0);
   await home.goto();
@@ -142,7 +142,7 @@ test('keeps one that won’t come from the bank, and deletes one added by mistak
 });
 
 test('pairs with a card payment the bank hasn’t settled yet, which it becomes when it settles', async () => {
-  const { home, addTransaction, transactions } = app;
+  const { home, newTransactionPath: addTransaction, transactions } = app;
   await home.goto();
   await home.add();
   await addTransaction.fill({ amount: '3.40', payee: 'Flat white', category: 'Eating out' });

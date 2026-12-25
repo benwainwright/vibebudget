@@ -3,9 +3,8 @@ import { client, unwrap } from '../../api.ts';
 import { adjustBalance, updateList, updateRecent, updateTransactions } from '../../cache.ts';
 import { useOptimistic } from '../../queries.ts';
 
-type Choice = { categoryId: string | null; transferAccountId: string | null };
-
 export function useTransactionActions() {
+  type Choice = { categoryId: string | null; transferAccountId: string | null };
   const categorise = useOptimistic({
     mutationFn: ({ id, ...changes }: Choice & { id: string }) =>
       unwrap(client.transactions[':id'].$patch({ param: { id }, json: changes })),
@@ -43,7 +42,7 @@ export function useTransactionActions() {
       const change = (item: PendingTransaction) =>
         item.accountId === payment.accountId && item.importId === payment.importId ? withShownPayee({ ...item, ...choice }) : item;
       for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
-        updateList<PendingTransaction>(queryClient, queryKey, (list) => list.map(change));
+        updateList<PendingTransaction>({ queryClient, queryKey, change: (list) => list.map((item) => change(item)) });
       }
       updateRecent(queryClient, (item) => (isPending(item) ? change(item) : item));
     },
@@ -57,9 +56,11 @@ export function useTransactionActions() {
     scope: 'pending',
     update: (queryClient, settled) => {
       for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
-        updateList<PendingTransaction>(queryClient, queryKey, (list) =>
-          list.filter((item) => item.accountId !== settled.accountId || item.importId !== settled.importId),
-        );
+        updateList<PendingTransaction>({
+          queryClient,
+          queryKey,
+          change: (list) => list.filter((item) => item.accountId !== settled.accountId || item.importId !== settled.importId),
+        });
       }
     },
   });
@@ -68,7 +69,7 @@ export function useTransactionActions() {
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags']],
     update: (queryClient, removed) => {
       updateTransactions(queryClient, (transaction) => (transaction.id === removed.id ? null : transaction));
-      adjustBalance(queryClient, removed.accountId, -removed.amount);
+      adjustBalance({ queryClient, accountId: removed.accountId, delta: -removed.amount });
     },
   });
   return {

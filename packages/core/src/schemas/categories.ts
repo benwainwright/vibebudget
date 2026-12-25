@@ -1,0 +1,38 @@
+import { z } from 'zod';
+import { nameSchema, nullableIdSchema, idSchema, amountSchema } from './fields.ts';
+
+export const newGroupSchema = z.object({ name: nameSchema });
+
+export const updateGroupSchema = z.object({
+  name: nameSchema.optional(),
+  sortOrder: z.number().int().optional(),
+  potId: nullableIdSchema.optional(),
+});
+
+export const newCategorySchema = z.object({ groupId: z.string().min(1), name: nameSchema });
+
+export const updateCategorySchema = z.object({
+  name: nameSchema.optional(),
+  groupId: idSchema.optional(),
+  sortOrder: z.number().int().optional(),
+  hidden: z.boolean().optional(),
+  potId: nullableIdSchema.optional(),
+});
+
+export const assignSchema = z.object({ amount: amountSchema });
+
+export const moveMoneySchema = z
+  .object({
+    fromCategoryId: idSchema,
+    toCategoryId: idSchema,
+    amount: amountSchema.positive(),
+  })
+  .refine((value) => value.fromCategoryId !== value.toCategoryId, 'Choose two different categories');
+
+export const snoozeSchema = z.object({ snoozed: z.boolean() });
+
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
+
+export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
+
+export const categoryDeletionSchema = z.object({ moveTo: idSchema.optional() });

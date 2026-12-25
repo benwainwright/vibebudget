@@ -13,7 +13,7 @@ const dashboard = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const suggestion = (name: string, lastDate: string, extra: Record<string, unknown> = {}) => ({
+const suggestion = ({ name, lastDate, extra = {} }: { name: string; lastDate: string; extra?: Record<string, unknown> }) => ({
   key: `out:${name.toLowerCase()}:monthly:11`,
   name,
   frequency: 'monthly',
@@ -41,9 +41,13 @@ describe('DashboardPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     let suggestions = [
-      suggestion('Netflix', '2026-12-03'),
-      suggestion('Octopus', '2026-12-10', { fixedAmount: false, amount: -5500, key: 'out:octopus:monthly:varies' }),
-      suggestion('Old', '2026-11-01'),
+      suggestion({ name: 'Netflix', lastDate: '2026-12-03' }),
+      suggestion({
+        name: 'Octopus',
+        lastDate: '2026-12-10',
+        extra: { fixedAmount: false, amount: -5500, key: 'out:octopus:monthly:varies' },
+      }),
+      suggestion({ name: 'Old', lastDate: '2026-11-01' }),
     ];
     const api = mockApi({
       'GET /api/accounts': [account()],
@@ -85,8 +89,8 @@ describe('DashboardPage', () => {
     mockApi({
       'GET /api/accounts': [
         account(),
-        account({ id: 'acc-2', name: 'Savings', balance: 50000 }),
-        account({ id: 'acc-3', name: 'House', onBudget: false, balance: 20000000 }),
+        account({ id: 'acc-2', name: 'Savings', balance: 50_000 }),
+        account({ id: 'acc-3', name: 'House', onBudget: false, balance: 20_000_000 }),
         account({ id: 'acc-4', name: 'Old', closed: true }),
         account({ id: 'acc-5', name: 'Secret', hidden: true }),
         account({ id: 'pot-1', name: 'Holiday', balance: 7000, pot: { accountId: 'acc-1', potId: 'holiday' } }),
@@ -98,11 +102,11 @@ describe('DashboardPage', () => {
           {
             categoryId: 'rent',
             name: 'Rent',
-            available: 50000,
-            needed: 100000,
-            short: 50000,
+            available: 50_000,
+            needed: 100_000,
+            short: 50_000,
             payments: [
-              { recurringId: 'r1', name: 'Landlord', date: '2026-12-20', amount: -100000, status: 'due' },
+              { recurringId: 'r1', name: 'Landlord', date: '2026-12-20', amount: -100_000, status: 'due' },
               { recurringId: 'r2', name: 'Agent fee', date: '2026-12-01', amount: -500, status: 'late' },
             ],
           },
@@ -133,7 +137,7 @@ describe('DashboardPage', () => {
       'GET /api/dashboard': dashboard({
         upcoming: [
           upcoming({ recurringId: 'gym', name: 'Gym', date: '2026-12-10', amount: -3500, status: 'late' }),
-          upcoming({ recurringId: 'pay', name: 'Pay', date: '2026-12-18', amount: 250000, status: 'due' }),
+          upcoming({ recurringId: 'pay', name: 'Pay', date: '2026-12-18', amount: 250_000, status: 'due' }),
           upcoming({ recurringId: 'phone', name: 'Phone', date: '2026-12-20', amount: null, status: 'due' }),
         ],
       }),
@@ -176,10 +180,10 @@ describe('DashboardPage', () => {
           {
             categoryId: 'tax',
             name: 'Tax',
-            available: -95000,
-            needed: 15000,
-            short: 15000,
-            payments: [{ recurringId: 'r3', name: 'Council', date: '2026-12-21', amount: -15000, status: 'due' }],
+            available: -95_000,
+            needed: 15_000,
+            short: 15_000,
+            payments: [{ recurringId: 'r3', name: 'Council', date: '2026-12-21', amount: -15_000, status: 'due' }],
           },
         ],
       }),
@@ -212,7 +216,7 @@ describe('PayeesPage', () => {
   ];
 
   it('shows a screenful of payees at a time, starting again for each search', async () => {
-    const many = Array.from({ length: 60 }, (_, index) => ({
+    const many = Array.from({ length: 60 }, (_item, index) => ({
       name: `Payee ${String(index).padStart(2, '0')}`,
       count: 1,
       lastDate: '2026-12-01',
@@ -246,10 +250,10 @@ describe('PayeesPage', () => {
   });
 
   it('tags payees, suggesting the tags others have', async () => {
-    let refuse = false;
+    let isRefuse = false;
     const api = mockApi({
       'GET /api/payees': payees,
-      'PUT /api/payees/tags': () => (refuse ? { status: 400, body: { error: 'No' } } : { payee: 'Tesco', tags: [] }),
+      'PUT /api/payees/tags': () => (isRefuse ? { status: 400, body: { error: 'No' } } : { payee: 'Tesco', tags: [] }),
     });
     const { user } = renderApp('/settings/payees');
     const tags = (await screen.findByLabelText('Tags for TESCO STORES 123', { selector: 'input' })) as HTMLElement;
@@ -262,7 +266,7 @@ describe('PayeesPage', () => {
     await waitFor(() => {
       expect(api.sent('PUT', '/api/payees/tags')[1]?.body.tags).toContain('bar');
     });
-    refuse = true;
+    isRefuse = true;
     await user.type(screen.getByLabelText('Tags for Coffee', { selector: 'input' }), 'late,');
     expect(await screen.findByText('No')).toBeInTheDocument();
     await waitFor(() => {
@@ -274,7 +278,7 @@ describe('PayeesPage', () => {
     const [tesco, stores, express, coffee] = payees as [PayeeSummary, PayeeSummary, PayeeSummary, PayeeSummary];
     const groups = [
       [tesco, stores, express],
-      ...Array.from({ length: 6 }, (_, index) => [
+      ...Array.from({ length: 6 }, (_item, index) => [
         { ...coffee, name: `Cafe ${String(index)}` },
         { ...coffee, name: `CAFE ${String(index)} LTD` },
       ]),

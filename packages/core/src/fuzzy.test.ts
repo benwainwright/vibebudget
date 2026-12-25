@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fuzzyIncludes, substringDistance } from './index.ts';
+import { hasSimilarText, substringDistance } from './index.ts';
 
 describe('fuzzy matching', () => {
   it('measures the edits to the closest run of characters', () => {
@@ -9,18 +9,19 @@ describe('fuzzy matching', () => {
   });
 
   it('ignores case, spacing and punctuation, and allows typos in longer words', () => {
-    expect(fuzzyIncludes('LONDIS-1234 LDN', 'londis')).toBe(true);
-    expect(fuzzyIncludes('Tesco Express', 'tescoexpress')).toBe(true);
-    expect(fuzzyIncludes('NETFLX.COM', 'netflix')).toBe(true);
-    expect(fuzzyIncludes('SAINSBURYS', 'sainsbury’s')).toBe(true);
-    expect(fuzzyIncludes('foo bar', 'fob')).toBe(false);
-    expect(fuzzyIncludes('Archies - Piccadilly', 'Dilf')).toBe(false);
-    expect(fuzzyIncludes('Archies - Piccadilly', 'Picadilly')).toBe(true);
-    expect(fuzzyIncludes('Sam 🍕', '🍕')).toBe(true);
-    expect(fuzzyIncludes('Tesco', '🍕')).toBe(false);
-    expect(fuzzyIncludes('Marks & Spencer', '&')).toBe(true);
-    expect(fuzzyIncludes('Tesco', '&')).toBe(false);
-    expect(fuzzyIncludes('NOW TV', 'nowtw')).toBe(true);
-    expect(fuzzyIncludes('Amazon', 'netflix')).toBe(false);
+    expect(hasSimilarText('LONDIS-1234 LDN', 'londis')).toBe(true);
+    expect(hasSimilarText('Tesco Express', 'tescoexpress')).toBe(true);
+    expect(hasSimilarText('NETFLX.COM', 'netflix')).toBe(true);
+    expect(hasSimilarText('SAINSBURYS', 'sainsbury’s')).toBe(true);
+    expect(hasSimilarText('foo bar', 'fob')).toBe(false);
+    expect(hasSimilarText('Archies - Piccadilly', 'Dilf')).toBe(false);
+    expect(hasSimilarText('Archies - Piccadilly', 'Picadilly')).toBe(true);
+
+    expect(hasSimilarText('Sam 🍕', '🍕')).toBe(true);
+    expect(hasSimilarText('Tesco', '🍕')).toBe(false);
+    expect(hasSimilarText('Marks & Spencer', '&')).toBe(true);
+    expect(hasSimilarText('Tesco', '&')).toBe(false);
+    expect(hasSimilarText('NOW TV', 'nowtw')).toBe(true);
+    expect(hasSimilarText('Amazon', 'netflix')).toBe(false);
   });
 });

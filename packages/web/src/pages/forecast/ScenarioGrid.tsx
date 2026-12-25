@@ -7,6 +7,18 @@ import type { Base } from './scenario.ts';
 
 const brief = (amount: Minor) => money(amount).replace(/\.00$/, '');
 
+interface CellInput {
+  id: string | null;
+  name: string;
+  index: number;
+  need: Minor;
+  was: Minor;
+  asked: boolean;
+}
+
+const inOrder = <T extends { sortOrder: number; name: string }>(items: readonly T[]) =>
+  items.toSorted((first, second) => first.sortOrder - second.sortOrder || first.name.localeCompare(second.name));
+
 export function ScenarioGrid({
   base,
   overlay,
@@ -19,10 +31,11 @@ export function ScenarioGrid({
   onOpen: (categoryId: string | null, month: Month) => void;
 }) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const real = useMemo(() => months.map((month) => scenarioMonth(base, EMPTY_OVERLAY, month, base.today)), [base, months]);
-  const planned = useMemo(() => months.map((month) => scenarioMonth(base, overlay, month, base.today)), [base, overlay, months]);
-  const inOrder = <T extends { sortOrder: number; name: string }>(items: readonly T[]) =>
-    [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+  const real = useMemo(
+    () => months.map((month) => scenarioMonth({ base, overlay: EMPTY_OVERLAY, month, today: base.today })),
+    [base, months],
+  );
+  const planned = useMemo(() => months.map((month) => scenarioMonth({ base, overlay, month, today: base.today })), [base, overlay, months]);
   const groups = inOrder(base.budget.groups)
     .map((group) => ({
       ...group,
@@ -35,14 +48,14 @@ export function ScenarioGrid({
     setClosed(next);
   };
 
-  const cell = (id: string | null, name: string, index: number, need: Minor, was: Minor, asked: boolean) => {
-    const month = months[index] as Month;
-    const changed = need !== was;
+  const cell = ({ id, name, index, need, was, asked }: CellInput) => {
+    const month = months.at(index) as Month;
+    const isChanged = need !== was;
     return (
-      <td key={month} className={changed ? 'num scenario-changed' : 'num'}>
+      <td key={month} className={isChanged ? 'num scenario-changed' : 'num'}>
         <PlainButton
-          aria-label={`${name}, ${formatMonth(month)}: ${money(need)}${changed ? `, ${money(was)} in your budget` : ''}`}
-          title={changed ? `${money(was)} in your budget` : undefined}
+          aria-label={`${name}, ${formatMonth(month)}: ${money(need)}${isChanged ? `, ${money(was)} in your budget` : ''}`}
+          title={isChanged ? `${money(was)} in your budget` : undefined}
           onClick={() => {
             onOpen(id, month);
           }}
@@ -56,7 +69,7 @@ export function ScenarioGrid({
     <tr>
       <th className="sticky-left">{label}</th>
       {amounts.map((amount, index) => (
-        <td key={months[index]} className="num">
+        <td key={months.at(index)} className="num">
           {brief(amount)}
         </td>
       ))}
@@ -107,7 +120,7 @@ export function ScenarioGrid({
                     </td>
                     {planned.map(({ cells }, index) => {
                       const { need, target } = cells.get(id)!;
-                      return cell(id, name, index, need, real[index]!.cells.get(id)!.need, target !== null);
+                      return cell({ id, name, index, need, was: real.at(index)!.cells.get(id)!.need, asked: target !== null });
                     })}
                   </tr>
                 ))}
@@ -117,7 +130,9 @@ export function ScenarioGrid({
             <td className="sticky-left" title="Payments without a category">
               <span className="scenario-name">No category</span>
             </td>
-            {planned.map(({ other }, index) => cell(null, 'No category', index, other, real[index]!.other, false))}
+            {planned.map(({ other }, index) =>
+              cell({ id: null, name: 'No category', index, need: other, was: real.at(index)!.other, asked: false }),
+            )}
           </tr>
         </tbody>
         <tfoot>

@@ -4,8 +4,8 @@ import type { PushMessage } from '../warnings/index.ts';
 import type { AutoBudgetRun, OverfundedCategory } from './types.ts';
 
 function whatItDid({ assigned, freed }: AutoBudgetRun): string {
-  if (assigned > 0) return `Auto budget assigned ${formatMoney(assigned)}`;
-  if (freed > 0) return `Auto budget put ${formatMoney(freed)} back in Ready to Assign`;
+  if (assigned > 0) return `Auto budget assigned ${formatMoney({ amount: assigned })}`;
+  if (freed > 0) return `Auto budget put ${formatMoney({ amount: freed })} back in Ready to Assign`;
   return 'Auto budget had nothing to assign';
 }
 
@@ -18,11 +18,17 @@ function whatCameIn(income: readonly IncomeArrived[]): string[] {
 function whatWasOverfunded(categories: readonly OverfundedCategory[]): string[] {
   const [first] = categories;
   if (!first) return [];
-  const one = `${first.name} became overfunded by ${formatMoney(first.amount)}.`;
+  const one = `${first.name} became overfunded by ${formatMoney({ amount: first.amount })}.`;
   return [categories.length === 1 ? one : `${String(categories.length)} categories became overfunded.`];
 }
 
-export function runNotice(run: AutoBudgetRun, income: readonly IncomeArrived[], categories: readonly OverfundedCategory[]): PushMessage {
+interface RunNoticeInput {
+  run: AutoBudgetRun;
+  income: readonly IncomeArrived[];
+  categories: readonly OverfundedCategory[];
+}
+
+export function runNotice({ run, income, categories }: RunNoticeInput): PushMessage {
   const why = [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ');
   return {
     card: 'autoBudget',

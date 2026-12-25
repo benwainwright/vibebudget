@@ -12,13 +12,19 @@ const TABLE_NAMES = new Map<OrderedTable, string>([
   [schema.categories, 'Category'],
 ]);
 
-export async function reorder(db: Database, table: OrderedTable, ids: readonly string[]): Promise<void> {
-  const rows = await db.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
+interface ReorderInput {
+  database: Database;
+  table: OrderedTable;
+  ids: readonly string[];
+}
+
+export async function reorder({ database, table, ids }: ReorderInput): Promise<void> {
+  const rows = await database.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
   const known = rows.map((row) => row.id);
   const unknown = ids.find((candidate) => !known.includes(candidate));
   if (unknown) throw new NotFoundError(TABLE_NAMES.get(table) as string, unknown);
   for (const [index, rowId] of [...new Set([...ids, ...known])].entries()) {
-    await db
+    await database
       .update(table)
       .set({ sortOrder: index + 1 })
       .where(eq(table.id, rowId));

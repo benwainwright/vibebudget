@@ -34,7 +34,7 @@ export interface TransactionChanges {
   transferAccountId?: string | null;
 }
 
-export const tidyTags = (tags: string[]) => [...new Set(tags.map(normaliseTag).filter(Boolean))];
+export const tidyTags = (tags: string[]) => [...new Set(tags.map((tag) => normaliseTag(tag)).filter(Boolean))];
 
 export function EditTransactionForm({
   transaction,
@@ -59,8 +59,8 @@ export function EditTransactionForm({
   const known = useTags();
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(transaction.amount < 0 ? 'outflow' : 'inflow');
   const [amount, setAmount] = useState(toDecimalString(Math.abs(transaction.amount)));
-  const split = transaction.categoryId === SPLIT_CATEGORY_ID;
-  const transfer = transaction.categoryId === TRANSFER_CATEGORY_ID;
+  const isSplit = transaction.categoryId === SPLIT_CATEGORY_ID;
+  const isTransfer = transaction.categoryId === TRANSFER_CATEGORY_ID;
   const other = transaction.transferAccountId ? accounts.find((account) => account.id === transaction.transferAccountId) : undefined;
   const before = toChoice(transaction.categoryId, transaction.transferAccountId);
   const [choice, setChoice] = useState(before);
@@ -72,7 +72,7 @@ export function EditTransactionForm({
       const change = (row: Transaction) => (row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row);
       updateTransactions(queryClient, change);
       updateRecent(queryClient, (item) => (isPending(item) ? item : change(item)));
-      adjustBalance(queryClient, transaction.accountId, changes.amount - transaction.amount);
+      adjustBalance({ queryClient, accountId: transaction.accountId, delta: changes.amount - transaction.amount });
     },
   });
 
@@ -87,7 +87,7 @@ export function EditTransactionForm({
     const chosen = choice === before ? null : fromChoice(choice);
     save.mutate({
       date,
-      ...(transfer || chosen?.categoryId === TRANSFER_CATEGORY_ID ? {} : { payee: payee.trim() }),
+      ...(!(isTransfer || chosen?.categoryId === TRANSFER_CATEGORY_ID) && { payee: payee.trim() }),
       memo: memo.trim(),
       note: note.trim(),
       tags: tidyTags(tags),
@@ -102,7 +102,7 @@ export function EditTransactionForm({
       <Flex vertical gap={16}>
         <Flex gap={12} align="flex-start">
           <TextField label="Date" type="date" value={date} onChange={setDate} required style={{ flex: 1 }} />
-          {transfer ? (
+          {isTransfer ? (
             <TextField label="Payee" value={payee} onChange={setPayee} disabled style={{ flex: 1 }} />
           ) : (
             <PayeeField label="Payee" value={payee} onChange={setPayee} style={{ flex: 1 }} />
@@ -112,7 +112,7 @@ export function EditTransactionForm({
           <Segmented
             aria-label="Direction"
             value={direction}
-            disabled={split}
+            disabled={isSplit}
             onChange={(value) => {
               setDirection(value as 'outflow' | 'inflow');
             }}
@@ -121,17 +121,17 @@ export function EditTransactionForm({
               { value: 'inflow', label: 'Inflow' },
             ]}
           />
-          <TextField label="Amount" value={amount} disabled={split} onChange={setAmount} width={140} />
+          <TextField label="Amount" value={amount} disabled={isSplit} onChange={setAmount} width={140} />
         </Flex>
-        {split && <Muted small>Undo the split to change the amount, so the parts still add up.</Muted>}
+        {isSplit && <Muted small>Undo the split to change the amount, so the parts still add up.</Muted>}
         {other && (
           <Muted small>Money moved between accounts: its other side in {other.name} changes to match, unless it came from the bank.</Muted>
         )}
-        {split ? (
+        {isSplit ? (
           <Field label="Category">
             {(id) => (
               <Button id={id} style={{ height: 'auto', whiteSpace: 'normal', textAlign: 'left' }} onClick={onSplit}>
-                Split: {splitNames(transaction.splits, categories, accounts)}
+                Split: {splitNames({ splits: transaction.splits, categories, accounts })}
               </Button>
             )}
           </Field>

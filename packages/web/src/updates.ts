@@ -2,8 +2,9 @@ const FILES = /\/assets\/[^"' )]+\.js/g;
 
 function isBusy(): boolean {
   const field = document.activeElement;
-  if (field instanceof HTMLElement && field.matches('input, textarea, select, [contenteditable]')) return true;
-  return document.querySelector('.ant-drawer-open') !== null;
+  return field instanceof HTMLElement && field.matches('input, textarea, select, [contenteditable]')
+    ? true
+    : document.querySelector('.ant-drawer-open') !== null;
 }
 
 async function fetchNewestPageOrNothingWhenOffline(): Promise<string> {

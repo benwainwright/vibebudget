@@ -171,7 +171,12 @@ export class TransactionsPage extends Component {
     await this.menu(payee, 'Split across categories');
     const form = this.page.getByRole('form', { name: 'Split' });
     for (const [index, part] of parts.entries()) {
-      if (part.category) await this.pick(form.getByTestId(`split-${String(index)}`), `Category ${String(index + 1)}`, part.category);
+      if (part.category)
+        await this.pick({
+          within: form.getByTestId(`split-${String(index)}`),
+          label: `Category ${String(index + 1)}`,
+          name: part.category,
+        });
       await form.getByLabel(`Amount ${String(index + 1)}`).fill(part.amount);
     }
     await expect(form.getByTestId('split-left')).toContainText('All allocated');

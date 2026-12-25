@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conditionsToQuery, matchesQueryText, type Condition, type Matchable } from './index.ts';
+import { conditionsToQuery, isQueryTextMatch, type Condition, type Matchable } from './index.ts';
 
 const tx = (overrides: Partial<Matchable> = {}): Matchable => ({
   accountId: 'acc-1',
@@ -10,61 +10,78 @@ const tx = (overrides: Partial<Matchable> = {}): Matchable => ({
   ...overrides,
 });
 
-const matchesAll = (conditions: Condition[], transaction: Matchable) => matchesQueryText(conditionsToQuery(conditions), transaction);
-const matchesCondition = (condition: Condition, transaction: Matchable) => matchesAll([condition], transaction);
+const isMatchForAll = (conditions: Condition[], transaction: Matchable) =>
+  isQueryTextMatch({ text: conditionsToQuery(conditions), item: transaction });
+const isMatchForCondition = (condition: Condition, transaction: Matchable) => isMatchForAll([condition], transaction);
+
+const text = ({
+  operator,
+  value,
+  field = 'payee',
+}: {
+  operator: 'contains' | 'is' | 'starts_with' | 'fuzzy';
+  value: string;
+  field?: 'payee' | 'memo' | 'either';
+}): Condition => ({
+  type: 'text',
+  field,
+  operator,
+  value,
+});
+
+const amount = ({
+  direction,
+  min,
+  max,
+}: {
+  direction: 'outflow' | 'inflow' | 'either';
+  min: number | null;
+  max: number | null;
+}): Condition => ({
+  type: 'amount',
+  direction,
+  min,
+  max,
+});
+
+const name = (id: string) => (id === 'acc-1' ? 'Current account' : id);
 
 describe('conditions as queries', () => {
-  const text = (
-    operator: 'contains' | 'is' | 'starts_with' | 'fuzzy',
-    value: string,
-    field: 'payee' | 'memo' | 'either' = 'payee',
-  ): Condition => ({
-    type: 'text',
-    field,
-    operator,
-    value,
-  });
-
   it('matches text in the payee, memo or either', () => {
-    expect(matchesCondition(text('contains', 'londis'), tx())).toBe(true);
-    expect(matchesCondition(text('contains', 'card'), tx())).toBe(false);
-    expect(matchesCondition(text('contains', 'card', 'memo'), tx())).toBe(true);
-    expect(matchesCondition(text('contains', 'card', 'either'), tx())).toBe(true);
-    expect(matchesCondition(text('is', ' card  PAYMENT ', 'memo'), tx())).toBe(true);
-    expect(matchesCondition(text('is', 'londis'), tx())).toBe(false);
-    expect(matchesCondition(text('starts_with', 'londis 12'), tx())).toBe(true);
-    expect(matchesCondition(text('starts_with', 'london'), tx())).toBe(false);
-    expect(matchesCondition(text('fuzzy', 'lnodis'), tx())).toBe(true);
+    expect(isMatchForCondition(text({ operator: 'contains', value: 'londis' }), tx())).toBe(true);
+    expect(isMatchForCondition(text({ operator: 'contains', value: 'card' }), tx())).toBe(false);
+    expect(isMatchForCondition(text({ operator: 'contains', value: 'card', field: 'memo' }), tx())).toBe(true);
+    expect(isMatchForCondition(text({ operator: 'contains', value: 'card', field: 'either' }), tx())).toBe(true);
+    expect(isMatchForCondition(text({ operator: 'is', value: ' card  PAYMENT ', field: 'memo' }), tx())).toBe(true);
+    expect(isMatchForCondition(text({ operator: 'is', value: 'londis' }), tx())).toBe(false);
+    expect(isMatchForCondition(text({ operator: 'starts_with', value: 'londis 12' }), tx())).toBe(true);
+    expect(isMatchForCondition(text({ operator: 'starts_with', value: 'london' }), tx())).toBe(false);
+    expect(isMatchForCondition(text({ operator: 'fuzzy', value: 'lnodis' }), tx())).toBe(true);
   });
 
   it('matches the size and direction of the amount', () => {
-    const amount = (direction: 'outflow' | 'inflow' | 'either', min: number | null, max: number | null): Condition => ({
-      type: 'amount',
-      direction,
-      min,
-      max,
-    });
-    expect(matchesCondition(amount('outflow', 2000, 3000), tx())).toBe(true);
-    expect(matchesCondition(amount('outflow', 2000, 2500), tx())).toBe(false);
-    expect(matchesCondition(amount('outflow', 3000, null), tx())).toBe(false);
-    expect(matchesCondition(amount('outflow', null, null), tx({ amount: 100 }))).toBe(false);
-    expect(matchesCondition(amount('inflow', null, null), tx())).toBe(false);
-    expect(matchesCondition(amount('inflow', 50, null), tx({ amount: 100 }))).toBe(true);
-    expect(matchesCondition(amount('either', null, 2599), tx())).toBe(true);
+    expect(isMatchForCondition(amount({ direction: 'outflow', min: 2000, max: 3000 }), tx())).toBe(true);
+    expect(isMatchForCondition(amount({ direction: 'outflow', min: 2000, max: 2500 }), tx())).toBe(false);
+    expect(isMatchForCondition(amount({ direction: 'outflow', min: 3000, max: null }), tx())).toBe(false);
+    expect(isMatchForCondition(amount({ direction: 'outflow', min: null, max: null }), tx({ amount: 100 }))).toBe(false);
+    expect(isMatchForCondition(amount({ direction: 'inflow', min: null, max: null }), tx())).toBe(false);
+    expect(isMatchForCondition(amount({ direction: 'inflow', min: 50, max: null }), tx({ amount: 100 }))).toBe(true);
+    expect(isMatchForCondition(amount({ direction: 'either', min: null, max: 2599 }), tx())).toBe(true);
   });
 
   it('matches dates, days of the month and accounts', () => {
-    expect(matchesCondition({ type: 'date', from: '2026-12-01', to: '2026-12-31' }, tx())).toBe(true);
-    expect(matchesCondition({ type: 'date', from: '2026-12-15', to: null }, tx())).toBe(false);
-    expect(matchesCondition({ type: 'date', from: null, to: '2026-12-13' }, tx())).toBe(false);
-    expect(matchesCondition({ type: 'date', from: null, to: null }, tx())).toBe(true);
-    expect(matchesCondition({ type: 'day_of_month', from: 10, to: 20 }, tx())).toBe(true);
-    expect(matchesCondition({ type: 'day_of_month', from: 15, to: 20 }, tx())).toBe(false);
-    expect(matchesCondition({ type: 'day_of_month', from: 28, to: 3 }, tx({ date: '2026-12-30' }))).toBe(true);
-    expect(matchesCondition({ type: 'day_of_month', from: 28, to: 3 }, tx({ date: '2026-12-02' }))).toBe(true);
-    expect(matchesCondition({ type: 'day_of_month', from: 28, to: 3 }, tx())).toBe(false);
-    expect(matchesCondition({ type: 'account', accountId: 'acc-1' }, tx())).toBe(true);
-    expect(matchesCondition({ type: 'account', accountId: 'acc-2' }, tx())).toBe(false);
+    expect(isMatchForCondition({ type: 'date', from: '2026-12-01', to: '2026-12-31' }, tx())).toBe(true);
+    expect(isMatchForCondition({ type: 'date', from: '2026-12-15', to: null }, tx())).toBe(false);
+    expect(isMatchForCondition({ type: 'date', from: null, to: '2026-12-13' }, tx())).toBe(false);
+    expect(isMatchForCondition({ type: 'date', from: null, to: null }, tx())).toBe(true);
+    expect(isMatchForCondition({ type: 'day_of_month', from: 10, to: 20 }, tx())).toBe(true);
+    expect(isMatchForCondition({ type: 'day_of_month', from: 15, to: 20 }, tx())).toBe(false);
+
+    expect(isMatchForCondition({ type: 'day_of_month', from: 28, to: 3 }, tx({ date: '2026-12-30' }))).toBe(true);
+    expect(isMatchForCondition({ type: 'day_of_month', from: 28, to: 3 }, tx({ date: '2026-12-02' }))).toBe(true);
+    expect(isMatchForCondition({ type: 'day_of_month', from: 28, to: 3 }, tx())).toBe(false);
+    expect(isMatchForCondition({ type: 'account', accountId: 'acc-1' }, tx())).toBe(true);
+    expect(isMatchForCondition({ type: 'account', accountId: 'acc-2' }, tx())).toBe(false);
   });
 
   it('needs every condition, and an empty list matches nothing', () => {
@@ -72,26 +89,27 @@ describe('conditions as queries', () => {
       { type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' },
       { type: 'amount', direction: 'outflow', min: 2000, max: 3000 },
     ];
-    expect(matchesAll(conditions, tx())).toBe(true);
-    expect(matchesAll(conditions, tx({ amount: -5000 }))).toBe(false);
-    expect(matchesAll([], tx())).toBe(false);
+    expect(isMatchForAll(conditions, tx())).toBe(true);
+    expect(isMatchForAll(conditions, tx({ amount: -5000 }))).toBe(false);
+    expect(isMatchForAll([], tx())).toBe(false);
   });
 
   it('turns a condition around with NOT, and joins them with AND before OR', () => {
     const londis: Condition = { type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' };
     const tesco: Condition = { type: 'text', field: 'payee', operator: 'contains', value: 'tesco', join: 'or' };
     const small: Condition = { type: 'amount', direction: 'outflow', min: null, max: 1000 };
-    expect(matchesAll([{ ...londis, not: true }], tx())).toBe(false);
-    expect(matchesAll([{ ...londis, not: true }], tx({ payee: 'Tesco' }))).toBe(true);
+    expect(isMatchForAll([{ ...londis, not: true }], tx())).toBe(false);
+    expect(isMatchForAll([{ ...londis, not: true }], tx({ payee: 'Tesco' }))).toBe(true);
+
     const conditions = [londis, tesco, small];
-    expect(matchesAll(conditions, tx())).toBe(true);
-    expect(matchesAll(conditions, tx({ payee: 'Tesco', amount: -500 }))).toBe(true);
-    expect(matchesAll(conditions, tx({ payee: 'Tesco' }))).toBe(false);
-    expect(matchesAll([{ ...tesco, not: true }], tx())).toBe(true);
+    expect(isMatchForAll(conditions, tx())).toBe(true);
+    expect(isMatchForAll(conditions, tx({ payee: 'Tesco', amount: -500 }))).toBe(true);
+    expect(isMatchForAll(conditions, tx({ payee: 'Tesco' }))).toBe(false);
+
+    expect(isMatchForAll([{ ...tesco, not: true }], tx())).toBe(true);
   });
 
   it('writes each kind of condition as the query that does the same', () => {
-    const name = (id: string) => (id === 'acc-1' ? 'Current account' : id);
     const query = (conditions: Condition[]) => conditionsToQuery(conditions, name);
     expect(query([{ type: 'text', field: 'either', operator: 'starts_with', value: 'Bee Barbers' }])).toBe('text ^ "Bee Barbers"');
     expect(query([{ type: 'amount', direction: 'outflow', min: 1500, max: 3000 }])).toBe(
@@ -112,8 +130,10 @@ describe('conditions as queries', () => {
       ]),
     ).toBe('payee ~~ londis or (memo = x and amount >= 1.00)');
     expect(conditionsToQuery([])).toBe('');
-    expect(matchesQueryText('', tx())).toBe(false);
-    expect(matchesQueryText('payee = (', tx())).toBe(false);
+
+    expect(isQueryTextMatch({ text: '', item: tx() })).toBe(false);
+    expect(isQueryTextMatch({ text: 'payee = (', item: tx() })).toBe(false);
+
     expect(conditionsToQuery([{ type: 'account', accountId: 'acc-1' }])).toBe('account = acc-1');
   });
 });

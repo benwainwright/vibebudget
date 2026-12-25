@@ -114,7 +114,7 @@ test('rolls leftover money into next month', async () => {
 
 test('syncs new transactions from the bank', async () => {
   const { accounts, budget, shell } = app;
-  await api.bankSends('-20.00', 'Grocer & Co', null);
+  await api.bankSends({ amount: '-20.00', name: 'Grocer & Co', date: null });
   await shell.go('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 1 new transaction')).toBeVisible();
@@ -125,7 +125,7 @@ test('syncs new transactions from the bank', async () => {
 });
 
 test('keeps cash on hand, adding and deleting transactions by hand', async () => {
-  const { accounts, addTransaction, transactions, shell } = app;
+  const { accounts, newTransactionPath: addTransaction, transactions, shell } = app;
   await shell.go('Accounts');
   const dialog = await accounts.addCash();
   await expect(dialog).toBeHidden();
@@ -178,8 +178,8 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await schedule.save();
   await expect(scheduled.schedule('Gym')).toContainText('Not seen yet');
 
-  await api.bankSends('-4.20', 'Coffee Shop', null);
-  await api.bankSends('-35.00', 'PureGym Ltd', null);
+  await api.bankSends({ amount: '-4.20', name: 'Coffee Shop', date: null });
+  await api.bankSends({ amount: '-35.00', name: 'PureGym Ltd', date: null });
   await shell.go('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
@@ -227,7 +227,7 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
 
 test('auto budget covers overspending first, which here takes Rent past its target', async () => {
   const { accounts, budget, shell } = app;
-  await api.bankSends('-600.00', 'Landlord Ltd');
+  await api.bankSends({ amount: '-600.00', name: 'Landlord Ltd' });
   await shell.go('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();

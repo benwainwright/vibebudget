@@ -1,4 +1,4 @@
-import { type Account } from '@budget/core';
+import { definedOnly, type Account } from '@budget/core';
 import { ApiOutlined, BankOutlined, PlusOutlined, SyncOutlined, WalletOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Grid, Table, Tag } from 'antd';
 import { SlideIn } from '../../components/SlideIn.tsx';
@@ -8,11 +8,11 @@ import { isUnsaved } from '../../cache.ts';
 import { useAccounts, useBankStatus, useSyncAccount, useSyncingAccounts } from '../../queries.ts';
 import { Amount, Muted, PageHeader, rowTestId } from '../../ui.tsx';
 import { TYPE_LABELS, AddAccountForm } from './AccountForms.tsx';
-import { goToMonzo } from '../LinkBankPage.tsx';
+import { wasSentToMonzo } from '../LinkBankPage.tsx';
 import { BalanceCheck, AccountActions, BankStatus } from './AccountActions.tsx';
 
 export function AccountsPage() {
-  const narrow = Grid.useBreakpoint().sm === false;
+  const isNarrow = Grid.useBreakpoint().sm === false;
   const accounts = useAccounts();
   const bank = useBankStatus();
   const navigate = useNavigate();
@@ -22,11 +22,11 @@ export function AccountsPage() {
   };
   const sync = useSyncAccount();
   const syncing = useSyncingAccounts();
-  const expired = (accounts.data ?? []).some((account) => account.bank?.status === 'expired');
+  const isExpired = (accounts.data ?? []).some((account) => account.bank?.status === 'expired');
   const syncButtons = (account: Account) => (
     <>
       {account.bank?.status === 'expired' && (
-        <Button size="small" type="primary" icon={<ApiOutlined aria-hidden />} onClick={goToMonzo}>
+        <Button size="small" type="primary" icon={<ApiOutlined aria-hidden />} onClick={wasSentToMonzo}>
           Reconnect
         </Button>
       )}
@@ -83,7 +83,7 @@ export function AccountsPage() {
       {bank.data && !bank.data.enabled && (
         <Alert type="info" title="Syncing with Monzo is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET on the server to link it." />
       )}
-      {expired && (
+      {isExpired && (
         <Alert
           type="warning"
           title="Access to Monzo has lapsed"
@@ -93,7 +93,7 @@ export function AccountsPage() {
       {accounts.error && <Alert type="error" title={accounts.error.message} />}
 
       <Table<Account>
-        scroll={narrow ? undefined : { x: 'max-content' }}
+        {...definedOnly({ scroll: isNarrow ? undefined : { x: 'max-content' } })}
         rowKey="id"
         dataSource={(accounts.data ?? []).filter((account) => !account.pot)}
         loading={accounts.isPending}
@@ -104,7 +104,7 @@ export function AccountsPage() {
           {
             title: 'Account',
             key: 'account',
-            render: (_, account) => (
+            render: (_item, account) => (
               <>
                 <Link to={`/transactions?accountId=${account.id}`}>{account.name}</Link>
                 <Flex gap={4} align="center" wrap>
@@ -113,7 +113,7 @@ export function AccountsPage() {
                   {account.closed && <Tag>Closed</Tag>}
                   {account.hidden && <Tag>Hidden</Tag>}
                 </Flex>
-                {narrow && (
+                {isNarrow && (
                   <div style={{ marginTop: 4 }}>
                     <BankStatus account={account} />
                   </div>
@@ -125,17 +125,17 @@ export function AccountsPage() {
             title: 'Bank',
             key: 'bank',
             responsive: ['sm'],
-            render: (_, account) => <BankStatus account={account} />,
+            render: (_item, account) => <BankStatus account={account} />,
           },
           {
             title: 'Balance',
             key: 'balance',
             align: 'right',
-            render: (_, account) => (
+            render: (_item, account) => (
               <>
                 <Amount value={account.balance} currency={account.currency} strong />
                 <BalanceCheck account={account} />
-                {narrow && <div style={{ marginTop: 4 }}>{syncButtons(account)}</div>}
+                {isNarrow && <div style={{ marginTop: 4 }}>{syncButtons(account)}</div>}
               </>
             ),
           },
@@ -143,12 +143,12 @@ export function AccountsPage() {
             key: 'sync',
             align: 'right',
             responsive: ['sm'],
-            render: (_, account) => syncButtons(account),
+            render: (_item, account) => syncButtons(account),
           },
           {
             key: 'actions',
             width: 48,
-            render: (_, account) => !isUnsaved(account.id) && <AccountActions account={account} />,
+            render: (_item, account) => !isUnsaved(account.id) && <AccountActions account={account} />,
           },
         ]}
       />

@@ -12,7 +12,12 @@ const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   error: null,
   ...overrides,
 });
-const auto = (id: string, at: string, overrides: Record<string, unknown> = {}) => ({ id, at, kind: 'auto', run: run(id, overrides) });
+const auto = ({ id, at, overrides = {} }: { id: string; at: string; overrides?: Record<string, unknown> }) => ({
+  id,
+  at,
+  kind: 'auto',
+  run: run(id, overrides),
+});
 const budget = (id: string, at: string, how: string, ...changes: { name: string; amount: number }[]) => ({
   id,
   at,
@@ -21,7 +26,7 @@ const budget = (id: string, at: string, how: string, ...changes: { name: string;
   how,
   changes,
 });
-const pot = (id: string, at: string, amount: number, error: string | null = null) => ({
+const pot = ({ id, at, amount, error = null }: { id: string; at: string; amount: number; error?: string | null }) => ({
   id,
   at,
   kind: 'pot',
@@ -51,10 +56,10 @@ describe('history', () => {
         budget('b1', '2026-12-14T15:05:00Z', 'move', { name: 'Fun', amount: -2000 }, { name: 'Food', amount: 2000 }),
         budget('b2', '2026-12-14T14:00:00Z', 'assign', { name: 'Food', amount: 1500 }),
         budget('b3', '2026-12-14T13:00:00Z', 'assign', { name: 'Food', amount: -500 }),
-        auto('a1', '2026-12-14T12:00:00Z'),
-        pot('p1', '2026-12-13T12:00:00Z', 2000),
-        { ...pot('p2', '2026-12-13T11:00:00Z', -300), name: null },
-        pot('p3', '2026-12-13T10:00:00Z', 700, 'Monzo is down.'),
+        auto({ id: 'a1', at: '2026-12-14T12:00:00Z' }),
+        pot({ id: 'p1', at: '2026-12-13T12:00:00Z', amount: 2000 }),
+        { ...pot({ id: 'p2', at: '2026-12-13T11:00:00Z', amount: -300 }), name: null },
+        pot({ id: 'p3', at: '2026-12-13T10:00:00Z', amount: 700, error: 'Monzo is down.' }),
       ],
       next: null,
     });
@@ -99,8 +104,8 @@ describe('history', () => {
     const next = { before: '2026-12-14T15:00:00.000000Z', beforeId: 'p1' };
     const api = setUp(({ query }: ApiRequest) => {
       if (query.get('show') === 'budget') return { entries: [], next: null };
-      if (query.get('beforeId')) return { entries: [pot('p2', '2026-12-14T14:00:00Z', 100)], next: null };
-      return { entries: [pot('p1', '2026-12-14T15:00:00Z', 200)], next };
+      if (query.get('beforeId')) return { entries: [pot({ id: 'p2', at: '2026-12-14T14:00:00Z', amount: 100 })], next: null };
+      return { entries: [pot({ id: 'p1', at: '2026-12-14T15:00:00Z', amount: 200 })], next };
     });
     const { user } = renderApp('/history');
     await user.click(await screen.findByText('Pots'));
@@ -119,9 +124,9 @@ describe('history', () => {
   });
 
   it('looks again while auto budget is running', async () => {
-    const running = auto('a1', '2026-12-14T12:00:00Z', { status: 'running', finishedAt: null, outcome: null });
+    const running = auto({ id: 'a1', at: '2026-12-14T12:00:00Z', overrides: { status: 'running', finishedAt: null, outcome: null } });
     let asked = 0;
-    setUp(() => ({ entries: [asked++ === 0 ? running : auto('a1', '2026-12-14T12:00:00Z')], next: null }));
+    setUp(() => ({ entries: [asked++ === 0 ? running : auto({ id: 'a1', at: '2026-12-14T12:00:00Z' })], next: null }));
     renderApp('/history');
     expect(await screen.findByText('Running')).toBeInTheDocument();
     expect(await screen.findByText('Auto budget assigned £50.00', {}, { timeout: 6000 })).toBeInTheDocument();
@@ -143,7 +148,10 @@ describe('history', () => {
   });
 
   it('opens the run an older notification was about', async () => {
-    const api = setUp({ entries: [auto('a2', '2026-12-14T13:00:00Z'), auto('a1', '2026-12-14T12:00:00Z')], next: null });
+    const api = setUp({
+      entries: [auto({ id: 'a2', at: '2026-12-14T13:00:00Z' }), auto({ id: 'a1', at: '2026-12-14T12:00:00Z' })],
+      next: null,
+    });
     renderApp('/auto-budget?run=a1');
     const [newer, older] = await screen.findAllByRole('button', { name: /Auto budget assigned/ });
     expect(older).toHaveAttribute('aria-expanded', 'true');

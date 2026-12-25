@@ -16,6 +16,7 @@ import {
   type ScenarioCell as Cell,
   type ScenarioOverlay,
   type TargetRule,
+  valueFor,
 } from '@budget/core';
 import { DeleteOutlined, EditOutlined, PlusOutlined, RollbackOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
@@ -48,11 +49,11 @@ export function ScenarioCell({
 }) {
   const [target, setTarget] = useState(false);
   const [edited, setEdited] = useState<EditedPayment | null>(null);
-  const planned = scenarioMonth(base, overlay, month, base.today);
+  const planned = scenarioMonth({ base, overlay, month, today: base.today });
   const cell = categoryId === null ? null : (planned.cells.get(categoryId) as Cell);
   const rule = cell?.line.targetRule ?? null;
-  const own = categoryId === null ? null : scenarioTargetIn(overlay, categoryId, month);
-  const list = cellPayments(base, overlay, applied, categoryId, month);
+  const own = categoryId === null ? null : scenarioTargetIn({ overlay, categoryId, month });
+  const list = cellPayments({ base, overlay, applied, categoryId, month });
   const first = `${month}-01` > base.today ? `${month}-01` : base.today;
 
   const add = (kind: 'recurring' | 'one-off') => {
@@ -78,7 +79,7 @@ export function ScenarioCell({
       const { schedule, payments } = item;
       setEdited({
         kind: schedule.frequency === 'once' ? 'one-off' : 'recurring',
-        payment: standIn(schedule, payments[0]!, base.today),
+        payment: standIn({ schedule, paymentChange: payments[0]!, today: base.today }),
         replaces: schedule,
         month,
         target: null,
@@ -140,7 +141,9 @@ export function ScenarioCell({
               edit(item);
             }}
             onRemove={() => {
-              onChange(item.kind === 'own' ? removePayment(overlay, item.payment.id) : stopSchedule(overlay, item.schedule, month));
+              onChange(
+                item.kind === 'own' ? removePayment(overlay, item.payment.id) : stopSchedule({ overlay, schedule: item.schedule, month }),
+              );
             }}
             onPutBack={(recurringId) => {
               onChange(restoreSchedule(overlay, recurringId));
@@ -215,7 +218,7 @@ export function PaymentPanel({ edited, base, overlay, onChange, onClose }: Chang
           onCancel={onClose}
           onSave={(payment) => {
             onClose();
-            onChange(savePayment(overlay, payment, edited.replaces, edited.month));
+            onChange(savePayment({ overlay, payment, replaces: edited.replaces, month: edited.month }));
           }}
         />
       )}
@@ -242,8 +245,8 @@ function PaymentRow({
   const { name, frequency } = kind === 'own' ? item.payment : item.schedule;
   const replaced = kind === 'own' ? item.payment.recurringId : kind === 'real' ? null : item.schedule.id;
   const amounts = payments.map((payment) => payment.amount);
-  const amount = amounts.some((each) => each === null) ? null : amounts.reduce<number>((sum, each) => sum + (each as number), 0);
-  const past = frequency === 'once' && payments.every((payment) => payment.date < today);
+  const amount = amounts.includes(null) ? null : amounts.reduce<number>((sum, each) => sum + (each as number), 0);
+  const isPast = frequency === 'once' && payments.every((payment) => payment.date < today);
   const note = {
     real: '',
     stopping: ' · stops or changes later',
@@ -256,7 +259,7 @@ function PaymentRow({
         <Typography.Text delete={kind === 'stopped'}>{name}</Typography.Text>
         <Muted small>
           {frequencyLabel(frequency)} · {payments.map((payment) => dayMonth(payment.date)).join(', ')}
-          {note[kind]}
+          {valueFor(note, kind)}
         </Muted>
       </Flex>
       <Flex align="center" gap={4}>
@@ -272,7 +275,7 @@ function PaymentRow({
             }}
           />
         )}
-        {(kind === 'own' || kind === 'real') && !past && (
+        {(kind === 'own' || kind === 'real') && !isPast && (
           <>
             <Button type="text" icon={<EditOutlined aria-hidden />} aria-label={`Change ${name}`} title="Change" onClick={onEdit} />
             <Button
@@ -297,7 +300,7 @@ function ScenarioTarget({
   onClose,
   onChange,
 }: Change & { cell: Cell; month: Month; onClose: () => void }) {
-  const own = scenarioTargetIn(overlay, line.id, month);
+  const own = scenarioTargetIn({ overlay, categoryId: line.id, month });
   const [just, setJust] = useState(own?.until === month);
   const save = (rule: TargetRule | { amount: null }) => {
     onChange(
@@ -318,7 +321,7 @@ function ScenarioTarget({
           rule={line.targetRule}
           snoozed={line.targetSnoozed}
           onChange={(snoozed) => {
-            onChange(setScenarioSnooze(overlay, base.budget, line.id, month, snoozed));
+            onChange(setScenarioSnooze({ overlay, budget: base.budget, categoryId: line.id, month, snoozed }));
           }}
         />
       )}
@@ -350,5 +353,5 @@ function ScenarioTarget({
   );
 }
 
-export const nextIn = (schedule: RecurringTransaction, months: readonly Month[], today: string) =>
+export const nextIn = ({ schedule, months, today }: { schedule: RecurringTransaction; months: readonly Month[]; today: string }) =>
   months.flatMap((month) => paymentsIn(schedule, month)).find((payment) => payment.date >= today) ?? null;

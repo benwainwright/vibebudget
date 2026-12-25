@@ -9,7 +9,7 @@ import type { OpenBudget } from './open-budgets.ts';
 
 const FROM_THE_APP_ONLY = /^\/api\/(access-tokens|users|me)(\/|$)/;
 
-const READING = ['GET', 'HEAD'];
+const READING = new Set(['GET', 'HEAD']);
 
 export interface SignInCheck {
   people: People;
@@ -34,25 +34,25 @@ async function personOfAccessToken(token: string, { people, budgetOf, now }: Sig
 
 function accessRefusal({ path, method }: Context['req'], canChange: boolean): string | null {
   if (FROM_THE_APP_ONLY.test(path)) return 'Accounts and access tokens are managed from the app';
-  return canChange || READING.includes(method) ? null : 'This access token can only read';
+  return canChange || READING.has(method) ? null : 'This access token can only read';
 }
 
-const answerNotSignedIn = (c: Context) => c.json({ error: 'Not signed in' }, HttpStatus.Unauthorized);
+const answerNotSignedIn = (request: Context) => request.json({ error: 'Not signed in' }, HttpStatus.Unauthorized);
 
 export function requireSignIn(check: SignInCheck): MiddlewareHandler<SignedIn> {
-  return async (c, next) => {
-    const token = bearer(c.req.header('authorization'));
+  return async (request, next) => {
+    const token = bearer(request.req.header('authorization'));
     if (token.startsWith(ACCESS_TOKEN_PREFIX)) {
       const access = await personOfAccessToken(token, check);
-      if (!access) return answerNotSignedIn(c);
-      const refusal = accessRefusal(c.req, access.canChange);
-      if (refusal !== null) return c.json({ error: refusal }, HttpStatus.Forbidden);
-      c.set('person', access.person);
+      if (!access) return answerNotSignedIn(request);
+      const refusal = accessRefusal(request.req, access.canChange);
+      if (refusal !== null) return request.json({ error: refusal }, HttpStatus.Forbidden);
+      request.set('person', access.person);
       return next();
     }
     const person = await personOfSession(token, check);
-    if (!person) return answerNotSignedIn(c);
-    c.set('person', person);
+    if (!person) return answerNotSignedIn(request);
+    request.set('person', person);
     return next();
   };
 }

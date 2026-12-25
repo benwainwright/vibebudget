@@ -16,7 +16,7 @@ describe('LinkBankPage', () => {
     await waitFor(() => {
       expect(go).toHaveBeenCalledWith('https://auth.monzo.test/');
     });
-    expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({ redirectOrigin: window.location.origin });
+    expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({ redirectOrigin: location.origin });
   });
 
   it('says why it couldn’t start, and lets you try again', async () => {
@@ -42,7 +42,7 @@ describe('LinkBankPage', () => {
 
   it('really navigates the browser', () => {
     const assign = vi.fn();
-    vi.stubGlobal('location', { ...window.location, assign });
+    vi.stubGlobal('location', { ...location, assign });
     browser.go('https://monzo.test');
     expect(assign).toHaveBeenCalledWith('https://monzo.test');
   });

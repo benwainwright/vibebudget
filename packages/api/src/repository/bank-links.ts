@@ -8,36 +8,39 @@ import type { Repository } from './index.ts';
 
 export class BankLinksStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
   async createLinkedAccount(input: NewLinkedAccount): Promise<string> {
-    const [existing] = await this.db
+    const [existing] = await this.database
       .select({ id: schema.accounts.id })
       .from(schema.accounts)
       .where(eq(schema.accounts.externalId, input.externalId));
     if (existing) {
-      await this.db.update(schema.accounts).set({ bankLinkId: input.bankLinkId, closed: false }).where(eq(schema.accounts.id, existing.id));
+      await this.database
+        .update(schema.accounts)
+        .set({ bankLinkId: input.bankLinkId, closed: false })
+        .where(eq(schema.accounts.id, existing.id));
       return existing.id;
     }
     const accountId = id();
-    await this.db.insert(schema.accounts).values({ id: accountId, type: 'current', ...input });
+    await this.database.insert(schema.accounts).values({ id: accountId, type: 'current', ...input });
     return accountId;
   }
 
   async dropUnusedLink(linkId: string | null): Promise<void> {
     if (linkId === null) return;
-    const [used] = await this.db
+    const [used] = await this.database
       .select({ id: schema.accounts.id })
       .from(schema.accounts)
       .where(eq(schema.accounts.bankLinkId, linkId))
       .limit(1);
-    if (!used) await this.db.delete(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
+    if (!used) await this.database.delete(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
   }
 
   async linkedAccounts(): Promise<LinkedAccount[]> {
-    const rows = await this.db
+    const rows = await this.database
       .select({
         id: schema.accounts.id,
         externalId: schema.accounts.externalId,
@@ -51,12 +54,12 @@ export class BankLinksStore {
   }
 
   async unlinkAccount(accountId: string): Promise<Account> {
-    const [account] = await this.db
+    const [account] = await this.database
       .select({ bankLinkId: schema.accounts.bankLinkId })
       .from(schema.accounts)
       .where(eq(schema.accounts.id, accountId));
     if (!account) throw new NotFoundError('Account', accountId);
-    await this.db
+    await this.database
       .update(schema.accounts)
       .set({ bankLinkId: null })
       .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
@@ -67,30 +70,30 @@ export class BankLinksStore {
     return this.repository.accounts.getAccount(accountId);
   }
 
-  async markSynced(accountId: string, at: string, bankBalance: number | null = null): Promise<void> {
-    await this.db
+  async markSynced({ accountId, at, bankBalance = null }: { accountId: string; at: string; bankBalance?: number | null }): Promise<void> {
+    await this.database
       .update(schema.accounts)
-      .set({ lastSyncedAt: at, ...(bankBalance === null ? {} : { bankBalance }) })
+      .set({ lastSyncedAt: at, ...(bankBalance !== null && { bankBalance }) })
       .where(eq(schema.accounts.id, accountId));
   }
 
   async createBankLink(link: NewBankLink): Promise<BankLink> {
-    const [row] = (await this.db.insert(schema.bankLinks).values(link).returning()) as [BankLink];
+    const [row] = (await this.database.insert(schema.bankLinks).values(link).returning()) as [BankLink];
     return row;
   }
 
   async getBankLink(linkId: string): Promise<BankLink> {
-    const [row] = await this.db.select().from(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
+    const [row] = await this.database.select().from(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
     if (!row) throw new NotFoundError('Bank link', linkId);
     return row;
   }
 
   async updateBankLink(linkId: string, changes: Partial<NewBankLink>): Promise<void> {
-    await this.db.update(schema.bankLinks).set(changes).where(eq(schema.bankLinks.id, linkId));
+    await this.database.update(schema.bankLinks).set(changes).where(eq(schema.bankLinks.id, linkId));
   }
 
   async getBankToken(linkId: string): Promise<string | null> {
-    const [row] = await this.db
+    const [row] = await this.database
       .select({ encrypted: schema.bankTokens.encrypted })
       .from(schema.bankTokens)
       .where(eq(schema.bankTokens.bankLinkId, linkId));
@@ -98,7 +101,7 @@ export class BankLinksStore {
   }
 
   async saveBankToken(linkId: string, encrypted: string): Promise<void> {
-    await this.db
+    await this.database
       .insert(schema.bankTokens)
       .values({ bankLinkId: linkId, encrypted })
       .onConflictDoUpdate({ target: schema.bankTokens.bankLinkId, set: { encrypted, updatedAt: sql`now()` } });

@@ -14,18 +14,26 @@ interface Needed {
 
 const costsByCategory = (schedule: RecurringTransaction, payment: PaymentChange): { categoryId: string; cost: Minor | null }[] =>
   shares(schedule, payment).flatMap(({ categoryId, amount }) =>
-    categoryId !== null && (amount === null || amount < 0) ? [{ categoryId, cost: amount === null ? null : -amount }] : [],
+    categoryId !== null && (amount === null || amount < 0) ? { categoryId, cost: amount === null ? null : -amount } : [],
   );
 
-function countedPayments(schedule: RecurringTransaction, paid: readonly IsoDate[], today: IsoDate, nextEnd: IsoDate, ahead: IsoDate) {
-  const unpaid = unpaidPayments(schedule, paid, addDays(today, -LATE_DAYS), ahead);
+interface CountedPaymentsInput {
+  schedule: RecurringTransaction;
+  paid: readonly IsoDate[];
+  today: IsoDate;
+  nextEnd: IsoDate;
+  ahead: IsoDate;
+}
+
+function countedPayments({ schedule, paid, today, nextEnd, ahead }: CountedPaymentsInput) {
+  const unpaid = unpaidPayments({ schedule, paid, from: addDays(today, -LATE_DAYS), to: ahead });
   const soon = unpaid.filter((payment) => payment.date <= nextEnd);
   return longestGap(schedule) > LONGEST_MONTH_DAYS && soon.length === 0 ? unpaid.slice(0, 1) : soon;
 }
 
 const longestGap = ({ frequency }: RecurringTransaction): number => (frequency === 'once' ? HORIZON_DAYS : longestPeriod(frequency));
 
-function addCost(needed: Needed, cost: Minor | null, isNextMonths: boolean): Needed {
+function addCost({ needed, cost, isNextMonths }: { needed: Needed; cost: Minor | null; isNextMonths: boolean }): Needed {
   if (cost === null) return { ...needed, unknown: true };
   return isNextMonths ? { ...needed, next: needed.next + cost } : { ...needed, now: needed.now + cost };
 }
@@ -36,14 +44,16 @@ export function paymentsNeed({ schedules, paid, today }: AutoBudgetInput, own: (
   const totals = new Map<string, Needed>();
   for (const schedule of schedules) {
     const ahead = addDays(today, Math.max(HORIZON_DAYS, longestGap(schedule) + NEXT_PAYMENT_MARGIN_DAYS));
-    const expected = payments(schedule, addDays(`${monthOf(today)}-01`, -LATE_DAYS), ahead);
-    for (const { categoryId } of expected.flatMap((payment) => costsByCategory(schedule, payment))) {
+    const expected = payments({ schedule, from: addDays(`${monthOf(today)}-01`, -LATE_DAYS), to: ahead });
+    const costs = expected.flatMap((payment) => costsByCategory(schedule, payment));
+    for (const { categoryId } of costs) {
       if (!totals.has(categoryId)) totals.set(categoryId, { now: 0, next: 0, unknown: false });
     }
-    for (const payment of countedPayments(schedule, paid.get(schedule.id) ?? [], today, nextEnd, ahead)) {
+    const counted = countedPayments({ schedule, paid: paid.get(schedule.id) ?? [], today, nextEnd, ahead });
+    for (const payment of counted) {
       const isNextMonths = payment.date > monthEnd && payment.date <= nextEnd;
       for (const { categoryId, cost } of costsByCategory(schedule, payment)) {
-        totals.set(categoryId, addCost(totals.get(categoryId) as Needed, cost, isNextMonths));
+        totals.set(categoryId, addCost({ needed: totals.get(categoryId) as Needed, cost, isNextMonths }));
       }
     }
   }

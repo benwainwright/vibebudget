@@ -10,14 +10,21 @@ export type * from './types.ts';
 
 const MIN_TREND_MONTHS = 2;
 
-const later = (a: IsoDate, b: IsoDate): IsoDate => (a > b ? a : b);
+const later = (first: IsoDate, second: IsoDate): IsoDate => (first > second ? first : second);
 
-function fundingUntil(to: IsoDate, today: IsoDate, { events, days }: PlayedForecast): Forecast['funding'] {
+interface FundingUntilInput {
+  to: IsoDate;
+  today: IsoDate;
+  playedForecast: PlayedForecast;
+}
+
+function fundingUntil({ to, today, playedForecast: { events, days } }: FundingUntilInput): Forecast['funding'] {
   const gaps = events
     .filter((event) => event.short > 0 && event.date <= to)
     .map(({ date, name, kind, short }) => ({ date, name, kind, short }));
+  const nextMonth = addMonths(monthOf(today), 1);
   const trend = trendOf(
-    monthRange(addMonths(monthOf(today), 1), monthOf(to)).map((month) => ({
+    monthRange(nextMonth, monthOf(to)).map((month) => ({
       month,
       lowest: lowestOf(days.filter((day) => monthOf(day.date) === month)) as ForecastDay,
     })),
@@ -25,23 +32,35 @@ function fundingUntil(to: IsoDate, today: IsoDate, { events, days }: PlayedForec
   return { to, balances: gaps.length === 0 && trend.perMonth >= 0, gaps, trend };
 }
 
-function dayBefore({ today, opening }: ForecastInput, from: IsoDate, { days, saved }: PlayedForecast): Omit<ForecastDay, 'date'> {
-  if (from === today) return { balance: opening - saved, setAside: saved };
-  return days[days.findIndex((day) => day.date === from) - 1] as ForecastDay;
+interface DayBeforeInput {
+  forecastInput: ForecastInput;
+  from: IsoDate;
+  playedForecast: PlayedForecast;
 }
 
-function trendAfter(today: IsoDate, to: IsoDate, months: Forecast['months']): Forecast['trend'] {
+function dayBefore({
+  forecastInput: { today, opening },
+  from,
+  playedForecast: { days, saved },
+}: DayBeforeInput): Omit<ForecastDay, 'date'> {
+  return from === today
+    ? { balance: opening - saved, setAside: saved }
+    : (days[days.findIndex((day) => day.date === from) - 1] as ForecastDay);
+}
+
+function trendAfter({ today, to, months }: { today: IsoDate; to: IsoDate; months: Forecast['months'] }): Forecast['trend'] {
   const whole = months.filter(({ month }) => month > monthOf(today) && lastDayOf(month) <= to);
   return whole.length < MIN_TREND_MONTHS ? null : trendOf(whole);
 }
 
 export function forecast(input: ForecastInput): Forecast {
   const { today, between } = input;
-  const to = later(between?.to ?? lastDayOf(addMonths(monthOf(today), input.months ?? 0)), today);
+  const lastMonth = addMonths(monthOf(today), input.months ?? 0);
+  const to = later(between?.to ?? lastDayOf(lastMonth), today);
   const from = later(between?.from ?? today, today);
   const balancedTo = lastDayOf(addMonths(monthOf(today), BALANCE_MONTHS));
   const played = playForward(input, later(to, balancedTo));
-  const before = dayBefore(input, from, played);
+  const before = dayBefore({ forecastInput: input, from, playedForecast: played });
   const days = played.days.filter((day) => day.date >= from && day.date <= to);
   const events = played.events.filter((event) => event.date >= from && event.date <= to);
   const known = [...played.past, ...played.days.filter((day) => day.date <= to)];
@@ -58,7 +77,7 @@ export function forecast(input: ForecastInput): Forecast {
     firstShortDay: days.find((day) => day.balance < 0)?.date ?? null,
     firstEmptyDay: days.find((day) => day.balance + day.setAside < 0)?.date ?? null,
     shortPayments: events.filter((event) => event.amount < 0 && event.balance < 0),
-    trend: trendAfter(today, to, months),
-    funding: fundingUntil(balancedTo, today, played),
+    trend: trendAfter({ today, to, months }),
+    funding: fundingUntil({ to: balancedTo, today, playedForecast: played }),
   };
 }

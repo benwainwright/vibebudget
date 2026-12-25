@@ -1,4 +1,3 @@
-import type { BudgetMonth } from '@budget/core';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arrangeBudget } from '../src/categoryEdits.ts';
@@ -78,7 +77,7 @@ describe('a pot whose money counts as spent', () => {
     expect(sent()).toEqual([]);
 
     await user.click(on);
-    await choose(user, document.body, 'Spent on', 'Investments');
+    await choose({ user, container: document.body, label: 'Spent on', option: 'Investments' });
     await waitFor(() => {
       expect(sent()).toEqual([{ categoryId: 'invest' }]);
     });

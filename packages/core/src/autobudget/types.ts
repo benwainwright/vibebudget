@@ -7,15 +7,19 @@ import type { TargetRule } from '../targets.ts';
 export interface AutoBudgetInput {
   budget: BudgetInput;
   schedules: readonly RecurringTransaction[];
+
   paid: ReadonlyMap<string, readonly IsoDate[]>;
   today: IsoDate;
+
   maxPeriods?: number;
 }
 
 export interface AutoBudgetStep {
   month: Month;
   categoryId: string;
+
   amount: Minor;
+
   reason: AutoBudgetReason;
 }
 
@@ -28,6 +32,7 @@ export type AutoBudgetReason =
 export interface AutoBudgetPeriod {
   start: IsoDate;
   end: IsoDate;
+
   month: Month;
 }
 
@@ -35,8 +40,12 @@ export interface AutoBudgetResult {
   assignments: { month: Month; categoryId: string; amount: Minor }[];
   steps: AutoBudgetStep[];
   periods: AutoBudgetPeriod[];
+
   freed: Minor;
+
   available: Minor;
+
   assigned: Minor;
+
   left: Minor;
 }

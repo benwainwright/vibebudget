@@ -2,9 +2,15 @@ import { expectedPayment, nextDue, nextPayment, type IsoDate, type RecurringSumm
 import type { RecurringMatch } from '../repository/index.ts';
 
 const latestOf = (matches: readonly RecurringMatch[]): RecurringMatch | undefined =>
-  [...matches].sort((a, b) => b.date.localeCompare(a.date))[0];
+  matches.toSorted((first, second) => second.date.localeCompare(first.date))[0];
 
-export function summaryOf(schedule: RecurringTransaction, matches: readonly RecurringMatch[], today: IsoDate): RecurringSummary {
+interface SummaryOfInput {
+  schedule: RecurringTransaction;
+  matches: readonly RecurringMatch[];
+  today: IsoDate;
+}
+
+export function summaryOf({ schedule, matches, today }: SummaryOfInput): RecurringSummary {
   const own = matches.filter((match) => match.recurringId === schedule.id);
   const seen = own.flatMap((match) => (match.transaction ? [match.transaction] : []));
   const byHand = latestOf(own.filter((match) => match.byHand));
@@ -16,7 +22,7 @@ export function summaryOf(schedule: RecurringTransaction, matches: readonly Recu
     lastDate: seen[0]?.date ?? null,
     lastAmount: seen[0]?.amount ?? null,
     nextDue: nextDue(schedule, lastSettled),
-    next: next && expectedPayment(schedule, next, today),
+    next: next && expectedPayment({ schedule, payment: next, today }),
     settledByHand: byHand ? { date: byHand.date, dismissed: byHand.dismissed } : null,
   };
 }

@@ -7,22 +7,22 @@ import { convertConditions } from '../src/db/convert-conditions.ts';
 import { createTestApp, linkMonzo } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
-let t: TestApp;
+let testApp: TestApp;
 
 beforeEach(async () => {
-  t = await createTestApp();
+  testApp = await createTestApp();
 });
 afterEach(async () => {
-  await t.close();
+  await testApp.close();
 });
 
 const send = (body: string | Buffer, type = 'application/json') =>
-  t.app.request('/api/import', { method: 'POST', headers: { authorization: `Bearer ${tokenOf()}`, 'content-type': type }, body });
+  testApp.app.request('/api/import', { method: 'POST', headers: { authorization: `Bearer ${tokenOf()}`, 'content-type': type }, body });
 let token = '';
 const tokenOf = () => token;
 
 async function signIn() {
-  const login = await t.app.request('/api/auth/login', {
+  const login = await testApp.app.request('/api/auth/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ password: 'secret' }),
@@ -33,24 +33,24 @@ async function signIn() {
 describe('exporting and importing', () => {
   it('puts back everything from an export, and relinking the bank brings in nothing twice', async () => {
     await signIn();
-    const bankAccount = await linkMonzo(t);
-    const cash = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash', onBudget: true, startingBalance: 0 })).body.id;
-    const group = (await t.call('POST', '/groups', { name: 'Bills' })).body;
-    const rent = (await t.call('POST', '/categories', { groupId: group.id, name: 'Rent' })).body;
-    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 50000 });
-    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}/target`, { amount: 60000 });
+    const bankAccount = await linkMonzo(testApp);
+    const cash = (await testApp.call('POST', '/accounts', { name: 'Cash', type: 'cash', onBudget: true, startingBalance: 0 })).body.id;
+    const group = (await testApp.call('POST', '/groups', { name: 'Bills' })).body;
+    const rent = (await testApp.call('POST', '/categories', { groupId: group.id, name: 'Rent' })).body;
+    await testApp.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 50_000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${String(rent.id)}/target`, { amount: 60_000 });
     const query = 'payee ~ landlord';
-    await t.call('POST', '/rules', { name: 'Rent', query, categoryId: rent.id });
-    await t.call('POST', '/recurring', {
+    await testApp.call('POST', '/rules', { name: 'Rent', query, categoryId: rent.id });
+    await testApp.call('POST', '/recurring', {
       name: 'Rent',
       frequency: 'monthly',
       categoryId: rent.id,
       query,
-      amount: -50000,
+      amount: -50_000,
       anchorDate: '2026-12-01',
     });
     const atm = (
-      await t.call('POST', '/transactions', {
+      await testApp.call('POST', '/transactions', {
         accountId: bankAccount,
         date: '2026-12-10',
         amount: -2000,
@@ -59,14 +59,14 @@ describe('exporting and importing', () => {
         tags: ['cash'],
       })
     ).body;
-    await t.call('PATCH', `/transactions/${String(atm.id)}`, { transferAccountId: cash });
-    const [first] = (await t.call('GET', `/transactions?accountId=${bankAccount}`)).body.items.filter(
+    await testApp.call('PATCH', `/transactions/${String(atm.id)}`, { transferAccountId: cash });
+    const first = (await testApp.call('GET', `/transactions?accountId=${bankAccount}`)).body.items.find(
       (tx: { payee: string }) => tx.payee !== 'ATM',
     );
-    await t.call('DELETE', `/transactions/${String(first.id)}`);
-    await t.call('PATCH', '/pots/settings', { enabled: true });
+    await testApp.call('DELETE', `/transactions/${String(first.id)}`);
+    await testApp.call('PATCH', '/pots/settings', { enabled: true });
 
-    const response = await t.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
+    const response = await testApp.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
     expect(response.headers.get('content-disposition')).toBe('attachment; filename="budget-2026-12-14.json"');
     const file = (await response.json()) as {
       format: string;
@@ -78,55 +78,55 @@ describe('exporting and importing', () => {
     expect(file.tables.accounts.every((account) => (account as { bankLinkId: unknown }).bankLinkId === null)).toBe(true);
 
     const before = {
-      accounts: (await t.call('GET', '/accounts')).body.map(({ bank: _bank, ...account }: Record<string, unknown>) => account),
-      transactions: (await t.call('GET', '/transactions')).body.items,
-      budget: (await t.call('GET', '/budget/2026-12')).body,
-      rules: (await t.call('GET', '/rules')).body,
-      recurring: (await t.call('GET', '/recurring')).body,
-      tags: (await t.call('GET', '/tags')).body,
+      accounts: (await testApp.call('GET', '/accounts')).body.map(({ bank: _bank, ...account }: Record<string, unknown>) => account),
+      transactions: (await testApp.call('GET', '/transactions')).body.items,
+      budget: (await testApp.call('GET', '/budget/2026-12')).body,
+      rules: (await testApp.call('GET', '/rules')).body,
+      recurring: (await testApp.call('GET', '/recurring')).body,
+      tags: (await testApp.call('GET', '/tags')).body,
     };
 
-    await t.call('POST', '/groups', { name: 'Leftover' });
+    await testApp.call('POST', '/groups', { name: 'Leftover' });
     const withOther = {
       ...file,
-      tables: { ...file.tables, settings: [...(file.tables.settings ?? []), { key: 'other', value: { kept: true } }] },
+      tables: { ...file.tables, settings: [...(file.tables['settings'] ?? []), { key: 'other', value: { kept: true } }] },
     };
     const imported = await send(gzipSync(JSON.stringify(withOther)), 'application/gzip');
     expect(imported.status).toBe(200);
     expect(await imported.json()).toMatchObject({ accounts: 5, transactions: before.transactions.length, deletedImports: 1, rules: 1 });
 
-    const accounts = (await t.call('GET', '/accounts')).body;
+    const accounts = (await testApp.call('GET', '/accounts')).body;
     expect(accounts.map(({ bank: _bank, ...account }: Record<string, unknown>) => account)).toEqual(before.accounts);
     expect(accounts.find((account: { id: string }) => account.id === bankAccount)).toMatchObject({
       bank: null,
       lastSyncedAt: '2026-12-14T12:00:00.000Z',
     });
-    expect((await t.call('GET', '/transactions')).body.items).toEqual(before.transactions);
-    expect((await t.call('GET', '/budget/2026-12')).body).toEqual(before.budget);
-    expect((await t.call('GET', '/rules')).body).toEqual(before.rules);
-    expect((await t.call('GET', '/recurring')).body).toEqual(before.recurring);
-    expect((await t.call('GET', '/tags')).body).toEqual(before.tags);
-    expect((await t.call('GET', '/categories')).body.groups.map((g: { name: string }) => g.name)).toEqual(['Bills']);
-    expect((await t.call('GET', `/transactions?accountId=${String(cash)}`)).body.items[0]).toMatchObject({
+    expect((await testApp.call('GET', '/transactions')).body.items).toEqual(before.transactions);
+    expect((await testApp.call('GET', '/budget/2026-12')).body).toEqual(before.budget);
+    expect((await testApp.call('GET', '/rules')).body).toEqual(before.rules);
+    expect((await testApp.call('GET', '/recurring')).body).toEqual(before.recurring);
+    expect((await testApp.call('GET', '/tags')).body).toEqual(before.tags);
+    expect((await testApp.call('GET', '/categories')).body.groups.map((group: { name: string }) => group.name)).toEqual(['Bills']);
+    expect((await testApp.call('GET', `/transactions?accountId=${String(cash)}`)).body.items[0]).toMatchObject({
       amount: 2000,
       transferAccountId: bankAccount,
       categoryId: TRANSFER_CATEGORY_ID,
     });
-    expect((await t.call('GET', '/pots')).body.settings.enabled).toBe(false);
-    expect(await t.repository.settings.getSetting('other')).toEqual({ kept: true });
+    expect((await testApp.call('GET', '/pots')).body.settings.enabled).toBe(false);
+    expect(await testApp.repository.settings.getSetting('other')).toEqual({ kept: true });
 
-    t.setNow(new Date('2026-12-15T12:00:00Z'));
-    expect(await linkMonzo(t)).toBe(bankAccount);
-    expect((await t.call('GET', '/transactions')).body.items).toHaveLength(before.transactions.length);
+    testApp.setNow(new Date('2026-12-15T12:00:00Z'));
+    expect(await linkMonzo(testApp)).toBe(bankAccount);
+    expect((await testApp.call('GET', '/transactions')).body.items).toHaveLength(before.transactions.length);
   });
 
   it('leaves nothing from before the import, such as what auto budget did', async () => {
     await signIn();
-    const file = (await t.call('GET', '/export')).body;
-    await t.call('POST', '/budget/auto');
-    expect((await t.call('GET', '/budget/auto/runs')).body.runs).toHaveLength(1);
+    const file = (await testApp.call('GET', '/export')).body;
+    await testApp.call('POST', '/budget/auto');
+    expect((await testApp.call('GET', '/budget/auto/runs')).body.runs).toHaveLength(1);
     expect((await send(JSON.stringify(file))).status).toBe(200);
-    expect((await t.call('GET', '/budget/auto/runs')).body.runs).toEqual([]);
+    expect((await testApp.call('GET', '/budget/auto/runs')).body.runs).toEqual([]);
   });
 
   it('accepts a plain JSON file, and says what’s wrong with one it can’t use', async () => {
@@ -144,33 +144,34 @@ describe('exporting and importing', () => {
       'This file is from a newer version of the app. Update this copy first.',
     );
     expect(await error('plain text', 'application/gzip')).toBe('The file couldn’t be unpacked. Choose the file the export made.');
-    await t.call('POST', '/groups', { name: 'Keep me' });
+    await testApp.call('POST', '/groups', { name: 'Keep me' });
     const broken = { ...empty, tables: { categories: [{ id: 'c1', groupId: 'missing', name: 'Orphan' }] } };
     expect(await error(JSON.stringify(broken))).toMatch(/^The file couldn’t be imported, so nothing was changed: /);
-    expect((await t.call('GET', '/categories')).body.groups.map((g: { name: string }) => g.name)).toEqual(['Keep me']);
+    expect((await testApp.call('GET', '/categories')).body.groups.map((group: { name: string }) => group.name)).toEqual(['Keep me']);
   });
 });
 
 describe('rules and schedules from before the query language', () => {
   it('converts their conditions to queries, once, when the database opens and when an old export comes in', async () => {
     await signIn();
-    const account = (await t.call('POST', '/accounts', { name: 'Joint', type: 'current', onBudget: true, startingBalance: 0 })).body.id;
-    const db = t.repository['db'];
+    const account = (await testApp.call('POST', '/accounts', { name: 'Joint', type: 'current', onBudget: true, startingBalance: 0 })).body
+      .id;
+    const database = testApp.repository['database'];
     const legacy = (conditions: unknown) => JSON.stringify(conditions);
-    await db.execute(
+    await database.execute(
       sql`insert into rules (id, name, sort_order, enabled, conditions, payee) values ('r1', 'Coffee', 0, true, ${legacy([
         { type: 'text', field: 'payee', operator: 'fuzzy', value: 'Bee Barbers' },
         { type: 'account', accountId: account, not: true },
       ])}::jsonb, 'Barber')`,
     );
-    await db.execute(
+    await database.execute(
       sql`insert into recurring_transactions (id, name, frequency, sort_order, conditions) values ('s1', 'Rent', 'monthly', 0, ${legacy([
         { type: 'text', field: 'payee', operator: 'contains', value: 'landlord' },
         { type: 'day_of_month', from: 28, to: 3, join: 'or' },
         { type: 'account', accountId: 'gone' },
       ])}::jsonb)`,
     );
-    await db.execute(
+    await database.execute(
       sql`insert into recurring_transactions (id, name, frequency, sort_order, conditions, query) values ('s2', 'Gym', 'monthly', 1, ${legacy(
         [{ type: 'text', field: 'payee', operator: 'is', value: 'Gym' }],
       )}::jsonb, 'date >= 2026-01-01'), ('s3', 'Pool', 'monthly', 2, ${legacy([
@@ -178,11 +179,11 @@ describe('rules and schedules from before the query language', () => {
         { type: 'text', field: 'payee', operator: 'is', value: 'Swim', join: 'or' },
       ])}::jsonb, 'date <= 2026-02-01')`,
     );
-    expect(await convertConditions(db)).toBe(4);
-    const schedules = (await t.call('GET', '/recurring')).body as { name: string; query: string }[];
+    expect(await convertConditions(database)).toBe(4);
+    const schedules = (await testApp.call('GET', '/recurring')).body as { name: string; query: string }[];
     expect(schedules.find((schedule) => schedule.name === 'Gym')?.query).toBe('payee = Gym and date >= 2026-01-01');
     expect(schedules.find((schedule) => schedule.name === 'Pool')?.query).toBe('(payee = Pool or payee = Swim) and date <= 2026-02-01');
-    expect((await t.call('GET', '/rules')).body[0]).toEqual({
+    expect((await testApp.call('GET', '/rules')).body[0]).toEqual({
       id: 'r1',
       name: 'Coffee',
       sortOrder: 0,
@@ -193,25 +194,27 @@ describe('rules and schedules from before the query language', () => {
       payee: 'Barber',
       memo: null,
     });
-    expect((await t.call('GET', '/recurring')).body[0].query).toBe('payee ~ landlord or ((day >= 28 or day <= 3) and account = gone)');
-    expect(await convertConditions(db)).toBe(0);
+    expect((await testApp.call('GET', '/recurring')).body[0].query).toBe(
+      'payee ~ landlord or ((day >= 28 or day <= 3) and account = gone)',
+    );
+    expect(await convertConditions(database)).toBe(0);
 
-    const response = await t.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
+    const response = await testApp.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
     const file = (await response.json()) as { tables: Record<string, Record<string, unknown>[]> };
-    const [rule] = file.tables.rules as [Record<string, unknown>];
-    delete rule.query;
-    rule.conditions = [{ type: 'text', field: 'memo', operator: 'is', value: 'Haircut' }];
-    const [rent, gym, pool] = file.tables.recurringTransactions as [
+    const [rule] = file.tables['rules'] as [Record<string, unknown>];
+    delete rule['query'];
+    rule['conditions'] = [{ type: 'text', field: 'memo', operator: 'is', value: 'Haircut' }];
+    const [rent, gym, pool] = file.tables['recurringTransactions'] as [
       Record<string, unknown>,
       Record<string, unknown>,
       Record<string, unknown>,
     ];
     Object.assign(rent, { query: 'payee ~ a or payee ~ b', matchFrom: '2026-01-01', endDate: '2026-06-30' });
     Object.assign(gym, { frequency: 'weekly', query: 'payee = Gym', matchFrom: null, endDate: '2026-06-30' });
-    delete pool.query;
+    delete pool['query'];
     expect((await send(JSON.stringify(file))).status).toBe(200);
-    expect((await t.call('GET', '/rules')).body[0].query).toBe('memo = Haircut');
-    const imported = (await t.call('GET', '/recurring')).body as { name: string; query: string }[];
+    expect((await testApp.call('GET', '/rules')).body[0].query).toBe('memo = Haircut');
+    const imported = (await testApp.call('GET', '/recurring')).body as { name: string; query: string }[];
     expect(imported.map((schedule) => [schedule.name, schedule.query])).toEqual([
       ['Rent', '(payee ~ a or payee ~ b) and date >= 2026-01-01 and date <= 2026-07-07'],
       ['Gym', 'payee = Gym and date <= 2026-07-03'],

@@ -31,18 +31,17 @@ export function byTag(rows: PayeeSpendingRow[], tagsOf: ReadonlyMap<string, stri
         total: 0,
         count: 0,
       };
-      line.amounts = line.amounts.map((amount, index) => amount + (row.amounts[index] as number));
+      line.amounts = line.amounts.map((amount, index) => amount + (row.amounts.at(index) as number));
       line.total += row.total;
       line.count += row.count;
       lines.set(name, line);
     }
   }
-  return [...lines.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  return [...lines.values()].toSorted((first, second) => second.total - first.total || first.name.localeCompare(second.name));
 }
 
-type Grouping = 'payee' | 'tag';
-
 export function PayeeReport() {
+  type Grouping = 'payee' | 'tag';
   const { range } = useReportRange();
   const report = usePayeeSpending(range.from, range.to);
   const payees = usePayees();
@@ -132,7 +131,7 @@ export function PayeeReport() {
                       line.name
                     )}
                   </td>
-                  {totals(line.amounts)}
+                  {totals({ amounts: line.amounts })}
                   <td className="num">{line.count}</td>
                 </tr>
               ))}

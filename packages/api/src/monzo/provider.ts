@@ -39,24 +39,29 @@ const PENDING_DAYS = 14;
 
 const isForbidden = (error: unknown) => error instanceof MonzoError && error.status === HttpStatus.Forbidden;
 
+interface PotPaymentsInput {
+  pot: { id: string; potAccountId: string };
+  since: string;
+  linkId: string;
+}
+
+interface MovePotInput {
+  accountId: string;
+  linkId: string;
+  potId: string;
+  amount: number;
+  dedupeId: string;
+}
+
 export class MonzoProvider {
+  private readonly held = new Map<string, OAuthTokens>();
+  private readonly refreshing = new Map<string, Promise<OAuthTokens>>();
+
   constructor(
     private readonly client: MonzoClient,
     private readonly tokens: TokenStore,
     private readonly now: () => number = Date.now,
   ) {}
-
-  private readonly held = new Map<string, OAuthTokens>();
-  private readonly refreshing = new Map<string, Promise<OAuthTokens>>();
-
-  startLink(input: { reference: string; redirectUrl: string; now: Date }) {
-    return {
-      url: this.client.authorizeUrl({ redirectUri: input.redirectUrl, state: input.reference }),
-      externalId: input.redirectUrl,
-      accessExpiresAt: new Date(input.now.getTime() + ACCESS_DAYS * MS_PER_DAY).toISOString(),
-      historyDays: ACCESS_DAYS,
-    };
-  }
 
   private toTokens(response: MonzoTokenResponse): OAuthTokens {
     return {
@@ -64,6 +69,75 @@ export class MonzoProvider {
       refreshToken: response.refresh_token,
       expiresAt: this.now() + response.expires_in * MS_PER_SECOND,
       userId: response.user_id,
+    };
+  }
+
+  private async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+    try {
+      return await this.withToken(linkId, call);
+    } catch (error) {
+      if (isForbidden(error)) {
+        throw new ReconnectRequiredError(
+          'Monzo stopped sharing data: it asks you to re-approve access every 90 days. Reconnect Monzo to keep syncing.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+    let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
+    if (this.expired(tokens)) tokens = await this.renew(linkId, tokens);
+    try {
+      return await call(tokens.accessToken);
+    } catch (error) {
+      if (!(error instanceof MonzoError && error.status === HttpStatus.Unauthorized)) throw error;
+      return call((await this.renew(linkId, tokens)).accessToken);
+    }
+  }
+
+  private expired(tokens: OAuthTokens): boolean {
+    return tokens.expiresAt - EXPIRY_MARGIN_MS <= this.now();
+  }
+
+  private async stored(linkId: string): Promise<OAuthTokens> {
+    const tokens = await this.tokens.load(linkId);
+    if (!tokens) throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
+    this.held.set(linkId, tokens);
+    return tokens;
+  }
+
+  private renew(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
+    const underWay = this.refreshing.get(linkId);
+    if (underWay) return underWay;
+    const renewed = this.replace(linkId, old).finally(() => this.refreshing.delete(linkId));
+    this.refreshing.set(linkId, renewed);
+    return renewed;
+  }
+
+  private async replace(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
+    const stored = await this.stored(linkId);
+    if (stored.accessToken !== old.accessToken && !this.expired(stored)) return stored;
+    let refreshed: OAuthTokens;
+    try {
+      refreshed = this.toTokens(await this.client.refresh(stored.refreshToken));
+    } catch (error) {
+      if (error instanceof MonzoError && (error.status === HttpStatus.BadRequest || error.status === HttpStatus.Unauthorized)) {
+        throw new ReconnectRequiredError('Monzo access has ended. Reconnect Monzo to keep syncing.');
+      }
+      throw error;
+    }
+    await this.tokens.save(linkId, refreshed);
+    this.held.set(linkId, refreshed);
+    return refreshed;
+  }
+
+  startLink(input: { reference: string; redirectUrl: string; now: Date }) {
+    return {
+      url: this.client.authorizeUrl({ redirectUri: input.redirectUrl, state: input.reference }),
+      externalId: input.redirectUrl,
+      accessExpiresAt: new Date(input.now.getTime() + ACCESS_DAYS * MS_PER_DAY).toISOString(),
+      historyDays: ACCESS_DAYS,
     };
   }
 
@@ -141,23 +215,31 @@ export class MonzoProvider {
     return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: deleted }));
   }
 
-  async potPayments(pot: { id: string; potAccountId: string }, since: string, linkId: string): Promise<PotPayments | null> {
+  async potPayments({ pot, since, linkId }: PotPaymentsInput): Promise<PotPayments | null> {
     let transactions;
     try {
       transactions = await this.withToken(linkId, (token) => this.client.transactions(token, pot.potAccountId, since));
     } catch (error) {
       if (!(error instanceof MonzoError)) throw error;
-      logEvent('sync', 'Monzo wouldn’t share a pot’s own payments', { pot: pot.id, status: error.status, code: error.code });
+      logEvent({
+        area: 'sync',
+        message: 'Monzo wouldn’t share a pot’s own payments',
+        details: { pot: pot.id, status: error.status, code: error.code },
+      });
       return null;
     }
     const cards = transactions.filter(isCardPayment);
-    logEvent('sync', 'Read a pot’s own payments', {
-      pot: pot.id,
-      since,
-      cardPayments: cards.length,
-      leftOut: transactions
-        .filter((transaction) => !isCardPayment(transaction))
-        .map(({ scheme, amount }) => ({ scheme: scheme ?? null, amount })),
+    logEvent({
+      area: 'sync',
+      message: 'Read a pot’s own payments',
+      details: {
+        pot: pot.id,
+        since,
+        cardPayments: cards.length,
+        leftOut: transactions
+          .filter((transaction) => !isCardPayment(transaction))
+          .map(({ scheme, amount }) => ({ scheme: scheme ?? null, amount })),
+      },
     });
     const stuckBefore = this.now() - PENDING_DAYS * MS_PER_DAY;
     const map = (transaction: MonzoTransaction) => ({ ...mapTransaction(transaction), potId: pot.id });
@@ -166,78 +248,18 @@ export class MonzoProvider {
     return { settled: settled.map(map), pending: pending.map(map) };
   }
 
-  async movePot(accountId: string, linkId: string, potId: string, amount: number, dedupeId: string): Promise<void> {
+  async movePot({ accountId, linkId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
     await this.whileApproved(linkId, (token) => this.client.movePot(token, { potId, accountId, amount, dedupeId }));
   }
 
-  async ensureWebhook(accountId: string, linkId: string, url: string): Promise<WebhookChanges> {
+  async ensureWebhook({ accountId, linkId, url }: { accountId: string; linkId: string; url: string }): Promise<WebhookChanges> {
     return this.whileApproved(linkId, async (token) => {
       const existing = await this.client.webhooks(token, accountId);
       const old = existing.filter((candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH));
       for (const webhook of old) await this.client.deleteWebhook(token, webhook.id);
-      const added = !existing.some((webhook) => webhook.url === url);
-      if (added) await this.client.registerWebhook(token, accountId, url);
-      return { found: existing.map((webhook) => webhook.url), removed: old.map((webhook) => webhook.url), added };
+      const isAdded = existing.every((webhook) => webhook.url !== url);
+      if (isAdded) await this.client.registerWebhook({ accessToken: token, accountId, url });
+      return { found: existing.map((webhook) => webhook.url), removed: old.map((webhook) => webhook.url), added: isAdded };
     });
-  }
-
-  private async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
-    try {
-      return await this.withToken(linkId, call);
-    } catch (error) {
-      if (isForbidden(error)) {
-        throw new ReconnectRequiredError(
-          'Monzo stopped sharing data: it asks you to re-approve access every 90 days. Reconnect Monzo to keep syncing.',
-        );
-      }
-      throw error;
-    }
-  }
-
-  private async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
-    let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
-    if (this.expired(tokens)) tokens = await this.renew(linkId, tokens);
-    try {
-      return await call(tokens.accessToken);
-    } catch (error) {
-      if (!(error instanceof MonzoError && error.status === HttpStatus.Unauthorized)) throw error;
-      return call((await this.renew(linkId, tokens)).accessToken);
-    }
-  }
-
-  private expired(tokens: OAuthTokens): boolean {
-    return tokens.expiresAt - EXPIRY_MARGIN_MS <= this.now();
-  }
-
-  private async stored(linkId: string): Promise<OAuthTokens> {
-    const tokens = await this.tokens.load(linkId);
-    if (!tokens) throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
-    this.held.set(linkId, tokens);
-    return tokens;
-  }
-
-  private renew(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
-    const underWay = this.refreshing.get(linkId);
-    if (underWay) return underWay;
-    const renewed = this.replace(linkId, old).finally(() => this.refreshing.delete(linkId));
-    this.refreshing.set(linkId, renewed);
-    return renewed;
-  }
-
-  private async replace(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
-    const stored = await this.stored(linkId);
-    if (stored.accessToken !== old.accessToken && !this.expired(stored)) return stored;
-    let refreshed: OAuthTokens;
-    try {
-      refreshed = this.toTokens(await this.client.refresh(stored.refreshToken));
-    } catch (error) {
-      if (error instanceof MonzoError && (error.status === HttpStatus.BadRequest || error.status === HttpStatus.Unauthorized)) {
-        throw new ReconnectRequiredError('Monzo access has ended. Reconnect Monzo to keep syncing.');
-      }
-      throw error;
-    }
-    await this.tokens.save(linkId, refreshed);
-    this.held.set(linkId, refreshed);
-    return refreshed;
   }
 }

@@ -1,7 +1,7 @@
 import {
   addDays,
   findSchedules,
-  matchesQueryText,
+  isQueryTextMatch,
   type IsoDate,
   type QueryNames,
   type RecurringTransaction,
@@ -28,16 +28,41 @@ interface CachedSuggestions {
   found: FoundSuggestion[];
 }
 
-function scan(transactions: Transaction[], recurring: RecurringTransaction[], today: IsoDate, names: QueryNames): FoundSuggestion[] {
+interface ScanInput {
+  transactions: Transaction[];
+  recurring: RecurringTransaction[];
+  today: IsoDate;
+  names: QueryNames;
+}
+
+function scan({ transactions, recurring, today, names }: ScanInput): FoundSuggestion[] {
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
-  return findSchedules(transactions, recurring, today, [], names).map((suggestion) => {
+  return findSchedules({ transactions, schedules: recurring, today, dismissed: [], names }).map((suggestion) => {
     const newest = suggestion.examples[0]?.id as string;
     return { suggestion, latest: byId.get(newest) as Transaction };
   });
 }
 
+interface ScanAfreshInput {
+  today: IsoDate;
+  scope: SuggestionScope;
+  recurring: RecurringTransaction[];
+  names: QueryNames;
+}
+
 export class ScheduleSuggestions {
   constructor(private readonly repository: Repository) {}
+
+  private async scanAfresh({ today, scope, recurring, names }: ScanAfreshInput) {
+    const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : FIRST_DAY;
+    const found = scan({ transactions: await this.repository.transactions.scheduleCandidates(from, today), recurring, today, names });
+    await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, { date: today, found } satisfies CachedSuggestions);
+    return found;
+  }
+
+  private async dismissed(): Promise<string[]> {
+    return (await this.repository.settings.getSetting<string[]>(DISMISSED_KEY)) ?? [];
+  }
 
   async list(today: IsoDate, scope: SuggestionScope): Promise<ScheduleSuggestion[]> {
     const [cached, dismissed, recurring, names] = await Promise.all([
@@ -46,22 +71,12 @@ export class ScheduleSuggestions {
       this.repository.schedules.listRecurring(),
       readQueryNames(this.repository),
     ]);
-    const found = cached?.date === today ? cached.found : await this.scanAfresh(today, scope, recurring, names);
-    const isCovered = (latest: Transaction) => recurring.some((schedule) => matchesQueryText(schedule.query, latest, names));
+    const found = cached?.date === today ? cached.found : await this.scanAfresh({ today, scope, recurring, names });
+    const isCovered = (latest: Transaction) =>
+      recurring.some((schedule) => isQueryTextMatch({ text: schedule.query, item: latest, names }));
     return found
       .filter(({ suggestion, latest }) => !dismissed.includes(suggestion.key) && !isCovered(latest))
       .map(({ suggestion }) => suggestion);
-  }
-
-  private async scanAfresh(today: IsoDate, scope: SuggestionScope, recurring: RecurringTransaction[], names: QueryNames) {
-    const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : FIRST_DAY;
-    const found = scan(await this.repository.transactions.scheduleCandidates(from, today), recurring, today, names);
-    await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, { date: today, found } satisfies CachedSuggestions);
-    return found;
-  }
-
-  private async dismissed(): Promise<string[]> {
-    return (await this.repository.settings.getSetting<string[]>(DISMISSED_KEY)) ?? [];
   }
 
   async dismiss(key: string): Promise<void> {

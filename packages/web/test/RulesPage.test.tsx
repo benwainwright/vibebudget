@@ -153,11 +153,11 @@ describe('RulesPage', () => {
       'DELETE /api/rules/r2': { ok: true },
     });
     const { user } = renderApp('/settings/rules');
-    await moveItem(user, 'Londis', 'down');
+    await moveItem({ user, name: 'Londis', direction: 'down' });
     await waitFor(() => {
       expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3', 'r4', 'r5'] });
     });
-    await moveItem(user, 'Coffee', 'up');
+    await moveItem({ user, name: 'Coffee', direction: 'up' });
     await waitFor(() => {
       expect(api.sent('PUT', '/api/rules/order')).toHaveLength(2);
     });
@@ -332,7 +332,7 @@ describe('RulesPage', () => {
     });
     expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toMatchObject({ query: `${londis.query} and category = Snacks` });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
-    await moveItem(user, 'Londis', 'down');
+    await moveItem({ user, name: 'Londis', direction: 'down' });
     expect(await screen.findByText('Reorder failed')).toBeInTheDocument();
   }, 30_000);
 

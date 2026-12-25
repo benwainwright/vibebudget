@@ -2,8 +2,9 @@ import { isKeyword, tokenize, type Keyword, type QueryToken } from './language.t
 import { ParseError } from './parse-error.ts';
 
 export class TokenReader {
-  readonly tokens: readonly QueryToken[];
   private at = 0;
+
+  readonly tokens: readonly QueryToken[];
 
   constructor(private readonly text: string) {
     this.tokens = tokenize(text);
@@ -26,6 +27,7 @@ export class TokenReader {
   }
 
   fail(message: string, token = this.peek()): never {
-    throw new ParseError(message, token?.start ?? this.text.length, token?.end ?? this.text.length);
+    const { start, end } = token ?? { start: this.text.length, end: this.text.length };
+    throw new ParseError({ message, start, end });
   }
 }

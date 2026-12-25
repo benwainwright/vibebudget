@@ -9,9 +9,9 @@ vi.mock('@dnd-kit/core', async (original) => {
   const real = await original<typeof import('@dnd-kit/core')>();
   return {
     ...real,
-    DndContext: (props: Parameters<typeof real.DndContext>[0]) => {
-      dragEnd.current = props.onDragEnd as (event: unknown) => void;
-      return createElement(real.DndContext, props);
+    DndContext: (properties: Parameters<typeof real.DndContext>[0]) => {
+      dragEnd.current = properties.onDragEnd as (event: unknown) => void;
+      return createElement(real.DndContext, properties);
     },
   };
 });
@@ -28,7 +28,19 @@ const groups = [
   { id: 'g2', name: 'Bills', sortOrder: 2, potId: null },
   { id: 'g1', name: 'Everyday', sortOrder: 1, potId: null },
 ];
-const category = (id: string, groupId: string, name: string, sortOrder = 1, hidden = false) => ({
+const category = ({
+  id,
+  groupId,
+  name,
+  sortOrder = 1,
+  hidden = false,
+}: {
+  id: string;
+  groupId: string;
+  name: string;
+  sortOrder?: number;
+  hidden?: boolean;
+}) => ({
   id,
   groupId,
   name,
@@ -37,12 +49,12 @@ const category = (id: string, groupId: string, name: string, sortOrder = 1, hidd
   potId: null,
 });
 const categories = [
-  category('eat', 'g1', 'Eating out', 2),
-  category('food', 'g1', 'Groceries'),
-  category('rent', 'g2', 'Rent'),
-  category('old', 'g1', 'Old', 3, true),
+  category({ id: 'eat', groupId: 'g1', name: 'Eating out', sortOrder: 2 }),
+  category({ id: 'food', groupId: 'g1', name: 'Groceries' }),
+  category({ id: 'rent', groupId: 'g2', name: 'Rent' }),
+  category({ id: 'old', groupId: 'g1', name: 'Old', sortOrder: 3, hidden: true }),
 ];
-const line = (id: string, name: string, available: number, extra: Record<string, unknown> = {}) => ({
+const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
   id,
   name,
   available,
@@ -56,15 +68,15 @@ const budget = {
   groups: [
     {
       categories: [
-        line('food', 'Groceries', 12000, { target: 30000, targetFunded: 20000 }),
-        line('eat', 'Eating out', -2500),
-        line('old', 'Old', -100, { hidden: true }),
-        line('rent', 'Rent', 0),
+        line({ id: 'food', name: 'Groceries', available: 12_000, extra: { target: 30_000, targetFunded: 20_000 } }),
+        line({ id: 'eat', name: 'Eating out', available: -2500 }),
+        line({ id: 'old', name: 'Old', available: -100, extra: { hidden: true } }),
+        line({ id: 'rent', name: 'Rent', available: 0 }),
       ],
     },
   ],
 };
-const trend = (perMonth: number) => ({ from: '2027-01', to: '2027-12', start: 100000, end: 100000 + perMonth * 11, perMonth });
+const trend = (perMonth: number) => ({ from: '2027-01', to: '2027-12', start: 100_000, end: 100_000 + perMonth * 11, perMonth });
 const forecast = (fields: Record<string, unknown> = {}) => ({
   firstShortDay: null,
   firstEmptyDay: null,
@@ -85,7 +97,9 @@ const base = (extra: Record<string, unknown> = {}) => {
     'GET /api/reports/forecast': forecast(),
     'GET /api/settings/dashboard': layout(),
     ...extra,
-    ...(extra['GET /api/settings/dashboard'] ? { 'GET /api/settings/dashboard': () => saved ?? extra['GET /api/settings/dashboard'] } : {}),
+    ...(Boolean(extra['GET /api/settings/dashboard']) && {
+      'GET /api/settings/dashboard': () => saved ?? extra['GET /api/settings/dashboard'],
+    }),
     'PUT /api/settings/dashboard': ({ body }: { body: unknown }) => (saved = body),
   });
 };
@@ -119,7 +133,10 @@ describe('the home page’s sections', () => {
         firstEmptyDay: '2027-02-01',
         lowest: { date: '2027-02-03', balance: -500, setAside: 0 },
       }),
-      [`GET /api/budget/${currentMonth()}`]: { ...budget, groups: [{ categories: [line('food', 'Groceries', 100)] }] },
+      [`GET /api/budget/${currentMonth()}`]: {
+        ...budget,
+        groups: [{ categories: [line({ id: 'food', name: 'Groceries', available: 100 })] }],
+      },
       'GET /api/settings/dashboard': layout({ categories: ['food'] }),
     });
     renderApp('/');
@@ -134,7 +151,7 @@ describe('the home page’s sections', () => {
     base({
       'GET /api/reports/forecast': forecast({
         firstShortDay: '2027-02-01',
-        lowest: { date: '2027-02-03', balance: -500, setAside: 90000 },
+        lowest: { date: '2027-02-03', balance: -500, setAside: 90_000 },
         funding: {
           to: '2027-12-31',
           balances: false,

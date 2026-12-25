@@ -5,45 +5,28 @@ import { type TransactionRow, ON_BOOKS, TRANSFER_MATCH_DAYS, daysApart, id } fro
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
+interface OtherSideInput {
+  row: TransactionRow;
+  amount: number;
+  payee: string;
+  toAccountId: string;
+}
+
+interface ImportedSideInput {
+  row: TransactionRow;
+  amount: number;
+  toAccountId: string;
+}
+
 export class TransfersStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
-  async transferCategory(accountId: string): Promise<string> {
-    const [account] = await this.db
-      .select({ spentOn: schema.accounts.spentOn })
-      .from(schema.accounts)
-      .where(eq(schema.accounts.id, accountId));
-    return account?.spentOn ?? TRANSFER_CATEGORY_ID;
-  }
-
-  async otherSide(row: TransactionRow, amount: number, payee: string, toAccountId: string): Promise<string> {
-    const match = await this.importedSide(row, amount, toAccountId);
-    const side = { categoryId: await this.transferCategory(row.accountId), transferAccountId: row.accountId, transferId: row.id };
-    if (match) {
-      await this.db.update(schema.transactions).set(side).where(eq(schema.transactions.id, match.id));
-      return match.id;
-    }
-    const otherId = id();
-    await this.db.insert(schema.transactions).values({
-      ...side,
-      id: otherId,
-      accountId: toAccountId,
-      date: row.date,
-      amount: -amount,
-      payee,
-      memo: row.memo,
-      source: 'manual',
-      madeForTransfer: true,
-    });
-    return otherId;
-  }
-
-  private async importedSide(row: TransactionRow, amount: number, toAccountId: string): Promise<TransactionRow | undefined> {
+  private async importedSide({ row, amount, toAccountId }: ImportedSideInput): Promise<TransactionRow | undefined> {
     const { transactions, accounts } = schema;
-    const candidates = await this.db
+    const candidates = await this.database
       .select()
       .from(transactions)
       .where(
@@ -58,15 +41,45 @@ export class TransfersStore {
           sql`${transactions.date} <= ${addDays(row.date, TRANSFER_MATCH_DAYS)}`,
         ),
       );
-    return candidates.sort((a, b) => daysApart(a.date, row.date) - daysApart(b.date, row.date))[0];
+    return candidates.sort((first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date))[0];
+  }
+
+  async transferCategory(accountId: string): Promise<string> {
+    const [account] = await this.database
+      .select({ spentOn: schema.accounts.spentOn })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, accountId));
+    return account?.spentOn ?? TRANSFER_CATEGORY_ID;
+  }
+
+  async otherSide({ row, amount, payee, toAccountId }: OtherSideInput): Promise<string> {
+    const match = await this.importedSide({ row, amount, toAccountId });
+    const side = { categoryId: await this.transferCategory(row.accountId), transferAccountId: row.accountId, transferId: row.id };
+    if (match) {
+      await this.database.update(schema.transactions).set(side).where(eq(schema.transactions.id, match.id));
+      return match.id;
+    }
+    const otherId = id();
+    await this.database.insert(schema.transactions).values({
+      ...side,
+      id: otherId,
+      accountId: toAccountId,
+      date: row.date,
+      amount: -amount,
+      payee,
+      memo: row.memo,
+      source: 'manual',
+      madeForTransfer: true,
+    });
+    return otherId;
   }
 
   async dropSide(sideId: string): Promise<void> {
-    const [side] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, sideId))) as [TransactionRow];
+    const [side] = (await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, sideId))) as [TransactionRow];
     if (side.madeForTransfer) {
-      await this.db.delete(schema.transactions).where(eq(schema.transactions.id, side.id));
+      await this.database.delete(schema.transactions).where(eq(schema.transactions.id, side.id));
     } else {
-      await this.db
+      await this.database
         .update(schema.transactions)
         .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
         .where(eq(schema.transactions.id, side.id));
@@ -75,10 +88,13 @@ export class TransfersStore {
 
   async breakTransfer(row: TransactionRow): Promise<void> {
     if (row.transferId === null) return;
-    const [other] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
+    const [other] = (await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
       TransactionRow,
     ];
-    await this.db.update(schema.transactions).set({ transferAccountId: null, transferId: null }).where(eq(schema.transactions.id, row.id));
+    await this.database
+      .update(schema.transactions)
+      .set({ transferAccountId: null, transferId: null })
+      .where(eq(schema.transactions.id, row.id));
     if (other.categoryId === SPLIT_CATEGORY_ID) await this.repository.splits.undoSplit(other.id, row.id);
     else await this.dropSide(other.id);
   }
@@ -87,15 +103,15 @@ export class TransfersStore {
     const row = await this.repository.transactions.transactionRow(transactionId);
     const categoryId = await this.transferCategory(toAccountId);
     if (row.transferId !== null && row.transferAccountId === toAccountId) {
-      await this.db.update(schema.transactions).set({ categoryId }).where(eq(schema.transactions.id, transactionId));
+      await this.database.update(schema.transactions).set({ categoryId }).where(eq(schema.transactions.id, transactionId));
       return;
     }
     await this.repository.accounts.requireTransferAccount(row.accountId, toAccountId);
     await this.breakTransfer(row);
     if (row.categoryId === SPLIT_CATEGORY_ID) await this.repository.splits.breakSplitTransfers(transactionId);
-    await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
-    const otherId = await this.otherSide(row, row.amount, row.payee, toAccountId);
-    await this.db
+    await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+    const otherId = await this.otherSide({ row, amount: row.amount, payee: row.payee, toAccountId });
+    await this.database
       .update(schema.transactions)
       .set({ categoryId, transferAccountId: toAccountId, transferId: otherId })
       .where(eq(schema.transactions.id, transactionId));

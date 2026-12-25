@@ -11,19 +11,25 @@ type State =
   | { status: 'done'; count: number }
   | { status: 'failed'; message: string };
 
-function initialState(reference: string | null, error: string | null, description: string | null): State {
+interface InitialStateInput {
+  reference: string | null;
+  error: string | null;
+  description: string | null;
+}
+
+function initialState({ reference, error, description }: InitialStateInput): State {
   if (error) return { status: 'failed', message: description ?? `Monzo refused access (${error}).` };
   if (!reference) return { status: 'failed', message: 'Monzo did not send a reference back.' };
   return { status: 'working' };
 }
 
 export function BankCallbackPage() {
-  const [params] = useSearchParams();
-  const reference = params.get('state');
-  const code = params.get('code') ?? undefined;
-  const error = params.get('error');
+  const [parameters] = useSearchParams();
+  const reference = parameters.get('state');
+  const code = parameters.get('code') ?? undefined;
+  const error = parameters.get('error');
   const queryClient = useQueryClient();
-  const [state, setState] = useState<State>(() => initialState(reference, error, params.get('error_description')));
+  const [state, setState] = useState<State>(() => initialState({ reference, error, description: parameters.get('error_description') }));
   const started = useRef(false);
 
   const complete = useCallback(

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { addMonths, currentMonth, formatMonth } from '@budget/core';
+import { addMonths, currentMonth, formatMonth, valueIfKnown } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyBudget, mockApi, renderApp } from './harness.tsx';
 
@@ -7,14 +7,14 @@ const month = '2026-12';
 
 const budget = (overrides: Record<string, unknown> = {}) => ({
   ...emptyBudget(month),
-  readyToAssign: 150000,
+  readyToAssign: 150_000,
   groups: [
     {
       id: 'g1',
       name: 'Bills',
-      assigned: 100000,
-      activity: -90000,
-      available: 10000,
+      assigned: 100_000,
+      activity: -90_000,
+      available: 10_000,
       categories: [
         {
           id: 'rent',
@@ -27,9 +27,9 @@ const budget = (overrides: Record<string, unknown> = {}) => ({
           targetRule: null,
           scheduled: [],
           billsShort: 0,
-          assigned: 100000,
-          activity: -90000,
-          available: 10000,
+          assigned: 100_000,
+          activity: -90_000,
+          available: 10_000,
         },
         {
           id: 'water',
@@ -141,7 +141,12 @@ describe('BudgetPage', () => {
       'PUT /api/budget/2026-12/categories/rent': ({ body }: { body: { amount: number } }) => {
         const [bills] = current.groups;
         current = budget({
-          groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'rent' ? { ...c, assigned: 125000 } : c)) }],
+          groups: [
+            {
+              ...bills,
+              categories: bills!.categories.map((category) => (category.id === 'rent' ? { ...category, assigned: 125_000 } : category)),
+            },
+          ],
         });
         return { month, categoryId: 'rent', ...body };
       },
@@ -154,7 +159,7 @@ describe('BudgetPage', () => {
     await waitFor(() => {
       expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')).toHaveLength(1);
     });
-    expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')[0]?.body).toEqual({ amount: 125050 });
+    expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')[0]?.body).toEqual({ amount: 125_050 });
     await waitFor(() => {
       expect(rent).toHaveValue('1250.00');
     });
@@ -191,14 +196,18 @@ describe('BudgetPage', () => {
       { recurringId: 'c', name: 'Cleaner', date: '2026-12-09', amount: -3000, status: 'late' },
       { recurringId: 'w', name: 'Window cleaner', date: '2026-12-20', amount: null, status: 'due' },
     ];
-    const due = [{ recurringId: 'r', name: 'Rent', date: '2026-12-28', amount: -100000, status: 'due' }];
+    const due = [{ recurringId: 'r', name: 'Rent', date: '2026-12-28', amount: -100_000, status: 'due' }];
     setup(
       budget({
         groups: [
           {
             ...bills,
-            categories: bills!.categories.map((c) =>
-              c.id === 'power' ? { ...c, scheduled, billsShort: 3500 } : c.id === 'rent' ? { ...c, scheduled: due } : c,
+            categories: bills!.categories.map((category) =>
+              category.id === 'power'
+                ? { ...category, scheduled, billsShort: 3500 }
+                : category.id === 'rent'
+                  ? { ...category, scheduled: due }
+                  : category,
             ),
           },
         ],
@@ -217,9 +226,9 @@ describe('BudgetPage', () => {
     expect(summary).toHaveClass('plain-button', 'ant-popover-open');
     const rows = await screen.findAllByTestId('scheduled-payment');
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Wed 2 Dec' + 'Cleaner' + '-£30.00' + 'Paid',
-      'Wed 9 Dec' + 'Cleaner' + '-£30.00' + 'Not seen',
-      'Sun 20 Dec' + 'Window cleaner' + 'Any amount' + 'Due',
+      'Wed 2 DecCleaner-£30.00Paid',
+      'Wed 9 DecCleaner-£30.00Not seen',
+      'Sun 20 DecWindow cleanerAny amountDue',
     ]);
     expect(screen.getByText(/may be late, or paid in a way/)).toBeInTheDocument();
   });
@@ -240,10 +249,7 @@ describe('BudgetPage', () => {
 
     await open('Power');
     const rows = await screen.findAllByTestId('activity-item');
-    expect(rows.map((row) => row.textContent)).toEqual([
-      'Fri 4 Dec' + 'Power Co ' + 'Current' + '-£7.00',
-      'Wed 2 Dec' + 'Big shop Split' + 'Current' + '£2.00',
-    ]);
+    expect(rows.map((row) => row.textContent)).toEqual(['Fri 4 DecPower Co Current-£7.00', 'Wed 2 DecBig shop SplitCurrent£2.00']);
     expect(screen.getByText('Activity in Power, December 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Transactions' })).toHaveAttribute(
       'href',
@@ -264,12 +270,16 @@ describe('BudgetPage', () => {
         groups: [
           {
             ...bills,
-            categories: bills!.categories.map((c) =>
-              c.id === 'rent'
-                ? { ...c, target: 5000, targetFunded: 100000, targetRule: monthly }
-                : c.id === 'power'
-                  ? { ...c, target: 90000, targetRule: { ...monthly, kind: 'weekly', amount: 22500, dueDate: '2026-12-05', unit: 'week' } }
-                  : c,
+            categories: bills!.categories.map((category) =>
+              category.id === 'rent'
+                ? { ...category, target: 5000, targetFunded: 100_000, targetRule: monthly }
+                : category.id === 'power'
+                  ? {
+                      ...category,
+                      target: 90_000,
+                      targetRule: { ...monthly, kind: 'weekly', amount: 22_500, dueDate: '2026-12-05', unit: 'week' },
+                    }
+                  : category,
             ),
           },
         ],
@@ -287,16 +297,16 @@ describe('BudgetPage', () => {
     const [bills] = budget().groups;
     const lines: Record<string, Record<string, unknown>> = {
       rent: {
-        targetRule: rule({ kind: 'yearly', unit: 'year', amount: 60000 }),
-        targetProgress: { saved: 30000, total: 60000, steps: 6, step: 1, due: 10000 },
+        targetRule: rule({ kind: 'yearly', unit: 'year', amount: 60_000 }),
+        targetProgress: { saved: 30_000, total: 60_000, steps: 6, step: 1, due: 10_000 },
       },
       power: {
-        targetRule: rule({ kind: 'custom', unit: 'month', repeat: false, amount: 120000 }),
-        targetProgress: { saved: 10000, total: 120000, steps: 3, step: 1, due: 40000 },
+        targetRule: rule({ kind: 'custom', unit: 'month', repeat: false, amount: 120_000 }),
+        targetProgress: { saved: 10_000, total: 120_000, steps: 3, step: 1, due: 40_000 },
       },
       phone: {
         targetRule: rule({ kind: 'weekly', unit: 'week', amount: 5000 }),
-        targetProgress: { saved: 25000, total: 20000, steps: 4, step: 4, due: 20000 },
+        targetProgress: { saved: 25_000, total: 20_000, steps: 4, step: 4, due: 20_000 },
       },
       water: {
         hidden: false,
@@ -304,7 +314,7 @@ describe('BudgetPage', () => {
         targetProgress: { saved: 0, total: 0, steps: 1, step: 1, due: 0 },
       },
     };
-    setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) }] }));
+    setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines[category.id] })) }] }));
     renderApp(`/budget/${month}`);
     const rent = await screen.findByRole('progressbar', { name: 'Target progress for Rent' });
     expect(rent).toHaveAttribute('aria-valuetext', '£300.00 of £600.00 found. £100.00 by the end of this month.');
@@ -327,7 +337,11 @@ describe('BudgetPage', () => {
     let current = budget();
     const line = (id: string, changes: Record<string, unknown>) => {
       const [bills] = current.groups;
-      current = budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === id ? { ...c, ...changes } : c)) }] });
+      current = budget({
+        groups: [
+          { ...bills, categories: bills!.categories.map((category) => (category.id === id ? { ...category, ...changes } : category)) },
+        ],
+      });
     };
     line('rent', {
       target: 5000,
@@ -455,14 +469,17 @@ describe('BudgetPage', () => {
       phone: { target: 3000, targetRule: { ...monthly, amount: 3000 }, targetBefore: null },
     };
     const url = (id: string) => `/api/budget/${month}/categories/${id}/target`;
-    const api = setup(() => budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) }] }), {
-      [`DELETE ${url('rent')}`]: () => {
-        lines.rent = { target: 5000, targetRule: monthly, targetBefore: null };
-        return { ok: true };
+    const api = setup(
+      () => budget({ groups: [{ ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines[category.id] })) }] }),
+      {
+        [`DELETE ${url('rent')}`]: () => {
+          lines['rent'] = { target: 5000, targetRule: monthly, targetBefore: null };
+          return { ok: true };
+        },
+        [`DELETE ${url('power')}`]: { status: 400, body: { error: 'Nope' } },
+        [`PUT ${url('phone')}`]: () => new Promise(() => {}),
       },
-      [`DELETE ${url('power')}`]: { status: 400, body: { error: 'Nope' } },
-      [`PUT ${url('phone')}`]: () => new Promise(() => {}),
-    });
+    );
     const { user } = renderApp(`/budget/${month}`);
     const open = async (name: string) => {
       await user.click(await screen.findByRole('button', { name: `Target for ${name}` }));
@@ -504,16 +521,16 @@ describe('BudgetPage', () => {
 
   it('opens a yearly target with the next date it’s due, once the month is past its last', async () => {
     const [bills] = budget().groups;
-    const yearly = { kind: 'yearly', mode: 'add', amount: 60000, repeat: true, every: 1, unit: 'year' };
+    const yearly = { kind: 'yearly', mode: 'add', amount: 60_000, repeat: true, every: 1, unit: 'year' };
     const due: Record<string, string> = { rent: '2026-11-01', power: '2026-12-01', phone: '2027-04-01' };
     setup(
       budget({
         groups: [
           {
             ...bills,
-            categories: bills!.categories.map((c) => ({
-              ...c,
-              ...(due[c.id] && { target: 5000, targetRule: { ...yearly, dueDate: due[c.id] } }),
+            categories: bills!.categories.map((category) => ({
+              ...category,
+              ...(due[category.id] && { target: 5000, targetRule: { ...yearly, dueDate: due[category.id] } }),
             })),
           },
         ],
@@ -537,19 +554,19 @@ describe('BudgetPage', () => {
   it('snoozes a target for the month, says what that does, and wakes it again', async () => {
     const [bills] = budget().groups;
     const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
-    const yearly = { ...monthly, kind: 'yearly', amount: 60000, unit: 'year' };
+    const yearly = { ...monthly, kind: 'yearly', amount: 60_000, unit: 'year' };
     const lines: Record<string, Record<string, unknown>> = {
-      rent: { target: 200000, targetRule: monthly },
-      power: { target: 10000, targetRule: { ...yearly, dueDate: '2027-05-01' } },
-      phone: { target: 60000, targetRule: { ...yearly, dueDate: '2026-12-20' }, targetSnoozed: true },
+      rent: { target: 200_000, targetRule: monthly },
+      power: { target: 10_000, targetRule: { ...yearly, dueDate: '2027-05-01' } },
+      phone: { target: 60_000, targetRule: { ...yearly, dueDate: '2026-12-20' }, targetSnoozed: true },
     };
     const api = setup(
-      () => budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) }] }),
+      () => budget({ groups: [{ ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines[category.id] })) }] }),
       Object.fromEntries(
         ['rent', 'power', 'phone'].map((id) => [
           `PUT /api/budget/${month}/categories/${id}/target/snooze`,
           ({ body }: { body: { snoozed: boolean } }) => {
-            lines[id] = { ...lines[id], targetSnoozed: body.snoozed };
+            lines[id] = { ...valueIfKnown(lines, id), targetSnoozed: body.snoozed };
             return { ok: true };
           },
         ]),
@@ -590,10 +607,16 @@ describe('BudgetPage', () => {
   });
 
   it('shows what a longer target will likely ask of a month still to come', async () => {
-    const targetRule = { kind: 'yearly', mode: 'refill', amount: 10000, dueDate: '2027-04-01', repeat: true, every: 1, unit: 'year' };
+    const targetRule = { kind: 'yearly', mode: 'refill', amount: 10_000, dueDate: '2027-04-01', repeat: true, every: 1, unit: 'year' };
     const [bills] = budget().groups;
     const likely = { target: 1334, targetLikely: 833, targetFunded: 0, targetRule };
-    setup(budget({ groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'power' ? { ...c, ...likely } : c)) }] }));
+    setup(
+      budget({
+        groups: [
+          { ...bills, categories: bills!.categories.map((category) => (category.id === 'power' ? { ...category, ...likely } : category)) },
+        ],
+      }),
+    );
     renderApp(`/budget/${month}`);
     expect(
       await within(await screen.findByTestId('category-Power')).findByText('Target £100.00 by 1 Apr each year · £8.33 to add this month'),
@@ -604,14 +627,14 @@ describe('BudgetPage', () => {
     const [bills] = budget().groups;
     const rule = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     const lines: Record<string, Record<string, unknown>> = {
-      rent: { available: 12000, target: 103000, targetFunded: 100000, targetRule: rule },
+      rent: { available: 12_000, target: 103_000, targetFunded: 100_000, targetRule: rule },
       power: { target: 5000, targetLikely: 4000, targetRule: rule },
       phone: { target: 5000, targetRule: rule, targetSnoozed: true },
     };
     setup(
       budget({
         groups: [
-          { ...bills, categories: bills!.categories.map((c) => ({ ...c, ...lines[c.id] })) },
+          { ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines[category.id] })) },
           { ...bills, id: 'g2', name: 'Empty', categories: [] },
         ],
       }),
@@ -776,7 +799,7 @@ describe('auto budget', () => {
   it('runs auto budget and says what it did', async () => {
     const pots = { live: true, plan: null, made: [] };
     const replies: unknown[] = [
-      { id: 'run-1', assigned: 50000, left: 0, pots },
+      { id: 'run-1', assigned: 50_000, left: 0, pots },
       { assigned: 0, freed: 0, left: 100, pots },
       { assigned: 0, freed: 1500, left: 1500, pots },
       { assigned: 0, freed: 0, left: 0, pots: { error: 'Monzo is down' } },

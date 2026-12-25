@@ -1,0 +1,40 @@
+import { z } from 'zod';
+import { isMonth, isIsoDate } from '../month.ts';
+import { TRANSFER_CATEGORY_ID } from '../types.ts';
+
+export const MAX_NAME_LENGTH = 100;
+
+const MAX_NOTE_LENGTH = 2000;
+
+export const MAX_PAYEE_LENGTH = 200;
+
+const MAX_MEMO_LENGTH = 500;
+
+export const MAX_SPLIT_PARTS = 20;
+
+export const MAX_LISTED_IDS = 500;
+
+export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
+
+export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
+
+export const amountSchema = z.number().int();
+
+export const idSchema = z.string().min(1);
+
+export const nullableIdSchema = idSchema.nullable();
+
+export const nameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH);
+
+export const TRANSFER_NEEDS_ACCOUNT = 'Choose the account a transfer goes to or comes from';
+
+export const hasTransferAccount = (value: { categoryId?: string | null; transferAccountId?: string | null }) =>
+  value.categoryId !== TRANSFER_CATEGORY_ID || Boolean(value.transferAccountId);
+
+export const payeeSchema = z.string().trim().max(MAX_PAYEE_LENGTH);
+
+export const memoSchema = z.string().trim().max(MAX_MEMO_LENGTH);
+
+export const noteSchema = z.string().trim().max(MAX_NOTE_LENGTH);
+
+export const NEEDS_TWO_PARTS = 'Split across at least two categories';

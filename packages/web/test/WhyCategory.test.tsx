@@ -16,7 +16,7 @@ const transaction = {
   id: 't1',
   accountId: 'acc-1',
   date: '2026-12-02',
-  amount: -120000,
+  amount: -120_000,
   payee: 'Landlord',
   memo: '',
   note: '',
@@ -38,7 +38,15 @@ const nothing: CategoryExplanation = {
   source: 'none',
 };
 
-const rule = (id: string, outcome: CategoryExplanation['rules'][number]['outcome'], overrides = {}) => ({
+const rule = ({
+  id,
+  outcome,
+  overrides = {},
+}: {
+  id: string;
+  outcome: CategoryExplanation['rules'][number]['outcome'];
+  overrides?: {};
+}) => ({
   id,
   name: id,
   categoryId: 'fun',
@@ -74,9 +82,9 @@ describe('Why this category?', () => {
           { id: 's2', name: 'Spare', categoryId: null, outcome: 'earlier-schedule' },
         ],
         rules: [
-          rule('Tidy name', 'no-category', { categoryId: null, payee: 'Landlord', renamed: true }),
-          rule('Fun stuff', 'schedule-first'),
-          rule('To savings', 'disabled', { categoryId: 'transfer', transferAccountId: 'acc-2' }),
+          rule({ id: 'Tidy name', outcome: 'no-category', overrides: { categoryId: null, payee: 'Landlord', renamed: true } }),
+          rule({ id: 'Fun stuff', outcome: 'schedule-first' }),
+          rule({ id: 'To savings', outcome: 'disabled', overrides: { categoryId: 'transfer', transferAccountId: 'acc-2' } }),
         ],
         payeeCategoryId: 'fun',
         automaticCategoryId: 'rent',
@@ -138,7 +146,7 @@ describe('Why this category?', () => {
   });
 
   it.each([
-    [{ source: 'rule', rules: [rule('Fun stuff', 'sets-category')] }, {}, 'The rule “Fun stuff” gave it Rent.'],
+    [{ source: 'rule', rules: [rule({ id: 'Fun stuff', outcome: 'sets-category' })] }, {}, 'The rule “Fun stuff” gave it Rent.'],
     [{ source: 'payee' }, {}, 'No schedule or rule gives it a category, so it took Rent, the category last used for “Landlord”.'],
     [{ source: 'split' }, {}, 'It was split across categories by hand.'],
     [

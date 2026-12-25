@@ -9,7 +9,7 @@ export const SIGN_IN_ATTEMPTS = 10;
 const SIGN_IN_WINDOW_MINUTES = 15;
 export const SIGN_IN_WINDOW_MS = SIGN_IN_WINDOW_MINUTES * MS_PER_MINUTE;
 
-const clientAddress = (forwarded: string | undefined) => forwarded?.split(',')[0]?.trim() || 'unknown';
+const clientAddress = (forwarded: string | undefined) => forwarded?.split(',', 1)[0]?.trim() || 'unknown';
 
 class SignInLimiter {
   private readonly failures = new Map<string, number[]>();
@@ -30,24 +30,30 @@ class SignInLimiter {
   }
 }
 
-export function authRoutes(people: People, authSecret: string, now: () => Date) {
+export function authRoutes({ people, authSecret, now }: { people: People; authSecret: string; now: () => Date }) {
   const signIns = new SignInLimiter();
   return new Hono()
-    .get('/health', (c) => c.json({ ok: true }))
+    .get('/health', (context) => context.json({ ok: true }))
 
-    .post('/auth/login', zValidator('json', loginSchema), async (c) => {
-      const caller = clientAddress(c.req.header('x-forwarded-for'));
+    .post('/auth/login', zValidator('json', loginSchema), async (context) => {
+      const caller = clientAddress(context.req.header('x-forwarded-for'));
       if (signIns.blocked(caller, now())) {
-        return c.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, HttpStatus.TooManyRequests);
+        return context.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, HttpStatus.TooManyRequests);
       }
-      const { name, password } = c.req.valid('json');
+      const { name, password } = context.req.valid('json');
       const person = await people.signIn(name, password);
       if (!person) {
         signIns.failed(caller, now());
-        return c.json({ error: 'Wrong name or password' }, HttpStatus.Unauthorized);
+        return context.json({ error: 'Wrong name or password' }, HttpStatus.Unauthorized);
       }
-      return c.json(
-        { token: await createSessionToken({ personId: person.id, version: person.sessionVersion }, authSecret, now()) },
+      return context.json(
+        {
+          token: await createSessionToken({
+            session: { personId: person.id, version: person.sessionVersion },
+            secret: authSecret,
+            now: now(),
+          }),
+        },
         HttpStatus.Ok,
       );
     });

@@ -16,4 +16,4 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
 }
 
 export const payDaysAfter = (schedules: readonly RecurringTransaction[], today: IsoDate): IsoDate[] =>
-  payDays(schedules, addDays(today, 1), addDays(today, HORIZON_DAYS));
+  payDays({ schedules, from: addDays(today, 1), to: addDays(today, HORIZON_DAYS) });

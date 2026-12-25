@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 const APART_KEY = 'budget.transfers-apart';
 
-export function useCollapseTransfers(): [boolean, (collapse: boolean) => void] {
+export function useCollapseTransfers(): [boolean, (shouldCollapse: boolean) => void] {
   const [collapse, setCollapse] = useState(() => localStorage.getItem(APART_KEY) === null);
   return [
     collapse,
@@ -21,7 +21,7 @@ const isTransfer = (transaction: Transaction) => transaction.categoryId === TRAN
 
 export function collapseTransfers(transactions: Transaction[]): Entry[] {
   const byDate = new Map<string, Transaction[]>();
-  for (const transfer of transactions.filter(isTransfer)) {
+  for (const transfer of transactions.filter((transaction) => isTransfer(transaction))) {
     byDate.set(transfer.date, [...(byDate.get(transfer.date) ?? []), transfer]);
   }
   return transactions.flatMap((transaction): Entry[] => {

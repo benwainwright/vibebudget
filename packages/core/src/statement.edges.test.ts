@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseMonzoExport } from './index.ts';
 
+const row = (date: string) => `t1,${date},Card payment, Shop ,-1.50,SHOP 1`;
+
 describe('a Monzo export', () => {
   const header = 'Transaction ID,Date,Type,Name,Amount,Description';
-  const row = (date: string, name = ' Shop ') => `t1,${date},Card payment,${name},-1.50,SHOP 1`;
 
   it('reads any line endings, with or without one at the end', () => {
     for (const end of ['\n', '\r\n', '\r']) {

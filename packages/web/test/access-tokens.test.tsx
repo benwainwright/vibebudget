@@ -2,7 +2,17 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockApi, renderApp } from './harness.tsx';
 
-const token = (id: string, name: string, canChange: boolean, lastUsedAt: string | null = null) => ({
+const token = ({
+  id,
+  name,
+  canChange,
+  lastUsedAt = null,
+}: {
+  id: string;
+  name: string;
+  canChange: boolean;
+  lastUsedAt?: string | null;
+}) => ({
   id,
   name,
   canChange,
@@ -11,12 +21,12 @@ const token = (id: string, name: string, canChange: boolean, lastUsedAt: string 
 });
 
 function setup() {
-  const state = { tokens: [token('t1', 'Old script', true, '2026-12-17T08:00:00.000Z')] };
+  const state = { tokens: [token({ id: 't1', name: 'Old script', canChange: true, lastUsedAt: '2026-12-17T08:00:00.000Z' })] };
   const api = mockApi({
     'GET /api/accounts': [],
     'GET /api/access-tokens': () => state.tokens,
     'POST /api/access-tokens': ({ body }: { body: { name: string; canChange: boolean } }) => {
-      const made = token('t2', body.name, body.canChange);
+      const made = token({ id: 't2', name: body.name, canChange: body.canChange });
       state.tokens = [...state.tokens, made];
       return { status: 201, body: { ...made, token: 'budget_pat_secret' } };
     },

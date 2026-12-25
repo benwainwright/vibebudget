@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, toDecimalString, type BudgetCategoryLine } from '@budget/core';
+import { definedOnly, INCOME_CATEGORY_ID, toDecimalString, type BudgetCategoryLine } from '@budget/core';
 import { Alert, Flex, Input, Skeleton, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
@@ -34,8 +34,8 @@ export function MovePage() {
   if (line.available <= 0) return slideIn(title, <Alert type="info" title={`${line.name} has no money to move this month.`} />);
 
   const amount = text === null ? line.available : parseMoneyInput(text);
-  const tooMuch = amount !== null && amount > line.available;
-  const wrong = amount === null || amount <= 0 || tooMuch;
+  const isTooMuch = amount !== null && amount > line.available;
+  const isWrong = amount === null || amount <= 0 || isTooMuch;
   const words = find.trim().toLowerCase();
   const places: CategoryChoice[] = [
     { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Unassigned', available: readyToAssign },
@@ -73,9 +73,9 @@ export function MovePage() {
           onChange={(event) => {
             setText(event.currentTarget.value);
           }}
-          status={wrong ? 'error' : undefined}
+          {...definedOnly({ status: isWrong ? 'error' : undefined })}
         />
-        {tooMuch && (
+        {isTooMuch && (
           <Typography.Text type="danger" style={{ fontSize: 12 }}>
             {line.name} only has {money(line.available)} to move.
           </Typography.Text>
@@ -99,7 +99,7 @@ export function MovePage() {
       {places.length === 0 ? (
         <Alert type="info" title={`No category is called “${find.trim()}”.`} />
       ) : (
-        <CategoryChoices label="Move it to" choices={places} disabled={wrong || given !== null} onChoose={give} />
+        <CategoryChoices label="Move it to" choices={places} disabled={isWrong || given !== null} onChoose={give} />
       )}
     </Flex>,
   );

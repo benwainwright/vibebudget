@@ -15,7 +15,7 @@ const toLinkedBank = (account: AccountRow, link: BankLink): LinkedBank => ({
   accessExpiresAt: toIso(link.accessExpiresAt),
 });
 
-const toAccount = (row: AccountRow, link: BankLink | null, balance: number): Account => ({
+const toAccount = ({ row, link, balance }: { row: AccountRow; link: BankLink | null; balance: number }): Account => ({
   id: row.id,
   name: row.name,
   type: row.type,
@@ -32,12 +32,29 @@ const toAccount = (row: AccountRow, link: BankLink | null, balance: number): Acc
 
 export class AccountsStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
+  private async forgetTransfersTo(accountId: string): Promise<void> {
+    const { transactions, pendingTransactions, transactionSplits } = schema;
+    await this.database
+      .update(transactions)
+      .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
+      .where(eq(transactions.transferAccountId, accountId));
+    await this.database
+      .update(pendingTransactions)
+      .set({ categoryId: null, chosen: false, transferAccountId: null })
+      .where(eq(pendingTransactions.transferAccountId, accountId));
+    const split = await this.database
+      .selectDistinct({ id: transactionSplits.transactionId })
+      .from(transactionSplits)
+      .where(eq(transactionSplits.transferAccountId, accountId));
+    for (const row of split) await this.repository.splits.undoSplit(row.id);
+  }
+
   async listAccounts(): Promise<Account[]> {
-    const rows = await this.db
+    const rows = await this.database
       .select({
         account: schema.accounts,
         link: schema.bankLinks,
@@ -46,11 +63,11 @@ export class AccountsStore {
       .from(schema.accounts)
       .leftJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
       .orderBy(asc(schema.accounts.createdAt), asc(schema.accounts.name));
-    return rows.map(({ account, link, balance }) => toAccount(account, link, Number(balance)));
+    return rows.map(({ account, link, balance }) => toAccount({ row: account, link, balance: Number(balance) }));
   }
 
   async budgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
-    const rows = await this.db
+    const rows = await this.database
       .select({ date: schema.transactions.date, amount: sql<string>`sum(${schema.transactions.amount})` })
       .from(schema.transactions)
       .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
@@ -73,7 +90,7 @@ export class AccountsStore {
 
   async createAccount(input: CreateAccountInput, today: string): Promise<Account> {
     const accountId = id();
-    await this.db.insert(schema.accounts).values({
+    await this.database.insert(schema.accounts).values({
       id: accountId,
       name: input.name,
       type: input.type,
@@ -81,7 +98,7 @@ export class AccountsStore {
       currency: input.currency,
     });
     if (input.startingBalance !== 0) {
-      await this.db.insert(schema.transactions).values({
+      await this.database.insert(schema.transactions).values({
         id: id(),
         accountId,
         date: input.startingDate ?? today,
@@ -98,7 +115,7 @@ export class AccountsStore {
     if (changes.onBudget && (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
       throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
     }
-    const updated = await this.db
+    const updated = await this.database
       .update(schema.accounts)
       .set(changes)
       .where(eq(schema.accounts.id, accountId))
@@ -110,8 +127,8 @@ export class AccountsStore {
   async deleteAccount(accountId: string): Promise<void> {
     for (const pot of (await this.repository.pots.potAccounts(accountId)).values()) await this.deleteAccount(pot.id);
     await this.forgetTransfersTo(accountId);
-    await this.db.delete(schema.rules).where(eq(schema.rules.transferAccountId, accountId));
-    const [deleted] = await this.db
+    await this.database.delete(schema.rules).where(eq(schema.rules.transferAccountId, accountId));
+    const [deleted] = await this.database
       .delete(schema.accounts)
       .where(eq(schema.accounts.id, accountId))
       .returning({ bankLinkId: schema.accounts.bankLinkId });
@@ -119,25 +136,8 @@ export class AccountsStore {
     await this.repository.bankLinks.dropUnusedLink(deleted.bankLinkId);
   }
 
-  private async forgetTransfersTo(accountId: string): Promise<void> {
-    const { transactions, pendingTransactions, transactionSplits } = schema;
-    await this.db
-      .update(transactions)
-      .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
-      .where(eq(transactions.transferAccountId, accountId));
-    await this.db
-      .update(pendingTransactions)
-      .set({ categoryId: null, chosen: false, transferAccountId: null })
-      .where(eq(pendingTransactions.transferAccountId, accountId));
-    const split = await this.db
-      .selectDistinct({ id: transactionSplits.transactionId })
-      .from(transactionSplits)
-      .where(eq(transactionSplits.transferAccountId, accountId));
-    for (const row of split) await this.repository.splits.undoSplit(row.id);
-  }
-
   async firstDate(accountId: string, otherwise: string): Promise<string> {
-    const [earliest] = await this.db
+    const [earliest] = await this.database
       .select({ date: schema.transactions.date })
       .from(schema.transactions)
       .where(and(eq(schema.transactions.accountId, accountId), ON_BOOKS))
@@ -151,7 +151,7 @@ export class AccountsStore {
     if (account.bankBalance === null) throw new BadRequestError('The bank hasn’t reported a balance for this account');
     const difference = account.bankBalance - account.balance;
     if (difference !== 0) {
-      await this.db.insert(schema.transactions).values({
+      await this.database.insert(schema.transactions).values({
         id: id(),
         accountId,
         date: today,

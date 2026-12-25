@@ -13,7 +13,6 @@ export const parseQuery = (text: string): ParsedQuery => parsedOrError(() => new
 export function withOrder(text: string, order: QueryOrder | null): string {
   const tokens = tokenize(text);
   const index = tokens.findIndex((token, at) => isKeyword(token, 'order') && isKeyword(tokens[at + 1], 'by'));
-  const query = (index === -1 ? text : text.slice(0, (tokens[index] as QueryToken).start)).trim();
-  if (order === null) return query;
-  return `${query} order by ${order.field} ${order.direction}`.trim();
+  const query = (index === -1 ? text : text.slice(0, (tokens.at(index) as QueryToken).start)).trim();
+  return order === null ? query : `${query} order by ${order.field} ${order.direction}`.trim();
 }

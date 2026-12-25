@@ -1,4 +1,5 @@
 export const PENCE_PER_POUND = 100;
+
 export const PENCE_DIGITS = 2;
 
 const SECONDS_PER_MINUTE = 60;

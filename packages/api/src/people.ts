@@ -1,11 +1,11 @@
 import type { Me, User } from '@budget/core';
 import { asc, eq, sql } from 'drizzle-orm';
-import { OWNER_ID, secretsMatch } from './auth.ts';
+import { OWNER_ID, areSecretsEqual } from './auth.ts';
 import { budgetSchemaName, dropBudget } from './db/budget-schema.ts';
 import type { Database } from './db/client.ts';
 import { users } from './db/shared-schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
-import { KEY_BYTES, SALT_BYTES, hashPassword, passwordMatches, savedPassword } from './passwords.ts';
+import { KEY_BYTES, SALT_BYTES, hashPassword, isPasswordCorrect, savedPassword } from './passwords.ts';
 import { toIso } from './repository/shared.ts';
 import { Seal } from './seal.ts';
 
@@ -20,15 +20,29 @@ const NOBODY = savedPassword(Buffer.alloc(SALT_BYTES), Buffer.alloc(KEY_BYTES));
 
 const isOwner = (person: Person) => person.id === OWNER_ID;
 
+interface PeopleParts {
+  db: Database;
+  appPassword: string;
+  authSecret: string;
+}
+
 export class People {
   private readonly seal: Seal;
+  private readonly db: Database;
+  private readonly appPassword: string;
 
-  constructor(
-    private readonly db: Database,
-    private readonly appPassword: string,
-    authSecret: string,
-  ) {
+  constructor({ db, appPassword, authSecret }: PeopleParts) {
+    this.db = db;
+    this.appPassword = appPassword;
     this.seal = new Seal('monzo-client', authSecret);
+  }
+
+  private async nameIsFree(name: string, id?: string): Promise<void> {
+    const [taken] = await this.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(sql`lower(${users.name})`, name.toLowerCase()));
+    if (taken && taken.id !== id) throw new BadRequestError(`Someone is already called ${name}`);
   }
 
   async ensureOwner(name: string): Promise<void> {
@@ -53,26 +67,19 @@ export class People {
       .from(users)
       .where(name === undefined ? eq(users.id, OWNER_ID) : eq(sql`lower(${users.name})`, name.toLowerCase()));
     if (!person) {
-      await passwordMatches(password, NOBODY);
+      await isPasswordCorrect(password, NOBODY);
       return null;
     }
     return (await this.hasPassword(person, password)) ? person : null;
   }
 
   async hasPassword(person: Person, password: string): Promise<boolean> {
-    if (person.passwordHash !== null) return passwordMatches(password, person.passwordHash);
-    return isOwner(person) && secretsMatch(password, this.appPassword);
+    return person.passwordHash === null
+      ? isOwner(person) && areSecretsEqual(password, this.appPassword)
+      : isPasswordCorrect(password, person.passwordHash);
   }
 
-  private async nameIsFree(name: string, id?: string): Promise<void> {
-    const [taken] = await this.db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(sql`lower(${users.name})`, name.toLowerCase()));
-    if (taken && taken.id !== id) throw new BadRequestError(`Someone is already called ${name}`);
-  }
-
-  async add(name: string, password: string, now: Date): Promise<Person> {
+  async add({ name, password, now }: { name: string; password: string; now: Date }): Promise<Person> {
     await this.nameIsFree(name);
     const [person] = await this.db
       .insert(users)

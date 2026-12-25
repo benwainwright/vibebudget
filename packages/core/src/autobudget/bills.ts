@@ -18,9 +18,14 @@ export function unpaidBillsByDay(
   knownCategories: ReadonlySet<string>,
 ): ReadonlyMap<IsoDate, readonly Bill[]> {
   const bills = schedules.flatMap((schedule) =>
-    unpaidPayments(schedule, paid.get(schedule.id) ?? [], addDays(today, -LATE_DAYS), addDays(today, HORIZON_DAYS)).flatMap((payment) =>
+    unpaidPayments({
+      schedule,
+      paid: paid.get(schedule.id) ?? [],
+      from: addDays(today, -LATE_DAYS),
+      to: addDays(today, HORIZON_DAYS),
+    }).flatMap((payment) =>
       shares(schedule, payment).flatMap(({ categoryId, amount }): Bill[] =>
-        amount !== null && amount < 0 && categoryId !== null && knownCategories.has(categoryId)
+        categoryId !== null && amount !== null && amount < 0 && knownCategories.has(categoryId)
           ? [{ date: payment.date, name: schedule.name, categoryId, cost: -amount }]
           : [],
       ),

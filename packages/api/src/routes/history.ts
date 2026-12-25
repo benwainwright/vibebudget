@@ -22,13 +22,13 @@ function entry(row: HistoryRow, now: Date): HistoryEntry {
 }
 
 export function historyRoutes({ repository, now }: AppContext) {
-  return new Hono().get('/history', zValidator('query', historyQuerySchema), async (c) => {
-    const { show, before, beforeId } = c.req.valid('query');
+  return new Hono().get('/history', zValidator('query', historyQuerySchema), async (request) => {
+    const { show, before, beforeId } = request.req.valid('query');
     const after = before && beforeId ? { before, beforeId } : null;
-    const rows = await repository.history.history(show, HISTORY_PAGE_SIZE + 1, after);
+    const rows = await repository.history.history({ show, limit: HISTORY_PAGE_SIZE + 1, after });
     const page = rows.slice(0, HISTORY_PAGE_SIZE);
     const last = page.at(-1);
     const next: HistoryCursor | null = rows.length > page.length && last ? { before: last.at, beforeId: last.id } : null;
-    return c.json({ entries: page.map((row) => entry(row, now())), next }, HttpStatus.Ok);
+    return request.json({ entries: page.map((row) => entry(row, now())), next }, HttpStatus.Ok);
   });
 }

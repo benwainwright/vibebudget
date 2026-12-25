@@ -33,7 +33,7 @@ import type { UpcomingRange } from './upcomingRange.ts';
 export const TRANSACTION_PAGE_SIZE = 100;
 
 export interface TransactionFilters {
-  accountId?: string;
+  accountId?: string | undefined;
   q?: string;
   sort?: TransactionSort;
   order?: SortOrder;
@@ -46,17 +46,17 @@ export interface ReportActivityFilter {
   categoryIds: (string | null)[];
 }
 
-export const newestFirst = ({ sort = 'date', order = 'desc' }: TransactionFilters) => sort === 'date' && order === 'desc';
+export const isNewestFirst = ({ sort = 'date', order = 'desc' }: TransactionFilters) => sort === 'date' && order === 'desc';
 
-const sortParams = (filters: TransactionFilters) =>
-  newestFirst(filters) ? {} : { sort: filters.sort ?? 'date', order: filters.order ?? 'desc' };
+const sortParameters = (filters: TransactionFilters) =>
+  isNewestFirst(filters) ? {} : { sort: filters.sort ?? 'date', order: filters.order ?? 'desc' };
 
 const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, q } = filters;
+  const { accountId, q: query } = filters;
   return {
-    ...(accountId ? { accountId } : {}),
-    ...(q ? { q } : {}),
-    ...sortParams(filters),
+    ...(accountId && { accountId }),
+    ...(query && { q: query }),
+    ...sortParameters(filters),
   };
 };
 
@@ -217,10 +217,10 @@ export const queries = {
           client.transactions.$get({
             query: {
               limit: String(TRANSACTION_PAGE_SIZE),
-              ...(pageParam ? { cursor: pageParam } : {}),
-              ...(filters.accountId ? { accountId: filters.accountId } : {}),
-              ...(filters.q ? { q: filters.q } : {}),
-              ...sortParams(filters),
+              ...(pageParam && { cursor: pageParam }),
+              ...(filters.accountId && { accountId: filters.accountId }),
+              ...(filters.q && { q: filters.q }),
+              ...sortParameters(filters),
             },
           }),
         ),
@@ -256,12 +256,12 @@ export function useCheckWebhooks() {
 export const useRules = () => useQuery(queries.rules());
 export const useRecurring = () => useQuery(queries.recurring());
 export const useUpcoming = (range: UpcomingRange) => useQuery(queries.upcoming(range));
-export const useScheduleSuggestions = (scope: 'recent' | 'all', enabled = true) =>
-  useQuery({ ...queries.scheduleSuggestions(scope), enabled });
+export const useScheduleSuggestions = (scope: 'recent' | 'all', isEnabled = true) =>
+  useQuery({ ...queries.scheduleSuggestions(scope), enabled: isEnabled });
 export const usePots = () => useQuery(queries.pots());
 export const useTags = () => useQuery(queries.tags());
 export const usePayees = () => useQuery(queries.payees());
-export const useSimilarPayees = (enabled: boolean) => useQuery({ ...queries.similarPayees(), enabled });
+export const useSimilarPayees = (isEnabled: boolean) => useQuery({ ...queries.similarPayees(), enabled: isEnabled });
 export const useDashboard = () => useQuery(queries.dashboard());
 export const usePotList = () => useQuery(queries.potList());
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
@@ -277,8 +277,8 @@ export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairO
 export const useForecast = (ahead: ForecastAhead) => useQuery(queries.forecast(ahead));
 export const useScenarios = () => useQuery(queries.scenarios());
 export const useScenarioBase = () => useQuery(queries.scenarioBase());
-export const useTransactions = (filters: TransactionFilters, enabled = true) =>
-  useInfiniteQuery({ ...queries.transactions(filters), enabled });
+export const useTransactions = (filters: TransactionFilters, isEnabled = true) =>
+  useInfiniteQuery({ ...queries.transactions(filters), enabled: isEnabled });
 
 export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
   '/': (queryClient) => [queryClient.prefetchQuery(queries.dashboard()), queryClient.prefetchQuery(queries.accounts())],
@@ -332,7 +332,7 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
   const keys = options.affects;
   return useMutation({
     mutationFn: options.mutationFn,
-    ...(options.scope ? { scope: { id: options.scope } } : {}),
+    ...(options.scope && { scope: { id: options.scope } }),
     onMutate: async (input: TInput) => {
       await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
       const snapshot = keys.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));
@@ -409,10 +409,10 @@ async function syncPotsIfOn(queryClient: QueryClient) {
   if (paid && paid.imported > 0) await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   const status = await queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 }).catch(() => null);
   if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;
-  let settled = false;
+  let isSettled = false;
   const settle = (then: () => void) => () => {
-    if (settled) return;
-    settled = true;
+    if (isSettled) return;
+    isSettled = true;
     stopWaitingPotSync(queryClient);
     then();
   };
@@ -568,7 +568,7 @@ export function useSyncAccount() {
     mutationFn: (id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })),
     onSuccess: (result) => {
       notifySuccess(`Imported ${String(result.imported)} new transaction${result.imported === 1 ? '' : 's'}`);
-      if ('autoBudget' in result) reportAutoBudget(result.autoBudget as AutoBudgetRun);
+      if ('autoBudget' in result) reportAutoBudget(result.autoBudget);
     },
     onError: notifyError,
     onSettled: () => {
@@ -579,4 +579,4 @@ export function useSyncAccount() {
 }
 
 export const useSyncingAccounts = () =>
-  useMutationState({ filters: { mutationKey: SYNC_KEY, status: 'pending' }, select: (m) => m.state.variables as string });
+  useMutationState({ filters: { mutationKey: SYNC_KEY, status: 'pending' }, select: (mutation) => mutation.state.variables as string });

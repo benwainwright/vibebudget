@@ -8,7 +8,19 @@ const groups = [
   { id: 'g1', name: 'Everyday', sortOrder: 1, potId: null },
   { id: 'g2', name: 'Bills', sortOrder: 2, potId: null },
 ];
-const category = (id: string, groupId: string, name: string, sortOrder = 1, hidden = false) => ({
+const category = ({
+  id,
+  groupId,
+  name,
+  sortOrder = 1,
+  hidden = false,
+}: {
+  id: string;
+  groupId: string;
+  name: string;
+  sortOrder?: number;
+  hidden?: boolean;
+}) => ({
   id,
   groupId,
   name,
@@ -17,14 +29,14 @@ const category = (id: string, groupId: string, name: string, sortOrder = 1, hidd
   potId: null,
 });
 const categories = [
-  category('food', 'g1', 'Groceries'),
-  category('eat', 'g1', 'Eating out', 2),
-  category('fun', 'g1', 'Fun money', 3),
-  category('old', 'g1', 'Old', 4, true),
-  category('rent', 'g2', 'Rent'),
+  category({ id: 'food', groupId: 'g1', name: 'Groceries' }),
+  category({ id: 'eat', groupId: 'g1', name: 'Eating out', sortOrder: 2 }),
+  category({ id: 'fun', groupId: 'g1', name: 'Fun money', sortOrder: 3 }),
+  category({ id: 'old', groupId: 'g1', name: 'Old', sortOrder: 4, hidden: true }),
+  category({ id: 'rent', groupId: 'g2', name: 'Rent' }),
 ];
 const line = (id: string, available: number) => ({ id, available });
-const budget = { month: currentMonth(), groups: [{ categories: [line('food', 30000), line('eat', -500), line('fun', 5000)] }] };
+const budget = { month: currentMonth(), groups: [{ categories: [line('food', 30_000), line('eat', -500), line('fun', 5000)] }] };
 const bankAccount = account({
   id: 'bank',
   name: 'Monzo',
@@ -159,7 +171,7 @@ describe('adding a transaction by hand', () => {
     await user.click(await submitButton());
     expect(await screen.findByText('Added, and paired with the bank’s transaction')).toBeInTheDocument();
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toMatchObject({
-      amount: 200000,
+      amount: 200_000,
       categoryId: 'income',
       date: '2026-12-01',
     });
@@ -257,6 +269,19 @@ describe('adding a transaction by hand', () => {
   });
 });
 
+const pending = ({ payee, amount, accountId = 'bank' }: { payee: string; amount: number; accountId?: string }) => ({
+  accountId,
+  importId: `p-${payee}`,
+  date: '2026-12-15',
+  amount,
+  payee,
+  memo: '',
+  categoryId: null,
+  transferAccountId: null,
+  chosen: false,
+  recurringId: null,
+});
+
 describe('transactions waiting for the bank', () => {
   const split = tx('Tesco', {
     id: 'split',
@@ -341,24 +366,15 @@ describe('transactions waiting for the bank', () => {
   });
 
   it('pairs one with a payment the bank hasn’t settled yet, but not a split whose amount differs', async () => {
-    const pending = (payee: string, amount: number, accountId = 'bank') => ({
-      accountId,
-      importId: `p-${payee}`,
-      date: '2026-12-15',
-      amount,
-      payee,
-      memo: '',
-      categoryId: null,
-      transferAccountId: null,
-      chosen: false,
-      recurringId: null,
-    });
     const api = base({
       'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' }), split],
       'GET /api/transactions/pret/pair-options': [],
-      'GET /api/transactions/pret/pending-options': [pending('PRET A MANGER', -1250), pending('Other', -1250, 'elsewhere')],
+      'GET /api/transactions/pret/pending-options': [
+        pending({ payee: 'PRET A MANGER', amount: -1250 }),
+        pending({ payee: 'Other', amount: -1250, accountId: 'elsewhere' }),
+      ],
       'GET /api/transactions/split/pair-options': [],
-      'GET /api/transactions/split/pending-options': [pending('TESCO', -3100)],
+      'GET /api/transactions/split/pending-options': [pending({ payee: 'TESCO', amount: -3100 })],
       'POST /api/transactions/pret/pair-pending': tx('Pret', { pendingImportId: 'p-PRET A MANGER' }),
     });
     const { user } = renderApp('/');

@@ -1,45 +1,56 @@
+import { valueFor, valueIfKnown } from '../lookup.ts';
 import type { Minor } from '../money.ts';
-import type { IsoDate } from '../month.ts';
+import type { IsoDate, Month } from '../month.ts';
 import { LONGEST_MONTH_DAYS, PENCE_DIGITS, PENCE_PER_POUND } from '../units.ts';
-import { lower, QUERY_FIELDS, type QueryField, type QueryToken } from './language.ts';
+import { lower, QUERY_FIELDS, type QueryField, type QueryFieldKind, type QueryToken } from './language.ts';
 import type { QueryValue } from './nodes.ts';
 import { ParseError } from './parse-error.ts';
 
-function money(text: string): Minor | null {
-  const match = /^£?(\d[\d,]*)(?:\.(\d{1,2}))?$/.exec(text);
-  if (!match) return null;
-  return Number((match[1] as string).replaceAll(',', '')) * PENCE_PER_POUND + Number((match[2] ?? '0').padEnd(PENCE_DIGITS, '0'));
+function readMoney(text: string): Minor | null {
+  const match = /^£?(\d[\d,]*)(?:\.(\d{1,2})$|$)/.exec(text);
+  return match
+    ? Number((match[1] as string).replaceAll(',', '')) * PENCE_PER_POUND + Number((match[2] ?? '0').padEnd(PENCE_DIGITS, '0'))
+    : null;
 }
 
-function isDate(text: string): text is IsoDate {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+function readDate(text: string): IsoDate | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
   const date = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text) ? text : null;
 }
 
-export function compareValue(field: QueryField, token: QueryToken): QueryValue {
-  const fail = (message: string): never => {
-    throw new ParseError(message, token.start, token.end);
-  };
-  const { value } = token;
-  switch (QUERY_FIELDS[field].kind) {
-    case 'money':
-      return money(value) ?? fail(`Expected an amount for ${field}, like 12.50`);
-    case 'date':
-      return isDate(value) ? value : fail(`Expected a date for ${field}, like 2026-12-31 or last month`);
-    case 'month':
-      return /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : fail(`Expected a month for ${field}, like 2026-12 or last month`);
-    case 'day': {
-      const day = /^\d{1,2}$/.test(value) ? Number(value) : 0;
-      return day >= 1 && day <= LONGEST_MONTH_DAYS ? day : fail('Expected a day of the month, 1 to 31');
-    }
-    case 'direction':
-      return ['in', 'out'].includes(lower(value)) ? lower(value) : fail('Expected in or out');
-    case 'flag':
-      return (
-        ['yes', 'true'].includes(lower(value)) || (['no', 'false'].includes(lower(value)) ? false : fail(`Expected yes or no for ${field}`))
-      );
-    case 'text':
-      return value;
-  }
+const readMonth = (text: string): Month | null => (/^\d{4}-(0[1-9]|1[0-2])$/.test(text) ? text : null);
+
+function readDay(text: string): number | null {
+  const day = /^\d{1,2}$/.test(text) ? Number(text) : 0;
+  return day >= 1 && day <= LONGEST_MONTH_DAYS ? day : null;
+}
+
+const readDirection = (text: string): string | null => (['in', 'out'].includes(lower(text)) ? lower(text) : null);
+
+const FLAGS: Partial<Record<string, boolean>> = { yes: true, true: true, no: false, false: false };
+
+const readFlag = (text: string): boolean | null => valueIfKnown(FLAGS, lower(text)) ?? null;
+
+interface ValueReader {
+  read: (text: string) => QueryValue | null;
+  expected: (field: QueryField) => string;
+}
+
+const READERS: Record<QueryFieldKind, ValueReader> = {
+  text: { read: String, expected: String },
+  money: { read: readMoney, expected: (field) => `an amount for ${field}, like 12.50` },
+  date: { read: readDate, expected: (field) => `a date for ${field}, like 2026-12-31 or last month` },
+  month: { read: readMonth, expected: (field) => `a month for ${field}, like 2026-12 or last month` },
+  day: { read: readDay, expected: () => 'a day of the month, 1 to 31' },
+  direction: { read: readDirection, expected: () => 'in or out' },
+  flag: { read: readFlag, expected: (field) => `yes or no for ${field}` },
+};
+
+export function compareValue(field: QueryField, { value, start, end }: QueryToken): QueryValue {
+  const { kind } = valueFor(QUERY_FIELDS, field);
+  const { read, expected } = valueFor(READERS, kind);
+  const result = read(value);
+  if (result === null) throw new ParseError({ message: `Expected ${expected(field)}`, start, end });
+  return result;
 }

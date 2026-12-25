@@ -15,7 +15,7 @@ export class Component {
     );
   }
 
-  async pick(within: Locator | Page, label: string, name: string | RegExp) {
+  async pick({ within, label, name }: { within: Locator | Page; label: string; name: string | RegExp }) {
     await this.settled();
     await within.getByLabel(label, { exact: true }).click();
     await expect(this.option(name)).toBeVisible();
@@ -31,12 +31,12 @@ export class Component {
     const handle = this.handle(name, within);
     const item = handle.locator('xpath=ancestor::*[@data-dragging][1]');
     const [from, box] = await Promise.all([handle.boundingBox(), item.boundingBox()]);
-    const x = from!.x + from!.width / 2;
-    const y = from!.y + from!.height / 2;
-    await this.page.mouse.move(x, y);
+    const fromX = from!.x + from!.width / 2;
+    const fromY = from!.y + from!.height / 2;
+    await this.page.mouse.move(fromX, fromY);
     await this.page.mouse.down();
-    await this.page.mouse.move(x, y - 10, { steps: 2 });
-    await this.page.mouse.move(x, y - box!.height, { steps: 10 });
+    await this.page.mouse.move(fromX, fromY - 10, { steps: 2 });
+    await this.page.mouse.move(fromX, fromY - box!.height, { steps: 10 });
     await this.page.mouse.up();
     await expect(item).toHaveAttribute('data-dragging', 'false');
     await expect.poll(async () => (await handle.boundingBox())!.y).toBeLessThan(from!.y - box!.height / 2);

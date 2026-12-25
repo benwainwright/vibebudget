@@ -1,17 +1,25 @@
 import { computeBudget, linesOf, type BudgetInput } from '../budget/index.ts';
-import type { Minor } from '../money.ts';
+import { sum, type Minor } from '../money.ts';
 import { addDays, addMonths, monthOf, type IsoDate, type Month } from '../month.ts';
 import { isShortTarget, shareDate, targetDates, type TargetRule } from '../targets.ts';
 import type { BudgetCategoryLine } from '../types.ts';
 import type { ForecastDay, ForecastInput } from './types.ts';
 
 const longLines = (budget: BudgetInput, month: Month): BudgetCategoryLine[] =>
-  linesOf(computeBudget(budget, month)).filter((line) => line.targetRule !== null && !isShortTarget(line.targetRule) && line.available > 0);
+  linesOf(computeBudget({ input: budget, month })).filter(
+    (line) => line.targetRule !== null && !isShortTarget(line.targetRule) && line.available > 0,
+  );
 
 export const longHeld = (budget: BudgetInput, month: Month): Minor =>
   longLines(budget, month).reduce((total, line) => total + line.available, 0);
 
-export function startingPutAway(budget: BudgetInput, today: IsoDate, stillDue: (categoryId: string) => Minor): Map<string, Minor> {
+interface StartingPutAwayInput {
+  budget: BudgetInput;
+  today: IsoDate;
+  stillDue: (categoryId: string) => Minor;
+}
+
+export function startingPutAway({ budget, today, stillDue }: StartingPutAwayInput): Map<string, Minor> {
   const month = monthOf(today);
   return new Map(
     longLines(budget, month).map((line) => {
@@ -26,22 +34,30 @@ export function startingPutAway(budget: BudgetInput, today: IsoDate, stillDue: (
 export function spentAhead(budget: BudgetInput, today: IsoDate): Map<string, Minor> {
   const month = monthOf(today);
   const found = new Map<string, Minor>();
-  for (const line of linesOf(computeBudget(budget, month))) {
+  const lines = linesOf(computeBudget({ input: budget, month }));
+  for (const line of lines) {
     if (line.targetRule === null || !isShortTarget(line.targetRule)) continue;
-    const gone = targetDates(line.targetRule, `${month}-01`, addDays(today, -1)).length;
+    const gone = targetDates({ rule: line.targetRule, start: `${month}-01`, to: addDays(today, -1) }).length;
     found.set(line.id, Math.max(-line.activity - line.targetRule.amount * gone, 0));
   }
   return found;
 }
 
-export function pastDays({ today, opening, recent }: ForecastInput, saved: Minor, savedLastMonth: Minor): ForecastDay[] {
+interface PastDaysInput {
+  forecastInput: ForecastInput;
+  saved: Minor;
+  savedLastMonth: Minor;
+}
+
+export function pastDays({ forecastInput: { today, opening, recent }, saved, savedLastMonth }: PastDaysInput): ForecastDay[] {
   if (!recent) return [];
   const thisMonth = monthOf(today);
   const days: ForecastDay[] = [];
   for (let date = `${addMonths(thisMonth, -1)}-01`; date < today; date = addDays(date, 1)) {
-    const since = recent.reduce((total, change) => (change.date > date ? total + change.amount : total), 0);
-    const setAside = monthOf(date) === thisMonth ? saved : savedLastMonth;
-    days.push({ date, balance: opening - since - setAside, setAside });
+    const dayShown = date;
+    const since = sum(recent.filter((change) => change.date > dayShown).map((change) => change.amount));
+    const savedByThen = monthOf(date) === thisMonth ? saved : savedLastMonth;
+    days.push({ date, balance: opening - since - savedByThen, setAside: savedByThen });
   }
   return days;
 }

@@ -1,4 +1,4 @@
-import { groupBy, sum } from '@budget/core';
+import { groupBy, sum, valueFor } from '@budget/core';
 import { PART_PAYEE } from './shared.ts';
 import {
   type IsoDate,
@@ -46,12 +46,17 @@ const COUNTED: Record<ReportKind, { whole: SQL | undefined; part: SQL; sign: 1 |
   },
 };
 
-function byMonth<R extends { month: string; amount: string }, K>(
-  months: string[],
-  rows: R[],
-  keyOf: (row: R) => K,
-  sign: 1 | -1 = COUNTED.spending.sign,
-) {
+function byMonth<R extends { month: string; amount: string }, K>({
+  months,
+  rows,
+  keyOf,
+  sign = COUNTED.spending.sign,
+}: {
+  months: string[];
+  rows: R[];
+  keyOf: (row: R) => K;
+  sign?: 1 | -1;
+}) {
   return [...groupBy(rows, keyOf)].map(([key, own]) => {
     const amounts = months.map((month) => sign * sum(own.filter((row) => row.month === month).map((row) => Number(row.amount))) || 0);
     return { key, amounts, total: sum(amounts) };
@@ -86,25 +91,19 @@ interface ReportActivityRequest extends ReportDays {
 }
 
 export class ReportsStore {
-  constructor(private readonly db: Database) {}
-
-  async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
-    const days = { from, to };
-    const [rows, income] = await Promise.all([this.categoryRows('spending', days), this.categoryRows('income', days)]);
-    return { months: monthsOf(days), rows, income };
-  }
+  constructor(private readonly database: Database) {}
 
   private async categoryRows(kind: ReportKind, days: ReportDays): Promise<SpendingReport['rows']> {
     const { transactions, transactionSplits, accounts } = schema;
-    const { whole, part, sign } = COUNTED[kind];
+    const { whole, part, sign } = valueFor(COUNTED, kind);
     const [wholeSums, partSums] = await Promise.all([
-      this.db
+      this.database
         .select({ month: MONTH, categoryId: transactions.categoryId, amount: sql<string>`sum(${transactions.amount})` })
         .from(transactions)
         .innerJoin(accounts, eq(transactions.accountId, accounts.id))
         .where(and(inRange(days), whole))
         .groupBy(MONTH, transactions.categoryId),
-      this.db
+      this.database
         .select({ month: MONTH, categoryId: transactionSplits.categoryId, amount: sql<string>`sum(${transactionSplits.amount})` })
         .from(transactionSplits)
         .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
@@ -112,22 +111,14 @@ export class ReportsStore {
         .where(and(inRange(days), part))
         .groupBy(MONTH, transactionSplits.categoryId),
     ]);
-    const sums = byMonth(monthsOf(days), [...wholeSums, ...partSums], (row) => row.categoryId, sign);
+    const sums = byMonth({ months: monthsOf(days), rows: [...wholeSums, ...partSums], keyOf: (row) => row.categoryId, sign });
     return sums.map(({ key, amounts, total }) => ({ categoryId: key, amounts, total }));
-  }
-
-  async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
-    const { sign } = COUNTED[request.kind];
-    const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
-    return [...transactions, ...parts]
-      .map((row) => ({ ...row, amount: row.amount * sign }))
-      .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount || a.id.localeCompare(b.id));
   }
 
   private wholeActivity({ kind, categories, ...days }: ReportActivityRequest) {
     const { transactions, accounts } = schema;
     const inCategory = inArray(transactions.categoryId, chosenIds(categories));
-    return this.db
+    return this.database
       .select({
         ...ACTIVITY_COLUMNS,
         id: transactions.id,
@@ -138,13 +129,17 @@ export class ReportsStore {
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(
-        and(inRange(days), COUNTED[kind].whole, categories.includes(null) ? or(inCategory, isNull(transactions.categoryId)) : inCategory),
+        and(
+          inRange(days),
+          valueFor(COUNTED, kind).whole,
+          categories.includes(null) ? or(inCategory, isNull(transactions.categoryId)) : inCategory,
+        ),
       );
   }
 
   private splitActivity({ kind, categories, ...days }: ReportActivityRequest) {
     const { transactions, transactionSplits, accounts } = schema;
-    return this.db
+    return this.database
       .select({
         ...ACTIVITY_COLUMNS,
         id: transactionSplits.id,
@@ -155,25 +150,12 @@ export class ReportsStore {
       .from(transactionSplits)
       .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(and(inRange(days), COUNTED[kind].part, inArray(transactionSplits.categoryId, chosenIds(categories))));
-  }
-
-  async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
-    const days = { from, to };
-    const months = monthsOf(days);
-    const [whole, parts] = await Promise.all([this.payeeSums(days), this.splitPayeeSums(days)]);
-    const sums = [...whole, ...parts];
-    const byPayee = groupBy(sums, (row) => row.payee);
-    const countOf = (payee: string) => sum((byPayee.get(payee) as typeof sums).map((row) => row.count));
-    const rows = byMonth(months, sums, (row) => row.payee)
-      .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: countOf(key) }))
-      .sort((a, b) => b.total - a.total || a.payee.localeCompare(b.payee));
-    return { months, rows };
+      .where(and(inRange(days), valueFor(COUNTED, kind).part, inArray(transactionSplits.categoryId, chosenIds(categories))));
   }
 
   private payeeSums(days: ReportDays) {
     const { transactions, accounts } = schema;
-    return this.db
+    return this.database
       .select({ month: MONTH, payee: transactions.payee, amount: sql<string>`sum(${transactions.amount})`, count: COUNT })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
@@ -183,12 +165,39 @@ export class ReportsStore {
 
   private splitPayeeSums(days: ReportDays) {
     const { transactions, transactionSplits, accounts } = schema;
-    return this.db
+    return this.database
       .select({ month: MONTH, payee: PART_PAYEE, amount: sql<string>`sum(${transactionSplits.amount})`, count: COUNT })
       .from(transactionSplits)
       .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(and(inRange(days), COUNTED.spending.part))
       .groupBy(MONTH, PART_PAYEE);
+  }
+
+  async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
+    const days = { from, to };
+    const [rows, income] = await Promise.all([this.categoryRows('spending', days), this.categoryRows('income', days)]);
+    return { months: monthsOf(days), rows, income };
+  }
+
+  async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
+    const { sign } = COUNTED[request.kind];
+    const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
+    return [...transactions, ...parts]
+      .map((row) => ({ ...row, amount: row.amount * sign }))
+      .sort((first, second) => second.date.localeCompare(first.date) || second.amount - first.amount || first.id.localeCompare(second.id));
+  }
+
+  async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
+    const days = { from, to };
+    const months = monthsOf(days);
+    const [whole, parts] = await Promise.all([this.payeeSums(days), this.splitPayeeSums(days)]);
+    const sums = [...whole, ...parts];
+    const byPayee = groupBy(sums, (row) => row.payee);
+    const countOf = (payee: string) => sum((byPayee.get(payee) as typeof sums).map((row) => row.count));
+    const rows = byMonth({ months, rows: sums, keyOf: (row) => row.payee })
+      .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: countOf(key) }))
+      .sort((first, second) => second.total - first.total || first.payee.localeCompare(second.payee));
+    return { months, rows };
   }
 }

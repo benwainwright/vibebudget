@@ -1,4 +1,6 @@
+import { groupBy } from './collections.ts';
 import { allowedTypos } from './fuzzy.ts';
+import { sum } from './money.ts';
 
 const PREFIXES = /^(sq|sumup|sum up|zettle|izettle|iz|pp|paypal|crv|sp|tst|ccbill|gc|dd)\s*[*_]+\s*/i;
 const NOISE = new Set([
@@ -30,64 +32,67 @@ export function similarityKey(name: string): string {
   return name
     .replace(PREFIXES, '')
     .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/['’]/g, '')
+    .replaceAll('&', ' and ')
+    .replaceAll(/['’]/g, '')
     .split(/[^\p{L}\p{N}]+/u)
+
     .filter((word) => word.length > 1 && !/\d/.test(word) && !NOISE.has(word))
     .join('');
 }
 
 const MIN_LOOSE_LENGTH = 4;
 
-function alike(a: string, b: string): boolean {
-  if (a === b) return a.length > 0;
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+function areAlike(first: string, second: string): boolean {
+  if (first === second) return first.length > 0;
+  const [short, long] = first.length <= second.length ? [first, second] : [second, first];
   if (short.length < MIN_LOOSE_LENGTH) return false;
   if (long.startsWith(short)) return true;
   if (long.length - short.length > allowedTypos(short.length)) return false;
   return editDistance(long, short) <= allowedTypos(short.length);
 }
 
-function editDistance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j++) {
-      current[j] = Math.min(
-        (previous[j] as number) + 1,
-        (current[j - 1] as number) + 1,
-        (previous[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
+function editDistance(first: string, second: string): number {
+  let above = Array.from({ length: second.length + 1 }, (_item, index) => index);
+  for (let row = 1; row <= first.length; row++) {
+    const costs = [row];
+    for (let column = 1; column <= second.length; column++) {
+      const change = first[row - 1] === second[column - 1] ? 0 : 1;
+      costs.push(Math.min((above.at(column) as number) + 1, (costs.at(-1) as number) + 1, (above.at(column - 1) as number) + change));
     }
-    previous = current;
+    above = costs;
   }
-  return previous[b.length] as number;
+  return above.at(-1) as number;
 }
 
-export const pairKey = (a: string, b: string) => JSON.stringify(a < b ? [a, b] : [b, a]);
+export const pairKey = (first: string, second: string) => JSON.stringify(first < second ? [first, second] : [second, first]);
 
-export function similarPayees<T extends { name: string; count: number }>(
-  payees: readonly T[],
-  notSame: ReadonlySet<string> = new Set(),
-): T[][] {
-  const keys = payees.map((payee) => similarityKey(payee.name));
-  const parent = payees.map((_, index) => index);
-  const root = (index: number): number => {
-    while (parent[index] !== index) index = parent[index] = parent[parent[index] as number] as number;
-    return index;
-  };
-  for (let i = 0; i < payees.length; i++) {
-    for (let j = i + 1; j < payees.length; j++) {
-      if (!alike(keys[i] as string, keys[j] as string)) continue;
-      if (notSame.has(pairKey((payees[i] as T).name, (payees[j] as T).name))) continue;
-      parent[root(j)] = root(i);
+interface Counted {
+  name: string;
+  count: number;
+}
+
+function groupNumbers(payees: readonly Counted[], notSame: ReadonlySet<string>): number[] {
+  const keyed = payees.map(({ name }, index) => ({ name, index, key: similarityKey(name) }));
+  let groups = keyed.map(({ index }) => index);
+  for (const first of keyed) {
+    const others = keyed.slice(first.index + 1);
+    for (const second of others) {
+      if (!areAlike(first.key, second.key) || notSame.has(pairKey(first.name, second.name))) continue;
+      const [kept, joined] = [groups.at(first.index) as number, groups.at(second.index)];
+      groups = groups.map((group) => (group === joined ? kept : group));
     }
   }
-  const groups = new Map<number, T[]>();
-  payees.forEach((payee, index) => groups.set(root(index), [...(groups.get(root(index)) ?? []), payee]));
-  const total = (group: T[]) => group.reduce((sum, payee) => sum + payee.count, 0);
-  return [...groups.values()]
+  return groups;
+}
+
+const mostUsedFirst = (first: Counted, second: Counted) => second.count - first.count || first.name.localeCompare(second.name);
+
+const total = (group: readonly Counted[]) => sum(group.map(({ count }) => count));
+
+export function similarPayees<T extends Counted>(payees: readonly T[], notSame: ReadonlySet<string> = new Set()): T[][] {
+  const numbers = groupNumbers(payees, notSame);
+  const numbered = payees.map((payee, index) => ({ payee, number: numbers.at(index) as number }));
+  return Array.from(groupBy(numbered, ({ number }) => number).values(), (group) => group.map(({ payee }) => payee).toSorted(mostUsedFirst))
     .filter((group) => group.length > 1)
-    .map((group) => [...group].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)))
-    .sort((a, b) => total(b) - total(a) || (a[0] as T).name.localeCompare((b[0] as T).name));
+    .toSorted((first, second) => total(second) - total(first) || (first[0] as T).name.localeCompare((second[0] as T).name));
 }

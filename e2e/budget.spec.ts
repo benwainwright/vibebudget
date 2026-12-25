@@ -9,12 +9,12 @@ let api: Api;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  const { id } = await api.account('Current', 1000);
+  const { id } = await api.account({ name: 'Current', startingBalance: 1000 });
   const ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries', 'Fun'] });
-  await api.assign(ids.Rent as string, 500);
-  await api.assign(ids.Groceries as string, 200);
-  await api.transaction(id, 'Big shop', -250, { categoryId: ids.Groceries });
-  app = await App.signedIn(browser, api);
+  await api.assign({ categoryId: ids['Rent'] as string, amount: 500 });
+  await api.assign({ categoryId: ids['Groceries'] as string, amount: 200 });
+  await api.transaction({ accountId: id, payee: 'Big shop', amount: -250, fields: { categoryId: ids['Groceries'] } });
+  app = await App.signedIn({ browser, api });
   await app.budget.goto();
 });
 
@@ -28,7 +28,7 @@ test('moves money from one category to another', async () => {
   await expect(budget.readyToAssign).toContainText('£300.00');
   await expect(budget.available('Groceries')).toHaveText('-£50.00');
   await expect(app.page.getByText('You’ve overspent by £50.00 this month.')).toBeVisible();
-  await budget.moveMoney('Rent', '100', { to: 'Fun' });
+  await budget.moveMoney({ name: 'Rent', amount: '100', other: { to: 'Fun' } });
   await expect(budget.available('Rent')).toHaveText('£400.00');
   await expect(budget.available('Fun')).toHaveText('£100.00');
 });

@@ -9,13 +9,13 @@ let api: Api;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  const current = (await api.account('Current', 100)).id;
+  const current = (await api.account({ name: 'Current', startingBalance: 100 })).id;
   const ids = await api.categories({ Everyday: ['Groceries', 'Haircut'] });
-  await api.transaction(current, 'Bee Barbers', -12, { categoryId: ids.Groceries });
-  await api.transaction(current, 'Bee Barbers', -20, { categoryId: ids.Haircut });
-  await api.transaction(current, 'Bee Network', -2.5);
-  await api.transaction(current, 'Tesco', -40, { categoryId: ids.Groceries });
-  app = await App.signedIn(browser, api);
+  await api.transaction({ accountId: current, payee: 'Bee Barbers', amount: -12, fields: { categoryId: ids['Groceries'] } });
+  await api.transaction({ accountId: current, payee: 'Bee Barbers', amount: -20, fields: { categoryId: ids['Haircut'] } });
+  await api.transaction({ accountId: current, payee: 'Bee Network', amount: -2.5 });
+  await api.transaction({ accountId: current, payee: 'Tesco', amount: -40, fields: { categoryId: ids['Groceries'] } });
+  app = await App.signedIn({ browser, api });
   await app.transactions.goto();
 });
 

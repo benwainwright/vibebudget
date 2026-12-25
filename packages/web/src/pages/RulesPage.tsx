@@ -4,7 +4,7 @@ import { Alert, Button, Flex, Grid, Switch, Table, Typography } from 'antd';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../api.ts';
-import { inOrder, isUnsaved, tempId, updateList } from '../cache.ts';
+import { inOrder, isUnsaved, temporaryId, updateList } from '../cache.ts';
 import { fromChoice } from '../components/CategorySelect.tsx';
 import { DeleteButton } from '../components/DeleteButton.tsx';
 import { QueryEditor } from '../components/QueryEditor.tsx';
@@ -34,7 +34,13 @@ export interface RuleStart {
   payee?: string;
 }
 
-async function applyRules(queryClient: QueryClient, recategorise = false, ruleId = '') {
+interface ApplyRulesInput {
+  queryClient: QueryClient;
+  recategorise?: boolean;
+  ruleId?: string;
+}
+
+async function applyRules({ queryClient, recategorise = false, ruleId = '' }: ApplyRulesInput) {
   try {
     const { categorised, linked, renamed, memos } = await unwrap(client.rules.apply.$post());
     const { recategorised } = recategorise
@@ -55,7 +61,7 @@ async function applyRules(queryClient: QueryClient, recategorise = false, ruleId
   }
 }
 
-function setsCategory(statement: string): boolean {
+function isSettingCategory(statement: string): boolean {
   const parsed = parseRuleStatement(statement);
   return parsed.ok && (parsed.statement.set.category !== undefined || parsed.statement.set.transfer !== undefined);
 }
@@ -67,7 +73,9 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
   const categoryList = categories.data?.categories ?? [];
   const accountList = accounts.data ?? [];
   const action = rule ?? (initial && { query: initial.query, payee: initial.payee ?? null, memo: null, ...fromChoice(initial.categoryId) });
-  const [statement, setStatement] = useState(() => (action ? statementOf(action, categoryList, accountList) : ''));
+  const [statement, setStatement] = useState(() =>
+    action ? statementOf({ rule: action, categories: categoryList, accounts: accountList }) : '',
+  );
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
   const [overwrite, setOverwrite] = useState(false);
   const queryClient = useQueryClient();
@@ -76,23 +84,26 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       const saved = rule
         ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input }))
         : await unwrap(client.rules.$post({ json: input }));
-      if (apply) await applyRules(queryClient, overwrite, saved.id);
+      if (apply) await applyRules({ queryClient, recategorise: overwrite, ruleId: saved.id });
       return saved;
     },
     affects: [['rules']],
-    update: (queryClient, { apply: _, overwrite: __, ...input }) => {
-      updateList<Rule>(queryClient, ['rules'], (rules) =>
-        rule
-          ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...input } : existing))
-          : [...rules, { id: tempId(), sortOrder: Number.MAX_SAFE_INTEGER, ...input }],
-      );
+    update: (queryClient, { apply: _apply, overwrite: __, ...input }) => {
+      updateList<Rule>({
+        queryClient,
+        queryKey: ['rules'],
+        change: (rules) =>
+          rule
+            ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...input } : existing))
+            : [...rules, { id: temporaryId(), sortOrder: Number.MAX_SAFE_INTEGER, ...input }],
+      });
     },
   });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const apply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
-    const read = readStatement(statement, categoryList, accountList, action);
+    const isApply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
+    const read = readStatement({ text: statement, categories: categoryList, accounts: accountList, was: action });
     const input = {
       name,
       ...(read.ok ? read.rule : { query: '', categoryId: null, transferAccountId: null, payee: null, memo: null }),
@@ -103,7 +114,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       notifyError(new Error(problem));
       return;
     }
-    save.mutate({ ...input, apply, overwrite });
+    save.mutate({ ...input, apply: isApply, overwrite });
     onDone();
   };
 
@@ -113,7 +124,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
         <TextField label="Name" value={name} onChange={setName} />
         <QueryEditor value={statement} onChange={setStatement} rule />
         <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
-        {setsCategory(statement) && (
+        {isSettingCategory(statement) && (
           <SwitchField
             label="Apply to transactions that already have a category"
             description="With “Save and apply”, everything this rule matches gets its category, even where a schedule or an earlier rule gave another, apart from splits, transfers and categories you chose yourself."
@@ -135,7 +146,7 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
 }
 
 export function RulesPage() {
-  const narrow = Grid.useBreakpoint().sm === false;
+  const isNarrow = Grid.useBreakpoint().sm === false;
   const rules = useRules();
   const accounts = useAccounts();
   const categories = useCategories();
@@ -145,25 +156,29 @@ export function RulesPage() {
       unwrap(client.rules[':id'].$patch({ param: { id: input.id }, json: { enabled: input.enabled } })),
     affects: [['rules']],
     update: (queryClient, { id, enabled }) => {
-      updateList<Rule>(queryClient, ['rules'], (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)));
+      updateList<Rule>({
+        queryClient,
+        queryKey: ['rules'],
+        change: (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)),
+      });
     },
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.rules[':id'].$delete({ param: { id } })),
     affects: [['rules']],
     update: (queryClient, id) => {
-      updateList<Rule>(queryClient, ['rules'], (rules) => rules.filter((rule) => rule.id !== id));
+      updateList<Rule>({ queryClient, queryKey: ['rules'], change: (rules) => rules.filter((rule) => rule.id !== id) });
     },
   });
   const reorder = useOptimistic({
     mutationFn: (ids: string[]) => unwrap(client.rules.order.$put({ json: { ids } })),
     affects: [['rules']],
     update: (queryClient, ids) => {
-      updateList<Rule>(queryClient, ['rules'], (rules) => inOrder(rules, ids));
+      updateList<Rule>({ queryClient, queryKey: ['rules'], change: (rules) => inOrder(rules, ids) });
     },
   });
   const queryClient = useQueryClient();
-  const apply = useMutation({ mutationFn: () => applyRules(queryClient) });
+  const apply = useMutation({ mutationFn: () => applyRules({ queryClient }) });
   const list = rules.data ?? [];
   const ids = list.map((rule) => rule.id);
   const onSwitch = (rule: Rule) => (
@@ -245,26 +260,29 @@ export function RulesPage() {
           dataSource={list}
           loading={rules.isPending}
           pagination={false}
-          showHeader={!narrow}
-          size={narrow ? 'small' : undefined}
+          showHeader={!isNarrow}
+          size={isNarrow ? 'small' : undefined}
           onRow={rowTestId((rule) => `rule-${rule.name}`)}
           locale={{ emptyText: rules.data ? 'No rules yet.' : ' ' }}
           columns={[
             {
               key: 'order',
               width: 40,
-              render: (_, rule) => <DragHandle name={rule.name} disabled={isUnsaved(rule.id)} />,
+              render: (_item, rule) => <DragHandle name={rule.name} disabled={isUnsaved(rule.id)} />,
             },
             {
               title: 'Rule',
               key: 'rule',
-              render: (_, rule) => (
+              render: (_item, rule) => (
                 <div style={{ overflowWrap: 'anywhere' }}>
                   <Typography.Text strong>{rule.name}</Typography.Text>
                   <div>
-                    <QueryText rule query={statementOf(rule, categories.data?.categories ?? [], accounts.data ?? [])} />
+                    <QueryText
+                      rule
+                      query={statementOf({ rule, categories: categories.data?.categories ?? [], accounts: accounts.data ?? [] })}
+                    />
                   </div>
-                  {narrow && (
+                  {isNarrow && (
                     <Flex justify="space-between" align="center" style={{ marginTop: 6 }}>
                       {onSwitch(rule)}
                       {actions(rule)}
@@ -273,11 +291,11 @@ export function RulesPage() {
                 </div>
               ),
             },
-            ...(narrow
+            ...(isNarrow
               ? []
               : [
-                  { title: 'On', key: 'on', render: (_: unknown, rule: Rule) => onSwitch(rule) },
-                  { key: 'actions', align: 'right' as const, render: (_: unknown, rule: Rule) => actions(rule) },
+                  { title: 'On', key: 'on', render: (_item: unknown, rule: Rule) => onSwitch(rule) },
+                  { key: 'actions', align: 'right' as const, render: (_item: unknown, rule: Rule) => actions(rule) },
                 ]),
           ]}
         />

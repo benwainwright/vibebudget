@@ -11,16 +11,16 @@ import { ScenarioPanel } from './ScenarioPanel.tsx';
 const REAL = '';
 
 export function ForecastPage() {
-  const [params, setParams] = useSearchParams();
+  const [parameters, setParameters] = useSearchParams();
   const scenarios = useScenarios();
   const [editing, setEditing] = useState<{ scenario: Scenario | null } | null>(null);
-  const wanted = params.get('scenario');
+  const wanted = parameters.get('scenario');
   const scenario = scenarios.data?.find((each) => each.id === wanted) ?? null;
   const show = (id: string) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(parameters);
     if (id === REAL) next.delete('scenario');
     else next.set('scenario', id);
-    setParams(next, { replace: true });
+    setParameters(next, { replace: true });
   };
   return (
     <Flex vertical gap={16}>

@@ -9,7 +9,7 @@ import type { Database } from '../db/client.ts';
 
 export const ACCESS_TOKEN_PREFIX = 'budget_pat_';
 
-export const accessTokenPerson = (token: string): string => token.split('.')[1] ?? OWNER_ID;
+export const accessTokenPerson = (token: string): string => token.split('.', 2)[1] ?? OWNER_ID;
 
 const TOKEN_BYTES = 32;
 
@@ -23,12 +23,18 @@ const summary = (row: typeof schema.accessTokens.$inferSelect): AccessToken => (
   lastUsedAt: row.lastUsedAt && new Date(row.lastUsedAt).toISOString(),
 });
 
-export class AccessTokensStore {
-  constructor(private readonly db: Database) {}
+interface CreateAccessTokenInput2 {
+  input: CreateAccessTokenInput;
+  now: Date;
+  personId: string;
+}
 
-  async createAccessToken(input: CreateAccessTokenInput, now: Date, personId: string): Promise<AccessToken & { token: string }> {
+export class AccessTokensStore {
+  constructor(private readonly database: Database) {}
+
+  async createAccessToken({ input, now, personId }: CreateAccessTokenInput2): Promise<AccessToken & { token: string }> {
     const token = `${ACCESS_TOKEN_PREFIX}${randomBytes(TOKEN_BYTES).toString('base64url')}.${personId}`;
-    const [row] = await this.db
+    const [row] = await this.database
       .insert(schema.accessTokens)
       .values({ id: id(), name: input.name, canChange: input.canChange, hash: hashOf(token), createdAt: now.toISOString() })
       .returning();
@@ -36,15 +42,15 @@ export class AccessTokensStore {
   }
 
   async listAccessTokens(): Promise<AccessToken[]> {
-    const rows = await this.db
+    const rows = await this.database
       .select()
       .from(schema.accessTokens)
       .orderBy(asc(schema.accessTokens.createdAt), asc(schema.accessTokens.name));
-    return rows.map(summary);
+    return rows.map((row) => summary(row));
   }
 
   async deleteAccessToken(tokenId: string): Promise<void> {
-    const deleted = await this.db
+    const deleted = await this.database
       .delete(schema.accessTokens)
       .where(eq(schema.accessTokens.id, tokenId))
       .returning({ id: schema.accessTokens.id });
@@ -52,7 +58,7 @@ export class AccessTokensStore {
   }
 
   async useAccessToken(token: string, now: Date): Promise<AccessToken | null> {
-    const [row] = await this.db
+    const [row] = await this.database
       .update(schema.accessTokens)
       .set({ lastUsedAt: now.toISOString() })
       .where(eq(schema.accessTokens.hash, hashOf(token)))

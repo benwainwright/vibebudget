@@ -6,13 +6,15 @@ import { ruleSchema } from '@budget/core';
 describe('labels and forms', () => {
   it('names categories, including the reserved ones', () => {
     const categories = [{ id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
-    expect(categoryName(null, categories)).toBe('No category');
-    expect(categoryName('income', categories)).toBe('Ready to Assign');
-    expect(categoryName('transfer:cash', categories, [{ id: 'cash', name: 'Cash' } as never])).toBe('Transfer: Cash');
-    expect(categoryName('transfer:gone', categories)).toBe('Transfer: another account');
-    expect(categoryName('transfer', categories)).toBe('Transfer between accounts');
-    expect(categoryName('rent', categories)).toBe('Rent');
-    expect(categoryName('gone', categories)).toBe('Unknown category');
+    expect(categoryName({ categoryId: null, categories })).toBe('No category');
+    expect(categoryName({ categoryId: 'income', categories })).toBe('Ready to Assign');
+    expect(categoryName({ categoryId: 'transfer:cash', categories, accounts: [{ id: 'cash', name: 'Cash' } as never] })).toBe(
+      'Transfer: Cash',
+    );
+    expect(categoryName({ categoryId: 'transfer:gone', categories })).toBe('Transfer: another account');
+    expect(categoryName({ categoryId: 'transfer', categories })).toBe('Transfer between accounts');
+    expect(categoryName({ categoryId: 'rent', categories })).toBe('Rent');
+    expect(categoryName({ categoryId: 'gone', categories })).toBe('Unknown category');
   });
 
   it('reports the first schema problem', () => {

@@ -27,7 +27,9 @@ export function ChangedNote({ payment }: { payment: ExpectedPayment }) {
     ...(date === due ? [] : [formatDate(due)]),
     ...(amount === usual.amount ? [] : [usual.amount === null ? 'any amount' : money(usual.amount)]),
   ];
-  const parts = splits.map((part) => `${money(part.amount)} to ${categoryName(part.categoryId, categories.data?.categories ?? [])}`);
+  const parts = splits.map(
+    (part) => `${money(part.amount)} to ${categoryName({ categoryId: part.categoryId, categories: categories.data?.categories ?? [] })}`,
+  );
   return (
     <Muted small>
       Just this once
@@ -45,8 +47,8 @@ const sizeOf = (text: string) => {
 function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () => void }) {
   const { due, usual } = payment;
   const expected = payment.amount ?? usual.amount;
-  const comesIn = expected === null ? usual.isSalary || usual.categoryId === INCOME_CATEGORY_ID : expected > 0;
-  const sign = comesIn ? 1 : -1;
+  const isComesIn = expected === null ? usual.isSalary || usual.categoryId === INCOME_CATEGORY_ID : expected > 0;
+  const sign = isComesIn ? 1 : -1;
   const [first, ...others] = payment.splits;
   const [date, setDate] = useState(payment.date);
   const [amountText, setAmountText] = useState(payment.amount === null ? '' : toDecimalString(Math.abs(payment.amount)));
@@ -59,32 +61,35 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
 
   const save = useOptimistic({
     mutationFn: (change: PaymentChangeInput | null) => {
-      const param = { id: payment.recurringId, due };
+      const parameter = { id: payment.recurringId, due };
       const request = client.recurring[':id'].changes[':due'];
-      return change ? unwrap(request.$put({ param, json: change })) : unwrap(request.$delete({ param }));
+      return change ? unwrap(request.$put({ param: parameter, json: change })) : unwrap(request.$delete({ param: parameter }));
     },
     affects: SETTLING_AFFECTS,
     update: (queryClient, change) => {
       const changed = { ...payment, ...(change ?? { date: due, amount: usual.amount, splits: [] }) };
       updateUpcoming(queryClient, (other) => (other.recurringId === payment.recurringId && other.due === due ? changed : other));
-      updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
-        list.map((series) =>
-          series.id === payment.recurringId && series.next?.due === due ? { ...series, nextDue: changed.date, next: changed } : series,
-        ),
-      );
+      updateList<RecurringSummary>({
+        queryClient,
+        queryKey: ['recurring'],
+        change: (list) =>
+          list.map((series) =>
+            series.id === payment.recurringId && series.next?.due === due ? { ...series, nextDue: changed.date, next: changed } : series,
+          ),
+      });
     },
   });
 
-  const blank = amountText.trim() === '';
-  const size = blank ? null : sizeOf(amountText);
+  const isBlank = amountText.trim() === '';
+  const size = isBlank ? null : sizeOf(amountText);
   const sizes = lines.map((line) => sizeOf(line.amount));
   const parts = sizes.reduce<number>((sum, part) => sum + (part ?? 0), 0);
   const rest = (size ?? 0) - parts;
-  const split = lines.length > 0;
-  const valid =
+  const isSplit = lines.length > 0;
+  const isValid =
     date !== '' &&
-    (blank || Boolean(size)) &&
-    (!split || (rest > 0 && restTo !== null && lines.every((line, index) => line.categoryId !== null && sizes[index])));
+    (isBlank || Boolean(size)) &&
+    (!isSplit || (rest > 0 && restTo !== null && lines.every((line, index) => line.categoryId !== null && sizes.at(index))));
   const onTop = usual.amount !== null && size === Math.abs(usual.amount) && parts > 0 ? size + parts : null;
 
   const change = (index: number, patch: Partial<Line>) => {
@@ -98,17 +103,17 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const amount = size === null ? null : sign * size;
-    if (date === due && amount === usual.amount && !split) {
+    if (date === due && amount === usual.amount && !isSplit) {
       finish(null);
       return;
     }
     finish({
       date,
       amount,
-      splits: split
+      splits: isSplit
         ? [
             { categoryId: restTo as string, amount: sign * rest },
-            ...lines.map((line, index) => ({ categoryId: line.categoryId as string, amount: sign * (sizes[index] as number) })),
+            ...lines.map((line, index) => ({ categoryId: line.categoryId as string, amount: sign * (sizes.at(index) as number) })),
           ]
         : [],
     });
@@ -128,13 +133,13 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
             description={date === due ? undefined : `Usually ${formatDate(due)}`}
           />
           <TextField
-            label={comesIn ? 'Amount in' : 'Amount out'}
+            label={isComesIn ? 'Amount in' : 'Amount out'}
             inputMode="decimal"
             placeholder="Any amount"
             value={amountText}
             onChange={setAmountText}
             style={{ flex: 1, minWidth: 0 }}
-            error={!blank && size === null ? 'Not a number' : undefined}
+            error={!isBlank && size === null ? 'Not a number' : undefined}
           />
         </Flex>
         {lines.map((line, index) => (
@@ -156,13 +161,13 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
                   change(index, { amount });
                 }}
                 style={{ flex: 1 }}
-                error={line.amount.trim() !== '' && sizes[index] === null ? 'Not a number' : undefined}
+                error={line.amount.trim() !== '' && sizes.at(index) === null ? 'Not a number' : undefined}
               />
               <Button
                 icon={<CloseOutlined aria-hidden />}
                 aria-label={`Remove part ${String(index + 1)}`}
                 onClick={() => {
-                  setLines(lines.filter((_, position) => position !== index));
+                  setLines(lines.filter((_item, position) => position !== index));
                 }}
               />
             </Flex>
@@ -179,11 +184,11 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
             On top of the usual: make it {money(onTop)}
           </Button>
         )}
-        {split && (
+        {isSplit && (
           <Flex vertical gap={4} className="sheet-part" data-testid="rest">
             <CategorySelect {...picker} label="The rest goes to" value={restTo} onChange={setRestTo} />
             <Typography.Text>
-              {blank ? (
+              {isBlank ? (
                 <Typography.Text type="danger">Enter the whole amount to split it</Typography.Text>
               ) : rest <= 0 ? (
                 <Typography.Text type="danger">The parts leave nothing for the rest</Typography.Text>
@@ -201,9 +206,9 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
             setLines([...lines, { categoryId: null, amount: '' }]);
           }}
         >
-          {split ? 'Add another part' : 'Split it'}
+          {isSplit ? 'Add another part' : 'Split it'}
         </Button>
-        <Button block type="primary" size="large" htmlType="submit" disabled={!valid}>
+        <Button block type="primary" size="large" htmlType="submit" disabled={!isValid}>
           Save for this payment
         </Button>
         {isChanged(payment) && (

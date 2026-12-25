@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoClient, MonzoError, type MonzoTransaction } from '../src/monzo/client.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
-import { createTestApp, NOW } from './helpers.ts';
+import { databaseOf, createTestApp, NOW } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 interface Item {
@@ -14,60 +14,60 @@ interface Item {
   categoryId: string | null;
 }
 
-let m: TestApp;
+let monzoApp: TestApp;
 let monzo: string;
 
 beforeEach(async () => {
-  m = await createTestApp({ cronSecret: 'cron-secret' });
+  monzoApp = await createTestApp({ cronSecret: 'cron-secret' });
   monzo = await link();
-  const { db } = m.repository as unknown as { db: { execute: (query: unknown) => Promise<unknown> } };
-  await db.execute(sql`update accounts set created_at = ${NOW.toISOString()} where pot_of is not null`);
+  const database = databaseOf(monzoApp.repository);
+  await database.execute(sql`update accounts set created_at = ${NOW.toISOString()} where pot_of is not null`);
   at('2026-12-14T13:00:00Z');
 });
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await m.close();
+  await monzoApp.close();
 });
 
 let paidAt = '';
 const at = (time: string) => {
   paidAt = time;
-  m.setNow(new Date(Date.parse(time) + 60_000));
+  monzoApp.setNow(new Date(Date.parse(time) + 60_000));
 };
 
 async function link(): Promise<string> {
-  const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
+  const started = await monzoApp.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
-  const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
+  const callback = new URL((await monzoApp.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
   const path = `/bank/links/${String(callback.searchParams.get('state'))}/complete`;
   const code = callback.searchParams.get('code');
-  expect((await m.call('POST', path, { code })).status).toBe(409);
-  return (await m.call('POST', path, { code })).body.accountIds[0];
+  expect((await monzoApp.call('POST', path, { code })).status).toBe(409);
+  return (await monzoApp.call('POST', path, { code })).body.accountIds[0];
 }
 
 const post = (path: string, body: unknown = {}) =>
-  m.monzoMock.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  monzoApp.monzoMock.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 async function pay(name: string, amount: string, { pot = 'holiday', pending = false } = {}) {
   expect((await post(`/mock/pots/pot_mock_${pot}/payments`, { name, amount, pending })).status).toBe(201);
 }
 
-const sync = async () => (await m.call('POST', `/accounts/${monzo}/sync`)).body;
+const sync = async () => (await monzoApp.call('POST', `/accounts/${monzo}/sync`)).body;
 const accounts = async () =>
-  (await m.call('GET', '/accounts')).body as { id: string; name: string; balance: number; bankBalance: number; pot: unknown }[];
+  (await monzoApp.call('GET', '/accounts')).body as { id: string; name: string; balance: number; bankBalance: number; pot: unknown }[];
 const account = async (name: string) => (await accounts()).find((candidate) => candidate.pot && candidate.name === name)!;
 const ledger = async (name: string) =>
-  ((await m.call('GET', `/transactions?accountId=${(await account(name)).id}`)).body.items as Item[]).map((item) => [
+  ((await monzoApp.call('GET', `/transactions?accountId=${(await account(name)).id}`)).body.items as Item[]).map((item) => [
     item.payee,
     item.amount,
     item.categoryId,
   ]);
 
 async function category(name: string, potId: string) {
-  const group = (await m.call('POST', '/groups', { name })).body;
-  const made = (await m.call('POST', '/categories', { groupId: group.id, name })).body;
-  await m.call('PATCH', `/categories/${String(made.id)}`, { potId });
+  const group = (await monzoApp.call('POST', '/groups', { name })).body;
+  const made = (await monzoApp.call('POST', '/categories', { groupId: group.id, name })).body;
+  await monzoApp.call('PATCH', `/categories/${String(made.id)}`, { potId });
   return made.id as string;
 }
 
@@ -85,12 +85,12 @@ describe('card payments made from a pot', () => {
 
   it('come into the pot’s ledger at the next sync, once, and count as spending', async () => {
     const trips = await category('Trips', 'pot_mock_holiday');
-    await m.call('POST', '/rules', { name: 'Trains', query: 'payee = "Train Co"', categoryId: trips });
+    await monzoApp.call('POST', '/rules', { name: 'Trains', query: 'payee = "Train Co"', categoryId: trips });
     await pay('Train Co', '-20.00');
     expect((await sync()).imported).toBe(1);
     expect(await ledger('Holiday')).toEqual([
       ['Train Co', -2000, trips],
-      ['Transfer', 10000, TRANSFER_CATEGORY_ID],
+      ['Transfer', 10_000, TRANSFER_CATEGORY_ID],
     ]);
     expect(await account('Holiday')).toMatchObject({ balance: 8000, bankBalance: 8000 });
     expect((await sync()).imported).toBe(0);
@@ -104,15 +104,15 @@ describe('card payments made from a pot', () => {
     await pay('Hotel', '-30.00', { pending: true });
     expect((await sync()).imported).toBe(0);
     const { id } = await account('Holiday');
-    const [pending] = (await m.call('GET', `/pending?accountId=${id}`)).body;
+    const [pending] = (await monzoApp.call('GET', `/pending?accountId=${id}`)).body;
     expect(pending).toMatchObject({ payee: 'Hotel', amount: -3000 });
-    expect(await account('Holiday')).toMatchObject({ balance: 10000, bankBalance: 10000 });
+    expect(await account('Holiday')).toMatchObject({ balance: 10_000, bankBalance: 10_000 });
 
-    await m.call('PUT', `/pending/${id}/${String(pending.importId)}`, { categoryId: trips, transferAccountId: null });
+    await monzoApp.call('PUT', `/pending/${id}/${String(pending.importId)}`, { categoryId: trips, transferAccountId: null });
     await post('/mock/settle');
     expect((await sync()).imported).toBeGreaterThan(0);
     expect((await ledger('Holiday'))[0]).toEqual(['Hotel', -3000, trips]);
-    expect((await m.call('GET', `/pending?accountId=${id}`)).body).toEqual([]);
+    expect((await monzoApp.call('GET', `/pending?accountId=${id}`)).body).toEqual([]);
     expect(await account('Holiday')).toMatchObject({ balance: 7000, bankBalance: 7000 });
   });
 
@@ -120,8 +120,8 @@ describe('card payments made from a pot', () => {
     await pay('Hotel', '-30.00', { pending: true });
     await sync();
     const { id } = await account('Holiday');
-    const [pending] = (await m.call('GET', `/pending?accountId=${id}`)).body;
-    await m.call('POST', `/pending/${id}/${String(pending.importId)}/settle`);
+    const [pending] = (await monzoApp.call('GET', `/pending?accountId=${id}`)).body;
+    await monzoApp.call('POST', `/pending/${id}/${String(pending.importId)}/settle`);
     await sync();
     expect(await account('Holiday')).toMatchObject({ balance: 7000, bankBalance: 7000 });
   });
@@ -129,7 +129,7 @@ describe('card payments made from a pot', () => {
   it('become the one typed in by hand, when there is one', async () => {
     const { id } = await account('Holiday');
     const trips = await category('Trips', 'pot_mock_holiday');
-    await m.call('POST', '/transactions/by-hand', {
+    await monzoApp.call('POST', '/transactions/by-hand', {
       accountId: id,
       date: '2026-12-14',
       payee: 'Train',
@@ -144,14 +144,14 @@ describe('card payments made from a pot', () => {
   });
 
   it('are never taken for a move of the same amount, whichever comes first', async () => {
-    await m.bank.movePot(monzo, 'pot_mock_holiday', -1500, 'before');
+    await monzoApp.bank.movePot({ accountId: monzo, potId: 'pot_mock_holiday', amount: -1500, dedupeId: 'before' });
     await sync();
     await pay('Museum', '-15.00');
     await sync();
     expect(await account('Holiday')).toMatchObject({ balance: 7000, bankBalance: 7000 });
     await pay('Gallery', '-12.00');
     await sync();
-    await m.bank.movePot(monzo, 'pot_mock_holiday', -1200, 'after');
+    await monzoApp.bank.movePot({ accountId: monzo, potId: 'pot_mock_holiday', amount: -1200, dedupeId: 'after' });
     await sync();
     expect(await account('Holiday')).toMatchObject({ balance: 4600, bankBalance: 4600 });
     expect((await ledger('Holiday')).filter(([, , categoryId]) => categoryId === null).map(([payee]) => payee)).toEqual(
@@ -168,25 +168,25 @@ describe('card payments made from a pot', () => {
 
   it('are brought in before pots are synced, so the money isn’t put back', async () => {
     const trips = await category('Trips', 'pot_mock_holiday');
-    await m.call('POST', '/rules', { name: 'Trains', query: 'payee = "Train Co"', categoryId: trips });
-    await m.call('PUT', `/budget/2026-12/categories/${trips}`, { amount: 10000 });
-    await m.call('PATCH', '/pots/settings', { enabled: true });
-    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+    await monzoApp.call('POST', '/rules', { name: 'Trains', query: 'payee = "Train Co"', categoryId: trips });
+    await monzoApp.call('PUT', `/budget/2026-12/categories/${trips}`, { amount: 10_000 });
+    await monzoApp.call('PATCH', '/pots/settings', { enabled: true });
+    expect((await monzoApp.call('POST', '/pots/sync')).body.made).toEqual([]);
 
     await pay('Train Co', '-20.00');
-    expect((await m.call('POST', '/pots/payments')).body).toEqual({ imported: 1 });
-    expect((await m.call('GET', '/pots')).body.plan.transfers).toEqual([]);
+    expect((await monzoApp.call('POST', '/pots/payments')).body).toEqual({ imported: 1 });
+    expect((await monzoApp.call('GET', '/pots')).body.plan.transfers).toEqual([]);
     at('2026-12-14T14:00:00Z');
     await pay('Train Co', '-10.00');
-    expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
+    expect((await monzoApp.call('POST', '/pots/sync')).body.made).toEqual([]);
     expect((await account('Holiday')).balance).toBe(7000);
   });
 
   it('wait for a sync that says where the bank keeps them', async () => {
-    const { db } = m.repository as unknown as { db: { execute: (query: unknown) => Promise<unknown> } };
-    await db.execute(sql`delete from settings where key = 'potBankAccounts'`);
+    const database = databaseOf(monzoApp.repository);
+    await database.execute(sql`delete from settings where key = 'potBankAccounts'`);
     await pay('Train Co', '-20.00');
-    expect((await m.call('POST', '/pots/payments')).body).toEqual({ imported: 0 });
+    expect((await monzoApp.call('POST', '/pots/payments')).body).toEqual({ imported: 0 });
     expect((await sync()).imported).toBe(1);
   });
 
@@ -194,9 +194,20 @@ describe('card payments made from a pot', () => {
     await pay('Hotel', '-30.00', { pending: true });
     await sync();
     const { id } = await account('Holiday');
-    await m.call('POST', `/accounts/${monzo}/unlink`);
-    expect((await m.call('GET', `/pending?accountId=${id}`)).body).toEqual([]);
+    await monzoApp.call('POST', `/accounts/${monzo}/unlink`);
+    expect((await monzoApp.call('GET', `/pending?accountId=${id}`)).body).toEqual([]);
   });
+});
+
+const payment = (id: string, changes: Partial<MonzoTransaction>): MonzoTransaction => ({
+  id,
+  created: '2026-12-13T09:00:00Z',
+  settled: '2026-12-13T09:00:00Z',
+  amount: -100,
+  currency: 'GBP',
+  description: id.toUpperCase(),
+  scheme: 'mastercard',
+  ...changes,
 });
 
 describe('when Monzo doesn’t play along', () => {
@@ -209,27 +220,17 @@ describe('when Monzo doesn’t play along', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
     expect((await sync()).imported).toBe(0);
     expect(info).toHaveBeenCalledWith(expect.stringContaining('forbidden.verification_required'));
-    expect((await m.call('GET', '/accounts')).body.find((item: { id: string }) => item.id === monzo).bank.status).toBe('linked');
+    expect((await monzoApp.call('GET', '/accounts')).body.find((item: { id: string }) => item.id === monzo).bank.status).toBe('linked');
   });
 
   it('passes on other failures, and has nothing to bring in without an account for pots', async () => {
     vi.spyOn(MonzoProvider.prototype, 'potPayments').mockRejectedValue(new Error('offline'));
-    expect((await m.call('POST', '/pots/payments')).status).toBe(500);
-    await m.call('DELETE', `/accounts/${monzo}`);
-    expect((await m.call('POST', '/pots/payments')).body).toEqual({ imported: 0 });
+    expect((await monzoApp.call('POST', '/pots/payments')).status).toBe(500);
+    await monzoApp.call('DELETE', `/accounts/${monzo}`);
+    expect((await monzoApp.call('POST', '/pots/payments')).body).toEqual({ imported: 0 });
   });
 
   it('takes only card payments from the account behind a pot, stuck ones too', async () => {
-    const payment = (id: string, changes: Partial<MonzoTransaction>): MonzoTransaction => ({
-      id,
-      created: '2026-12-13T09:00:00Z',
-      settled: '2026-12-13T09:00:00Z',
-      amount: -100,
-      currency: 'GBP',
-      description: id.toUpperCase(),
-      scheme: 'mastercard',
-      ...changes,
-    });
     const client = {
       transactions: async () => [
         payment('paid', {}),
@@ -243,7 +244,7 @@ describe('when Monzo doesn’t play along', () => {
     } as unknown as MonzoClient;
     const tokens = { load: async () => ({ accessToken: 'a', refreshToken: 'r', expiresAt: Infinity, userId: 'u' }), save: async () => {} };
     const provider = new MonzoProvider(client, tokens, () => Date.parse('2026-12-14T12:00:00Z'));
-    const read = await provider.potPayments({ id: 'pot_1', potAccountId: 'acc_1' }, '2026-11-01T00:00:00Z', 'link');
+    const read = await provider.potPayments({ pot: { id: 'pot_1', potAccountId: 'acc_1' }, since: '2026-11-01T00:00:00Z', linkId: 'link' });
     expect(read?.settled.map(({ importId, potId }) => [importId, potId])).toEqual([
       ['paid', 'pot_1'],
       ['stuck', 'pot_1'],
@@ -252,7 +253,11 @@ describe('when Monzo doesn’t play along', () => {
 
     const offline = { transactions: () => Promise.reject(new Error('offline')) } as unknown as MonzoClient;
     await expect(
-      new MonzoProvider(offline, tokens).potPayments({ id: 'pot_1', potAccountId: 'acc_1' }, '2026-11-01T00:00:00Z', 'link'),
+      new MonzoProvider(offline, tokens).potPayments({
+        pot: { id: 'pot_1', potAccountId: 'acc_1' },
+        since: '2026-11-01T00:00:00Z',
+        linkId: 'link',
+      }),
     ).rejects.toThrow('offline');
   });
 });

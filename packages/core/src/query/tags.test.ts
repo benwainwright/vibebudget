@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createTransactionSchema,
+  newTransactionSchema,
   MAX_TAGS,
   normaliseTag,
   tagSchema,
@@ -19,11 +19,11 @@ describe('tags', () => {
 
   it('drops repeated tags and limits how many there are', () => {
     expect(tagsSchema.parse(['Food', 'food', ' FOOD', 'gifts'])).toEqual(['food', 'gifts']);
-    expect(tagsSchema.safeParse(Array.from({ length: MAX_TAGS + 1 }, (_, index) => `tag ${String(index)}`)).success).toBe(false);
+    expect(tagsSchema.safeParse(Array.from({ length: MAX_TAGS + 1 }, (_item, index) => `tag ${String(index)}`)).success).toBe(false);
   });
 
   it('gives new transactions an empty note and no tags, and lets them be changed', () => {
-    const created = createTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 });
+    const created = newTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 });
     expect(created).toMatchObject({ note: '', tags: [] });
     expect(updateTransactionSchema.parse({ note: '  Paid back by Sam ', tags: ['Shared'] })).toEqual({
       note: 'Paid back by Sam',

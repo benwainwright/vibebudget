@@ -14,7 +14,7 @@ export {
   type RuleSetField,
 } from './language.ts';
 export { parseQuery, withOrder, type ParsedQuery, type QueryError, type QueryNode, type QueryValue } from './parse.ts';
-export { matchesQuery, matchesQueryText, NO_NAMES, type QueryNames, type Searchable } from './match.ts';
+export { isQueryMatch, isQueryTextMatch, NO_NAMES, type QueryNames, type Searchable } from './match.ts';
 export { completeQuery, highlightQuery, quoteValue, type QueryCompletion, type QueryRole } from './complete.ts';
 export {
   completeStatement,

@@ -8,10 +8,10 @@ const pay: Payment = {
   name: 'Salary',
   date: '2026-12-27',
   due: '2026-12-27',
-  amount: 300000,
+  amount: 300_000,
   status: 'due',
   splits: [],
-  usual: { amount: 300000, categoryId: 'income', isSalary: true },
+  usual: { amount: 300_000, categoryId: 'income', isSalary: true },
 };
 const gym: Payment = {
   ...pay,
@@ -22,10 +22,10 @@ const gym: Payment = {
 };
 const early = {
   date: '2026-12-23',
-  amount: 440000,
+  amount: 440_000,
   splits: [
-    { categoryId: 'income', amount: 300000 },
-    { categoryId: 'expenses', amount: 140000 },
+    { categoryId: 'income', amount: 300_000 },
+    { categoryId: 'expenses', amount: 140_000 },
   ],
 };
 const PATH = '/api/recurring/pay/changes/2026-12-27';
@@ -56,13 +56,13 @@ function setup(payment: Payment = pay, extra: Record<string, unknown> = {}) {
         categoryId: 'income',
         query: 'payee = acme',
         sortOrder: 1,
-        amount: 300000,
+        amount: 300_000,
         anchorDate: '2026-10-27',
         isSalary: true,
         matched: 0,
         lastDate: null,
         lastAmount: null,
-        nextDue: now.date,
+        nextDue: now['date'],
         next: now,
       },
       {
@@ -85,7 +85,7 @@ function setup(payment: Payment = pay, extra: Record<string, unknown> = {}) {
       return { ok: true };
     },
     [`DELETE ${PATH}`]: () => {
-      now = { ...now, date: now.due, amount: 300000, splits: [] };
+      now = { ...now, date: now['due'], amount: 300_000, splits: [] };
       return { ok: true };
     },
     ...extra,
@@ -124,7 +124,7 @@ describe('changing one payment that’s coming up', () => {
     await user.click(sheet.getByRole('button', { name: 'On top of the usual: make it £4,400.00' }));
     expect(sheet.getByTestId('rest')).toHaveTextContent('£3,000.00');
     expect(save()).toBeDisabled();
-    await choose(user, dialog, 'Part 1 goes to', 'Expenses');
+    await choose({ user, container: dialog, label: 'Part 1 goes to', option: 'Expenses' });
     await user.click(save());
     expect(await screen.findByText(NOTE)).toBeInTheDocument();
     expect(api.sent('PUT', PATH)[0]?.body).toEqual(early);
@@ -147,7 +147,7 @@ describe('changing one payment that’s coming up', () => {
     expect(sheet.getByText('The parts leave nothing for the rest')).toBeInTheDocument();
     await user.click(sheet.getByRole('button', { name: /Add another part/ }));
     await type('Part 1 amount', '40');
-    await choose(user, dialog, 'The rest goes to', 'Fun');
+    await choose({ user, container: dialog, label: 'The rest goes to', option: 'Fun' });
     await user.click(sheet.getByRole('button', { name: 'Remove part 2' }));
     await user.click(sheet.getByRole('button', { name: 'Remove part 1' }));
     await type('Amount in', '3000');

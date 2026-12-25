@@ -8,21 +8,24 @@ const bracketed = (query: string) => {
   return parsed.ok && parsed.query?.type === 'or' ? `(${query})` : query;
 };
 
-export async function convertConditions(db: Database): Promise<number> {
+export async function convertConditions(database: Database): Promise<number> {
   let converted = 0;
   for (const table of [schema.rules, schema.recurringTransactions]) {
-    const rows = await db
+    const rows = await database
       .select({ id: table.id, conditions: table.conditions, query: table.query })
       .from(table)
       .where(isNotNull(table.conditions));
     if (rows.length === 0) continue;
     const accounts = new Map(
-      (await db.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts)).map((row) => [row.id, row.name]),
+      (await database.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts)).map((row) => [
+        row.id,
+        row.name,
+      ]),
     );
     for (const row of rows) {
       const fromConditions = conditionsToQuery(row.conditions as Condition[], (id) => accounts.get(id) ?? id);
       const query = row.query === '' ? fromConditions : `${bracketed(fromConditions)} and ${row.query}`;
-      await db.update(table).set({ query, conditions: null }).where(eq(table.id, row.id));
+      await database.update(table).set({ query, conditions: null }).where(eq(table.id, row.id));
       converted++;
     }
   }

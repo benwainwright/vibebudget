@@ -12,7 +12,7 @@ describe('coming back to the app', () => {
   const comeBack = async (state: DocumentVisibilityState = 'visible') => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
     document.dispatchEvent(new Event('visibilitychange'));
-    await new Promise((resolve) => setTimeout(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 0));
   };
 
   beforeEach(() => {
@@ -27,7 +27,7 @@ describe('coming back to the app', () => {
 
   afterEach(() => {
     stop();
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
   });
 
   it('loads a newer version, asking the server rather than any cache', async () => {
@@ -69,7 +69,7 @@ describe('coming back to the app', () => {
     await comeBack();
     expect(fetch).not.toHaveBeenCalled();
 
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     answer = async () => {
       document.body.innerHTML = '<div class="ant-drawer ant-drawer-open"></div>';
       return new Response(page('index-new.js'));

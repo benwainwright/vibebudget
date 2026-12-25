@@ -5,7 +5,7 @@ import { assignInBudget, moveInBudget, partlyFundedBy, shownGroups } from '../sr
 import { deleteWarning } from '../src/pages/transactions/rows.tsx';
 import { account, choose, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
-const line = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+const line = ({ id, name, extra = {} }: { id: string; name: string; extra?: Record<string, unknown> }) => ({
   id,
   name,
   hidden: false,
@@ -29,14 +29,14 @@ const budget = (month: string, categories: ReturnType<typeof line>[]) => ({
 
 describe('amounts typed as changes or sums', () => {
   it('adds, takes away, and works out sums', () => {
-    expect(evaluateMoneyInput('+50', 10000)).toBe(15000);
-    expect(evaluateMoneyInput('-2.50', 10000)).toBe(9750);
-    expect(evaluateMoneyInput('-50+20', 10000)).toBe(7000);
-    expect(evaluateMoneyInput('+50-20', 10000)).toBe(13000);
-    expect(evaluateMoneyInput('-5*2', 10000)).toBe(9000);
-    expect(evaluateMoneyInput('120+35.50', 0)).toBe(15550);
-    expect(evaluateMoneyInput('40*3-10/4', 0)).toBe(11750);
-    expect(evaluateMoneyInput('£1,000', 5)).toBe(100000);
+    expect(evaluateMoneyInput('+50', 10_000)).toBe(15_000);
+    expect(evaluateMoneyInput('-2.50', 10_000)).toBe(9750);
+    expect(evaluateMoneyInput('-50+20', 10_000)).toBe(7000);
+    expect(evaluateMoneyInput('+50-20', 10_000)).toBe(13_000);
+    expect(evaluateMoneyInput('-5*2', 10_000)).toBe(9000);
+    expect(evaluateMoneyInput('120+35.50', 0)).toBe(15_550);
+    expect(evaluateMoneyInput('40*3-10/4', 0)).toBe(11_750);
+    expect(evaluateMoneyInput('£1,000', 5)).toBe(100_000);
     expect(evaluateMoneyInput(' ', 5)).toBe(0);
     expect(evaluateMoneyInput('1/0', 5)).toBeNull();
     expect(evaluateMoneyInput('abc', 5)).toBeNull();
@@ -45,7 +45,7 @@ describe('amounts typed as changes or sums', () => {
 
   it('puts the amount back on Escape', async () => {
     mockApi({
-      'GET /api/budget/2026-12': budget('2026-12', [line('rent', 'Rent', { assigned: 5000, available: 5000 })]),
+      'GET /api/budget/2026-12': budget('2026-12', [line({ id: 'rent', name: 'Rent', extra: { assigned: 5000, available: 5000 } })]),
       'GET /api/accounts': [],
     });
     const { user } = renderApp('/budget/2026-12');
@@ -57,7 +57,7 @@ describe('amounts typed as changes or sums', () => {
 
   it('leaves a negative amount alone when you only pass through it', async () => {
     const api = mockApi({
-      'GET /api/budget/2026-12': budget('2026-12', [line('rent', 'Rent', { assigned: -5000, available: 0 })]),
+      'GET /api/budget/2026-12': budget('2026-12', [line({ id: 'rent', name: 'Rent', extra: { assigned: -5000, available: 0 } })]),
       'GET /api/accounts': [],
     });
     const { user } = renderApp('/budget/2026-12');
@@ -72,9 +72,11 @@ describe('amounts typed as changes or sums', () => {
   });
 });
 
+const needs = (extra: Record<string, unknown>, month = '2099-01') => partlyFundedBy(line({ id: 'a', name: 'A', extra }), month);
+
 describe('the budget', () => {
   it('moves money between categories in the cached budget', () => {
-    const month = budget('2026-12', [line('rent', 'Rent', { assigned: 100, available: 100 })]) as never;
+    const month = budget('2026-12', [line({ id: 'rent', name: 'Rent', extra: { assigned: 100, available: 100 } })]) as never;
     const moved = moveInBudget(month, { fromCategoryId: 'rent', toCategoryId: 'gone', amount: 40 });
     expect(moved.groups[0]!.categories[0]).toMatchObject({ assigned: 60, available: 60 });
   });
@@ -90,11 +92,11 @@ describe('the budget', () => {
     });
     const groups = shownGroups([
       group('mixed', [
-        line('rent', 'Rent', { assigned: 500, activity: -200, available: 300 }),
-        line('power', 'Power', { assigned: 100, activity: -150, available: -50 }),
-        line('old', 'Old', { hidden: true, assigned: 40, activity: -10, available: 30 }),
+        line({ id: 'rent', name: 'Rent', extra: { assigned: 500, activity: -200, available: 300 } }),
+        line({ id: 'power', name: 'Power', extra: { assigned: 100, activity: -150, available: -50 } }),
+        line({ id: 'old', name: 'Old', extra: { hidden: true, assigned: 40, activity: -10, available: 30 } }),
       ]),
-      group('all hidden', [line('gone', 'Gone', { hidden: true, available: -700 })]),
+      group('all hidden', [line({ id: 'gone', name: 'Gone', extra: { hidden: true, available: -700 } })]),
       group('empty', []),
     ] as never);
     expect(groups.map((shown) => shown.id)).toEqual(['mixed', 'empty']);
@@ -106,8 +108,8 @@ describe('the budget', () => {
   it('doesn’t show a hidden category that still has money', async () => {
     mockApi({
       'GET /api/budget/2026-12': budget('2026-12', [
-        line('rent', 'Rent', { available: 500 }),
-        line('water', 'Water', { hidden: true, available: 300 }),
+        line({ id: 'rent', name: 'Rent', extra: { available: 500 } }),
+        line({ id: 'water', name: 'Water', extra: { hidden: true, available: 300 } }),
       ]),
       'GET /api/accounts': [],
     });
@@ -119,26 +121,30 @@ describe('the budget', () => {
 
   it('doesn’t warn about bills in months that are over', () => {
     const bill = { name: 'Rent', date: '2025-01-20', amount: -5000, recurringId: 'r1', paid: false };
-    const past = budget('2025-01', [line('rent', 'Rent', { scheduled: [bill] })]);
-    expect(assignInBudget(past, 'rent', 100).groups[0]!.categories[0]!.billsShort).toBe(0);
+    const past = budget('2025-01', [line({ id: 'rent', name: 'Rent', extra: { scheduled: [bill] } })]);
+    expect(assignInBudget({ budget: past, categoryId: 'rent', amount: 100 }).groups[0]!.categories[0]!.billsShort).toBe(0);
   });
 
   it('leaves bills after pay day out of what a category is short as you assign', () => {
     const bills = ['2099-01-10', '2099-01-20'].map((date) => ({ name: 'Rent', date, amount: -5000, recurringId: 'r1', status: 'due' }));
-    const later = { ...budget('2099-01', [line('rent', 'Rent', { scheduled: bills })]), billsUntil: '2099-01-15' };
-    expect(assignInBudget(later, 'rent', 1000).groups[0]!.categories[0]!.billsShort).toBe(4000);
-    const owing = { ...budget('2099-01', [line('rent', 'Rent', { scheduled: bills, owedBefore: 700 })]), billsUntil: '2099-01-15' };
-    expect(assignInBudget(owing, 'rent', 1000).groups[0]!.categories[0]!.billsShort).toBe(4700);
+    const later = { ...budget('2099-01', [line({ id: 'rent', name: 'Rent', extra: { scheduled: bills } })]), billsUntil: '2099-01-15' };
+    expect(assignInBudget({ budget: later, categoryId: 'rent', amount: 1000 }).groups[0]!.categories[0]!.billsShort).toBe(4000);
+    const owing = {
+      ...budget('2099-01', [line({ id: 'rent', name: 'Rent', extra: { scheduled: bills, owedBefore: 700 } })]),
+      billsUntil: '2099-01-15',
+    };
+    expect(assignInBudget({ budget: owing, categoryId: 'rent', amount: 1000 }).groups[0]!.categories[0]!.billsShort).toBe(4700);
   });
 
   it('counts what you assign towards the target straight away', () => {
-    const month = budget('2099-01', [line('food', 'Food', { target: 5000, targetFunded: 1000, assigned: 1000, available: 1000 })]);
-    expect(assignInBudget(month, 'food', 5000).groups[0]!.categories[0]!.targetFunded).toBe(5000);
+    const month = budget('2099-01', [
+      line({ id: 'food', name: 'Food', extra: { target: 5000, targetFunded: 1000, assigned: 1000, available: 1000 } }),
+    ]);
+    expect(assignInBudget({ budget: month, categoryId: 'food', amount: 5000 }).groups[0]!.categories[0]!.targetFunded).toBe(5000);
   });
 
   it('says how much more a partly funded category needs', () => {
     const bill = { name: 'Rent', date: '2099-01-20', amount: -5000, recurringId: 'r1', status: 'due' };
-    const needs = (extra: Record<string, unknown>, month = '2099-01') => partlyFundedBy(line('a', 'A', extra), month);
     expect(needs({ available: 2000, target: 5000, targetFunded: 2000 })).toBe(3000);
     expect(needs({ available: 5000, target: 5000, targetFunded: 5000 })).toBe(0);
     expect(needs({ available: 2000, scheduled: [bill] })).toBe(3000);
@@ -153,8 +159,8 @@ describe('the budget', () => {
   it('shows partly funded categories in yellow and funded ones in green', async () => {
     mockApi({
       'GET /api/budget/2026-12': budget('2026-12', [
-        line('food', 'Food', { target: 5000, targetFunded: 2000, available: 2000 }),
-        line('fun', 'Fun', { target: 5000, targetFunded: 5000, available: 5000 }),
+        line({ id: 'food', name: 'Food', extra: { target: 5000, targetFunded: 2000, available: 2000 } }),
+        line({ id: 'fun', name: 'Fun', extra: { target: 5000, targetFunded: 5000, available: 5000 } }),
       ]),
       'GET /api/accounts': [],
     });
@@ -167,9 +173,9 @@ describe('the budget', () => {
 
   it('covers overspending from another category, and moves spare money elsewhere', async () => {
     let saved = budget('2026-12', [
-      line('rent', 'Rent', { assigned: 10000, available: 10000 }),
-      line('power', 'Power', { activity: -500, available: -500 }),
-      line('old', 'Old', { hidden: true }),
+      line({ id: 'rent', name: 'Rent', extra: { assigned: 10_000, available: 10_000 } }),
+      line({ id: 'power', name: 'Power', extra: { activity: -500, available: -500 } }),
+      line({ id: 'old', name: 'Old', extra: { hidden: true } }),
     ]);
     const api = mockApi({
       'GET /api/budget/2026-12': () => saved,
@@ -228,12 +234,12 @@ describe('the budget', () => {
   }, 20_000);
 
   it('puts everything assigned in a month back in Ready to Assign', async () => {
-    let saved = budget('2026-12', [line('rent', 'Rent', { assigned: 5000, available: 5000 })]);
+    let saved = budget('2026-12', [line({ id: 'rent', name: 'Rent', extra: { assigned: 5000, available: 5000 } })]);
     const api = mockApi({
       'GET /api/budget/2026-12': () => saved,
       'GET /api/accounts': [],
       'POST /api/budget/2026-12/reset': () => {
-        saved = assignInBudget(saved, 'rent', 0) as never;
+        saved = assignInBudget({ budget: saved, categoryId: 'rent', amount: 0 }) as never;
         return { ok: true };
       },
     });
@@ -250,14 +256,18 @@ describe('the budget', () => {
 
   it('leaves nothing available, putting unspent money back in Ready to Assign and covering overspending', async () => {
     let saved = budget('2026-12', [
-      line('rent', 'Rent', { assigned: 5000, activity: -3000, available: 2000 }),
-      line('power', 'Power', { assigned: 1000, activity: -1500, available: -500 }),
+      line({ id: 'rent', name: 'Rent', extra: { assigned: 5000, activity: -3000, available: 2000 } }),
+      line({ id: 'power', name: 'Power', extra: { assigned: 1000, activity: -1500, available: -500 } }),
     ]);
     const api = mockApi({
       'GET /api/budget/2026-12': () => saved,
       'GET /api/accounts': [],
       'POST /api/budget/2026-12/reset-available': () => {
-        saved = assignInBudget(assignInBudget(saved, 'rent', 3000), 'power', 1500) as never;
+        saved = assignInBudget({
+          budget: assignInBudget({ budget: saved, categoryId: 'rent', amount: 3000 }),
+          categoryId: 'power',
+          amount: 1500,
+        }) as never;
         return { ok: true };
       },
     });
@@ -276,9 +286,9 @@ describe('the budget', () => {
   it('refuses to move money that isn’t there, before asking the server', async () => {
     const api = mockApi({
       'GET /api/budget/2026-12': budget('2026-12', [
-        line('rent', 'Rent', { available: 0 }),
-        line('power', 'Power', { activity: -500, available: -500 }),
-        line('fun', 'Fun', { assigned: 200, available: 200 }),
+        line({ id: 'rent', name: 'Rent', extra: { available: 0 } }),
+        line({ id: 'power', name: 'Power', extra: { activity: -500, available: -500 } }),
+        line({ id: 'fun', name: 'Fun', extra: { assigned: 200, available: 200 } }),
       ]),
       'GET /api/accounts': [],
     });
@@ -304,7 +314,7 @@ describe('the budget', () => {
   }, 20_000);
 
   it('covers overspending from Ready to Assign, and opens a category’s transactions', async () => {
-    let saved = budget('2026-12', [line('power', 'Power', { activity: -500, available: -500 })]);
+    let saved = budget('2026-12', [line({ id: 'power', name: 'Power', extra: { activity: -500, available: -500 } })]);
     const api = mockApi({
       'GET /api/budget/2026-12': () => saved,
       'GET /api/accounts': [],
@@ -352,7 +362,7 @@ const tx = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   accountId: 'acc-1',
   date: '2026-12-02',
-  amount: -120000,
+  amount: -120_000,
   payee: id,
   memo: '',
   note: '',
@@ -445,7 +455,7 @@ describe('transactions', () => {
         memo: 'Deposit back',
         note: '',
         tags: [],
-        amount: 125000,
+        amount: 125_000,
       });
     });
     expect(await screen.findByTestId('transaction-Refund')).toBeInTheDocument();
@@ -505,7 +515,7 @@ describe('accounts', () => {
 
     await user.clear(name);
     await user.type(name, 'Joint');
-    await choose(user, dialog, 'Type', 'Savings');
+    await choose({ user, container: dialog, label: 'Type', option: 'Savings' });
     await user.click(within(dialog).getByLabelText(/Include in budget/));
     await user.click(within(dialog).getByLabelText(/Closed/));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -515,12 +525,12 @@ describe('accounts', () => {
   });
 
   it('shows when the bank’s balance differs, and matches it', async () => {
-    let saved = [account({ balance: 10000, bankBalance: 12500 }), account({ id: 'acc-2', name: 'Savings' })];
+    let saved = [account({ balance: 10_000, bankBalance: 12_500 }), account({ id: 'acc-2', name: 'Savings' })];
     const api = mockApi({
       'GET /api/accounts': () => saved,
       'GET /api/bank/status': { enabled: false },
       'POST /api/accounts/acc-1/reconcile': () => {
-        saved = [account({ balance: 12500, bankBalance: 12500 }), saved[1]!];
+        saved = [account({ balance: 12_500, bankBalance: 12_500 }), saved[1]!];
         return saved[0];
       },
     });
@@ -541,7 +551,7 @@ describe('accounts', () => {
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Add account' }));
     const dialog = await screen.findByRole('dialog');
-    await choose(user, dialog, 'Type', 'Credit card');
+    await choose({ user, container: dialog, label: 'Type', option: 'Credit card' });
     expect(within(dialog).getByText(/as a negative amount/)).toBeInTheDocument();
   });
 });

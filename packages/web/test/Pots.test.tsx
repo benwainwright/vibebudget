@@ -12,7 +12,7 @@ const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: 'pot-bills' },
   { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },
 ];
-const cat = (id: string, groupId: string, name: string, potId: string | null = null) => ({
+const cat = ({ id, groupId, name, potId = null }: { id: string; groupId: string; name: string; potId?: string | null }) => ({
   id,
   groupId,
   name,
@@ -20,13 +20,24 @@ const cat = (id: string, groupId: string, name: string, potId: string | null = n
   hidden: false,
   potId,
 });
-const categories = [cat('rent', 'g1', 'Rent'), cat('holiday', 'g2', 'Holiday', 'pot-holiday'), cat('games', 'g2', 'Games')];
+const categories = [
+  cat({ id: 'rent', groupId: 'g1', name: 'Rent' }),
+  cat({ id: 'holiday', groupId: 'g2', name: 'Holiday', potId: 'pot-holiday' }),
+  cat({ id: 'games', groupId: 'g2', name: 'Games' }),
+];
 const pots = [
-  { id: 'pot-bills', name: 'Bills pot', balance: 15000 },
+  { id: 'pot-bills', name: 'Bills pot', balance: 15_000 },
   { id: 'pot-holiday', name: 'Holiday', balance: 0 },
   { id: 'pot-later', name: 'Later', balance: 0 },
 ];
-const settings = { accountId: 'acc-1', laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false, keepInAccount: 10000 };
+const settings = {
+  accountId: 'acc-1',
+  laterPotId: null,
+  enabled: false,
+  rolloverDays: 0,
+  autoBudgetOnIncome: false,
+  keepInAccount: 10_000,
+};
 const status = (overrides: Record<string, unknown> = {}) => ({
   settings,
   accounts: [{ id: 'acc-1', name: 'Monzo Current Account' }],
@@ -36,7 +47,7 @@ const status = (overrides: Record<string, unknown> = {}) => ({
     pots: [],
     transfers: [
       { potId: 'pot-bills', name: 'Bills pot', amount: -5000 },
-      { potId: 'pot-holiday', name: 'Holiday', amount: 10000 },
+      { potId: 'pot-holiday', name: 'Holiday', amount: 10_000 },
     ],
     missing: ['pot-gone'],
     heldBack: 0,
@@ -132,35 +143,49 @@ describe('keeping pots when the bank can’t be reached', () => {
   });
 });
 
-describe('syncing pots after budget changes', () => {
-  const enabled = (on: boolean) => {
-    const queryClient = new QueryClient();
-    queryClient.setQueryData(queries.pots().queryKey, status({ settings: { ...settings, enabled: on } }) as never);
-    return queryClient;
-  };
+const enabled = (isOn: boolean) => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(queries.pots().queryKey, status({ settings: { ...settings, enabled: isOn } }) as never);
+  return queryClient;
+};
 
+let finish = () => {};
+
+async function noticeOnScreen() {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const api = setup(status({ settings: { ...settings, enabled: true } }), {
+    'POST /api/pots/sync': { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }] },
+  });
+  renderApp('/settings/pots');
+  await screen.findByTestId('pots');
+  schedulePotSync(enabled(true));
+  await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
+  const notice = (await screen.findByText('Moving money between pots in 15 seconds')).closest<HTMLElement>('[role="alert"]')!;
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  return { user, notice, synced: () => api.sent('POST', '/api/pots/sync').length };
+}
+
+describe('syncing pots after budget changes', () => {
   it('waits for changes to stop, shows the moves, then syncs once, and only when switched on', async () => {
     vi.useFakeTimers();
     const show = vi.spyOn(notices, 'show');
-    let switchedOn = false;
+    let isSwitchedOn = false;
     const api = mockApi({
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
-      'GET /api/pots': () => status({ settings: { ...settings, enabled: switchedOn } }),
+      'GET /api/pots': () => status({ settings: { ...settings, enabled: isSwitchedOn } }),
     });
     schedulePotSync(new QueryClient());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
 
-    switchedOn = true;
+    isSwitchedOn = true;
     const on = enabled(true);
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
-
-    let finish = () => {};
     const pending = on
       .getMutationCache()
       .build(on, { mutationFn: () => new Promise<void>((resolve) => (finish = resolve)) })
@@ -239,20 +264,6 @@ describe('syncing pots after budget changes', () => {
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
     show.mockRestore();
   });
-
-  async function noticeOnScreen() {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const api = setup(status({ settings: { ...settings, enabled: true } }), {
-      'POST /api/pots/sync': { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }] },
-    });
-    renderApp('/settings/pots');
-    await screen.findByTestId('pots');
-    schedulePotSync(enabled(true));
-    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
-    const notice = (await screen.findByText('Moving money between pots in 15 seconds')).closest<HTMLElement>('[role="alert"]')!;
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    return { user, notice, synced: () => api.sent('POST', '/api/pots/sync').length };
-  }
 
   it('makes the moves straight away when asked, and only once', async () => {
     const { notice, synced } = await noticeOnScreen();
@@ -348,8 +359,8 @@ describe('the Monzo pots settings', () => {
     expect(within(panel).getByText(/2 pots that are chosen here/)).toBeInTheDocument();
     expect(within(panel).queryByTestId('pot-history')).not.toBeInTheDocument();
 
-    await choose(user, panel, 'Account', 'Monzo Joint Account');
-    await choose(user, panel, 'Pot for later months', 'Later');
+    await choose({ user, container: panel, label: 'Account', option: 'Monzo Joint Account' });
+    await choose({ user, container: panel, label: 'Pot for later months', option: 'Later' });
     const days = within(panel).getByLabelText('Move next month’s money this many days early');
     await user.clear(days);
     await user.type(days, '3');
@@ -417,11 +428,11 @@ describe('the Monzo pots settings', () => {
     const plan = {
       ...status().plan,
       pots: [
-        { potId: 'pot-holiday', name: 'Holiday', balance: 30000, target: 0, sources: ['Holiday'], minimum: 20000, keptByMinimum: 20000 },
-        { potId: 'pot-bills', name: 'Bills pot', balance: 15000, target: 15000, sources: ['Rent'], minimum: 0, keptByMinimum: 0 },
+        { potId: 'pot-holiday', name: 'Holiday', balance: 30_000, target: 0, sources: ['Holiday'], minimum: 20_000, keptByMinimum: 20_000 },
+        { potId: 'pot-bills', name: 'Bills pot', balance: 15_000, target: 15_000, sources: ['Rent'], minimum: 0, keptByMinimum: 0 },
       ],
     };
-    const api = setup(status({ settings: { ...settings, potMinimums: { 'pot-holiday': 20000 } }, plan }), {
+    const api = setup(status({ settings: { ...settings, potMinimums: { 'pot-holiday': 20_000 } }, plan }), {
       'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => ({ ...settings, ...request.body }),
     });
     const { user } = renderApp('/settings/pots');
@@ -432,7 +443,7 @@ describe('the Monzo pots settings', () => {
     await user.type(minimum, '50');
     await user.tab();
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ potMinimums: { 'pot-holiday': 20000, 'pot-bills': 5000 } });
+      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ potMinimums: { 'pot-holiday': 20_000, 'pot-bills': 5000 } });
     });
   }, 20_000);
 
@@ -449,7 +460,7 @@ describe('the Monzo pots settings', () => {
       { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }] },
       {
         live: true,
-        plan: { ...status().plan, pots: [{ potId: 'pot-holiday', name: 'Holiday', balance: 0, target: 10000, sources: [] }] },
+        plan: { ...status().plan, pots: [{ potId: 'pot-holiday', name: 'Holiday', balance: 0, target: 10_000, sources: [] }] },
         made: [{ potId: 'pot-holiday', status: 'failed', error: 'Insufficient funds' }],
       },
       { live: true, plan: null, made: [{ potId: 'pot-x', status: 'failed', error: 'Locked' }] },

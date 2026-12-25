@@ -15,6 +15,7 @@ import {
   type QueryField,
   type QueryRole,
   type RuleSetField,
+  valueFor,
 } from '@budget/core';
 import { SearchOutlined } from '@ant-design/icons';
 import { theme, Typography } from 'antd';
@@ -32,22 +33,26 @@ const MAX_SUGGESTIONS = 8;
 const FIELDS = Object.keys(QUERY_FIELDS) as QueryField[];
 
 const fieldSuggestions = (): QuerySuggestion[] =>
-  FIELDS.map((field) => ({ kind: 'field', label: field, insert: `${field} `, detail: QUERY_FIELDS[field].description }));
+  FIELDS.map((field) => ({ kind: 'field', label: field, insert: `${field} `, detail: valueFor(QUERY_FIELDS, field).description }));
 
 export type ValueField = QueryField | RuleSetField;
 
 const isDateField = (field: ValueField | undefined) =>
   field !== undefined && field in QUERY_FIELDS && QUERY_FIELDS[field as QueryField].kind === 'date';
 
-const keyword = (label: string, detail: string, insert = `${label} `): QuerySuggestion => ({ kind: 'keyword', label, insert, detail });
+const keyword = ({ label, detail, insert = `${label} ` }: { label: string; detail: string; insert?: string }): QuerySuggestion => ({
+  kind: 'keyword',
+  label,
+  insert,
+  detail,
+});
 
 export function suggest(completion: QueryCompletion, valuesFor: (field: ValueField) => readonly string[]): QuerySuggestion[] {
   const { expect, field, prefix } = completion;
   const typed = prefix.toLowerCase();
-  let all: QuerySuggestion[];
   if (expect === 'value' || expect === 'assigned') {
     const values = [...new Set(valuesFor(field as ValueField))].filter((value) => value.toLowerCase().includes(typed));
-    values.sort((a, b) => Number(!a.toLowerCase().startsWith(typed)) - Number(!b.toLowerCase().startsWith(typed)));
+    values.sort((first, second) => Number(!first.toLowerCase().startsWith(typed)) - Number(!second.toLowerCase().startsWith(typed)));
     return values
       .filter((value) => value.toLowerCase() !== typed)
       .slice(0, MAX_SUGGESTIONS)
@@ -56,66 +61,93 @@ export function suggest(completion: QueryCompletion, valuesFor: (field: ValueFie
         return { kind: 'value', label: value, insert: completion.inList ? written : `${written} ` };
       });
   }
+  let all: QuerySuggestion[];
   switch (expect) {
-    case 'term':
-      all = [...fieldSuggestions(), keyword('not', 'Turns what follows around'), keyword('(', 'Groups clauses', '(')];
+    case 'term': {
+      all = [
+        ...fieldSuggestions(),
+        keyword({ label: 'not', detail: 'Turns what follows around' }),
+        keyword({ label: '(', detail: 'Groups clauses', insert: '(' }),
+      ];
       break;
-    case 'operator':
+    }
+    case 'operator': {
       all = operatorsFor(field as QueryField).map((operator) => ({
         kind: 'operator',
         label: operator,
         insert: operator === 'in' ? 'in [' : `${operator} `,
-        detail: QUERY_OPERATORS[operator],
+        detail: valueFor(QUERY_OPERATORS, operator),
       }));
       break;
-    case 'list':
-      all = [keyword('[', 'Starts the list', '[')];
+    }
+    case 'list': {
+      all = [keyword({ label: '[', detail: 'Starts the list', insert: '[' })];
       break;
-    case 'list-next':
-      all = [keyword(',', 'Another value', ', '), keyword(']', 'Ends the list', '] ')];
-      break;
-    case 'next':
+    }
+    case 'list-next': {
       all = [
-        keyword('and', 'Both must match'),
-        keyword('or', 'Either can match'),
-        ...(completion.open > 0 ? [keyword(')', 'Closes the group', ') ')] : []),
-        keyword('order by', 'Sorts what matches', 'order by '),
+        keyword({ label: ',', detail: 'Another value', insert: ', ' }),
+        keyword({ label: ']', detail: 'Ends the list', insert: '] ' }),
+      ];
+      break;
+    }
+    case 'next': {
+      all = [
+        keyword({ label: 'and', detail: 'Both must match' }),
+        keyword({ label: 'or', detail: 'Either can match' }),
+        ...(completion.open > 0 ? [keyword({ label: ')', detail: 'Closes the group', insert: ') ' })] : []),
+        keyword({ label: 'order by', detail: 'Sorts what matches', insert: 'order by ' }),
         ...fieldSuggestions(),
       ];
       break;
-    case 'by':
-      all = [keyword('by', 'Then the field to order by')];
+    }
+    case 'by': {
+      all = [keyword({ label: 'by', detail: 'Then the field to order by' })];
       break;
-    case 'order-field':
+    }
+    case 'order-field': {
       all = ORDER_FIELDS.map((name) => ({ kind: 'field', label: name, insert: `${name} ` }));
       break;
-    case 'direction':
-      all = [keyword('asc', 'Smallest, earliest or A first'), keyword('desc', 'Largest, latest or Z first')];
+    }
+    case 'direction': {
+      all = [
+        keyword({ label: 'asc', detail: 'Smallest, earliest or A first' }),
+        keyword({ label: 'desc', detail: 'Largest, latest or Z first' }),
+      ];
       break;
-    case 'set':
-      all = [keyword('set', 'What the rule does to what matches')];
+    }
+    case 'set': {
+      all = [keyword({ label: 'set', detail: 'What the rule does to what matches' })];
       break;
-    case 'assign':
+    }
+    case 'assign': {
       all = (Object.keys(RULE_SET_FIELDS) as RuleSetField[]).map((name) => ({
         kind: 'field',
         label: name,
         insert: `${name} `,
-        detail: RULE_SET_FIELDS[name],
+        detail: valueFor(RULE_SET_FIELDS, name),
       }));
       break;
-    case 'equals':
+    }
+    case 'equals': {
       all = [{ kind: 'operator', label: '=', insert: '= ', detail: 'Sets it to' }];
       break;
-    case 'assign-next':
-      all = [keyword('and', 'Sets something else too'), keyword('where', 'Then which transactions it applies to')];
+    }
+    case 'assign-next': {
+      all = [
+        keyword({ label: 'and', detail: 'Sets something else too' }),
+        keyword({ label: 'where', detail: 'Then which transactions it applies to' }),
+      ];
       break;
-    default:
+    }
+    default: {
       all = [];
+    }
   }
   return all.filter((item) => item.label.startsWith(typed) && item.label !== typed).slice(0, MAX_SUGGESTIONS);
 }
 
-interface Props {
+interface Properties {
   value: string;
   onSearch?: (query: string) => void;
   onChange?: (text: string) => void;
@@ -143,10 +175,10 @@ function useQueryColours(): Record<QueryRole, string> {
   };
 }
 
-function pieces(text: string, rule = false): { text: string; role: QueryRole }[] {
+function pieces(text: string, isRule = false): { text: string; role: QueryRole }[] {
   const parts: { text: string; role: QueryRole }[] = [];
   let at = 0;
-  for (const part of (rule ? highlightStatement : highlightQuery)(text)) {
+  for (const part of (isRule ? highlightStatement : highlightQuery)(text)) {
     if (part.start > at) parts.push({ text: text.slice(at, part.start), role: 'text' });
     parts.push({ text: text.slice(part.start, part.end), role: part.role });
     at = part.end;
@@ -178,7 +210,7 @@ export function QueryInput({
   label = 'Search transactions',
   placeholder = 'Search, e.g. payee ~ tesco and amount > 20',
   rule = false,
-}: Props) {
+}: Properties) {
   const grammar = GRAMMARS[rule ? 'rule' : 'search'];
   const { token } = theme.useToken();
   const colours = useQueryColours();
@@ -198,10 +230,10 @@ export function QueryInput({
 
   const parsed = grammar.parse(text);
   const completion = grammar.complete(text, cursor);
-  const open = focused && !dismissed;
-  const picking = open && (completion.expect === 'value' || completion.expect === 'assigned') && isDateField(completion.field);
-  const suggestions = open ? suggest(completion, valuesFor) : [];
-  const showing = suggestions.length > 0;
+  const isOpen = focused && !dismissed;
+  const isPicking = isOpen && (completion.expect === 'value' || completion.expect === 'assigned') && isDateField(completion.field);
+  const suggestions = isOpen ? suggest(completion, valuesFor) : [];
+  const isShowing = suggestions.length > 0;
 
   const [paused, setPaused] = useState(true);
   const [searched, setSearched] = useState(value);
@@ -234,8 +266,8 @@ export function QueryInput({
   };
 
   const accept = (suggestion: QuerySuggestion) => {
-    const joined = completion.from === 0 || /[\s([]/.test(text[completion.from - 1] as string) || /^[,\])]/.test(suggestion.insert);
-    const insert = joined ? suggestion.insert : ` ${suggestion.insert}`;
+    const isJoined = completion.from === 0 || /[\s([]/.test(text[completion.from - 1] as string) || /^[,\])]/.test(suggestion.insert);
+    const insert = isJoined ? suggestion.insert : ` ${suggestion.insert}`;
     const next = text.slice(0, completion.from) + insert + text.slice(completion.to).trimStart();
     const at = completion.from + insert.length;
     setText(next);
@@ -245,15 +277,15 @@ export function QueryInput({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (showing && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    if (isShowing && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive((current) => (current + step + suggestions.length) % suggestions.length);
-    } else if (showing && event.key === 'Tab') {
+    } else if (isShowing && event.key === 'Tab') {
       event.preventDefault();
       accept(suggestions[Math.min(active, suggestions.length - 1)] as QuerySuggestion);
     } else if (event.key === 'Escape') {
-      if (showing || picking) event.stopPropagation();
+      if (isShowing || isPicking) event.stopPropagation();
       setDismissed(true);
     } else if (event.key === 'Enter') {
       event.preventDefault();
@@ -311,10 +343,10 @@ export function QueryInput({
           ref={input}
           role="combobox"
           aria-label={label}
-          aria-expanded={showing}
+          aria-expanded={isShowing}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={showing ? `${listId}-${String(activeIndex)}` : undefined}
+          aria-activedescendant={isShowing ? `${listId}-${String(activeIndex)}` : undefined}
           aria-invalid={problem !== null}
           spellCheck={false}
           autoComplete="off"
@@ -350,7 +382,7 @@ export function QueryInput({
             fontFamily: token.fontFamilyCode,
           }}
         />
-        {(picking || showing) && (
+        {(isPicking || isShowing) && (
           <div
             style={{
               position: 'absolute',
@@ -364,7 +396,7 @@ export function QueryInput({
               alignItems: 'flex-start',
             }}
           >
-            {showing && (
+            {isShowing && (
               <ul
                 id={listId}
                 role="listbox"
@@ -417,7 +449,7 @@ export function QueryInput({
                 ))}
               </ul>
             )}
-            {picking && (
+            {isPicking && (
               <div
                 style={{
                   padding: 4,

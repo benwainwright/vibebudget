@@ -1,4 +1,4 @@
-import type { DashboardLayout, DashboardSection } from '@budget/core';
+import { definedOnly, type DashboardLayout, type DashboardSection, valueFor } from '@budget/core';
 import { DragHandle, SortableItem, SortableList } from './Sortable.tsx';
 import { Flex, Select, Switch, Typography } from 'antd';
 import { useCategories } from '../queries.ts';
@@ -26,18 +26,18 @@ function SectionRow({
   layout: DashboardLayout;
   onChange: (layout: DashboardLayout) => void;
 }) {
-  const name = SECTION_NAMES[id];
-  const shown = !layout.hidden.includes(id);
+  const name = valueFor(SECTION_NAMES, id);
+  const isShown = !layout.hidden.includes(id);
   return (
     <SortableItem id={id} role="listitem" className="customise-row" data-testid={`section-${id}`}>
       <DragHandle name={name} />
-      <Typography.Text style={{ flex: 1 }} type={shown ? undefined : 'secondary'}>
+      <Typography.Text style={{ flex: 1 }} {...definedOnly({ type: isShown ? undefined : 'secondary' })}>
         {name}
       </Typography.Text>
       <Switch
         size="small"
         aria-label={`Show ${name}`}
-        checked={shown}
+        checked={isShown}
         onChange={(show) => {
           onChange({ ...layout, hidden: show ? layout.hidden.filter((hidden) => hidden !== id) : [...layout.hidden, id] });
         }}
@@ -58,14 +58,14 @@ export function DashboardCustomiser({
   onClose: () => void;
 }) {
   const categories = useCategories();
-  const groups = [...(categories.data?.groups ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
+  const groups = (categories.data?.groups ?? []).toSorted((first, second) => first.sortOrder - second.sortOrder);
   const all = categories.data?.categories ?? [];
   const options = groups.map((group) => ({
     label: group.name,
     title: group.name,
     options: all
       .filter((category) => category.groupId === group.id)
-      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .toSorted((first, second) => first.sortOrder - second.sortOrder)
       .map((category) => ({ value: category.id, label: category.name })),
   }));
 

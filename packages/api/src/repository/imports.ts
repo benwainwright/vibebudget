@@ -31,47 +31,17 @@ function closestSide(transaction: ImportedTransaction, sides: readonly Transacti
   const distance = (side: TransactionRow) => daysApart(side.date, transaction.date);
   return sides
     .filter((side) => side.amount === transaction.amount && distance(side) <= TRANSFER_MATCH_DAYS)
-    .sort((a, b) => distance(a) - distance(b))[0];
+    .toSorted((first, second) => distance(first) - distance(second))[0];
 }
 
 export class ImportsStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
-  async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
-    if (importIds.length === 0) return new Set();
-    const rows = await this.db
-      .select({ importId: schema.transactions.importId })
-      .from(schema.transactions)
-      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
-    return new Set(rows.map((row) => row.importId as string));
-  }
-
-  async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
-    return (await this.importNew(accountId, imported)).length;
-  }
-
-  async importNew(accountId: string, imported: readonly ImportedTransaction[], { spending = false } = {}): Promise<string[]> {
-    const wanted = await this.withoutDeleted(accountId, imported);
-    await this.settleByBank(accountId, wanted);
-    const unclaimed = spending ? wanted : await this.claimTransferSides(accountId, wanted);
-    const fresh = await this.repository.typedIn.claimTypedIn(accountId, unclaimed);
-    return [
-      ...(await this.importTransfers(
-        accountId,
-        fresh.filter((transaction) => transaction.transferAccountId),
-      )),
-      ...(await this.importInBatches(
-        accountId,
-        fresh.filter((transaction) => !transaction.transferAccountId),
-      )),
-    ];
-  }
-
   private async withoutDeleted(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
-    const rows = await this.db
+    const rows = await this.database
       .select({ importId: schema.deletedImports.importId })
       .from(schema.deletedImports)
       .where(eq(schema.deletedImports.accountId, accountId));
@@ -103,11 +73,123 @@ export class ImportsStore {
     return added;
   }
 
+  private async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
+    if (arrived.length === 0) return;
+    for (const { change, frequency } of await this.plannedSplits(arrived)) {
+      const isPaidBy = (transaction: { date: string }) => isPaid({ schedule: { frequency }, due: change.date, paid: [transaction.date] });
+      const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && isPaidBy(transaction));
+      const splits = payment && fitSplits(change.splits, payment.amount);
+      if (!splits) continue;
+      const earlier = await this.earlierPayments(change.recurringId, arrived);
+      if (!earlier.some(isPaidBy)) await this.repository.splits.splitTransaction(payment.id, splits.map(wholePart));
+    }
+  }
+
+  private plannedSplits(arrived: readonly ArrivedPayment[]) {
+    const { paymentChanges, recurringTransactions } = schema;
+    const recurringIds = arrived.map((transaction) => transaction.recurringId);
+    return this.database
+      .select({ change: paymentChanges, frequency: recurringTransactions.frequency })
+      .from(paymentChanges)
+      .innerJoin(recurringTransactions, eq(paymentChanges.recurringId, recurringTransactions.id))
+      .where(and(inArray(paymentChanges.recurringId, recurringIds), sql`${paymentChanges.splits} <> '[]'::jsonb`));
+  }
+
+  private earlierPayments(recurringId: string, arrived: readonly ArrivedPayment[]) {
+    const { transactions } = schema;
+    const arrivedIds = arrived.map((transaction) => transaction.id);
+    return this.database
+      .select({ date: transactions.date })
+      .from(transactions)
+      .where(and(ON_BOOKS, eq(transactions.recurringId, recurringId), notInArray(transactions.id, arrivedIds)));
+  }
+
+  private async settleByBank(accountId: string, imported: readonly ImportedTransaction[]): Promise<void> {
+    const { transactions } = schema;
+    if (imported.length === 0) return;
+    const importIds = imported.map((transaction) => transaction.importId);
+    const byHand = await this.database
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.accountId, accountId), eq(transactions.settledByHand, true), inArray(transactions.importId, importIds)));
+    for (const row of byHand) {
+      const settled = imported.find((transaction) => transaction.importId === row.importId) as ImportedTransaction;
+      await this.settleAs(row, settled);
+    }
+  }
+
+  private async settleAs(row: TransactionRow, bank: ImportedTransaction): Promise<void> {
+    const { transactions } = schema;
+    const amount = row.categoryId === SPLIT_CATEGORY_ID ? row.amount : bank.amount;
+    await this.database.update(transactions).set({ date: bank.date, amount, settledByHand: false }).where(eq(transactions.id, row.id));
+    if (row.transferId === null) return;
+    await this.database
+      .update(transactions)
+      .set({ date: bank.date, amount: -amount })
+      .where(and(eq(transactions.id, row.transferId), eq(transactions.madeForTransfer, true)));
+  }
+
+  private async claimTransferSides(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
+    const { transactions } = schema;
+    const waiting = await this.database
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.accountId, accountId), eq(transactions.madeForTransfer, true)));
+    if (waiting.length === 0) return [...imported];
+    const known = await this.knownImports(
+      accountId,
+      imported.map((transaction) => transaction.importId),
+    );
+    const { claimed, rest } = claimEach({
+      arrived: imported,
+      waiting,
+      findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : closestSide(transaction, left)),
+    });
+    for (const { transaction, row } of claimed) {
+      const { importId, date, payee } = transaction;
+      await this.database
+        .update(transactions)
+        .set({ source: 'bank', madeForTransfer: false, importId, date, payee })
+        .where(eq(transactions.id, row.id));
+    }
+    return rest;
+  }
+
+  async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
+    if (importIds.length === 0) return new Set();
+    const rows = await this.database
+      .select({ importId: schema.transactions.importId })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
+    return new Set(rows.map((row) => row.importId as string));
+  }
+
+  async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
+    return (await this.importNew(accountId, imported)).length;
+  }
+
+  async importNew(accountId: string, imported: readonly ImportedTransaction[], { spending = false } = {}): Promise<string[]> {
+    const wanted = await this.withoutDeleted(accountId, imported);
+    await this.settleByBank(accountId, wanted);
+    const unclaimed = spending ? wanted : await this.claimTransferSides(accountId, wanted);
+    const fresh = await this.repository.typedIn.claimTypedIn(accountId, unclaimed);
+    return [
+      ...(await this.importTransfers(
+        accountId,
+        fresh.filter((transaction) => transaction.transferAccountId),
+      )),
+      ...(await this.importInBatches(
+        accountId,
+        fresh.filter((transaction) => !transaction.transferAccountId),
+      )),
+    ];
+  }
+
   async insertFromBank(accountId: string, transactions: readonly ImportedTransaction[]): Promise<{ id: string; importId: string }[]> {
-    const inserted = await this.db
+    const inserted = await this.database
       .insert(schema.transactions)
       .values(
-        transactions.map(({ transferAccountId: _, ...transaction }) => ({
+        transactions.map(({ transferAccountId: _transferAccountId, ...transaction }) => ({
           id: id(),
           accountId,
           source: 'bank' as const,
@@ -121,37 +203,6 @@ export class ImportsStore {
     return inserted as { id: string; importId: string }[];
   }
 
-  private async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
-    if (arrived.length === 0) return;
-    for (const { change, frequency } of await this.plannedSplits(arrived)) {
-      const pays = (transaction: { date: string }) => isPaid({ frequency }, change.date, [transaction.date]);
-      const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && pays(transaction));
-      const splits = payment && fitSplits(change.splits, payment.amount);
-      if (!splits) continue;
-      const earlier = await this.earlierPayments(change.recurringId, arrived);
-      if (!earlier.some(pays)) await this.repository.splits.splitTransaction(payment.id, splits.map(wholePart));
-    }
-  }
-
-  private plannedSplits(arrived: readonly ArrivedPayment[]) {
-    const { paymentChanges, recurringTransactions } = schema;
-    const recurringIds = arrived.map((transaction) => transaction.recurringId);
-    return this.db
-      .select({ change: paymentChanges, frequency: recurringTransactions.frequency })
-      .from(paymentChanges)
-      .innerJoin(recurringTransactions, eq(paymentChanges.recurringId, recurringTransactions.id))
-      .where(and(inArray(paymentChanges.recurringId, recurringIds), sql`${paymentChanges.splits} <> '[]'::jsonb`));
-  }
-
-  private earlierPayments(recurringId: string, arrived: readonly ArrivedPayment[]) {
-    const { transactions } = schema;
-    const arrivedIds = arrived.map((transaction) => transaction.id);
-    return this.db
-      .select({ date: transactions.date })
-      .from(transactions)
-      .where(and(ON_BOOKS, eq(transactions.recurringId, recurringId), notInArray(transactions.id, arrivedIds)));
-  }
-
   async settlePending(accountId: string, importId: string): Promise<Transaction> {
     const payment = (await this.repository.pending.listPending(accountId)).find((candidate) => candidate.importId === importId);
     if (!payment) throw new NotFoundError('Pending payment', importId);
@@ -159,60 +210,11 @@ export class ImportsStore {
     const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};
     await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), memo, recurringId, ...own }]);
     await this.repository.pending.removePending(accountId, importId);
-    const [row] = await this.db
+    const [row] = await this.database
       .update(schema.transactions)
       .set({ settledByHand: true })
       .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId)))
       .returning({ id: schema.transactions.id });
     return this.repository.transactions.getTransaction((row as { id: string }).id);
-  }
-
-  private async settleByBank(accountId: string, imported: readonly ImportedTransaction[]): Promise<void> {
-    const { transactions } = schema;
-    if (imported.length === 0) return;
-    const importIds = imported.map((transaction) => transaction.importId);
-    const byHand = await this.db
-      .select()
-      .from(transactions)
-      .where(and(eq(transactions.accountId, accountId), eq(transactions.settledByHand, true), inArray(transactions.importId, importIds)));
-    for (const row of byHand) {
-      const settled = imported.find((transaction) => transaction.importId === row.importId) as ImportedTransaction;
-      await this.settleAs(row, settled);
-    }
-  }
-
-  private async settleAs(row: TransactionRow, bank: ImportedTransaction): Promise<void> {
-    const { transactions } = schema;
-    const amount = row.categoryId === SPLIT_CATEGORY_ID ? row.amount : bank.amount;
-    await this.db.update(transactions).set({ date: bank.date, amount, settledByHand: false }).where(eq(transactions.id, row.id));
-    if (row.transferId === null) return;
-    await this.db
-      .update(transactions)
-      .set({ date: bank.date, amount: -amount })
-      .where(and(eq(transactions.id, row.transferId), eq(transactions.madeForTransfer, true)));
-  }
-
-  private async claimTransferSides(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
-    const { transactions } = schema;
-    const waiting = await this.db
-      .select()
-      .from(transactions)
-      .where(and(eq(transactions.accountId, accountId), eq(transactions.madeForTransfer, true)));
-    if (waiting.length === 0) return [...imported];
-    const known = await this.knownImports(
-      accountId,
-      imported.map((transaction) => transaction.importId),
-    );
-    const { claimed, rest } = claimEach(imported, waiting, (transaction, left) =>
-      known.has(transaction.importId) ? undefined : closestSide(transaction, left),
-    );
-    for (const { transaction, row } of claimed) {
-      const { importId, date, payee } = transaction;
-      await this.db
-        .update(transactions)
-        .set({ source: 'bank', madeForTransfer: false, importId, date, payee })
-        .where(eq(transactions.id, row.id));
-    }
-    return rest;
   }
 }

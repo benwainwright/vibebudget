@@ -1,15 +1,15 @@
-import type { Transaction } from '@budget/core';
+import { type Transaction, inTextOrder } from '@budget/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { browserCache, Providers } from '../src/App.tsx';
-import { adjustBalance, inOrder, isUnsaved, tempId, updateList, updateTransactions } from '../src/cache.ts';
+import { adjustBalance, inOrder, isUnsaved, temporaryId, updateList, updateTransactions } from '../src/cache.ts';
 import { assignInBudget } from '../src/pages/BudgetPage.tsx';
 import { queries, useOptimistic } from '../src/queries.ts';
 import { account, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
-const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transaction => ({
+const tx = ({ id, date, extra = {} }: { id: string; date: string; extra?: Partial<Transaction> }): Transaction => ({
   id,
   accountId: 'acc-1',
   date,
@@ -30,17 +30,22 @@ const tx = (id: string, date: string, extra: Partial<Transaction> = {}): Transac
 
 const pages = (...list: { items: Transaction[]; nextCursor: string | null }[]) => ({ pages: list, pageParams: list.map(() => null) });
 const ids = (client: QueryClient, filters: object) =>
-  (client.getQueryData(['transactions', 'list', filters]) as ReturnType<typeof pages>).pages.map((p) => p.items.map((t) => t.id));
+  (client.getQueryData(['transactions', 'list', filters]) as ReturnType<typeof pages>).pages.map((page) =>
+    page.items.map((item) => item.id),
+  );
 
 describe('cache helpers', () => {
   it('changes and removes cached transactions, dropping ones that leave a filtered list', () => {
     const client = new QueryClient();
-    client.setQueryData(['transactions', 'list', {}], pages({ items: [tx('a', '2026-12-02'), tx('b', '2026-12-01')], nextCursor: null }));
+    client.setQueryData(
+      ['transactions', 'list', {}],
+      pages({ items: [tx({ id: 'a', date: '2026-12-02' }), tx({ id: 'b', date: '2026-12-01' })], nextCursor: null }),
+    );
     client.setQueryData(['transactions', 'list', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
     client.setQueryData(
       ['transactions', 'list', { accountId: 'acc-1' }],
       pages({
-        items: [tx('c', '2026-12-03'), tx('a', '2026-12-02')],
+        items: [tx({ id: 'c', date: '2026-12-03' }), tx({ id: 'a', date: '2026-12-02' })],
         nextCursor: null,
       }),
     );
@@ -48,7 +53,9 @@ describe('cache helpers', () => {
     const activity = [{ id: 'a', payee: 'a' }];
     client.setQueryData(queries.categoryActivity('2026-12', 'rent').queryKey, activity as never);
 
-    updateTransactions(client, (t) => (t.id === 'a' ? { ...t, categoryId: 'rent', accountId: 'acc-2' } : t.id === 'b' ? null : t));
+    updateTransactions(client, (transaction) =>
+      transaction.id === 'a' ? { ...transaction, categoryId: 'rent', accountId: 'acc-2' } : transaction.id === 'b' ? null : transaction,
+    );
     expect(ids(client, { accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
     expect(client.getQueryData(queries.categoryActivity('2026-12', 'rent').queryKey)).toBe(activity);
@@ -56,15 +63,15 @@ describe('cache helpers', () => {
 
   it('adjusts balances, edits lists and orders items', () => {
     const client = new QueryClient();
-    adjustBalance(client, 'acc-1', 100);
+    adjustBalance({ queryClient: client, accountId: 'acc-1', delta: 100 });
     expect(client.getQueryData(['accounts'])).toBeUndefined();
     client.setQueryData(['accounts'], [account(), account({ id: 'acc-2' })]);
-    adjustBalance(client, 'acc-1', 100);
-    expect((client.getQueryData(['accounts']) as { balance: number }[]).map((a) => a.balance)).toEqual([10100, 10000]);
-    updateList<number>(client, ['numbers'], (list) => [...list, 1]);
+    adjustBalance({ queryClient: client, accountId: 'acc-1', delta: 100 });
+    expect((client.getQueryData(['accounts']) as { balance: number }[]).map((first) => first.balance)).toEqual([10_100, 10_000]);
+    updateList<number>({ queryClient: client, queryKey: ['numbers'], change: (list) => [...list, 1] });
     expect(client.getQueryData(['numbers'])).toBeUndefined();
     expect(inOrder([{ id: 'a' }, { id: 'b' }], ['b', 'a'])).toEqual([{ id: 'b' }, { id: 'a' }]);
-    expect(isUnsaved(tempId())).toBe(true);
+    expect(isUnsaved(temporaryId())).toBe(true);
     expect(isUnsaved('abc')).toBe(false);
   });
 
@@ -100,14 +107,16 @@ describe('cache helpers', () => {
         { id: 'g2', name: 'B', assigned: 5, activity: 0, available: 5, categories: [] },
       ],
     };
-    const after = assignInBudget(budget, 'c1', 300);
+    const after = assignInBudget({ budget, categoryId: 'c1', amount: 300 });
     expect(after).toMatchObject({ readyToAssign: 700, assigned: 300, available: 300 });
     expect(after.groups[0]).toMatchObject({ assigned: 300, available: 300 });
     expect(after.groups[0]?.categories[0]).toMatchObject({ assigned: 300, available: 300, billsShort: 200 });
     expect(after.groups[1]).toBe(budget.groups[1]);
-    expect(assignInBudget(budget, 'missing', 1)).toBe(budget);
+    expect(assignInBudget({ budget, categoryId: 'missing', amount: 1 })).toBe(budget);
   });
 });
+
+let trigger: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
 
 describe('optimistic writes', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -122,7 +131,7 @@ describe('optimistic writes', () => {
       );
     const budget = {
       ...emptyBudget('2026-12'),
-      readyToAssign: 50000,
+      readyToAssign: 50_000,
       groups: [
         {
           id: 'g1',
@@ -180,17 +189,17 @@ describe('optimistic writes', () => {
         groups: [{ id: 'g1', name: 'Bills', sortOrder: 1 }],
         categories: [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false }],
       },
-      'GET /api/transactions': page([tx('Landlord', '2026-12-02'), tx('Shop', '2026-12-01')]),
+      'GET /api/transactions': page([tx({ id: 'Landlord', date: '2026-12-02' }), tx({ id: 'Shop', date: '2026-12-01' })]),
       'PATCH /api/transactions/Landlord': () =>
         new Promise((resolve) =>
           finishers.push(() => {
-            resolve(tx('Landlord', '2026-12-02'));
+            resolve(tx({ id: 'Landlord', date: '2026-12-02' }));
           }),
         ),
       'PATCH /api/transactions/Shop': () =>
         new Promise((resolve) =>
           finishers.push(() => {
-            resolve(tx('Shop', '2026-12-01'));
+            resolve(tx({ id: 'Shop', date: '2026-12-01' }));
           }),
         ),
     });
@@ -216,7 +225,7 @@ describe('optimistic writes', () => {
   });
 
   it('changes a category after looking at what a budget category’s activity is made of', async () => {
-    let saved = tx('Landlord', '2026-12-02', { categoryId: 'rent' });
+    let saved = tx({ id: 'Landlord', date: '2026-12-02', extra: { categoryId: 'rent' } });
     const line = {
       id: 'rent',
       name: 'Rent',
@@ -267,22 +276,25 @@ describe('optimistic writes', () => {
   }, 20_000);
 
   it('loads the next page of transactions before you reach the end', async () => {
-    let trigger: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
     const disconnect = vi.fn();
     vi.stubGlobal(
       'IntersectionObserver',
       class {
+        disconnect = disconnect;
+
         constructor(callback: typeof trigger) {
           trigger = callback;
         }
+
         observe() {}
-        disconnect = disconnect;
       },
     );
     mockApi({
       'GET /api/accounts': [],
       'GET /api/transactions': (request: { query: URLSearchParams }) =>
-        request.query.get('cursor') ? page([tx('Second', '2026-11-01')]) : page([tx('First', '2026-12-01')], 'next'),
+        request.query.get('cursor')
+          ? page([tx({ id: 'Second', date: '2026-11-01' })])
+          : page([tx({ id: 'First', date: '2026-12-01' })], 'next'),
     });
     renderApp('/transactions');
     await screen.findByTestId('transaction-First');
@@ -298,7 +310,7 @@ describe('optimistic writes', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/categories': { groups: [], categories: [{ id: 'old', groupId: 'g', name: 'Old', sortOrder: 1, hidden: true }] },
-      'GET /api/transactions': page([tx('Shop', '2026-12-01', { categoryId: 'old' })]),
+      'GET /api/transactions': page([tx({ id: 'Shop', date: '2026-12-01', extra: { categoryId: 'old' } })]),
     });
     renderApp('/transactions');
     await waitFor(() => {
@@ -309,10 +321,10 @@ describe('optimistic writes', () => {
 
 describe('more optimistic writes', () => {
   it('says so when a write fails before it is sent', async () => {
-    const mutationFn = vi.fn(() => Promise.resolve());
+    const mutationFunction = vi.fn(() => Promise.resolve());
     function Write() {
       const write = useOptimistic({
-        mutationFn,
+        mutationFn: mutationFunction,
         affects: [['numbers']],
         update: () => {
           throw new Error('Unexpected data');
@@ -336,11 +348,11 @@ describe('more optimistic writes', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Write' }));
     expect(await screen.findByText('Unexpected data')).toBeInTheDocument();
-    expect(mutationFn).not.toHaveBeenCalled();
+    expect(mutationFunction).not.toHaveBeenCalled();
   });
 
   it('unlinks transactions from a deleted recurring transaction straight away', async () => {
-    let deleted = false;
+    let isDeleted = false;
     const gym = {
       id: 's1',
       name: 'Gym',
@@ -355,10 +367,14 @@ describe('more optimistic writes', () => {
     };
     mockApi({
       'GET /api/accounts': [account()],
-      'GET /api/recurring': () => (deleted ? [] : [gym]),
-      'GET /api/transactions': () => page([tx('PureGym', '2026-12-01', { recurringId: deleted ? null : 's1' }), tx('Shop', '2026-11-01')]),
+      'GET /api/recurring': () => (isDeleted ? [] : [gym]),
+      'GET /api/transactions': () =>
+        page([
+          tx({ id: 'PureGym', date: '2026-12-01', extra: { recurringId: isDeleted ? null : 's1' } }),
+          tx({ id: 'Shop', date: '2026-11-01' }),
+        ]),
       'DELETE /api/recurring/s1': () => {
-        deleted = true;
+        isDeleted = true;
         return { ok: true };
       },
     });
@@ -430,19 +446,19 @@ describe('several writes at once', () => {
     await waitFor(() => {
       expect(Object.keys(finish)).toEqual(names);
     });
-    const keys = () => refetched.mock.calls.map(([filters]) => filters?.queryKey?.[0]);
-    finish.rules!();
+    const keys = () => refetched.mock.calls.map(([filters]) => String(filters?.queryKey?.[0]));
+    finish['rules']!();
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(2);
     });
-    finish.payees!();
+    finish['payees']!();
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(1);
     });
     expect(keys()).toEqual([]);
-    finish.accounts!();
+    finish['accounts']!();
     await waitFor(() => {
-      expect(keys().sort()).toEqual([...names].sort());
+      expect(keys().toSorted(inTextOrder)).toEqual(names.toSorted(inTextOrder));
     });
 
     refetched.mockClear();
@@ -450,7 +466,7 @@ describe('several writes at once', () => {
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(1);
     });
-    finish.rules!();
+    finish['rules']!();
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(0);
     });

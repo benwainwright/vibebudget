@@ -43,7 +43,7 @@ export function scale(values: readonly number[], smallest: number): { ticks: num
   const power = 10 ** Math.floor(Math.log10(least));
   const step = ([1, 2, 5].find((digit) => digit * power >= least) ?? 10) * power;
   const [from, to] = [Math.floor(bottom / step), Math.max(Math.ceil(top / step), 1)];
-  return { ticks: Array.from({ length: to - from + 1 }, (_, index) => (from + index) * step), domain: [from * step, to * step] };
+  return { ticks: Array.from({ length: to - from + 1 }, (_item, index) => (from + index) * step), domain: [from * step, to * step] };
 }
 
 function Chart({ title, note, legend, children }: { title: string; note: string; legend?: ReactNode; children: ReactNode }) {
@@ -198,7 +198,7 @@ const direction = ({ perMonth }: LowestTrend) =>
   perMonth === 0 ? 'flat' : `${perMonth > 0 ? 'up' : 'down'} ${whole(Math.abs(perMonth))} a month`;
 
 function LowestChart({ forecast }: { forecast: Forecast }) {
-  const narrow = Grid.useBreakpoint().sm === false;
+  const isNarrow = Grid.useBreakpoint().sm === false;
   const { trend, funding } = forecast;
   const ahead = forecast.months.filter(({ month }) => month >= funding.trend.from);
   const ticks = useLabelled(ahead.map(({ month }) => month));
@@ -252,7 +252,7 @@ function LowestChart({ forecast }: { forecast: Forecast }) {
           ))}
         />
         <Bar dataKey="balance" maxBarSize={40} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-          {months.length <= (narrow ? 5 : 14) && (
+          {months.length <= (isNarrow ? 5 : 14) && (
             <LabelList
               dataKey="balance"
               position="top"

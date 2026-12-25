@@ -4,6 +4,6 @@ import { cronRoutes } from './cron.ts';
 import type { JobsOf } from './jobs-of.ts';
 import { webhookRoutes } from './webhooks.ts';
 
-export function backgroundRoutes(deps: AppDependencies, jobsOf: JobsOf) {
-  return new Hono().route('/', cronRoutes(deps, jobsOf)).route('/', webhookRoutes(deps, jobsOf));
+export function backgroundRoutes(dependencies: AppDependencies, jobsOf: JobsOf) {
+  return new Hono().route('/', cronRoutes(dependencies, jobsOf)).route('/', webhookRoutes(dependencies, jobsOf));
 }

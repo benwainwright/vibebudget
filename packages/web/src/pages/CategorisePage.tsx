@@ -23,7 +23,7 @@ import { searchLink } from '../searchLink.ts';
 import { Amount, Muted } from '../ui.tsx';
 import { billsLeft, RiskNote } from './CoverPage.tsx';
 
-export function spendInBudget(budget: BudgetMonth, categoryId: string, amount: Minor): BudgetMonth {
+export function spendInBudget({ budget, categoryId, amount }: { budget: BudgetMonth; categoryId: string; amount: Minor }): BudgetMonth {
   if (categoryId === INCOME_CATEGORY_ID) return { ...budget, readyToAssign: budget.readyToAssign + amount };
   return {
     ...budget,
@@ -59,7 +59,7 @@ export function CategorisePage() {
   const panel = useRoutePanel();
   const [find, setFind] = useState('');
   const accountOf = (item: ToCategorise) => accounts.data?.find((candidate) => candidate.id === item.accountId);
-  const onBudget = (item: ToCategorise) => accountOf(item)?.onBudget !== false;
+  const isOnBudget = (item: ToCategorise) => accountOf(item)?.onBudget !== false;
   const categorise = useOptimistic({
     mutationFn: ({ item, categoryId }: { item: ToCategorise; categoryId: string }): Promise<unknown> =>
       item.importId === null
@@ -77,8 +77,11 @@ export function CategorisePage() {
         (data) => data && { ...data, toCategorise: data.toCategorise.filter((other) => other.key !== item.key) },
       );
       updateRecent(queryClient, (other) => (recentKey(other) === item.key ? { ...other, categoryId } : other));
-      if (item.importId === null && onBudget(item)) {
-        queryClient.setQueryData<BudgetMonth>(['budget', month], (data) => data && spendInBudget(data, categoryId, item.amount));
+      if (item.importId === null && isOnBudget(item)) {
+        queryClient.setQueryData<BudgetMonth>(
+          ['budget', month],
+          (data) => data && spendInBudget({ budget: data, categoryId, amount: item.amount }),
+        );
       }
     },
   });
@@ -93,7 +96,7 @@ export function CategorisePage() {
   if (!dashboard.data || !budget.data) return slideIn('Categorise', <Skeleton active />);
   const toDo = dashboard.data.toCategorise;
   const others = dashboard.data.recent.filter(
-    (candidate) => candidate.categoryId === null && !toDo.some((other) => other.key === recentKey(candidate)),
+    (candidate) => candidate.categoryId === null && toDo.every((other) => other.key !== recentKey(candidate)),
   );
   const list: ToCategorise[] = [
     ...toDo,
@@ -117,11 +120,11 @@ export function CategorisePage() {
 
   const position = list.indexOf(item);
   const rest = list.filter((other) => other !== item);
-  const next = rest[position] ?? rest[0];
+  const next = rest.at(position) ?? rest[0];
   const due = new Map(dashboard.data.billsDue.map((bills) => [bills.categoryId, bills]));
   const account = accountOf(item)?.name;
-  const spent = onBudget(item) ? item.amount : 0;
-  const pending = item.importId !== null;
+  const spent = isOnBudget(item) ? item.amount : 0;
+  const isAwaitingBank = item.importId !== null;
   const words = find.trim().toLowerCase();
   const options = [
     ...(item.amount > 0
@@ -166,7 +169,7 @@ export function CategorisePage() {
         <Flex gap={6} align="center" wrap>
           <Typography.Text>{formatDate(item.date)}</Typography.Text>
           {account && <Muted>· {account}</Muted>}
-          {pending && <Tag>Pending</Tag>}
+          {isAwaitingBank && <Tag>Pending</Tag>}
         </Flex>
         {item.memo && <Muted small>{item.memo}</Muted>}
       </Flex>
@@ -185,7 +188,7 @@ export function CategorisePage() {
         />
         <Muted small>
           Tap the category it belongs in. Each says what it would have left
-          {pending ? ' once this settles' : ''}, and whether its bills due before your next pay would still be paid.
+          {isAwaitingBank ? ' once this settles' : ''}, and whether its bills due before your next pay would still be paid.
         </Muted>
       </Flex>
       {options.length === 0 ? (
@@ -195,13 +198,13 @@ export function CategorisePage() {
           {options.map((option, index) => {
             const left = option.available + spent;
             const risk = option.id === INCOME_CATEGORY_ID ? null : billsLeft(left, due.get(option.id));
-            const warn = left < 0 || Boolean(risk?.atRisk);
+            const isWarn = left < 0 || Boolean(risk?.atRisk);
             return (
               <div key={option.id} role="listitem" data-testid={`option-${option.name}`}>
                 {(index === 0 || options[index - 1]?.group !== option.group) && <div className="picker-group">{option.group}</div>}
                 <button
                   type="button"
-                  className={warn ? 'picker-option picker-option-risk' : 'picker-option'}
+                  className={isWarn ? 'picker-option picker-option-risk' : 'picker-option'}
                   aria-label={`Put it in ${option.name}`}
                   aria-describedby={`left-${option.id}`}
                   onClick={() => {
@@ -223,7 +226,7 @@ export function CategorisePage() {
       )}
       <Flex gap={8} align="center" wrap>
         {skip}
-        <Link to={pending ? '/transactions' : searchLink(`category = none and month = ${monthOf(item.date)}`)}>
+        <Link to={isAwaitingBank ? '/transactions' : searchLink(`category = none and month = ${monthOf(item.date)}`)}>
           Split it, or make it a transfer, in Transactions
         </Link>
       </Flex>

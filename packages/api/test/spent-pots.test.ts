@@ -1,4 +1,4 @@
-import { TRANSFER_CATEGORY_ID } from '@budget/core';
+import { TRANSFER_CATEGORY_ID, inTextOrder } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { webhookSecret } from '../src/auth.ts';
 import { createTestApp } from './helpers.ts';
@@ -22,51 +22,51 @@ interface Pot {
 const BILLS = 'pot_mock_bills';
 const MONTH = '2026-12';
 
-let m: TestApp;
+let monzoApp: TestApp;
 let monzo: string;
 let invest: string;
 let other: string;
 let moves = 0;
 
 async function link(): Promise<string> {
-  const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
+  const started = await monzoApp.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
-  const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
+  const callback = new URL((await monzoApp.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
   const path = `/bank/links/${String(callback.searchParams.get('state'))}/complete`;
   const code = callback.searchParams.get('code');
-  await m.call('POST', path, { code });
-  return (await m.call('POST', path, { code })).body.accountIds[0];
+  await monzoApp.call('POST', path, { code });
+  return (await monzoApp.call('POST', path, { code })).body.accountIds[0];
 }
 
 const pot = async (name = 'Bills') =>
-  ((await m.call('GET', '/accounts')).body as Pot[]).find((account) => account.pot && account.name === name) as Pot;
-const ledger = async (accountId: string) => (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items as Item[];
+  ((await monzoApp.call('GET', '/accounts')).body as Pot[]).find((account) => account.pot && account.name === name) as Pot;
+const ledger = async (accountId: string) => (await monzoApp.call('GET', `/transactions?accountId=${accountId}`)).body.items as Item[];
 const mainSides = async () => {
   const { id } = await pot();
   return (await ledger(monzo)).filter((item) => item.transferAccountId === id);
 };
 async function move(amount: number) {
-  await m.bank.movePot(monzo, BILLS, amount, `move-${String(moves++)}`);
-  await m.call('POST', `/accounts/${monzo}/sync`);
+  await monzoApp.bank.movePot({ accountId: monzo, potId: BILLS, amount, dedupeId: `move-${String(moves++)}` });
+  await monzoApp.call('POST', `/accounts/${monzo}/sync`);
 }
 const spendOn = async (categoryId: string | null, name = 'Bills') =>
-  m.call('PUT', `/accounts/${(await pot(name)).id}/spent-on`, { categoryId });
-const budget = async () => (await m.call('GET', `/budget/${MONTH}`)).body;
+  monzoApp.call('PUT', `/accounts/${(await pot(name)).id}/spent-on`, { categoryId });
+const budget = async () => (await monzoApp.call('GET', `/budget/${MONTH}`)).body;
 const activity = async (id: string): Promise<number> =>
   (await budget()).groups
     .flatMap((group: { categories: { id: string; activity: number }[] }) => group.categories)
     .find((category: { id: string }) => category.id === id).activity;
 
 beforeEach(async () => {
-  m = await createTestApp({ cronSecret: 'cron-secret' });
+  monzoApp = await createTestApp({ cronSecret: 'cron-secret' });
   monzo = await link();
-  const group = (await m.call('POST', '/groups', { name: 'Savings' })).body;
-  invest = (await m.call('POST', '/categories', { groupId: group.id, name: 'Investments' })).body.id;
-  other = (await m.call('POST', '/categories', { groupId: group.id, name: 'Other' })).body.id;
+  const group = (await monzoApp.call('POST', '/groups', { name: 'Savings' })).body;
+  invest = (await monzoApp.call('POST', '/categories', { groupId: group.id, name: 'Investments' })).body.id;
+  other = (await monzoApp.call('POST', '/categories', { groupId: group.id, name: 'Other' })).body.id;
 });
 
 afterEach(async () => {
-  await m.close();
+  await monzoApp.close();
 });
 
 describe('a pot whose money counts as spent', () => {
@@ -77,7 +77,9 @@ describe('a pot whose money counts as spent', () => {
     const before = (await budget()).readyToAssign;
     expect((await spendOn(invest)).body).toMatchObject({ onBudget: false, balance: 100, pot: { potId: BILLS, spentOn: invest } });
     expect(await activity(invest)).toBe(-100);
-    expect((await mainSides()).map((item) => item.categoryId).sort()).toEqual([invest, TRANSFER_CATEGORY_ID, TRANSFER_CATEGORY_ID].sort());
+    expect((await mainSides()).map((item) => String(item.categoryId)).toSorted(inTextOrder)).toEqual(
+      [invest, TRANSFER_CATEGORY_ID, TRANSFER_CATEGORY_ID].toSorted(inTextOrder),
+    );
     expect((await budget()).readyToAssign).toBe(before);
 
     await move(250);
@@ -89,8 +91,8 @@ describe('a pot whose money counts as spent', () => {
     expect((await pot()).balance).toBe(0);
     expect((await budget()).readyToAssign).toBe(before);
 
-    await m.call('POST', '/rules', { name: 'Bills', query: 'payee = Bills', categoryId: other });
-    await m.call('POST', '/rules/apply');
+    await monzoApp.call('POST', '/rules', { name: 'Bills', query: 'payee = Bills', categoryId: other });
+    await monzoApp.call('POST', '/rules/apply');
     expect(await activity(other)).toBe(0);
   });
 
@@ -110,22 +112,22 @@ describe('a pot whose money counts as spent', () => {
     await move(100);
     await spendOn(invest);
     const [side] = (await mainSides()) as [Item];
-    await m.call('PATCH', `/transactions/${side.id}`, { categoryId: other, transferAccountId: null });
+    await monzoApp.call('PATCH', `/transactions/${side.id}`, { categoryId: other, transferAccountId: null });
     expect(await activity(other)).toBe(-100);
     expect((await pot()).balance).toBe(100);
-    await m.call('PATCH', `/transactions/${side.id}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: (await pot()).id });
+    await monzoApp.call('PATCH', `/transactions/${side.id}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: (await pot()).id });
     expect(await activity(invest)).toBe(-100);
     const parts = [
       { categoryId: invest, amount: -50 },
       { categoryId: other, amount: -50 },
     ];
-    expect((await m.call('PUT', `/transactions/${side.id}/splits`, { splits: parts })).status).toBe(400);
+    expect((await monzoApp.call('PUT', `/transactions/${side.id}/splits`, { splits: parts })).status).toBe(400);
     expect((await pot()).balance).toBe(100);
   });
 
   it('counts a transfer typed in from the pot’s side too', async () => {
     await spendOn(invest);
-    await m.call('POST', '/transactions', {
+    await monzoApp.call('POST', '/transactions', {
       accountId: (await pot()).id,
       date: `${MONTH}-14`,
       amount: 40,
@@ -139,10 +141,10 @@ describe('a pot whose money counts as spent', () => {
   it('follows its category when that’s deleted', async () => {
     await move(100);
     await spendOn(invest);
-    await m.call('DELETE', `/categories/${invest}?moveTo=${other}`);
+    await monzoApp.call('DELETE', `/categories/${invest}?moveTo=${other}`);
     expect((await pot()).pot.spentOn).toBe(other);
     expect(await activity(other)).toBe(-100);
-    await m.call('DELETE', `/categories/${other}`);
+    await monzoApp.call('DELETE', `/categories/${other}`);
     expect(await pot()).toMatchObject({ onBudget: true, pot: { spentOn: null } });
     expect((await mainSides()).map((item) => item.categoryId)).toEqual([TRANSFER_CATEGORY_ID]);
   });
@@ -151,29 +153,32 @@ describe('a pot whose money counts as spent', () => {
     const refused = async (response: { status: number; body: unknown }, message: RegExp) => {
       expect(response).toMatchObject({ status: 400, body: { error: expect.stringMatching(message) } });
     };
-    await m.call('PATCH', `/categories/${other}`, { potId: BILLS });
+    await monzoApp.call('PATCH', `/categories/${other}`, { potId: BILLS });
     await refused(await spendOn(invest), /^Bills holds the money budgeted for Other\./);
-    await m.call('PATCH', `/categories/${other}`, { potId: null });
-    await m.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' });
+    await monzoApp.call('PATCH', `/categories/${other}`, { potId: null });
+    await monzoApp.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' });
     await refused(await spendOn(invest, 'Later'), /later months/);
 
     expect((await spendOn(invest)).status).toBe(200);
     const spent = /^Money put in Bills counts as spent/;
-    await refused(await m.call('PATCH', `/categories/${other}`, { potId: BILLS }), spent);
-    await refused(await m.call('PATCH', '/pots/settings', { laterPotId: BILLS }), spent);
-    await refused(await m.call('PATCH', `/accounts/${(await pot()).id}`, { onBudget: true }), /^Money put in this pot counts as spent/);
-    await refused(await m.call('PUT', `/accounts/${monzo}/spent-on`, { categoryId: invest }), /^Only money put in a pot/);
-    expect((await m.call('PUT', '/accounts/nope/spent-on', { categoryId: null })).status).toBe(404);
-    await expect(m.repository.pots.setPotSpending('nope', null)).rejects.toThrow();
+    await refused(await monzoApp.call('PATCH', `/categories/${other}`, { potId: BILLS }), spent);
+    await refused(await monzoApp.call('PATCH', '/pots/settings', { laterPotId: BILLS }), spent);
+    await refused(
+      await monzoApp.call('PATCH', `/accounts/${(await pot()).id}`, { onBudget: true }),
+      /^Money put in this pot counts as spent/,
+    );
+    await refused(await monzoApp.call('PUT', `/accounts/${monzo}/spent-on`, { categoryId: invest }), /^Only money put in a pot/);
+    expect((await monzoApp.call('PUT', '/accounts/nope/spent-on', { categoryId: null })).status).toBe(404);
+    await expect(monzoApp.repository.pots.setPotSpending('nope', null)).rejects.toThrow();
   });
 
   it('is repaid from its category’s pot as soon as the bank says money went in', async () => {
     await spendOn(invest);
-    await m.call('PATCH', `/categories/${invest}`, { potId: 'pot_mock_holiday' });
-    await m.call('PUT', `/budget/${MONTH}/categories/${invest}`, { amount: 10000 });
-    await m.call('PATCH', '/pots/settings', { enabled: true, keepInAccount: 0 });
-    await m.call('POST', '/pots/sync');
-    const sent = await m.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret')}`, {
+    await monzoApp.call('PATCH', `/categories/${invest}`, { potId: 'pot_mock_holiday' });
+    await monzoApp.call('PUT', `/budget/${MONTH}/categories/${invest}`, { amount: 10_000 });
+    await monzoApp.call('PATCH', '/pots/settings', { enabled: true, keepInAccount: 0 });
+    await monzoApp.call('POST', '/pots/sync');
+    const sent = await monzoApp.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret')}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -191,7 +196,7 @@ describe('a pot whose money counts as spent', () => {
       }),
     });
     expect(sent.status).toBe(200);
-    const pots = (await m.call('GET', '/pots')).body.pots as { name: string; balance: number }[];
+    const pots = (await monzoApp.call('GET', '/pots')).body.pots as { name: string; balance: number }[];
     expect(pots.find(({ name }) => name === 'Holiday')?.balance).toBe(9984);
   });
 });
@@ -199,10 +204,11 @@ describe('a pot whose money counts as spent', () => {
 it('keeps both sides of a move typed in by hand the same, whichever is changed', async () => {
   await spendOn(invest);
   const { id: potAccount } = await pot();
-  const typed = (await m.call('POST', '/transactions', { accountId: monzo, date: '2026-12-10', amount: -3000, payee: 'Top up' })).body;
-  await m.call('PATCH', `/transactions/${String(typed.id)}`, { transferAccountId: potAccount });
+  const typed = (await monzoApp.call('POST', '/transactions', { accountId: monzo, date: '2026-12-10', amount: -3000, payee: 'Top up' }))
+    .body;
+  await monzoApp.call('PATCH', `/transactions/${String(typed.id)}`, { transferAccountId: potAccount });
   const [side] = (await ledger(potAccount)).filter((item) => item.amount === 3000) as [Item];
-  await m.call('PATCH', `/transactions/${side.id}`, { amount: 4500, date: '2026-12-11' });
+  await monzoApp.call('PATCH', `/transactions/${side.id}`, { amount: 4500, date: '2026-12-11' });
   expect((await ledger(monzo)).find((item) => item.id === typed.id)).toMatchObject({
     amount: -4500,
     date: '2026-12-11',

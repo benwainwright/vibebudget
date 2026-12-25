@@ -10,15 +10,15 @@ import { rangeProblem, UPCOMING_PRESETS, upcomingRange, type UpcomingPreset, typ
 const CUSTOM = 'custom';
 
 export function ComingUpPage() {
-  const [params, setParams] = useSearchParams();
-  const range = upcomingRange(params);
+  const [parameters, setParameters] = useSearchParams();
+  const range = upcomingRange(parameters);
   const [draft, setDraft] = useState<UpcomingRange | null>(null);
   const shown = draft ?? range;
   const upcoming = useUpcoming(range);
 
   const pickPreset = (preset: UpcomingPreset) => {
     setDraft(null);
-    setParams({ range: preset }, { replace: true });
+    setParameters({ range: preset }, { replace: true });
   };
   const pickDates = (change: Partial<UpcomingRange>) => {
     const { from, to } = { ...shown, ...change };
@@ -27,7 +27,7 @@ export function ComingUpPage() {
       return;
     }
     setDraft(null);
-    setParams({ from, to }, { replace: true });
+    setParameters({ from, to }, { replace: true });
   };
 
   const months = new Map<string, ExpectedPayment[]>();

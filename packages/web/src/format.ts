@@ -1,11 +1,11 @@
 import { formatMoney, parseMoney, type Minor } from '@budget/core';
 
-export const money = (amount: Minor, currency = 'GBP') => formatMoney(amount, currency);
+export const money = (amount: Minor, currency = 'GBP') => formatMoney({ amount, currency });
 
 export const whole = (amount: Minor) => money(amount).replace(/\.00$/, '');
 
 export function parseMoneyInput(value: string): Minor | null {
-  const cleaned = value.replace(/[£€$\s]/g, '');
+  const cleaned = value.replaceAll(/[£€$\s]/g, '');
   if (cleaned === '') return 0;
   try {
     return parseMoney(cleaned);
@@ -26,7 +26,7 @@ export const dayMonth = (isoDate: string) =>
 export const monthLabel = (isoDate: string) =>
   new Intl.DateTimeFormat('en-GB', {
     month: 'short',
-    ...(isoDate.slice(5, 7) === '01' ? { year: 'numeric' } : {}),
+    ...(isoDate.slice(5, 7) === '01' && { year: 'numeric' }),
     timeZone: 'UTC',
   }).format(new Date(`${isoDate}T00:00:00Z`));
 
@@ -46,7 +46,7 @@ export function amountType(amount: Minor): 'danger' | 'success' | 'secondary' {
 const SUM = /^[+-]?\d*\.?\d+(?:[+\-*/]\d*\.?\d+)*$/;
 
 export function evaluateMoneyInput(value: string, current: Minor): Minor | null {
-  const cleaned = value.replace(/[£€$\s,]/g, '');
+  const cleaned = value.replaceAll(/[£€$\s,]/g, '');
   if (cleaned === '') return 0;
   if (!SUM.test(cleaned)) return null;
   const total = evaluateSum(cleaned);
@@ -63,10 +63,10 @@ function evaluateSum(text: string): number {
       const product = part
         .split(/([*/])/)
         .reduce<{ value: number; op: string }>(
-          (acc, piece) =>
+          (accumulator, piece) =>
             piece === '*' || piece === '/'
-              ? { ...acc, op: piece }
-              : { value: acc.op === '*' ? acc.value * Number(piece) : acc.value / Number(piece), op: '*' },
+              ? { ...accumulator, op: piece }
+              : { value: accumulator.op === '*' ? accumulator.value * Number(piece) : accumulator.value / Number(piece), op: '*' },
           { value: 1, op: '*' },
         ).value;
       return { total: state.total + state.sign * product, sign: 1 };

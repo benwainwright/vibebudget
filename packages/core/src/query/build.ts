@@ -1,7 +1,7 @@
 import { toDecimalString, type Minor } from '../money.ts';
 import { quoteValue } from './complete.ts';
 
-export function amountClauses(outflow: boolean | null, min: Minor | null, max: Minor | null): string[] {
+export function amountClauses({ outflow, min, max }: { outflow: boolean | null; min: Minor | null; max: Minor | null }): string[] {
   const parts = outflow === null ? [] : [`direction = ${outflow ? 'out' : 'in'}`];
   if (min !== null && min === max) return [...parts, `amount = ${toDecimalString(min)}`];
   if (min !== null) parts.push(`amount >= ${toDecimalString(min)}`);
@@ -12,9 +12,9 @@ export function amountClauses(outflow: boolean | null, min: Minor | null, max: M
 const SIMILAR_SHARE = 0.1;
 
 export function similarPayments(payee: string, amounts: readonly Minor[]): string {
-  const sizes = amounts.map(Math.abs);
+  const sizes = amounts.map((amount) => Math.abs(amount));
   const clauses = payee.trim() === '' ? [] : [`payee ~~ ${quoteValue(payee.trim())}`];
   const min = Math.floor(Math.min(...sizes) * (1 - SIMILAR_SHARE));
   const max = Math.ceil(Math.max(...sizes) * (1 + SIMILAR_SHARE));
-  return [...clauses, ...amountClauses((amounts[0] as Minor) < 0, min, max)].join(' and ');
+  return [...clauses, ...amountClauses({ outflow: (amounts[0] as Minor) < 0, min, max })].join(' and ');
 }

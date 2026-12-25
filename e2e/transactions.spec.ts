@@ -11,12 +11,12 @@ let savings: string;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  current = (await api.account('Current', 100)).id;
-  savings = (await api.account('Savings', 0)).id;
+  current = (await api.account({ name: 'Current', startingBalance: 100 })).id;
+  savings = (await api.account({ name: 'Savings', startingBalance: 0 })).id;
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
-  await api.transaction(current, 'Bakery', -3, { categoryId: ids.Groceries });
-  await api.transaction(current, 'Cinema', -12, { categoryId: ids.Fun });
-  app = await App.signedIn(browser, api);
+  await api.transaction({ accountId: current, payee: 'Bakery', amount: -3, fields: { categoryId: ids['Groceries'] } });
+  await api.transaction({ accountId: current, payee: 'Cinema', amount: -12, fields: { categoryId: ids['Fun'] } });
+  app = await App.signedIn({ browser, api });
   await app.transactions.goto(current);
 });
 
@@ -26,7 +26,7 @@ test.afterAll(async () => {
 });
 
 test('adds money coming in on the page for adding one, straight to Ready to Assign', async () => {
-  const { transactions, addTransaction } = app;
+  const { transactions, newTransactionPath: addTransaction } = app;
   await transactions.add();
   await addTransaction.paidIn();
   await addTransaction.fill({ amount: '50', payee: 'Gift', category: 'Ready to Assign' });
@@ -100,7 +100,7 @@ test('sorts by a column, both ways', async () => {
 
 test('shows every account’s transactions, or one account’s', async () => {
   const { transactions, shell } = app;
-  await api.transaction(savings, 'Interest', 1);
+  await api.transaction({ accountId: savings, payee: 'Interest', amount: 1 });
   await transactions.goto('all');
   await expect(transactions.transaction('Interest')).toBeVisible();
   await expect(shell.heading('All transactions')).toBeVisible();
@@ -111,7 +111,7 @@ test('shows every account’s transactions, or one account’s', async () => {
 
 test('moves money to another account by choosing it as the category', async () => {
   const { transactions } = app;
-  await api.transaction(current, 'Cash machine', -20);
+  await api.transaction({ accountId: current, payee: 'Cash machine', amount: -20 });
   await app.reload();
   await transactions.categorise('Cash machine', 'Transfer: Savings');
   await expect(transactions.category('Transfer')).toHaveValue('Transfer: Savings');
@@ -206,10 +206,10 @@ test('settles a pending payment by hand, and the bank’s settling it later does
 
 test('shows a day’s transfers as one entry, opened by pressing its name, unless that’s turned off', async () => {
   const { transactions } = app;
-  const cash = (await api.account('Cash', 0)).id;
-  await api.transaction(cash, '', 20, { categoryId: 'transfer', transferAccountId: current });
-  await api.transaction(cash, 'Market', -2);
-  await api.transaction(cash, '', -5, { categoryId: 'transfer', transferAccountId: savings });
+  const cash = (await api.account({ name: 'Cash', startingBalance: 0 })).id;
+  await api.transaction({ accountId: cash, payee: '', amount: 20, fields: { categoryId: 'transfer', transferAccountId: current } });
+  await api.transaction({ accountId: cash, payee: 'Market', amount: -2 });
+  await api.transaction({ accountId: cash, payee: '', amount: -5, fields: { categoryId: 'transfer', transferAccountId: savings } });
   await transactions.goto(cash);
   await expect(transactions.collapsedTransfers).toContainText('2 transfers');
   await expect(transactions.collapsedTransfers).toContainText('£15.00');

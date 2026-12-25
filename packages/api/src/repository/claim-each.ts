@@ -3,11 +3,15 @@ export interface Claim<Arrival, Waiting> {
   row: Waiting;
 }
 
-export function claimEach<Arrival, Waiting>(
-  arrived: readonly Arrival[],
-  waiting: readonly Waiting[],
-  findMatch: (transaction: Arrival, waiting: readonly Waiting[]) => Waiting | undefined,
-): { claimed: Claim<Arrival, Waiting>[]; rest: Arrival[] } {
+export function claimEach<Arrival, Waiting>({
+  arrived,
+  waiting,
+  findMatch,
+}: {
+  arrived: readonly Arrival[];
+  waiting: readonly Waiting[];
+  findMatch: (transaction: Arrival, waiting: readonly Waiting[]) => Waiting | undefined;
+}): { claimed: Claim<Arrival, Waiting>[]; rest: Arrival[] } {
   const claimed: Claim<Arrival, Waiting>[] = [];
   const rest: Arrival[] = [];
   let left = waiting;

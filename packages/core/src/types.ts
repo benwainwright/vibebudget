@@ -4,7 +4,9 @@ import type { Minor } from './money.ts';
 import type { IsoDate, Month } from './month.ts';
 
 export const INCOME_CATEGORY_ID = 'income';
+
 export const TRANSFER_CATEGORY_ID = 'transfer';
+
 export const TRANSFER_PAYEE = 'Transfer';
 export const TRANSFER_PAYEE_FIXED = `“${TRANSFER_PAYEE}” is the payee of every transfer, and can’t be changed.`;
 
@@ -15,7 +17,9 @@ export const RESERVED_CATEGORY_IDS = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID] 
 export interface Split {
   categoryId: string;
   amount: Minor;
+
   payee: string;
+
   transferAccountId: string | null;
 }
 
@@ -26,28 +30,38 @@ export interface Account {
   id: string;
   name: string;
   type: AccountType;
+
   onBudget: boolean;
   closed: boolean;
+
   hidden: boolean;
   currency: string;
   balance: Minor;
+
   bankBalance: Minor | null;
+
   lastSyncedAt: string | null;
   bank: LinkedBank | null;
+
   pot: { accountId: string; potId: string; spentOn: string | null } | null;
 }
 
 export interface WebhookStatus {
   accountId: string;
+
   checkedAt: string | null;
+
   address: string | null;
+
   error: string | null;
+
   lastMessage: { at: string; outcome: string; amount: Minor | null } | null;
 }
 
 export interface LinkedBank {
   status: 'linked' | 'expired';
   lastSyncedAt: string | null;
+
   accessExpiresAt: string | null;
 }
 
@@ -57,19 +71,32 @@ export interface Transaction {
   date: IsoDate;
   amount: Minor;
   payee: string;
+
   originalPayee?: string;
+
   memo: string;
+
   memoByHand: boolean;
+
   note: string;
+
   tags: string[];
+
   categoryId: string | null;
+
   categoryByHand: boolean;
   source: 'manual' | 'bank';
+
   recurringId: string | null;
+
   splits: Split[];
+
   transferAccountId: string | null;
+
   balance?: Minor;
+
   awaitingBank?: boolean;
+
   pendingImportId?: string;
 }
 
@@ -77,6 +104,7 @@ export interface CategoryGroup {
   id: string;
   name: string;
   sortOrder: number;
+
   potId: string | null;
 }
 
@@ -86,6 +114,7 @@ export interface Category {
   name: string;
   sortOrder: number;
   hidden: boolean;
+
   potId: string | null;
 }
 
@@ -110,20 +139,32 @@ export interface BudgetCategoryLine {
   id: string;
   name: string;
   hidden: boolean;
+
   target: Minor | null;
+
   targetFunded: Minor;
+
   targetLikely?: Minor | null;
+
   targetRule: TargetRule | null;
+
   targetProgress?: TargetProgress | null;
+
   targetSetHere: boolean;
-  targetBefore?: TargetRule | null;
+
+  targetBefore?: TargetRule | null | undefined;
+
   targetSnoozed: boolean;
   assigned: Minor;
   activity: Minor;
   available: Minor;
+
   leftoverNotCounted?: Minor;
+
   owedBefore?: Minor;
+
   scheduled: ScheduledPayment[];
+
   billsShort: Minor;
 }
 
@@ -131,13 +172,17 @@ export interface ScheduledPayment {
   recurringId: string;
   name: string;
   date: IsoDate;
+
   amount: Minor | null;
+
   status: 'paid' | 'due' | 'late' | 'dismissed';
 }
 
 export interface ExpectedPayment extends ScheduledPayment {
   due: IsoDate;
+
   splits: PaymentPart[];
+
   usual: { amount: Minor | null; categoryId: string | null; isSalary: boolean };
 }
 
@@ -153,12 +198,16 @@ export interface BudgetGroupLine {
 export interface BudgetMonth {
   billsUntil?: IsoDate;
   month: Month;
+
   readyToAssign: Minor;
+
   income: Minor;
   assigned: Minor;
   activity: Minor;
   available: Minor;
+
   overspentLastMonth: Minor;
+
   uncategorised: number;
   groups: BudgetGroupLine[];
 }
@@ -172,13 +221,16 @@ export interface CategoryActivityItem {
   date: IsoDate;
   payee: string;
   amount: Minor;
+
   account: string;
+
   split: boolean;
 }
 
 export interface SpendingReport {
   months: string[];
   rows: SpendingRow[];
+
   income: SpendingRow[];
 }
 
@@ -190,7 +242,9 @@ export interface ReportActivity {
   date: IsoDate;
   payee: string;
   memo: string;
+
   categoryId: string | null;
+
   amount: Minor;
 }
 
@@ -201,29 +255,38 @@ export interface PayeeReport {
 
 export interface PayeeSpendingRow {
   payee: string;
+
   amounts: Minor[];
   total: Minor;
+
   count: number;
 }
 
 export interface SpendingRow {
   categoryId: string | null;
+
   amounts: Minor[];
   total: Minor;
 }
 
 export interface PendingTransaction {
   accountId: string;
+
   importId: string;
   date: IsoDate;
   amount: Minor;
   payee: string;
+
   originalPayee?: string;
   memo: string;
+
   categoryId: string | null;
   transferAccountId: string | null;
+
   chosen: boolean;
+
   recurringId: string | null;
+
   typedId?: string;
 }
 
@@ -243,20 +306,24 @@ export type DashboardSection = (typeof DASHBOARD_SECTIONS)[number];
 export interface DashboardLayout {
   order: DashboardSection[];
   hidden: DashboardSection[];
+
   categories: string[];
 }
 
 export interface AccessToken {
   id: string;
   name: string;
+
   canChange: boolean;
   createdAt: string;
+
   lastUsedAt: string | null;
 }
 
 export interface User {
   id: string;
   name: string;
+
   isAdmin: boolean;
   createdAt: string;
 }

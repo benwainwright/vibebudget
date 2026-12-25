@@ -1,3 +1,4 @@
+import { inTextOrder } from './collections.ts';
 import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
 import {
@@ -17,53 +18,60 @@ import type { ExpectedPayment } from './types.ts';
 type Schedule = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> &
   Partial<Pick<RecurringTransaction, 'amount' | 'changes' | 'nextDate' | 'query'>>;
 
-export function payments(schedule: Schedule, from: IsoDate, to: IsoDate): PaymentChange[] {
-  const changes = (schedule.changes ?? []).filter((change) => occurrences(schedule, change.due, change.due).length > 0);
+export function payments({ schedule, from, to }: { schedule: Schedule; from: IsoDate; to: IsoDate }): PaymentChange[] {
+  const changes = (schedule.changes ?? []).filter((change) => occurrences({ schedule, from: change.due, to: change.due }).length > 0);
   const changed = new Set(changes.map((change) => change.due));
   return [
-    ...occurrences(schedule, from, to)
+    ...occurrences({ schedule, from, to })
       .filter((date) => !changed.has(date))
       .map((date) => ({ due: date, date, amount: schedule.amount ?? null, splits: [] })),
     ...changes.filter((change) => change.date >= from && change.date <= to),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  ].toSorted((first, second) => first.date.localeCompare(second.date));
 }
 
 export const startOf = (schedule: Pick<RecurringTransaction, 'anchorDate' | 'query'>): IsoDate =>
-  [schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].sort().pop() as IsoDate;
+  [schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].toSorted(inTextOrder).pop() as IsoDate;
 
-export const payDays = (
-  schedules: readonly (Schedule & Pick<RecurringTransaction, 'isSalary' | 'query'>)[],
-  from: IsoDate,
-  to: IsoDate,
-): IsoDate[] =>
+interface PayDaysInput {
+  schedules: readonly (Schedule & Pick<RecurringTransaction, 'isSalary' | 'query'>)[];
+  from: IsoDate;
+  to: IsoDate;
+}
+
+export const payDays = ({ schedules, from, to }: PayDaysInput): IsoDate[] =>
   [
     ...new Set(
       schedules
         .filter((schedule) => schedule.isSalary)
-        .flatMap((schedule) => payments(schedule, from, to).filter((payment) => payment.due >= startOf(schedule)))
+        .flatMap((schedule) => payments({ schedule, from, to }).filter((payment) => payment.due >= startOf(schedule)))
         .map((payment) => payment.date),
     ),
-  ].sort();
+  ].toSorted(inTextOrder);
 
-export function unpaidPayments(
-  schedule: Schedule & { query: string },
-  paid: readonly IsoDate[],
-  from: IsoDate,
-  to: IsoDate,
-): PaymentChange[] {
-  const start = startOf(schedule);
-  return payments(schedule, from, to).filter((payment) => payment.due >= start && !isPaid(schedule, payment.date, paid));
+interface UnpaidPaymentsInput {
+  schedule: Schedule & { query: string };
+  paid: readonly IsoDate[];
+  from: IsoDate;
+  to: IsoDate;
 }
 
-export function owedBefore(
-  day: IsoDate,
-  schedules: readonly RecurringTransaction[],
-  paidBy: (scheduleId: string) => readonly IsoDate[],
-  today: IsoDate,
-): Map<string, Minor> {
+export function unpaidPayments({ schedule, paid, from, to }: UnpaidPaymentsInput): PaymentChange[] {
+  const start = startOf(schedule);
+  return payments({ schedule, from, to }).filter((payment) => payment.due >= start && !isPaid({ schedule, due: payment.date, paid }));
+}
+
+interface OwedBeforeInput {
+  day: IsoDate;
+  schedules: readonly RecurringTransaction[];
+  paidBy: (scheduleId: string) => readonly IsoDate[];
+  today: IsoDate;
+}
+
+export function owedBefore({ day, schedules, paidBy, today }: OwedBeforeInput): Map<string, Minor> {
   const owed = new Map<string, Minor>();
   for (const schedule of schedules) {
-    for (const payment of unpaidPayments(schedule, paidBy(schedule.id), addDays(today, -LATE_DAYS), addDays(day, -1))) {
+    const unpaid = unpaidPayments({ schedule, paid: paidBy(schedule.id), from: addDays(today, -LATE_DAYS), to: addDays(day, -1) });
+    for (const payment of unpaid) {
       for (const { categoryId, amount } of shares(schedule, payment)) {
         if (categoryId !== null && amount !== null && amount < 0) owed.set(categoryId, (owed.get(categoryId) ?? 0) - amount);
       }
@@ -83,30 +91,44 @@ export function shares(
 }
 
 export const NEXT_PAYMENT_MARGIN_DAYS = 34;
+
 const LOOKAROUND_DAYS = 400;
 
 export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): PaymentChange | null {
   const { anchorDate, frequency } = schedule;
   if (anchorDate === null) return null;
+
   const ahead = Math.max(LOOKAROUND_DAYS, frequency === 'once' ? 0 : longestPeriod(frequency) + NEXT_PAYMENT_MARGIN_DAYS);
   const start = startOf({ anchorDate, query: schedule.query ?? '' });
+
   if (lastDate === null) {
-    return payments(schedule, addDays(start, -LOOKAROUND_DAYS), addDays(start, ahead)).find((payment) => payment.due >= start) ?? null;
+    return (
+      payments({ schedule, from: addDays(start, -LOOKAROUND_DAYS), to: addDays(start, ahead) }).find((payment) => payment.due >= start) ??
+      null
+    );
   }
   if (frequency === 'once') return null;
   const after = addDays(lastDate, toleranceDays(frequency));
-  const from = [addDays(after, 1), start].sort().pop() as IsoDate;
-  return payments(schedule, addDays(after, 1), addDays(from, ahead)).find((payment) => payment.due >= start) ?? null;
+
+  const from = [addDays(after, 1), start].toSorted(inTextOrder).pop() as IsoDate;
+  return payments({ schedule, from: addDays(after, 1), to: addDays(from, ahead) }).find((payment) => payment.due >= start) ?? null;
 }
 
 export function nextDue(schedule: Schedule, lastDate: IsoDate | null): IsoDate | null {
   if (schedule.anchorDate !== null || schedule.frequency === 'once') return nextPayment(schedule, lastDate)?.date ?? null;
   const next = lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
   const end = dateBounds(schedule.query ?? '').to;
+
   return next !== null && end !== null && next > end ? null : next;
 }
 
-export function expectedPayment(schedule: RecurringTransaction, payment: PaymentChange, today: IsoDate): ExpectedPayment {
+interface ExpectedPaymentInput {
+  schedule: RecurringTransaction;
+  payment: PaymentChange;
+  today: IsoDate;
+}
+
+export function expectedPayment({ schedule, payment, today }: ExpectedPaymentInput): ExpectedPayment {
   return {
     recurringId: schedule.id,
     name: schedule.name,

@@ -30,11 +30,79 @@ const toBudgetTransaction = ({ month, categoryId, amount, count }: MonthTotal) =
   count: Number(count),
 });
 
+interface CategoryActivityInput {
+  month: Month;
+  categoryId: string;
+  today: IsoDate;
+}
+
 export class BudgetStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
+
+  private monthTotals(from: IsoDate): Promise<MonthTotal[]> {
+    const { transactions, accounts } = schema;
+    return this.database
+      .select({
+        month: MONTH.as('month'),
+        categoryId: transactions.categoryId,
+        amount: sql<string>`sum(${transactions.amount})`,
+        count: sql<string>`count(*)`,
+      })
+      .from(transactions)
+      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+      .where(and(ON_BUDGET, gte(transactions.date, from), sql`${transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`))
+      .groupBy(sql`month`, transactions.categoryId);
+  }
+
+  private splitMonthTotals(from: IsoDate): Promise<MonthTotal[]> {
+    const { transactions, transactionSplits, accounts } = schema;
+    return this.database
+      .select({
+        month: MONTH.as('month'),
+        categoryId: transactionSplits.categoryId,
+        amount: sql<string>`sum(${transactionSplits.amount})`,
+        count: sql<string>`count(*)`,
+      })
+      .from(transactionSplits)
+      .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
+      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+      .where(and(ON_BUDGET, gte(transactions.date, from)))
+      .groupBy(sql`month`, transactionSplits.categoryId);
+  }
+
+  private async totalBefore(date: IsoDate): Promise<Minor> {
+    const { transactions, accounts } = schema;
+    const [before] = await this.database
+      .select({ amount: sql<string | null>`sum(${transactions.amount})` })
+      .from(transactions)
+      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+      .where(and(ON_BUDGET, lt(transactions.date, date)));
+    return Number(before?.amount ?? 0);
+  }
+
+  private wholeActivity(month: Month, categoryId: string) {
+    const { transactions, accounts } = schema;
+    return this.database
+      .select({ ...ACTIVITY_COLUMNS, id: transactions.id, payee: transactions.payee, amount: transactions.amount })
+      .from(transactions)
+      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, eq(transactions.categoryId, categoryId)))
+      .orderBy(...NEWEST_FIRST);
+  }
+
+  private splitActivity(month: Month, categoryId: string) {
+    const { transactions, transactionSplits, accounts } = schema;
+    return this.database
+      .select({ ...ACTIVITY_COLUMNS, id: transactionSplits.id, payee: PART_PAYEE, amount: transactionSplits.amount })
+      .from(transactionSplits)
+      .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
+      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, eq(transactionSplits.categoryId, categoryId)))
+      .orderBy(...NEWEST_FIRST, asc(transactionSplits.sortOrder));
+  }
 
   async budgetInput(today: IsoDate): Promise<BudgetInput> {
     const start = await this.repository.assignments.budgetStart(today);
@@ -54,74 +122,12 @@ export class BudgetStore {
     return { groups, categories, assignments, targets, snoozes, transactions };
   }
 
-  private monthTotals(from: IsoDate): Promise<MonthTotal[]> {
-    const { transactions, accounts } = schema;
-    return this.db
-      .select({
-        month: MONTH.as('month'),
-        categoryId: transactions.categoryId,
-        amount: sql<string>`sum(${transactions.amount})`,
-        count: sql<string>`count(*)`,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(and(ON_BUDGET, gte(transactions.date, from), sql`${transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`))
-      .groupBy(sql`month`, transactions.categoryId);
-  }
-
-  private splitMonthTotals(from: IsoDate): Promise<MonthTotal[]> {
-    const { transactions, transactionSplits, accounts } = schema;
-    return this.db
-      .select({
-        month: MONTH.as('month'),
-        categoryId: transactionSplits.categoryId,
-        amount: sql<string>`sum(${transactionSplits.amount})`,
-        count: sql<string>`count(*)`,
-      })
-      .from(transactionSplits)
-      .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(and(ON_BUDGET, gte(transactions.date, from)))
-      .groupBy(sql`month`, transactionSplits.categoryId);
-  }
-
-  private async totalBefore(date: IsoDate): Promise<Minor> {
-    const { transactions, accounts } = schema;
-    const [before] = await this.db
-      .select({ amount: sql<string | null>`sum(${transactions.amount})` })
-      .from(transactions)
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(and(ON_BUDGET, lt(transactions.date, date)));
-    return Number(before?.amount ?? 0);
-  }
-
-  async categoryActivity(month: Month, categoryId: string, today: IsoDate): Promise<CategoryActivityItem[]> {
+  async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (month < (await this.repository.assignments.budgetStart(today))) return [];
     const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
     return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
-      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
-      .map(({ createdAt: _, ...item }) => item);
-  }
-
-  private wholeActivity(month: Month, categoryId: string) {
-    const { transactions, accounts } = schema;
-    return this.db
-      .select({ ...ACTIVITY_COLUMNS, id: transactions.id, payee: transactions.payee, amount: transactions.amount })
-      .from(transactions)
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, eq(transactions.categoryId, categoryId)))
-      .orderBy(...NEWEST_FIRST);
-  }
-
-  private splitActivity(month: Month, categoryId: string) {
-    const { transactions, transactionSplits, accounts } = schema;
-    return this.db
-      .select({ ...ACTIVITY_COLUMNS, id: transactionSplits.id, payee: PART_PAYEE, amount: transactionSplits.amount })
-      .from(transactionSplits)
-      .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, eq(transactionSplits.categoryId, categoryId)))
-      .orderBy(...NEWEST_FIRST, asc(transactionSplits.sortOrder));
+      .sort((first, second) => second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt))
+      .map(({ createdAt: _createdAt, ...item }) => item);
   }
 }

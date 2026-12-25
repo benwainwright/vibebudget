@@ -11,10 +11,10 @@ let ids: Record<string, string>;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  current = (await api.account('Current', 500)).id;
+  current = (await api.account({ name: 'Current', startingBalance: 500 })).id;
   ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
-  await api.target(ids.Rent as string, 2000);
-  app = await App.signedIn(browser, api);
+  await api.target({ categoryId: ids['Rent'] as string, amount: 2000 });
+  app = await App.signedIn({ browser, api });
   await app.home.goto();
 });
 
@@ -50,8 +50,8 @@ test('forecasts other dates, and says what’s on hand on the day pointed at', a
 
 test('warns about overspent categories', async () => {
   const { home } = app;
-  await api.assign(ids.Groceries as string, 100);
-  await api.transaction(current, 'Supermarket', -130, { categoryId: ids.Groceries });
+  await api.assign({ categoryId: ids['Groceries'] as string, amount: 100 });
+  await api.transaction({ accountId: current, payee: 'Supermarket', amount: -130, fields: { categoryId: ids['Groceries'] } });
   await app.reload();
   await expect(home.overspent).toContainText('Groceries');
   await expect(home.overspent).toContainText('£30.00 over');

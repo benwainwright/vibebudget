@@ -2,10 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import dayjs from 'dayjs';
 import { pickedRange } from '../src/components/ReportRangePicker.tsx';
-import { presetRange, rangeFromParams, stepRange } from '../src/reportRange.ts';
+import { presetRange, rangeFromParameters, stepRange } from '../src/reportRange.ts';
 import { choose, mockApi, renderApp } from './harness.tsx';
 
 const now = new Date('2026-12-18T12:00:00Z');
+
+const read = (query: string) => rangeFromParameters(new URLSearchParams(query), now);
 
 describe('report ranges', () => {
   it('covers whole months for each preset', () => {
@@ -31,7 +33,6 @@ describe('report ranges', () => {
   });
 
   it('reads the range from the address, a preset when its days are one', () => {
-    const read = (query: string) => rangeFromParams(new URLSearchParams(query), now);
     expect(read('')).toEqual({ from: '2026-01-01', to: '2026-12-31', preset: '12' });
     expect(read('range=last-month')).toEqual({ from: '2026-11-01', to: '2026-11-30', preset: 'last-month' });
     expect(read('range=nonsense').preset).toBe('12');
@@ -70,7 +71,7 @@ describe('the reports’ dates', () => {
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(year.from);
     });
-    await choose(user, document.body, 'Dates shown', 'This month');
+    await choose({ user, container: document.body, label: 'Dates shown', option: 'This month' });
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(presetRange('this-month').from);
     });
@@ -87,7 +88,7 @@ describe('the reports’ dates', () => {
     expect(screen.getByText('Your own dates')).toBeInTheDocument();
     expect(api.sent('GET', '/api/reports/spending').map((request) => request.query.toString())).toContain('from=2026-11-03&to=2026-11-09');
     const asked = api.sent('GET', '/api/reports/spending').length;
-    await choose(user, document.body, 'Dates shown', 'Your own dates');
+    await choose({ user, container: document.body, label: 'Dates shown', option: 'Your own dates' });
     expect(api.sent('GET', '/api/reports/spending')).toHaveLength(asked);
 
     const [start, end] = screen.getAllByPlaceholderText(/date/i) as [HTMLElement, HTMLElement];

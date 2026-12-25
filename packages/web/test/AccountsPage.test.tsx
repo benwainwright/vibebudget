@@ -36,6 +36,10 @@ const monzo = (status: 'linked' | 'expired', name = 'Monzo Current Account â€¢â€
     },
   });
 
+let finish: (value: unknown) => void = () => undefined;
+
+let refuse = () => undefined as void;
+
 describe('AccountsPage', () => {
   it('shows when each bank link needs renewing', async () => {
     mockApi({ 'GET /api/accounts': [monzo('linked')], 'GET /api/bank/status': { enabled: true } });
@@ -109,7 +113,7 @@ describe('AccountsPage', () => {
       expect(go).toHaveBeenCalledWith('https://auth.monzo.test/?state=x');
     });
     expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({
-      redirectOrigin: window.location.origin,
+      redirectOrigin: location.origin,
     });
   });
 
@@ -177,7 +181,6 @@ describe('AccountsPage', () => {
   });
 
   it('shows which account is syncing', async () => {
-    let finish: (value: unknown) => void = () => undefined;
     mockApi({
       'GET /api/accounts': [linked, neverSynced],
       'GET /api/bank/status': { enabled: true },
@@ -195,7 +198,6 @@ describe('AccountsPage', () => {
   });
 
   it('keeps a sync going while you visit other pages', async () => {
-    let finish: (value: unknown) => void = () => undefined;
     mockApi({
       'GET /api/accounts': [linked],
       'GET /api/bank/status': { enabled: true },
@@ -304,7 +306,6 @@ describe('AccountsPage', () => {
   });
 
   it('shows a new account straight away, and takes it back if saving fails', async () => {
-    let refuse = () => undefined as void;
     mockApi({
       'GET /api/accounts': [],
       'GET /api/bank/status': { enabled: true },

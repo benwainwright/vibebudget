@@ -1,7 +1,7 @@
 import { Alert, Button } from 'antd';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
-interface Props {
+interface Properties {
   children: ReactNode;
   fallback: ReactNode;
   resetKey?: string;
@@ -9,19 +9,19 @@ interface Props {
 
 interface State {
   failed: boolean;
-  resetKey?: string;
+  resetKey?: string | undefined;
 }
 
-export class ErrorBoundary extends Component<Props, State> {
-  override state: State = { failed: false, resetKey: this.props.resetKey };
-
+export class ErrorBoundary extends Component<Properties, State> {
   static getDerivedStateFromError(): Partial<State> {
     return { failed: true };
   }
 
-  static getDerivedStateFromProps(props: Props, state: State): Partial<State> | null {
-    return props.resetKey === state.resetKey ? null : { failed: false, resetKey: props.resetKey };
+  static getDerivedStateFromProps(properties: Properties, state: State): Partial<State> | null {
+    return properties.resetKey === state.resetKey ? null : { failed: false, resetKey: properties.resetKey };
   }
+
+  override state: State = { failed: false, resetKey: this.props.resetKey };
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(error, info.componentStack);
@@ -34,7 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 export function reloadAfresh() {
   localStorage.removeItem('budget.cache');
-  window.location.reload();
+  location.reload();
 }
 
 export function Failed({ title }: { title: string }) {

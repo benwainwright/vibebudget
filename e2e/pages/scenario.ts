@@ -44,6 +44,6 @@ export class ScenarioEditor extends Component {
   }
 
   async forecast(name: string) {
-    await this.pick(this.page, 'Forecast of', name);
+    await this.pick({ within: this.page, label: 'Forecast of', name });
   }
 }

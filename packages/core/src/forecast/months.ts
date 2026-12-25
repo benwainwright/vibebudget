@@ -8,7 +8,9 @@ interface ForecastDays {
   to: IsoDate;
   days: readonly ForecastDay[];
   events: readonly ForecastEvent[];
+
   known: readonly ForecastDay[];
+
   before: Omit<ForecastDay, 'date'>;
 }
 
@@ -30,22 +32,17 @@ function movementsIn(
 export function summariseMonths({ from, to, days, events, known, before }: ForecastDays): ForecastMonth[] {
   const lowestIn = (month: Month) => lowestOf(known.filter((day) => monthOf(day.date) === month));
   const isCutShort = (month: Month) => month === monthOf(to) && to !== lastDayOf(month);
-  return monthRange(monthOf(from), monthOf(to)).reduce<ForecastMonth[]>((months, month) => {
+  const months: ForecastMonth[] = [];
+  let opening = before.balance;
+  let low = lowestIn(addMonths(monthOf(from), -1));
+  const shown = monthRange(monthOf(from), monthOf(to));
+  for (const month of shown) {
     const last = days.findLast((day) => monthOf(day.date) === month) as ForecastDay;
-    const previous = months.at(-1);
     const lowest = lowestIn(month) as ForecastDay;
-    const low = previous?.lowest ?? lowestIn(addMonths(monthOf(from), -1));
-    return [
-      ...months,
-      {
-        month,
-        opening: previous?.closing ?? before.balance,
-        ...movementsIn(events, month),
-        closing: last.balance,
-        setAside: last.setAside,
-        lowest,
-        growth: low === null || isCutShort(month) ? null : lowest.balance - low.balance,
-      },
-    ];
-  }, []);
+    const growth = low === null || isCutShort(month) ? null : lowest.balance - low.balance;
+    months.push({ month, opening, ...movementsIn(events, month), closing: last.balance, setAside: last.setAside, lowest, growth });
+    opening = last.balance;
+    low = lowest;
+  }
+  return months;
 }

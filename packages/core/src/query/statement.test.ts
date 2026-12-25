@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { completeStatement, formatRuleStatement, highlightStatement, parseRuleStatement } from './index.ts';
 
-describe('rule statements', () => {
-  const read = (text: string) => {
-    const parsed = parseRuleStatement(text);
-    return parsed.ok ? parsed.statement : parsed.error.message;
-  };
+const read = (text: string) => {
+  const parsed = parseRuleStatement(text);
+  return parsed.ok ? parsed.statement : parsed.error.message;
+};
 
+const at = (text: string) => completeStatement(text, text.length);
+
+const roles = (text: string) => highlightStatement(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
+
+describe('rule statements', () => {
   it('reads what a rule sets, and the query for what it applies to', () => {
     expect(read('set category = Groceries and payee = "Tesco Express" where payee ~ tesco')).toEqual({
       set: { category: 'Groceries', payee: 'Tesco Express' },
@@ -38,7 +42,6 @@ describe('rule statements', () => {
   });
 
   it('colours what it sets, then the query', () => {
-    const roles = (text: string) => highlightStatement(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
     expect(roles('set category = Fun and payee = "x" where payee ~ y')).toEqual([
       'set:keyword',
       'category:field',
@@ -57,7 +60,6 @@ describe('rule statements', () => {
   });
 
   it('suggests what it sets, then what the query needs', () => {
-    const at = (text: string) => completeStatement(text, text.length);
     expect(at('')).toMatchObject({ expect: 'set' });
     expect(at('se')).toMatchObject({ expect: 'set', prefix: 'se' });
     expect(at('set ')).toMatchObject({ expect: 'assign' });

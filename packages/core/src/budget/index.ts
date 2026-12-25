@@ -6,7 +6,7 @@ import { categoryLine, type MonthView } from './category-line.ts';
 import { Ledger } from './ledger.ts';
 import type { BudgetInput } from './types.ts';
 
-export { isSnoozed, targetIn } from './target-in.ts';
+export { isSnoozed, ruleFrom, targetIn } from './target-in.ts';
 export type { BudgetInput } from './types.ts';
 
 type Totals = Record<'assigned' | 'activity' | 'available', Minor>;
@@ -17,24 +17,24 @@ const totalsOf = (lines: readonly Totals[]): Totals => ({
   available: sum(lines.map((line) => line.available)),
 });
 
-const inSavedOrder = (a: { sortOrder: number; name: string }, b: { sortOrder: number; name: string }) =>
-  a.sortOrder - b.sortOrder || a.name.localeCompare(b.name);
+const inSavedOrder = (first: { sortOrder: number; name: string }, second: { sortOrder: number; name: string }) =>
+  first.sortOrder - second.sortOrder || first.name.localeCompare(second.name);
 
 function groupLine(view: MonthView, { id, name }: CategoryGroup): BudgetGroupLine {
   const categories = view.input.categories
     .filter((category) => category.groupId === id)
-    .sort(inSavedOrder)
+    .toSorted(inSavedOrder)
     .map((category) => categoryLine(view, category));
   return { id, name, ...totalsOf(categories), categories };
 }
 
 export const linesOf = (budget: Pick<BudgetMonth, 'groups'>): BudgetCategoryLine[] => budget.groups.flatMap((group) => group.categories);
 
-export function computeBudget(input: BudgetInput, month: Month, current: Month = month): BudgetMonth {
+export function computeBudget({ input, month, current = month }: { input: BudgetInput; month: Month; current?: Month }): BudgetMonth {
   const ledger = new Ledger(input, month);
-  const balances = balancesIn(ledger, month, current);
+  const balances = balancesIn({ ledger, month, current });
   const view: MonthView = { input, month, current, ledger, balances };
-  const groups = [...input.groups].sort(inSavedOrder).map((group) => groupLine(view, group));
+  const groups = input.groups.toSorted(inSavedOrder).map((group) => groupLine(view, group));
   return {
     month,
     readyToAssign: balances.readyToAssign,

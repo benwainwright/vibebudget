@@ -4,14 +4,17 @@ import type { Ledger } from './ledger.ts';
 
 interface MonthEnd {
   available: ReadonlyMap<string, Minor>;
+
   overspend: Minor;
+
   overspendBefore: Minor;
+
   unspent: Minor;
 }
 
 const START: MonthEnd = { available: new Map(), overspend: 0, overspendBefore: 0, unspent: 0 };
 
-function nextMonthEnd(ledger: Ledger, month: Month, previous: MonthEnd): MonthEnd {
+function nextMonthEnd({ ledger, month, previous }: { ledger: Ledger; month: Month; previous: MonthEnd }): MonthEnd {
   let assigned: Minor = 0;
   let overspend: Minor = 0;
   const available = new Map<string, Minor>();
@@ -32,12 +35,13 @@ function nextMonthEnd(ledger: Ledger, month: Month, previous: MonthEnd): MonthEn
 
 export interface MonthBalances {
   available: ReadonlyMap<string, Minor>;
+
   opening: ReadonlyMap<string, Minor>;
   readyToAssign: Minor;
   overspentLastMonth: Minor;
 }
 
-export function balancesIn(ledger: Ledger, month: Month, current: Month): MonthBalances {
+export function balancesIn({ ledger, month, current }: { ledger: Ledger; month: Month; current: Month }): MonthBalances {
   const ends = new Map<Month, MonthEnd>();
   let previous = START;
   let opening: MonthBalances['opening'] = new Map();
@@ -45,7 +49,7 @@ export function balancesIn(ledger: Ledger, month: Month, current: Month): MonthB
   for (const each of ledger.timeline()) {
     if (each === current) opening = previous.available;
     if (each === month) beforeMonth = previous;
-    previous = nextMonthEnd(ledger, each, previous);
+    previous = nextMonthEnd({ ledger, month: each, previous });
     ends.set(each, previous);
   }
   const { available, overspendBefore } = ends.get(month) as MonthEnd;

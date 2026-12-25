@@ -1,16 +1,16 @@
-import { toDecimalString, type Minor } from '@budget/core';
+import { definedOnly, toDecimalString, type Minor } from '@budget/core';
 import { Input } from 'antd';
 import { useState } from 'react';
 import { evaluateMoneyInput } from '../format.ts';
 
-interface Props {
+interface Properties {
   label: string;
   value: Minor;
   onCommit: (value: Minor) => void;
   disabled?: boolean;
 }
 
-export function MoneyInput({ label, value, onCommit, disabled }: Props) {
+export function MoneyInput({ label, value, onCommit, disabled }: Properties) {
   const [text, setText] = useState(toDecimalString(value));
   const [lastValue, setLastValue] = useState(value);
   if (value !== lastValue) {
@@ -33,7 +33,7 @@ export function MoneyInput({ label, value, onCommit, disabled }: Props) {
     <Input
       aria-label={label}
       value={text}
-      disabled={disabled}
+      {...definedOnly({ disabled })}
       size="small"
       inputMode="decimal"
       style={{ textAlign: 'right' }}

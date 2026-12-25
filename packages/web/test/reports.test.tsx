@@ -125,6 +125,13 @@ describe('sorting transactions and their running balance', () => {
   });
 });
 
+const pots = (accountId: string, name: string) => ({
+  accountId,
+  accountName: accountId,
+  pots: [{ id: name, name, balance: 100 }],
+  error: null,
+});
+
 describe('pots in the sidebar', () => {
   it('lists every pot, and hides the ones you choose', async () => {
     let hiddenPotIds: string[] = ['holiday'];
@@ -136,8 +143,8 @@ describe('pots in the sidebar', () => {
             accountId: 'acc-1',
             accountName: 'Current',
             pots: [
-              { id: 'bills', name: 'Bills', balance: 12000 },
-              { id: 'holiday', name: 'Holiday', balance: 50000 },
+              { id: 'bills', name: 'Bills', balance: 12_000 },
+              { id: 'holiday', name: 'Holiday', balance: 50_000 },
             ],
             error: null,
           },
@@ -187,12 +194,6 @@ describe('pots in the sidebar', () => {
   });
 
   it('leaves out the pots of an account that’s hidden or closed', async () => {
-    const pots = (accountId: string, name: string) => ({
-      accountId,
-      accountName: accountId,
-      pots: [{ id: name, name, balance: 100 }],
-      error: null,
-    });
     mockApi({
       'GET /api/accounts': [
         account(),
@@ -213,12 +214,12 @@ describe('pots in the sidebar', () => {
   });
 
   it('opens a pot, its own account, with what it holds and the money moved in and out as transfers', async () => {
-    const holiday = { id: 'holiday', name: 'Holiday', balance: 50000 };
+    const holiday = { id: 'holiday', name: 'Holiday', balance: 50_000 };
     const potAccount = account({
       id: 'pot-acc',
       name: 'Holiday',
       type: 'savings',
-      balance: 47500,
+      balance: 47_500,
       pot: { accountId: 'acc-1', potId: 'holiday' },
     });
     const api = mockApi({
@@ -238,7 +239,7 @@ describe('pots in the sidebar', () => {
             recurringId: null,
             splits: [],
             transferAccountId: 'acc-1',
-            balance: 47500,
+            balance: 47_500,
           },
         ],
         nextCursor: null,
@@ -333,11 +334,33 @@ describe('pots in the sidebar', () => {
   });
 });
 
+const row = (categoryId: string | null) => ({ categoryId, amounts: [1], total: 1 });
+
+const line = ({
+  id,
+  categoryId,
+  amount,
+  extra = {},
+}: {
+  id: string;
+  categoryId: string | null;
+  amount: number;
+  extra?: Record<string, unknown>;
+}) => ({
+  id,
+  transactionId: id,
+  date: '2026-11-20',
+  payee: id,
+  memo: '',
+  categoryId,
+  amount,
+  ...extra,
+});
+
 describe('spending report', () => {
   it('puts categories under their groups in budget order, with what has no group last', () => {
-    const row = (categoryId: string | null) => ({ categoryId, amounts: [1], total: 1 });
     expect(
-      arrange([row('games'), row(null), row('water'), row('gone'), row('rent')], groups, categories).map((section) => [
+      arrange({ rows: [row('games'), row(null), row('water'), row('gone'), row('rent')], groups, categories }).map((section) => [
         section.name,
         section.rows.map((item) => item.name),
       ]),
@@ -346,7 +369,7 @@ describe('spending report', () => {
       ['Fun', ['Games']],
       ['Other', ['Uncategorised', 'A deleted category']],
     ]);
-    expect(arrange([], groups, categories)).toEqual([]);
+    expect(arrange({ rows: [], groups, categories })).toEqual([]);
     expect(shortMonth('2026-12')).toBe('Dec 26');
   });
 
@@ -357,12 +380,12 @@ describe('spending report', () => {
       'GET /api/reports/spending': ({ query }: { query: URLSearchParams }) => ({
         months: [query.get('from')?.slice(0, 7), query.get('to')?.slice(0, 7)],
         rows: [
-          { categoryId: 'rent', amounts: [100000, 100000], total: 200000 },
+          { categoryId: 'rent', amounts: [100_000, 100_000], total: 200_000 },
           { categoryId: 'games', amounts: [0, 3000], total: 3000 },
         ],
         income: [
           { categoryId: null, amounts: [0, 500], total: 500 },
-          { categoryId: 'income', amounts: [250000, 250000], total: 500000 },
+          { categoryId: 'income', amounts: [250_000, 250_000], total: 500_000 },
         ],
       }),
     });
@@ -386,7 +409,7 @@ describe('spending report', () => {
     expect(cells('income-Uncategorised')).toEqual(['Uncategorised', '–', '£5.00', '£5.00', '£2.50']);
     expect(cells('row-left')).toEqual(['£1,500.00', '£1,475.00', '£2,975.00', '£1,487.50']);
 
-    await choose(user, document.body, 'Dates shown', 'Last 6 months');
+    await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 6 months' });
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(presetRange('6').from);
     });
@@ -395,39 +418,36 @@ describe('spending report', () => {
   });
 
   it('lists the transactions behind an amount, by category for a group', async () => {
-    const line = (id: string, categoryId: string | null, amount: number, extra: Record<string, unknown> = {}) => ({
-      id,
-      transactionId: id,
-      date: '2026-11-20',
-      payee: id,
-      memo: '',
-      categoryId,
-      amount,
-      ...extra,
-    });
-    let fail = false;
+    let isFail = false;
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/categories': { groups, categories },
       'GET /api/reports/spending': {
         months: ['2026-10', '2026-11', '2026-12'],
         rows: [
-          { categoryId: 'rent', amounts: [0, 100000, 0], total: 100000 },
+          { categoryId: 'rent', amounts: [0, 100_000, 0], total: 100_000 },
           { categoryId: 'water', amounts: [2000, 2500, 0], total: 4500 },
           { categoryId: 'games', amounts: [0, 0, 3000], total: 3000 },
           { categoryId: null, amounts: [0, 0, 700], total: 700 },
         ],
-        income: [{ categoryId: 'income', amounts: [0, 250000, 0], total: 250000 }],
+        income: [{ categoryId: 'income', amounts: [0, 250_000, 0], total: 250_000 }],
       },
       'GET /api/reports/spending/activity': ({ query }: { query: URLSearchParams }) => {
-        if (fail) return { status: 500, body: { error: 'Database asleep' } };
+        if (isFail) return { status: 500, body: { error: 'Database asleep' } };
         switch (query.get('categories')) {
-          case 'rent,water':
-            return [line('Landlord', 'rent', 100000), line('Thames', 'water', 3000, { memo: 'Bill' }), line('', 'water', -500)];
-          case 'games':
-            return Array.from({ length: 30 }, (_, index) => line(`Game ${String(index)}`, 'games', 100));
-          default:
+          case 'rent,water': {
+            return [
+              line({ id: 'Landlord', categoryId: 'rent', amount: 100_000 }),
+              line({ id: 'Thames', categoryId: 'water', amount: 3000, extra: { memo: 'Bill' } }),
+              line({ id: '', categoryId: 'water', amount: -500 }),
+            ];
+          }
+          case 'games': {
+            return Array.from({ length: 30 }, (_item, index) => line({ id: `Game ${String(index)}`, categoryId: 'games', amount: 100 }));
+          }
+          default: {
             return [];
+          }
         }
       },
     });
@@ -477,26 +497,28 @@ describe('spending report', () => {
     });
     await closeDialog(user);
 
-    fail = true;
+    isFail = true;
     await user.click(within(table).getByRole('button', { name: 'Ready to Assign, Nov 26: £2,500.00' }));
     expect(await screen.findByText('Database asleep')).toBeInTheDocument();
     expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=income&categories=income');
   }, 30_000);
 
   it('says when nothing was spent, and when the report fails', async () => {
-    let fail = false;
+    let isFail = false;
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/spending': () =>
-        fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [], income: [] },
+        isFail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [], income: [] },
     });
     const { user } = renderApp('/reports?tab=spending');
     expect(await screen.findByText('No spending or income between these dates.')).toBeInTheDocument();
-    fail = true;
-    await choose(user, document.body, 'Dates shown', 'Last 24 months');
+    isFail = true;
+    await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 24 months' });
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
   });
 });
+
+let save = () => {};
 
 describe('pending card payments', () => {
   const pendingPayment = {
@@ -540,15 +562,15 @@ describe('pending card payments', () => {
   });
 
   it('settles one now, rather than waiting for the bank', async () => {
-    let settled = false;
+    let isSettled = false;
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
-      'GET /api/pending': () => (settled ? [] : [pendingPayment]),
-      'GET /api/transactions': () => page(settled ? [tx('Coffee Cart'), tx('Cafe')] : [tx('Cafe')]),
+      'GET /api/pending': () => (isSettled ? [] : [pendingPayment]),
+      'GET /api/transactions': () => page(isSettled ? [tx('Coffee Cart'), tx('Cafe')] : [tx('Cafe')]),
       'POST /api/pending/acc-1/p1/settle': () => {
-        settled = true;
+        isSettled = true;
         return tx('Coffee Cart');
       },
     });
@@ -562,7 +584,6 @@ describe('pending card payments', () => {
   });
 
   it('settles one only once the category just chosen for it is saved', async () => {
-    let save = () => {};
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/categories': { groups, categories },

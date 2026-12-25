@@ -1,4 +1,4 @@
-import { fuzzyIncludes } from '../fuzzy.ts';
+import { hasSimilarText } from '../fuzzy.ts';
 import type { Minor } from '../money.ts';
 import { dayOfMonth, monthOf, type IsoDate } from '../month.ts';
 import { lower, type QueryField, type QueryOperator } from './language.ts';
@@ -10,13 +10,16 @@ export interface Searchable {
   date: IsoDate;
   amount: Minor;
   payee: string;
+
   originalPayee?: string;
   memo: string;
   note?: string;
   tags?: readonly string[];
+
   categoryId?: string | null;
   splits?: readonly { categoryId: string; payee?: string }[];
   recurringId?: string | null;
+
   pending?: boolean;
 }
 
@@ -24,105 +27,158 @@ export interface QueryNames {
   accounts: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
   schedules?: ReadonlyMap<string, string>;
+
   payeeTags?: ReadonlyMap<string, readonly string[]>;
+
   today?: IsoDate;
 }
 
 export const NO_NAMES: QueryNames = { accounts: new Map(), categories: new Map(), schedules: new Map() };
 
-const tidy = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+const tidy = (text: string) => text.toLowerCase().replaceAll(/\s+/g, ' ').trim();
 
-function matchesText(texts: readonly string[], operator: QueryOperator, value: string): boolean {
+function isTextMatch({ texts, operator, value }: { texts: readonly string[]; operator: QueryOperator; value: string }): boolean {
   const target = tidy(value);
-  const test = (text: string) => {
+  const isMatching = (text: string) => {
     switch (operator) {
       case '=':
-      case '!=':
+      case '!=': {
         return tidy(text) === target;
+      }
       case '~':
-      case '!~':
+      case '!~': {
         return tidy(text).includes(target);
-      case '^':
+      }
+      case '^': {
         return tidy(text).startsWith(target);
-      default:
-        return fuzzyIncludes(text, value);
+      }
+      default: {
+        return hasSimilarText(text, value);
+      }
     }
   };
-  return (operator === '!=' || operator === '!~') !== texts.some(test);
+
+  return (operator === '!=' || operator === '!~') !== texts.some((text) => isMatching(text));
 }
 
-function compareOrdered<T extends QueryValue>(actual: T, operator: QueryOperator, value: T): boolean {
+function isInOrder<T extends QueryValue>({ actual, operator, value }: { actual: T; operator: QueryOperator; value: T }): boolean {
   switch (operator) {
-    case '<':
+    case '<': {
       return actual < value;
-    case '<=':
+    }
+    case '<=': {
       return actual <= value;
-    case '>':
+    }
+    case '>': {
       return actual > value;
-    case '>=':
+    }
+    case '>=': {
       return actual >= value;
-    case '!=':
+    }
+    case '!=': {
       return actual !== value;
-    default:
+    }
+    default: {
       return actual === value;
+    }
   }
 }
 
-function inRange(date: IsoDate, operator: QueryOperator, range: { from: IsoDate; to: IsoDate }): boolean {
+function isInRange({ date, operator, range }: { date: IsoDate; operator: QueryOperator; range: { from: IsoDate; to: IsoDate } }): boolean {
   switch (operator) {
-    case '<':
+    case '<': {
       return date < range.from;
-    case '<=':
+    }
+    case '<=': {
       return date <= range.to;
-    case '>':
+    }
+    case '>': {
       return date > range.to;
-    case '>=':
+    }
+    case '>=': {
       return date >= range.from;
-    case '!=':
+    }
+    case '!=': {
       return date < range.from || date > range.to;
-    default:
+    }
+    default: {
       return date >= range.from && date <= range.to;
+    }
   }
 }
 
 const payees = (item: Searchable) => [
   item.payee,
   ...(item.originalPayee === undefined ? [] : [item.originalPayee]),
-  ...(item.splits ?? []).flatMap((split) => (split.payee ? [split.payee] : [])),
+  ...(item.splits ?? []).flatMap((split) => split.payee || []),
 ];
 
 const isNoneTest = (operator: QueryOperator, value: QueryValue): boolean =>
   lower(String(value)) === 'none' && (operator === '=' || operator === '!=');
 
-function matchesSchedule(id: string | null, operator: QueryOperator, value: string, names: QueryNames): boolean {
+interface ScheduleMatchInput {
+  id: string | null;
+  operator: QueryOperator;
+  value: string;
+  names: QueryNames;
+}
+
+function isScheduleMatch({ id, operator, value, names }: ScheduleMatchInput): boolean {
   if (isNoneTest(operator, value)) return (id === null) === (operator === '=');
-  return matchesText(id === null ? [] : [names.schedules?.get(id) ?? id], operator, value);
+  return isTextMatch({ texts: id === null ? [] : [names.schedules?.get(id) ?? id], operator, value });
 }
 
-function matchesCategory({ categoryId, splits = [] }: Searchable, operator: QueryOperator, value: string, names: QueryNames): boolean {
-  if (isNoneTest(operator, value)) return (categoryId == null) === (operator === '=');
-  const ids = [categoryId ?? null, ...splits.map((split) => split.categoryId)];
-  return matchesText(
-    ids.flatMap((id) => (id === null ? [] : [names.categories.get(id) ?? ''])),
-    operator,
-    value,
-  );
+interface CategoryMatchInput {
+  searchable: Searchable;
+  operator: QueryOperator;
+  value: string;
+  names: QueryNames;
 }
 
-const directionOf = (amount: Minor): string => (amount < 0 ? 'out' : amount > 0 ? 'in' : '');
+function isCategoryMatch({ searchable: { categoryId = null, splits = [] }, operator, value, names }: CategoryMatchInput): boolean {
+  if (isNoneTest(operator, value)) return (categoryId === null) === (operator === '=');
+  const ids = [categoryId, ...splits.map((split) => split.categoryId)];
+  return isTextMatch({ texts: ids.flatMap((id) => (id === null ? [] : (names.categories.get(id) ?? ''))), operator, value });
+}
 
-const matchesDate = (date: IsoDate, operator: QueryOperator, value: string, names: QueryNames): boolean =>
-  inRange(date, operator, dateRange(value, names.today ?? currentDay()));
+function directionOf(amount: Minor): string {
+  if (amount === 0) return '';
+  return amount < 0 ? 'out' : 'in';
+}
 
-const matchesMonth = (date: IsoDate, operator: QueryOperator, value: string, names: QueryNames): boolean =>
-  isRelative(value) ? matchesDate(date, operator, value, names) : compareOrdered(monthOf(date), operator, value);
+interface DateMatchInput {
+  date: IsoDate;
+  operator: QueryOperator;
+  value: string;
+  names: QueryNames;
+}
 
-type Compare = (item: Searchable, operator: QueryOperator, value: QueryValue, names: QueryNames) => boolean;
+const isDateMatch = ({ date, operator, value, names }: DateMatchInput): boolean =>
+  isInRange({ date, operator, range: dateRange(value, names.today ?? currentDay()) });
+
+interface MonthMatchInput {
+  date: IsoDate;
+  operator: QueryOperator;
+  value: string;
+  names: QueryNames;
+}
+
+const isMonthMatch = ({ date, operator, value, names }: MonthMatchInput): boolean =>
+  isRelative(value) ? isDateMatch({ date, operator, value, names }) : isInOrder({ actual: monthOf(date), operator, value });
+
+interface Comparison {
+  item: Searchable;
+  operator: QueryOperator;
+  value: QueryValue;
+  names: QueryNames;
+}
+
+type Compare = (comparison: Comparison) => boolean;
 
 const comparingText =
   (textsOf: (item: Searchable, names: QueryNames) => readonly string[]): Compare =>
-  (item, operator, value, names) =>
-    matchesText(textsOf(item, names), operator, value as string);
+  ({ item, operator, value, names }) =>
+    isTextMatch({ texts: textsOf(item, names), operator, value: value as string });
 
 const COMPARES: Record<QueryField, Compare> = {
   payee: comparingText(payees),
@@ -131,43 +187,51 @@ const COMPARES: Record<QueryField, Compare> = {
   text: comparingText((item) => [...payees(item), item.memo]),
   tag: comparingText((item) => item.tags ?? []),
   'payee.tag': comparingText((item, names) => payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? [])),
+
   account: comparingText((item, names) => [names.accounts.get(item.accountId) ?? item.accountId]),
-  schedule: (item, operator, value, names) => matchesSchedule(item.recurringId ?? null, operator, value as string, names),
-  category: (item, operator, value, names) => matchesCategory(item, operator, value as string, names),
-  amount: (item, operator, value) => compareOrdered(Math.abs(item.amount), operator, value as number),
-  direction: (item, operator, value) => compareOrdered(directionOf(item.amount), operator, value as string),
-  date: (item, operator, value, names) => matchesDate(item.date, operator, value as string, names),
-  month: (item, operator, value, names) => matchesMonth(item.date, operator, value as string, names),
-  day: (item, operator, value) => compareOrdered(dayOfMonth(item.date), operator, value as number),
-  settled: (item, operator, value) => compareOrdered(!item.pending, operator, value as boolean),
-  split: (item, operator, value) => compareOrdered((item.splits ?? []).length > 0, operator, value as boolean),
+  schedule: ({ item, operator, value, names }) =>
+    isScheduleMatch({ id: item.recurringId ?? null, operator, value: value as string, names }),
+  category: ({ item, operator, value, names }) => isCategoryMatch({ searchable: item, operator, value: value as string, names }),
+  amount: ({ item, operator, value }) => isInOrder({ actual: Math.abs(item.amount), operator, value: value as number }),
+  direction: ({ item, operator, value }) => isInOrder({ actual: directionOf(item.amount), operator, value: value as string }),
+  date: ({ item, operator, value, names }) => isDateMatch({ date: item.date, operator, value: value as string, names }),
+  month: ({ item, operator, value, names }) => isMonthMatch({ date: item.date, operator, value: value as string, names }),
+  day: ({ item, operator, value }) => isInOrder({ actual: dayOfMonth(item.date), operator, value: value as number }),
+  settled: ({ item, operator, value }) => isInOrder({ actual: !item.pending, operator, value: value as boolean }),
+  split: ({ item, operator, value }) => isInOrder({ actual: (item.splits ?? []).length > 0, operator, value: value as boolean }),
 };
 
-export function matchesQuery(query: QueryNode | null, item: Searchable, names: QueryNames): boolean {
+export function isQueryMatch({ query, item, names }: { query: QueryNode | null; item: Searchable; names: QueryNames }): boolean {
   if (query === null) return true;
   switch (query.type) {
-    case 'and':
-      return matchesQuery(query.left, item, names) && matchesQuery(query.right, item, names);
-    case 'or':
-      return matchesQuery(query.left, item, names) || matchesQuery(query.right, item, names);
-    case 'not':
-      return !matchesQuery(query.node, item, names);
-    case 'text':
-      return matchesText([...payees(item), item.memo], '~', query.value);
-    case 'compare':
-      return COMPARES[query.field](item, query.operator, query.value, names);
-    case 'in':
-      return query.values.some((value) => COMPARES[query.field](item, '=', value, names));
+    case 'and': {
+      return isQueryMatch({ query: query.left, item, names }) && isQueryMatch({ query: query.right, item, names });
+    }
+    case 'or': {
+      return isQueryMatch({ query: query.left, item, names }) || isQueryMatch({ query: query.right, item, names });
+    }
+    case 'not': {
+      return !isQueryMatch({ query: query.node, item, names });
+    }
+    case 'text': {
+      return isTextMatch({ texts: [...payees(item), item.memo], operator: '~', value: query.value });
+    }
+    case 'compare': {
+      return COMPARES[query.field]({ item, operator: query.operator, value: query.value, names });
+    }
+    case 'in': {
+      return query.values.some((value) => COMPARES[query.field]({ item, operator: '=', value, names }));
+    }
   }
 }
 
 const parsedQueries = new Map<string, QueryNode | null>();
 
-export function matchesQueryText(text: string, item: Searchable, names: QueryNames = NO_NAMES): boolean {
+export function isQueryTextMatch({ text, item, names = NO_NAMES }: { text: string; item: Searchable; names?: QueryNames }): boolean {
   if (!parsedQueries.has(text)) {
     const parsed = parseQuery(text);
     parsedQueries.set(text, parsed.ok ? parsed.query : null);
   }
   const query = parsedQueries.get(text) as QueryNode | null;
-  return query !== null && matchesQuery(query, item, names);
+  return query !== null && isQueryMatch({ query, item, names });
 }

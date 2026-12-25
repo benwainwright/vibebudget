@@ -45,6 +45,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const panel = (isOpen: boolean, about: string | null) => (
+  <SlideIn open={isOpen} title={about ?? 'Nothing'} onClose={() => undefined}>
+    {about && <p>All about {about}</p>}
+  </SlideIn>
+);
+
 describe('editors that slide in over the page they were opened from', () => {
   it('keeps the home page under it, and closes back to it however many were gone through', async () => {
     setup();
@@ -102,11 +108,6 @@ describe('editors that slide in over the page they were opened from', () => {
   });
 
   it('keeps showing what it was about while it slides away, but takes no more presses', () => {
-    const panel = (open: boolean, about: string | null) => (
-      <SlideIn open={open} title={about ?? 'Nothing'} onClose={() => undefined}>
-        {about && <p>All about {about}</p>}
-      </SlideIn>
-    );
     const { rerender } = render(panel(true, 'Rent'));
     rerender(panel(false, null));
     expect(screen.getByText('Rent')).toBeInTheDocument();

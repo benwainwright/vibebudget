@@ -11,12 +11,12 @@ const dismissSchema = z.object({ key: z.string().min(1).max(MAX_KEY_LENGTH) });
 
 export function suggestionRoutes({ now, automation }: AppContext) {
   return new Hono()
-    .get('/recurring/suggestions', zValidator('query', scopeQuery), async (c) =>
-      c.json(await automation.suggestions(toIsoDate(now()), c.req.valid('query').scope), HttpStatus.Ok),
+    .get('/recurring/suggestions', zValidator('query', scopeQuery), async (request) =>
+      request.json(await automation.suggestions(toIsoDate(now()), request.req.valid('query').scope), HttpStatus.Ok),
     )
 
-    .post('/recurring/suggestions/dismiss', zValidator('json', dismissSchema), async (c) => {
-      await automation.dismissSuggestion(c.req.valid('json').key);
-      return c.json({ ok: true }, HttpStatus.Ok);
+    .post('/recurring/suggestions/dismiss', zValidator('json', dismissSchema), async (request) => {
+      await automation.dismissSuggestion(request.req.valid('json').key);
+      return request.json({ ok: true }, HttpStatus.Ok);
     });
 }

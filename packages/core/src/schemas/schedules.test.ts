@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recurringSchema, RULE_DOES_NOTHING, ruleSchema } from './index.ts';
+import { recurringSchema, RULE_DOES_NOTHING, ruleSchema } from '../index.ts';
 
 describe('rule and schedule schemas', () => {
   it('needs a rule to do something, and clearing the memo is something', () => {

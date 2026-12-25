@@ -7,15 +7,15 @@ let api: Api;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  const current = (await api.account('Current', 200)).id;
+  const current = (await api.account({ name: 'Current', startingBalance: 200 })).id;
   const ids = await api.categories({ Bills: ['House', 'Car'], Everyday: ['Food'], Holidays: ['Trip'] });
-  await api.assign(ids.House as string, 40);
-  await api.assign(ids.Car as string, 90);
-  await api.assign(ids.Trip as string, 70);
-  await api.transaction(current, 'Supermarket', -15, { categoryId: ids.Food });
-  await api.schedule({ name: 'Rent', categoryId: ids.House, amount: -3000, anchorDate: `${MONTH}-28` });
-  await api.schedule({ name: 'Insurance', categoryId: ids.Car, amount: -2000, anchorDate: `${MONTH}-28` });
-  app = await App.signedIn(browser, api);
+  await api.assign({ categoryId: ids['House'] as string, amount: 40 });
+  await api.assign({ categoryId: ids['Car'] as string, amount: 90 });
+  await api.assign({ categoryId: ids['Trip'] as string, amount: 70 });
+  await api.transaction({ accountId: current, payee: 'Supermarket', amount: -15, fields: { categoryId: ids['Food'] } });
+  await api.schedule({ name: 'Rent', categoryId: ids['House'], amount: -3000, anchorDate: `${MONTH}-28` });
+  await api.schedule({ name: 'Insurance', categoryId: ids['Car'], amount: -2000, anchorDate: `${MONTH}-28` });
+  app = await App.signedIn({ browser, api });
   await app.home.goto();
 });
 

@@ -4,19 +4,25 @@ import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
+interface SetTargetInput {
+  month: Month;
+  categoryId: string;
+  target: Omit<CategoryTarget, 'categoryId' | 'month'>;
+}
+
 export class TargetsStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
   async listTargets(): Promise<CategoryTarget[]> {
-    return this.db.select().from(schema.categoryTargets);
+    return this.database.select().from(schema.categoryTargets);
   }
 
-  async setTarget(month: Month, categoryId: string, target: Omit<CategoryTarget, 'categoryId' | 'month'>): Promise<CategoryTarget> {
+  async setTarget({ month, categoryId, target }: SetTargetInput): Promise<CategoryTarget> {
     await this.repository.categories.requireCategory(categoryId, false);
-    const [saved] = await this.db
+    const [saved] = await this.database
       .insert(schema.categoryTargets)
       .values({ ...target, categoryId, month })
       .onConflictDoUpdate({ target: [schema.categoryTargets.categoryId, schema.categoryTargets.month], set: target })
@@ -26,21 +32,21 @@ export class TargetsStore {
 
   async resetTarget(month: Month, categoryId: string): Promise<void> {
     await this.repository.categories.requireCategory(categoryId, false);
-    await this.db
+    await this.database
       .delete(schema.categoryTargets)
       .where(and(eq(schema.categoryTargets.categoryId, categoryId), eq(schema.categoryTargets.month, month)));
   }
 
   async listSnoozes(): Promise<TargetSnooze[]> {
-    return this.db.select().from(schema.targetSnoozes);
+    return this.database.select().from(schema.targetSnoozes);
   }
 
-  async snoozeTarget(month: Month, categoryId: string, snoozed: boolean): Promise<void> {
+  async snoozeTarget({ month, categoryId, snoozed }: { month: Month; categoryId: string; snoozed: boolean }): Promise<void> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (snoozed) {
-      await this.db.insert(schema.targetSnoozes).values({ categoryId, month }).onConflictDoNothing();
+      await this.database.insert(schema.targetSnoozes).values({ categoryId, month }).onConflictDoNothing();
     } else {
-      await this.db
+      await this.database
         .delete(schema.targetSnoozes)
         .where(and(eq(schema.targetSnoozes.categoryId, categoryId), eq(schema.targetSnoozes.month, month)));
     }

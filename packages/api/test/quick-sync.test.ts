@@ -1,13 +1,14 @@
+import { inTextOrder, valueIfKnown } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch/index.ts';
 import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
-import { createTestApp, NOW } from './helpers.ts';
+import { databaseOf, createTestApp, NOW } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 
-let m: TestApp;
+let monzoApp: TestApp;
 let monzo: string;
 let logs: string[];
 
@@ -15,51 +16,55 @@ const MINUTE = 60_000;
 let time = NOW.getTime();
 const later = (ms: number) => {
   time += ms;
-  m.setNow(new Date(time));
+  monzoApp.setNow(new Date(time));
 };
 
 beforeEach(async () => {
   time = NOW.getTime();
   logs = [];
   vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
-  m = await createTestApp({ cronSecret: 'cron' });
+  monzoApp = await createTestApp({ cronSecret: 'cron' });
 });
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await m.close();
+  await monzoApp.close();
 });
 
 async function link(): Promise<void> {
-  const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
+  const started = await monzoApp.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
-  const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
+  const callback = new URL((await monzoApp.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
   const path = `/bank/links/${String(callback.searchParams.get('state'))}/complete`;
   const code = callback.searchParams.get('code');
-  expect((await m.call('POST', path, { code })).status).toBe(409);
-  monzo = (await m.call('POST', path, { code })).body.accountIds[0];
+  expect((await monzoApp.call('POST', path, { code })).status).toBe(409);
+  monzo = (await monzoApp.call('POST', path, { code })).body.accountIds[0];
 }
 
 const post = (path: string, body: unknown = {}) =>
-  m.monzoMock.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  monzoApp.monzoMock.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 const quickSync = async () =>
-  ((await (await m.cron('quick-sync')).response.json()) as { results: { imported: number; error?: string }[] }).results;
-const sync = async () => (await m.call('POST', `/accounts/${monzo}/sync`)).body as { imported: number };
+  ((await (await monzoApp.cron('quick-sync')).response.json()) as { results: { imported: number; error?: string }[] }).results;
+const sync = async () => (await monzoApp.call('POST', `/accounts/${monzo}/sync`)).body as { imported: number };
 
-const pay = (name: string, amount: string, pending = false) => post('/mock/pots/pot_mock_holiday/payments', { name, amount, pending });
-const holiday = async () => ((await m.call('GET', '/accounts')).body as { id: string; name: string }[]).find((a) => a.name === 'Holiday')!;
+const pay = ({ name, amount, pending = false }: { name: string; amount: string; pending?: boolean }) =>
+  post('/mock/pots/pot_mock_holiday/payments', { name, amount, pending });
+const holiday = async () =>
+  ((await monzoApp.call('GET', '/accounts')).body as { id: string; name: string }[]).find((first) => first.name === 'Holiday')!;
 const ledger = async () =>
-  ((await m.call('GET', `/transactions?accountId=${(await holiday()).id}`)).body.items as { payee: string }[]).map((item) => item.payee);
+  ((await monzoApp.call('GET', `/transactions?accountId=${(await holiday()).id}`)).body.items as { payee: string }[]).map(
+    (item) => item.payee,
+  );
 
 describe('the sync that runs every minute', () => {
   beforeEach(link);
 
   it('needs the cron secret', async () => {
-    const { quiet, response } = await m.cron('quick-sync', 'wrong');
+    const { quiet, response } = await monzoApp.cron('quick-sync', 'wrong');
     expect([quiet, response.status]).toEqual([false, 403]);
     await quickSync();
-    expect((await m.cron('quick-sync', 'wrong')).response.status).toBe(403);
+    expect((await monzoApp.cron('quick-sync', 'wrong')).response.status).toBe(403);
   });
 
   it('syncs when it starts, then only once money has moved', async () => {
@@ -67,9 +72,9 @@ describe('the sync that runs every minute', () => {
     later(MINUTE);
     expect(await quickSync()).toEqual([]);
 
-    const { db } = m.repository as unknown as { db: { execute: (query: unknown) => Promise<unknown> } };
-    await db.execute(sql`update accounts set created_at = '2026-12-14T00:00:00Z' where pot_of is not null`);
-    await pay('Train Co', '-20.00');
+    const database = databaseOf(monzoApp.repository);
+    await database.execute(sql`update accounts set created_at = '2026-12-14T00:00:00Z' where pot_of is not null`);
+    await pay({ name: 'Train Co', amount: '-20.00' });
     later(MINUTE);
     expect(await quickSync()).toEqual([{ accountId: monzo, imported: 1 }]);
     expect(await ledger()).toContain('Train Co');
@@ -82,11 +87,11 @@ describe('the sync that runs every minute', () => {
   });
 
   it('answers quiet minutes without starting the app, so the database stays asleep', async () => {
-    expect((await m.cron('quick-sync')).quiet).toBe(false);
+    expect((await monzoApp.cron('quick-sync')).quiet).toBe(false);
     later(MINUTE);
-    expect((await m.cron('quick-sync')).quiet).toBe(true);
-    expect((await m.cron('sync')).quiet).toBe(false);
-    const running = await m.app.request('/api/cron/quick-sync', { headers: { authorization: 'Bearer cron' } });
+    expect((await monzoApp.cron('quick-sync')).quiet).toBe(true);
+    expect((await monzoApp.cron('sync')).quiet).toBe(false);
+    const running = await monzoApp.app.request('/api/cron/quick-sync', { headers: { authorization: 'Bearer cron' } });
     expect(await running.json()).toEqual({ results: [] });
   });
 
@@ -125,7 +130,7 @@ describe('the sync that runs every minute', () => {
     later(MINUTE);
     expect(await quickSync()).toEqual([]);
     expect(logs).toContain('[sync] Couldn’t check the bank for changes {"error":"offline"}');
-    await pay('Train Co', '-20.00');
+    await pay({ name: 'Train Co', amount: '-20.00' });
     later(MINUTE);
     expect(await quickSync()).toHaveLength(1);
   });
@@ -145,12 +150,17 @@ describe('the sync that runs every minute', () => {
   });
 
   it('syncs only the accounts it asked about', async () => {
-    expect(await m.bank.syncAll({ only: [] })).toEqual([]);
-    expect(await m.bank.syncAll({ only: [monzo] })).toHaveLength(1);
+    expect(await monzoApp.bank.syncAll({ only: [] })).toEqual([]);
+    expect(await monzoApp.bank.syncAll({ only: [monzo] })).toHaveLength(1);
   });
 
   it('leaves it to one that’s already running', async () => {
-    await m.repository.settings.claimLock('quickSyncLock', 'other', NOW.toISOString(), new Date(time + MINUTE).toISOString());
+    await monzoApp.repository.settings.claimLock({
+      key: 'quickSyncLock',
+      token: 'other',
+      now: NOW.toISOString(),
+      until: new Date(time + MINUTE).toISOString(),
+    });
     expect(await quickSync()).toEqual([]);
   });
 });
@@ -166,6 +176,9 @@ it('tries again in ten minutes when it can’t see what Monzo holds before a syn
   expect(await quickSync()).toHaveLength(1);
 });
 
+const request = (authorization?: string) =>
+  new Request('http://localhost/api/cron/quick-sync', { headers: authorization ? { authorization } : {} });
+
 describe('what the bank held at the last sync', () => {
   const client = new MonzoClient({ clientId: 'id', clientSecret: 'secret', apiUrl: undefined, authUrl: undefined });
   const accounts = [{ externalId: 'acc_1', accessToken: 'token-1' }];
@@ -177,16 +190,16 @@ describe('what the bank held at the last sync', () => {
 
   it('is shared by every copy of the app, and can only be read with its secret', async () => {
     const store = memoryStore();
-    const first = new BankWatch(store, 'secret', client);
-    await first.remember('owner', await first.look(accounts), MINUTE);
-    expect(await new BankWatch(store, 'secret', client).due()).toBeNull();
-    expect((await new BankWatch(store, 'another', client).due())?.('owner')).toBe('nothing to compare with');
+    const first = new BankWatch({ store, secret: 'secret', client });
+    await first.remember({ personId: 'owner', seen: await first.look(accounts), waitMs: MINUTE });
+    expect(await new BankWatch({ store, secret: 'secret', client }).due()).toBeNull();
+    expect((await new BankWatch({ store, secret: 'another', client }).due())?.('owner')).toBe('nothing to compare with');
     expect(await store.get()).not.toContain('token-1');
   });
 
   it('is asked for again by the app when Monzo refuses, but not when it fails', async () => {
-    const watch = new BankWatch(memoryStore(), 'secret', client);
-    await watch.remember('owner', await watch.look(accounts), MINUTE);
+    const watch = new BankWatch({ store: memoryStore(), secret: 'secret', client });
+    await watch.remember({ personId: 'owner', seen: await watch.look(accounts), waitMs: MINUTE });
     for (const [status, why] of [
       [401, 'access ran out'],
       [403, 'access ran out'],
@@ -198,52 +211,50 @@ describe('what the bank held at the last sync', () => {
   });
 
   it('is only used for the minute’s request, with the cron secret', async () => {
-    const watch = new BankWatch(memoryStore(), 'secret', client);
-    await watch.remember('owner', await watch.look(accounts), MINUTE);
-    const request = (authorization?: string) =>
-      new Request('http://localhost/api/cron/quick-sync', { headers: authorization ? { authorization } : {} });
-    expect(await (await quietMinute(request('Bearer cron'), 'cron', watch))?.json()).toEqual({ results: [] });
-    expect(await quietMinute(request(), 'cron', watch)).toBeNull();
-    expect(await quietMinute(request('Bearer cron'), undefined, watch)).toBeNull();
-    expect(await quietMinute(request('Bearer cron'), 'cron', null)).toBeNull();
+    const watch = new BankWatch({ store: memoryStore(), secret: 'secret', client });
+    await watch.remember({ personId: 'owner', seen: await watch.look(accounts), waitMs: MINUTE });
+    expect(await (await quietMinute({ request: request('Bearer cron'), cronSecret: 'cron', watch }))?.json()).toEqual({ results: [] });
+    expect(await quietMinute({ request: request(), cronSecret: 'cron', watch })).toBeNull();
+    expect(await quietMinute({ request: request('Bearer cron'), cronSecret: undefined, watch })).toBeNull();
+    expect(await quietMinute({ request: request('Bearer cron'), cronSecret: 'cron', watch: null })).toBeNull();
   });
 });
 
 it('has nothing to do every minute without a linked account, or without Monzo', async () => {
   expect(await quickSync()).toEqual([]);
-  await m.close();
-  m = await createTestApp({ monzo: false, cronSecret: 'cron' });
+  await monzoApp.close();
+  monzoApp = await createTestApp({ monzo: false, cronSecret: 'cron' });
   expect(await quickSync()).toEqual([]);
 });
+
+async function asked(work: () => unknown): Promise<Record<string, string>> {
+  const transactions = vi.spyOn(MonzoClient.prototype, 'transactions');
+  await work();
+  const since = Object.fromEntries(transactions.mock.calls.map(([, account, from]) => [account, from.slice(0, 10)]));
+  expect(Object.keys(since)).toHaveLength(transactions.mock.calls.length);
+  transactions.mockRestore();
+  return since;
+}
 
 describe('how far back a sync looks', () => {
   beforeEach(link);
 
-  async function asked(work: () => unknown): Promise<Record<string, string>> {
-    const transactions = vi.spyOn(MonzoClient.prototype, 'transactions');
-    await work();
-    const since = Object.fromEntries(transactions.mock.calls.map(([, account, from]) => [account, from.slice(0, 10)]));
-    expect(Object.keys(since)).toHaveLength(transactions.mock.calls.length);
-    transactions.mockRestore();
-    return since;
-  }
-
   it('is a few days for a sync, and five weeks for the daily one', async () => {
     const quick = await asked(sync);
-    const daily = await asked(() => m.cron('sync'));
+    const daily = await asked(() => monzoApp.cron('sync'));
     const main = Object.keys(quick).find((id) => !id.startsWith('acc_pot_')) as string;
-    expect(quick[main]).toBe('2026-12-09');
-    expect(daily[main]).toBe('2026-11-09');
+    expect(valueIfKnown(quick, main)).toBe('2026-12-09');
+    expect(valueIfKnown(daily, main)).toBe('2026-11-09');
   });
 
   it('goes back to the oldest payment still pending', async () => {
     const { id } = await holiday();
     const waiting = (accountId: string, date: string) =>
-      m.repository.pending.replacePending(accountId, [
+      monzoApp.repository.pending.replacePending(accountId, [
         { importId: `old-${date}`, date, amount: -500, payee: 'Hotel', memo: '', categoryId: null },
       ]);
-    const { db } = m.repository as unknown as { db: { execute: (query: unknown) => Promise<unknown> } };
-    await db.execute(sql`update accounts set created_at = '2026-11-01T00:00:00Z' where pot_of is not null`);
+    const database = databaseOf(monzoApp.repository);
+    await database.execute(sql`update accounts set created_at = '2026-11-01T00:00:00Z' where pot_of is not null`);
     await waiting(monzo, '2026-12-05');
     await waiting(id, '2026-12-03');
     const since = await asked(sync);
@@ -256,25 +267,26 @@ describe('how far back a sync looks', () => {
   });
 });
 
+const bill = (importId: string, date: string) => ({
+  importId,
+  date,
+  amount: -900,
+  payee: importId,
+  memo: '',
+  potId: 'pot_mock_holiday',
+});
+
 describe('a bill paid from a pot, on a quick sync', () => {
   beforeEach(link);
 
   it('isn’t given a move of its own when the bank’s may be from before the days it asked for', async () => {
     const read = MonzoProvider.prototype.read;
-    const bill = (importId: string, date: string) => ({
-      importId,
-      date,
-      amount: -900,
-      payee: importId,
-      memo: '',
-      potId: 'pot_mock_holiday',
-    });
-    vi.spyOn(MonzoProvider.prototype, 'read').mockImplementation(async function (this: MonzoProvider, ...args) {
-      const reading = await read.apply(this, args);
+    vi.spyOn(MonzoProvider.prototype, 'read').mockImplementation(async function (this: MonzoProvider, ...arguments_) {
+      const reading = await read.apply(this, arguments_);
       return { ...reading, transactions: [...reading.transactions, bill('early', '2026-12-10'), bill('late', '2026-12-13')] };
     });
     await sync();
-    const imports = await m.repository.imports.knownImports(monzo, ['early', 'early:from-pot', 'late', 'late:from-pot']);
-    expect([...imports].sort()).toEqual(['early', 'late', 'late:from-pot']);
+    const imports = await monzoApp.repository.imports.knownImports(monzo, ['early', 'early:from-pot', 'late', 'late:from-pot']);
+    expect([...imports].toSorted(inTextOrder)).toEqual(['early', 'late', 'late:from-pot']);
   });
 });

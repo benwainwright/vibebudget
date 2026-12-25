@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { billRisk } from '../src/pages/CoverPage.tsx';
 import { emptyBudget, mockApi, renderApp } from './harness.tsx';
 
-const line = (id: string, name: string, available: number, extra: Record<string, unknown> = {}) => ({
+const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
   id,
   name,
   hidden: false,
@@ -20,7 +20,15 @@ const line = (id: string, name: string, available: number, extra: Record<string,
   ...extra,
 });
 
-const budget = (readyToAssign: number, lines: ReturnType<typeof line>[], sizes: Record<string, number>) => {
+const budget = ({
+  readyToAssign,
+  lines,
+  sizes,
+}: {
+  readyToAssign: number;
+  lines: ReturnType<typeof line>[];
+  sizes: Record<string, number>;
+}) => {
   const left = [...lines];
   return {
     ...emptyBudget('2026-12'),
@@ -46,7 +54,7 @@ const dashboard = (billsAtRisk: unknown[] = [], billsDue: unknown[] = []) => ({
   month: '2026-12',
 });
 
-const risk = (categoryId: string, name: string, available: number, needed: number) => ({
+const risk = ({ categoryId, name, available, needed }: { categoryId: string; name: string; available: number; needed: number }) => ({
   categoryId,
   name,
   available,
@@ -59,7 +67,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const bill = (name: string, date: string, amount: number) => ({ recurringId: name, name, date, amount: -amount, status: 'due' as const });
+const bill = ({ name, date, amount }: { name: string; date: string; amount: number }) => ({
+  recurringId: name,
+  name,
+  date,
+  amount: -amount,
+  status: 'due' as const,
+});
 
 const due = (categoryId: string, ...payments: ReturnType<typeof bill>[]) => ({
   categoryId,
@@ -67,20 +81,26 @@ const due = (categoryId: string, ...payments: ReturnType<typeof bill>[]) => ({
   payments,
 });
 
-function setup(
-  readyToAssign: number,
-  lines: ReturnType<typeof line>[],
-  risks: unknown[] = [],
-  dues: unknown[] = [],
-  sizes: Record<string, number> = { Spending: 3, Fun: 9 },
-) {
+function setup({
+  readyToAssign,
+  lines,
+  risks = [],
+  dues = [],
+  sizes = { Spending: 3, Fun: 9 },
+}: {
+  readyToAssign: number;
+  lines: ReturnType<typeof line>[];
+  risks?: unknown[];
+  dues?: unknown[];
+  sizes?: Record<string, number>;
+}) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
   const state = { readyToAssign, lines: lines.map((one) => ({ ...one })) };
   return mockApi({
     'GET /api/accounts': [],
-    'GET /api/budget/2026-12': () => budget(state.readyToAssign, state.lines, sizes),
-    'GET /api/budget/2026-11': () => ({ ...budget(state.readyToAssign, state.lines, sizes), month: '2026-11' }),
+    'GET /api/budget/2026-12': () => budget({ readyToAssign: state.readyToAssign, lines: state.lines, sizes }),
+    'GET /api/budget/2026-11': () => ({ ...budget({ readyToAssign: state.readyToAssign, lines: state.lines, sizes }), month: '2026-11' }),
     'POST /api/budget/2026-11/move': { ok: true },
     'GET /api/dashboard': dashboard(risks, dues),
     'POST /api/budget/2026-12/move': ({ body }: { body: { fromCategoryId: string; toCategoryId: string; amount: number } }) => {
@@ -97,13 +117,16 @@ function setup(
 
 describe('covering a category from the home page', () => {
   it('opens from an overspent category, and covers it in one tap from a category with enough', async () => {
-    const api = setup(0, [
-      line('food', 'Food', -1500),
-      line('rent', 'Rent', 20000),
-      line('gone', 'Gone', 9000, { hidden: true }),
-      line('fun', 'Fun', 1000),
-      line('none', 'None', 0),
-    ]);
+    const api = setup({
+      readyToAssign: 0,
+      lines: [
+        line({ id: 'food', name: 'Food', available: -1500 }),
+        line({ id: 'rent', name: 'Rent', available: 20_000 }),
+        line({ id: 'gone', name: 'Gone', available: 9000, extra: { hidden: true } }),
+        line({ id: 'fun', name: 'Fun', available: 1000 }),
+        line({ id: 'none', name: 'None', available: 0 }),
+      ],
+    });
     const { user } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Cover Food' }));
     expect(await screen.findByRole('heading', { name: 'Cover Food' })).toBeInTheDocument();
@@ -128,7 +151,10 @@ describe('covering a category from the home page', () => {
   });
 
   it('takes what a category has when it has less, and stays until it’s covered', async () => {
-    const api = setup(500, [line('food', 'Food', -1500), line('fun', 'Fun', 1000)]);
+    const api = setup({
+      readyToAssign: 500,
+      lines: [line({ id: 'food', name: 'Food', available: -1500 }), line({ id: 'fun', name: 'Fun', available: 1000 })],
+    });
     const { user } = renderApp('/cover/food');
     await user.click(await screen.findByRole('button', { name: 'Take it from Fun' }));
     await waitFor(() => {
@@ -154,11 +180,18 @@ describe('covering a category from the home page', () => {
   });
 
   it('funds a bill at risk, from the home page, for what its bills still need', async () => {
-    setup(
-      0,
-      [line('rent', 'Rent', 2000), line('car', 'Car', -500), line('fun', 'Fun', 100000)],
-      [risk('rent', 'Rent', 2000, 50000), risk('car', 'Car', -500, 1000)],
-    );
+    setup({
+      readyToAssign: 0,
+      lines: [
+        line({ id: 'rent', name: 'Rent', available: 2000 }),
+        line({ id: 'car', name: 'Car', available: -500 }),
+        line({ id: 'fun', name: 'Fun', available: 100_000 }),
+      ],
+      risks: [
+        risk({ categoryId: 'rent', name: 'Rent', available: 2000, needed: 50_000 }),
+        risk({ categoryId: 'car', name: 'Car', available: -500, needed: 1000 }),
+      ],
+    });
     const { user, unmount } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Fund Rent' }));
     expect(await screen.findByTestId('cover-need')).toHaveTextContent('Rent has £20.00 for £500.00 of bills still to pay, £480.00 short.');
@@ -170,20 +203,32 @@ describe('covering a category from the home page', () => {
   });
 
   it('works out which bill taking money would put at risk', () => {
-    const bills = due('house', bill('Water', '2026-12-20', 1000), bill('Rent', '2026-12-28', 2000));
-    expect(billRisk(5000, 1000, undefined)).toBeNull();
-    expect(billRisk(5000, 2000, bills)).toEqual({ needed: 3000, spare: 2000, short: 0, atRisk: undefined });
-    expect(billRisk(5000, 2500, bills)).toMatchObject({ short: 500, atRisk: { name: 'Rent' } });
-    expect(billRisk(5000, 9000, bills)).toMatchObject({ short: 3000, atRisk: { name: 'Water' } });
+    const bills = due(
+      'house',
+      bill({ name: 'Water', date: '2026-12-20', amount: 1000 }),
+      bill({ name: 'Rent', date: '2026-12-28', amount: 2000 }),
+    );
+    expect(billRisk({ available: 5000, taking: 1000, due: undefined })).toBeNull();
+    expect(billRisk({ available: 5000, taking: 2000, due: bills })).toEqual({ needed: 3000, spare: 2000, short: 0, atRisk: undefined });
+    expect(billRisk({ available: 5000, taking: 2500, due: bills })).toMatchObject({ short: 500, atRisk: { name: 'Rent' } });
+    expect(billRisk({ available: 5000, taking: 9000, due: bills })).toMatchObject({ short: 3000, atRisk: { name: 'Water' } });
   });
 
   it('shows, for each category, whether taking from it would leave its own bills short', async () => {
-    setup(
-      1000,
-      [line('food', 'Food', -1500), line('house', 'House', 4000), line('fun', 'Fun', 6000), line('car', 'Car', 9000)],
-      [],
-      [due('house', bill('Rent', '2026-12-28', 3000)), due('car', bill('Insurance', '2026-12-22', 2000))],
-    );
+    setup({
+      readyToAssign: 1000,
+      lines: [
+        line({ id: 'food', name: 'Food', available: -1500 }),
+        line({ id: 'house', name: 'House', available: 4000 }),
+        line({ id: 'fun', name: 'Fun', available: 6000 }),
+        line({ id: 'car', name: 'Car', available: 9000 }),
+      ],
+      risks: [],
+      dues: [
+        due('house', bill({ name: 'Rent', date: '2026-12-28', amount: 3000 })),
+        due('car', bill({ name: 'Insurance', date: '2026-12-22', amount: 2000 })),
+      ],
+    });
     const { user } = renderApp('/cover/food');
     const house = await screen.findByRole('button', { name: 'Take it from House' });
     expect(house).toHaveAccessibleDescription('Puts Rent at risk, due 28 Dec 2026: its bills would be £5.00 short');
@@ -200,21 +245,24 @@ describe('covering a category from the home page', () => {
   });
 
   it('lists the category’s own group first, and groups with a bill at risk last', async () => {
-    setup(
-      1000,
-      [
-        line('rent', 'Rent', 4000),
-        line('tax', 'Tax', 9000),
-        line('trip', 'Trip', 5000),
-        line('games', 'Games', 6000),
-        line('food', 'Food', -1500),
-        line('pub', 'Pub', 3000),
-        line('gift', 'Gift', 7000),
+    setup({
+      readyToAssign: 1000,
+      lines: [
+        line({ id: 'rent', name: 'Rent', available: 4000 }),
+        line({ id: 'tax', name: 'Tax', available: 9000 }),
+        line({ id: 'trip', name: 'Trip', available: 5000 }),
+        line({ id: 'games', name: 'Games', available: 6000 }),
+        line({ id: 'food', name: 'Food', available: -1500 }),
+        line({ id: 'pub', name: 'Pub', available: 3000 }),
+        line({ id: 'gift', name: 'Gift', available: 7000 }),
       ],
-      [],
-      [due('rent', bill('Rent', '2026-12-28', 3000)), due('pub', bill('Tab', '2026-12-22', 3000))],
-      { Bills: 2, Saving: 1, Everyday: 3, Others: 1 },
-    );
+      risks: [],
+      dues: [
+        due('rent', bill({ name: 'Rent', date: '2026-12-28', amount: 3000 })),
+        due('pub', bill({ name: 'Tab', date: '2026-12-22', amount: 3000 })),
+      ],
+      sizes: { Bills: 2, Saving: 1, Everyday: 3, Others: 1 },
+    });
     const { user } = renderApp('/cover/food');
     const list = await screen.findByRole('list', { name: 'Take it from' });
     const order = () =>
@@ -236,12 +284,16 @@ describe('covering a category from the home page', () => {
   });
 
   it('leaves this pay period’s bills out of another month, and goes back to the budget', async () => {
-    const api = setup(
-      0,
-      [line('food', 'Food', 0), line('debt', 'Debt', -1000), line('house', 'House', 3000)],
-      [risk('debt', 'Debt', -1000, 5000)],
-      [due('house', bill('Rent', '2026-12-28', 3000))],
-    );
+    const api = setup({
+      readyToAssign: 0,
+      lines: [
+        line({ id: 'food', name: 'Food', available: 0 }),
+        line({ id: 'debt', name: 'Debt', available: -1000 }),
+        line({ id: 'house', name: 'House', available: 3000 }),
+      ],
+      risks: [risk({ categoryId: 'debt', name: 'Debt', available: -1000, needed: 5000 })],
+      dues: [due('house', bill({ name: 'Rent', date: '2026-12-28', amount: 3000 }))],
+    });
     const { user, unmount } = renderApp('/cover/debt?month=2026-11');
     expect(await screen.findByTestId('cover-need')).toHaveTextContent('Debt has spent £10.00 more than it had.');
     const house = screen.getByRole('button', { name: 'Take it from House' });
@@ -256,7 +308,10 @@ describe('covering a category from the home page', () => {
   });
 
   it('says when there’s nothing to cover, nothing to take it from, or no such category', async () => {
-    setup(0, [line('food', 'Food', 0), line('debt', 'Debt', -100)]);
+    setup({
+      readyToAssign: 0,
+      lines: [line({ id: 'food', name: 'Food', available: 0 }), line({ id: 'debt', name: 'Debt', available: -100 })],
+    });
     const { user, unmount } = renderApp('/cover/food');
     expect(await screen.findByText('Food has what it needs.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Home' }));

@@ -6,19 +6,9 @@ import type { Repository } from './index.ts';
 
 export class CategoryDeletionStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
-
-  async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
-    if (moveTo === undefined) await this.leaveUncategorised(categoryId);
-    else await this.moveEverything(categoryId, moveTo);
-    const deleted = await this.db
-      .delete(schema.categories)
-      .where(eq(schema.categories.id, categoryId))
-      .returning({ id: schema.categories.id });
-    if (deleted.length === 0) throw new NotFoundError('Category', categoryId);
-  }
 
   private async moveEverything(categoryId: string, moveTo: string): Promise<void> {
     if (moveTo === categoryId) throw new BadRequestError('Choose another category to move the money to');
@@ -31,16 +21,16 @@ export class CategoryDeletionStore {
       schema.recurringTransactions,
       schema.pendingTransactions,
     ];
-    for (const table of categorised) await this.db.update(table).set({ categoryId: moveTo }).where(eq(table.categoryId, categoryId));
-    await this.db.update(schema.accounts).set({ spentOn: moveTo }).where(eq(schema.accounts.spentOn, categoryId));
+    for (const table of categorised) await this.database.update(table).set({ categoryId: moveTo }).where(eq(table.categoryId, categoryId));
+    await this.database.update(schema.accounts).set({ spentOn: moveTo }).where(eq(schema.accounts.spentOn, categoryId));
     await this.replanSplits(categoryId, moveTo);
     await this.moveAssignments(categoryId, moveTo);
   }
 
   private async moveAssignments(categoryId: string, moveTo: string): Promise<void> {
     const { assignments } = schema;
-    for (const { month, amount } of await this.db.select().from(assignments).where(eq(assignments.categoryId, categoryId))) {
-      await this.db
+    for (const { month, amount } of await this.database.select().from(assignments).where(eq(assignments.categoryId, categoryId))) {
+      await this.database
         .insert(assignments)
         .values({ month, categoryId: moveTo, amount })
         .onConflictDoUpdate({
@@ -53,16 +43,16 @@ export class CategoryDeletionStore {
   private async leaveUncategorised(categoryId: string): Promise<void> {
     await this.stopPotsSpendingOn(categoryId);
     await this.undoSplitsWith(categoryId);
-    await this.db
+    await this.database
       .update(schema.transactions)
       .set({ categoryId: null, categoryByHand: false })
       .where(eq(schema.transactions.categoryId, categoryId));
-    await this.db
+    await this.database
       .update(schema.pendingTransactions)
       .set({ categoryId: null, chosen: false })
       .where(eq(schema.pendingTransactions.categoryId, categoryId));
     await this.dropFromRules(categoryId);
-    await this.db
+    await this.database
       .update(schema.recurringTransactions)
       .set({ categoryId: null })
       .where(eq(schema.recurringTransactions.categoryId, categoryId));
@@ -71,13 +61,13 @@ export class CategoryDeletionStore {
 
   private async stopPotsSpendingOn(categoryId: string): Promise<void> {
     const { accounts } = schema;
-    const pots = await this.db.select({ id: accounts.id }).from(accounts).where(eq(accounts.spentOn, categoryId));
+    const pots = await this.database.select({ id: accounts.id }).from(accounts).where(eq(accounts.spentOn, categoryId));
     for (const pot of pots) await this.repository.pots.setPotSpending(pot.id, null);
   }
 
   private async undoSplitsWith(categoryId: string): Promise<void> {
     const { transactionSplits } = schema;
-    const split = await this.db
+    const split = await this.database
       .selectDistinct({ id: transactionSplits.transactionId })
       .from(transactionSplits)
       .where(eq(transactionSplits.categoryId, categoryId));
@@ -87,19 +77,29 @@ export class CategoryDeletionStore {
   private async dropFromRules(categoryId: string): Promise<void> {
     const { rules } = schema;
     const forCategory = eq(rules.categoryId, categoryId);
-    await this.db.delete(rules).where(and(forCategory, isNull(rules.payee), isNull(rules.memo)));
-    await this.db.update(rules).set({ categoryId: null, transferAccountId: null }).where(forCategory);
+    await this.database.delete(rules).where(and(forCategory, isNull(rules.payee), isNull(rules.memo)));
+    await this.database.update(rules).set({ categoryId: null, transferAccountId: null }).where(forCategory);
   }
 
   private async replanSplits(categoryId: string, moveTo: string | null): Promise<void> {
-    for (const { recurringId, due, splits } of await this.db.select().from(schema.paymentChanges)) {
-      if (!splits.some((part) => part.categoryId === categoryId)) continue;
-      await this.db
+    for (const { recurringId, due, splits } of await this.database.select().from(schema.paymentChanges)) {
+      if (splits.every((part) => part.categoryId !== categoryId)) continue;
+      await this.database
         .update(schema.paymentChanges)
         .set({
           splits: moveTo === null ? [] : splits.map((part) => (part.categoryId === categoryId ? { ...part, categoryId: moveTo } : part)),
         })
         .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
     }
+  }
+
+  async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
+    if (moveTo === undefined) await this.leaveUncategorised(categoryId);
+    else await this.moveEverything(categoryId, moveTo);
+    const deleted = await this.database
+      .delete(schema.categories)
+      .where(eq(schema.categories.id, categoryId))
+      .returning({ id: schema.categories.id });
+    if (deleted.length === 0) throw new NotFoundError('Category', categoryId);
   }
 }

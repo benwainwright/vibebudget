@@ -29,7 +29,17 @@ function requireWithinReach(to: IsoDate | undefined, today: IsoDate): void {
   throw new BadRequestError(`A forecast looks at most ${String(MAX_FORECAST_MONTHS / MONTHS_PER_YEAR)} years ahead`);
 }
 
-async function readForecastInput(repository: Repository, { months, from, to }: ForecastQuery, today: IsoDate): Promise<ForecastInput> {
+interface ReadForecastInputInput {
+  repository: Repository;
+  forecastQuery: ForecastQuery;
+  today: IsoDate;
+}
+
+async function readForecastInput({
+  repository,
+  forecastQuery: { months, from, to },
+  today,
+}: ReadForecastInputInput): Promise<ForecastInput> {
   const month = monthOf(today);
   const [accounts, { input, recurring, matches }, recent, budgeted] = await Promise.all([
     repository.accounts.listAccounts(),
@@ -42,14 +52,14 @@ async function readForecastInput(repository: Repository, { months, from, to }: F
 }
 
 export function forecastRoutes({ repository, now }: AppContext) {
-  return new Hono().get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
-    const query = c.req.valid('query');
+  return new Hono().get('/reports/forecast', zValidator('query', forecastQuerySchema), async (request) => {
+    const query = request.req.valid('query');
     const today = toIsoDate(now());
     requireWithinReach(query.to, today);
     const [scenario, real] = await Promise.all([
       query.scenario ? repository.scenarios.getScenario(query.scenario) : null,
-      readForecastInput(repository, query, today),
+      readForecastInput({ repository, forecastQuery: query, today }),
     ]);
-    return c.json(forecast(scenario ? applyScenario(real, scenario.overlay, today) : real), HttpStatus.Ok);
+    return request.json(forecast(scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real), HttpStatus.Ok);
   });
 }

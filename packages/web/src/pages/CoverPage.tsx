@@ -1,4 +1,4 @@
-import { currentMonth, INCOME_CATEGORY_ID, toDecimalString, type BillsDue, type BudgetMonth, type Minor } from '@budget/core';
+import { definedOnly, currentMonth, INCOME_CATEGORY_ID, toDecimalString, type BillsDue, type BudgetMonth, type Minor } from '@budget/core';
 import { CheckCircleOutlined, CheckCircleTwoTone, WarningOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Input, Skeleton, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
@@ -20,7 +20,7 @@ export function billsLeft(left: Minor, due: BillsDue | undefined) {
   return { needed: due.needed, spare: left - due.needed, short, atRisk };
 }
 
-export function billRisk(available: Minor, taking: Minor, due: BillsDue | undefined) {
+export function billRisk({ available, taking, due }: { available: Minor; taking: Minor; due: BillsDue | undefined }) {
   const risk = billsLeft(available - Math.min(taking, available), due);
   return risk && { ...risk, spare: available - risk.needed };
 }
@@ -70,13 +70,13 @@ export function CoverPage() {
     </SlideIn>
   );
   if (budget.error) return slideIn('Cover', <Alert type="error" title={budget.error.message} />);
-  const now = month === currentMonth();
-  if (!budget.data || (now && dashboard.isPending)) return slideIn('Cover', <Skeleton active />);
+  const isNow = month === currentMonth();
+  if (!budget.data || (isNow && dashboard.isPending)) return slideIn('Cover', <Skeleton active />);
   const lines = budget.data.groups.flatMap((group) => group.categories);
   const line = lines.find((candidate) => candidate.id === categoryId);
   if (!line) return slideIn('Cover', <Alert type="warning" title="That category no longer exists." />);
 
-  const known = now ? dashboard.data : undefined;
+  const known = isNow ? dashboard.data : undefined;
   const bills = known?.billsAtRisk.find((risk) => risk.categoryId === categoryId)?.needed ?? 0;
   const dueIn = new Map(known?.billsDue.map((due) => [due.categoryId, due]));
   const over = Math.max(-line.available, 0);
@@ -84,22 +84,27 @@ export function CoverPage() {
   const amount = text === null ? short : parseMoneyInput(text);
 
   const lineGroup = budget.data.groups.find((group) => group.categories.includes(line));
-  const from = (id: string, name: string, group: string, available: Minor) => {
-    const risk = billRisk(available, amount !== null && amount > 0 ? amount : 0, dueIn.get(id));
+  const from = ({ id, name, group, available }: { id: string; name: string; group: string; available: Minor }) => {
+    const risk = billRisk({ available, taking: amount !== null && amount > 0 ? amount : 0, due: dueIn.get(id) });
     return { id, name, group, available, note: risk && <RiskNote risk={risk} />, warn: Boolean(risk?.atRisk) };
   };
   const sources = [
     ...(budget.data.readyToAssign > 0
-      ? [{ rank: 1, choices: [from(INCOME_CATEGORY_ID, 'Ready to Assign', 'Unassigned', budget.data.readyToAssign)] }]
+      ? [
+          {
+            rank: 1,
+            choices: [from({ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Unassigned', available: budget.data.readyToAssign })],
+          },
+        ]
       : []),
     ...budget.data.groups.map((group) => {
       const choices = group.categories
         .filter((candidate) => candidate.id !== categoryId && candidate.available > 0)
-        .map((candidate) => from(candidate.id, candidate.name, group.name, candidate.available));
+        .map((candidate) => from({ id: candidate.id, name: candidate.name, group: group.name, available: candidate.available }));
       return { rank: group === lineGroup ? 0 : choices.some((choice) => choice.warn) ? 2 : 1, choices };
     }),
   ]
-    .sort((a, b) => a.rank - b.rank)
+    .toSorted((first, second) => first.rank - second.rank)
     .flatMap((group) => group.choices);
 
   const take = (source: CategoryChoice) => {
@@ -145,11 +150,11 @@ export function CoverPage() {
               onChange={(event) => {
                 setText(event.currentTarget.value);
               }}
-              status={amount === null || amount <= 0 ? 'error' : undefined}
+              {...definedOnly({ status: amount === null || amount <= 0 ? 'error' : undefined })}
             />
             <Muted small>
               Tap where it comes from. If that has less, it gives what it has.
-              {now && ' Each says whether its own bills due before your next pay would still be covered.'}
+              {isNow && ' Each says whether its own bills due before your next pay would still be covered.'}
             </Muted>
           </Flex>
           {sources.length === 0 ? (

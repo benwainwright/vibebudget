@@ -1,6 +1,6 @@
 import type { Minor } from './money.ts';
 
-export function addToTotal<Key>(totals: Map<Key, Minor>, key: Key, amount: Minor): void {
+export function addToTotal<Key>({ totals, key, amount }: { totals: Map<Key, Minor>; key: Key; amount: Minor }): void {
   totals.set(key, (totals.get(key) ?? 0) + amount);
 }
 
@@ -14,3 +14,5 @@ export function groupBy<Item, Key>(items: readonly Item[], keyOf: (item: Item) =
   }
   return groups;
 }
+
+export const inTextOrder = (first: string, second: string): number => first.localeCompare(second);

@@ -78,14 +78,14 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
           <Typography.Text strong>Not settled yet</Typography.Text>
           <div role="list" aria-label="The bank’s pending payments">
             {pending.data.map((payment) => {
-              const differs = typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount;
+              const isDiffers = typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount;
               return (
                 <button
                   key={`${payment.accountId} ${payment.importId}`}
                   type="button"
                   role="listitem"
                   className="picker-option"
-                  disabled={differs}
+                  disabled={isDiffers}
                   onClick={() => {
                     onDone();
                     pairPending.mutate(payment);
@@ -97,7 +97,7 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
                       {originalPayee(payment)} <Tag>Pending</Tag>
                     </span>
                     <Muted small>
-                      {differs
+                      {isDiffers
                         ? 'A different amount: pair the split once it settles'
                         : `${formatDate(payment.date)} · ${accountName(payment.accountId)}`}
                     </Muted>

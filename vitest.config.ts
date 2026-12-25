@@ -8,7 +8,7 @@ export default defineConfig({
       include: ['**/src/**'],
       exclude: [
         '**/*.test.{ts,tsx}',
-        '**/src/testing/**',
+        '**/src/test/**',
         '**/src/server.ts',
         '**/src/dev.ts',
         '**/src/vercel.ts',
@@ -17,7 +17,7 @@ export default defineConfig({
         '**/src/cli/**',
         '**/*.d.ts',
       ],
-      thresholds: process.env.VITEST_SHARD ? undefined : { lines: 100, functions: 100, branches: 100, statements: 100 },
+      ...(process.env['VITEST_SHARD'] ? {} : { thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 } }),
       reporter: ['text', 'html', 'json-summary'],
     },
   },

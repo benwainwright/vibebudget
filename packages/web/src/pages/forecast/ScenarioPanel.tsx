@@ -91,7 +91,7 @@ export function ScenarioPanel({
   );
 }
 
-interface EditorProps {
+interface EditorProperties {
   scenario: Scenario | null;
   onChanged: () => void;
   onClose: () => void;
@@ -99,7 +99,7 @@ interface EditorProps {
   onDeleted: () => void;
 }
 
-function Loaded(props: EditorProps) {
+function Loaded(properties: EditorProperties) {
   const base = useScenarioBase();
   if (base.error) return <Failed title={`The budget couldn’t be read: ${base.error.message}`} />;
   if (!base.data) {
@@ -109,11 +109,11 @@ function Loaded(props: EditorProps) {
       </Flex>
     );
   }
-  return <ScenarioEditor {...props} base={base.data} />;
+  return <ScenarioEditor {...properties} base={base.data} />;
 }
 
-function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted }: EditorProps & { base: Base }) {
-  const narrow = Grid.useBreakpoint().md === false;
+function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted }: EditorProperties & { base: Base }) {
+  const isNarrow = Grid.useBreakpoint().md === false;
   const queryClient = useQueryClient();
   const thisMonth = monthOf(base.today);
   const [name, setName] = useState(scenario?.name ?? '');
@@ -129,10 +129,13 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
   };
 
   const months = useMemo(
-    () => (narrow ? [shown] : monthRange(thisMonth, addMonths(thisMonth, count - 1))),
-    [narrow, shown, thisMonth, count],
+    () => (isNarrow ? [shown] : monthRange(thisMonth, addMonths(thisMonth, count - 1))),
+    [isNarrow, shown, thisMonth, count],
   );
-  const { recurring: applied } = useMemo(() => applyScenario({ ...base, matches: [] }, overlay, base.today), [base, overlay]);
+  const { recurring: applied } = useMemo(
+    () => applyScenario({ input: { ...base, matches: [] }, overlay, today: base.today }),
+    [base, overlay],
+  );
   const categoryName = (id: string | null) => base.budget.categories.find((category) => category.id === id)?.name ?? 'No category';
 
   const save = useMutation({
@@ -149,7 +152,7 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
   });
   const remove = useMutation({
     mutationFn: (id: string) => unwrap(client.scenarios[':id'].$delete({ param: { id } })),
-    onSuccess: (_, id) => {
+    onSuccess: (_item, id) => {
       queryClient.setQueryData(queries.scenarios().queryKey, (list) => list?.filter((each) => each.id !== id));
       onDeleted();
     },
@@ -174,16 +177,16 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
               onChanged();
             }}
             error={tried && name.trim() === '' ? 'Give the scenario a name' : undefined}
-            style={{ flex: '1 1 240px', maxWidth: narrow ? undefined : 360 }}
+            style={{ flex: '1 1 240px', maxWidth: isNarrow ? undefined : 360 }}
           />
-          {!narrow && (
+          {!isNarrow && (
             <NumberField label="Months" value={count} onChange={setCount} min={1} max={MAX_FORECAST_MONTHS + 1} precision={0} width={90} />
           )}
         </Flex>
         <ScenarioIncome base={base} overlay={overlay} applied={applied} onChange={change} />
-        {narrow && <MonthPicker first={thisMonth} value={shown} onChange={setShown} />}
+        {isNarrow && <MonthPicker first={thisMonth} value={shown} onChange={setShown} />}
         <Muted small>
-          What each category needs from each month. {narrow ? 'Tap' : 'Press'} an amount to change its target or payments. Anything that
+          What each category needs from each month. {isNarrow ? 'Tap' : 'Press'} an amount to change its target or payments. Anything that
           differs from your real budget is highlighted, and nothing here changes it.
         </Muted>
         <ScenarioGrid

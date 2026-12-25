@@ -166,7 +166,9 @@ describe('QueryInput', () => {
     );
     const today = new Date().toISOString().slice(0, 10);
     await user.click(
-      screen.getByRole('group', { name: 'Pick a date' }).querySelector(`td[title="${today}"] .ant-picker-cell-inner`) as HTMLElement,
+      screen
+        .getByRole('group', { name: 'Pick a date' })
+        .querySelector(`td[title="${CSS.escape(today)}"] .ant-picker-cell-inner`) as HTMLElement,
     );
     expect(box).toHaveValue(`date >= 2026-02-14 and date in [${today}`);
   });

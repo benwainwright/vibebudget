@@ -13,23 +13,23 @@ import { peopleRoutes, type SignedIn } from './routes/people.ts';
 export type { AppDependencies } from './routes/context.ts';
 export { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from './routes/auth.ts';
 
-export function createApp(deps: AppDependencies) {
-  const { people, authSecret } = deps;
-  const now = deps.now ?? (() => new Date());
-  const buildId = deps.buildId ?? String(Date.now());
-  const budgetOf = openBudgets(deps, now);
+export function createApp(dependencies: AppDependencies) {
+  const { people, authSecret } = dependencies;
+  const now = dependencies.now ?? (() => new Date());
+  const buildId = dependencies.buildId ?? String(Date.now());
+  const budgetOf = openBudgets(dependencies, now);
 
   const app = new Hono<SignedIn>().basePath('/api').onError(answerError);
   const account = app
-    .route('/', authRoutes(people, authSecret, now))
+    .route('/', authRoutes({ people, authSecret, now }))
     .route(
       '/',
-      backgroundRoutes(deps, async (person) => (await budgetOf(person)).jobs),
+      backgroundRoutes(dependencies, async (person) => (await budgetOf(person)).jobs),
     )
     .use('*', requireSignIn({ people, authSecret, now, budgetOf }))
-    .route('/', peopleRoutes(deps, now));
+    .route('/', peopleRoutes(dependencies, now));
   app.use('*', answerNotModified({ buildId, now, budgetOf }));
-  app.all('*', async (c) => (await budgetOf(c.get('person'))).routes.fetch(c.req.raw));
+  app.all('*', async (request) => (await budgetOf(request.get('person'))).routes.fetch(request.req.raw));
   return account;
 }
 

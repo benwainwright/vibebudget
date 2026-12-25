@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { currentDay, readRelative, startsRelative } from './relative.ts';
+import { currentDay, readRelative, canStartRelative } from './relative.ts';
 import {
   completeQuery,
   dateBounds,
   dateRange,
   highlightQuery,
-  matchesQuery,
+  isQueryMatch,
   parseQuery,
   toIsoDate,
   type QueryNode,
@@ -20,7 +20,7 @@ const query = (text: string) => {
   if (!parsed.ok) throw new Error(parsed.error.message);
   return parsed.query as QueryNode;
 };
-const matching = (text: string, dates: string[]) => dates.filter((date) => matchesQuery(query(text), item(date), names));
+const matching = (text: string, dates: string[]) => dates.filter((date) => isQueryMatch({ query: query(text), item: item(date), names }));
 const range = (value: string) => dateRange(value, today);
 
 describe('relative dates', () => {
@@ -42,8 +42,11 @@ describe('relative dates', () => {
     expect(range('next 2 weeks')).toEqual({ from: '2026-12-21', to: '2027-01-03' });
     expect(range('2 weeks ago')).toEqual({ from: '2026-11-30', to: '2026-12-06' });
     expect(range('1 month ago')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+
     expect(range('last 3 months')).toBe(range('last 3 months'));
+
     expect(dateRange('last month', '2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+
     expect(dateRange('last week', '2026-12-20')).toEqual({ from: '2026-12-07', to: '2026-12-13' });
   });
 
@@ -61,8 +64,8 @@ describe('relative dates', () => {
       expect(parseQuery(text).ok, text).toBe(false);
     }
     expect(readRelative([])).toBeNull();
-    expect(startsRelative([])).toBe(true);
-    expect(startsRelative(['last', '2', 'x'])).toBe(false);
+    expect(canStartRelative([])).toBe(true);
+    expect(canStartRelative(['last', '2', 'x'])).toBe(false);
   });
 
   it('matches what falls in, before or after the days it covers', () => {
@@ -75,11 +78,14 @@ describe('relative dates', () => {
     expect(matching('date >= last 3 days', dates)).toEqual(['2026-12-18', '2026-12-20', '2026-12-21']);
     expect(matching('month = this month', dates)).toEqual(dates.slice(1));
     expect(matching('month = 2026-11', dates)).toEqual(['2026-11-30']);
+
     const noDay = { accounts: new Map(), categories: new Map() };
-    expect(matchesQuery(query('date = today'), item(toIsoDate(new Date())), noDay)).toBe(true);
-    expect(matchesQuery(query('month = this month'), item(toIsoDate(new Date())), noDay)).toBe(true);
-    expect(currentDay(5_000)).toBe('1970-01-01');
-    expect(currentDay(5_500)).toBe('1970-01-01');
+    const now = item(toIsoDate(new Date()));
+    expect(isQueryMatch({ query: query('date = today'), item: now, names: noDay })).toBe(true);
+    expect(isQueryMatch({ query: query('month = this month'), item: now, names: noDay })).toBe(true);
+    expect(currentDay(5000)).toBe('1970-01-01');
+    expect(currentDay(5500)).toBe('1970-01-01');
+
     expect(dateBounds('date >= last week and date <= 2027-01-01')).toEqual({ from: null, to: '2027-01-01' });
   });
 

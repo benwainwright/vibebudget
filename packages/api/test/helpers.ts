@@ -1,9 +1,10 @@
+import { definedOnly } from '@budget/core';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.ts';
 import { BankService } from '../src/bank-service/index.ts';
 import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch/index.ts';
 import { sql } from 'drizzle-orm';
-import { openDatabase, type DatabaseHandle } from '../src/db/client.ts';
+import { openDatabase, type Database, type DatabaseHandle } from '../src/db/client.ts';
 import { MonzoClient } from '../src/monzo/client.ts';
 import { createMonzoMock } from '../src/monzo/mock-bank.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
@@ -46,17 +47,19 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
     () => now.getTime(),
   );
   let now = NOW;
-  const { monzo: setUp = true } = options;
-  const bankFor = (store: Repository, withMonzo = true) => {
+  const { monzo: hasSetUp = true } = options;
+  const bankFor = (store: Repository, hasMonzo = true) => {
     const provider = new MonzoProvider(monzo.client, new EncryptedTokenStore(store.bankLinks, 'auth-secret'), () => now.getTime());
-    return new BankService(store, setUp && withMonzo ? provider : null, () => now);
+    return new BankService({ repository: store, monzo: hasSetUp && hasMonzo ? provider : null, now: () => now });
   };
   const bank = bankFor(repository);
-  const people = new People(database.db, 'secret', 'auth-secret');
+  const people = new People({ db: database.db, appPassword: 'secret', authSecret: 'auth-secret' });
   await people.ensureOwner('admin');
   const pushes: { endpoint: string; payload: Record<string, string>; origin: string }[] = [];
   const pushFailures: unknown[] = [];
-  const watch = setUp ? new BankWatch(memoryStore(), 'auth-secret', monzo.client, () => now.getTime()) : null;
+  const watch = hasSetUp
+    ? new BankWatch({ store: memoryStore(), secret: 'auth-secret', client: monzo.client, now: () => now.getTime() })
+    : null;
   const app = createApp({
     sendPush: async (subscription, payload, origin) => {
       if (pushFailures.length > 0) throw pushFailures.shift();
@@ -72,15 +75,15 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
     watch,
     authSecret: 'auth-secret',
     cronSecret: options.cronSecret,
-    ...(options.publicUrl ? { publicUrl: options.publicUrl } : {}),
-    ...(options.buildId ? { buildId: options.buildId } : {}),
+    ...(options.publicUrl && { publicUrl: options.publicUrl }),
+    ...(options.buildId && { buildId: options.buildId }),
     now: () => now,
   });
   const send = async (method: string, path: string, body?: unknown, token = '') => {
     const response = await app.request(`/api${path}`, {
       method,
-      headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { authorization: `Bearer ${token}`, ...(body !== undefined && { 'content-type': 'application/json' }) },
+      ...definedOnly({ body: body === undefined ? undefined : JSON.stringify(body) }),
     });
     return { status: response.status, body: (await response.json()) as any };
   };
@@ -92,7 +95,7 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
 
   const cron = async (path: string, secret = options.cronSecret) => {
     const request = new Request(`http://localhost/api/cron/${path}`, { headers: { authorization: `Bearer ${String(secret)}` } });
-    const quiet = await quietMinute(request, options.cronSecret, watch);
+    const quiet = await quietMinute({ request, cronSecret: options.cronSecret, watch });
     return { quiet: quiet !== null, response: quiet ?? (await app.request(request)) };
   };
 
@@ -117,10 +120,10 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
   };
 }
 
-export async function linkMonzo(t: Awaited<ReturnType<typeof createTestApp>>, call = t.call): Promise<string> {
+export async function linkMonzo(testApp: Awaited<ReturnType<typeof createTestApp>>, call = testApp.call): Promise<string> {
   const started = await call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
-  const signedIn = await t.monzoMock.request(`${url.pathname}${url.search}`);
+  const signedIn = await testApp.monzoMock.request(`${url.pathname}${url.search}`);
   const back = new URL(signedIn.headers.get('location') as string).searchParams;
   const complete = () => call('POST', `/bank/links/${String(back.get('state'))}/complete`, { code: back.get('code') });
   await complete();
@@ -132,3 +135,5 @@ export async function ownersReport<T = Record<string, unknown>>(response: Respon
   if (person !== 'owner') throw new Error(`${person} came before the first person`);
   return report as unknown as T;
 }
+
+export const databaseOf = (repository: Repository): Database => (repository as unknown as { database: Database }).database;

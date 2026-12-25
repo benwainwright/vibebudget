@@ -1,4 +1,4 @@
-import { addDays, boundedQuery, toleranceDays, type Frequency } from '@budget/core';
+import { addDays, boundedQuery, toleranceDays, type Frequency, valueFor } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -70,20 +70,20 @@ export function parseExport(text: string): ExportFile {
   return parsed.data;
 }
 
-export async function exportData(db: Database, now: Date): Promise<ExportFile> {
+export async function exportData(database: Database, now: Date): Promise<ExportFile> {
   const entries = await Promise.all(
-    (Object.entries(TABLES) as [TableName, PgTable][]).map(async ([name, table]) => [name, await db.select().from(table)] as const),
+    (Object.entries(TABLES) as [TableName, PgTable][]).map(async ([name, table]) => [name, await database.select().from(table)] as const),
   );
   const tables = Object.fromEntries(entries) as Rows;
   tables.accounts = tables.accounts.map((account) => ({ ...account, bankLinkId: null }));
   return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now.toISOString(), tables };
 }
 
-export async function importData(db: Database, file: ExportFile): Promise<ImportSummary> {
+export async function importData(database: Database, file: ExportFile): Promise<ImportSummary> {
   const { tables } = file;
-  await db
+  await database
     .transaction(async (tx) => {
-      for (const table of [...Object.values(TABLES)].reverse()) await tx.delete(table);
+      for (const table of Object.values(TABLES).toReversed()) await tx.delete(table);
       await tx.delete(schema.bankLinks);
       await tx.delete(schema.autoBudgetRuns);
 
@@ -93,48 +93,61 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
         }
       };
       for (const [name, table] of Object.entries(TABLES) as [TableName, PgTable][]) {
-        const rows = tables[name];
-        if (name === 'accounts')
-          await insert(
-            table,
-            rows.map((account) => ({ ...account, bankLinkId: null })),
-          );
-        else if (name === 'transactions')
-          await insert(
-            table,
-            rows.map((transaction) => ({ ...transaction, transferId: null })),
-          );
-        else if (name === 'settings') {
-          await insert(
-            table,
-            rows.map((setting) =>
-              setting.key === POT_SETTINGS_KEY ? { ...setting, value: { ...(setting.value as object), enabled: false } } : setting,
-            ),
-          );
-        } else if (name === 'recurringTransactions')
-          await insert(
-            table,
-            rows.map(({ matchFrom, endDate, ...schedule }) => ({
-              ...schedule,
-              query: boundedQuery(
-                (schedule.query as string | undefined) ?? '',
-                (matchFrom as string | null) ?? null,
-                endDate ? addDays(endDate as string, toleranceDays(schedule.frequency as Frequency)) : null,
+        const rows = valueFor(tables, name);
+        switch (name) {
+          case 'accounts': {
+            await insert(
+              table,
+              rows.map((account) => ({ ...account, bankLinkId: null })),
+            );
+            break;
+          }
+          case 'transactions': {
+            await insert(
+              table,
+              rows.map((transaction) => ({ ...transaction, transferId: null })),
+            );
+            break;
+          }
+          case 'settings': {
+            await insert(
+              table,
+              rows.map((setting) =>
+                setting['key'] === POT_SETTINGS_KEY ? { ...setting, value: { ...(setting['value'] as object), enabled: false } } : setting,
               ),
-            })),
-          );
-        else await insert(table, rows);
+            );
+
+            break;
+          }
+          case 'recurringTransactions': {
+            await insert(
+              table,
+              rows.map(({ matchFrom, endDate, ...schedule }) => ({
+                ...schedule,
+                query: boundedQuery({
+                  query: (schedule['query'] as string | undefined) ?? '',
+                  from: (matchFrom as string | null) ?? null,
+                  to: endDate ? addDays(endDate as string, toleranceDays(schedule['frequency'] as Frequency)) : null,
+                }),
+              })),
+            );
+            break;
+          }
+          default: {
+            await insert(table, rows);
+          }
+        }
       }
-      for (const transaction of tables.transactions.filter((candidate) => typeof candidate.transferId === 'string')) {
+      for (const transaction of tables.transactions.filter((candidate) => typeof candidate['transferId'] === 'string')) {
         await tx.execute(
-          sql`update ${schema.transactions} set transfer_id = ${transaction.transferId as string} where id = ${transaction.id as string}`,
+          sql`update ${schema.transactions} set transfer_id = ${transaction['transferId'] as string} where id = ${transaction['id'] as string}`,
         );
       }
       await convertConditions(tx);
     })
     .catch((error: unknown) => {
       throw new BadRequestError(
-        `The file couldn’t be imported, so nothing was changed: ${String((error as Error).message.split('\n')[0])}`,
+        `The file couldn’t be imported, so nothing was changed: ${String((error as Error).message.split('\n', 1)[0])}`,
       );
     });
   return Object.fromEntries(Object.keys(TABLES).map((name) => [name, tables[name as TableName].length])) as ImportSummary;

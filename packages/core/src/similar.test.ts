@@ -44,7 +44,8 @@ describe('similarPayees', () => {
   });
 
   it('breaks ties between groups by name', () => {
-    expect(names(similarPayees(payees('Zara', 'ZARA UK', 'Argos', 'ARGOS LTD')))).toEqual([
+    const shops = payees('Zara', 'ZARA UK', 'Argos', 'ARGOS LTD');
+    expect(names(similarPayees(shops))).toEqual([
       ['Argos', 'ARGOS LTD'],
       ['Zara', 'ZARA UK'],
     ]);
@@ -52,7 +53,8 @@ describe('similarPayees', () => {
 
   it('leaves apart those said not to be the same', () => {
     const notSame = new Set([pairKey('Starbucks', 'Starbuks'), pairKey('Tesco', 'Tesco Express')]);
-    expect(names(similarPayees(payees('Starbuks', 'Starbucks', 'Tesco', 'Tesco Express'), notSame))).toEqual([]);
+    const shops = payees('Starbuks', 'Starbucks', 'Tesco', 'Tesco Express');
+    expect(names(similarPayees(shops, notSame))).toEqual([]);
     expect(pairKey('b', 'a')).toBe(pairKey('a', 'b'));
   });
 });

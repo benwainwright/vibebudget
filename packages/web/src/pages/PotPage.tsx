@@ -18,34 +18,37 @@ function PotSpending({ pot, groups, categories }: { pot: Account; groups: Catego
     scope: 'pot-spending',
     affects: [['accounts'], ['budget'], ['transactions'], ['dashboard'], ['pots']],
     update: (queryClient, categoryId) => {
-      updateList<Account>(queryClient, ['accounts'], (accounts) =>
-        accounts.map((account) =>
-          account.id === pot.id && account.pot
-            ? { ...account, onBudget: categoryId === null, pot: { ...account.pot, spentOn: categoryId } }
-            : account,
-        ),
-      );
+      updateList<Account>({
+        queryClient,
+        queryKey: ['accounts'],
+        change: (accounts) =>
+          accounts.map((account) =>
+            account.id === pot.id && account.pot
+              ? { ...account, onBudget: categoryId === null, pot: { ...account.pot, spentOn: categoryId } }
+              : account,
+          ),
+      });
     },
   });
-  const on = choosing || spentOn !== null;
+  const isOn = choosing || spentOn !== null;
   return (
     <Flex vertical gap={12}>
       <SwitchField
         label="Money put in here is spent"
         description="For a pot you can’t take money out of yourself, such as Monzo’s investment round-ups."
-        checked={on}
+        checked={isOn}
         onChange={(checked) => {
           setChoosing(checked);
           if (!checked && spentOn !== null) save.mutate(null);
         }}
       />
-      {on && (
+      {isOn && (
         <SelectField
           label="Spent on"
           placeholder="Choose a category"
           showSearch
           value={spentOn}
-          options={categoryOptions(groups, categories).filter((group) => group.options[0]?.value !== INCOME_CATEGORY_ID)}
+          options={categoryOptions({ groups, categories }).filter((group) => group.options[0]?.value !== INCOME_CATEGORY_ID)}
           onChange={(categoryId) => {
             save.mutate(categoryId);
           }}

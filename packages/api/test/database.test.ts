@@ -18,6 +18,8 @@ vi.mock('../src/db/convert-conditions.ts', () => ({ convertConditions }));
 
 afterEach(() => vi.clearAllMocks());
 
+const failed = (cause?: object) => Object.assign(new Error('Failed query: CREATE SCHEMA IF NOT EXISTS "drizzle"'), { cause });
+
 describe('openDatabase', () => {
   it('connects to Postgres for postgres:// URLs and applies migrations', async () => {
     const { openDatabase } = await import('../src/db/client.ts');
@@ -54,7 +56,6 @@ describe('openDatabase', () => {
 
   it('says why it couldn’t reach Postgres, and closes the pool', async () => {
     const { openDatabase, databaseProblem } = await import('../src/db/client.ts');
-    const failed = (cause?: object) => Object.assign(new Error('Failed query: CREATE SCHEMA IF NOT EXISTS "drizzle"'), { cause });
     migrate.mockRejectedValueOnce(failed({ message: 'password authentication failed for user "budget"' }));
     await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(
       'Couldn’t connect to and set up the database (check DATABASE_URL): password authentication failed for user "budget"',
@@ -156,22 +157,22 @@ describe('bootstrap', () => {
         body: JSON.stringify({ password: 'p' }),
       });
       expect(login.status).toBe(200);
-      const call = async (token: string, method: string, path: string, body?: object) => {
+      const call = async ({ token, method, path, body }: { token: string; method: string; path: string; body?: object }) => {
         const response = await app.request(`/api${path}`, {
           method,
           headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-          ...(body ? { body: JSON.stringify(body) } : {}),
+          ...(body && { body: JSON.stringify(body) }),
         });
         return (await response.json()) as Record<string, unknown>;
       };
       const mine = ((await login.json()) as { token: string }).token;
-      expect(await call(mine, 'GET', '/bank/status')).toEqual({ enabled: monzo !== null });
+      expect(await call({ token: mine, method: 'GET', path: '/bank/status' })).toEqual({ enabled: monzo !== null });
       const them = { name: 'Sam', password: 'correct horse' };
-      await call(mine, 'POST', '/users', them);
-      const theirs = (await call('', 'POST', '/auth/login', them)).token as string;
-      expect(await call(theirs, 'GET', '/bank/status')).toEqual({ enabled: false });
-      await call(theirs, 'PUT', '/me/monzo-client', { clientId: 'theirs', clientSecret: 'secret' });
-      expect(await call(theirs, 'GET', '/bank/status')).toEqual({ enabled: true });
+      await call({ token: mine, method: 'POST', path: '/users', body: them });
+      const theirs = (await call({ token: '', method: 'POST', path: '/auth/login', body: them }))['token'] as string;
+      expect(await call({ token: theirs, method: 'GET', path: '/bank/status' })).toEqual({ enabled: false });
+      await call({ token: theirs, method: 'PUT', path: '/me/monzo-client', body: { clientId: 'theirs', clientSecret: 'secret' } });
+      expect(await call({ token: theirs, method: 'GET', path: '/bank/status' })).toEqual({ enabled: true });
       await close();
     }
   });

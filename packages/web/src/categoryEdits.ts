@@ -1,7 +1,7 @@
-import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, Category, CategoryGroup } from '@budget/core';
+import { type BudgetCategoryLine, type BudgetGroupLine, type BudgetMonth, type Category, type CategoryGroup, valueFor } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client, unwrap } from './api.ts';
-import { inOrder, isUnsaved, tempId } from './cache.ts';
+import { inOrder, isUnsaved, temporaryId } from './cache.ts';
 import { fillShown, laneOf, type Lane } from './components/Sortable.tsx';
 import { useOptimistic } from './queries.ts';
 
@@ -10,7 +10,8 @@ export interface CategoriesData {
   categories: Category[];
 }
 
-export const sorted = <T extends { sortOrder: number }>(items: readonly T[]): T[] => [...items].sort((a, b) => a.sortOrder - b.sortOrder);
+export const sorted = <T extends { sortOrder: number }>(items: readonly T[]): T[] =>
+  items.toSorted((first, second) => first.sortOrder - second.sortOrder);
 
 const emptyLine = { assigned: 0, activity: 0, available: 0 };
 const noTarget = {
@@ -35,7 +36,7 @@ export function arrangeBudget(budget: BudgetMonth, { groups, categories }: Categ
         name: category.name,
         hidden: category.hidden,
       }));
-      const total = (of: keyof typeof emptyLine) => own.reduce((sum, line) => sum + line[of], 0);
+      const total = (of: keyof typeof emptyLine) => own.reduce((sum, line) => sum + valueFor(line, of), 0);
       return {
         ...groupLines.get(id),
         id,
@@ -58,11 +59,11 @@ function changeCategories(queryClient: QueryClient, change: (data: CategoriesDat
 const AFFECTS = [['categories'], ['budget']];
 
 export function useCategoryEdits() {
-  const addGroup = useOptimistic({
+  const groupAddition = useOptimistic({
     mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),
     affects: AFFECTS,
     update: (queryClient, name) => {
-      const group = { id: tempId(), name, sortOrder: Number.MAX_SAFE_INTEGER, potId: null };
+      const group = { id: temporaryId(), name, sortOrder: Number.MAX_SAFE_INTEGER, potId: null };
       changeCategories(queryClient, (data) => ({ ...data, groups: [...data.groups, group] }));
     },
   });
@@ -77,7 +78,7 @@ export function useCategoryEdits() {
       }));
     },
   });
-  const removeGroup = useOptimistic({
+  const groupRemoval = useOptimistic({
     mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
       unwrap(client.groups[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
     affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
@@ -98,11 +99,11 @@ export function useCategoryEdits() {
       }));
     },
   });
-  const addCategory = useOptimistic({
+  const categoryAddition = useOptimistic({
     mutationFn: (input: { groupId: string; name: string }) => unwrap(client.categories.$post({ json: input })),
     affects: AFFECTS,
     update: (queryClient, { groupId, name }) => {
-      const category = { id: tempId(), groupId, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false, potId: null };
+      const category = { id: temporaryId(), groupId, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false, potId: null };
       changeCategories(queryClient, (data) => ({ ...data, categories: [...data.categories, category] }));
     },
   });
@@ -117,7 +118,7 @@ export function useCategoryEdits() {
       }));
     },
   });
-  const removeCategory = useOptimistic({
+  const categoryRemoval = useOptimistic({
     mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
       unwrap(client.categories[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
     affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
@@ -139,18 +140,33 @@ export function useCategoryEdits() {
           categories: data.categories.map((category) => ({
             ...category,
             sortOrder: order.get(category.id) ?? category.sortOrder,
-            ...(groupId && category.id === id ? { groupId } : {}),
+            ...(groupId && category.id === id && { groupId }),
           })),
         };
       });
     },
   });
-  return { addGroup, updateGroup, removeGroup, reorderGroups, addCategory, updateCategory, removeCategory, moveCategory };
+  return {
+    addGroup: groupAddition,
+    updateGroup,
+    removeGroup: groupRemoval,
+    reorderGroups,
+    addCategory: categoryAddition,
+    updateCategory,
+    removeCategory: categoryRemoval,
+    moveCategory,
+  };
 }
 
 export type CategoryEdits = ReturnType<typeof useCategoryEdits>;
 
-export function moveAmongShown({ groups, categories }: CategoriesData, id: string, shown: readonly Lane[]) {
+interface MoveAmongShownInput {
+  categoriesData: CategoriesData;
+  id: string;
+  shown: readonly Lane[];
+}
+
+export function moveAmongShown({ categoriesData: { groups, categories }, id, shown }: MoveAmongShownInput) {
   const to = laneOf(shown, id) as Lane;
   const ids = sorted(groups).flatMap((group) => {
     const rest = sorted(categories.filter((category) => category.groupId === group.id && category.id !== id)).map(
@@ -158,6 +174,6 @@ export function moveAmongShown({ groups, categories }: CategoriesData, id: strin
     );
     return group.id === to.id ? fillShown([...rest, id], to.items) : rest;
   });
-  const stays = categories.some((category) => category.id === id && category.groupId === to.id);
-  return { id, groupId: stays ? null : to.id, ids: ids.filter((categoryId) => !isUnsaved(categoryId)) };
+  const isStays = categories.some((category) => category.id === id && category.groupId === to.id);
+  return { id, groupId: isStays ? null : to.id, ids: ids.filter((categoryId) => !isUnsaved(categoryId)) };
 }

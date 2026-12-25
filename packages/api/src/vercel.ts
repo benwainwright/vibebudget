@@ -15,12 +15,12 @@ const watch = createWatch(config, {
 
 let ready: ReturnType<typeof bootstrap> | undefined;
 const start = () =>
-  (ready ??= bootstrap(config, fileURLToPath(new URL('./drizzle', import.meta.url)), watch).catch((error: unknown) => {
+  (ready ??= bootstrap(config, fileURLToPath(new URL('drizzle', import.meta.url)), watch).catch((error: unknown) => {
     ready = undefined;
     console.error('The API couldn’t start:', error);
     throw error;
   }));
 
 export default getRequestListener(
-  async (request) => (await quietMinute(request, config.cronSecret, watch)) ?? (await start()).app.fetch(request),
+  async (request) => (await quietMinute({ request, cronSecret: config.cronSecret, watch })) ?? (await start()).app.fetch(request),
 );

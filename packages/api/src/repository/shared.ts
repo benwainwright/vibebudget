@@ -28,16 +28,16 @@ export interface ImportedTransaction {
   transferAccountId?: string | null;
   categoryByHand?: boolean;
   potTransfer?: boolean;
-  potId?: string | null;
+  potId?: string | null | undefined;
   potAccountId?: string;
 }
 
 export interface TransactionFilter {
-  accountId?: string;
+  accountId?: string | undefined;
   uncategorised?: boolean;
-  tag?: string;
-  potId?: string;
-  ids?: readonly string[];
+  tag?: string | undefined;
+  potId?: string | undefined;
+  ids?: readonly string[] | undefined;
 }
 
 export interface TagCount {
@@ -75,12 +75,12 @@ export interface TransactionLinks {
   categoryId: string | null;
   recurringId: string | null;
   transferAccountId?: string | null;
-  payee?: string;
-  memo?: string;
+  payee?: string | undefined;
+  memo?: string | undefined;
 }
 
 export function withoutConditions<T extends { conditions: unknown }>(columns: T): Omit<T, 'conditions'> {
-  const { conditions: _, ...rest } = columns;
+  const { conditions: _conditions, ...rest } = columns;
   return rest;
 }
 export const RULE_COLUMNS = withoutConditions(getTableColumns(schema.rules));
@@ -88,7 +88,7 @@ export const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurr
 
 export const TRANSFER_MATCH_DAYS = 5;
 
-export const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / MS_PER_DAY;
+export const daysApart = (first: string, second: string) => Math.abs(Date.parse(first) - Date.parse(second)) / MS_PER_DAY;
 
 export interface LinkedAccount {
   id: string;
@@ -138,7 +138,7 @@ export function toTransaction(row: TransactionRow): Transaction {
     splits: [],
     transferAccountId: row.transferAccountId,
     awaitingBank: row.awaitingBank,
-    ...(row.pendingImportId === null ? {} : { pendingImportId: row.pendingImportId }),
+    ...(row.pendingImportId !== null && { pendingImportId: row.pendingImportId }),
   });
 }
 
@@ -172,10 +172,10 @@ function cursorParts(cursor: string): unknown[] {
   }
 }
 
-export function decodeCursor(cursor: string, keyed: boolean): Cursor {
+export function decodeCursor(cursor: string, isKeyed: boolean): Cursor {
   const parts = cursorParts(cursor);
-  if (keyed && isNewestFirstCursor(parts)) return parts;
-  if (!keyed && isOffsetCursor(parts)) return parts;
+  if (isKeyed && isNewestFirstCursor(parts)) return parts;
+  if (!isKeyed && isOffsetCursor(parts)) return parts;
   throw new BadRequestError('That page link is no longer valid');
 }
 
@@ -187,8 +187,8 @@ export const SORT_COLUMNS: Record<Exclude<TransactionSort, 'date'>, SQL | typeof
 };
 
 export interface TransactionOrder {
-  sort?: TransactionSort;
-  order?: SortOrder;
+  sort?: TransactionSort | undefined;
+  order?: SortOrder | undefined;
 }
 
 export const IMPORT_BATCH = 200;

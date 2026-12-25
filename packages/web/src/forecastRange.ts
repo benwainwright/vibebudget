@@ -14,13 +14,13 @@ const endOf = (months: number, now: Date): IsoDate => lastDayOf(addMonths(curren
 
 export const lastForecastDay = (now = new Date()): IsoDate => endOf(MAX_FORECAST_MONTHS, now);
 
-export function forecastRange(params: URLSearchParams, now = new Date()): ReportRange & { preset: ForecastPreset | null } {
+export function forecastRange(parameters: URLSearchParams, now = new Date()): ReportRange & { preset: ForecastPreset | null } {
   const today = toIsoDate(now);
-  const start = params.get('start');
-  const end = params.get('end');
+  const start = parameters.get('start');
+  const end = parameters.get('end');
   if (start && end && isIsoDate(start) && isIsoDate(end) && start <= end && end >= today && end <= lastForecastDay(now)) {
     return { from: start > today ? start : today, to: end, preset: null };
   }
-  const preset = FORECAST_PRESETS.find((option) => option.value === params.get('months'))?.value ?? DEFAULT_FORECAST;
+  const preset = FORECAST_PRESETS.find((option) => option.value === parameters.get('months'))?.value ?? DEFAULT_FORECAST;
   return { from: today, to: endOf(Number(preset), now), preset };
 }

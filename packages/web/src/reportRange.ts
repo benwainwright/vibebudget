@@ -24,16 +24,21 @@ export function presetRange(preset: RangePreset, now = new Date()): ReportRange 
   const month = currentMonth(now);
   const year = month.slice(0, 4);
   switch (preset) {
-    case 'this-month':
+    case 'this-month': {
       return months(month, month);
-    case 'last-month':
+    }
+    case 'last-month': {
       return months(addMonths(month, -1), addMonths(month, -1));
-    case 'this-year':
+    }
+    case 'this-year': {
       return months(`${year}-01`, `${year}-12`);
-    case 'last-year':
+    }
+    case 'last-year': {
       return months(`${String(Number(year) - 1)}-01`, `${String(Number(year) - 1)}-12`);
-    default:
+    }
+    default: {
       return months(addMonths(month, 1 - Number(preset)), month);
+    }
   }
 }
 
@@ -48,9 +53,9 @@ export function stepRange({ from, to }: ReportRange, direction: -1 | 1): ReportR
   return { from: shiftDay(from, days * direction), to: shiftDay(to, days * direction) };
 }
 
-export function rangeFromParams(params: URLSearchParams, now = new Date()): ReportRange & { preset: RangePreset | null } {
-  const from = params.get('from');
-  const to = params.get('to');
+export function rangeFromParameters(parameters: URLSearchParams, now = new Date()): ReportRange & { preset: RangePreset | null } {
+  const from = parameters.get('from');
+  const to = parameters.get('to');
   if (from && to && isIsoDate(from) && isIsoDate(to) && from <= to) {
     const preset = RANGE_PRESETS.find((option) => {
       const range = presetRange(option.value, now);
@@ -58,6 +63,6 @@ export function rangeFromParams(params: URLSearchParams, now = new Date()): Repo
     });
     return { from, to, preset: preset?.value ?? null };
   }
-  const preset = RANGE_PRESETS.find((option) => option.value === params.get('range'))?.value ?? DEFAULT_PRESET;
+  const preset = RANGE_PRESETS.find((option) => option.value === parameters.get('range'))?.value ?? DEFAULT_PRESET;
   return { ...presetRange(preset, now), preset };
 }

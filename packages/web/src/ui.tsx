@@ -1,3 +1,4 @@
+import { definedOnly } from '@budget/core';
 import type { Minor } from '@budget/core';
 import { Input, InputNumber, Select, Switch, Typography } from 'antd';
 import {
@@ -14,7 +15,7 @@ import { amountType, money } from './format.ts';
 
 export function Amount({ value, currency, strong }: { value: Minor; currency?: string; strong?: boolean }) {
   return (
-    <Typography.Text type={amountType(value)} strong={strong} style={{ whiteSpace: 'nowrap' }}>
+    <Typography.Text type={amountType(value)} {...definedOnly({ strong })} style={{ whiteSpace: 'nowrap' }}>
       {money(value, currency)}
     </Typography.Text>
   );
@@ -22,13 +23,13 @@ export function Amount({ value, currency, strong }: { value: Minor; currency?: s
 
 export function Muted({ children, small }: { children: ReactNode; small?: boolean }) {
   return (
-    <Typography.Text type="secondary" style={small ? { fontSize: 12 } : undefined}>
+    <Typography.Text type="secondary" {...definedOnly({ style: small ? { fontSize: 12 } : undefined })}>
       {children}
     </Typography.Text>
   );
 }
 
-export interface FieldProps {
+export interface FieldProperties {
   label: ReactNode;
   description?: ReactNode;
   error?: ReactNode;
@@ -45,7 +46,7 @@ export function Field({
   width,
   style,
   children,
-}: FieldProps & { children: (id: string) => ReactNode }) {
+}: FieldProperties & { children: (id: string) => ReactNode }) {
   const id = useId();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width, ...style }}>
@@ -73,7 +74,7 @@ export function TextField({
   inputMode,
   maxLength,
   ...field
-}: FieldProps & {
+}: FieldProperties & {
   value: string;
   onChange: (value: string) => void;
   type?: string;
@@ -87,14 +88,17 @@ export function TextField({
       {(id) => (
         <Input
           id={id}
-          type={type}
+          {...definedOnly({
+            type,
+            placeholder,
+            disabled,
+            inputMode,
+            maxLength,
+            required: field.required,
+            status: field.error ? 'error' : undefined,
+          })}
           value={value}
-          placeholder={placeholder}
-          disabled={disabled}
-          inputMode={inputMode}
-          maxLength={maxLength}
-          required={field.required}
-          status={field.error ? 'error' : undefined}
+
           onChange={(event) => {
             onChange(event.currentTarget.value);
           }}
@@ -117,7 +121,7 @@ export function SelectField<T extends string>({
   disabled,
   showSearch,
   ...field
-}: FieldProps & {
+}: FieldProperties & {
   value: T | null;
   onChange: (value: T | null) => void;
   options: (Option<T> | { label: ReactNode; options: Option<T>[] })[];
@@ -130,11 +134,14 @@ export function SelectField<T extends string>({
       {(id) => (
         <Select<T>
           id={id}
-          value={value ?? undefined}
+          {...definedOnly({
+            value: value ?? undefined,
+            placeholder,
+            disabled,
+            showSearch: showSearch ? { optionFilterProp: 'label' } : undefined,
+          })}
           options={options}
-          placeholder={placeholder}
-          disabled={disabled}
-          showSearch={showSearch ? { optionFilterProp: 'label' } : undefined}
+
           onChange={onChange}
           style={{ width: '100%' }}
         />
@@ -143,8 +150,8 @@ export function SelectField<T extends string>({
   );
 }
 
-export function PlainButton({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className={className ? `plain-button ${className}` : 'plain-button'} {...props} />;
+export function PlainButton({ className, ...properties }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className={className ? `plain-button ${className}` : 'plain-button'} {...properties} />;
 }
 
 const CONTROLS = 'a, button, input, label, .ant-select';
@@ -154,8 +161,12 @@ export function pressableRow(onPress: () => void, except?: string) {
     'data-pressable': true,
     onClick: (event: MouseEvent<HTMLElement>) => {
       const target = event.target as Element;
-      if (!event.currentTarget.contains(target) || target.closest(except ? `${CONTROLS}, ${except}` : CONTROLS)) return;
-      if (String(window.getSelection()) !== '') return;
+      if (
+        !event.currentTarget.contains(target) ||
+        target.closest(except ? `${CONTROLS}, ${except}` : CONTROLS) ||
+        String(globalThis.getSelection()) !== ''
+      )
+        return;
       onPress();
     },
   };
@@ -171,13 +182,13 @@ export function SwitchField({
   label: ReactNode;
   description?: ReactNode;
   checked: boolean;
-  onChange: (checked: boolean) => void;
+  onChange: (isChecked: boolean) => void;
   disabled?: boolean;
 }) {
   const id = useId();
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-      <Switch id={id} checked={checked} disabled={disabled} onChange={onChange} style={{ marginTop: 2 }} />
+      <Switch id={id} checked={checked} {...definedOnly({ disabled })} onChange={onChange} style={{ marginTop: 2 }} />
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <label htmlFor={id}>{label}</label>
         {description && <Muted small>{description}</Muted>}
@@ -194,7 +205,7 @@ export function NumberField({
   precision,
   prefix,
   ...field
-}: FieldProps & {
+}: FieldProperties & {
   value: number;
   onChange: (value: number) => void;
   min?: number;
@@ -209,11 +220,10 @@ export function NumberField({
         <InputNumber
           id={id}
           value={typed ?? value}
-          min={min}
-          max={max}
-          precision={precision}
+          {...definedOnly({ min, max, precision, prefix })}
+
           inputMode={precision === 0 ? 'numeric' : 'decimal'}
-          prefix={prefix}
+
           style={{ width: '100%' }}
           onChange={(next) => {
             if (typeof next !== 'number') return;
@@ -229,12 +239,12 @@ export function NumberField({
   );
 }
 
-const labelledTables = new Map<string, { table: (props: TableHTMLAttributes<HTMLTableElement>) => ReactNode }>();
+const labelledTables = new Map<string, { table: (properties: TableHTMLAttributes<HTMLTableElement>) => ReactNode }>();
 
 export function tableLabel(label: string) {
   let components = labelledTables.get(label);
   if (!components) {
-    components = { table: (props) => <table {...props} aria-label={label} /> };
+    components = { table: (properties) => <table {...properties} aria-label={label} /> };
     labelledTables.set(label, components);
   }
   return components;

@@ -2,7 +2,13 @@ import type { Month } from '../month.ts';
 import { ruleOf, type TargetRule } from '../targets.ts';
 import type { CategoryTarget, TargetSnooze } from '../types.ts';
 
-export function targetIn(targets: readonly CategoryTarget[], categoryId: string, month: Month): CategoryTarget | null {
+interface TargetInInput {
+  targets: readonly CategoryTarget[];
+  categoryId: string;
+  month: Month;
+}
+
+export function targetIn({ targets, categoryId, month }: TargetInInput): CategoryTarget | null {
   let found: CategoryTarget | null = null;
   for (const target of targets) {
     if (target.categoryId === categoryId && target.month <= month && (found === null || target.month > found.month)) found = target;
@@ -11,7 +17,13 @@ export function targetIn(targets: readonly CategoryTarget[], categoryId: string,
 }
 
 export const ruleFrom = (target: CategoryTarget | null): TargetRule | null =>
-  target?.amount != null ? ruleOf({ ...target, amount: target.amount }) : null;
+  target === null || target.amount === null ? null : ruleOf({ ...target, amount: target.amount });
 
-export const isSnoozed = (snoozes: readonly TargetSnooze[] | undefined, categoryId: string, month: Month): boolean =>
+interface IsSnoozedInput {
+  snoozes: readonly TargetSnooze[] | undefined;
+  categoryId: string;
+  month: Month;
+}
+
+export const isSnoozed = ({ snoozes, categoryId, month }: IsSnoozedInput): boolean =>
   snoozes?.some((snooze) => snooze.categoryId === categoryId && snooze.month === month) ?? false;

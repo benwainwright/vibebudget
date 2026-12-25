@@ -23,17 +23,24 @@ function differencesBetween(ledger: readonly LedgerRow[], booked: readonly Impor
   return [...inLedger, ...inBank];
 }
 
-export async function logDifferences(
-  repository: Repository,
-  accountId: string,
-  since: IsoDate,
-  { booked, balance: bankBalance }: BankReading,
-): Promise<void> {
+interface LogDifferencesInput {
+  repository: Repository;
+  accountId: string;
+  since: IsoDate;
+  bankReading: BankReading;
+}
+
+export async function logDifferences({
+  repository,
+  accountId,
+  since,
+  bankReading: { booked, balance: bankBalance },
+}: LogDifferencesInput): Promise<void> {
   const ledger = await repository.transactions.ledgerSince(accountId, since);
   const differences = differencesBetween(
     ledger,
     booked.filter((transaction) => transaction.date >= since),
   );
   const { balance } = await repository.accounts.getAccount(accountId);
-  logEvent('sync', 'Ledger and bank since', { accountId, since, balance, bankBalance, differences });
+  logEvent({ area: 'sync', message: 'Ledger and bank since', details: { accountId, since, balance, bankBalance, differences } });
 }

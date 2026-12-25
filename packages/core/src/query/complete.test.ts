@@ -23,20 +23,21 @@ describe('highlightQuery', () => {
   });
 });
 
-describe('completeQuery', () => {
-  const at = (text: string, cursor = text.length) => completeQuery(text, cursor);
+const at = (text: string, cursor = text.length) => completeQuery(text, cursor);
 
+describe('completeQuery', () => {
   it('expects a term to start with, an operator after a field and a value after that', () => {
-    expect(at('')).toEqual({ expect: 'term', field: undefined, prefix: '', from: 0, to: 0, open: 0 });
-    expect(at('pa')).toEqual({ expect: 'term', field: undefined, prefix: 'pa', from: 0, to: 2, open: 0 });
+    expect(at('')).toEqual({ expect: 'term', prefix: '', from: 0, to: 0, open: 0 });
+    expect(at('pa')).toEqual({ expect: 'term', prefix: 'pa', from: 0, to: 2, open: 0 });
     expect(at('payee ')).toMatchObject({ expect: 'operator', field: 'payee' });
     expect(at('payee =')).toMatchObject({ expect: 'value', field: 'payee', from: 7 });
     expect(at('payee = "Bee B')).toMatchObject({ expect: 'value', field: 'payee', prefix: 'Bee B', from: 8, to: 14 });
+
     expect(at('payee = tesco', 10)).toMatchObject({ expect: 'value', prefix: 'te', from: 8, to: 13 });
   });
 
   it('expects and, or or a bracket after a clause, keeping count of brackets', () => {
-    expect(at('payee = x ')).toMatchObject({ expect: 'next', field: undefined });
+    expect(at('payee = x ')).toEqual({ expect: 'next', prefix: '', from: 10, to: 10, open: 0 });
     expect(at('((a) ')).toMatchObject({ expect: 'next', open: 1 });
     expect(at('a) ')).toMatchObject({ expect: 'next', open: 0 });
     expect(at('a and ')).toMatchObject({ expect: 'term' });
@@ -44,6 +45,7 @@ describe('completeQuery', () => {
     expect(at('"a" ')).toMatchObject({ expect: 'next' });
     expect(at('a ! ')).toMatchObject({ expect: 'next' });
     expect(at('amount > 5 an')).toMatchObject({ expect: 'next', prefix: 'an', from: 11 });
-    expect(at('payee te')).toMatchObject({ expect: 'next', field: undefined, prefix: 'te' });
+
+    expect(at('payee te')).toEqual({ expect: 'next', prefix: 'te', from: 6, to: 8, open: 0 });
   });
 });

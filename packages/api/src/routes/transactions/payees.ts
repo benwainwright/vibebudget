@@ -6,22 +6,22 @@ import { HttpStatus } from '../../http-status.ts';
 
 export function payeeRoutes({ repository }: AppContext) {
   return new Hono()
-    .get('/tags', async (c) => c.json(await repository.transactions.listTags(), HttpStatus.Ok))
+    .get('/tags', async (request) => request.json(await repository.transactions.listTags(), HttpStatus.Ok))
 
-    .get('/payees', async (c) => c.json(await repository.payees.listPayees(), HttpStatus.Ok))
+    .get('/payees', async (request) => request.json(await repository.payees.listPayees(), HttpStatus.Ok))
 
-    .get('/payees/similar', async (c) => c.json(await repository.payees.similarPayees(), HttpStatus.Ok))
+    .get('/payees/similar', async (request) => request.json(await repository.payees.similarPayees(), HttpStatus.Ok))
 
-    .post('/payees/not-same', zValidator('json', notSamePayeesSchema), async (c) => {
-      await repository.payees.markNotSame(c.req.valid('json'));
-      return c.json({ ok: true }, HttpStatus.Ok);
+    .post('/payees/not-same', zValidator('json', notSamePayeesSchema), async (request) => {
+      await repository.payees.markNotSame(request.req.valid('json'));
+      return request.json({ ok: true }, HttpStatus.Ok);
     })
 
-    .put('/payees/tags', zValidator('json', payeeTagsSchema), async (c) =>
-      c.json(await repository.payees.setPayeeTags(c.req.valid('json')), HttpStatus.Ok),
+    .put('/payees/tags', zValidator('json', payeeTagsSchema), async (request) =>
+      request.json(await repository.payees.setPayeeTags(request.req.valid('json')), HttpStatus.Ok),
     )
 
-    .post('/payees/merge', zValidator('json', mergePayeesSchema), async (c) =>
-      c.json(await repository.payees.mergePayees(c.req.valid('json')), HttpStatus.Ok),
+    .post('/payees/merge', zValidator('json', mergePayeesSchema), async (request) =>
+      request.json(await repository.payees.mergePayees(request.req.valid('json')), HttpStatus.Ok),
     );
 }

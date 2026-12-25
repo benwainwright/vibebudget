@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   updateRecurringSchema,
   updateRuleSchema,
-  createAccountSchema,
-  createTransactionSchema,
+  newAccountSchema,
+  newTransactionSchema,
   isoDateSchema,
   monthSchema,
   moveMoneySchema,
   startBankLinkSchema,
   targetSchema,
 } from './index.ts';
+
+const isAccepted = (target: Record<string, unknown>) => targetSchema.safeParse({ amount: 1000, ...target }).success;
 
 describe('schemas', () => {
   it('validates months and dates', () => {
@@ -20,7 +22,7 @@ describe('schemas', () => {
   });
 
   it('applies account defaults', () => {
-    expect(createAccountSchema.parse({ name: ' Joint ', type: 'current' })).toEqual({
+    expect(newAccountSchema.parse({ name: ' Joint ', type: 'current' })).toEqual({
       name: 'Joint',
       type: 'current',
       onBudget: true,
@@ -35,7 +37,7 @@ describe('schemas', () => {
   });
 
   it('applies transaction defaults', () => {
-    expect(createTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 })).toEqual({
+    expect(newTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 })).toEqual({
       accountId: 'a',
       date: '2026-12-01',
       amount: -100,
@@ -46,17 +48,16 @@ describe('schemas', () => {
       categoryId: null,
       transferAccountId: null,
     });
-    expect(createTransactionSchema.safeParse({ accountId: 'a', date: '2026-12-01', amount: 1.5 }).success).toBe(false);
+    expect(newTransactionSchema.safeParse({ accountId: 'a', date: '2026-12-01', amount: 1.5 }).success).toBe(false);
   });
 
   it('wants to know when a target is due, but for a monthly one or one being removed', () => {
-    const ok = (target: Record<string, unknown>) => targetSchema.safeParse({ amount: 1000, ...target }).success;
-    expect(ok({})).toBe(true);
-    expect(ok({ repeat: false })).toBe(false);
+    expect(isAccepted({})).toBe(true);
+    expect(isAccepted({ repeat: false })).toBe(false);
     for (const kind of ['weekly', 'yearly', 'custom']) {
-      expect(ok({ kind })).toBe(false);
-      expect(ok({ kind, dueDate: '2026-12-25' })).toBe(true);
-      expect(ok({ kind, amount: null })).toBe(true);
+      expect(isAccepted({ kind })).toBe(false);
+      expect(isAccepted({ kind, dueDate: '2026-12-25' })).toBe(true);
+      expect(isAccepted({ kind, amount: null })).toBe(true);
     }
   });
 

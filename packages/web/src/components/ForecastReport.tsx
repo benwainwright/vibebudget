@@ -26,14 +26,14 @@ function LowestPoint({ forecast }: { forecast: Forecast }) {
       </Muted>
     );
   }
-  const empty = firstEmptyDay !== null;
-  const payments = forecast.shortPayments.filter((event) => !empty || event.balance + event.setAside < 0);
+  const isEmpty = firstEmptyDay !== null;
+  const payments = forecast.shortPayments.filter((event) => !isEmpty || event.balance + event.setAside < 0);
   return (
     <Alert
-      type={empty ? 'error' : 'warning'}
+      type={isEmpty ? 'error' : 'warning'}
       showIcon
       title={
-        empty
+        isEmpty
           ? `Money runs out on ${formatDate(firstEmptyDay)}`
           : `You’d need money set aside for longer targets on ${formatDate(firstShortDay)}`
       }
@@ -43,12 +43,12 @@ function LowestPoint({ forecast }: { forecast: Forecast }) {
             At its lowest, on {formatDate(lowest.date)}, you’d be {money(-lowest.balance)} short
             {lowest.setAside > 0 ? `, with ${money(lowest.setAside)} set aside` : ''}.
           </span>
-          {empty && firstShortDay < firstEmptyDay && (
+          {isEmpty && firstShortDay < firstEmptyDay && (
             <span>You’d be using money set aside for longer targets from {formatDate(firstShortDay)}.</span>
           )}
           {payments.length > 0 && (
             <span>
-              {empty ? 'Payments that couldn’t be covered' : 'Payments that would use it'}:{' '}
+              {isEmpty ? 'Payments that couldn’t be covered' : 'Payments that would use it'}:{' '}
               {payments.map((event) => `${event.name} on ${dayMonth(event.date)} (${money(-event.amount)})`).join(', ')}.
             </span>
           )}
@@ -79,23 +79,23 @@ function SpentReason({ event }: { event: ForecastEvent }) {
 }
 
 export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
-  const [params, setParams] = useSearchParams();
-  const range = forecastRange(params);
-  const narrow = Grid.useBreakpoint().sm === false;
+  const [parameters, setParameters] = useSearchParams();
+  const range = forecastRange(parameters);
+  const isNarrow = Grid.useBreakpoint().sm === false;
   const report = useForecast({
     ...(range.preset ? { months: range.preset } : { from: range.from, to: range.to }),
-    ...(scenario ? { scenario: scenario.id } : {}),
+    ...(scenario && { scenario: scenario.id }),
   });
   const data = report.data;
-  const show = (next: { preset: ForecastPreset } | ReportRange) => {
-    const updated = new URLSearchParams(params);
+  const show = (next: ReportRange | { preset: ForecastPreset }) => {
+    const updated = new URLSearchParams(parameters);
     for (const key of ['months', 'start', 'end']) updated.delete(key);
     if ('preset' in next) updated.set('months', next.preset);
     else {
       updated.set('start', next.from);
       updated.set('end', next.to);
     }
-    setParams(updated, { replace: true });
+    setParameters(updated, { replace: true });
   };
   return (
     <Flex vertical gap={16}>
@@ -186,9 +186,9 @@ export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
                     <th>Date</th>
                     <th>Payment</th>
                     <th className="num">Amount</th>
-                    {!narrow && <th className="num">Age of money</th>}
+                    {!isNarrow && <th className="num">Age of money</th>}
                     <th className="num">On hand</th>
-                    {!narrow && <th className="num">Set aside</th>}
+                    {!isNarrow && <th className="num">Set aside</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -196,11 +196,11 @@ export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
                     <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(data.from)}</td>
                     <td>In your accounts</td>
                     <td className="num" />
-                    {!narrow && <td />}
+                    {!isNarrow && <td />}
                     <td className="num">
                       <Amount value={data.opening} />
                     </td>
-                    {!narrow && <td className="num">–</td>}
+                    {!isNarrow && <td className="num">–</td>}
                   </tr>
                   {data.setAside > 0 && (
                     <tr data-testid="ledger-set-aside">
@@ -209,12 +209,12 @@ export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
                       <td className="num">
                         <Amount value={-data.setAside} />
                       </td>
-                      {!narrow && <td />}
+                      {!isNarrow && <td />}
                       <td className="num">
                         <Amount value={data.opening - data.setAside} />
-                        {narrow && <SetAside amount={data.setAside} />}
+                        {isNarrow && <SetAside amount={data.setAside} />}
                       </td>
-                      {!narrow && <td className="num">{money(data.setAside)}</td>}
+                      {!isNarrow && <td className="num">{money(data.setAside)}</td>}
                     </tr>
                   )}
                   {data.events.map((event, index) => (
@@ -240,7 +240,7 @@ export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
                         )}
                         {event.kind === 'scheduled' && event.short > 0 && <Tag color="orange">{money(event.short)} not funded</Tag>}
                         <SpentReason event={event} />
-                        {narrow && event.age !== null && (
+                        {isNarrow && event.age !== null && (
                           <div>
                             <Muted small>{days(event.age)} old</Muted>
                           </div>
@@ -249,12 +249,12 @@ export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
                       <td className="num">
                         <Amount value={event.amount} />
                       </td>
-                      {!narrow && <td className="num">{event.age !== null && <Muted>{days(event.age)}</Muted>}</td>}
+                      {!isNarrow && <td className="num">{event.age !== null && <Muted>{days(event.age)}</Muted>}</td>}
                       <td className="num">
                         <Amount value={event.balance} />
-                        {narrow && event.setAside > 0 && <SetAside amount={event.setAside} />}
+                        {isNarrow && event.setAside > 0 && <SetAside amount={event.setAside} />}
                       </td>
-                      {!narrow && <td className="num">{event.setAside > 0 ? money(event.setAside) : '–'}</td>}
+                      {!isNarrow && <td className="num">{event.setAside > 0 ? money(event.setAside) : '–'}</td>}
                     </tr>
                   ))}
                 </tbody>

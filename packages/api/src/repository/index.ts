@@ -80,38 +80,38 @@ export class Repository {
   readonly history: HistoryStore;
   readonly scenarios: ScenariosStore;
 
-  constructor(private readonly db: Database) {
-    this.accounts = new AccountsStore(db, this);
-    this.bankLinks = new BankLinksStore(db, this);
-    this.pots = new PotsStore(db);
-    this.categories = new CategoriesStore(db, this);
-    this.categoryDeletion = new CategoryDeletionStore(db, this);
-    this.targets = new TargetsStore(db, this);
-    this.assignments = new AssignmentsStore(db, this);
-    this.budget = new BudgetStore(db, this);
-    this.transactions = new TransactionsStore(db, this);
-    this.transactionEdits = new TransactionEditsStore(db, this);
-    this.transfers = new TransfersStore(db, this);
-    this.splits = new SplitsStore(db, this);
-    this.reports = new ReportsStore(db);
-    this.pending = new PendingStore(db, this);
-    this.pendingPairs = new PendingPairsStore(db, this);
-    this.typedIn = new TypedInStore(db, this);
-    this.imports = new ImportsStore(db, this);
-    this.statements = new StatementsStore(db, this);
-    this.rules = new RulesStore(db, this);
-    this.payees = new PayeesStore(db, this);
-    this.schedules = new SchedulesStore(db, this);
-    this.schedulePayments = new SchedulePaymentsStore(db, this);
-    this.settings = new SettingsStore(db);
-    this.copies = new CopiesStore(db);
-    this.autoBudgetRuns = new AutoBudgetRunsStore(db);
-    this.accessTokens = new AccessTokensStore(db);
-    this.history = new HistoryStore(db);
-    this.scenarios = new ScenariosStore(db);
+  constructor(private readonly database: Database) {
+    this.accounts = new AccountsStore(database, this);
+    this.bankLinks = new BankLinksStore(database, this);
+    this.pots = new PotsStore(database);
+    this.categories = new CategoriesStore(database, this);
+    this.categoryDeletion = new CategoryDeletionStore(database, this);
+    this.targets = new TargetsStore(database, this);
+    this.assignments = new AssignmentsStore(database, this);
+    this.budget = new BudgetStore(database, this);
+    this.transactions = new TransactionsStore(database, this);
+    this.transactionEdits = new TransactionEditsStore(database, this);
+    this.transfers = new TransfersStore(database, this);
+    this.splits = new SplitsStore(database, this);
+    this.reports = new ReportsStore(database);
+    this.pending = new PendingStore(database, this);
+    this.pendingPairs = new PendingPairsStore(database, this);
+    this.typedIn = new TypedInStore(database, this);
+    this.imports = new ImportsStore(database, this);
+    this.statements = new StatementsStore(database, this);
+    this.rules = new RulesStore(database, this);
+    this.payees = new PayeesStore(database, this);
+    this.schedules = new SchedulesStore(database, this);
+    this.schedulePayments = new SchedulePaymentsStore(database, this);
+    this.settings = new SettingsStore(database);
+    this.copies = new CopiesStore(database);
+    this.autoBudgetRuns = new AutoBudgetRunsStore(database);
+    this.accessTokens = new AccessTokensStore(database);
+    this.history = new HistoryStore(database);
+    this.scenarios = new ScenariosStore(database);
   }
 
   atOnce<T>(work: (repository: Repository) => Promise<T>): Promise<T> {
-    return this.db.transaction((tx) => work(new Repository(tx)));
+    return this.database.transaction((tx) => work(new Repository(tx)));
   }
 }

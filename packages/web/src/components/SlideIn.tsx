@@ -1,3 +1,4 @@
+import { definedOnly } from '@budget/core';
 import { Button, Drawer, Flex, Grid, Typography } from 'antd';
 import { createContext, memo, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, matchPath, useLocation, useNavigate, type LinkProps, type Location } from 'react-router';
@@ -7,7 +8,7 @@ const Settled = createContext(false);
 
 const KeptWhileClosing = memo(
   ({ children }: { open: boolean; children: ReactNode }) => children,
-  (_, next) => !next.open,
+  (_item, next) => !next.open,
 );
 
 export function SlideIn({
@@ -30,7 +31,7 @@ export function SlideIn({
   children: ReactNode;
 }) {
   const [settled, setSettled] = useState(false);
-  const narrow = Grid.useBreakpoint().md === false;
+  const isNarrow = Grid.useBreakpoint().md === false;
   return (
     <Drawer
       open={open}
@@ -39,8 +40,8 @@ export function SlideIn({
         setSettled(opened);
         if (!opened) onClosed?.();
       }}
-      placement={narrow ? 'bottom' : 'right'}
-      size={narrow ? (short ? 'auto' : '85%') : width}
+      placement={isNarrow ? 'bottom' : 'right'}
+      size={isNarrow ? (short ? 'auto' : '85%') : width}
       title={
         <Typography.Title level={2} style={{ margin: 0, fontSize: 16 }}>
           <KeptWhileClosing open={open}>{title}</KeptWhileClosing>
@@ -48,7 +49,7 @@ export function SlideIn({
       }
       push={false}
       destroyOnHidden
-      styles={{ body: bodyStyle, section: open ? undefined : { pointerEvents: 'none' } }}
+      styles={definedOnly({ body: bodyStyle, section: open ? undefined : ({ pointerEvents: 'none' } as const) })}
     >
       <Settled.Provider value={settled}>
         <KeptWhileClosing open={open}>{children}</KeptWhileClosing>
@@ -99,11 +100,11 @@ export function ConfirmPanel({
 }
 
 export function FocusOnceOpen({ children }: { children: ReactNode }) {
-  const settled = useContext(Settled);
+  const isSettled = useContext(Settled);
   const field = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (settled) field.current?.querySelector('input')?.focus({ preventScroll: true });
-  }, [settled]);
+    if (isSettled) field.current?.querySelector('input')?.focus({ preventScroll: true });
+  }, [isSettled]);
   return <div ref={field}>{children}</div>;
 }
 
@@ -126,8 +127,8 @@ export function usePanelState(): PanelState {
   return { under: { pathname, search, hash } };
 }
 
-export function PanelLink(props: Omit<LinkProps, 'state'>) {
-  return <Link {...props} state={usePanelState()} />;
+export function PanelLink(properties: Omit<LinkProps, 'state'>) {
+  return <Link {...properties} state={usePanelState()} />;
 }
 
 export function useRoutePanel() {

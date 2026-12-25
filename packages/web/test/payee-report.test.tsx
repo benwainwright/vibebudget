@@ -4,7 +4,7 @@ import { byTag, UNTAGGED } from '../src/pages/PayeeReport.tsx';
 import { presetRange } from '../src/reportRange.ts';
 import { mockApi, renderApp } from './harness.tsx';
 
-const row = (payee: string, amounts: number[], count = 1) => ({
+const row = ({ payee, amounts, count = 1 }: { payee: string; amounts: number[]; count?: number }) => ({
   payee,
   amounts,
   total: amounts.reduce((sum, amount) => sum + amount, 0),
@@ -17,7 +17,7 @@ describe('spending by payee', () => {
       'GET /api/accounts': [],
       'GET /api/reports/payees': {
         months: ['2026-11', '2026-12'],
-        rows: [row('Tesco', [3000, 500], 3), row('Corner shop', [0, 700])],
+        rows: [row({ payee: 'Tesco', amounts: [3000, 500], count: 3 }), row({ payee: 'Corner shop', amounts: [0, 700] })],
       },
       'GET /api/transactions': { items: [], nextCursor: null },
     });
@@ -52,16 +52,26 @@ describe('spending by payee', () => {
       ['Tesco', ['food']],
       ['Pub', ['social', 'food']],
     ]);
-    expect(byTag([row('Tesco', [100, 200], 2), row('Pub', [0, 50]), row('Bus', [30, 0]), row('Taxi', [0, 30])], tags)).toEqual(
+    expect(
+      byTag(
+        [
+          row({ payee: 'Tesco', amounts: [100, 200], count: 2 }),
+          row({ payee: 'Pub', amounts: [0, 50] }),
+          row({ payee: 'Bus', amounts: [30, 0] }),
+          row({ payee: 'Taxi', amounts: [0, 30] }),
+        ],
+        tags,
+      ),
+    ).toEqual(
       [
         { name: 'food', query: 'payee.tag = food', amounts: [100, 250], total: 350, count: 3 },
         { name: 'social', query: 'payee.tag = social', amounts: [0, 50], total: 50, count: 1 },
         { name: UNTAGGED, query: null, amounts: [30, 30], total: 60, count: 2 },
-      ].sort((a, b) => b.total - a.total),
+      ].toSorted((first, second) => second.total - first.total),
     );
     expect(
       byTag(
-        [row('A', [10]), row('B', [10])],
+        [row({ payee: 'A', amounts: [10] }), row({ payee: 'B', amounts: [10] })],
         new Map([
           ['A', ['y']],
           ['B', ['x']],
@@ -77,7 +87,10 @@ describe('spending by payee', () => {
         { name: 'Tesco', count: 3, lastDate: '2026-12-01', renamedFrom: 0, tags: ['food'] },
         { name: 'Corner shop', count: 1, lastDate: '2026-12-01', renamedFrom: 0, tags: [] },
       ],
-      'GET /api/reports/payees': { months: ['2026-12'], rows: [row('Tesco', [3500], 3), row('Corner shop', [700])] },
+      'GET /api/reports/payees': {
+        months: ['2026-12'],
+        rows: [row({ payee: 'Tesco', amounts: [3500], count: 3 }), row({ payee: 'Corner shop', amounts: [700] })],
+      },
       'GET /api/transactions': { items: [], nextCursor: null },
     });
     const { user } = renderApp('/reports?tab=payees&range=this-month');
@@ -100,15 +113,15 @@ describe('spending by payee', () => {
   });
 
   it('says when nothing was spent, and when the report fails', async () => {
-    let fail = false;
+    let isFail = false;
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/payees': () =>
-        fail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] },
+        isFail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] },
     });
     const { user } = renderApp('/reports?tab=payees');
     expect(await screen.findByText('No spending between these dates.')).toBeInTheDocument();
-    fail = true;
+    isFail = true;
     await user.click(screen.getByRole('button', { name: 'Earlier' }));
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import { valueIfKnown } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ApprovalPendingError, ReconnectRequiredError } from '../src/errors.ts';
 import { MonzoClient, MonzoError, type MonzoTransaction } from '../src/monzo/client.ts';
@@ -17,14 +18,13 @@ const tx = (overrides: Partial<MonzoTransaction> = {}): MonzoTransaction => ({
   ...overrides,
 });
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'content-type': 'application/json' } });
 
 function memoryStore(initial: Record<string, OAuthTokens> = {}): TokenStore & { data: Record<string, OAuthTokens> } {
   const data = { ...initial };
   return {
     data,
-    load: async (linkId) => data[linkId] ?? null,
+    load: async (linkId) => valueIfKnown(data, linkId) ?? null,
     save: async (linkId, tokens) => {
       data[linkId] = tokens;
     },
@@ -115,20 +115,22 @@ describe('MonzoClient', () => {
     });
   });
 
+  const now = () => Date.parse('2015-06-01T00:00:00Z');
+
   it('follows pages of 100 transactions', async () => {
-    const page = (start: number, count: number) => Array.from({ length: count }, (_, index) => tx({ id: `tx_${String(start + index)}` }));
+    const page = (start: number, count: number) =>
+      Array.from({ length: count }, (_item, index) => tx({ id: `tx_${String(start + index)}` }));
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(json({ transactions: page(0, 100) }))
       .mockResolvedValueOnce(json({ transactions: page(100, 100) }))
       .mockResolvedValueOnce(json({ transactions: [] }));
-    const now = () => Date.parse('2015-06-01T00:00:00Z');
     const client = new MonzoClient({ clientId: 'c', clientSecret: 's', apiUrl: 'http://monzo.test/', fetch, now });
     const all = await client.transactions('token', 'acc', '2015-01-01T00:00:00Z');
     expect(all).toHaveLength(200);
     const urls = fetch.mock.calls.map(([url]) => new URL(url as string));
     expect(urls.map((url) => url.searchParams.get('since'))).toEqual(['2015-01-01T00:00:00.000Z', 'tx_99', 'tx_199']);
-    expect(urls.map((url) => url.searchParams.get('before'))).toEqual(Array(3).fill('2015-06-02T00:00:00.000Z'));
+    expect(urls.map((url) => url.searchParams.get('before'))).toEqual(new Array(3).fill('2015-06-02T00:00:00.000Z'));
     expect(urls[0]?.searchParams.get('expand[]')).toBe('merchant');
   });
 
@@ -138,8 +140,8 @@ describe('MonzoClient', () => {
     const client = new MonzoClient({ clientId: 'c', clientSecret: 's', apiUrl: 'http://monzo.test', fetch, now });
     expect(await client.transactions('token', 'acc', '2024-01-01T00:00:00Z')).toHaveLength(3);
     const windows = fetch.mock.calls.map(([url]) => {
-      const params = new URL(String(url)).searchParams;
-      return [params.get('since'), params.get('before')];
+      const parameters = new URL(String(url)).searchParams;
+      return [parameters.get('since'), parameters.get('before')];
     });
     expect(windows).toEqual([
       ['2024-01-01T00:00:00.000Z', '2024-12-26T00:00:00.000Z'],
@@ -159,9 +161,9 @@ describe('MonzoClient', () => {
   });
 });
 
-describe('MonzoProvider', () => {
-  const now = () => NOW.getTime();
+const now = () => NOW.getTime();
 
+describe('MonzoProvider', () => {
   it('refreshes a rejected access token once', async () => {
     const { client } = mockMonzo();
     const store = memoryStore({ link: tokens({ accessToken: 'stale' }) });
@@ -176,7 +178,7 @@ describe('MonzoProvider', () => {
       accounts: [{ externalId: 'acc_1', name: 'Monzo Current Account', currency: 'GBP' }],
     });
     expect(accounts).toHaveBeenLastCalledWith('fresh');
-    expect(store.data.link?.refreshToken).toBe('r2');
+    expect(store.data['link']?.refreshToken).toBe('r2');
   });
 
   it('asks you to reconnect when tokens are missing or can no longer be refreshed', async () => {
@@ -206,10 +208,10 @@ describe('MonzoProvider', () => {
   it('works out the settled balance from the same list of transactions, since the day asked for', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
-    vi.spyOn(client, 'balance').mockResolvedValueOnce({ balance: 10000, currency: 'GBP' });
+    vi.spyOn(client, 'balance').mockResolvedValueOnce({ balance: 10_000, currency: 'GBP' });
     const transactions = vi.spyOn(client, 'transactions').mockResolvedValueOnce([
       tx({ settled: '', amount: -500 }),
-      tx({ settled: '', amount: 21598 }),
+      tx({ settled: '', amount: 21_598 }),
       tx({ settled: '2026-12-19T09:00:00Z', amount: 14 }),
       tx({
         created: NOW.toISOString(),
@@ -221,7 +223,7 @@ describe('MonzoProvider', () => {
       tx({ created: NOW.toISOString(), scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' }, settled: undefined, amount: 50 }),
       tx({ amount: -200 }),
     ]);
-    expect((await provider.read('acc', '2026-12-07', 'link')).balance).toBe(10814);
+    expect((await provider.read('acc', '2026-12-07', 'link')).balance).toBe(10_814);
     expect(transactions.mock.calls).toEqual([['access', 'acc', '2026-12-07T00:00:00Z']]);
   });
 
@@ -285,7 +287,7 @@ describe('MonzoProvider', () => {
     const provider = new MonzoProvider(client, store, now);
     const pots = vi.spyOn(client, 'pots').mockResolvedValue([]);
     await provider.pots('acc', 'link');
-    store.data.link = tokens({ accessToken: 'theirs', refreshToken: 'r2' });
+    store.data['link'] = tokens({ accessToken: 'theirs', refreshToken: 'r2' });
     const refresh = vi.spyOn(client, 'refresh');
     pots.mockRejectedValueOnce(new MonzoError(401, '{}'));
     await provider.pots('acc', 'link');
@@ -359,7 +361,7 @@ describe('Monzo mock', () => {
     ]);
     const removed = vi.spyOn(client, 'deleteWebhook').mockResolvedValue();
     const added = vi.spyOn(client, 'registerWebhook');
-    await provider.ensureWebhook('acc', 'link', 'https://new.test/api/webhooks/monzo/abc');
+    await provider.ensureWebhook({ accountId: 'acc', linkId: 'link', url: 'https://new.test/api/webhooks/monzo/abc' });
     expect(listed).toHaveBeenCalledWith('access', 'acc');
     expect(removed.mock.calls).toEqual([['access', 'old']]);
     expect(added).not.toHaveBeenCalled();

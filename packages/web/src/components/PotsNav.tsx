@@ -7,6 +7,12 @@ import { queries, useAccounts, useOptimistic, usePotList } from '../queries.ts';
 import { Amount, Muted } from '../ui.tsx';
 import { SideLink } from './Layout.tsx';
 
+const note = (text: string) => (
+  <div style={{ padding: '0 12px' }}>
+    <Muted small>{text}</Muted>
+  </div>
+);
+
 export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
   const list = usePotList();
   const shownAccounts = new Set(
@@ -78,11 +84,6 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="pots-nav">
         {accounts.map((account) => {
           const shown = account.pots.filter((pot) => !hidden.has(pot.id));
-          const note = (text: string) => (
-            <div style={{ padding: '0 12px' }}>
-              <Muted small>{text}</Muted>
-            </div>
-          );
           return (
             <div key={account.accountId} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {accounts.length > 1 && note(account.accountName)}

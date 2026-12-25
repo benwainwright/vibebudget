@@ -16,7 +16,7 @@ const transactions = [
     id: 't1',
     accountId: 'acc-1',
     date: '2026-12-02',
-    amount: -120000,
+    amount: -120_000,
     payee: 'Landlord',
     memo: 'RENT',
     note: '',
@@ -28,7 +28,7 @@ const transactions = [
     id: 't2',
     accountId: 'acc-1',
     date: '2026-12-01',
-    amount: 250000,
+    amount: 250_000,
     payee: 'Employer',
     memo: '',
     note: '',
@@ -51,11 +51,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('categoryOptions', () => {
   it('offers transfers to the accounts given', () => {
-    expect(categoryOptions(groups, categories, [account({ id: 'cash', name: 'Cash' }) as never]).slice(0, 2)).toEqual([
-      { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
-      { label: 'Transfer to or from', title: 'Transfer to or from', options: [{ value: 'transfer:cash', label: 'Transfer: Cash' }] },
-    ]);
-    expect(categoryOptions(groups, categories, [])[1]).toEqual({
+    expect(categoryOptions({ groups, categories, transferAccounts: [account({ id: 'cash', name: 'Cash' }) as never] }).slice(0, 2)).toEqual(
+      [
+        { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
+        { label: 'Transfer to or from', title: 'Transfer to or from', options: [{ value: 'transfer:cash', label: 'Transfer: Cash' }] },
+      ],
+    );
+    expect(categoryOptions({ groups, categories, transferAccounts: [] })[1]).toEqual({
       label: 'Bills',
       title: 'Bills',
       options: [
@@ -66,7 +68,7 @@ describe('categoryOptions', () => {
   });
 
   it('offers Ready to Assign and every category by group, hidden ones too, and no transfer without an account', () => {
-    expect(categoryOptions(groups, categories)).toEqual([
+    expect(categoryOptions({ groups, categories })).toEqual([
       { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
       {
         label: 'Bills',
@@ -79,6 +81,8 @@ describe('categoryOptions', () => {
     ]);
   });
 });
+
+const search = () => screen.getByRole('combobox', { name: 'Search transactions' });
 
 describe('a transaction’s payee', () => {
   const payees = [
@@ -102,7 +106,6 @@ describe('a transaction’s payee', () => {
       'GET /api/pending': [coffee],
       'GET /api/payees': payees,
     });
-  const search = () => screen.getByRole('combobox', { name: 'Search transactions' });
 
   it('is what pressing its name shows only the transactions of', async () => {
     const api = start();
@@ -137,8 +140,8 @@ describe('a transaction’s payee', () => {
 
   it('leaves a pending payment’s balance as the account’s after it, whatever rows are listed', async () => {
     setup({
-      'GET /api/accounts': [account({ balance: 50000 })],
-      'GET /api/transactions': page([{ ...transactions[0], balance: 12300 }]),
+      'GET /api/accounts': [account({ balance: 50_000 })],
+      'GET /api/transactions': page([{ ...transactions[0], balance: 12_300 }]),
       'GET /api/pending': [coffee],
       'GET /api/payees': payees,
     });
@@ -171,7 +174,7 @@ describe('a transaction’s payee', () => {
       { target: memo, offset: 4 },
       { keys: '[/MouseLeft]', target: memo, offset: 4 },
     ]);
-    expect(String(window.getSelection())).toBe('RENT');
+    expect(String(globalThis.getSelection())).toBe('RENT');
     expect(box).toBeChecked();
     expect(search()).toHaveValue('');
   });
@@ -184,7 +187,7 @@ describe('a transaction’s payee', () => {
       expect(screen.getByLabelText('Tags for Landlord')).toHaveFocus();
     });
     expect(screen.getByLabelText('Search payees')).toHaveValue('Landlord');
-    expect(screen.getAllByTestId(/^payee-/).map((row) => row.dataset.testid)).toEqual(['payee-Landlord', 'payee-Landlord Lettings']);
+    expect(screen.getAllByTestId(/^payee-/).map((row) => row.dataset['testid'])).toEqual(['payee-Landlord', 'payee-Landlord Lettings']);
     await user.clear(screen.getByLabelText('Search payees'));
     await user.type(screen.getByLabelText('Search payees'), 'emp');
     expect(screen.queryByTestId('payee-Landlord')).toBeNull();
@@ -193,6 +196,8 @@ describe('a transaction’s payee', () => {
     expect(screen.getByLabelText('Search payees')).toHaveFocus();
   });
 });
+
+const shop = (shopNumber: number) => ({ ...transactions[0], id: `m${String(shopNumber)}`, payee: `Shop ${String(shopNumber)}` });
 
 describe('TransactionsPage', () => {
   it('lists transactions with their account, memo and category', async () => {
@@ -279,7 +284,6 @@ describe('TransactionsPage', () => {
   });
 
   it('loads a long history a page at a time', async () => {
-    const shop = (n: number) => ({ ...transactions[0], id: `m${String(n)}`, payee: `Shop ${String(n)}` });
     const api = setup({
       'GET /api/transactions': (request: ApiRequest) =>
         request.query.get('cursor') === 'page-2' ? page([shop(2)]) : page([shop(0), shop(1)], 'page-2'),
@@ -333,7 +337,7 @@ describe('TransactionsPage', () => {
   });
 
   it('draws a long list a screenful at a time, and more only when asked', async () => {
-    const many = Array.from({ length: 30 }, (_, index) => ({
+    const many = Array.from({ length: 30 }, (_item, index) => ({
       ...transactions[0],
       id: `t${String(index)}`,
       payee: `Shop ${String(index)}`,

@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
-  define: { __BUILD_ID__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())) },
+  define: { __BUILD_ID__: JSON.stringify(process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now())) },
   build: {
     sourcemap: true,
     chunkSizeWarningLimit: 1000,
@@ -24,8 +24,8 @@ export default defineConfig({
     },
   },
   server: {
-    port: Number(process.env.WEB_PORT ?? 5173),
-    proxy: { '/api': `http://localhost:${String(process.env.API_PORT ?? 3001)}` },
+    port: Number(process.env['WEB_PORT'] ?? 5173),
+    proxy: { '/api': `http://localhost:${String(process.env['API_PORT'] ?? 3001)}` },
   },
   test: {
     name: 'web',

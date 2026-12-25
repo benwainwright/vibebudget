@@ -32,22 +32,22 @@ const positive = (text: string): Minor | null => {
   return amount !== null && amount > 0 ? amount : null;
 };
 
-interface Props {
+interface Properties {
   accounts: Account[];
   onDone: () => void;
   pairing?: { typed: Transaction; bank: Transaction };
 }
 
-function HandEntryForm({ accounts, pairing, onDone }: Props) {
+function HandEntryForm({ accounts, pairing, onDone }: Properties) {
   const typed = pairing?.typed;
   const [direction, setDirection] = useState<'out' | 'in'>(typed && typed.amount > 0 ? 'in' : 'out');
   const [amount, setAmount] = useState(typed ? toDecimalString(Math.abs(pairing.bank.amount)) : '');
   const [payee, setPayee] = useState(typed?.payee ?? '');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [date, setDate] = useState(toIsoDate(new Date()));
-  const [params] = useSearchParams();
+  const [parameters] = useSearchParams();
   const [accountId, setAccountId] = useState<string | null>(
-    accounts.find((account) => account.id === params.get('account'))?.id ?? defaultAccount(accounts)?.id ?? null,
+    accounts.find((account) => account.id === parameters.get('account'))?.id ?? defaultAccount(accounts)?.id ?? null,
   );
   const [note, setNote] = useState('');
   const [parts, setParts] = useState<Part[]>(
@@ -56,7 +56,7 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
   );
   const [tried, setTried] = useState(false);
   const sign = direction === 'out' ? -1 : 1;
-  const splitting = parts.length > 0;
+  const isSplitting = parts.length > 0;
 
   const total = positive(amount);
   const partAmounts = parts.map((part) => positive(part.amount));
@@ -66,15 +66,16 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
   const problems = {
     amount: total === null ? 'Enter how much it was' : undefined,
     payee: payee.trim() === '' ? 'Who was it paid to?' : undefined,
-    category: !splitting && categoryId === null ? 'Choose a category' : undefined,
+    category: !isSplitting && categoryId === null ? 'Choose a category' : undefined,
     parts: parts.map((part, index) => ({
       category: part.categoryId === null ? 'Choose a category' : undefined,
-      amount: partAmounts[index] === null ? 'Enter how much' : undefined,
+      amount: partAmounts.at(index) === null ? 'Enter how much' : undefined,
     })),
-    left: splitting && total !== null && left !== 0 ? (left > 0 ? `${money(left)} still to split` : `${money(-left)} too much`) : undefined,
+    left:
+      isSplitting && total !== null && left !== 0 ? (left > 0 ? `${money(left)} still to split` : `${money(-left)} too much`) : undefined,
     account: accountId === null ? 'Choose an account' : undefined,
   };
-  const valid =
+  const isValid =
     !problems.amount &&
     !problems.payee &&
     !problems.category &&
@@ -92,10 +93,10 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
             amount: sign * (total as Minor),
             payee: payee.trim(),
             note: note.trim(),
-            categoryId: splitting ? null : categoryId,
+            categoryId: isSplitting ? null : categoryId,
             splits: parts.map((part, index) => ({
               categoryId: part.categoryId as string,
-              amount: sign * (partAmounts[index] as Minor),
+              amount: sign * (partAmounts.at(index) as Minor),
               payee: part.payee.trim(),
             })),
           },
@@ -110,10 +111,10 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
         client.transactions[':id'].pair.$post({
           param: { id: (typed as Transaction).id },
           json: {
-            bankTransactionId: (pairing as NonNullable<Props['pairing']>).bank.id,
+            bankTransactionId: (pairing as NonNullable<Properties['pairing']>).bank.id,
             splits: parts.map((part, index) => ({
               categoryId: part.categoryId as string,
-              amount: sign * (partAmounts[index] as Minor),
+              amount: sign * (partAmounts.at(index) as Minor),
               payee: part.payee.trim(),
             })),
           },
@@ -122,11 +123,11 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
     affects: HAND_ENTRY_AFFECTS,
     update: () => undefined,
   });
-  const saving = add.isPending || pair.isPending;
+  const isSaving = add.isPending || pair.isPending;
 
   const submit = async () => {
     setTried(true);
-    if (!valid) return;
+    if (!isValid) return;
     if (pairing) {
       await pair.mutateAsync(undefined);
       notifySuccess('Paired with the bank’s transaction');
@@ -198,7 +199,7 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
         ) : (
           <PayeeField label="Paid to" value={payee} onChange={setPayee} error={show(problems.payee)} />
         )}
-        {!splitting && (
+        {!isSplitting && (
           <CategoryPicker
             label="Category"
             value={categoryId}
@@ -207,7 +208,7 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
             error={show(problems.category)}
           />
         )}
-        {splitting && (
+        {isSplitting && (
           <Flex vertical gap={12}>
             <Typography.Text strong>Split between</Typography.Text>
             {parts.map((part, index) => (
@@ -220,7 +221,7 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
                       changePart(index, { categoryId: id });
                     }}
                     income={direction === 'in'}
-                    error={show(problems.parts[index]?.category)}
+                    error={show(problems.parts.at(index)?.category)}
                   />
                   <Flex gap={8} align="flex-end">
                     <div style={{ flex: 1 }}>
@@ -232,7 +233,7 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
                         }}
                         inputMode="decimal"
                         placeholder={left > 0 ? toDecimalString(left) : '0.00'}
-                        error={show(problems.parts[index]?.amount)}
+                        error={show(problems.parts.at(index)?.amount)}
                       />
                     </div>
                     {!pairing && (
@@ -240,7 +241,7 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
                         aria-label={`Remove part ${String(index + 1)}`}
                         icon={<DeleteOutlined aria-hidden />}
                         onClick={() => {
-                          setParts(parts.length <= 2 ? [] : parts.filter((_, at) => at !== index));
+                          setParts(parts.length <= 2 ? [] : parts.filter((_item, at) => at !== index));
                         }}
                       />
                     )}
@@ -266,13 +267,13 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
             icon={<PlusOutlined aria-hidden />}
             onClick={() => {
               setParts(
-                splitting
+                isSplitting
                   ? [...parts, emptyPart()]
                   : [{ categoryId, amount: total === null ? '' : toDecimalString(total), payee: '' }, emptyPart()],
               );
             }}
           >
-            {splitting ? 'Add another part' : 'Split between categories or payees'}
+            {isSplitting ? 'Add another part' : 'Split between categories or payees'}
           </Button>
         )}
         {!pairing && (
@@ -294,14 +295,14 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
               onChange={setAccountId}
               options={accounts
                 .filter((account) => !account.closed)
-                .sort((a, b) => Number(b.onBudget) - Number(a.onBudget))
+                .toSorted((first, second) => Number(second.onBudget) - Number(first.onBudget))
                 .map((account) => ({ value: account.id, label: account.name }))}
               error={show(problems.account)}
             />
             <TextField label="Note" value={note} onChange={setNote} placeholder="Optional" />
           </>
         )}
-        <Button type="primary" htmlType="submit" size="large" block loading={saving}>
+        <Button type="primary" htmlType="submit" size="large" block loading={isSaving}>
           {pairing ? 'Pair with the bank’s transaction' : 'Add transaction'}
         </Button>
         {!pairing && (
@@ -317,29 +318,29 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
 
 export function AddTransactionPage() {
   const panel = useRoutePanel();
-  const [params] = useSearchParams();
-  const pairId = params.get('pair');
-  const bankId = params.get('with');
+  const [parameters] = useSearchParams();
+  const pairId = parameters.get('pair');
+  const bankId = parameters.get('with');
   const accounts = useAccounts();
   const awaiting = useAwaiting();
   const options = usePairOptions(pairId);
   const typed = awaiting.data?.find((transaction) => transaction.id === pairId);
   const bank = options.data?.find((transaction) => transaction.id === bankId);
-  const loading = !accounts.data || (pairId !== null && (awaiting.isPending || options.isPending));
+  const isLoading = !accounts.data || (pairId !== null && (awaiting.isPending || options.isPending));
   const error = accounts.error ?? (pairId === null ? null : (awaiting.error ?? options.error));
 
   return (
     <SlideIn {...panel} title={pairId ? 'Change the split' : 'Add a transaction'}>
       {error && <Alert type="error" title={error.message} />}
-      {loading && !error && (
+      {isLoading && !error && (
         <Flex justify="center">
           <Spin />
         </Flex>
       )}
-      {!loading && pairId !== null && (!typed || !bank || typed.categoryId !== SPLIT_CATEGORY_ID) && (
+      {!isLoading && pairId !== null && (!typed || !bank || typed.categoryId !== SPLIT_CATEGORY_ID) && (
         <Alert type="warning" title="That transaction has been paired already, or the bank’s one is no longer there." />
       )}
-      {!loading &&
+      {!isLoading &&
         accounts.data &&
         (pairId === null ? (
           <HandEntryForm accounts={accounts.data} onDone={panel.onClose} />

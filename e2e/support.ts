@@ -9,22 +9,31 @@ export const pounds = (amount: number) => Math.round(amount * 100);
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
 export class Api {
-  private constructor(
-    readonly request: APIRequestContext,
-    readonly token: string,
-  ) {}
-
   static async fresh(playwright: PlaywrightWorkerArgs['playwright']): Promise<Api> {
     const request = await playwright.request.newContext();
     expect((await request.post(`${MOCK_BANK_URL}/mock/reset`)).ok()).toBe(true);
     const login = await request.post(`${API_URL}/auth/login`, { data: { password: E2E_PASSWORD } });
     expect(login.ok()).toBe(true);
     const api = new Api(request, ((await login.json()) as { token: string }).token);
-    await api.call('POST', '/import', { format: 'budget-export', version: 1, exportedAt: new Date().toISOString(), tables: {} });
+    await api.call({
+      method: 'POST',
+      path: '/import',
+      data: { format: 'budget-export', version: 1, exportedAt: new Date().toISOString(), tables: {} },
+    });
     return api;
   }
 
-  async call<T = Record<string, unknown>>(method: string, path: string, data?: unknown): Promise<T> {
+  private constructor(
+    readonly request: APIRequestContext,
+    readonly token: string,
+  ) {}
+
+  private async mockMonzo(action: string, data?: unknown) {
+    const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/${action}`, { data });
+    expect(response.ok()).toBe(true);
+  }
+
+  async call<T = Record<string, unknown>>({ method, path, data }: { method: string; path: string; data?: unknown }): Promise<T> {
     const response = await this.request.fetch(`${API_URL}${path}`, {
       method,
       headers: { authorization: `Bearer ${this.token}` },
@@ -35,42 +44,83 @@ export class Api {
   }
 
   async group(name: string) {
-    return this.call<{ id: string }>('POST', '/groups', { name });
+    return this.call<{ id: string }>({ method: 'POST', path: '/groups', data: { name } });
   }
 
   async categories(groups: Record<string, string[]>): Promise<Record<string, string>> {
     const ids: Record<string, string> = {};
     for (const [group, names] of Object.entries(groups)) {
       const { id } = await this.group(group);
-      for (const name of names) ids[name] = (await this.call<{ id: string }>('POST', '/categories', { groupId: id, name })).id;
+      for (const name of names)
+        ids[name] = (await this.call<{ id: string }>({ method: 'POST', path: '/categories', data: { groupId: id, name } })).id;
     }
     return ids;
   }
 
-  async assign(categoryId: string, amount: number, month = MONTH) {
-    await this.call('PUT', `/budget/${month}/categories/${categoryId}`, { amount: pounds(amount) });
+  async assign({ categoryId, amount, month = MONTH }: { categoryId: string; amount: number; month?: string }) {
+    await this.call({ method: 'PUT', path: `/budget/${month}/categories/${categoryId}`, data: { amount: pounds(amount) } });
   }
 
-  async target(categoryId: string, amount: number, extra: Record<string, unknown> = {}, month = MONTH) {
-    await this.call('PUT', `/budget/${month}/categories/${categoryId}/target`, { amount: pounds(amount), ...extra });
+  async target({
+    categoryId,
+    amount,
+    extra = {},
+    month = MONTH,
+  }: {
+    categoryId: string;
+    amount: number;
+    extra?: Record<string, unknown>;
+    month?: string;
+  }) {
+    await this.call({
+      method: 'PUT',
+      path: `/budget/${month}/categories/${categoryId}/target`,
+      data: { amount: pounds(amount), ...extra },
+    });
   }
 
-  async account(name: string, startingBalance = 0, fields: Record<string, unknown> = {}) {
-    return this.call<{ id: string }>('POST', '/accounts', { name, type: 'current', startingBalance: pounds(startingBalance), ...fields });
+  async account({ name, startingBalance = 0, fields = {} }: { name: string; startingBalance?: number; fields?: Record<string, unknown> }) {
+    return this.call<{ id: string }>({
+      method: 'POST',
+      path: '/accounts',
+      data: { name, type: 'current', startingBalance: pounds(startingBalance), ...fields },
+    });
   }
 
-  async transaction(accountId: string, payee: string, amount: number, fields: Record<string, unknown> = {}) {
-    return this.call<{ id: string }>('POST', '/transactions', { accountId, payee, amount: pounds(amount), date: TODAY, ...fields });
+  async transaction({
+    accountId,
+    payee,
+    amount,
+    fields = {},
+  }: {
+    accountId: string;
+    payee: string;
+    amount: number;
+    fields?: Record<string, unknown>;
+  }) {
+    return this.call<{ id: string }>({
+      method: 'POST',
+      path: '/transactions',
+      data: { accountId, payee, amount: pounds(amount), date: TODAY, ...fields },
+    });
   }
 
   async schedule(fields: Record<string, unknown>) {
-    return this.call<{ id: string }>('POST', '/recurring', { frequency: 'monthly', categoryId: null, query: 'payee = nothing', ...fields });
+    return this.call<{ id: string }>({
+      method: 'POST',
+      path: '/recurring',
+      data: { frequency: 'monthly', categoryId: null, query: 'payee = nothing', ...fields },
+    });
   }
 
   async linkMonzo(): Promise<string[]> {
-    const { link } = await this.call<{ link: string }>('POST', '/bank/links', { redirectOrigin: 'http://localhost' });
+    const { link } = await this.call<{ link: string }>({
+      method: 'POST',
+      path: '/bank/links',
+      data: { redirectOrigin: 'http://localhost' },
+    });
     const approved = await this.request.get(link, { maxRedirects: 0 });
-    const back = new URL(approved.headers().location as string);
+    const back = new URL(approved.headers()['location'] as string);
     const id = back.searchParams.get('state');
     const code = back.searchParams.get('code') ?? undefined;
     const complete = () =>
@@ -84,11 +134,19 @@ export class Api {
     return ((await done.json()) as { accountIds: string[] }).accountIds;
   }
 
-  async bankSends(amount: string, name: string, date: string | null = TODAY) {
-    await this.mockMonzo('transactions', { amount, name, ...(date ? { date } : {}) });
+  async bankSends({ amount, name, date = TODAY }: { amount: string; name: string; date?: string | null }) {
+    await this.mockMonzo('transactions', { amount, name, ...(date && { date }) });
   }
 
-  async monzoPayment(amount: string, name: string, options: { pending?: boolean; potId?: string } = {}): Promise<MonzoPayment> {
+  async monzoPayment({
+    amount,
+    name,
+    options = {},
+  }: {
+    amount: string;
+    name: string;
+    options?: { pending?: boolean; potId?: string };
+  }): Promise<MonzoPayment> {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/transactions`, {
       data: { amount, name, date: TODAY, ...options },
     });
@@ -98,7 +156,7 @@ export class Api {
     return transaction;
   }
 
-  async payFromPot(potId: string, amount: string, name: string, pending = false) {
+  async payFromPot({ potId, amount, name, pending = false }: { potId: string; amount: string; name: string; pending?: boolean }) {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${potId}/payments`, {
       data: { amount, name, pending, created: new Date().toISOString() },
     });
@@ -116,7 +174,7 @@ export class Api {
   }
 
   async payeeTags(payee: string, tags: string[]) {
-    return this.call('PUT', '/payees/tags', { payee, tags });
+    return this.call({ method: 'PUT', path: '/payees/tags', data: { payee, tags } });
   }
 
   async bankSendsPending(amount: string, name: string) {
@@ -131,13 +189,8 @@ export class Api {
     await this.mockMonzo('expire');
   }
 
-  private async mockMonzo(action: string, data?: unknown) {
-    const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/${action}`, { data });
-    expect(response.ok()).toBe(true);
-  }
-
   async sync(accountId: string) {
-    return this.call<{ imported: number }>('POST', `/accounts/${accountId}/sync`);
+    return this.call<{ imported: number }>({ method: 'POST', path: `/accounts/${accountId}/sync` });
   }
 
   async dispose() {

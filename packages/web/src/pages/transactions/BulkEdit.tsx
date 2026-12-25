@@ -7,6 +7,7 @@ import {
   type Category,
   type CategoryGroup,
   type Transaction,
+  inTextOrder,
 } from '@budget/core';
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { Button, Flex, Input, Popconfirm, Select, Typography } from 'antd';
@@ -32,7 +33,15 @@ function report(done: string, { changed, skipped }: BulkResult) {
   );
 }
 
-function useBulk<TInput>(mutationFn: (input: TInput) => Promise<BulkResult>, done: string, onDone: () => void) {
+function useBulk<TInput>({
+  mutationFn,
+  done,
+  onDone,
+}: {
+  mutationFn: (input: TInput) => Promise<BulkResult>;
+  done: string;
+  onDone: () => void;
+}) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
@@ -48,7 +57,7 @@ function useBulk<TInput>(mutationFn: (input: TInput) => Promise<BulkResult>, don
   });
 }
 
-interface Props {
+interface Properties {
   selected: Transaction[];
   groups: CategoryGroup[];
   categories: Category[];
@@ -57,23 +66,23 @@ interface Props {
   onClear: () => void;
 }
 
-function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDone }: Omit<Props, 'onClear'> & { onDone: () => void }) {
+function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDone }: Omit<Properties, 'onClear'> & { onDone: () => void }) {
   const [category, setCategory] = useState(KEEP);
   const [payee, setPayee] = useState('');
-  const [addTags, setAddTags] = useState<string[]>([]);
-  const [removeTags, setRemoveTags] = useState<string[]>([]);
-  const save = useBulk(
-    (json: Parameters<typeof client.transactions.bulk.$post>[0]['json']) => unwrap(client.transactions.bulk.$post({ json })),
-    'Changed',
+  const [tagsToAdd, setAddTags] = useState<string[]>([]);
+  const [tagsToRemove, setRemoveTags] = useState<string[]>([]);
+  const save = useBulk({
+    mutationFn: (json: Parameters<typeof client.transactions.bulk.$post>[0]['json']) => unwrap(client.transactions.bulk.$post({ json })),
+    done: 'Changed',
     onDone,
-  );
-  const theirTags = [...new Set(selected.flatMap((transaction) => transaction.tags))].sort();
-  const toTransfer = fromChoice(category).categoryId === TRANSFER_CATEGORY_ID;
+  });
+  const theirTags = [...new Set(selected.flatMap((transaction) => transaction.tags))].toSorted(inTextOrder);
+  const isToTransfer = fromChoice(category).categoryId === TRANSFER_CATEGORY_ID;
   const changes = {
-    ...(category === KEEP ? {} : category === NONE ? { categoryId: null, transferAccountId: null } : fromChoice(category)),
-    ...(payee.trim() && !toTransfer ? { payee: payee.trim() } : {}),
-    ...(addTags.length > 0 ? { addTags } : {}),
-    ...(removeTags.length > 0 ? { removeTags } : {}),
+    ...(category !== KEEP && (category === NONE ? { categoryId: null, transferAccountId: null } : fromChoice(category))),
+    ...(payee.trim() && !isToTransfer && { payee: payee.trim() }),
+    ...(tagsToAdd.length > 0 && { addTags: tagsToAdd }),
+    ...(tagsToRemove.length > 0 && { removeTags: tagsToRemove }),
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -100,11 +109,7 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
                     { value: NONE, label: 'Uncategorised' },
                   ],
                 },
-                ...categoryOptions(
-                  groups,
-                  categories,
-                  accounts.filter((account) => !account.closed),
-                ),
+                ...categoryOptions({ groups, categories, transferAccounts: accounts.filter((account) => !account.closed) }),
               ]}
             />
           )}
@@ -114,8 +119,8 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
             <Input
               id={id}
               placeholder="Leave as it is"
-              value={toTransfer ? TRANSFER_PAYEE : payee}
-              disabled={toTransfer}
+              value={isToTransfer ? TRANSFER_PAYEE : payee}
+              disabled={isToTransfer}
               onChange={(event) => {
                 setPayee(event.currentTarget.value);
               }}
@@ -129,7 +134,7 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
               mode="tags"
               tokenSeparators={[',']}
               options={knownTags.map((tag) => ({ value: tag, label: tag }))}
-              value={addTags}
+              value={tagsToAdd}
               onChange={(value: string[]) => {
                 setAddTags(tidyTags(value));
               }}
@@ -144,7 +149,7 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
                 id={id}
                 mode="multiple"
                 options={theirTags.map((tag) => ({ value: tag, label: tag }))}
-                value={removeTags}
+                value={tagsToRemove}
                 onChange={setRemoveTags}
               />
             )}
@@ -158,10 +163,14 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
   );
 }
 
-export function BulkActions(props: Props) {
-  const { selected, onClear } = props;
+export function BulkActions(properties: Properties) {
+  const { selected, onClear } = properties;
   const [editing, setEditing] = useState(false);
-  const remove = useBulk((ids: string[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids } })), 'Deleted', onClear);
+  const remove = useBulk({
+    mutationFn: (ids: string[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids } })),
+    done: 'Deleted',
+    onDone: onClear,
+  });
   if (selected.length === 0) return null;
   const fromBank = selected.filter((transaction) => transaction.source === 'bank').length;
   return (
@@ -204,7 +213,7 @@ export function BulkActions(props: Props) {
       >
         {editing && (
           <BulkEditForm
-            {...props}
+            {...properties}
             onDone={() => {
               setEditing(false);
               onClear();

@@ -1,5 +1,6 @@
 import { computeBudget, linesOf, type BudgetInput } from './budget/index.ts';
 import { groupBy } from './collections.ts';
+import { valueIfKnown } from './lookup.ts';
 import { sum, type Minor } from './money.ts';
 import { addDays, monthOf, type IsoDate, type Month } from './month.ts';
 import type { Category, CategoryGroup } from './types.ts';
@@ -12,12 +13,19 @@ export interface Pot {
 
 export interface PotSettings {
   accountId: string | null;
+
   laterPotId: string | null;
+
   enabled: boolean;
+
   rolloverDays: number;
+
   autoBudgetOnIncome: boolean;
+
   keepInAccount: Minor;
+
   hiddenPotIds: string[];
+
   potMinimums: Record<string, Minor>;
 }
 
@@ -36,23 +44,31 @@ export interface PotTarget {
   potId: string;
   name: string;
   balance: Minor;
+
   target: Minor;
+
   sources: string[];
+
   minimum: Minor;
+
   keptByMinimum: Minor;
 }
 
 export interface PotTransfer {
   potId: string;
   name: string;
+
   amount: Minor;
 }
 
 export interface PotPlan {
   month: Month;
   pots: PotTarget[];
+
   transfers: PotTransfer[];
+
   missing: string[];
+
   heldBack: Minor;
 }
 
@@ -60,9 +76,11 @@ export interface PotPlanInput {
   budget: BudgetInput;
   pots: readonly Pot[];
   settings: Pick<PotSettings, 'laterPotId' | 'rolloverDays' | 'keepInAccount'> & Partial<Pick<PotSettings, 'potMinimums'>>;
+
   mainBalance: Minor | null;
   today: IsoDate;
-  include?: (move: PotTransfer) => boolean;
+
+  include?: ((move: PotTransfer) => boolean) | undefined;
 }
 
 export const LATER_SOURCE = 'Later months';
@@ -82,22 +100,23 @@ interface PotSource {
 }
 
 function categorySources(budget: BudgetInput, month: Month): PotSource[] {
-  const lines = new Map(linesOf(computeBudget(budget, month)).map((line) => [line.id, line]));
+  const lines = new Map(linesOf(computeBudget({ input: budget, month })).map((line) => [line.id, line]));
   return budget.categories.flatMap((category) => {
     const potId = potOf(category, budget.groups);
     const line = lines.get(category.id);
-    return potId && line ? [{ potId, amount: Math.max(line.available, 0), name: category.name }] : [];
+    return potId && line ? { potId, amount: Math.max(line.available, 0), name: category.name } : [];
   });
 }
 
-function laterSources(budget: BudgetInput, month: Month, laterPotId: string | null): PotSource[] {
+function laterSources({ budget, month, laterPotId }: { budget: BudgetInput; month: Month; laterPotId: string | null }): PotSource[] {
   if (!laterPotId) return [];
   const later = sum(budget.assignments.filter((assignment) => assignment.month > month).map((assignment) => assignment.amount));
   return [{ potId: laterPotId, amount: Math.max(later, 0), name: LATER_SOURCE }];
 }
 
-function potTarget(pot: Pot, sources: readonly PotSource[], minimum: Minor): PotTarget {
+function potTarget({ pot, sources, minimum }: { pot: Pot; sources: readonly PotSource[]; minimum: Minor }): PotTarget {
   const target = sum(sources.map((source) => source.amount));
+
   const lowest = Math.min(pot.balance, Math.max(target, minimum));
   return {
     potId: pot.id,
@@ -113,8 +132,8 @@ function potTarget(pot: Pot, sources: readonly PotSource[], minimum: Minor): Pot
 function affordableMoves(wanted: readonly PotTransfer[], spareNow: Minor): Pick<PotPlan, 'transfers' | 'heldBack'> {
   let spare = spareNow;
   let heldBack: Minor = 0;
-  const transfers = [...wanted]
-    .sort((a, b) => a.amount - b.amount)
+  const transfers = wanted
+    .toSorted((first, second) => first.amount - second.amount)
     .map((move) => {
       const amount = Math.min(move.amount, Math.max(spare, 0));
       heldBack += move.amount - amount;
@@ -127,11 +146,11 @@ function affordableMoves(wanted: readonly PotTransfer[], spareNow: Minor): Pick<
 
 export function planPots({ budget, pots, settings, mainBalance, today, include = () => true }: PotPlanInput): PotPlan {
   const month = potMonth(today, settings.rolloverDays);
-  const sources = [...categorySources(budget, month), ...laterSources(budget, month, settings.laterPotId)];
+  const sources = [...categorySources(budget, month), ...laterSources({ budget, month, laterPotId: settings.laterPotId })];
   const sourcesByPot = groupBy(sources, (source) => source.potId);
   const targets = [...sourcesByPot].flatMap(([potId, potSources]) => {
     const pot = pots.find((each) => each.id === potId);
-    return pot ? [potTarget(pot, potSources, settings.potMinimums?.[potId] ?? 0)] : [];
+    return pot ? [potTarget({ pot, sources: potSources, minimum: valueIfKnown(settings.potMinimums ?? {}, potId) ?? 0 })] : [];
   });
   const wantedMoves = targets
     .map((pot) => ({ potId: pot.potId, name: pot.name, amount: pot.target - pot.balance + pot.keptByMinimum }))
@@ -140,6 +159,6 @@ export function planPots({ budget, pots, settings, mainBalance, today, include =
     month,
     pots: targets,
     ...affordableMoves(wantedMoves, (mainBalance ?? 0) - settings.keepInAccount),
-    missing: [...sourcesByPot.keys()].filter((potId) => !pots.some((pot) => pot.id === potId)),
+    missing: [...sourcesByPot].flatMap(([potId]) => (pots.some((pot) => pot.id === potId) ? [] : potId)),
   };
 }

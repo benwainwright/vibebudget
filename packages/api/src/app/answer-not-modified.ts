@@ -17,13 +17,13 @@ async function budgetEtag(person: Person, { buildId, now, budgetOf }: DataVersio
 }
 
 export function answerNotModified(version: DataVersion): MiddlewareHandler<SignedIn> {
-  return async (c, next) => {
-    if (c.req.method !== 'GET' || !isRevalidated(c.req.path)) return next();
-    const etag = await budgetEtag(c.get('person'), version);
+  return async (context, next) => {
+    if (context.req.method !== 'GET' || !isRevalidated(context.req.path)) return next();
+    const etag = await budgetEtag(context.get('person'), version);
     const headers = { etag, 'cache-control': REVALIDATE_CACHE_CONTROL, vary: 'authorization' };
-    if (c.req.header('if-none-match') === etag) return c.body(null, HttpStatus.NotModified, headers);
+    if (context.req.header('if-none-match') === etag) return context.body(null, HttpStatus.NotModified, headers);
     await next();
-    if (c.res.status !== HttpStatus.Ok) return;
-    for (const [name, value] of Object.entries(headers)) c.res.headers.set(name, value);
+    if (context.res.status !== HttpStatus.Ok) return;
+    for (const [name, value] of Object.entries(headers)) context.res.headers.set(name, value);
   };
 }

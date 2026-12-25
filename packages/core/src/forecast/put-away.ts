@@ -14,7 +14,7 @@ export class PutAway {
   }
 
   total(): Minor {
-    return sum([...this.held.values()]);
+    return sum(this.held.values());
   }
 
   in(categoryId: string): Minor {
@@ -22,7 +22,7 @@ export class PutAway {
   }
 
   add(categoryId: string, amount: Minor): void {
-    addToTotal(this.held, categoryId, amount);
+    addToTotal({ totals: this.held, key: categoryId, amount });
   }
 
   take(categoryId: string, amount: Minor): void {
@@ -34,7 +34,7 @@ export class PutAway {
     return more > 0 ? Math.max(more - this.stillDueFrom(line.id, month), 0) : more;
   }
 
-  neededFor(amount: Minor, categoryId: string, available: Minor): Minor {
+  neededFor({ amount, categoryId, available }: { amount: Minor; categoryId: string; available: Minor }): Minor {
     const held = this.in(categoryId);
     return held === 0 ? 0 : Math.min(held, Math.max(amount - (available - held), 0));
   }

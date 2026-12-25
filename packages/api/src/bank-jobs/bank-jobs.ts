@@ -11,11 +11,11 @@ export function bankJobs(context: JobContext) {
   const statuses = new WebhookStatuses(context.repository);
   const registration = new WebhookRegistration(context, statuses);
   const recorder = new WebhookRecorder(context, statuses);
-  const daily = (address: string) => dailySync(context, registration, address);
+  const daily = (address: string) => dailySync({ jobContext: context, webhooks: registration, address });
   return {
     webhookStatuses: () => statuses.list(),
     registerWebhooks: (requestUrl: string, why: string) => registration.register(requestUrl, why),
-    quickSync: (watch: BankWatch, why: string, address: string) => quickSync(context, watch, why, address),
+    quickSync: (watch: BankWatch, why: string, address: string) => quickSync({ context, watch, why, address }),
     dailySync: daily,
     midnightSync: async (address: string) => ((await context.pots.newMonthDue()) ? daily(address) : { results: [] }),
     webhook: (message: MonzoWebhookMessage, address: string) => recorder.record(message, address),

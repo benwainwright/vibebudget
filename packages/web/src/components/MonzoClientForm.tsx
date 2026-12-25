@@ -42,7 +42,7 @@ export function MonzoClientForm() {
           <li>
             Set its redirect URL to{' '}
             <Typography.Text code copyable style={{ wordBreak: 'break-all' }}>
-              {`${window.location.origin}/bank/callback`}
+              {`${location.origin}/bank/callback`}
             </Typography.Text>
           </li>
           <li>Set Confidentiality to Confidential, and save it.</li>

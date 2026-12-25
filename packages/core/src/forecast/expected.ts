@@ -22,7 +22,7 @@ export class ExpectedQueue {
   stillDueFrom(categoryId: string, month: Month): Minor {
     let due: Minor = 0;
     for (let index = this.next; index < this.planned.length; index++) {
-      const { date, parts } = this.planned[index] as Planned;
+      const { date, parts } = this.planned.at(index) as Planned;
       if (monthOf(date) !== month) break;
       for (const part of parts) if (part.categoryId === categoryId) due += Math.max(-part.amount, 0);
     }

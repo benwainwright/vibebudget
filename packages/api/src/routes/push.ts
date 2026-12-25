@@ -16,15 +16,15 @@ const pushSubscriptionSchema = z.object({
 
 export function pushRoutes({ deps, warnings }: AppContext) {
   return new Hono()
-    .get('/push/key', (c) => c.json({ publicKey: vapidKeys(deps.authSecret).publicKey }, HttpStatus.Ok))
+    .get('/push/key', (request) => request.json({ publicKey: vapidKeys(deps.authSecret).publicKey }, HttpStatus.Ok))
 
-    .post('/push/subscriptions', zValidator('json', pushSubscriptionSchema), async (c) => {
-      await warnings.subscribe(c.req.valid('json'));
-      return c.json({ ok: true }, HttpStatus.Created);
+    .post('/push/subscriptions', zValidator('json', pushSubscriptionSchema), async (request) => {
+      await warnings.subscribe(request.req.valid('json'));
+      return request.json({ ok: true }, HttpStatus.Created);
     })
 
-    .delete('/push/subscriptions', zValidator('json', pushSubscriptionSchema.pick({ endpoint: true })), async (c) => {
-      await warnings.unsubscribe(c.req.valid('json').endpoint);
-      return c.json({ ok: true }, HttpStatus.Ok);
+    .delete('/push/subscriptions', zValidator('json', pushSubscriptionSchema.pick({ endpoint: true })), async (request) => {
+      await warnings.unsubscribe(request.req.valid('json').endpoint);
+      return request.json({ ok: true }, HttpStatus.Ok);
     });
 }

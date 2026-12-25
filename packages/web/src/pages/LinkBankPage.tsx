@@ -8,13 +8,13 @@ import { Muted, PageHeader } from '../ui.tsx';
 
 export const browser = {
   go: (url: string) => {
-    window.location.assign(url);
+    location.assign(url);
   },
 };
 
-export async function goToMonzo(): Promise<boolean> {
+export async function wasSentToMonzo(): Promise<boolean> {
   try {
-    const { link } = await unwrap(client.bank.links.$post({ json: { redirectOrigin: window.location.origin } }));
+    const { link } = await unwrap(client.bank.links.$post({ json: { redirectOrigin: location.origin } }));
     browser.go(link);
     return true;
   } catch (error) {
@@ -25,16 +25,16 @@ export async function goToMonzo(): Promise<boolean> {
 
 export function LinkBankPage() {
   const me = useMe();
-  const needsMonzoClient = me.data?.ownMonzoClient === false;
+  const isNeedsMonzoClient = me.data?.ownMonzoClient === false;
   return (
     <Flex vertical gap={16}>
       <PageHeader title="Link Monzo" />
-      {needsMonzoClient && (
+      {isNeedsMonzoClient && (
         <Card title="Set up Monzo" style={{ maxWidth: 720 }}>
           <MonzoClientForm />
         </Card>
       )}
-      <SignIn quiet={me.isPending || needsMonzoClient} />
+      <SignIn quiet={me.isPending || isNeedsMonzoClient} />
       <div>
         <Button type="text" href="/accounts">
           Cancel
@@ -52,7 +52,7 @@ function SignIn({ quiet }: { quiet: boolean }) {
 
   const start = async () => {
     setStarting(true);
-    if (!(await goToMonzo())) setStarting(false);
+    if (!(await wasSentToMonzo())) setStarting(false);
   };
   return (
     <Flex vertical gap={16} align="flex-start">

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv, parseMonzoExport } from './statement.ts';
+import { parseCsv } from './csv.ts';
+import { parseMonzoExport } from './statement.ts';
+
+const BYTE_ORDER_MARK = '\u{FEFF}';
 
 const HEADER =
   'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description,Category split,Money Out,Money In';
@@ -16,16 +19,17 @@ describe('reading a bank’s export', () => {
 
   it('reads Monzo’s export: payee from the name or the description, and pot moves', () => {
     const text = [
-      `\uFEFF${HEADER}`,
+      `${BYTE_ORDER_MARK}${HEADER}`,
       'tx_1,18/12/2017,13:45:17,Card payment,The Local,,Groceries,-11.25,GBP,-11.25,GBP,"Lunch, with Sam",,,DIVERSE UK,,-11.25,',
       'tx_2,05/01/2026,09:00:00,Faster payment,,,Income,1500,GBP,1500,GBP,,,,SALARY,,,1500',
       'tx_3,06/01/2026,09:00:00,Pot transfer,Savings Pot,,Savings,-20.00,GBP,-20.00,GBP,,,,,,-20.00,',
     ].join('\n');
     expect(parseMonzoExport(text)).toEqual([
       { importId: 'tx_1', date: '2017-12-18', amount: -1125, payee: 'The Local', memo: 'Lunch, with Sam', potTransfer: false },
-      { importId: 'tx_2', date: '2026-01-05', amount: 150000, payee: 'SALARY', memo: '', potTransfer: false },
+      { importId: 'tx_2', date: '2026-01-05', amount: 150_000, payee: 'SALARY', memo: '', potTransfer: false },
       { importId: 'tx_3', date: '2026-01-06', amount: -2000, payee: 'Savings Pot', memo: '', potTransfer: true },
     ]);
+
     expect(parseMonzoExport('Transaction ID,Date,Type,Name,Amount,Description\ntx_1,1/2/2026,Card payment,,-1\n')).toEqual([
       { importId: 'tx_1', date: '2026-02-01', amount: -100, payee: '', memo: '', potTransfer: false },
     ]);

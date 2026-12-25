@@ -20,7 +20,7 @@ import { clause, searchLink } from '../../searchLink.ts';
 import { RecurringForm } from './RecurringForm.tsx';
 import { FindSchedules } from './ScheduleSuggestions.tsx';
 
-const inactive = (series: RecurringSummary, today: string) => {
+const isInactive = (series: RecurringSummary, today: string) => {
   const end = dateBounds(series.query).to;
   return (
     (end !== null && end <= today) ||
@@ -28,22 +28,22 @@ const inactive = (series: RecurringSummary, today: string) => {
   );
 };
 
-const endedToday = (query: string) => boundedQuery(query, null, toIsoDate(new Date()));
+const endedToday = (query: string) => boundedQuery({ query, from: null, to: toIsoDate(new Date()) });
 
 type SortKey = 'order' | 'name' | 'last' | 'next';
 
 type Sorted = { key: SortKey; order: 'ascend' | 'descend' };
 
-const byDate = (a: string | null, b: string | null, order: Sorted['order']) => {
+const byDate = ({ a: left, b: right, order }: { a: string | null; b: string | null; order: Sorted['order'] }) => {
   const missing = order === 'ascend' ? '9999-12-31' : '';
-  const [first, second] = [a, b].map((date) => date ?? missing) as [string, string];
+  const [first, second] = [left, right].map((date) => date ?? missing) as [string, string];
   return first.localeCompare(second);
 };
 
 const COMPARE: Record<Exclude<SortKey, 'order'>, (a: RecurringSummary, b: RecurringSummary, order: Sorted['order']) => number> = {
-  name: (a, b) => a.name.localeCompare(b.name),
-  last: (a, b, order) => byDate(a.lastDate, b.lastDate, order),
-  next: (a, b, order) => byDate(a.nextDue, b.nextDue, order),
+  name: (first, second) => first.name.localeCompare(second.name),
+  last: (first, second, order) => byDate({ a: first.lastDate, b: second.lastDate, order }),
+  next: (first, second, order) => byDate({ a: first.nextDue, b: second.nextDue, order }),
 };
 
 function SettledByHand({ series }: { series: RecurringSummary }) {
@@ -51,9 +51,11 @@ function SettledByHand({ series }: { series: RecurringSummary }) {
     mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id: series.id, date } })),
     affects: SETTLING_AFFECTS,
     update: (queryClient) => {
-      updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
-        list.map((other) => (other.id === series.id ? { ...other, settledByHand: null } : other)),
-      );
+      updateList<RecurringSummary>({
+        queryClient,
+        queryKey: ['recurring'],
+        change: (list) => list.map((other) => (other.id === series.id ? { ...other, settledByHand: null } : other)),
+      });
     },
   });
   const settled = series.settledByHand;
@@ -111,16 +113,16 @@ function NextDue({ series, today }: { series: RecurringSummary; today: string })
 }
 
 export function RecurringPage() {
-  const narrow = Grid.useBreakpoint().sm === false;
+  const isNarrow = Grid.useBreakpoint().sm === false;
   const recurring = useRecurring();
   const categories = useCategories();
-  const [params, setParams] = useSearchParams();
+  const [parameters, setParameters] = useSearchParams();
   const [chosen, setEditing] = useState<RecurringSummary | 'new' | null>(null);
-  const editId = params.get('edit');
+  const editId = parameters.get('edit');
   const editing = chosen ?? recurring.data?.find((series) => series.id === editId) ?? null;
   const closeEditor = () => {
     setEditing(null);
-    if (editId) setParams({}, { replace: true });
+    if (editId) setParameters({}, { replace: true });
   };
   const [finding, setFinding] = useState(false);
   const [sorted, setSorted] = useState<Sorted>({ key: 'order', order: 'ascend' });
@@ -130,16 +132,19 @@ export function RecurringPage() {
       unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: { query: endedToday(series.query) } })),
     affects: [['recurring'], ['budget'], ['dashboard'], ['transactions']],
     update: (queryClient, cancelled) => {
-      updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
-        list.map((series) => (series.id === cancelled.id ? { ...series, query: endedToday(series.query), nextDue: null } : series)),
-      );
+      updateList<RecurringSummary>({
+        queryClient,
+        queryKey: ['recurring'],
+        change: (list) =>
+          list.map((series) => (series.id === cancelled.id ? { ...series, query: endedToday(series.query), nextDue: null } : series)),
+      });
     },
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
     affects: [['recurring'], ['transactions'], ['budget']],
     update: (queryClient, id) => {
-      updateList<RecurringSummary>(queryClient, ['recurring'], (list) => list.filter((series) => series.id !== id));
+      updateList<RecurringSummary>({ queryClient, queryKey: ['recurring'], change: (list) => list.filter((series) => series.id !== id) });
       updateTransactions(queryClient, (transaction) =>
         transaction.recurringId === id ? { ...transaction, recurringId: null } : transaction,
       );
@@ -149,28 +154,29 @@ export function RecurringPage() {
     mutationFn: (ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } })),
     affects: [['recurring']],
     update: (queryClient, ids) => {
-      updateList<RecurringSummary>(queryClient, ['recurring'], (list) => inOrder(list, ids));
+      updateList<RecurringSummary>({ queryClient, queryKey: ['recurring'], change: (list) => inOrder(list, ids) });
     },
   });
   const all = recurring.data ?? [];
   const today = toIsoDate(new Date());
-  const shown = showInactive ? all : all.filter((series) => !inactive(series, today));
+  const shown = showInactive ? all : all.filter((series) => !isInactive(series, today));
   const list =
     sorted.key === 'order'
       ? shown
-      : [...shown].sort(
-          (a, b) => COMPARE[sorted.key as Exclude<SortKey, 'order'>](a, b, sorted.order) * (sorted.order === 'ascend' ? 1 : -1),
+      : shown.toSorted(
+          (first, second) =>
+            COMPARE[sorted.key as Exclude<SortKey, 'order'>](first, second, sorted.order) * (sorted.order === 'ascend' ? 1 : -1),
         );
   const sortable = (key: SortKey) => ({
     sorter: true,
     sortOrder: sorted.key === key ? sorted.order : null,
     sortDirections: ['ascend', 'descend'] as ('ascend' | 'descend')[],
   });
-  const onChange: TableProps<RecurringSummary>['onChange'] = (_, __, sorter) => {
+  const onChange: TableProps<RecurringSummary>['onChange'] = (_item, __, sorter) => {
     const { columnKey, order } = sorter as SorterResult<RecurringSummary>;
     setSorted(order ? { key: columnKey as SortKey, order } : { key: 'order', order: 'ascend' });
   };
-  const inOrderView = sorted.key === 'order' && (showInactive || !all.some((series) => inactive(series, today)));
+  const isInOrderView = sorted.key === 'order' && (showInactive || all.every((series) => !isInactive(series, today)));
   const ids = list.map((series) => series.id);
   const actions = (series: RecurringSummary) => (
     <Flex gap={4} justify="flex-end">
@@ -183,7 +189,7 @@ export function RecurringPage() {
           setEditing(series);
         }}
       />
-      {!inactive(series, today) && (
+      {!isInactive(series, today) && (
         <Popconfirm
           title={`Cancel ${series.name}?`}
           description="Its last payment becomes today, so nothing more is due."
@@ -253,9 +259,9 @@ export function RecurringPage() {
         }}
       >
         <Table<RecurringSummary>
-          {...(narrow ? {} : { scroll: { x: 800 }, tableLayout: 'auto' as const })}
+          {...(isNarrow ? {} : { scroll: { x: 800 }, tableLayout: 'auto' as const })}
           components={{ body: { row: SortableRow } }}
-          size={narrow ? 'small' : undefined}
+          size={isNarrow ? 'small' : undefined}
           rowKey="id"
           dataSource={list}
           loading={recurring.isPending}
@@ -268,25 +274,29 @@ export function RecurringPage() {
             {
               key: 'order',
               width: 40,
-              render: (_, series) => <DragHandle name={series.name} disabled={isUnsaved(series.id) || !inOrderView} />,
+              render: (_item, series) => <DragHandle name={series.name} disabled={isUnsaved(series.id) || !isInOrderView} />,
             },
             {
               title: 'Scheduled transaction',
               key: 'name',
               ...sortable('name'),
-              render: (_, series) => (
+              render: (_item, series) => (
                 <>
                   <Flex gap={6} align="center" wrap>
                     <Typography.Text strong>{series.name}</Typography.Text>
                     <Tag>{frequencyLabel(series.frequency)}</Tag>
                     {series.isSalary && <Tag color="green">Salary</Tag>}
                     {series.amount !== null && <Amount value={series.amount} />}
-                    {series.categoryId && <Tag color="blue">{categoryName(series.categoryId, categories.data?.categories ?? [])}</Tag>}
+                    {series.categoryId && (
+                      <Tag color="blue">
+                        {categoryName({ categoryId: series.categoryId, categories: categories.data?.categories ?? [] })}
+                      </Tag>
+                    )}
                   </Flex>
                   <div>
                     <QueryText query={series.query} />
                   </div>
-                  {narrow && (
+                  {isNarrow && (
                     <Flex gap={16} wrap align="end" style={{ marginTop: 6 }}>
                       <LastSeen series={series} />
                       {series.nextDue && (
@@ -301,7 +311,7 @@ export function RecurringPage() {
                 </>
               ),
             },
-            ...(narrow
+            ...(isNarrow
               ? []
               : [
                   {
@@ -309,17 +319,17 @@ export function RecurringPage() {
                     key: 'last',
                     width: 130,
                     ...sortable('last'),
-                    render: (_: unknown, series: RecurringSummary) => <LastSeen series={series} />,
+                    render: (_item: unknown, series: RecurringSummary) => <LastSeen series={series} />,
                   },
                   {
                     title: 'Next due',
                     key: 'next',
                     width: 215,
                     ...sortable('next'),
-                    render: (_: unknown, series: RecurringSummary) => <NextDue series={series} today={today} />,
+                    render: (_item: unknown, series: RecurringSummary) => <NextDue series={series} today={today} />,
                   },
                 ]),
-            ...(narrow
+            ...(isNarrow
               ? []
               : [
                   {
@@ -327,7 +337,7 @@ export function RecurringPage() {
                     width: 136,
                     align: 'right' as const,
                     fixed: 'right' as const,
-                    render: (_: unknown, series: RecurringSummary) => actions(series),
+                    render: (_item: unknown, series: RecurringSummary) => actions(series),
                   },
                 ]),
           ]}

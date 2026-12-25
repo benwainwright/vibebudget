@@ -5,7 +5,8 @@ export const POT_PAYMENT_DAYS = 3;
 
 export const fromPotId = (billId: string): string => `${billId}:from-pot`;
 
-const daysBetween = (a: IsoDate, b: IsoDate): number => Math.abs(new Date(a).getTime() - new Date(b).getTime()) / MS_PER_DAY;
+const daysBetween = (first: IsoDate, second: IsoDate): number =>
+  Math.abs(new Date(first).getTime() - new Date(second).getTime()) / MS_PER_DAY;
 
 export interface PotAccount {
   accountId: string;
@@ -20,7 +21,7 @@ export interface PotMovesInput {
 }
 
 function asTransfer(move: ImportedTransaction, { accountId, name }: PotAccount): ImportedTransaction {
-  const { potTransfer: _, potAccountId: __, ...rest } = move;
+  const { potTransfer: _potTransfer, potAccountId: __, ...rest } = move;
   return { ...rest, payee: name, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: accountId, recurringId: null };
 }
 
@@ -33,14 +34,18 @@ const moveFor = ({ importId, date, amount, potId }: ImportedTransaction): Import
   potId,
 });
 
-const paidBy = (bill: ImportedTransaction, move: ImportedTransaction): boolean =>
+const isPaidBy = (bill: ImportedTransaction, move: ImportedTransaction): boolean =>
   move.potId === bill.potId && move.amount === -bill.amount && daysBetween(move.date, bill.date) <= POT_PAYMENT_DAYS;
 
 export function potMoves({ fetched, pots, covered = new Set(), billsFrom = '' }: PotMovesInput): ImportedTransaction[] {
   const throughPots = fetched.filter((transaction) => pots.has(transaction.potId as string));
   const moves = throughPots.filter((transaction) => transaction.potTransfer);
   const bills = throughPots.filter((transaction) => !transaction.potTransfer && !covered.has(fromPotId(transaction.importId)));
-  const { rest: unpaid } = claimEach(bills, moves, (bill, left) => left.find((move) => paidBy(bill, move)));
-  const made = unpaid.filter((bill) => bill.date >= billsFrom).map(moveFor);
+  const { rest: unpaid } = claimEach({
+    arrived: bills,
+    waiting: moves,
+    findMatch: (bill, left) => left.find((move) => isPaidBy(bill, move)),
+  });
+  const made = unpaid.filter((bill) => bill.date >= billsFrom).map((item) => moveFor(item));
   return [...moves, ...made].map((move) => asTransfer(move, pots.get(move.potId as string) as PotAccount));
 }

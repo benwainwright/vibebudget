@@ -44,17 +44,17 @@ export function WhyCategory({
   if (!explanation.data) return <Spin />;
   const why = explanation.data;
   const name = (categoryId: string | null, transferAccountId: string | null = null) =>
-    categoryName(
-      categoryId === TRANSFER_CATEGORY_ID && transferAccountId ? `${TRANSFER_CATEGORY_ID}:${transferAccountId}` : categoryId,
+    categoryName({
+      categoryId: categoryId === TRANSFER_CATEGORY_ID && transferAccountId ? `${TRANSFER_CATEGORY_ID}:${transferAccountId}` : categoryId,
       categories,
       accounts,
-    );
+    });
   const renamer = why.rules.find((rule) => rule.renamed);
   const setters = why.rules.filter((rule) => rule.outcome !== 'no-category');
 
   return (
     <Flex vertical gap={12}>
-      <Alert type="info" title={verdict(why, transaction, name, accounts)} />
+      <Alert type="info" title={verdict({ why, transaction, name, accounts })} />
       <ol style={{ margin: 0, paddingInlineStart: 20 }}>
         <li>
           <Typography.Text strong>Rules that rename the payee: </Typography.Text>
@@ -102,35 +102,44 @@ export function WhyCategory({
   );
 }
 
-function verdict(
-  why: CategoryExplanation,
-  transaction: Transaction,
-  name: (categoryId: string | null, transferAccountId?: string | null) => string,
-  accounts: Account[] | undefined,
-): string {
+interface VerdictInput {
+  why: CategoryExplanation;
+  transaction: Transaction;
+  name: (categoryId: string | null, transferAccountId?: string | null) => string;
+  accounts: Account[] | undefined;
+}
+
+function verdict({ why, transaction, name, accounts }: VerdictInput): string {
   const current = name(why.categoryId, transaction.transferAccountId);
   const pot = accounts?.find((account) => account.id === transaction.transferAccountId);
   if (pot?.pot?.spentOn && pot.pot.spentOn === why.categoryId) {
     return `Money put in ${pot.name} counts as spent on ${current}. You can change that on the pot’s page.`;
   }
   switch (why.source) {
-    case 'schedule':
+    case 'schedule': {
       return `The schedule “${(why.schedules[0] as ScheduleStep).name}” gave it ${current}. A schedule’s category comes before any rule’s.`;
-    case 'rule':
+    }
+    case 'rule': {
       return `The rule “${(why.rules.find((rule) => rule.outcome === 'sets-category') as RuleStep).name}” gave it ${current}.`;
-    case 'payee':
+    }
+    case 'payee': {
       return `No schedule or rule gives it a category, so it took ${current}, the category last used for “${originalPayee(transaction)}”.`;
-    case 'hand':
+    }
+    case 'hand': {
       return `You chose ${current} yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.`;
-    case 'split':
+    }
+    case 'split': {
       return 'It was split across categories by hand.';
-    case 'none':
+    }
+    case 'none': {
       return why.automaticCategoryId
         ? `It has no category. The rules and schedules would now give it ${name(why.automaticCategoryId)}: Apply rules on the Rules page fills it in.`
         : 'It has no category: no schedule or rule matches, and its payee had no earlier category when it came in.';
-    case 'other':
+    }
+    case 'other': {
       return why.automaticCategoryId
         ? `${current} isn’t what the rules and schedules give it now (${name(why.automaticCategoryId)}): they have changed since it got it. Apply rules on the Rules page changes it.`
         : `No rule or schedule gives it ${current} now. It came from one that has since changed, from a move to or from a savings pot, or was chosen before the app noted who chose a category.`;
+    }
   }
 }

@@ -134,7 +134,7 @@ function PotField({
 }: {
   name: string;
   value: string | null;
-  groupPotId?: string | null;
+  groupPotId?: string | null | undefined;
   onChange: (potId: string | null) => void;
 }) {
   const status = usePots().data;
@@ -162,26 +162,26 @@ function PotField({
   );
 }
 
-interface FormProps {
+interface FormProperties {
   data: CategoriesData;
   edits: CategoryEdits;
   onClose: () => void;
 }
 
-function CategoryForm({ category, data, edits, onClose }: FormProps & { category: Category }) {
+function CategoryForm({ category, data, edits, onClose }: FormProperties & { category: Category }) {
   const [name, setName] = useState(category.name);
   const [groupId, setGroupId] = useState(category.groupId);
   const [potId, setPotId] = useState(category.potId);
   const [hidden, setHidden] = useState(category.hidden);
   const save = (newName: string) => {
     const changes = {
-      ...(newName === category.name ? {} : { name: newName }),
-      ...(potId === category.potId ? {} : { potId }),
-      ...(hidden === category.hidden ? {} : { hidden }),
+      ...(newName !== category.name && { name: newName }),
+      ...(potId !== category.potId && { potId }),
+      ...(hidden !== category.hidden && { hidden }),
     };
     if (Object.keys(changes).length > 0) edits.updateCategory.mutate({ id: category.id, ...changes });
     if (groupId !== category.groupId) {
-      edits.moveCategory.mutate(moveAmongShown(data, category.id, [{ id: groupId, items: [category.id] }]));
+      edits.moveCategory.mutate(moveAmongShown({ categoriesData: data, id: category.id, shown: [{ id: groupId, items: [category.id] }] }));
     }
   };
   const groups = sorted(data.groups).filter((group) => !isUnsaved(group.id));
@@ -224,11 +224,11 @@ function CategoryForm({ category, data, edits, onClose }: FormProps & { category
   );
 }
 
-function GroupForm({ group, data, edits, onClose }: FormProps & { group: CategoryGroup }) {
+function GroupForm({ group, data, edits, onClose }: FormProperties & { group: CategoryGroup }) {
   const [name, setName] = useState(group.name);
   const [potId, setPotId] = useState(group.potId);
   const save = (newName: string) => {
-    const changes = { ...(newName === group.name ? {} : { name: newName }), ...(potId === group.potId ? {} : { potId }) };
+    const changes = { ...(newName !== group.name && { name: newName }), ...(potId !== group.potId && { potId }) };
     if (Object.keys(changes).length > 0) edits.updateGroup.mutate({ id: group.id, ...changes });
   };
   const own = data.categories.filter((category) => category.groupId === group.id);
@@ -269,7 +269,7 @@ function NewForm({ onAdd, onClose }: { onAdd: (name: string) => void; onClose: (
   );
 }
 
-function HiddenCategories({ data, edits }: Omit<FormProps, 'onClose'>) {
+function HiddenCategories({ data, edits }: Omit<FormProperties, 'onClose'>) {
   const hidden = (group: CategoryGroup) => sorted(data.categories.filter((category) => category.hidden && category.groupId === group.id));
   const groups = sorted(data.groups).filter((group) => hidden(group).length > 0);
   return (
@@ -305,12 +305,12 @@ const title = (editing: Editing) => {
   return editing.kind === 'new-group' ? 'New category group' : 'Hidden categories';
 };
 
-export function CategoryEditor({ editing, ...props }: FormProps & { editing: Editing | null }) {
-  const { edits, onClose } = props;
+export function CategoryEditor({ editing, ...properties }: FormProperties & { editing: Editing | null }) {
+  const { edits, onClose } = properties;
   return (
     <SlideIn open={editing !== null} title={editing && title(editing)} onClose={onClose}>
-      {editing?.kind === 'category' && <CategoryForm {...props} category={editing.category} />}
-      {editing?.kind === 'group' && <GroupForm {...props} group={editing.group} />}
+      {editing?.kind === 'category' && <CategoryForm {...properties} category={editing.category} />}
+      {editing?.kind === 'group' && <GroupForm {...properties} group={editing.group} />}
       {editing?.kind === 'new-category' && (
         <NewForm
           onClose={onClose}
@@ -327,7 +327,7 @@ export function CategoryEditor({ editing, ...props }: FormProps & { editing: Edi
           }}
         />
       )}
-      {editing?.kind === 'hidden' && <HiddenCategories {...props} />}
+      {editing?.kind === 'hidden' && <HiddenCategories {...properties} />}
     </SlideIn>
   );
 }

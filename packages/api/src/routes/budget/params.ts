@@ -1,3 +1,3 @@
-import { idParam, monthParam } from '../context.ts';
+import { idParameter, monthParameter } from '../context.ts';
 
-export const categoryMonthParam = monthParam.extend(idParam.shape);
+export const categoryMonthParameter = monthParameter.extend(idParameter.shape);

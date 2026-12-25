@@ -1,4 +1,4 @@
-import { MAX_TAGS, TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
+import { MAX_TAGS, TRANSFER_PAYEE, type PayeeSummary, inTextOrder } from '@budget/core';
 import { CloseOutlined, MergeCellsOutlined, SearchOutlined } from '@ant-design/icons';
 import { Alert, AutoComplete, Button, Card, Checkbox, Flex, Input, Select, Table, Tag, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,10 +16,11 @@ import { Field, Muted, PageHeader, pressableRow, rowTestId } from '../ui.tsx';
 
 function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => void }) {
   const [name, setName] = useState((payees[0] as PayeeSummary).name);
-  const [addRules, setAddRules] = useState(true);
+  const [shouldAddRules, setAddRules] = useState(true);
   const queryClient = useQueryClient();
   const merge = useMutation({
-    mutationFn: () => unwrap(client.payees.merge.$post({ json: { payees: payees.map((payee) => payee.name), name, addRules } })),
+    mutationFn: () =>
+      unwrap(client.payees.merge.$post({ json: { payees: payees.map((payee) => payee.name), name, addRules: shouldAddRules } })),
     onSuccess: ({ renamed, rules }) => {
       notifySuccess(
         `Renamed ${String(renamed)} transaction${renamed === 1 ? '' : 's'} to ${name.trim()}` +
@@ -52,7 +53,7 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
           )}
         </Field>
         <Checkbox
-          checked={addRules}
+          checked={shouldAddRules}
           onChange={(event) => {
             setAddRules(event.target.checked);
           }}
@@ -82,11 +83,16 @@ function SimilarPayees({ groups, onMerge }: { groups: PayeeSummary[][]; onMerge:
     },
     affects: [['payees', 'similar']],
     update: (queryClient, { group, leaveOut }) => {
-      updateList<PayeeSummary[]>(queryClient, ['payees', 'similar'], (list) =>
-        list
-          .map((other) => (other[0]?.name !== group[0]?.name ? other : leaveOut ? other.filter((payee) => payee.name !== leaveOut) : []))
-          .filter((other) => other.length > 1),
-      );
+      updateList<PayeeSummary[]>({
+        queryClient,
+        queryKey: ['payees', 'similar'],
+        change: (list) =>
+          list
+            .map((other) =>
+              other[0]?.name === group[0]?.name ? (leaveOut ? other.filter((payee) => payee.name !== leaveOut) : []) : other,
+            )
+            .filter((other) => other.length > 1),
+      });
     },
   });
   return (
@@ -152,9 +158,11 @@ function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: st
     mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } })),
     affects: [['payees'], ['transactions']],
     update: (queryClient, tags) => {
-      updateList<PayeeSummary>(queryClient, ['payees'], (list) =>
-        list.map((other) => (other.name === payee.name ? { ...other, tags } : other)),
-      );
+      updateList<PayeeSummary>({
+        queryClient,
+        queryKey: ['payees'],
+        change: (list) => list.map((other) => (other.name === payee.name ? { ...other, tags } : other)),
+      });
     },
   });
   return (
@@ -178,8 +186,8 @@ function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: st
 }
 
 export function PayeesPage() {
-  const [params] = useSearchParams();
-  const linked = params.get('payee') ?? '';
+  const [parameters] = useSearchParams();
+  const linked = parameters.get('payee') ?? '';
   return <Payees key={linked} linked={linked} />;
 }
 
@@ -192,15 +200,15 @@ function Payees({ linked }: { linked: string }) {
   const [checking, setChecking] = useState(false);
   const similar = useSimilarPayees(checking);
   const all = payees.data ?? [];
-  const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
+  const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].toSorted(inTextOrder);
   const typed = search.trim().toLowerCase();
   const matching = all.filter((payee) => payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)));
   const isLinked = (payee: PayeeSummary) => payee.name === linked;
-  const shown = [...matching.filter(isLinked), ...matching.filter((payee) => !isLinked(payee))];
+  const shown = [...matching.filter((payee) => isLinked(payee)), ...matching.filter((payee) => !isLinked(payee))];
   const { drawn, showMore } = useDrawnRows(search);
   const chosen = all.filter((payee) => selected.includes(payee.name));
-  const toggle = (name: string, on: boolean) => {
-    setSelected((current) => (on ? [...current, name] : current.filter((other) => other !== name)));
+  const toggle = (name: string, isOn: boolean) => {
+    setSelected((current) => (isOn ? [...current, name] : current.filter((other) => other !== name)));
   };
 
   return (
@@ -271,7 +279,7 @@ function Payees({ linked }: { linked: string }) {
           {
             key: 'choose',
             width: 48,
-            render: (_, payee) =>
+            render: (_item, payee) =>
               payee.name !== TRANSFER_PAYEE && (
                 <Checkbox
                   aria-label={`Choose ${payee.name}`}
@@ -285,7 +293,7 @@ function Payees({ linked }: { linked: string }) {
           {
             title: 'Payee',
             key: 'name',
-            render: (_, payee) => (
+            render: (_item, payee) => (
               <Flex gap={8} align="center">
                 <Typography.Text>{payee.name}</Typography.Text>
                 {payee.renamedFrom > 0 && (
@@ -299,10 +307,10 @@ function Payees({ linked }: { linked: string }) {
           {
             title: 'Tags',
             key: 'tags',
-            render: (_, payee) => <PayeeTags payee={payee} known={knownTags} autoFocus={isLinked(payee) && !searched} />,
+            render: (_item, payee) => <PayeeTags payee={payee} known={knownTags} autoFocus={isLinked(payee) && !searched} />,
           },
           { title: 'Transactions', dataIndex: 'count', key: 'count', align: 'right' },
-          { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_, payee) => formatDate(payee.lastDate) },
+          { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_item, payee) => formatDate(payee.lastDate) },
         ]}
       />
 

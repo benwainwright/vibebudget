@@ -61,7 +61,7 @@ describe('the Recent card', () => {
   it('lists the latest transactions, each with its category', async () => {
     setup([
       pendingPayment(),
-      transaction({ id: 'pay', payee: 'Acme', amount: 250000, categoryId: 'income' }),
+      transaction({ id: 'pay', payee: 'Acme', amount: 250_000, categoryId: 'income' }),
       transaction({ categoryId: 'food' }),
       SPLIT,
       transaction({ id: 'odd', payee: 'Mystery' }),
@@ -104,7 +104,7 @@ describe('the Recent card', () => {
     const form = await screen.findByRole('form', { name: 'Edit transaction' });
     await user.clear(within(form).getByLabelText('Payee'));
     await user.type(within(form).getByLabelText('Payee'), 'Corner cafe');
-    await choose(user, form, 'Category', 'Fun');
+    await choose({ user, container: form, label: 'Category', option: 'Fun' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
     await pill('Corner cafe', 'Fun');
@@ -135,7 +135,7 @@ describe('the Recent card', () => {
     await closed();
     expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).not.toHaveProperty('categoryId');
     const form = await edit();
-    await choose(user, form, 'Category', 'Transfer: Savings');
+    await choose({ user, container: form, label: 'Category', option: 'Transfer: Savings' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
     const body = api.sent('PATCH', '/api/transactions/t1')[1]?.body;
@@ -173,7 +173,7 @@ describe('the Recent card', () => {
     await closed();
     expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(0);
     const form = await edit();
-    await choose(user, form, 'Category', 'Fun');
+    await choose({ user, container: form, label: 'Category', option: 'Fun' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
     await pill('Card shop', 'Fun');

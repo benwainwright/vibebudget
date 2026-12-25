@@ -2,7 +2,7 @@ import {
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   automate,
-  matchesQueryText,
+  isQueryTextMatch,
   type Automation,
   type PendingTransaction,
   type QueryNames,
@@ -30,20 +30,20 @@ export interface SavedChange {
   after: TransactionLinks;
 }
 
-const theirsToChange = (transaction: Transaction): boolean =>
+const isTheirsToChange = (transaction: Transaction): boolean =>
   transaction.transferAccountId === null &&
   (transaction.categoryId === null ||
     (!transaction.categoryByHand && transaction.categoryId !== SPLIT_CATEGORY_ID && transaction.categoryId !== TRANSFER_CATEGORY_ID));
 
 const newPayee = (transaction: Transaction, { payee }: Automation): string | undefined =>
-  transaction.categoryId !== TRANSFER_CATEGORY_ID && payee !== null && payee !== transaction.payee ? payee : undefined;
+  transaction.categoryId === TRANSFER_CATEGORY_ID || payee === null || payee === transaction.payee ? undefined : payee;
 
 const newMemo = (transaction: Transaction, { memo }: Automation): string | undefined =>
-  memo !== null && !transaction.memoByHand && memo !== transaction.memo ? memo : undefined;
+  memo === null || transaction.memoByHand || memo === transaction.memo ? undefined : memo;
 
 function changeTo(transaction: Transaction, { rules, recurring, names }: Automations): SavedChange[] {
-  const result = automate(transaction, rules, recurring, names);
-  const categoryId = theirsToChange(transaction) ? (result.categoryId ?? transaction.categoryId) : transaction.categoryId;
+  const result = automate({ transaction, rules, recurring, names });
+  const categoryId = isTheirsToChange(transaction) ? (result.categoryId ?? transaction.categoryId) : transaction.categoryId;
   const recurringId = transaction.recurringId ?? result.recurringId;
   const payee = newPayee(transaction, result);
   const memo = newMemo(transaction, result);
@@ -60,7 +60,7 @@ export function changesToPending(payments: readonly PendingTransaction[], { rule
   return payments
     .filter((payment) => !payment.chosen)
     .flatMap((payment) => {
-      const { categoryId, recurringId, transferAccountId } = automate(payment, rules, recurring, names);
+      const { categoryId, recurringId, transferAccountId } = automate({ transaction: payment, rules, recurring, names });
       if (categoryId === null || categoryId === payment.categoryId) return [];
       const { accountId, importId } = payment;
       return [{ accountId, importId, categoryId, recurringId: payment.recurringId ?? recurringId, transferAccountId }];
@@ -68,7 +68,7 @@ export function changesToPending(payments: readonly PendingTransaction[], { rule
 }
 
 export function countChanges(saved: readonly SavedChange[], pending: readonly PendingLinks[]): ApplyResult {
-  const count = (isCounted: (change: SavedChange) => boolean) => saved.filter(isCounted).length;
+  const count = (isCounted: (change: SavedChange) => boolean) => saved.filter((change) => isCounted(change)).length;
   return {
     categorised: count(({ before, after }) => before.categoryId !== after.categoryId) + pending.length,
     linked: count(({ before, after }) => before.recurringId !== after.recurringId),
@@ -88,8 +88,14 @@ function canRecategorise(transaction: Transaction, rule: Rule): boolean {
   );
 }
 
-export function recategorisedBy(rule: Rule, transactions: readonly Transaction[], names: QueryNames): TransactionLinks[] {
+interface RecategorisedByInput {
+  rule: Rule;
+  transactions: readonly Transaction[];
+  names: QueryNames;
+}
+
+export function recategorisedBy({ rule, transactions, names }: RecategorisedByInput): TransactionLinks[] {
   return transactions
-    .filter((transaction) => canRecategorise(transaction, rule) && matchesQueryText(rule.query, transaction, names))
+    .filter((transaction) => canRecategorise(transaction, rule) && isQueryTextMatch({ text: rule.query, item: transaction, names }))
     .map(({ id, recurringId }) => ({ id, categoryId: rule.categoryId, recurringId, transferAccountId: rule.transferAccountId }));
 }

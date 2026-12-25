@@ -9,7 +9,7 @@ let api: Api;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  app = await App.signedIn(browser, api);
+  app = await App.signedIn({ browser, api });
   await app.accounts.goto();
 });
 

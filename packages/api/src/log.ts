@@ -1,4 +1,4 @@
-export function logEvent(area: string, message: string, details?: Record<string, unknown>): void {
+export function logEvent({ area, message, details }: { area: string; message: string; details?: Record<string, unknown> }): void {
   console.info(`[${area}] ${message}${details ? ` ${JSON.stringify(details)}` : ''}`);
 }
 

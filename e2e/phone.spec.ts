@@ -9,22 +9,22 @@ let api: Api;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  const current = (await api.account('Current', 200)).id;
+  const current = (await api.account({ name: 'Current', startingBalance: 200 })).id;
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
-  await api.assign(ids.Groceries as string, 50);
-  await api.assign(ids.Fun as string, 10);
-  await api.target(ids.Groceries as string, 80);
+  await api.assign({ categoryId: ids['Groceries'] as string, amount: 50 });
+  await api.assign({ categoryId: ids['Fun'] as string, amount: 10 });
+  await api.target({ categoryId: ids['Groceries'] as string, amount: 80 });
   await api.schedule({
     name: 'Weekly shop delivery pass',
-    categoryId: ids.Groceries,
+    categoryId: ids['Groceries'],
     amount: -700,
     anchorDate: new Date().toISOString().slice(0, 10),
   });
-  await api.transaction(current, 'Bakery', -4);
-  await api.transaction(current, 'Cinema', -12);
-  await api.transaction(current, 'Birthday money', 30);
+  await api.transaction({ accountId: current, payee: 'Bakery', amount: -4 });
+  await api.transaction({ accountId: current, payee: 'Cinema', amount: -12 });
+  await api.transaction({ accountId: current, payee: 'Birthday money', amount: 30 });
   const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
-  app = await App.signedIn(browser, api, { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent });
+  app = await App.signedIn({ browser, api, options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } });
   await app.home.goto();
 });
 

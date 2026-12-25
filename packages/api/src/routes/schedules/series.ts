@@ -1,7 +1,7 @@
 import { recurringSchema, reorderSchema, toIsoDate, upcomingPayments, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { type AppContext, idParam } from '../context.ts';
+import { type AppContext, idParameter } from '../context.ts';
 import { HttpStatus } from '../../http-status.ts';
 
 const summariesOf = ({ automation, now }: AppContext) => automation.recurringSummaries(toIsoDate(now()));
@@ -9,21 +9,21 @@ const summariesOf = ({ automation, now }: AppContext) => automation.recurringSum
 export function seriesRoutes(context: AppContext) {
   const { repository, now } = context;
   return new Hono()
-    .get('/recurring', async (c) => c.json(await summariesOf(context), HttpStatus.Ok))
+    .get('/recurring', async (request) => request.json(await summariesOf(context), HttpStatus.Ok))
 
-    .get('/recurring/upcoming', zValidator('query', upcomingQuerySchema), async (c) => {
+    .get('/recurring/upcoming', zValidator('query', upcomingQuerySchema), async (request) => {
       const [recurring, matches] = await Promise.all([repository.schedules.listRecurring(), repository.schedules.recurringMatches()]);
-      return c.json(upcomingPayments(recurring, matches, toIsoDate(now()), c.req.valid('query')), HttpStatus.Ok);
+      return request.json(upcomingPayments({ recurring, matches, today: toIsoDate(now()), ...request.req.valid('query') }), HttpStatus.Ok);
     })
 
-    .put('/recurring/order', zValidator('json', reorderSchema), async (c) => {
-      await repository.schedules.reorderRecurring(c.req.valid('json').ids);
-      return c.json(await summariesOf(context), HttpStatus.Ok);
+    .put('/recurring/order', zValidator('json', reorderSchema), async (request) => {
+      await repository.schedules.reorderRecurring(request.req.valid('json').ids);
+      return request.json(await summariesOf(context), HttpStatus.Ok);
     })
 
-    .delete('/recurring/:id', zValidator('param', idParam), async (c) => {
-      await repository.schedules.deleteRecurring(c.req.valid('param').id);
-      return c.json({ ok: true }, HttpStatus.Ok);
+    .delete('/recurring/:id', zValidator('param', idParameter), async (request) => {
+      await repository.schedules.deleteRecurring(request.req.valid('param').id);
+      return request.json({ ok: true }, HttpStatus.Ok);
     });
 }
 
@@ -31,17 +31,17 @@ export function seriesEditRoutes(context: AppContext) {
   const { repository, automation } = context;
   const summaryOf = async (recurringId: string) => (await summariesOf(context)).find((summary) => summary.id === recurringId);
   return new Hono()
-    .post('/recurring', zValidator('json', recurringSchema), async (c) => {
-      const created = await repository.schedules.createRecurring(c.req.valid('json'));
+    .post('/recurring', zValidator('json', recurringSchema), async (request) => {
+      const created = await repository.schedules.createRecurring(request.req.valid('json'));
       await automation.relink(created.id);
-      return c.json(await summaryOf(created.id), HttpStatus.Created);
+      return request.json(await summaryOf(created.id), HttpStatus.Created);
     })
 
-    .patch('/recurring/:id', zValidator('param', idParam), zValidator('json', updateRecurringSchema), async (c) => {
-      const { id } = c.req.valid('param');
-      const changes = c.req.valid('json');
+    .patch('/recurring/:id', zValidator('param', idParameter), zValidator('json', updateRecurringSchema), async (request) => {
+      const { id } = request.req.valid('param');
+      const changes = request.req.valid('json');
       await repository.schedules.updateRecurring(id, changes);
       if (changes.query || changes.categoryId) await automation.relink(id);
-      return c.json(await summaryOf(id), HttpStatus.Ok);
+      return request.json(await summaryOf(id), HttpStatus.Ok);
     });
 }

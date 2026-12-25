@@ -23,9 +23,9 @@ vi.mock('@dnd-kit/core', async (original) => {
   const real = await original<typeof import('@dnd-kit/core')>();
   return {
     ...real,
-    DndContext: (props: Parameters<typeof real.DndContext>[0]) => {
-      dnd.current = props as never;
-      return createElement(real.DndContext, props);
+    DndContext: (properties: Parameters<typeof real.DndContext>[0]) => {
+      dnd.current = properties as never;
+      return createElement(real.DndContext, properties);
     },
   };
 });
@@ -39,10 +39,10 @@ describe('sortable lists', () => {
   });
 
   it('moves an item a place, but not past either end', () => {
-    expect(movedBy(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c']);
-    expect(movedBy(['a', 'b', 'c'], 'b', 1)).toEqual(['a', 'c', 'b']);
-    expect(movedBy(['a', 'b', 'c'], 'a', -1)).toBeNull();
-    expect(movedBy(['a', 'b', 'c'], 'c', 1)).toBeNull();
+    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'b', by: -1 })).toEqual(['b', 'a', 'c']);
+    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'b', by: 1 })).toEqual(['a', 'c', 'b']);
+    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'a', by: -1 })).toBeNull();
+    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'c', by: 1 })).toBeNull();
   });
 
   it('moves items with the arrow keys on their handles', async () => {
@@ -93,6 +93,8 @@ describe('sortable lists', () => {
   });
 });
 
+const rect = (top: number) => ({ top, left: 0, width: 100, height: 10, bottom: top + 10, right: 100 });
+
 describe('sortable lanes', () => {
   const lanes = [
     { id: 'g1', items: ['a', 'b'] },
@@ -106,29 +108,28 @@ describe('sortable lanes', () => {
   });
 
   it('steps an item within its lane, and over the end into the next', () => {
-    expect(steppedBy(lanes, 'b', -1)?.[0]?.items).toEqual(['b', 'a']);
-    expect(steppedBy(lanes, 'b', 1)?.map((lane) => lane.items)).toEqual([['a'], ['b'], ['c']]);
-    expect(steppedBy(lanes, 'c', -1)?.map((lane) => lane.items)).toEqual([['a', 'b'], ['c'], []]);
-    expect(steppedBy(lanes, 'a', -1)).toBeNull();
-    expect(steppedBy(lanes, 'c', 1)).toBeNull();
+    expect(steppedBy({ lanes, item: 'b', by: -1 })?.[0]?.items).toEqual(['b', 'a']);
+    expect(steppedBy({ lanes, item: 'b', by: 1 })?.map((lane) => lane.items)).toEqual([['a'], ['b'], ['c']]);
+    expect(steppedBy({ lanes, item: 'c', by: -1 })?.map((lane) => lane.items)).toEqual([['a', 'b'], ['c'], []]);
+    expect(steppedBy({ lanes, item: 'a', by: -1 })).toBeNull();
+    expect(steppedBy({ lanes, item: 'c', by: 1 })).toBeNull();
   });
 
   it('moves a dragged item into the lane it is over', () => {
-    expect(draggedOver(lanes, 'a', 'c').map((lane) => lane.items)).toEqual([['b'], [], ['a', 'c']]);
-    expect(draggedOver(lanes, 'a', 'g2').map((lane) => lane.items)).toEqual([['b'], ['a'], ['c']]);
-    expect(draggedOver(lanes, 'a', 'b')).toEqual(lanes);
-    expect(draggedOver(lanes, 'a', null)).toEqual(lanes);
-    expect(draggedOver(lanes, 'a', 'nowhere')).toEqual(lanes);
-    expect(draggedOver(lanes, 'g1', 'g3')).toEqual(lanes);
+    expect(draggedOver({ lanes, item: 'a', over: 'c' }).map((lane) => lane.items)).toEqual([['b'], [], ['a', 'c']]);
+    expect(draggedOver({ lanes, item: 'a', over: 'g2' }).map((lane) => lane.items)).toEqual([['b'], ['a'], ['c']]);
+    expect(draggedOver({ lanes, item: 'a', over: 'b' })).toEqual(lanes);
+    expect(draggedOver({ lanes, item: 'a', over: null })).toEqual(lanes);
+    expect(draggedOver({ lanes, item: 'a', over: 'nowhere' })).toEqual(lanes);
+    expect(draggedOver({ lanes, item: 'g1', over: 'g3' })).toEqual(lanes);
   });
 
   it('drops an item in the place of the one it is over, in its lane', () => {
-    expect(droppedOn(lanes, 'b', 'a')[0]?.items).toEqual(['b', 'a']);
-    expect(droppedOn(lanes, 'b', 'g1')).toEqual(lanes);
+    expect(droppedOn({ lanes, item: 'b', over: 'a' })[0]?.items).toEqual(['b', 'a']);
+    expect(droppedOn({ lanes, item: 'b', over: 'g1' })).toEqual(lanes);
   });
 
   it('works out what a lane or an item is dragged over', () => {
-    const rect = (top: number) => ({ top, left: 0, width: 100, height: 10, bottom: top + 10, right: 100 });
     const droppableRects = new Map<string, ReturnType<typeof rect>>([
       ['g1', { ...rect(0), height: 30, bottom: 30 }],
       ['a', rect(5)],
@@ -139,13 +140,13 @@ describe('sortable lanes', () => {
     ]);
     const containers = [...droppableRects.keys()].map((id) => ({ id }));
     const detect = laneCollisions(lanes);
-    const over = (active: string, y: number | null) =>
+    const over = (active: string, pointerY: number | null) =>
       detect({
         active: { id: active },
-        collisionRect: rect(y ?? 70),
+        collisionRect: rect(pointerY ?? 70),
         droppableRects,
         droppableContainers: containers,
-        pointerCoordinates: y === null ? null : { x: 50, y },
+        pointerCoordinates: pointerY === null ? null : { x: 50, y: pointerY },
       } as never)[0]?.id;
     expect(over('g1', 62)).toBe('g3');
     expect(over('a', 66)).toBe('c');
@@ -187,29 +188,29 @@ describe('sortable lanes', () => {
     const drag = dnd.current!;
     onMoveItem.mockClear();
     onReorderLanes.mockClear();
-    act(() => drag.onDragStart?.({ active: { id: 'g3' } } as never));
-    act(() => drag.onDragOver?.({ active: { id: 'g3' }, over: { id: 'g1' } } as never));
-    act(() => dnd.current!.onDragEnd?.({ active: { id: 'g3' }, over: { id: 'g1' } } as never));
+    act(() => drag['onDragStart']?.({ active: { id: 'g3' } } as never));
+    act(() => drag['onDragOver']?.({ active: { id: 'g3' }, over: { id: 'g1' } } as never));
+    act(() => dnd.current!['onDragEnd']?.({ active: { id: 'g3' }, over: { id: 'g1' } } as never));
     expect(onReorderLanes).toHaveBeenLastCalledWith(['g3', 'g1', 'g2']);
-    act(() => dnd.current!.onDragEnd?.({ active: { id: 'g3' }, over: { id: 'g3' } } as never));
+    act(() => dnd.current!['onDragEnd']?.({ active: { id: 'g3' }, over: { id: 'g3' } } as never));
     expect(onReorderLanes).toHaveBeenCalledTimes(1);
 
-    act(() => dnd.current!.onDragStart?.({ active: { id: 'a' } } as never));
-    act(() => dnd.current!.onDragOver?.({ active: { id: 'a' }, over: { id: 'g2' } } as never));
+    act(() => dnd.current!['onDragStart']?.({ active: { id: 'a' } } as never));
+    act(() => dnd.current!['onDragOver']?.({ active: { id: 'a' }, over: { id: 'g2' } } as never));
     expect(within(screen.getByTestId('g2')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
-    act(() => dnd.current!.onDragEnd?.({ active: { id: 'a' }, over: { id: 'g2' } } as never));
+    act(() => dnd.current!['onDragEnd']?.({ active: { id: 'a' }, over: { id: 'g2' } } as never));
     expect(onMoveItem).toHaveBeenLastCalledWith('a', [{ id: 'g1', items: ['b'] }, { id: 'g2', items: ['a'] }, lanes[2]]);
     expect(within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
 
     onMoveItem.mockClear();
-    act(() => dnd.current!.onDragStart?.({ active: { id: 'a' } } as never));
-    act(() => dnd.current!.onDragEnd?.({ active: { id: 'a' }, over: { id: 'a' } } as never));
-    act(() => dnd.current!.onDragOver?.({ active: { id: 'a' }, over: { id: 'c' } } as never));
-    act(() => dnd.current!.onDragEnd?.({ active: { id: 'a' }, over: null } as never));
-    act(() => dnd.current!.onDragStart?.({ active: { id: 'a' } } as never));
-    act(() => dnd.current!.onDragOver?.({ active: { id: 'a' }, over: { id: 'c' } } as never));
-    act(() => dnd.current!.onDragOver?.({ active: { id: 'a' }, over: null } as never));
-    act(() => dnd.current!.onDragCancel?.({} as never));
+    act(() => dnd.current!['onDragStart']?.({ active: { id: 'a' } } as never));
+    act(() => dnd.current!['onDragEnd']?.({ active: { id: 'a' }, over: { id: 'a' } } as never));
+    act(() => dnd.current!['onDragOver']?.({ active: { id: 'a' }, over: { id: 'c' } } as never));
+    act(() => dnd.current!['onDragEnd']?.({ active: { id: 'a' }, over: null } as never));
+    act(() => dnd.current!['onDragStart']?.({ active: { id: 'a' } } as never));
+    act(() => dnd.current!['onDragOver']?.({ active: { id: 'a' }, over: { id: 'c' } } as never));
+    act(() => dnd.current!['onDragOver']?.({ active: { id: 'a' }, over: null } as never));
+    act(() => dnd.current!['onDragCancel']?.({} as never));
     expect(onMoveItem).not.toHaveBeenCalled();
     expect(within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
   });

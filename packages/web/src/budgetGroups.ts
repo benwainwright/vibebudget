@@ -18,10 +18,10 @@ export function useCollapsedGroups(): [ReadonlySet<string>, (groupId: string) =>
 
 export function searchGroups(groups: BudgetGroupLine[], search: string): BudgetGroupLine[] {
   const wanted = search.trim().toLowerCase();
-  const matches = (name: string) => name.toLowerCase().includes(wanted);
+  const isMatch = (name: string) => name.toLowerCase().includes(wanted);
   return groups.flatMap((group) => {
-    if (matches(group.name)) return [group];
-    const categories = group.categories.filter((category) => matches(category.name));
+    if (isMatch(group.name)) return [group];
+    const categories = group.categories.filter((category) => isMatch(category.name));
     return categories.length > 0 ? [{ ...group, categories }] : [];
   });
 }
@@ -31,13 +31,13 @@ export const targetAsks = (category: BudgetCategoryLine): Minor | null => catego
 export const targetToGo = (category: BudgetCategoryLine): Minor =>
   category.targetSnoozed ? 0 : Math.max((targetAsks(category) ?? 0) - category.targetFunded, 0);
 
-export function useTicked(): { ticked: ReadonlySet<string>; tick: (ids: readonly string[], on: boolean) => void; clear: () => void } {
+export function useTicked(): { ticked: ReadonlySet<string>; tick: (ids: readonly string[], isOn: boolean) => void; clear: () => void } {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const tick = (ids: readonly string[], on: boolean) => {
+  const tick = (ids: readonly string[], isOn: boolean) => {
     setTicked((before) => {
       const next = new Set(before);
       for (const id of ids) {
-        if (on) next.add(id);
+        if (isOn) next.add(id);
         else next.delete(id);
       }
       return next;

@@ -17,8 +17,8 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
       const { token } = await unwrap(client.auth.login.$post({ json: { name, password } }));
       tokenStore.set(token);
       onSignedIn();
-    } catch (caught) {
-      setError((caught as Error).message);
+    } catch (error_) {
+      setError((error_ as Error).message);
       setBusy(false);
     }
   };

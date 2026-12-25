@@ -16,13 +16,13 @@ const monthsAgo = (count: number) => {
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  const { id } = await api.account('Current', 500);
+  const { id } = await api.account({ name: 'Current', startingBalance: 500 });
   await api.categories({ Bills: ['Subscriptions', 'Loans'] });
   for (const count of [2, 1, 0]) {
-    await api.transaction(id, 'Netflix', -10.99, { date: monthsAgo(count) });
-    await api.transaction(id, 'Spotify', -11.99, { date: monthsAgo(count) });
+    await api.transaction({ accountId: id, payee: 'Netflix', amount: -10.99, fields: { date: monthsAgo(count) } });
+    await api.transaction({ accountId: id, payee: 'Spotify', amount: -11.99, fields: { date: monthsAgo(count) } });
   }
-  app = await App.signedIn(browser, api);
+  app = await App.signedIn({ browser, api });
   await app.home.goto();
 });
 
@@ -151,10 +151,10 @@ test('deletes a schedule', async () => {
 
 test('matches an overdue payment to the transaction that paid it, and dismisses another', async () => {
   const { home, scheduled } = app;
-  const [account] = await api.call<{ id: string }[]>('GET', '/accounts');
+  const [account] = await api.call<{ id: string }[]>({ method: 'GET', path: '/accounts' });
   await api.schedule({ name: 'Boiler cover', amount: -1800, anchorDate: days(-4), query: 'payee = boiler' });
   await api.schedule({ name: 'Magazine', amount: -600, anchorDate: days(-3), query: 'payee = magazine' });
-  await api.transaction(account!.id, 'BC Services', -18.5, { date: days(-2) });
+  await api.transaction({ accountId: account!.id, payee: 'BC Services', amount: -18.5, fields: { date: days(-2) } });
   await home.goto();
   await home.openOverdue('Boiler cover');
   await home.matchOverdue('Boiler cover', 'BC Services');
@@ -175,7 +175,7 @@ test('matches an overdue payment to the transaction that paid it, and dismisses 
 
 test('changes the date and split of one payment coming up, and puts it back', async () => {
   const { home, scheduled } = app;
-  await api.schedule({ name: 'Salary', amount: 300000, anchorDate: days(5), categoryId: 'income', isSalary: true, query: 'payee = acme' });
+  await api.schedule({ name: 'Salary', amount: 300_000, anchorDate: days(5), categoryId: 'income', isSalary: true, query: 'payee = acme' });
   await home.goto();
   await home.changeUpcoming('Salary', { date: days(1), onTop: '1400', category: 'Subscriptions' });
   await expect(home.upcoming).toContainText('£4,400.00');
@@ -191,9 +191,16 @@ test('changes the date and split of one payment coming up, and puts it back', as
 
 test('changes a payment months ahead, from the page of everything coming up', async () => {
   const { home, comingUp } = app;
-  const { categories } = await api.call<{ categories: { id: string; name: string }[] }>('GET', '/categories');
+  const { categories } = await api.call<{ categories: { id: string; name: string }[] }>({ method: 'GET', path: '/categories' });
   const categoryId = categories.find((category) => category.name === 'Subscriptions')!.id;
-  await api.schedule({ name: 'Insurance', amount: -42000, anchorDate: days(100), frequency: 'once', categoryId, query: 'payee = insurer' });
+  await api.schedule({
+    name: 'Insurance',
+    amount: -42_000,
+    anchorDate: days(100),
+    frequency: 'once',
+    categoryId,
+    query: 'payee = insurer',
+  });
   await home.goto();
   await home.viewAllUpcoming();
   await expect(comingUp.heading).toBeVisible();

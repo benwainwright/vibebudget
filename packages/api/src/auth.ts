@@ -7,8 +7,9 @@ export const OWNER_ID = 'owner';
 const SESSION_DAYS = 30;
 const WEBHOOK_SECRET_LENGTH = 32;
 
-export function secretsMatch(provided: string, expected: string): boolean {
-  const hash = (value: string) => createHash('sha256').update(value).digest();
+const hash = (value: string) => createHash('sha256').update(value).digest();
+
+export function areSecretsEqual(provided: string, expected: string): boolean {
   return timingSafeEqual(hash(provided), hash(expected));
 }
 
@@ -22,7 +23,13 @@ export interface Session {
   version: number;
 }
 
-export async function createSessionToken({ personId, version }: Session, secret: string, now: Date): Promise<string> {
+interface CreateSessionTokenInput {
+  session: Session;
+  secret: string;
+  now: Date;
+}
+
+export async function createSessionToken({ session: { personId, version }, secret, now }: CreateSessionTokenInput): Promise<string> {
   const issuedAt = Math.floor(now.getTime() / MS_PER_SECOND);
   return sign({ sub: personId, ver: version, iat: issuedAt, exp: issuedAt + SESSION_DAYS * SECONDS_PER_DAY }, secret, 'HS256');
 }

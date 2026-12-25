@@ -33,14 +33,54 @@ const NOT_SAME = 'payees-not-same';
 
 export class PayeesStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
+
+  private async renameRule(payees: string[], name: string): Promise<Rule> {
+    const ruleName = `Rename to ${name}`;
+    const existing = (await this.repository.rules.listRules()).find((rule) => rule.name === ruleName && rule.payee === name);
+    const earlier = existing ? payeesIn(existing.query) : null;
+    const all = [...new Set([...(earlier ?? []), ...payees])];
+    const query = all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map(quoteValue).join(', ')}]`;
+    return existing && earlier
+      ? this.repository.rules.updateRule(existing.id, { query })
+      : this.repository.rules.createRule(
+          { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name, memo: null },
+          { first: true },
+        );
+  }
+
+  private async followRename(others: readonly string[], name: string): Promise<void> {
+    for (const rule of await this.repository.rules.listRules()) {
+      if (rule.payee === null || !others.includes(rule.payee)) continue;
+      const isMade = rule.name === `Rename to ${rule.payee}`;
+      await this.repository.rules.updateRule(rule.id, { payee: name, ...(isMade && { name: `Rename to ${name}` }) });
+    }
+  }
+
+  private async renamePayees(payees: string[], name: string): Promise<number> {
+    const { transactions, pendingTransactions } = schema;
+    const renamed = await this.database
+      .update(transactions)
+      .set({ payee: name })
+      .where(inArray(transactions.payee, payees))
+      .returning({ id: transactions.id });
+    await this.database.update(pendingTransactions).set({ payee: name }).where(inArray(pendingTransactions.payee, payees));
+    return renamed.length;
+  }
+
+  private async mergeTags(payees: string[], name: string): Promise<void> {
+    const tagged = await this.payeeTagMap();
+    const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].sort();
+    await this.database.delete(schema.payeeTags).where(inArray(schema.payeeTags.payee, payees));
+    if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
+  }
 
   async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
     const wanted = [...new Set(payees.map((payee) => payee.toLowerCase()).filter((payee) => payee !== ''))];
     if (wanted.length === 0) return new Map();
-    const rows = await this.db
+    const rows = await this.database
       .selectDistinctOn([sql`lower(${schema.transactions.payee})`], {
         payee: sql<string>`lower(${schema.transactions.payee})`,
         categoryId: schema.transactions.categoryId,
@@ -49,7 +89,7 @@ export class PayeesStore {
       .where(
         and(
           sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID})`,
-          sql`lower(${schema.transactions.payee}) = any(${`{${wanted.map((payee) => `"${payee.replace(/["\\]/g, '\\$&')}"`).join(',')}}`}::text[])`,
+          sql`lower(${schema.transactions.payee}) = any(${`{${wanted.map((payee) => `"${payee.replaceAll(/["\\]/g, '\\$&')}"`).join(',')}}`}::text[])`,
         ),
       )
       .orderBy(sql`lower(${schema.transactions.payee})`, desc(schema.transactions.date), desc(schema.transactions.createdAt));
@@ -57,7 +97,7 @@ export class PayeesStore {
   }
 
   async previousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
-    const [row] = await this.db
+    const [row] = await this.database
       .select({ categoryId: schema.transactions.categoryId })
       .from(schema.transactions)
       .where(
@@ -74,21 +114,24 @@ export class PayeesStore {
   }
 
   async payeeTagMap(): Promise<Map<string, string[]>> {
-    const rows = await this.db.select().from(schema.payeeTags);
+    const rows = await this.database.select().from(schema.payeeTags);
     return new Map(rows.map((row) => [row.payee, row.tags]));
   }
 
   async setPayeeTags({ payee, tags }: PayeeTagsInput): Promise<PayeeTagsInput> {
-    if (tags.length === 0) await this.db.delete(schema.payeeTags).where(eq(schema.payeeTags.payee, payee));
+    if (tags.length === 0) await this.database.delete(schema.payeeTags).where(eq(schema.payeeTags.payee, payee));
     else {
-      await this.db.insert(schema.payeeTags).values({ payee, tags }).onConflictDoUpdate({ target: schema.payeeTags.payee, set: { tags } });
+      await this.database
+        .insert(schema.payeeTags)
+        .values({ payee, tags })
+        .onConflictDoUpdate({ target: schema.payeeTags.payee, set: { tags } });
     }
     return { payee, tags };
   }
 
   async listPayees(): Promise<PayeeSummary[]> {
     const [rows, rules, tags] = await Promise.all([
-      this.db
+      this.database
         .select({
           name: SHOWN_PAYEE,
           count: sql<number>`count(*)::int`,
@@ -108,27 +151,6 @@ export class PayeesStore {
     }));
   }
 
-  private async renameRule(payees: string[], name: string): Promise<Rule> {
-    const ruleName = `Rename to ${name}`;
-    const existing = (await this.repository.rules.listRules()).find((rule) => rule.name === ruleName && rule.payee === name);
-    const earlier = existing ? payeesIn(existing.query) : null;
-    const all = [...new Set([...(earlier ?? []), ...payees])];
-    const query = all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map(quoteValue).join(', ')}]`;
-    if (existing && earlier) return this.repository.rules.updateRule(existing.id, { query });
-    return this.repository.rules.createRule(
-      { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name, memo: null },
-      { first: true },
-    );
-  }
-
-  private async followRename(others: readonly string[], name: string): Promise<void> {
-    for (const rule of await this.repository.rules.listRules()) {
-      if (rule.payee === null || !others.includes(rule.payee)) continue;
-      const made = rule.name === `Rename to ${rule.payee}`;
-      await this.repository.rules.updateRule(rule.id, { payee: name, ...(made ? { name: `Rename to ${name}` } : {}) });
-    }
-  }
-
   async mergePayees({ payees, name, addRules }: MergePayeesInput): Promise<{ renamed: number; rules: Rule[] }> {
     if ([name, ...payees].includes(TRANSFER_PAYEE)) throw new BadRequestError(TRANSFER_PAYEE_FIXED);
     const others = [...new Set(payees)].filter((payee) => payee !== name);
@@ -141,39 +163,21 @@ export class PayeesStore {
     return { renamed, rules: [await this.renameRule(variants, name)] };
   }
 
-  private async renamePayees(payees: string[], name: string): Promise<number> {
-    const { transactions, pendingTransactions } = schema;
-    const renamed = await this.db
-      .update(transactions)
-      .set({ payee: name })
-      .where(inArray(transactions.payee, payees))
-      .returning({ id: transactions.id });
-    await this.db.update(pendingTransactions).set({ payee: name }).where(inArray(pendingTransactions.payee, payees));
-    return renamed.length;
-  }
-
-  private async mergeTags(payees: string[], name: string): Promise<void> {
-    const tagged = await this.payeeTagMap();
-    const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].sort();
-    await this.db.delete(schema.payeeTags).where(inArray(schema.payeeTags.payee, payees));
-    if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
-  }
-
   async similarPayees(): Promise<PayeeSummary[][]> {
     const [payees, notSame] = await Promise.all([this.listPayees(), this.repository.settings.getSetting<string[]>(NOT_SAME)]);
     return similarPayees(
       payees.filter((payee) => payee.name !== TRANSFER_PAYEE),
-      new Set(notSame ?? []),
+      new Set(notSame),
     );
   }
 
   async markNotSame(input: NotSamePayeesInput): Promise<void> {
-    const pairs = new Set((await this.repository.settings.getSetting<string[]>(NOT_SAME)) ?? []);
+    const pairs = new Set(await this.repository.settings.getSetting<string[]>(NOT_SAME));
     const apart =
       'payee' in input
         ? input.others.map((other) => [input.payee, other] as const)
-        : input.payees.flatMap((a, index) => input.payees.slice(index + 1).map((b) => [a, b] as const));
-    for (const [a, b] of apart) if (a !== b) pairs.add(pairKey(a, b));
+        : input.payees.flatMap((first, index) => input.payees.slice(index + 1).map((second) => [first, second] as const));
+    for (const [first, second] of apart) if (first !== second) pairs.add(pairKey(first, second));
     await this.repository.settings.setSetting(NOT_SAME, [...pairs]);
   }
 }

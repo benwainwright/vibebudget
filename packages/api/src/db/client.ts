@@ -45,7 +45,7 @@ export function isPassingProblem(error: unknown): boolean {
   return false;
 }
 
-const lostRace = (error: unknown) => LOST_RACE.has((error as { cause?: { code?: string } }).cause?.code ?? '');
+const hasLostRace = (error: unknown) => LOST_RACE.has((error as { cause?: { code?: string } }).cause?.code ?? '');
 
 const sharedMigrations = (migrationsFolder: string) => ({
   migrationsFolder: join(migrationsFolder, 'shared'),
@@ -69,15 +69,15 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
     pool.on('error', (error) => {
       console.error('A database connection dropped while idle:', error.message);
     });
-    const db = drizzle(pool, { schema });
+    const database = drizzle(pool, { schema });
     for (let attempt = 0; ; attempt++) {
       try {
-        await migrate(db, { migrationsFolder });
-        await migrate(db, sharedMigrations(migrationsFolder));
+        await migrate(database, { migrationsFolder });
+        await migrate(database, sharedMigrations(migrationsFolder));
         break;
       } catch (error) {
-        const wait = SETUP_RETRY_MS[attempt];
-        if (wait === undefined || !(isPassingProblem(error) || lostRace(error))) {
+        const wait = SETUP_RETRY_MS.at(attempt);
+        if (wait === undefined || !(isPassingProblem(error) || hasLostRace(error))) {
           await pool.end();
           throw databaseProblem(error);
         }
@@ -85,13 +85,13 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
         await new Promise((resolve) => setTimeout(resolve, wait));
       }
     }
-    await convertConditions(db);
+    await convertConditions(database);
     const openBudget = async (name: string) => {
       const budget = drizzle(new BudgetPool(pool, name) as never, { schema }) as unknown as Database;
-      await migrateBudget(budget, name, migrationsFolder);
+      await migrateBudget({ database: budget, name, migrationsFolder });
       return budget;
     };
-    return { db: db as unknown as Database, openBudget, close: () => pool.end() };
+    return { db: database as unknown as Database, openBudget, close: () => pool.end() };
   }
 
   const [{ PGlite }, { drizzle }, { migrate }] = await Promise.all([
@@ -100,14 +100,14 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
     import('drizzle-orm/pglite/migrator'),
   ]);
   const client = new PGlite(url && url !== 'memory://' ? url : undefined);
-  const db = drizzle(client, { schema });
-  await migrate(db, { migrationsFolder });
-  await migrate(db, sharedMigrations(migrationsFolder));
-  await convertConditions(db);
+  const database = drizzle(client, { schema });
+  await migrate(database, { migrationsFolder });
+  await migrate(database, sharedMigrations(migrationsFolder));
+  await convertConditions(database);
   const openBudget = async (name: string) => {
     const budget = drizzle(budgetPGlite(client, name) as never, { schema }) as unknown as Database;
-    await migrateBudget(budget, name, migrationsFolder);
+    await migrateBudget({ database: budget, name, migrationsFolder });
     return budget;
   };
-  return { db: db as unknown as Database, openBudget, close: () => client.close() };
+  return { db: database as unknown as Database, openBudget, close: () => client.close() };
 }

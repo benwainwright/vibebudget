@@ -1,7 +1,7 @@
 import {
   automate,
   explainCategory,
-  matchesQueryText,
+  isQueryTextMatch,
   originalPayee,
   type CategoryExplanation,
   type IsoDate,
@@ -26,10 +26,6 @@ export class Automation {
     this.scheduleSuggestions = new ScheduleSuggestions(repository);
   }
 
-  names(): Promise<QueryNames> {
-    return readQueryNames(this.repository);
-  }
-
   private async automations({ rulesToo = true } = {}): Promise<Automations> {
     const [rules, recurring, names] = await Promise.all([
       rulesToo ? this.repository.rules.listRules() : [],
@@ -39,13 +35,17 @@ export class Automation {
     return { rules, recurring, names };
   }
 
+  names(): Promise<QueryNames> {
+    return readQueryNames(this.repository);
+  }
+
   async forImport<T extends ImportedTransaction>(
     accountId: string,
     transactions: readonly T[],
     { payeeMemory = true }: { payeeMemory?: boolean } = {},
   ): Promise<T[]> {
     const automations = await this.automations();
-    const prepared = transactions.map((transaction) => prepareImport(accountId, transaction, automations));
+    const prepared = transactions.map((transaction) => prepareImport({ accountId, original: transaction, automations }));
     if (!payeeMemory) return prepared;
     const lastUsed = await this.repository.payees.payeeCategories(payeesToLookUp(prepared));
     return prepared.map((transaction) => withPayeeCategory(transaction, lastUsed));
@@ -66,7 +66,11 @@ export class Automation {
   async recategorise(ruleId: string): Promise<number> {
     const rule = (await this.repository.rules.listRules()).find((candidate) => candidate.id === ruleId);
     if (!rule?.categoryId) return 0;
-    const changes = recategorisedBy(rule, await this.repository.transactions.listTransactions(), await this.names());
+    const changes = recategorisedBy({
+      rule,
+      transactions: await this.repository.transactions.listTransactions(),
+      names: await this.names(),
+    });
     await this.repository.rules.saveLinks(changes);
     return changes.length;
   }
@@ -77,7 +81,7 @@ export class Automation {
       this.automations(),
       this.repository.payees.previousPayeeCategory({ ...transaction, payee: originalPayee(transaction) }),
     ]);
-    return explainCategory(transaction, rules, recurring, payeeCategoryId, names);
+    return explainCategory({ transaction, rules, recurring, payeeCategoryId, names });
   }
 
   async relink(recurringId: string): Promise<ApplyResult> {
@@ -100,13 +104,13 @@ export class Automation {
       this.repository.transactions.getTransaction(transactionId),
       this.automations({ rulesToo: false }),
     ]);
-    const { recurringId: recognised } = automate(transaction, [], recurring, names);
+    const { recurringId: recognised } = automate({ transaction, rules: [], recurring, names });
     await this.repository.rules.saveLinks([{ id: transactionId, categoryId: transaction.categoryId, recurringId: recognised }]);
   }
 
   async preview(query: string): Promise<{ count: number; examples: Transaction[] }> {
     const [transactions, names] = await Promise.all([this.repository.transactions.listTransactions(), this.names()]);
-    const matches = transactions.filter((transaction) => matchesQueryText(query, transaction, names));
+    const matches = transactions.filter((transaction) => isQueryTextMatch({ text: query, item: transaction, names }));
     return { count: matches.length, examples: matches.slice(0, PREVIEW_EXAMPLES) };
   }
 
@@ -115,6 +119,6 @@ export class Automation {
       this.repository.schedules.listRecurring(),
       this.repository.schedules.recurringMatches(),
     ]);
-    return recurring.map((schedule) => summaryOf(schedule, matches, today));
+    return recurring.map((schedule) => summaryOf({ schedule, matches, today }));
   }
 }

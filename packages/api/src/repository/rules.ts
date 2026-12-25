@@ -1,4 +1,5 @@
 import {
+  definedOnly,
   type Rule,
   TRANSFER_CATEGORY_ID,
   TRANSFER_NEEDS_ACCOUNT,
@@ -16,13 +17,9 @@ import type { Repository } from './index.ts';
 
 export class RulesStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
-
-  async listRules(): Promise<Rule[]> {
-    return this.db.select(RULE_COLUMNS).from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
-  }
 
   private async ruleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
     if (categoryId !== TRANSFER_CATEGORY_ID) return null;
@@ -31,17 +28,21 @@ export class RulesStore {
     return transferAccountId;
   }
 
+  async listRules(): Promise<Rule[]> {
+    return this.database.select(RULE_COLUMNS).from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
+  }
+
   async createRule(input: RuleInput, { first = false } = {}): Promise<Rule> {
     await this.repository.categories.requireCategory(input.categoryId, true);
     const transferAccountId = await this.ruleTransfer(input.categoryId, input.transferAccountId);
-    const [{ next }] = (await this.db
+    const [{ next }] = (await this.database
       .select({
         next: first
           ? sql<number>`coalesce(min(${schema.rules.sortOrder}), 1) - 1`
           : sql<number>`coalesce(max(${schema.rules.sortOrder}), 0) + 1`,
       })
       .from(schema.rules)) as [{ next: number }];
-    const [rule] = (await this.db
+    const [rule] = (await this.database
       .insert(schema.rules)
       .values({ id: id(), ...input, transferAccountId, sortOrder: next })
       .returning(RULE_COLUMNS)) as [Rule];
@@ -50,31 +51,33 @@ export class RulesStore {
 
   async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
-    const [current] = await this.db.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
+    const [current] = await this.database.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
     if (!current) throw new NotFoundError('Rule', ruleId);
-    const next = { ...current, ...changes };
+    const next = { ...current, ...definedOnly(changes) };
     const saved =
       changes.categoryId === undefined && changes.transferAccountId === undefined
         ? changes
         : { ...changes, transferAccountId: await this.ruleTransfer(next.categoryId, next.transferAccountId) };
     if (next.categoryId === null && next.payee === null && next.memo === null) throw new BadRequestError(RULE_DOES_NOTHING);
-    const [rule] = (await this.db.update(schema.rules).set(saved).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS)) as [Rule];
+    const [rule] = (await this.database.update(schema.rules).set(saved).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS)) as [
+      Rule,
+    ];
     return rule;
   }
 
   async deleteRule(ruleId: string): Promise<void> {
-    const deleted = await this.db.delete(schema.rules).where(eq(schema.rules.id, ruleId)).returning({ id: schema.rules.id });
+    const deleted = await this.database.delete(schema.rules).where(eq(schema.rules.id, ruleId)).returning({ id: schema.rules.id });
     if (deleted.length === 0) throw new NotFoundError('Rule', ruleId);
   }
 
   async reorderRules(ids: readonly string[]): Promise<Rule[]> {
-    await reorder(this.db, schema.rules, ids);
+    await reorder({ database: this.database, table: schema.rules, ids });
     return this.listRules();
   }
 
   async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
     for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee, memo } of links) {
-      const [row] = (await this.db
+      const [row] = (await this.database
         .update(schema.transactions)
         .set({
           categoryId: sql`case when ${schema.transactions.transferId} is null then ${categoryId} else ${schema.transactions.categoryId} end`,
@@ -90,7 +93,7 @@ export class RulesStore {
 
   async savePendingLinks(links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[]): Promise<void> {
     for (const { accountId, importId, categoryId, recurringId, transferAccountId } of links) {
-      await this.db
+      await this.database
         .update(schema.pendingTransactions)
         .set({ categoryId, recurringId, transferAccountId })
         .where(

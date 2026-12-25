@@ -7,16 +7,16 @@ import { NotFoundError, BadRequestError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-const goesTheSameWay = (a: { amount: number }, b: { amount: number }) => a.amount < 0 === b.amount < 0;
+const isSameDirection = (first: { amount: number }, second: { amount: number }) => first.amount < 0 === second.amount < 0;
 
 export class PendingPairsStore {
   constructor(
-    private readonly db: Database,
+    private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
   async pendingTaken(): Promise<Map<string, TransactionRow>> {
-    const rows = await this.db
+    const rows = await this.database
       .select()
       .from(schema.transactions)
       .where(and(eq(schema.transactions.awaitingBank, true), isNotNull(schema.transactions.pendingImportId)));
@@ -25,7 +25,7 @@ export class PendingPairsStore {
 
   async pairPendingByItself(accountId: string): Promise<void> {
     const waiting = (
-      await this.db
+      await this.database
         .select()
         .from(schema.transactions)
         .where(
@@ -44,10 +44,13 @@ export class PendingPairsStore {
     for (const payment of free) {
       const [typed] = waiting
         .filter((candidate) => canPairByItself(candidate, payment))
-        .sort((a, b) => pairDistance(a, payment) - pairDistance(b, payment));
+        .toSorted((first, second) => pairDistance(first, payment) - pairDistance(second, payment));
       if (!typed) continue;
       waiting.splice(waiting.indexOf(typed), 1);
-      await this.db.update(schema.transactions).set({ pendingImportId: payment.importId }).where(eq(schema.transactions.id, typed.id));
+      await this.database
+        .update(schema.transactions)
+        .set({ pendingImportId: payment.importId })
+        .where(eq(schema.transactions.id, typed.id));
     }
   }
 
@@ -56,22 +59,22 @@ export class PendingPairsStore {
     const taken = await this.pendingTaken();
     const distance = (payment: PendingTransaction) => pairDistance(typed, { ...payment, payee: originalPayee(payment) });
     return (await this.repository.pending.listPending())
-      .filter((payment) => goesTheSameWay(payment, typed) && !taken.has(pendingKey(payment)))
-      .sort((a, b) => sameAccountFirst(typed, a, b) || distance(a) - distance(b))
+      .filter((payment) => isSameDirection(payment, typed) && !taken.has(pendingKey(payment)))
+      .toSorted((first, second) => sameAccountFirst({ typed, a: first, b: second }) || distance(first) - distance(second))
       .slice(0, SHOWN_PAIR_OPTIONS);
   }
 
   async pairWithPending(typedId: string, { accountId, importId }: PendingKey): Promise<Transaction> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
-    const [payment] = (await this.repository.pending.listPending(accountId)).filter((row) => row.importId === importId);
+    const payment = (await this.repository.pending.listPending(accountId)).find((row) => row.importId === importId);
     if (!payment) throw new NotFoundError('Pending payment', importId);
-    if (!goesTheSameWay(payment, typed)) throw new BadRequestError('That payment goes the other way');
+    if (!isSameDirection(payment, typed)) throw new BadRequestError('That payment goes the other way');
     const holder = (await this.pendingTaken()).get(pendingKey(payment));
     if (holder && holder.id !== typedId) throw new BadRequestError('That pending payment is already paired');
     if (typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount) {
       throw new BadRequestError('A split can pair with the bank’s payment once the amounts match, or once it settles');
     }
-    await this.db
+    await this.database
       .update(schema.transactions)
       .set({ accountId: payment.accountId, pendingImportId: payment.importId })
       .where(eq(schema.transactions.id, typedId));

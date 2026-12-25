@@ -45,8 +45,8 @@ export class BudgetPool {
       await client.query('commit');
       return result;
     } catch (error) {
-      await client.query('rollback').catch((failed: unknown) => {
-        broken = failed as Error;
+      await client.query('rollback').catch((error_: unknown) => {
+        broken = error_ as Error;
       });
       throw error;
     } finally {
@@ -67,10 +67,16 @@ export function budgetPGlite(client: PGlite, name: string) {
   };
 }
 
-export async function migrateBudget(db: Database, name: string, migrationsFolder: string): Promise<void> {
+interface MigrateBudgetInput {
+  database: Database;
+  name: string;
+  migrationsFolder: string;
+}
+
+export async function migrateBudget({ database, name, migrationsFolder }: MigrateBudgetInput): Promise<void> {
   const schema = sql.identifier(checked(name));
   const table = sql`${schema}."__migrations"`;
-  await db.transaction(async (tx) => {
+  await database.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${name}))`);
     await tx.execute(sql`create schema if not exists ${schema}`);
     await tx.execute(sql`create table if not exists ${table} (created_at bigint primary key)`);
@@ -85,6 +91,6 @@ export async function migrateBudget(db: Database, name: string, migrationsFolder
   });
 }
 
-export async function dropBudget(db: Database, name: string): Promise<void> {
-  await db.execute(sql`drop schema if exists ${sql.identifier(checked(name))} cascade`);
+export async function dropBudget(database: Database, name: string): Promise<void> {
+  await database.execute(sql`drop schema if exists ${sql.identifier(checked(name))} cascade`);
 }

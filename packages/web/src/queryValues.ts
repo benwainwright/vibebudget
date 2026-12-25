@@ -1,15 +1,15 @@
-import { RELATIVE_DATES, toIsoDate, type Account, type Transaction } from '@budget/core';
+import { RELATIVE_DATES, toIsoDate, type Account, type Transaction, inTextOrder } from '@budget/core';
 import type { ValueField } from './components/QueryInput.tsx';
 import { useAccounts, useCategories, usePayees, useRecurring, useTags } from './queries.ts';
 
 export function searchValues(
   field: ValueField,
   data: {
-    payees?: { name: string; tags?: string[] }[];
-    categories?: { name: string }[];
-    accounts?: Account[];
-    tags?: { tag: string }[];
-    schedules?: { name: string }[];
+    payees?: { name: string; tags?: string[] }[] | undefined;
+    categories?: { name: string }[] | undefined;
+    accounts?: Account[] | undefined;
+    tags?: { tag: string }[] | undefined;
+    schedules?: { name: string }[] | undefined;
     rows: readonly Transaction[];
   },
 ): string[] {
@@ -17,35 +17,49 @@ export function searchValues(
   const accounts = (data.accounts ?? []).map((account) => account.name);
   switch (field) {
     case 'payee':
-    case 'text':
+    case 'text': {
       return (data.payees ?? []).map((payee) => payee.name);
-    case 'memo':
+    }
+    case 'memo': {
       return data.rows.map((row) => row.memo).filter(Boolean);
-    case 'note':
+    }
+    case 'note': {
       return data.rows.map((row) => row.note).filter(Boolean);
-    case 'category':
+    }
+    case 'category': {
       return ['none', 'Ready to Assign', 'Transfer', 'Split', ...categories];
-    case 'account':
+    }
+    case 'account': {
       return accounts;
-    case 'transfer':
+    }
+    case 'transfer': {
       return (data.accounts ?? []).filter((account) => !account.closed).map((account) => account.name);
-    case 'schedule':
+    }
+    case 'schedule': {
       return ['none', ...(data.schedules ?? []).map((schedule) => schedule.name)];
-    case 'tag':
+    }
+    case 'tag': {
       return (data.tags ?? []).map((tag) => tag.tag);
-    case 'payee.tag':
-      return [...new Set((data.payees ?? []).flatMap((payee) => payee.tags ?? []))].sort();
-    case 'direction':
+    }
+    case 'payee.tag': {
+      return [...new Set((data.payees ?? []).flatMap((payee) => payee.tags ?? []))].toSorted(inTextOrder);
+    }
+    case 'direction': {
       return ['in', 'out'];
+    }
     case 'settled':
-    case 'split':
+    case 'split': {
       return ['yes', 'no'];
-    case 'date':
+    }
+    case 'date': {
       return [...RELATIVE_DATES];
-    case 'month':
+    }
+    case 'month': {
       return ['this month', 'last month', 'next month', toIsoDate(new Date()).slice(0, 7)];
-    default:
+    }
+    default: {
       return [];
+    }
   }
 }
 

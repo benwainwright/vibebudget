@@ -14,14 +14,12 @@ import { StandingBudget } from './standing-budget.ts';
 import type { ForecastDay, ForecastEvent, ForecastInput } from './types.ts';
 
 const paidDatesBySchedule = (matches: ForecastInput['matches']): Map<string, IsoDate[]> => {
-  const settled = matches.flatMap(({ recurringId, date }) => (recurringId === null ? [] : [{ recurringId, date }]));
+  const settled = matches.flatMap(({ recurringId, date }) => (recurringId === null ? [] : { recurringId, date }));
   const grouped = groupBy(settled, ({ recurringId }) => recurringId);
   return new Map([...grouped].map(([id, group]) => [id, group.map(({ date }) => date)]));
 };
 
 class ForecastPlay {
-  readonly ledger: ForecastLedger;
-  readonly saved: Minor;
   private readonly standing: StandingBudget;
   private readonly expected: ExpectedQueue;
   private readonly putAway: PutAway;
@@ -29,6 +27,9 @@ class ForecastPlay {
   private readonly paid: Map<string, IsoDate[]>;
   private readonly spentEarly: Map<string, Minor>;
   private readonly missed = new Map<string, Minor>();
+
+  readonly ledger: ForecastLedger;
+  readonly saved: Minor;
 
   constructor(
     private readonly input: ForecastInput,
@@ -39,31 +40,31 @@ class ForecastPlay {
     this.expected = new ExpectedQueue(planned);
     this.paid = paidDatesBySchedule(input.matches);
     const stillDueFrom: ConstructorParameters<typeof PutAway>[1] = (id, month) => this.expected.stillDueFrom(id, month);
-    this.putAway = new PutAway(
-      startingPutAway(budget, today, (id) => stillDueFrom(id, monthOf(today))),
-      stillDueFrom,
-    );
-    this.ages = new MoneyAges(budget.assignments, input.budgeted ?? [], today);
+    this.putAway = new PutAway(startingPutAway({ budget, today, stillDue: (id) => stillDueFrom(id, monthOf(today)) }), stillDueFrom);
+    this.ages = new MoneyAges({ assignments: budget.assignments, budgeted: input.budgeted ?? [], today });
     this.saved = this.putAway.total();
     this.spentEarly = spentAhead(budget, today);
     this.ledger = new ForecastLedger(input.opening - this.saved, () => this.putAway.total());
   }
 
-  playUntil(to: IsoDate): void {
-    const { today } = this.input;
-    this.shareOut(today);
-    for (let date = today; date <= to; date = addDays(date, 1)) {
-      if (date.endsWith('-01')) this.missed.clear();
-      for (let item = this.expected.takeDueOn(date); item; item = this.expected.takeDueOn(date)) this.settle(item);
-      this.ledger.closeDay(date);
-    }
-  }
-
   private settle(item: Planned): void {
-    if (item.kind === 'scheduled') this.settleScheduled(item);
-    else if (item.kind === 'final') this.settleFinal(item);
-    else if (item.kind === 'share') this.putAwayShare(item);
-    else this.settleTarget(item);
+    switch (item.kind) {
+      case 'scheduled': {
+        this.settleScheduled(item);
+        break;
+      }
+      case 'final': {
+        this.settleFinal(item);
+        break;
+      }
+      case 'share': {
+        this.putAwayShare(item);
+        break;
+      }
+      case 'target': {
+        this.settleTarget(item);
+      }
+    }
   }
 
   private shareOut(date: IsoDate): void {
@@ -71,7 +72,8 @@ class ForecastPlay {
     const { assignments } = autoBudget({ budget: this.standing.budget, schedules: recurring, paid: this.paid, today: date });
     this.standing.assign(assignments);
     for (const { month, categoryId, amount } of assignments) this.ages.budget(categoryId, { month, date, amount });
-    for (const line of this.standing.linesIn(monthOf(date)).values()) this.putAwayLate(date, line);
+    const lines = this.standing.linesIn(monthOf(date));
+    for (const line of lines.values()) this.putAwayLate(date, line);
   }
 
   private putAwayLate(date: IsoDate, line: BudgetCategoryLine): void {
@@ -80,9 +82,9 @@ class ForecastPlay {
     const amount = this.putAway.stillToPutAway(line, month);
     if (amount === 0 || (amount > 0 && (day === null || day >= date))) return;
     const catchUp = Math.min(this.missed.get(line.id) ?? 0, Math.max(amount, 0));
-    addToTotal(this.missed, line.id, -catchUp);
+    addToTotal({ totals: this.missed, key: line.id, amount: -catchUp });
     if (catchUp > 0) this.ledger.makeUpShare(line.id, catchUp);
-    const spent = this.takeOnHand(date, line.id, amount);
+    const spent = this.takeOnHand({ date, categoryId: line.id, amount });
     this.putAway.add(line.id, amount);
     this.ledger.enter({ ...savingLine(date, line), amount: -amount, late: amount > 0, catchUp }, [spent]);
   }
@@ -96,26 +98,27 @@ class ForecastPlay {
     const short = paidParts.reduce((total, part) => total + part.short, 0);
     const amount = item.amount + fromSetAside;
     if (amount !== 0 || fromSetAside === 0) {
-      const late = item.expected < date;
+      const isLate = item.expected < date;
       this.ledger.enter(
-        { ...blankLine, date, name, kind: 'scheduled', recurringId, categoryId, late, amount, fromSetAside, short },
+        { ...blankLine, date, name, kind: 'scheduled', recurringId, categoryId, late: isLate, amount, fromSetAside, short },
         paidParts.flatMap((part) => part.spent),
       );
     }
+
     if (item.amount > 0 && !this.expected.hasMoreMoneyInOn(date)) this.shareOut(date);
   }
 
   private payPart(date: IsoDate, { categoryId, amount }: Planned['parts'][number]): { held: Minor; short: Minor; spent: Spent[] } {
-    if (amount >= 0 || categoryId === null) {
-      this.standing.spend(date, categoryId ?? (amount > 0 ? INCOME_CATEGORY_ID : null), amount);
+    if (categoryId === null || amount >= 0) {
+      this.standing.spend({ date, categoryId: categoryId ?? (amount > 0 ? INCOME_CATEGORY_ID : null), amount });
       return { held: 0, short: 0, spent: [] };
     }
     const line = this.standing.linesIn(monthOf(date)).get(categoryId);
     const available = this.standing.availableOn(date, categoryId);
-    const held = this.putAway.neededFor(-amount, categoryId, available);
-    const spent = this.takeOnHand(date, categoryId, -amount - held);
+    const held = this.putAway.neededFor({ amount: -amount, categoryId, available });
+    const spent = this.takeOnHand({ date, categoryId, amount: -amount - held });
     this.putAway.take(categoryId, held);
-    this.standing.spend(date, categoryId, amount);
+    this.standing.spend({ date, categoryId, amount });
     return { held, short: line ? Math.max(-amount - available, 0) : 0, spent: [spent] };
   }
 
@@ -123,7 +126,7 @@ class ForecastPlay {
     const categoryId = item.categoryId as string;
     const used = Math.min(this.putAway.in(categoryId), -item.amount);
     this.putAway.take(categoryId, used);
-    this.standing.spend(item.date, categoryId, -used);
+    this.standing.spend({ date: item.date, categoryId, amount: -used });
   }
 
   private putAwayShare(item: Planned): void {
@@ -134,7 +137,7 @@ class ForecastPlay {
     const short = asked - funded;
     this.missed.set(line.id, short);
     const amount = this.putAway.stillToPutAway(line, monthOf(date));
-    const spent = this.takeOnHand(date, line.id, amount);
+    const spent = this.takeOnHand({ date, categoryId: line.id, amount });
     this.putAway.add(line.id, amount);
     if (amount === 0 && short <= 0) return;
     this.ledger.enter({ ...savingLine(date, line), amount: 0 - amount, target: 0 - asked, funded, short }, [spent]);
@@ -146,19 +149,19 @@ class ForecastPlay {
     const available = Math.max(line.available, 0);
     const funded = Math.min(-target, available);
     const missing = -target - funded;
-    const alreadySpent = this.takeSpentEarly(date, line.id, missing);
-    const fromSetAside = this.putAway.neededFor(funded, line.id, available);
+    const alreadySpent = this.takeSpentEarly({ date, categoryId: line.id, missing });
+    const fromSetAside = this.putAway.neededFor({ amount: funded, categoryId: line.id, available });
     const amount = funded - fromSetAside;
-    const spent = this.takeOnHand(date, line.id, amount);
+    const spent = this.takeOnHand({ date, categoryId: line.id, amount });
     this.putAway.take(line.id, fromSetAside);
-    this.standing.spend(date, line.id, -funded);
+    this.standing.spend({ date, categoryId: line.id, amount: -funded });
     const gap = { alreadySpent, fromSetAside, short: missing - alreadySpent };
     this.ledger.enter({ ...blankLine, date, name, kind: 'target', categoryId: line.id, amount: 0 - amount, target, funded, ...gap }, [
       spent,
     ]);
   }
 
-  private takeSpentEarly(date: IsoDate, categoryId: string, missing: Minor): Minor {
+  private takeSpentEarly({ date, categoryId, missing }: { date: IsoDate; categoryId: string; missing: Minor }): Minor {
     if (monthOf(date) !== monthOf(this.input.today)) return 0;
     const early = this.spentEarly.get(categoryId) as Minor;
     const alreadySpent = Math.min(missing, early);
@@ -170,22 +173,39 @@ class ForecastPlay {
     return this.standing.linesIn(monthOf(date)).get(categoryId as string) as BudgetCategoryLine;
   }
 
-  private takeOnHand(date: IsoDate, categoryId: string, amount: Minor): Spent {
+  private takeOnHand({ date, categoryId, amount }: { date: IsoDate; categoryId: string; amount: Minor }): Spent {
     const onHand = this.standing.availableOn(date, categoryId) - this.putAway.in(categoryId);
-    return this.ages.spend(categoryId, date, amount, onHand);
+    return this.ages.spend({ categoryId, date, amount, onHand });
+  }
+
+  playUntil(to: IsoDate): void {
+    const { today } = this.input;
+    this.shareOut(today);
+    for (let date = today; date <= to; date = addDays(date, 1)) {
+      if (date.endsWith('-01')) this.missed.clear();
+      for (let item = this.expected.takeDueOn(date); item; item = this.expected.takeDueOn(date)) this.settle(item);
+      this.ledger.closeDay(date);
+    }
   }
 }
 
 export interface PlayedForecast {
   events: ForecastEvent[];
   days: ForecastDay[];
+
   saved: Minor;
+
   past: ForecastDay[];
 }
 
 export function playForward(input: ForecastInput, to: IsoDate): PlayedForecast {
   const play = new ForecastPlay(input, planUntil(input, to));
-  const past = pastDays(input, play.saved, longHeld(input.budget, addMonths(monthOf(input.today), -1)));
+  const lastMonth = addMonths(monthOf(input.today), -1);
+  const past = pastDays({
+    forecastInput: input,
+    saved: play.saved,
+    savedLastMonth: longHeld(input.budget, lastMonth),
+  });
   play.playUntil(to);
   return { events: play.ledger.events, days: play.ledger.days, saved: play.saved, past };
 }

@@ -1,8 +1,8 @@
 import {
-  matchesQuery,
+  isQueryMatch,
   type QueryNode,
   parseQuery,
-  createTransactionSchema,
+  newTransactionSchema,
   splitsSchema,
   transactionQuerySchema,
   bulkEditSchema,
@@ -14,7 +14,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { TransactionFilter } from '../../repository/index.ts';
 import { BadRequestError } from '../../errors.ts';
-import { type AppContext, idParam } from '../context.ts';
+import { type AppContext, idParameter } from '../context.ts';
 import { HttpStatus } from '../../http-status.ts';
 
 const DEFAULT_PAGE_SIZE = 100;
@@ -27,56 +27,73 @@ function readQuery(text: string | undefined) {
   return parsed;
 }
 
-async function idsMatching({ repository, automation }: AppContext, query: QueryNode, filter: TransactionFilter): Promise<string[]> {
+interface IdsMatchingInput {
+  appContext: AppContext;
+  query: QueryNode;
+  filter: TransactionFilter;
+}
+
+async function idsMatching({ appContext: { repository, automation }, query, filter }: IdsMatchingInput): Promise<string[]> {
   const [candidates, names] = await Promise.all([repository.transactions.searchable(filter), automation.names()]);
-  return candidates.filter((transaction) => matchesQuery(query, transaction, names)).map((transaction) => transaction.id);
+  return candidates.filter((transaction) => isQueryMatch({ query, item: transaction, names })).map((transaction) => transaction.id);
 }
 
 async function searchTransactions(context: AppContext, search: TransactionSearch) {
-  const { accountId, uncategorised, tag, potId, q, limit, cursor, ...ordered } = search;
+  const { accountId, uncategorised, tag, potId, q: queryText, limit, cursor, ...ordered } = search;
   const filter: TransactionFilter = { accountId, uncategorised: uncategorised === 'true', tag, potId };
-  const { query, order } = readQuery(q);
-  const ids = query ? await idsMatching(context, query, filter) : undefined;
+  const { query, order } = readQuery(queryText);
+  const ids = query ? await idsMatching({ appContext: context, query, filter }) : undefined;
   const sorting = order ? { sort: order.field, order: order.direction } : ordered;
-  return context.repository.transactions.pageTransactions({ ...filter, ids }, Number(limit ?? DEFAULT_PAGE_SIZE), cursor, sorting);
+  return context.repository.transactions.pageTransactions({
+    filter: { ...filter, ids },
+    limit: Number(limit ?? DEFAULT_PAGE_SIZE),
+    cursor,
+    transactionOrder: sorting,
+  });
 }
 
 export function editRoutes(context: AppContext) {
   const { repository, automation } = context;
   return new Hono()
-    .get('/transactions', zValidator('query', transactionQuerySchema), async (c) =>
-      c.json(await searchTransactions(context, c.req.valid('query')), HttpStatus.Ok),
+    .get('/transactions', zValidator('query', transactionQuerySchema), async (request) =>
+      request.json(await searchTransactions(context, request.req.valid('query')), HttpStatus.Ok),
     )
 
-    .post('/transactions', zValidator('json', createTransactionSchema), async (c) =>
-      c.json(await repository.transactionEdits.createTransaction(c.req.valid('json')), HttpStatus.Created),
+    .post('/transactions', zValidator('json', newTransactionSchema), async (request) =>
+      request.json(await repository.transactionEdits.createTransaction(request.req.valid('json')), HttpStatus.Created),
     )
 
-    .get('/transactions/:id/category-explanation', zValidator('param', idParam), async (c) =>
-      c.json(await automation.explain(c.req.valid('param').id), HttpStatus.Ok),
+    .get('/transactions/:id/category-explanation', zValidator('param', idParameter), async (request) =>
+      request.json(await automation.explain(request.req.valid('param').id), HttpStatus.Ok),
     )
 
-    .put('/transactions/:id/splits', zValidator('param', idParam), zValidator('json', splitsSchema), async (c) =>
-      c.json(await repository.splits.splitTransaction(c.req.valid('param').id, c.req.valid('json').splits), HttpStatus.Ok),
+    .put('/transactions/:id/splits', zValidator('param', idParameter), zValidator('json', splitsSchema), async (request) =>
+      request.json(
+        await repository.splits.splitTransaction(request.req.valid('param').id, request.req.valid('json').splits),
+        HttpStatus.Ok,
+      ),
     );
 }
 
 export function changeRoutes({ repository }: AppContext) {
   return new Hono()
-    .post('/transactions/bulk', zValidator('json', bulkEditSchema), async (c) =>
-      c.json(await repository.transactionEdits.bulkEdit(c.req.valid('json')), HttpStatus.Ok),
+    .post('/transactions/bulk', zValidator('json', bulkEditSchema), async (request) =>
+      request.json(await repository.transactionEdits.bulkEdit(request.req.valid('json')), HttpStatus.Ok),
     )
 
-    .post('/transactions/bulk-delete', zValidator('json', bulkDeleteSchema), async (c) =>
-      c.json(await repository.transactionEdits.bulkDelete(c.req.valid('json').ids), HttpStatus.Ok),
+    .post('/transactions/bulk-delete', zValidator('json', bulkDeleteSchema), async (request) =>
+      request.json(await repository.transactionEdits.bulkDelete(request.req.valid('json').ids), HttpStatus.Ok),
     )
 
-    .patch('/transactions/:id', zValidator('param', idParam), zValidator('json', updateTransactionSchema), async (c) =>
-      c.json(await repository.transactionEdits.updateTransaction(c.req.valid('param').id, c.req.valid('json')), HttpStatus.Ok),
+    .patch('/transactions/:id', zValidator('param', idParameter), zValidator('json', updateTransactionSchema), async (request) =>
+      request.json(
+        await repository.transactionEdits.updateTransaction(request.req.valid('param').id, request.req.valid('json')),
+        HttpStatus.Ok,
+      ),
     )
 
-    .delete('/transactions/:id', zValidator('param', idParam), async (c) => {
-      await repository.transactionEdits.deleteTransaction(c.req.valid('param').id);
-      return c.json({ ok: true }, HttpStatus.Ok);
+    .delete('/transactions/:id', zValidator('param', idParameter), async (request) => {
+      await repository.transactionEdits.deleteTransaction(request.req.valid('param').id);
+      return request.json({ ok: true }, HttpStatus.Ok);
     });
 }

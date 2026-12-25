@@ -15,26 +15,31 @@ import { ActivityPanel, type ActivityOf } from '../components/ActivityPanel.tsx'
 import { useReportRange } from '../components/ReportRangePicker.tsx';
 import { ReportHeading, totals } from '../components/ReportTable.tsx';
 import { formatDate, shortMonth } from '../format.ts';
+export { shortMonth } from '../format.ts';
 import { useCategories, useSpending } from '../queries.ts';
 import { PayeeReport } from './PayeeReport.tsx';
 import { Muted, PageHeader } from '../ui.tsx';
-
-export { shortMonth };
 
 interface Section {
   name: string;
   rows: { name: string; row: SpendingRow }[];
 }
 
-export function arrange(rows: SpendingRow[], groups: CategoryGroup[], categories: Category[]): Section[] {
+interface ArrangeInput {
+  rows: SpendingRow[];
+  groups: CategoryGroup[];
+  categories: Category[];
+}
+
+export function arrange({ rows, groups, categories }: ArrangeInput): Section[] {
   const byCategory = new Map(rows.map((row) => [row.categoryId, row]));
-  const sections: Section[] = [...groups]
-    .sort((a, b) => a.sortOrder - b.sortOrder)
+  const sections: Section[] = groups
+    .toSorted((first, second) => first.sortOrder - second.sortOrder)
     .map((group) => ({
       name: group.name,
       rows: categories
         .filter((category) => category.groupId === group.id && byCategory.has(category.id))
-        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .toSorted((first, second) => first.sortOrder - second.sortOrder)
         .map((category) => ({ name: category.name, row: byCategory.get(category.id) as SpendingRow })),
     }));
   const known = new Set(
@@ -47,7 +52,7 @@ export function arrange(rows: SpendingRow[], groups: CategoryGroup[], categories
 }
 
 const add = (rows: SpendingRow[], count: number) =>
-  Array.from({ length: count }, (_, index) => rows.reduce((total, row) => total + (row.amounts[index] as number), 0));
+  Array.from({ length: count }, (_item, index) => rows.reduce((total, row) => total + (row.amounts.at(index) as number), 0));
 
 const incomeRows = (rows: SpendingRow[]) =>
   [
@@ -65,12 +70,12 @@ function SpendingTable() {
   const data = report.data ?? { months: [], rows: [], income: [] };
   const months = data.months;
   const income = incomeRows(data.income);
-  const sections = arrange(data.rows, categories.data?.groups ?? [], categories.data?.categories ?? []);
-  const any = income.length + sections.length > 0;
+  const sections = arrange({ rows: data.rows, groups: categories.data?.groups ?? [], categories: categories.data?.categories ?? [] });
+  const isAny = income.length + sections.length > 0;
   const cameIn = add(data.income, months.length);
   const spent = add(data.rows, months.length);
 
-  const drill = (kind: ReportKind, name: string, items: Section['rows']) => ({
+  const drill = ({ kind, name, items }: { kind: ReportKind; name: string; items: Section['rows'] }) => ({
     name,
     months,
     open: (month: string | null) => {
@@ -87,21 +92,21 @@ function SpendingTable() {
     <Fragment key={`${kind}-${section.name}`}>
       <tr className="app-table-group" data-testid={`${kind === 'income' ? 'income' : 'group'}-${section.name}`}>
         <td className="sticky-left">{section.name}</td>
-        {totals(
-          add(
+        {totals({
+          amounts: add(
             section.rows.map((item) => item.row),
             months.length,
           ),
-          true,
-          drill(kind, section.name, section.rows),
-        )}
+          strong: true,
+          drill: drill({ kind, name: section.name, items: section.rows }),
+        })}
       </tr>
       {section.rows.map((item) => (
         <tr key={String(item.row.categoryId)} data-testid={`${kind === 'income' ? 'income' : 'row'}-${item.name}`}>
           <td className="sticky-left" style={{ paddingLeft: 24 }}>
             {item.name}
           </td>
-          {totals(item.row.amounts, false, drill(kind, item.name, [item]))}
+          {totals({ amounts: item.row.amounts, strong: false, drill: drill({ kind, name: item.name, items: [item] }) })}
         </tr>
       ))}
     </Fragment>
@@ -119,8 +124,8 @@ function SpendingTable() {
           <Spin size="small" />
         </Flex>
       )}
-      {report.data && !any && <Muted>No spending or income between these dates.</Muted>}
-      {any && (
+      {report.data && !isAny && <Muted>No spending or income between these dates.</Muted>}
+      {isAny && (
         <div className="app-table-wrap">
           <table className="app-table" style={{ minWidth: 600 }} aria-label="Spending by category and month">
             <thead>
@@ -144,14 +149,11 @@ function SpendingTable() {
             <tfoot>
               <tr data-testid="row-total">
                 <th className="sticky-left">Total spent</th>
-                {totals(spent, true)}
+                {totals({ amounts: spent, strong: true })}
               </tr>
               <tr data-testid="row-left">
                 <th className="sticky-left">Income less spending</th>
-                {totals(
-                  cameIn.map((amount, index) => amount - (spent[index] as number)),
-                  true,
-                )}
+                {totals({ amounts: cameIn.map((amount, index) => amount - (spent.at(index) as number)), strong: true })}
               </tr>
             </tfoot>
           </table>
@@ -170,10 +172,10 @@ function SpendingTable() {
 const TABS = ['spending', 'payees'] as const;
 
 export function ReportsPage() {
-  const [params, setParams] = useSearchParams();
-  const tab = TABS.find((value) => value === params.get('tab')) ?? 'spending';
-  if (params.get('tab') === 'forecast') {
-    const rest = new URLSearchParams(params);
+  const [parameters, setParameters] = useSearchParams();
+  const tab = TABS.find((value) => value === parameters.get('tab')) ?? 'spending';
+  if (parameters.get('tab') === 'forecast') {
+    const rest = new URLSearchParams(parameters);
     rest.delete('tab');
     return <Navigate to={`/forecast?${rest}`} replace />;
   }
@@ -183,9 +185,9 @@ export function ReportsPage() {
       <Tabs
         activeKey={tab}
         onTabClick={(value) => {
-          const next = new URLSearchParams(params);
+          const next = new URLSearchParams(parameters);
           next.set('tab', value);
-          setParams(next);
+          setParameters(next);
         }}
         destroyOnHidden
         items={[

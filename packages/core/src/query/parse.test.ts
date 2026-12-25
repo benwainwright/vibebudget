@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesQuery, parseQuery, type QueryNode, type Searchable } from './index.ts';
+import { isQueryMatch, parseQuery, type QueryNode, type Searchable } from './index.ts';
 
 const names = {
   accounts: new Map([['acc-1', 'Current']]),
@@ -34,7 +34,7 @@ const error = (text: string) => {
 describe('parseQuery', () => {
   it('reads nothing as no query', () => {
     expect(parseQuery('  ')).toEqual({ ok: true, query: null });
-    expect(matchesQuery(null, item(), names)).toBe(true);
+    expect(isQueryMatch({ query: null, item: item(), names })).toBe(true);
   });
 
   it('binds and tighter than or, takes and as read, and groups with brackets', () => {
@@ -48,8 +48,9 @@ describe('parseQuery', () => {
       left: { type: 'not', node: { type: 'or', left: { type: 'text', value: 'a' }, right: { type: 'text', value: 'b c' } } },
       right: { type: 'compare', field: 'payee', operator: '=', value: 'x' },
     });
+
     expect(query('memo')).toEqual({ type: 'text', value: 'memo' });
-    expect(query('AMOUNT >= £1,200.5')).toEqual({ type: 'compare', field: 'amount', operator: '>=', value: 120050 });
+    expect(query('AMOUNT >= £1,200.5')).toEqual({ type: 'compare', field: 'amount', operator: '>=', value: 120_050 });
   });
 
   it('checks values against their field', () => {

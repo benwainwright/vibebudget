@@ -44,9 +44,9 @@ export function MatchPreview({ query }: { query: string }) {
           rowKey="id"
           dataSource={result.examples}
           columns={[
-            { key: 'date', render: (_, transaction) => formatDate(transaction.date) },
-            { key: 'payee', render: (_, transaction) => originalPayee(transaction) },
-            { key: 'amount', align: 'right', render: (_, transaction) => <Amount value={transaction.amount} /> },
+            { key: 'date', render: (_item, transaction) => formatDate(transaction.date) },
+            { key: 'payee', render: (_item, transaction) => originalPayee(transaction) },
+            { key: 'amount', align: 'right', render: (_item, transaction) => <Amount value={transaction.amount} /> },
           ]}
         />
       )}

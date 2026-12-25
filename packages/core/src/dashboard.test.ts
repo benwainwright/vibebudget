@@ -13,7 +13,7 @@ const schedule = (fields: Partial<RecurringTransaction> & { id: string }): Recur
   isSalary: false,
   ...fields,
 });
-const pay = schedule({ id: 'pay', isSalary: true, amount: 300000, anchorDate: '2026-11-25' });
+const pay = schedule({ id: 'pay', isSalary: true, amount: 300_000, anchorDate: '2026-11-25' });
 
 describe('payPeriod', () => {
   it('runs from the last pay day to the day before the next', () => {
@@ -30,16 +30,20 @@ describe('payPeriod', () => {
   });
 });
 
+const line = (id: string, available: number) => ({ id, name: id, available }) as BudgetMonth['groups'][number]['categories'][number];
+
+const month = (available: Record<string, number>) =>
+  ({ groups: [{ categories: Object.entries(available).map(([id, amount]) => line(id, amount)) }] }) as unknown as BudgetMonth;
+
 describe('billsAtRisk', () => {
-  const line = (id: string, available: number) => ({ id, name: id, available }) as BudgetMonth['groups'][number]['categories'][number];
   const budget = {
-    groups: [{ categories: [line('rent', 50000), line('gym', 5000), line('phone', -1000), line('fun', 0)] }],
+    groups: [{ categories: [line('rent', 50_000), line('gym', 5000), line('phone', -1000), line('fun', 0)] }],
   } as unknown as BudgetMonth;
   const period = { from: '2026-11-25', to: '2026-12-24', fromPay: true };
 
   it('lists categories that cannot cover the bills still to pay this period', () => {
     const recurring = [
-      schedule({ id: 'Rent', categoryId: 'rent', amount: -100000, anchorDate: '2026-12-20' }),
+      schedule({ id: 'Rent', categoryId: 'rent', amount: -100_000, anchorDate: '2026-12-20' }),
       schedule({ id: 'Gym', categoryId: 'gym', amount: -3500, anchorDate: '2026-12-03' }),
       schedule({ id: 'Phone', categoryId: 'phone', amount: -2000, anchorDate: '2026-12-01' }),
       schedule({ id: 'Paid', categoryId: 'phone', amount: -2000, anchorDate: '2026-12-02' }),
@@ -48,7 +52,7 @@ describe('billsAtRisk', () => {
       schedule({ id: 'Gone', categoryId: 'deleted', amount: -500, anchorDate: '2026-12-10' }),
       schedule({ id: 'Vague', categoryId: 'fun', amount: null, anchorDate: '2026-12-10' }),
     ];
-    const risks = billsAtRisk(budget, recurring, [{ recurringId: 'Paid', date: '2026-12-02' }], period, '2026-12-16');
+    const risks = billsAtRisk({ budget, recurring, matches: [{ recurringId: 'Paid', date: '2026-12-02' }], period, today: '2026-12-16' });
     expect(risks).toEqual([
       {
         categoryId: 'phone',
@@ -61,30 +65,30 @@ describe('billsAtRisk', () => {
       {
         categoryId: 'rent',
         name: 'rent',
-        available: 50000,
-        needed: 100000,
-        short: 50000,
-        payments: [{ recurringId: 'Rent', name: 'Rent', date: '2026-12-20', amount: -100000, status: 'due' }],
+        available: 50_000,
+        needed: 100_000,
+        short: 50_000,
+        payments: [{ recurringId: 'Rent', name: 'Rent', date: '2026-12-20', amount: -100_000, status: 'due' }],
       },
     ]);
   });
 
   it('pays bills after this month from what the later month has of its own first', () => {
-    const month = (available: Record<string, number>) =>
-      ({ groups: [{ categories: Object.entries(available).map(([id, amount]) => line(id, amount)) }] }) as unknown as BudgetMonth;
     const recurring = ['covered', 'part', 'over', 'leftover', 'taken'].flatMap((id) => [
       schedule({ id: `${id} Dec`, categoryId: id, amount: -1000, anchorDate: '2026-12-29', frequency: 'once' }),
       schedule({ id: `${id} Jan`, categoryId: id, amount: -5000, anchorDate: '2027-01-08', frequency: 'once' }),
     ]);
+
     recurring.push(schedule({ id: 'paid Jan', categoryId: 'paid', amount: -5000, anchorDate: '2027-01-08', frequency: 'once' }));
-    const risks = billsAtRisk(
-      month({ covered: 1000, part: 1000, over: -9000, leftover: 6000, taken: 1000, paid: 0 }),
+    const risks = billsAtRisk({
+      budget: month({ covered: 1000, part: 1000, over: -9000, leftover: 6000, taken: 1000, paid: 0 }),
       recurring,
-      [],
-      { from: '2026-12-23', to: '2027-01-21', fromPay: true },
-      '2026-12-23',
-      month({ covered: 6000, part: 4000, over: 5000, leftover: 6000, taken: 500, paid: 5000 }),
-    );
+      matches: [],
+      period: { from: '2026-12-23', to: '2027-01-21', fromPay: true },
+      today: '2026-12-23',
+
+      later: month({ covered: 6000, part: 4000, over: 5000, leftover: 6000, taken: 500, paid: 5000 }),
+    });
     expect(risks.map((risk) => [risk.name, risk.needed, risk.short, risk.payments.map((payment) => payment.amount)])).toEqual([
       ['over', 1000, 1000, [-1000]],
       ['part', 3000, 2000, [-1000, -2000]],
@@ -94,7 +98,7 @@ describe('billsAtRisk', () => {
 
   it('leaves out payments from before a schedule starts', () => {
     const recurring = [schedule({ id: 'New', categoryId: 'fun', amount: -500, anchorDate: '2027-01-10' })];
-    expect(billsAtRisk(budget, recurring, [], period, '2026-12-16')).toEqual([]);
+    expect(billsAtRisk({ budget, recurring, matches: [], period, today: '2026-12-16' })).toEqual([]);
   });
 
   it('orders payments in a category, and categories with the same first date by name', () => {
@@ -104,9 +108,9 @@ describe('billsAtRisk', () => {
       schedule({ id: 'C', categoryId: 'fun', amount: -100, anchorDate: '2026-12-18' }),
       schedule({ id: 'D', categoryId: 'phone', amount: -100, anchorDate: '2026-12-18' }),
       schedule({ id: 'E', categoryId: 'gym', amount: -100, anchorDate: '2026-12-18', frequency: 'weekly' }),
-      schedule({ id: 'F', categoryId: 'rent', amount: -60000, anchorDate: '2026-12-18' }),
+      schedule({ id: 'F', categoryId: 'rent', amount: -60_000, anchorDate: '2026-12-18' }),
     ];
-    const risks = billsAtRisk(budget, recurring, [], period, '2026-12-16');
+    const risks = billsAtRisk({ budget, recurring, matches: [], period, today: '2026-12-16' });
     expect(risks.map((risk) => [risk.name, risk.payments.map((payment) => payment.name)])).toEqual([
       ['fun', ['C', 'A', 'B']],
       ['phone', ['D']],
@@ -120,8 +124,9 @@ describe('upcomingPayments', () => {
     const recurring = [
       schedule({ id: 'Gym', amount: -3500, anchorDate: '2026-10-18' }),
       schedule({ id: 'Bins', amount: -1000, anchorDate: '2026-11-18', frequency: 'once' }),
-      schedule({ id: 'Rent', amount: -100000, anchorDate: '2026-10-01' }),
+      schedule({ id: 'Rent', amount: -100_000, anchorDate: '2026-10-01' }),
       schedule({ id: 'Phone', anchorDate: '2026-10-21' }),
+
       schedule({ id: 'New', amount: -100, anchorDate: '2026-12-12', frequency: 'weekly' }),
       schedule({ id: 'Moved', amount: -100, anchorDate: '2026-01-10', query: 'date >= 2026-12-11' }),
       schedule({ id: 'Unscheduled', amount: -100 }),
@@ -130,7 +135,9 @@ describe('upcomingPayments', () => {
       { recurringId: 'Rent', date: '2026-12-01' },
       { recurringId: 'Phone', date: '2026-11-20' },
     ];
-    expect(upcomingPayments(recurring, matches, '2026-12-15').map((payment) => [payment.date, payment.name, payment.status])).toEqual([
+    expect(
+      upcomingPayments({ recurring, matches, today: '2026-12-15' }).map((payment) => [payment.date, payment.name, payment.status]),
+    ).toEqual([
       ['2026-11-18', 'Bins', 'late'],
       ['2026-11-18', 'Gym', 'late'],
       ['2026-12-12', 'New', 'late'],
@@ -144,7 +151,7 @@ describe('upcomingPayments', () => {
     const changes = [{ due: '2027-02-18', date: '2027-02-10', amount: -4000, splits: [] }];
     const recurring = [schedule({ id: 'Gym', amount: -3500, anchorDate: '2026-11-18', changes })];
     const dates = (from: string, to: string) =>
-      upcomingPayments(recurring, [], '2026-12-15', { from, to }).map((payment) => [payment.date, payment.status]);
+      upcomingPayments({ recurring, matches: [], today: '2026-12-15', from, to }).map((payment) => [payment.date, payment.status]);
     expect(dates('2026-12-15', '2027-01-18')).toEqual([
       ['2026-11-18', 'late'],
       ['2026-12-18', 'due'],
