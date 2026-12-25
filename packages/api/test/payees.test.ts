@@ -73,6 +73,15 @@ describe('payees', () => {
     ]);
   });
 
+  it('remembers the category of a payee with quotes and backslashes in its name', async () => {
+    const group = (await monzoApp.call('POST', '/groups', { name: 'Spending' })).body;
+    const food = (await monzoApp.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body;
+    const account = (await monzoApp.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
+    const payee = String.raw`the "corner" shop\cafe`;
+    await monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', payee, amount: -100, categoryId: food.id });
+    expect([...(await monzoApp.repository.payees.payeeCategories([payee]))]).toEqual([[payee, food.id]]);
+  });
+
   it('tags payees, which rules and searches find with payee.tag, and keeps the tags when payees merge', async () => {
     const { food, spend } = await seed();
     await spend('The Crown');
