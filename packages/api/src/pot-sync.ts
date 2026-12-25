@@ -2,6 +2,7 @@ import {
   DEFAULT_POT_SETTINGS,
   formatMoney,
   planPots,
+  potMonth,
   potOf,
   toIsoDate,
   type Account,
@@ -26,6 +27,7 @@ const LOCK_KEY = 'potSyncLock';
 export const POT_SYNC_LOCK = { holdMs: 120_000, waitMs: 25_000, pollMs: 500 };
 /** How many past transfers the pots page shows. */
 const RECENT_TRANSFERS = 20;
+const HOUR_MS = 60 * 60_000;
 
 export interface PotAccount {
   id: string;
@@ -196,6 +198,14 @@ export class PotSync {
    */
   async run({ justSynced = false } = {}): Promise<PotSyncResult> {
     return this.inTurn(undefined, justSynced);
+  }
+
+  /** Whether the pots began holding a new month's money within the last hour, so it's due to move now. */
+  async newMonthDue(): Promise<boolean> {
+    const { enabled, rolloverDays } = await this.settings();
+    const now = this.now();
+    const monthAt = (moment: Date) => potMonth(toIsoDate(moment), rolloverDays);
+    return enabled && monthAt(now) !== monthAt(new Date(now.getTime() - HOUR_MS));
   }
 
   /**

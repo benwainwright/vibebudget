@@ -17,7 +17,8 @@
   ],
   "crons": [
     { "path": "/api/cron/quick-sync", "schedule": "* * * * *" },
-    { "path": "/api/cron/sync", "schedule": "0 18 * * *" }
+    { "path": "/api/cron/sync", "schedule": "0 18 * * *" },
+    { "path": "/api/cron/midnight", "schedule": "0 0,23 * * *" }
   ],
   "git": { "deploymentEnabled": false }
 }

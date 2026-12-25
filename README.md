@@ -285,7 +285,9 @@ to build the app, and Vercel does the rest.
 - Every other path serves `index.html`, so the app's routes work on reload.
 - Vercel Cron calls `/api/cron/quick-sync` every minute, which needs Vercel's
   Pro plan, and `/api/cron/sync` every day at 18:00 UTC (6pm in winter, 7pm in
-  British Summer Time).
+  British Summer Time). It also calls `/api/cron/midnight` at 23:00 and 00:00
+  UTC, one of which is midnight in London: when a new month's money is due in
+  the pots, that one syncs and moves it.
 - Git deploys are turned off (`git.deploymentEnabled`), so production only
   changes when CI has passed or when you deploy by hand.
 

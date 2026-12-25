@@ -100,7 +100,8 @@ export function PotsPanel() {
           <>
             <Muted>
               Choose a pot for a group or category on <Link to="/budget">the budget</Link>, and the money available in it is kept in that
-              pot. Money you assign to later months is kept in the later pot until it’s needed.
+              pot. Money you assign to later months is kept in the later pot until the month begins, at midnight on the 1st, or as many days
+              earlier as you choose.
             </Muted>
             {data.error && <Alert type="error" title="Couldn’t read your pots from Monzo" description={data.error} />}
             {!data.error && data.pots.length === 0 && (

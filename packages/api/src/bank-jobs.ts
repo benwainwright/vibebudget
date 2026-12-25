@@ -160,7 +160,7 @@ export function bankJobs({ deps, person, repository, bank, pots, autoBudgeter, w
     const results = await bank.syncAll({ full: true });
     const origin = address;
     const autoBudget = await autoBudgeter.afterSync(results, 'daily sync', new URL(origin).origin, before);
-    // Daily, so money moves out of the later pot when a new month is near. Auto budget has already synced the pots.
+    // Daily, in case money for a new month couldn't move at midnight. Auto budget has already synced the pots.
     const potResult = autoBudget
       ? autoBudget.pots
       : await pots.run({ justSynced: true }).catch((error: Error) => ({ error: error.message }));
@@ -169,6 +169,9 @@ export function bankJobs({ deps, person, repository, bank, pots, autoBudgeter, w
     const warned = await warnings.check(new URL(origin).origin);
     return { results, pots: potResult, webhooks, warned, ...(autoBudget ? { autoBudget } : {}) };
   };
+
+  /** The daily sync, early: on the night the pots start holding a new month's money, so it moves straight away. */
+  const midnightSync = async (address: string) => ((await pots.newMonthDue()) ? dailySync(address) : { results: [] });
 
   /**
    * Records a transaction Monzo's webhook sent, as pending until it settles
@@ -241,7 +244,7 @@ export function bankJobs({ deps, person, repository, bank, pots, autoBudgeter, w
     }
   };
 
-  return { webhookStatuses, registerWebhooks, quickSync, dailySync, webhook };
+  return { webhookStatuses, registerWebhooks, quickSync, dailySync, midnightSync, webhook };
 }
 
 export type BankJobs = ReturnType<typeof bankJobs>;

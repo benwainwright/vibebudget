@@ -14,6 +14,19 @@ import { type AppDependencies, appAddress, bearer } from './context.ts';
  */
 export function backgroundRoutes(deps: AppDependencies, people: People, jobsOf: (person: Person) => Promise<BankJobs>) {
   const { watch } = deps;
+  /** Runs a job for each person in turn, and says how each went. */
+  const forEveryone = async (name: string, job: (jobs: BankJobs) => Promise<object>) => {
+    const reports = [];
+    for (const person of await people.list()) {
+      try {
+        reports.push({ person: person.id, ...(await job(await jobsOf(person))) });
+      } catch (error) {
+        logEvent('sync', `${name} sync failed`, { person: person.id, error: (error as Error).message });
+        reports.push({ person: person.id, error: (error as Error).message });
+      }
+    }
+    return reports;
+  };
   return (
     new Hono()
       // Vercel Cron calls these with "Authorization: Bearer $CRON_SECRET".
@@ -50,18 +63,12 @@ export function backgroundRoutes(deps: AppDependencies, people: People, jobsOf: 
       })
 
       // Every day: the same for every account, looking back over the last few weeks.
-      .get('/cron/sync', async (c) => {
-        const reports = [];
-        for (const person of await people.list()) {
-          try {
-            reports.push({ person: person.id, ...(await (await jobsOf(person)).dailySync(appAddress(deps, c))) });
-          } catch (error) {
-            logEvent('sync', 'Daily sync failed', { person: person.id, error: (error as Error).message });
-            reports.push({ person: person.id, error: (error as Error).message });
-          }
-        }
-        return c.json({ people: reports }, 200);
-      })
+      .get('/cron/sync', async (c) => c.json({ people: await forEveryone('Daily', (jobs) => jobs.dailySync(appAddress(deps, c))) }, 200))
+
+      // At 23:00 and 00:00 UTC, as one of them is midnight in London: moves the new month's money for whoever's is due.
+      .get('/cron/midnight', async (c) =>
+        c.json({ people: await forEveryone('Midnight', (jobs) => jobs.midnightSync(appAddress(deps, c))) }, 200),
+      )
 
       /**
        * Monzo calls this as each transaction happens, and each time one changes,

@@ -259,6 +259,49 @@ describe('pots', () => {
     error.mockRestore();
   });
 
+  it('moves a new month’s money at midnight in London, summer and winter, or that many days early', async () => {
+    await link();
+    const { rent } = await setUpBudget();
+    const night = async (at: string) => {
+      m.setNow(new Date(at));
+      return ownersReport<{ pots?: { made: { amount: number }[] } }>((await m.cron('midnight')).response);
+    };
+    expect((await m.cron('midnight', 'wrong')).response.status).toBe(403);
+
+    // Switched off, nothing moves.
+    await m.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' });
+    expect(await night('2027-01-01T00:00:10Z')).toEqual({ results: [] });
+
+    m.setNow(new Date('2026-12-31T12:00:00Z'));
+    await m.call('PATCH', '/pots/settings', { enabled: true });
+    await m.call('POST', '/pots/sync');
+    expect(await potBalances()).toMatchObject({ Bills: 50000, Later: 30000 });
+
+    // In winter 23:00 UTC is still the month before, and midnight is the new one.
+    expect(await night('2026-12-31T23:00:10Z')).toEqual({ results: [] });
+    expect((await night('2027-01-01T00:00:10Z')).pots?.made.length).toBeGreaterThan(0);
+    expect(await potBalances()).toMatchObject({ Bills: 80000, Later: 0 });
+    // Other nights do nothing.
+    expect(await night('2027-01-02T00:00:10Z')).toEqual({ results: [] });
+
+    // In summer midnight is 23:00 UTC.
+    await m.call('PUT', `/budget/2027-07/categories/${rent.id}`, { amount: 1000 });
+    m.setNow(new Date('2027-06-30T12:00:00Z'));
+    await m.call('POST', '/pots/sync');
+    expect(await potBalances()).toMatchObject({ Bills: 80000, Later: 1000 });
+    expect((await night('2027-06-30T23:00:10Z')).pots?.made).toHaveLength(2);
+    expect(await potBalances()).toMatchObject({ Bills: 81000, Later: 0 });
+    expect(await night('2027-07-01T00:00:10Z')).toEqual({ results: [] });
+
+    // Two days early, it moves as the 30th begins.
+    await m.call('PUT', `/budget/2027-08/categories/${rent.id}`, { amount: 2000 });
+    await m.call('PATCH', '/pots/settings', { rolloverDays: 2 });
+    expect(await night('2027-07-28T23:00:10Z')).toEqual({ results: [] });
+    expect((await night('2027-07-29T23:00:10Z')).pots).toBeDefined();
+    expect(await potBalances()).toMatchObject({ Bills: 83000, Later: 0 });
+    expect(await night('2027-07-31T23:00:10Z')).toEqual({ results: [] });
+  });
+
   it('shows money moved in and out of a pot as a transfer, in the account and in the pot', async () => {
     const accountId = await link();
     await m.bank.movePot(accountId, 'pot_mock_holiday', -2500, 'out');
