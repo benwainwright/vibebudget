@@ -1,13 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { openPassStore, takeRuns } from '../pass-store.ts';
 import { readOutput, runQuietly } from '../run-command.ts';
-import type { TestTools } from '../run-tests.ts';
 import { describeSurroundings } from '../surroundings.ts';
+import type { HookTools } from '../validate-change.ts';
 
 const INSTALLED_PACKAGES = 'node_modules/.package-lock.json';
 const PASSED_TESTS = 'node_modules/.cache/passed-tests';
 
-export const tools: TestTools = {
+export const tools: HookTools = {
+  approvedConfig: process.env['APPROVED_CONFIG'] ?? '',
   readGit: async (options) => readOutput({ name: `git ${options.join(' ')}`, command: 'git', options }),
   readSource: (path) => readFileSync(path, 'utf8'),
   isThere: existsSync,

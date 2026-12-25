@@ -20,6 +20,7 @@ interface Setup {
   passes?: Map<string, Pass>;
   sources?: Map<string, string>;
   editDuringTests?: string;
+  approvedConfig?: string;
 }
 
 const validate = async ({
@@ -29,6 +30,7 @@ const validate = async ({
   passes = new Map(),
   sources = new Map(SOURCES),
   editDuringTests,
+  approvedConfig = '',
 }: Setup) => {
   const ran: string[] = [];
   const lines: string[] = [];
@@ -42,6 +44,7 @@ const validate = async ({
     });
   };
   const isValid = await isStagedChangeValid({
+    approvedConfig,
     readGit: (options) => {
       if (options[0] === 'ls-files') return Promise.resolve([...sources.keys(), 'gone.ts', ''].join('\0'));
       return Promise.resolve(options.includes('--cached') ? staged : unstaged);
@@ -99,9 +102,20 @@ test('says when only the closest tests run, and when files changed after staging
 
 test('runs nothing for a deleted document, or for a file with no tests that fails to lint', async () => {
   await expect(validate({ staged: 'D\0README.md\0' })).resolves.toMatchObject({ isValid: true, ran: [] });
-  const { isValid, printed } = await validate({ staged: 'M\0eslint.config.js\0', failing: ['scripts/lint-edit.sh'] });
+  const { isValid, printed } = await validate({
+    staged: 'M\0eslint.config.js\0',
+    approvedConfig: 'eslint.config.js',
+    failing: ['scripts/lint-edit.sh'],
+  });
   expect(isValid).toBe(false);
   expect(printed).toContain('scripts/lint-edit.sh is unhappy');
+});
+
+test('stops before any check when the lint rules change without approval', async () => {
+  const { isValid, ran, printed } = await validate({ staged: 'M\0eslint.config.js\0' });
+  expect(isValid).toBe(false);
+  expect(ran).toEqual([]);
+  expect(printed).toContain('unless the user has approved the change');
 });
 
 test('has nothing to do when nothing is staged', async () => {

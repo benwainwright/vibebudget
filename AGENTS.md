@@ -43,6 +43,10 @@ Use npm workspaces and Node.js >=22.
   The pre-commit hook handles local validation.
 - Do not run additional validation before committing.
 - NEVER bypass the pre-commit hook or disable its checks.
+- Do not change `eslint.config.js` or `tsconfig.base.json` unless
+  the user has approved that change. The pre-commit hook stops such
+  commits and says how to commit an approved one. Never use that
+  without the user's explicit approval.
 - Fix pre-commit failures and retry the commit.
 - Push successful commits to mainline without seeking approval.
 - Synchronise with remote changes before pushing.
