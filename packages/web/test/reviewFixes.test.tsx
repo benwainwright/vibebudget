@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateMoneyInput } from '../src/lib/money-input.ts';
 import { assignInBudget, moveInBudget } from '../src/budget/assign-in-budget.ts';
 import { partlyFundedBy, shownGroups } from '../src/budget/shown-groups.ts';
-import { deleteWarning } from '../src/components/TransactionRow/delete-warning.ts';
-import { account, choose, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
+import { closeDialog, emptyBudget, mockApi, renderApp } from './harness.tsx';
 
 const line = ({ id, name, extra = {} }: { id: string; name: string; extra?: Record<string, unknown> }) => ({
   id,
@@ -22,11 +21,14 @@ const line = ({ id, name, extra = {} }: { id: string; name: string; extra?: Reco
   available: 0,
   ...extra,
 });
+
 const budget = (month: string, categories: ReturnType<typeof line>[]) => ({
   ...emptyBudget(month),
   readyToAssign: 1000,
   groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories }],
 });
+
+const needs = (extra: Record<string, unknown>, month = '2099-01') => partlyFundedBy(line({ id: 'a', name: 'A', extra }), month);
 
 describe('amounts typed as changes or sums', () => {
   it('adds, takes away, and works out sums', () => {
@@ -72,8 +74,6 @@ describe('amounts typed as changes or sums', () => {
     expect(api.requests.filter((request) => request.method !== 'GET')).toEqual([]);
   });
 });
-
-const needs = (extra: Record<string, unknown>, month = '2099-01') => partlyFundedBy(line({ id: 'a', name: 'A', extra }), month);
 
 describe('the budget', () => {
   it('moves money between categories in the cached budget', () => {
@@ -355,253 +355,4 @@ describe('the budget', () => {
     renderApp('/move/rent?month=2026-11');
     expect(await within(await screen.findByRole('dialog', { name: 'Move money' })).findByText('Budget broke')).toBeInTheDocument();
   });
-});
-
-const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
-const categories = [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
-const tx = (id: string, extra: Record<string, unknown> = {}) => ({
-  id,
-  accountId: 'acc-1',
-  date: '2026-12-02',
-  amount: -120_000,
-  payee: id,
-  memo: '',
-  note: '',
-  tags: [],
-  categoryId: null,
-  transferAccountId: null,
-  source: 'manual',
-  recurringId: null,
-  splits: [],
-  ...extra,
-});
-
-describe('transactions', () => {
-  it('warns what deleting a transaction also does', () => {
-    const accounts = [account({ id: 'acc-2', name: 'Savings' })] as never;
-    expect(deleteWarning(tx('', { transferAccountId: 'acc-2', source: 'bank' }) as never, accounts)).toBe(
-      'Delete this transaction? Its other side in Savings goes too, or needs a category if it came from the bank. It won’t be imported again, so this account’s balance will no longer match the bank’s.',
-    );
-    expect(deleteWarning(tx('Shop') as never, undefined)).toBe('Delete Shop?');
-  });
-
-  it('edits a transaction’s date, payee, amount and memo', async () => {
-    let saved = [
-      tx('Landlord'),
-      tx('Split shop', {
-        categoryId: 'split',
-        amount: -1000,
-        splits: [
-          { categoryId: 'rent', amount: -500, payee: '', transferAccountId: null },
-          { categoryId: 'rent', amount: -500, payee: '', transferAccountId: null },
-        ],
-      }),
-      tx('ATM', { categoryId: 'transfer', transferAccountId: 'acc-2', amount: -2000 }),
-      tx('Wages', { amount: 5000, date: '2026-12-01' }),
-    ];
-    const api = mockApi({
-      'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Cash' })],
-      'GET /api/categories': { groups, categories },
-      'GET /api/transactions': () => page(saved),
-      'PATCH /api/transactions/Landlord': ({ body }: { body: Record<string, unknown> }) => {
-        saved = saved.map((row) => (row.id === 'Landlord' ? { ...row, ...body } : row));
-        return saved[0];
-      },
-      'PATCH /api/transactions/Wages': () => saved[3],
-      'PATCH /api/transactions/ATM': () => saved[2],
-    });
-    const { user } = renderApp('/transactions');
-    const edit = async (name: string) => {
-      await user.click(await screen.findByRole('button', { name: `More for ${name}` }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-      return screen.findByRole('form', { name: 'Edit transaction' });
-    };
-
-    let form = await edit('Split shop');
-    expect(within(form).getByLabelText('Amount')).toBeDisabled();
-    expect(within(form).getByText(/Undo the split to change the amount/)).toBeInTheDocument();
-    await closeDialog(user);
-    await waitFor(() => {
-      expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument();
-    });
-    form = await edit('ATM');
-    expect(within(form).getByText(/its other side in Cash changes to match/)).toBeInTheDocument();
-    await closeDialog(user);
-    await waitFor(() => {
-      expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument();
-    });
-
-    form = await edit('Landlord');
-    const amount = within(form).getByLabelText('Amount');
-    await user.clear(amount);
-    await user.type(amount, 'lots');
-    await user.click(within(form).getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Enter an amount, like 12.50')).toBeInTheDocument();
-    expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(0);
-
-    await user.clear(amount);
-    await user.type(amount, '1250');
-    await user.click(within(form).getByRole('radio', { name: 'Inflow' }).closest('label')!);
-    const date = within(form).getByLabelText(/^Date/);
-    await user.clear(date);
-    await user.type(date, '2026-12-03');
-    await user.clear(within(form).getByLabelText('Payee'));
-    await user.type(within(form).getByLabelText('Payee'), ' Refund ');
-    await user.type(within(form).getByLabelText('Memo'), ' Deposit back ');
-    await user.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({
-        date: '2026-12-03',
-        payee: 'Refund',
-        memo: 'Deposit back',
-        note: '',
-        tags: [],
-        amount: 125_000,
-      });
-    });
-    expect(await screen.findByTestId('transaction-Refund')).toBeInTheDocument();
-
-    await edit('Wages');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/Wages')[0]?.body).toMatchObject({ amount: 5000 });
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole('form', { name: 'Edit transaction' })).not.toBeInTheDocument();
-    });
-    await edit('ATM');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/ATM')[0]?.body).toMatchObject({ amount: -2000 });
-    });
-  }, 30_000);
-
-  it('edits a transaction before the accounts load', async () => {
-    mockApi({
-      'GET /api/accounts': { status: 500, body: { error: 'Down' } },
-      'GET /api/categories': { groups, categories },
-      'GET /api/transactions': page([tx('Landlord')]),
-    });
-    const { user } = renderApp('/transactions');
-    await user.click(await screen.findByRole('button', { name: 'More for Landlord' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-    expect(await screen.findByRole('form', { name: 'Edit transaction' })).toBeInTheDocument();
-  });
-});
-
-describe('accounts', () => {
-  it('edits an account', async () => {
-    const api = mockApi({
-      'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
-      'GET /api/bank/status': { enabled: false },
-      'PATCH /api/accounts/acc-1': ({ body }: { body: Record<string, unknown> }) => account(body),
-    });
-    const { user } = renderApp('/accounts');
-    await user.click(await screen.findByRole('button', { name: 'More for Current' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
-    let dialog = await screen.findByRole('dialog');
-    let name = within(dialog).getByLabelText(/Account name/);
-    await user.clear(name);
-    await user.type(name, '   ');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(api.sent('PATCH', '/api/accounts/acc-1')).toHaveLength(0);
-    await closeDialog(user);
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-    await user.click(screen.getByRole('button', { name: 'More for Current' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
-    dialog = await screen.findByRole('dialog');
-    name = within(dialog).getByLabelText(/Account name/);
-
-    await user.clear(name);
-    await user.type(name, 'Joint');
-    await choose({ user, container: dialog, label: 'Type', option: 'Savings' });
-    await user.click(within(dialog).getByLabelText(/Include in budget/));
-    await user.click(within(dialog).getByLabelText(/Closed/));
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() => {
-      expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ name: 'Joint', type: 'savings', onBudget: false, closed: true });
-    });
-  });
-
-  it('shows when the bank’s balance differs, and matches it', async () => {
-    let saved = [account({ balance: 10_000, bankBalance: 12_500 }), account({ id: 'acc-2', name: 'Savings' })];
-    const api = mockApi({
-      'GET /api/accounts': () => saved,
-      'GET /api/bank/status': { enabled: false },
-      'POST /api/accounts/acc-1/reconcile': () => {
-        saved = [account({ balance: 12_500, bankBalance: 12_500 }), saved[1]!];
-        return saved[0];
-      },
-    });
-    const { user } = renderApp('/accounts');
-    const check = await screen.findByTestId('balance-check');
-    expect(check).toHaveTextContent('Bank says £125.00');
-    await user.click(within(check).getByRole('button', { name: 'Match bank' }));
-    await waitFor(() => {
-      expect(api.sent('POST', '/api/accounts/acc-1/reconcile')).toHaveLength(1);
-    });
-    await waitFor(() => {
-      expect(screen.queryByTestId('balance-check')).not.toBeInTheDocument();
-    });
-  });
-
-  it('asks for a credit card’s balance as a negative amount', async () => {
-    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { enabled: false } });
-    const { user } = renderApp('/accounts');
-    await user.click(await screen.findByRole('button', { name: 'Add account' }));
-    const dialog = await screen.findByRole('dialog');
-    await choose({ user, container: dialog, label: 'Type', option: 'Credit card' });
-    expect(within(dialog).getByText(/as a negative amount/)).toBeInTheDocument();
-  });
-});
-
-describe('notes and tags', () => {
-  it('adds a note and tags, shows them, and filters by tag', async () => {
-    let saved = [tx('Cafe', { note: 'With Sam\nPaid back', tags: ['work'] }), tx('Train')];
-    const api = mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [{ tag: 'work', count: 1 }],
-      'GET /api/transactions': ({ query }: { query: URLSearchParams }) =>
-        page(
-          saved.filter((row) => {
-            const tag = /^tag = (\w+)$/.exec(query.get('q') ?? '')?.[1];
-            return !tag || (row.tags as string[]).includes(tag);
-          }),
-        ),
-      'PATCH /api/transactions/Train': ({ body }: { body: Record<string, unknown> }) => {
-        saved = saved.map((row) => (row.id === 'Train' ? { ...row, ...body } : row)) as typeof saved;
-        return saved[1];
-      },
-    });
-    const { user } = renderApp('/transactions');
-    const cafe = await screen.findByTestId('transaction-Cafe');
-    expect(within(cafe).getByTestId('note')).toHaveTextContent('With Sam Paid back');
-
-    await user.click(await screen.findByRole('button', { name: 'More for Train' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-    const form = await screen.findByRole('form', { name: 'Edit transaction' });
-    await user.type(within(form).getByLabelText('Note'), ' Client visit ');
-    const tags = within(form).getByLabelText('Tags', { selector: 'input' });
-    await user.type(tags, 'wo');
-    await user.click(await screen.findByRole('option', { name: 'work' }));
-    await user.type(tags, '#Travel,TRAVEL,');
-    await user.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
-    });
-
-    const train = await screen.findByTestId('transaction-Train');
-    await user.click(await within(train).findByRole('button', { name: 'Show transactions tagged travel' }));
-    expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue('tag = travel');
-    await waitFor(() => {
-      expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument();
-    });
-    expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('q')).toBe('tag = travel');
-    await user.clear(screen.getByRole('combobox', { name: 'Search transactions' }));
-    await user.keyboard('{Enter}');
-    expect(await screen.findByTestId('transaction-Cafe')).toBeInTheDocument();
-  }, 30_000);
 });

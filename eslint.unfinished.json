@@ -725,14 +725,18 @@
   ],
   "packages/web/test/BankCallbackPage.test.tsx": ["@typescript-eslint/no-unsafe-return"],
   "packages/web/test/BudgetPage.test.tsx": [
-    "@typescript-eslint/no-unsafe-return",
     "max-statements",
     "security/detect-non-literal-regexp",
+    "sonarjs/no-nested-conditional",
+    "unicorn/no-unreadable-array-destructuring"
+  ],
+  "packages/web/test/BudgetPageFixtures.tsx": ["unicorn/prefer-options-parameter"],
+  "packages/web/test/BudgetPageTargets.test.tsx": [
+    "@typescript-eslint/no-unsafe-return",
+    "max-statements",
     "security/detect-object-injection",
     "sonarjs/no-nested-conditional",
-    "unicorn/no-await-expression-member",
-    "unicorn/no-unreadable-array-destructuring",
-    "unicorn/prefer-options-parameter"
+    "unicorn/no-await-expression-member"
   ],
   "packages/web/test/DataPage.test.tsx": ["@typescript-eslint/unbound-method", "max-statements", "unicorn/max-nested-calls"],
   "packages/web/test/LinkBankPage.test.tsx": ["@typescript-eslint/no-misused-spread"],
@@ -740,6 +744,11 @@
     "sonarjs/no-extra-arguments",
     "unicorn/no-return-array-push",
     "unicorn/no-top-level-assignment-in-function"
+  ],
+  "packages/web/test/PayeesPage.test.tsx": [
+    "@typescript-eslint/no-unnecessary-type-assertion",
+    "@typescript-eslint/no-unsafe-member-access",
+    "max-statements"
   ],
   "packages/web/test/Pots.test.tsx": [
     "@typescript-eslint/no-deprecated",
@@ -758,19 +767,20 @@
     "unicorn/no-unnecessary-parameters",
     "unicorn/prefer-scoped-selector"
   ],
-  "packages/web/test/RecurringPage.test.tsx": [
+  "packages/web/test/RecurringPage.test.tsx": ["max-statements", "security/detect-non-literal-regexp"],
+  "packages/web/test/RecurringPageEditing.test.tsx": [
     "@typescript-eslint/no-invalid-void-type",
     "max-statements",
-    "security/detect-non-literal-regexp",
     "unicorn/no-top-level-assignment-in-function"
   ],
-  "packages/web/test/RulesPage.test.tsx": ["max-statements"],
+  "packages/web/test/RulesPageEditing.test.tsx": ["max-statements"],
   "packages/web/test/TransactionActions.test.tsx": [
     "@typescript-eslint/no-unsafe-assignment",
     "max-statements",
     "unicorn/consistent-function-scoping"
   ],
-  "packages/web/test/TransactionsPage.test.tsx": ["unicorn/no-await-expression-member", "unicorn/no-unnecessary-global-this"],
+  "packages/web/test/TransactionsPage.test.tsx": ["unicorn/no-await-expression-member"],
+  "packages/web/test/TransactionsPagePayees.test.tsx": ["unicorn/no-unnecessary-global-this"],
   "packages/web/test/WhyCategory.test.tsx": [
     "@typescript-eslint/no-empty-object-type",
     "better-max-params/better-max-params",
@@ -803,27 +813,21 @@
     "unicorn/consistent-conditional-object-spread",
     "unicorn/dom-node-dataset"
   ],
-  "packages/web/test/dashboard.test.tsx": [
-    "@typescript-eslint/no-unnecessary-type-assertion",
-    "@typescript-eslint/no-unsafe-member-access",
-    "max-statements"
-  ],
   "packages/web/test/error-boundary.test.tsx": ["@typescript-eslint/no-misused-spread"],
-  "packages/web/test/forecast.test.tsx": [
+  "packages/web/test/forecast-charts.test.tsx": [
     "max-statements",
-    "sonarjs/no-nested-conditional",
     "unicorn/consistent-boolean-name",
     "unicorn/no-await-expression-member",
-    "unicorn/no-unnecessary-parameters",
     "unicorn/prefer-scoped-selector"
   ],
-  "packages/web/test/hand-entry.test.tsx": [
+  "packages/web/test/forecast.test.tsx": ["sonarjs/no-nested-conditional"],
+  "packages/web/test/hand-entry-pairing.test.tsx": [
     "@typescript-eslint/no-unsafe-call",
     "@typescript-eslint/no-unsafe-member-access",
-    "max-statements",
     "unicorn/no-await-expression-member",
     "unicorn/prefer-await"
   ],
+  "packages/web/test/hand-entry.test.tsx": ["max-statements"],
   "packages/web/test/harness.tsx": [
     "@typescript-eslint/no-base-to-string",
     "@typescript-eslint/no-unsafe-assignment",
@@ -845,12 +849,15 @@
   "packages/web/test/push.test.tsx": ["@typescript-eslint/no-extraneous-class", "@typescript-eslint/require-await"],
   "packages/web/test/recent.test.tsx": ["@typescript-eslint/no-unsafe-assignment"],
   "packages/web/test/reports.test.tsx": ["max-statements", "sonarjs/function-return-type", "unicorn/no-top-level-assignment-in-function"],
-  "packages/web/test/reviewFixes.test.tsx": [
+  "packages/web/test/reviewFixes.test.tsx": ["max-statements"],
+  "packages/web/test/reviewFixesEditing.test.tsx": [
     "@typescript-eslint/no-unnecessary-type-assertion",
     "max-statements",
     "unicorn/prefer-string-repeat"
   ],
-  "packages/web/test/scenarios.test.tsx": ["max-statements", "security/detect-non-literal-regexp", "unicorn/consistent-boolean-name"],
+  "packages/web/test/scenarios-editing.test.tsx": ["max-statements"],
+  "packages/web/test/scenarios-fixtures.tsx": ["security/detect-non-literal-regexp", "unicorn/consistent-boolean-name"],
+  "packages/web/test/scenarios.test.tsx": ["max-statements"],
   "packages/web/test/settings.test.tsx": ["security/detect-non-literal-regexp"],
   "packages/web/test/setup.ts": ["unicorn/no-global-object-property-assignment"],
   "packages/web/test/slide-in.test.tsx": ["unicorn/no-await-expression-member"],
