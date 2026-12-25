@@ -297,7 +297,7 @@ The pipeline always runs every test.
 `scripts/lint-edit.sh <file>` lints one file with every rule, quickly, by
 keeping ESLint running in the background. It's meant for checking a file after
 each edit, and with no file it just gets ESLint ready, which
-`scripts/watch-tests.sh` does whenever it starts. It exits by itself after an
+`scripts/watch-tests.sh` does if it isn't already running. It exits by itself after an
 hour without use. The commit hook uses it too. ESLint that's kept running can
 miss a file that has been deleted, which the typecheck then catches; the
 pipeline starts it afresh.
