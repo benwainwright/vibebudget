@@ -239,6 +239,18 @@ describe('syncing pots after budget changes', () => {
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
   });
 
+  it('moves nothing when there’s no plan yet', async () => {
+    vi.useFakeTimers();
+    const api = mockApi({
+      'POST /api/pots/sync': { live: true, plan: null, made: [] },
+      'GET /api/pots': status({ settings: { ...settings, enabled: true }, plan: null }),
+    });
+    schedulePotSync(enabled(true));
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
+    expect(api.sent('GET', '/api/pots')).toHaveLength(1);
+    expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
+  });
+
   it('makes no moves when there are none, and lets the moves be stopped', async () => {
     vi.useFakeTimers();
     const show = vi.spyOn(notices, 'show');
