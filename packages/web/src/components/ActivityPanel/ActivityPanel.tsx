@@ -1,4 +1,4 @@
-import type { ReportActivityFilter } from '../../queries/queries.ts';
+import type { ReportActivityFilter } from '../../queries/report-queries.ts';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
 import { Activity } from './Activity/Activity.tsx';
 

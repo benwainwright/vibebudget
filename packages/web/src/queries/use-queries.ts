@@ -1,5 +1,6 @@
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import { queries, type ReportActivityFilter, type ForecastAhead } from './queries.ts';
+import { queries } from './queries.ts';
+import type { ReportActivityFilter, ForecastAhead } from './report-queries.ts';
 import type { Month, IsoDate } from '@budget/core';
 import type { UpcomingRange } from '../lib/upcoming-range.ts';
 import type { TransactionFilters } from './transaction-filters.ts';
