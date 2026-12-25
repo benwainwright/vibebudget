@@ -1,10 +1,9 @@
 import { Flex } from 'antd';
 import { SelectField } from '../../components/SelectField.tsx';
 import { type UpcomingPreset, UPCOMING_PRESETS } from '../../lib/upcoming-range.ts';
+import { CUSTOM, presetPicker } from '../../lib/custom-choice.ts';
 import { TypedDates } from './TypedDates.tsx';
 import type { useComingUpPage } from './useComingUpPage.ts';
-
-const CUSTOM = 'custom';
 
 type DatesShownProperties = Readonly<Pick<ReturnType<typeof useComingUpPage>, 'range' | 'pickPreset' | 'shown' | 'pickDates'>>;
 
@@ -14,9 +13,7 @@ export function DatesShown({ range, pickPreset, shown, pickDates }: DatesShownPr
       <SelectField<UpcomingPreset | typeof CUSTOM>
         label="Show"
         value={range.preset ?? CUSTOM}
-        onChange={(value) => {
-          if (value !== CUSTOM) pickPreset(value as UpcomingPreset);
-        }}
+        onChange={presetPicker<UpcomingPreset>(pickPreset)}
         options={[
           ...UPCOMING_PRESETS.map(({ value, label }) => ({ value, label })),
           ...(range.preset ? [] : [{ value: CUSTOM, label: 'Your own dates' } as const]),

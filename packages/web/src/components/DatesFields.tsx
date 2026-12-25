@@ -1,7 +1,8 @@
 import type { ReportRange } from '../lib/report-range.ts';
 import { type IsoDate, definedOnly } from '@budget/core';
 import { Select, DatePicker } from 'antd';
-import { CUSTOM, pickedRange } from './ReportRangePicker/ReportRangePicker.tsx';
+import { CUSTOM, presetPicker } from '../lib/custom-choice.ts';
+import { pickedRange } from './ReportRangePicker/ReportRangePicker.tsx';
 import dayjs from 'dayjs';
 
 interface DatesFieldsProperties<Preset extends string> {
@@ -18,9 +19,9 @@ export function DatesFields<Preset extends string>({ range, presets, onChange, f
       <Select<Preset | typeof CUSTOM>
         aria-label="Dates shown"
         value={range.preset ?? CUSTOM}
-        onChange={(value) => {
-          if (value !== CUSTOM) onChange({ preset: value });
-        }}
+        onChange={presetPicker<Preset>((preset) => {
+          onChange({ preset });
+        })}
         options={[...presets, ...(range.preset ? [] : [{ value: CUSTOM, label: 'Your own dates' } as const])]}
         style={{ minWidth: 160 }}
       />
@@ -29,7 +30,6 @@ export function DatesFields<Preset extends string>({ range, presets, onChange, f
         allowClear={false}
         format="D MMM YYYY"
         {...definedOnly({ minDate: first ? dayjs(first) : undefined, maxDate: last ? dayjs(last) : undefined })}
-
         value={[dayjs(range.from), dayjs(range.to)]}
         onChange={(dates) => {
           onChange(pickedRange(dates, range));
