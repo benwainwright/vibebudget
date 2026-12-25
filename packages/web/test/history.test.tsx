@@ -128,8 +128,12 @@ describe('history', () => {
   it('shows only one kind when asked, and fetches earlier entries', async () => {
     const next = { before: '2026-12-14T15:00:00.000000Z', beforeId: 'p1' };
     const api = setUp(({ query }: ApiRequest) => {
-      if (query.get('show') === 'budget') return { entries: [], next: null };
-      if (query.get('beforeId')) return { entries: [pot({ id: 'p2', at: '2026-12-14T14:00:00Z', amount: 100 })], next: null };
+      if (query.get('show') === 'budget') {
+        return { entries: [], next: null };
+      }
+      if (query.get('beforeId')) {
+        return { entries: [pot({ id: 'p2', at: '2026-12-14T14:00:00Z', amount: 100 })], next: null };
+      }
       return { entries: [pot({ id: 'p1', at: '2026-12-14T15:00:00Z', amount: 200 })], next };
     });
     const { user } = renderApp('/history');

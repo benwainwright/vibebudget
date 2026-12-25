@@ -2,7 +2,9 @@ import { parseMoney, PENCE_PER_POUND, type Minor } from '@budget/core';
 
 export function parseMoneyInput(value: string): Minor | null {
   const cleaned = value.replaceAll(/[£€$\s]/g, '');
-  if (cleaned === '') return 0;
+  if (cleaned === '') {
+    return 0;
+  }
   try {
     return parseMoney(cleaned);
   } catch {
@@ -21,10 +23,16 @@ const isSum = (text: string) =>
 
 export function evaluateMoneyInput(value: string, current: Minor): Minor | null {
   const cleaned = value.replaceAll(/[£€$\s,]/g, '');
-  if (cleaned === '') return 0;
-  if (!isSum(cleaned)) return null;
+  if (cleaned === '') {
+    return 0;
+  }
+  if (!isSum(cleaned)) {
+    return null;
+  }
   const total = evaluateSum(cleaned);
-  if (!Number.isFinite(total)) return null;
+  if (!Number.isFinite(total)) {
+    return null;
+  }
   const pence = Math.round(total * PENCE_PER_POUND);
   return SIGN.test(cleaned) ? current + pence : pence;
 }

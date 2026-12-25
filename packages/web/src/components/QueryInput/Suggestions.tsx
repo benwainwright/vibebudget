@@ -9,7 +9,9 @@ type SuggestionsProperties = Readonly<Pick<ReturnType<typeof useQueryInput>, 'li
 
 export function Suggestions({ listId, choices, accept, completion }: SuggestionsProperties) {
   const { token } = theme.useToken();
-  if (!choices.isPicking && !choices.isShowing) return null;
+  if (!choices.isPicking && !choices.isShowing) {
+    return null;
+  }
   return (
     <div className={styles['queryPopups']}>
       {choices.isShowing && <SuggestionList listId={listId} choices={choices} accept={accept} />}

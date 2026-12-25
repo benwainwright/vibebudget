@@ -20,14 +20,18 @@ const WORKSPACE_PACKAGE = /^@budget\/([a-z-]+)$/;
 
 const resolveSpecifier = (from: string, specifier: string) => {
   const workspacePackage = WORKSPACE_PACKAGE.exec(specifier)?.[1];
-  if (workspacePackage) return `packages/${workspacePackage}/src/index.ts`;
+  if (workspacePackage) {
+    return `packages/${workspacePackage}/src/index.ts`;
+  }
   return specifier.startsWith('.') ? path.posix.join(path.posix.dirname(from), specifier) : specifier;
 };
 
 const findReExported = (modules: Modules, { reExports, ...lookup }: Lookup & Pick<ModuleSummary, 'reExports'>): string[] => {
   const { names } = lookup.imported;
   return reExports.flatMap((reExport) => {
-    if (names === 'all' || reExport.isStar) return findImportedFiles(modules, { ...lookup, imported: { ...reExport, names } });
+    if (names === 'all' || reExport.isStar) {
+      return findImportedFiles(modules, { ...lookup, imported: { ...reExport, names } });
+    }
     return names.some((name) => reExport.names.includes(name))
       ? findImportedFiles(modules, { ...lookup, imported: { ...reExport, names: 'all' } })
       : [];
@@ -39,9 +43,13 @@ const canComeFrom = (summary: ModuleSummary, names: ImportedNames['names']) =>
 
 const findImportedFiles = (modules: Modules, { from, imported, visited }: Lookup): string[] => {
   const target = resolveSpecifier(from, imported.specifier);
-  if (!modules.knownPaths.has(target) || visited.has(target)) return [];
+  if (!modules.knownPaths.has(target) || visited.has(target)) {
+    return [];
+  }
   const summary = modules.byPath.get(target);
-  if (!summary) return [target];
+  if (!summary) {
+    return [target];
+  }
   const isImportedDirectly = visited.size === 1;
   const own = summary.hasOwnCode && (isImportedDirectly || canComeFrom(summary, imported.names)) ? [target] : [];
   return [
@@ -78,7 +86,9 @@ export const findDependencies = (
 export const findImporters = (dependencies: DependenciesByPath): ImportersByPath => {
   const importers: ImportersByPath = new Map();
   for (const [from, files] of dependencies) {
-    for (const file of files) importers.set(file, (importers.get(file) ?? new Set()).add(from));
+    for (const file of files) {
+      importers.set(file, (importers.get(file) ?? new Set()).add(from));
+    }
   }
   return importers;
 };

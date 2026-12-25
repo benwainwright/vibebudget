@@ -18,8 +18,12 @@ export function BudgetSummary({ categories, onChoose }: BudgetSummaryProperties)
       </Flex>
     );
   }
-  if (error) return <Alert type="error" title={error.message} />;
-  if (isLoading) return <Skeleton active paragraph={{ rows: 2 }} />;
+  if (error) {
+    return <Alert type="error" title={error.message} />;
+  }
+  if (isLoading) {
+    return <Skeleton active paragraph={{ rows: 2 }} />;
+  }
   return (
     <Flex vertical gap={8} data-testid="budget-summary">
       {lines.map((line) => (

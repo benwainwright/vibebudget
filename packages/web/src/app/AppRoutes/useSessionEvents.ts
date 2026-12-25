@@ -9,9 +9,14 @@ interface SessionEvents {
 export function useSessionEvents({ onSignedIn, onSignedOut }: SessionEvents) {
   useEffect(() => {
     const inAnotherTab = (event: StorageEvent) => {
-      if (!isTokenChange(event)) return;
-      if (tokenStore.get() === null) onSignedOut();
-      else onSignedIn();
+      if (!isTokenChange(event)) {
+        return;
+      }
+      if (tokenStore.get() === null) {
+        onSignedOut();
+      } else {
+        onSignedIn();
+      }
     };
     addEventListener(SIGNED_OUT_EVENT, onSignedOut);
     addEventListener('storage', inAnotherTab);

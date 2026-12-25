@@ -12,7 +12,9 @@ interface PotFieldProperties {
 
 export function PotField({ name, value, groupPotId = null, onChange }: PotFieldProperties) {
   const status = usePots().data;
-  if (!status?.settings.accountId) return null;
+  if (!status?.settings.accountId) {
+    return null;
+  }
   const groupPot = status.pots.find((pot) => pot.id === groupPotId)?.name;
   const held = status.plan?.pots.find((pot) => pot.potId === value)?.keptByMinimum ?? 0;
   const heldNote = held > 0 ? ` ${money(held)} more stays there, to keep the pot’s minimum.` : '';

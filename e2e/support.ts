@@ -35,7 +35,9 @@ export class Api {
       headers: { authorization: `Bearer ${this.token}` },
       data,
     });
-    if (!response.ok()) throw new Error(`${method} ${path}: ${String(response.status())} ${await response.text()}`);
+    if (!response.ok()) {
+      throw new Error(`${method} ${path}: ${String(response.status())} ${await response.text()}`);
+    }
     return (await response.json()) as T;
   }
 
@@ -135,7 +137,9 @@ export class Api {
         data: { code },
       });
     let done = await complete();
-    if (done.status() === 409) done = await complete();
+    if (done.status() === 409) {
+      done = await complete();
+    }
     expect(done.ok()).toBe(true);
     return ((await done.json()) as { accountIds: string[] }).accountIds;
   }

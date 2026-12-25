@@ -46,7 +46,9 @@ export function parseMonzoExport(text: string): StatementRow[] {
   return rows.map((cells, line) => {
     const cell = (index: number) => (cells.at(index) ?? '').trim();
     const [day, month, year] = cell(column.Date).split('/', PARTS_IN_A_DATE);
-    if (!day || !month || !year) throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);
+    if (!day || !month || !year) {
+      throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);
+    }
     return {
       importId: cell(column['Transaction ID']),
       date: `${year}-${twoDigits(month)}-${twoDigits(day)}`,

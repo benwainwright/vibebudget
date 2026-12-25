@@ -23,7 +23,9 @@ export function describeTarget(rule: TargetRule): string {
       return `${amount} by ${formatDate(due as string).replace(/ \d{4}$/, '')} each year`;
     }
     case 'custom': {
-      if (!rule.repeat) return `${amount} by ${formatDate(due as string)}`;
+      if (!rule.repeat) {
+        return `${amount} by ${formatDate(due as string)}`;
+      }
       const interval = rule.every === 1 ? rule.unit : `${String(rule.every)} ${rule.unit}s`;
       return `${amount} every ${interval} from ${formatDate(due as string)}`;
     }

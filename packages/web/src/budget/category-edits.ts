@@ -66,7 +66,9 @@ function moved(categories: readonly Category[], { id, groupId, ids }: CategoryMo
 
 export const CATEGORY_MOVE: OptimisticOptions<CategoryMove, unknown> = {
   mutationFn: async ({ id, groupId, ids }) => {
-    if (groupId) await unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId } }));
+    if (groupId) {
+      await unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId } }));
+    }
     return unwrap(client.categories.order.$put({ json: { ids } }));
   },
   affects: [...AFFECTED_BY_EDITS, ['pots']],

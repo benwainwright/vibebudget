@@ -15,7 +15,9 @@ export function useSyncAccount() {
     mutationFn: (id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })),
     onSuccess: (result) => {
       notifySuccess(`Imported ${String(result.imported)} new transaction${result.imported === 1 ? '' : 's'}`);
-      if ('autoBudget' in result) reportAutoBudget(result.autoBudget);
+      if ('autoBudget' in result) {
+        reportAutoBudget(result.autoBudget);
+      }
     },
     onError: notifyError,
     onSettled: () => {

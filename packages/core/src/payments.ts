@@ -73,7 +73,9 @@ export function owedBefore({ day, schedules, paidBy, today }: OwedBeforeInput): 
     const unpaid = unpaidPayments({ schedule, paid: paidBy(schedule.id), from: addDays(today, -LATE_DAYS), to: addDays(day, -1) });
     for (const payment of unpaid) {
       for (const { categoryId, amount } of shares(schedule, payment)) {
-        if (categoryId !== null && amount !== null && amount < 0) owed.set(categoryId, (owed.get(categoryId) ?? 0) - amount);
+        if (categoryId !== null && amount !== null && amount < 0) {
+          owed.set(categoryId, (owed.get(categoryId) ?? 0) - amount);
+        }
       }
     }
   }
@@ -84,9 +86,13 @@ export function shares(
   schedule: Pick<RecurringTransaction, 'categoryId'>,
   payment: Pick<PaymentChange, 'amount' | 'splits'>,
 ): { categoryId: string | null; amount: Minor | null }[] {
-  if (payment.splits.length === 0) return [{ categoryId: schedule.categoryId, amount: payment.amount }];
+  if (payment.splits.length === 0) {
+    return [{ categoryId: schedule.categoryId, amount: payment.amount }];
+  }
   const totals = new Map<string, Minor>();
-  for (const part of payment.splits) totals.set(part.categoryId, (totals.get(part.categoryId) ?? 0) + part.amount);
+  for (const part of payment.splits) {
+    totals.set(part.categoryId, (totals.get(part.categoryId) ?? 0) + part.amount);
+  }
   return [...totals].map(([categoryId, amount]) => ({ categoryId, amount }));
 }
 
@@ -96,7 +102,9 @@ const LOOKAROUND_DAYS = 400;
 
 export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): PaymentChange | null {
   const { anchorDate, frequency } = schedule;
-  if (anchorDate === null) return null;
+  if (anchorDate === null) {
+    return null;
+  }
 
   const ahead = Math.max(LOOKAROUND_DAYS, frequency === 'once' ? 0 : longestPeriod(frequency) + NEXT_PAYMENT_MARGIN_DAYS);
   const start = startOf({ anchorDate, query: schedule.query ?? '' });
@@ -107,7 +115,9 @@ export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): Payme
       null
     );
   }
-  if (frequency === 'once') return null;
+  if (frequency === 'once') {
+    return null;
+  }
   const after = addDays(lastDate, toleranceDays(frequency));
 
   const from = [addDays(after, 1), start].toSorted(inTextOrder).pop() as IsoDate;
@@ -115,7 +125,9 @@ export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): Payme
 }
 
 export function nextDue(schedule: Schedule, lastDate: IsoDate | null): IsoDate | null {
-  if (schedule.anchorDate !== null || schedule.frequency === 'once') return nextPayment(schedule, lastDate)?.date ?? null;
+  if (schedule.anchorDate !== null || schedule.frequency === 'once') {
+    return nextPayment(schedule, lastDate)?.date ?? null;
+  }
   const next = lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
   const end = dateBounds(schedule.query ?? '').to;
 
@@ -143,7 +155,9 @@ export function expectedPayment({ schedule, payment, today }: ExpectedPaymentInp
 
 export function fitSplits(splits: readonly PaymentPart[], amount: Minor): PaymentPart[] | null {
   const [first, ...others] = splits;
-  if (!first) return null;
+  if (!first) {
+    return null;
+  }
   const rest = others.reduce((left, part) => left - part.amount, amount);
   return rest !== 0 && rest > 0 === first.amount > 0 ? [{ ...first, amount: rest }, ...others] : null;
 }

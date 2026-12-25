@@ -21,7 +21,9 @@ async function bodyOf(response: ClientResponse<unknown>): Promise<unknown> {
 export async function unwrap<T extends ClientResponse<unknown>>(request: Promise<T>): Promise<Success<T>> {
   const response = await request;
   const body = await bodyOf(response);
-  if (response.ok) return body as Success<T>;
+  if (response.ok) {
+    return body as Success<T>;
+  }
   const { error, code } = body as Problem;
   const message = textOr(error, 'That didn’t work. Please check what you entered and try again.');
   throw new ApiError({ status: response.status, message, code: textOr(code, undefined) });

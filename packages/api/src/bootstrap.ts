@@ -22,7 +22,9 @@ interface MonzoForInput {
 
 function monzoFor({ person, people, repository, config }: MonzoForInput): MonzoProvider | null {
   const own = people.me(person).ownMonzoClient === null ? config.monzo : people.monzoClientOf(person);
-  if (!own) return null;
+  if (!own) {
+    return null;
+  }
   const client = new MonzoClient({ apiUrl: config.monzo?.apiUrl, authUrl: config.monzo?.authUrl, ...own });
   return new MonzoProvider({ client, tokens: new EncryptedTokenStore(repository.bankLinks, config.authSecret) });
 }

@@ -17,10 +17,14 @@ async function fetchNewestPageOrNothingWhenOffline(): Promise<string> {
 
 export function watchForUpdates(running: string, reload: () => void): () => void {
   const check = async () => {
-    if (document.visibilityState !== 'visible' || isBusy()) return;
+    if (document.visibilityState !== 'visible' || isBusy()) {
+      return;
+    }
     const page = await fetchNewestPageOrNothingWhenOffline();
     const files: string[] = page.match(FILES) ?? [];
-    if (files.length > 0 && !files.includes(running) && !isBusy()) reload();
+    if (files.length > 0 && !files.includes(running) && !isBusy()) {
+      reload();
+    }
   };
   const onVisible = () => void check();
   document.addEventListener('visibilitychange', onVisible);

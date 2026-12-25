@@ -30,6 +30,8 @@ export function toDecimalString(amount: Minor): string {
 
 export function sum(values: Iterable<Minor>): Minor {
   let total: Minor = 0;
-  for (const value of values) total += value;
+  for (const value of values) {
+    total += value;
+  }
   return total;
 }

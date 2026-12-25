@@ -4,7 +4,9 @@ const waitingToRefresh = new WeakMap<QueryClient, QueryKey[]>();
 
 export function refreshOnceQuiet(queryClient: QueryClient, keys: readonly QueryKey[]) {
   const refresh = (all: readonly QueryKey[]) => {
-    for (const queryKey of all) void queryClient.invalidateQueries({ queryKey });
+    for (const queryKey of all) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
   };
   if (queryClient.isMutating() <= 1) {
     refresh(keys);
@@ -18,7 +20,9 @@ export function refreshOnceQuiet(queryClient: QueryClient, keys: readonly QueryK
   const all = [...keys];
   waitingToRefresh.set(queryClient, all);
   const stop = queryClient.getMutationCache().subscribe(() => {
-    if (queryClient.isMutating() > 0) return;
+    if (queryClient.isMutating() > 0) {
+      return;
+    }
     stop();
     waitingToRefresh.delete(queryClient);
     refresh(all);

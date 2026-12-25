@@ -23,7 +23,9 @@ type TransactionSearch = z.infer<typeof transactionQuerySchema>;
 
 function readQuery(text = '') {
   const parsed = parseQuery(text);
-  if (!parsed.ok) throw new BadRequestError(parsed.error.message);
+  if (!parsed.ok) {
+    throw new BadRequestError(parsed.error.message);
+  }
   return parsed;
 }
 

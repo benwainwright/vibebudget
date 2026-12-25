@@ -147,7 +147,9 @@ test('puts everything assigned back in Ready to Assign', async () => {
   const { app } = prepared();
   const { budget } = app;
   await budget.reset('assigned');
-  for (const name of ['Rent', 'Groceries', 'Fun']) await expect(budget.assigned(name)).toHaveValue('0.00');
+  for (const name of ['Rent', 'Groceries', 'Fun']) {
+    await expect(budget.assigned(name)).toHaveValue('0.00');
+  }
   await expect(budget.available('Groceries')).toHaveText('-£250.00');
   await expect(budget.readyToAssign).toContainText('£1,000.00');
 });

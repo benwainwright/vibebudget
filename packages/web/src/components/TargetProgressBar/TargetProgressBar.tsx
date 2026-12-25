@@ -12,7 +12,9 @@ interface TargetProgressBarProperties {
 
 export function TargetProgressBar({ name, rule, progress }: TargetProgressBarProperties) {
   const { total } = progress;
-  if (total <= 0) return null;
+  if (total <= 0) {
+    return null;
+  }
   const { share, shown, className, summary } = describeProgress(rule, progress);
   return (
     <div

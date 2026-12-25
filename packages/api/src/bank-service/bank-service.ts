@@ -62,7 +62,9 @@ export class BankService {
 
   public async completeLink(reference: string, code?: string): Promise<{ accountIds: string[] }> {
     const { accountIds } = await this.linking.complete(reference, code);
-    for (const accountId of accountIds) await this.syncAccount(accountId);
+    for (const accountId of accountIds) {
+      await this.syncAccount(accountId);
+    }
     return { accountIds };
   }
 
@@ -74,7 +76,9 @@ export class BankService {
     const results: SyncResult[] = [];
     const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
     for (const { id } of linkedAccounts) {
-      if (only && !only.includes(id)) continue;
+      if (only && !only.includes(id)) {
+        continue;
+      }
       results.push(
         await attempt(
           () => this.syncAccount(id, options),
@@ -141,7 +145,9 @@ export class BankService {
   public async ensureWebhooks(url: string): Promise<WebhookResult[]> {
     const results: WebhookResult[] = [];
     const linkedAccounts = await this.linked.accounts();
-    for (const account of linkedAccounts) results.push(await this.ensureWebhook(account, url));
+    for (const account of linkedAccounts) {
+      results.push(await this.ensureWebhook(account, url));
+    }
     return results;
   }
 

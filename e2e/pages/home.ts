@@ -150,14 +150,18 @@ export class HomePage extends Component {
   }
 
   public async customise() {
-    if (await this.customiser.isVisible()) return;
+    if (await this.customiser.isVisible()) {
+      return;
+    }
     await this.page.getByRole('button', { name: 'Customise' }).click();
   }
 
   public async chooseSummaryCategories(names: string[]) {
     await this.page.getByRole('button', { name: 'Choose categories' }).click();
     await this.customiser.getByLabel('Categories in the budget summary').click();
-    for (const name of names) await this.page.locator('.ant-select-dropdown:visible').getByText(name, { exact: true }).click();
+    for (const name of names) {
+      await this.page.locator('.ant-select-dropdown:visible').getByText(name, { exact: true }).click();
+    }
     await this.page.keyboard.press('Escape');
   }
 

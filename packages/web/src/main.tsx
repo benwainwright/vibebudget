@@ -26,10 +26,11 @@ createRoot(document.querySelector('#root') as HTMLElement).render(
   </StrictMode>,
 );
 
-if (import.meta.env.PROD)
+if (import.meta.env.PROD) {
   watchForUpdates(new URL(import.meta.url).pathname, () => {
     location.reload();
   });
+}
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'));

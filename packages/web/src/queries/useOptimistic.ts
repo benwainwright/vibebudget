@@ -13,12 +13,16 @@ export interface OptimisticOptions<TInput, TResult> {
 type Snapshot = [QueryKey, unknown][];
 
 function restore(queryClient: QueryClient, snapshot: Snapshot = []) {
-  for (const [queryKey, data] of snapshot) queryClient.setQueryData(queryKey, data);
+  for (const [queryKey, data] of snapshot) {
+    queryClient.setQueryData(queryKey, data);
+  }
 }
 
 function refresh(queryClient: QueryClient, keys: QueryKey[]) {
   const isBudgetChanged = keys.some(([key]) => key === 'budget');
-  if (isBudgetChanged) schedulePotSync(queryClient);
+  if (isBudgetChanged) {
+    schedulePotSync(queryClient);
+  }
   refreshOnceQuiet(queryClient, isBudgetChanged ? [...keys, ['history']] : keys);
 }
 

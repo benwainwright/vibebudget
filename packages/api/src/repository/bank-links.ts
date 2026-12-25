@@ -30,13 +30,17 @@ export class BankLinksStore {
   }
 
   public async dropUnusedLink(linkId: string | null): Promise<void> {
-    if (linkId === null) return;
+    if (linkId === null) {
+      return;
+    }
     const [used] = await this.database
       .select({ id: schema.accounts.id })
       .from(schema.accounts)
       .where(eq(schema.accounts.bankLinkId, linkId))
       .limit(1);
-    if (!used) await this.database.delete(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
+    if (!used) {
+      await this.database.delete(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
+    }
   }
 
   public async linkedAccounts(): Promise<LinkedAccount[]> {
@@ -58,14 +62,18 @@ export class BankLinksStore {
       .select({ bankLinkId: schema.accounts.bankLinkId })
       .from(schema.accounts)
       .where(eq(schema.accounts.id, accountId));
-    if (!account) throw new NotFoundError('Account', accountId);
+    if (!account) {
+      throw new NotFoundError('Account', accountId);
+    }
     await this.database
       .update(schema.accounts)
       .set({ bankLinkId: null })
       .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
     await this.repository.pending.replacePending(accountId, []);
     const potAccounts = await this.repository.pots.potAccounts(accountId);
-    for (const pot of potAccounts.values()) await this.repository.pending.replacePending(pot.id, []);
+    for (const pot of potAccounts.values()) {
+      await this.repository.pending.replacePending(pot.id, []);
+    }
     await this.dropUnusedLink(account.bankLinkId);
     return this.repository.accounts.getAccount(accountId);
   }
@@ -92,7 +100,9 @@ export class BankLinksStore {
 
   public async getBankLink(linkId: string): Promise<BankLink> {
     const [row] = await this.database.select().from(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
-    if (!row) throw new NotFoundError('Bank link', linkId);
+    if (!row) {
+      throw new NotFoundError('Bank link', linkId);
+    }
     return row;
   }
 

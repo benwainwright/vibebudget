@@ -9,7 +9,9 @@ import type { PayeeList } from './usePayeeList.ts';
 const payeeTestId = rowTestId<PayeeSummary>(({ name }) => `payee-${name}`);
 
 const emptyText = (payees: readonly PayeeSummary[] | undefined) => {
-  if (!payees) return ' ';
+  if (!payees) {
+    return ' ';
+  }
   return payees.length === 0 ? 'No payees yet.' : 'No payees match.';
 };
 

@@ -54,7 +54,9 @@ export class AccessTokensStore {
       .delete(schema.accessTokens)
       .where(eq(schema.accessTokens.id, tokenId))
       .returning({ id: schema.accessTokens.id });
-    if (deleted.length === 0) throw new NotFoundError('Access token', tokenId);
+    if (deleted.length === 0) {
+      throw new NotFoundError('Access token', tokenId);
+    }
   }
 
   public async useAccessToken(token: string, now: Date): Promise<AccessToken | null> {

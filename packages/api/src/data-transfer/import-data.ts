@@ -30,7 +30,9 @@ const CONVERSIONS: Partial<Record<TableName, (row: Row) => Row>> = {
 };
 
 async function clear(database: Database): Promise<void> {
-  for (const table of Object.values(TABLES).toReversed()) await database.delete(table);
+  for (const table of Object.values(TABLES).toReversed()) {
+    await database.delete(table);
+  }
   await database.delete(schema.bankLinks);
   await database.delete(schema.autoBudgetRuns);
 }

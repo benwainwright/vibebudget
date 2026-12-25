@@ -40,7 +40,9 @@ interface AddPotMovesInput {
 async function addPotMoves({ statementFiller: { repository, today }, accountId, moves }: AddPotMovesInput) {
   const added = await repository.statements.addEarlierPotMoves(accountId, moves);
   const total = sum(moves.map((move) => move.amount));
-  if (total !== 0) await repository.statements.adjustStartingBalance({ accountId, by: -total, today: today() });
+  if (total !== 0) {
+    await repository.statements.adjustStartingBalance({ accountId, by: -total, today: today() });
+  }
   return { added, total };
 }
 
@@ -53,7 +55,9 @@ interface MatchBankInput {
 async function matchBank({ statementFiller: { repository, today }, accountId, bankBalance }: MatchBankInput) {
   const { balance } = await repository.accounts.getAccount(accountId);
   const change = bankBalance === null ? 0 : bankBalance - balance;
-  if (change !== 0) await repository.statements.adjustStartingBalance({ accountId, by: change, today: today() });
+  if (change !== 0) {
+    await repository.statements.adjustStartingBalance({ accountId, by: change, today: today() });
+  }
   return { change, balance: balance + change };
 }
 

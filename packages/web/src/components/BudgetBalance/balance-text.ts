@@ -13,7 +13,9 @@ export const byName = (gaps: readonly FundingGap[]): FundingGap[][] =>
   );
 
 function trendText({ perMonth }: Funding['trend']): string {
-  if (perMonth === 0) return 'the lowest you’d have on hand each month is holding steady';
+  if (perMonth === 0) {
+    return 'the lowest you’d have on hand each month is holding steady';
+  }
   const direction = perMonth > 0 ? 'growing' : 'falling';
   return `the lowest you’d have on hand each month is ${direction} by about ${whole(Math.abs(perMonth))} a month`;
 }

@@ -125,8 +125,8 @@ describe('usePotSpending', () => {
     const hook = runHook(() => usePotSpending({ pot: pot as Account }), { routes: { 'PUT /api/accounts/a2/spent-on': ok } });
     hook.queryClient.setQueryData(['accounts'], accounts);
     expect(hook.current().isOn).toBe(false);
-    await hook.act(({ setChoosing }) => {
-      setChoosing(true);
+    await hook.act(({ switchTo }) => {
+      switchTo(true);
     });
     expect(hook.current().isOn).toBe(true);
     await hook.act(({ save }) => save.mutateAsync('fun'));
@@ -135,5 +135,14 @@ describe('usePotSpending', () => {
       pot: { spentOn: 'fun' },
     });
     expect(hook.api.bodies('PUT', '/api/accounts/a2/spent-on')).toEqual([{ categoryId: 'fun' }]);
+  });
+
+  it('puts a pot back on the budget when switched off', async () => {
+    const spent = { ...(pot as Account), pot: { ...(pot as Account).pot, spentOn: 'fun' } } as Account;
+    const hook = runHook(() => usePotSpending({ pot: spent }), { routes: { 'PUT /api/accounts/a2/spent-on': ok } });
+    await hook.act(({ switchTo }) => {
+      switchTo(false);
+    });
+    expect(hook.api.bodies('PUT', '/api/accounts/a2/spent-on')).toEqual([{ categoryId: null }]);
   });
 });

@@ -21,7 +21,9 @@ export function laneOf(lanes: readonly Lane[], item: UniqueIdentifier): Lane | u
 export function movedAcross({ lanes, item, to, index }: { lanes: readonly Lane[]; item: string; to: string; index: number }): Lane[] {
   return lanes.map((lane) => {
     const items = lane.items.filter((id) => id !== item);
-    if (lane.id === to) items.splice(index, 0, item);
+    if (lane.id === to) {
+      items.splice(index, 0, item);
+    }
     return { ...lane, items };
   });
 }
@@ -29,9 +31,13 @@ export function movedAcross({ lanes, item, to, index }: { lanes: readonly Lane[]
 export function steppedBy({ lanes, item, by }: { lanes: readonly Lane[]; item: string; by: -1 | 1 }): Lane[] | null {
   const from = required(laneOf(lanes, item));
   const within = movedBy({ ids: from.items, id: item, by });
-  if (within) return lanes.map((lane) => (lane === from ? { ...lane, items: within } : lane));
+  if (within) {
+    return lanes.map((lane) => (lane === from ? { ...lane, items: within } : lane));
+  }
   const next = lanes[lanes.indexOf(from) + by];
-  if (!next) return null;
+  if (!next) {
+    return null;
+  }
   return movedAcross({ lanes, item, to: next.id, index: by === -1 ? next.items.length : 0 });
 }
 
@@ -44,7 +50,9 @@ interface DraggedOverInput {
 export function draggedOver({ lanes, item, over }: DraggedOverInput): Lane[] {
   const from = laneOf(lanes, item);
   const to = lanes.find((lane) => lane.id === over) ?? (over === null ? undefined : laneOf(lanes, over));
-  if (!from || !to || from === to) return [...lanes];
+  if (!from || !to || from === to) {
+    return [...lanes];
+  }
   const index = to.id === over ? to.items.length : to.items.indexOf(String(over));
   return movedAcross({ lanes, item: String(item), to: to.id, index });
 }
@@ -61,10 +69,14 @@ export function laneCollisions(lanes: readonly Lane[]): CollisionDetection {
   const isLane = (id: UniqueIdentifier) => lanes.some((lane) => lane.id === id);
   return (arguments_) => {
     const laneTargets = arguments_.droppableContainers.filter((container) => isLane(container.id));
-    if (isLane(arguments_.active.id)) return closestCenter({ ...arguments_, droppableContainers: laneTargets });
+    if (isLane(arguments_.active.id)) {
+      return closestCenter({ ...arguments_, droppableContainers: laneTargets });
+    }
     const itemTargets = arguments_.droppableContainers.filter((container) => !isLane(container.id));
     const [under] = pointerWithin({ ...arguments_, droppableContainers: laneTargets });
-    if (!under) return closestCenter({ ...arguments_, droppableContainers: itemTargets });
+    if (!under) {
+      return closestCenter({ ...arguments_, droppableContainers: itemTargets });
+    }
     const items = required(lanes.find((lane) => lane.id === under.id)).items;
     const inLane = itemTargets.filter((container) => items.includes(String(container.id)));
     return inLane.length > 0 ? closestCenter({ ...arguments_, droppableContainers: inLane }) : [under];

@@ -9,9 +9,15 @@ export const lastDayOfMonthWith = (date: IsoDate): IsoDate => lastDayOf(monthOf(
 
 export function periodMonth(start: IsoDate, end: IsoDate): Month {
   const days = new Map<Month, number>();
-  for (let day = start; day <= end; day = addDays(day, 1)) days.set(monthOf(day), (days.get(monthOf(day)) ?? 0) + 1);
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    days.set(monthOf(day), (days.get(monthOf(day)) ?? 0) + 1);
+  }
   let best = monthOf(start);
-  for (const [month, count] of days) if (count >= (days.get(best) as number)) best = month;
+  for (const [month, count] of days) {
+    if (count >= (days.get(best) as number)) {
+      best = month;
+    }
+  }
   return best;
 }
 

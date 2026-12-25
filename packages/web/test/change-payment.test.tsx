@@ -99,7 +99,9 @@ const open = async (path = '/') => {
   const sheet = within(dialog);
   const type = async (label: string, text: string) => {
     await user.clear(sheet.getByLabelText(label));
-    if (text) await user.type(sheet.getByLabelText(label), text);
+    if (text) {
+      await user.type(sheet.getByLabelText(label), text);
+    }
   };
   return { user, dialog, sheet, type, save: () => sheet.getByRole('button', { name: 'Save for this payment' }) };
 };

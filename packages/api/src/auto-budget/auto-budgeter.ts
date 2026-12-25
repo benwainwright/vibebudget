@@ -95,20 +95,30 @@ export class AutoBudgeter {
 
   public async beforeSync(): Promise<BeforeSync | null> {
     const { autoBudgetOnIncome } = await this.pots.settings();
-    if (!autoBudgetOnIncome) return null;
+    if (!autoBudgetOnIncome) {
+      return null;
+    }
     const { budget, paid } = await this.input();
     return { transactions: budget.transactions, paid };
   }
 
   public async afterSync({ results, via, origin, before }: AfterSyncInput): Promise<AutoBudgetRun | null> {
-    if (!before) return null;
+    if (!before) {
+      return null;
+    }
     const income = results.flatMap((result) => result.income ?? []);
     const overfunded = income.length === 0 ? await this.overfundedSince(before) : [];
-    if (income.length === 0 && overfunded.length === 0) return null;
+    if (income.length === 0 && overfunded.length === 0) {
+      return null;
+    }
     const done = await this.runForSync({ income, via, before });
-    if (!done) return null;
+    if (!done) {
+      return null;
+    }
     const { run, categories } = done;
-    if (via !== 'sync' || categories.length > 0) await this.warnings.notify(runNotice({ run, income, categories }), origin);
+    if (via !== 'sync' || categories.length > 0) {
+      await this.warnings.notify(runNotice({ run, income, categories }), origin);
+    }
     return run;
   }
 
@@ -124,7 +134,9 @@ export class AutoBudgeter {
 
   public async markSeen(startedAt: string): Promise<void> {
     const seen = await this.repository.settings.getSetting<string>(SEEN_KEY);
-    if (seen === null || startedAt > seen) await this.repository.settings.setSetting(SEEN_KEY, startedAt);
+    if (seen === null || startedAt > seen) {
+      await this.repository.settings.setSetting(SEEN_KEY, startedAt);
+    }
   }
 
   private inTurn<T>(work: () => Promise<T>, busy: () => T): Promise<T> {
@@ -182,7 +194,9 @@ export class AutoBudgeter {
     return this.inTurn<SyncRun | null>(
       async () => {
         const categories = await this.overfundedSince(before);
-        if (income.length === 0 && categories.length === 0) return null;
+        if (income.length === 0 && categories.length === 0) {
+          return null;
+        }
         const run = await this.runNow(income.length > 0 ? { kind: 'income', via, income } : { kind: 'overfunded', via, categories });
         return { run, categories };
       },

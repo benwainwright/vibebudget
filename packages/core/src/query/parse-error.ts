@@ -22,7 +22,9 @@ export function parsedOrError<Parsed extends object>(parse: () => Parsed): Parse
   try {
     result = { ok: true, ...parse() };
   } catch (error) {
-    if (!(error instanceof ParseError)) throw error;
+    if (!(error instanceof ParseError)) {
+      throw error;
+    }
     const { message, start, end } = error;
     result = { ok: false, error: { message, start, end } };
   }

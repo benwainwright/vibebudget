@@ -8,7 +8,9 @@ export function useCollapsedGroups(): [ReadonlySet<string>, (groupId: string) =>
   );
   const toggle = (groupId: string) => {
     const next = new Set(collapsed);
-    if (!next.delete(groupId)) next.add(groupId);
+    if (!next.delete(groupId)) {
+      next.add(groupId);
+    }
     localStorage.setItem(COLLAPSED_KEY, [...next].join(','));
     setCollapsed(next);
   };

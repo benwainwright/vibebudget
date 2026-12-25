@@ -24,7 +24,9 @@ export function DragHandle({ name, disabled }: DragHandleProperties) {
 
       style={{ cursor: disabled ? undefined : 'grab', touchAction: 'none' }}
       onKeyDown={(event) => {
-        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+          return;
+        }
         event.preventDefault();
         step(required(id), event.key === 'ArrowUp' ? -1 : 1);
       }}

@@ -49,7 +49,9 @@ export function openBudgets(dependencies: AppDependencies, now: () => Date): (pe
   const opened = new Map<string, { monzoClient: string | null; budget: Promise<OpenBudget> }>();
   return (person) => {
     const known = opened.get(person.id);
-    if (known?.monzoClient === person.monzoClient) return known.budget;
+    if (known?.monzoClient === person.monzoClient) {
+      return known.budget;
+    }
     const budget = attempt(
       () => openBudget({ dependencies, person, now }),
       (error) => {

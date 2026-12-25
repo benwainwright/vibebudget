@@ -21,7 +21,9 @@ interface AgeChartProperties {
 
 export function AgeChart({ forecast }: AgeChartProperties) {
   const { ticks, ages, domain } = useAgeChart(forecast);
-  if (ages.length === 0) return null;
+  if (ages.length === 0) {
+    return null;
+  }
   const upright = scale(
     ages.map((day) => day.age),
     1,

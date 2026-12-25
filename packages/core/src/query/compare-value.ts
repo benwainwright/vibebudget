@@ -14,7 +14,9 @@ function readMoney(text: string): Minor | null {
 }
 
 function readDate(text: string): IsoDate | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return null;
+  }
   const date = new Date(`${text}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text) ? text : null;
 }
@@ -51,6 +53,8 @@ export function compareValue(field: QueryField, { value, start, end }: QueryToke
   const { kind } = valueFor(QUERY_FIELDS, field);
   const { read, expected } = valueFor(READERS, kind);
   const result = read(value);
-  if (result === null) throw new ParseError({ message: `Expected ${expected(field)}`, start, end });
+  if (result === null) {
+    throw new ParseError({ message: `Expected ${expected(field)}`, start, end });
+  }
   return result;
 }

@@ -10,7 +10,9 @@ interface PotsNavProperties {
 
 export function PotsNav({ onNavigate }: PotsNavProperties) {
   const { error, accounts, hidden, pathname, choosing, setChoosing, toggle } = usePotsNav();
-  if (!error && accounts.length === 0) return null;
+  if (!error && accounts.length === 0) {
+    return null;
+  }
   const allPots = accounts.flatMap((account) => account.pots);
   return (
     <>

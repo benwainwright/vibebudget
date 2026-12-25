@@ -43,7 +43,9 @@ export function substringDistance(haystack: string, needle: string): number {
 
 export function hasSimilarText(haystack: string, needle: string): boolean {
   const target = squash(needle);
-  if (target === '') return haystack.toLowerCase().includes(needle.toLowerCase());
+  if (target === '') {
+    return haystack.toLowerCase().includes(needle.toLowerCase());
+  }
   const text = squash(haystack);
   return text.includes(target) || substringDistance(text, target) <= allowedTypos(target.length);
 }

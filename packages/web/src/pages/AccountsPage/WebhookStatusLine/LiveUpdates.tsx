@@ -15,7 +15,9 @@ export function LiveUpdates({ status }: LiveUpdatesProperties) {
       </Tag>
     );
   }
-  if (!status.address) return <Tag color="orange">Live updates not set up</Tag>;
+  if (!status.address) {
+    return <Tag color="orange">Live updates not set up</Tag>;
+  }
   return (
     <Muted small>
       Live updates to {new URL(status.address).host}, checked {formatTime(status.checkedAt as string)}

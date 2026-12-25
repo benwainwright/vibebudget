@@ -12,8 +12,11 @@ export function byDay(entries: readonly HistoryEntry[]): DayOfEntries[] {
   for (const entry of entries) {
     const day = DAY.format(new Date(entry.at));
     const last = days.at(-1);
-    if (last?.day === day) last.entries.push(entry);
-    else days.push({ day, entries: [entry] });
+    if (last?.day === day) {
+      last.entries.push(entry);
+    } else {
+      days.push({ day, entries: [entry] });
+    }
   }
   return days;
 }

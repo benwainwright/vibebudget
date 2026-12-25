@@ -43,11 +43,19 @@ export function similarityKey(name: string): string {
 const MIN_LOOSE_LENGTH = 4;
 
 function areAlike(first: string, second: string): boolean {
-  if (first === second) return first.length > 0;
+  if (first === second) {
+    return first.length > 0;
+  }
   const [short, long] = first.length <= second.length ? [first, second] : [second, first];
-  if (short.length < MIN_LOOSE_LENGTH) return false;
-  if (long.startsWith(short)) return true;
-  if (long.length - short.length > allowedTypos(short.length)) return false;
+  if (short.length < MIN_LOOSE_LENGTH) {
+    return false;
+  }
+  if (long.startsWith(short)) {
+    return true;
+  }
+  if (long.length - short.length > allowedTypos(short.length)) {
+    return false;
+  }
   return editDistance(long, short) <= allowedTypos(short.length);
 }
 
@@ -77,7 +85,9 @@ function groupNumbers(payees: readonly Counted[], notSame: ReadonlySet<string>):
   for (const first of keyed) {
     const others = keyed.slice(first.index + 1);
     for (const second of others) {
-      if (!areAlike(first.key, second.key) || notSame.has(pairKey(first.name, second.name))) continue;
+      if (!areAlike(first.key, second.key) || notSame.has(pairKey(first.name, second.name))) {
+        continue;
+      }
       const [kept, joined] = [groups.at(first.index) as number, groups.at(second.index)];
       groups = groups.map((group) => (group === joined ? kept : group));
     }

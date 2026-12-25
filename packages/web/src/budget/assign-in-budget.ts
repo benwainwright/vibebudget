@@ -25,7 +25,9 @@ export function assignInBudget(assignment: Assignment): BudgetMonth {
   const { budget, categoryId, amount } = assignment;
   const isAssigned = (category: BudgetCategoryLine) => category.id === categoryId;
   const old = budget.groups.flatMap((group) => group.categories).find((category) => isAssigned(category));
-  if (!old) return budget;
+  if (!old) {
+    return budget;
+  }
   const delta = amount - old.assigned;
   const groups = budget.groups.map((group) =>
     group.categories.some((category) => isAssigned(category))

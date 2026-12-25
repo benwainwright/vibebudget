@@ -12,7 +12,9 @@ export interface BalanceCheckProperties {
 
 export function BalanceCheck({ account }: BalanceCheckProperties) {
   const reconcile = useBalanceCheck({ account });
-  if (account.bankBalance === null || account.bankBalance === account.balance) return null;
+  if (account.bankBalance === null || account.bankBalance === account.balance) {
+    return null;
+  }
   return (
     <Flex vertical gap={2} align="flex-end" data-testid="balance-check">
       <Typography.Text type="warning" style={{ fontSize: 12 }} title="Transactions may be missing, deleted, or not yet sent by the bank">

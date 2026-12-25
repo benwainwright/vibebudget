@@ -36,7 +36,9 @@ const validate = async ({
   const lines: string[] = [];
   const run = ({ name, command, options }: Command) => {
     ran.push([command, ...options.filter((option) => !option.startsWith('--coverage'))].join(' '));
-    if (command === 'vitest' && editDuringTests) sources.set('packages/web/src/RulesPage.tsx', editDuringTests);
+    if (command === 'vitest' && editDuringTests) {
+      sources.set('packages/web/src/RulesPage.tsx', editDuringTests);
+    }
     return Promise.resolve({
       name,
       isPassed: !failing.includes(command),
@@ -46,7 +48,9 @@ const validate = async ({
   const isValid = await isStagedChangeValid({
     approvedConfig,
     readGit: (options) => {
-      if (options[0] === 'ls-files') return Promise.resolve([...sources.keys(), 'gone.ts', ''].join('\0'));
+      if (options[0] === 'ls-files') {
+        return Promise.resolve([...sources.keys(), 'gone.ts', ''].join('\0'));
+      }
       return Promise.resolve(options.includes('--cached') ? staged : unstaged);
     },
     readSource: (path) => sources.get(path) ?? '',

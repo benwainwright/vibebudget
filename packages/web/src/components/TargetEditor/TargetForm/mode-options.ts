@@ -19,6 +19,8 @@ export function modeOptions(kind: TargetKind, amount: Minor | null) {
 }
 
 export function modeLabel(kind: TargetKind) {
-  if (kind === 'custom') return 'I want to';
+  if (kind === 'custom') {
+    return 'I want to';
+  }
   return kind === 'yearly' ? 'Next year I want to' : 'Next month I want to';
 }

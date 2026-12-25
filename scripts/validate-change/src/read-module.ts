@@ -25,8 +25,12 @@ const readSpecifier = (node: ts.Expression | undefined) => (node && ts.isStringL
 const readImport = (node: ts.ImportDeclaration): ImportedNames[] => {
   const specifier = readSpecifier(node.moduleSpecifier);
   const clause = node.importClause;
-  if (clause?.phaseModifier === ts.SyntaxKind.TypeKeyword) return [];
-  if (!clause || clause.name || !clause.namedBindings || ts.isNamespaceImport(clause.namedBindings)) return [{ specifier, names: 'all' }];
+  if (clause?.phaseModifier === ts.SyntaxKind.TypeKeyword) {
+    return [];
+  }
+  if (!clause || clause.name || !clause.namedBindings || ts.isNamespaceImport(clause.namedBindings)) {
+    return [{ specifier, names: 'all' }];
+  }
   const values = clause.namedBindings.elements.filter((element) => !element.isTypeOnly);
   return values.length === 0 ? [] : [{ specifier, names: values.map(({ propertyName, name }) => (propertyName ?? name).text) }];
 };
@@ -57,8 +61,12 @@ const readRenamedReExports = (node: ts.ExportDeclaration): string[] => {
 
 const readReExport = (node: ts.ExportDeclaration): ReExport[] => {
   const specifier = readSpecifier(node.moduleSpecifier);
-  if (specifier === '' || node.isTypeOnly) return [];
-  if (!node.exportClause || !ts.isNamedExports(node.exportClause)) return [{ specifier, names: 'all', isStar: true }];
+  if (specifier === '' || node.isTypeOnly) {
+    return [];
+  }
+  if (!node.exportClause || !ts.isNamedExports(node.exportClause)) {
+    return [{ specifier, names: 'all', isStar: true }];
+  }
   const names = node.exportClause.elements.map(({ name }) => name.text);
   return [{ specifier, names, isStar: false }];
 };
@@ -72,14 +80,22 @@ const readBoundNames = (name: ts.BindingName): string[] =>
     : name.elements.flatMap((element) => (ts.isBindingElement(element) ? readBoundNames(element.name) : []));
 
 const readDeclaredNames = (node: ts.Statement): string[] => {
-  if (ts.isVariableStatement(node)) return node.declarationList.declarations.flatMap(({ name }) => readBoundNames(name));
-  if (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isEnumDeclaration(node)) return node.name ? [node.name.text] : [];
+  if (ts.isVariableStatement(node)) {
+    return node.declarationList.declarations.flatMap(({ name }) => readBoundNames(name));
+  }
+  if (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isEnumDeclaration(node)) {
+    return node.name ? [node.name.text] : [];
+  }
   return [];
 };
 
 const readOwnExports = (node: ts.Statement): string[] => {
-  if (isExported(node)) return readDeclaredNames(node);
-  if (!ts.isExportDeclaration(node) || node.moduleSpecifier || !node.exportClause || !ts.isNamedExports(node.exportClause)) return [];
+  if (isExported(node)) {
+    return readDeclaredNames(node);
+  }
+  if (!ts.isExportDeclaration(node) || node.moduleSpecifier || !node.exportClause || !ts.isNamedExports(node.exportClause)) {
+    return [];
+  }
   return node.exportClause.elements.map(({ name }) => name.text);
 };
 

@@ -62,7 +62,9 @@ export class PotSync {
     const saved = (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
     const settings = { ...DEFAULT_POT_SETTINGS, ...saved };
     const accounts = await this.bank.potAccountIds();
-    if (settings.accountId === null || !accounts.includes(settings.accountId)) settings.accountId = accounts[0] ?? null;
+    if (settings.accountId === null || !accounts.includes(settings.accountId)) {
+      settings.accountId = accounts[0] ?? null;
+    }
     return settings;
   }
 
@@ -99,10 +101,14 @@ export class PotSync {
       error: null,
       recent,
     };
-    if (settings.accountId === null) return status;
+    if (settings.accountId === null) {
+      return status;
+    }
     try {
       const { pots, plan } = await this.plan(settings);
-      if (pots.length === 0) log.warn({ area: 'pots', accountId: settings.accountId }, NO_POTS);
+      if (pots.length === 0) {
+        log.warn({ area: 'pots', accountId: settings.accountId }, NO_POTS);
+      }
       Object.assign(status, { pots, plan });
     } catch (error) {
       log.error({ area: 'pots', accountId: settings.accountId, error: messageOf(error) }, POTS_UNREAD);
@@ -139,14 +145,20 @@ export class PotSync {
 
   public async repay({ accountId, importId, potId: paidFrom }: PaymentMade): Promise<PotSyncResult | null> {
     const { enabled } = await this.settings();
-    if (!enabled) return null;
+    if (!enabled) {
+      return null;
+    }
     const spent = await this.repository.pending.spentCategories(accountId, importId);
-    if (spent.length === 0) return null;
+    if (spent.length === 0) {
+      return null;
+    }
     const [groups, categories] = await Promise.all([this.repository.categories.listGroups(), this.repository.categories.listCategories()]);
     const owing = new Set(categories.filter((category) => spent.includes(category.id)).map((category) => potOf(category, groups)));
     owing.delete(paidFrom);
     owing.delete(null);
-    if (owing.size === 0) return null;
+    if (owing.size === 0) {
+      return null;
+    }
     return this.inTurn({
       importId,
       include: ({ potId, amount }) => (amount < 0 ? owing.has(potId) : potId === paidFrom),
@@ -170,7 +182,9 @@ export class PotSync {
     const done = await this.repository.pots.donePotMoves(potId, today);
     const isSame = (id: string) => id === move || id.startsWith(`${move}#`);
     const times = done.filter((id) => isSame(id)).length;
-    if (times === 0) return move;
+    if (times === 0) {
+      return move;
+    }
     const last = done[0] as string;
     return isSame(last) ? last : `${move}#${String(times + 1)}`;
   }
@@ -191,17 +205,25 @@ export class PotSync {
 
   private async runLocked(only: OnlyFor | undefined, wasJustSynced: boolean): Promise<PotSyncResult> {
     const settings = await this.settings();
-    if (settings.accountId === null) return { live: settings.enabled, plan: null, made: [] };
-    if (!wasJustSynced) await this.bank.syncPotPayments(settings.accountId);
+    if (settings.accountId === null) {
+      return { live: settings.enabled, plan: null, made: [] };
+    }
+    if (!wasJustSynced) {
+      await this.bank.syncPotPayments(settings.accountId);
+    }
     const { plan } = await this.plan(settings, only?.include);
-    if (!settings.enabled) return { live: false, plan, made: [] };
+    if (!settings.enabled) {
+      return { live: false, plan, made: [] };
+    }
 
     const made: PotTransferRecord[] = [];
     for (const transfer of plan.transfers) {
       const pot = plan.pots.find((candidate) => candidate.potId === transfer.potId) as PotPlan['pots'][number];
       const record = await this.makeTransfer({ transfer, pot, accountId: settings.accountId, only });
       made.push(record);
-      if (record.status === 'failed') break;
+      if (record.status === 'failed') {
+        break;
+      }
     }
     return { live: true, plan, made };
   }
@@ -231,7 +253,9 @@ export class PotSync {
     const group = { accountId: id, accountName: name };
     try {
       const pots = await this.bank.pots(id);
-      if (pots.length === 0) log.warn({ area: 'pots', accountId: id, name }, NO_POTS);
+      if (pots.length === 0) {
+        log.warn({ area: 'pots', accountId: id, name }, NO_POTS);
+      }
       return { ...group, pots, error: null };
     } catch (error) {
       log.error({ area: 'pots', accountId: id, error: messageOf(error) }, POTS_UNREAD);

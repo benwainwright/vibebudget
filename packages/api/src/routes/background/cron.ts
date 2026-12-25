@@ -70,13 +70,17 @@ interface QuickSyncDueInput {
 
 async function quickSyncDue({ appDependencies: { people, watch }, jobsOf, address }: QuickSyncDueInput) {
   const due = watch && (await watch.due());
-  if (!due) return [];
+  if (!due) {
+    return [];
+  }
   const everyone = await people.list();
   await watch.keepOnly(everyone.map((person) => person.id));
   const results = [];
   for (const person of everyone) {
     const why = due(person.id);
-    if (why) results.push(...(await quickSyncFor({ person, jobsOf, watch, why, address })));
+    if (why) {
+      results.push(...(await quickSyncFor({ person, jobsOf, watch, why, address })));
+    }
   }
   return results;
 }

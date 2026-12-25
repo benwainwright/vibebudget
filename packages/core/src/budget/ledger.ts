@@ -18,9 +18,13 @@ export class Ledger {
   public constructor(input: BudgetInput, month: Month) {
     this.categoryIds = new Set(input.categories.map((category) => category.id));
     this.months = new Set([month]);
-    for (const transaction of input.transactions) this.enter(transaction);
+    for (const transaction of input.transactions) {
+      this.enter(transaction);
+    }
     for (const assignment of input.assignments) {
-      if (!this.categoryIds.has(assignment.categoryId)) continue;
+      if (!this.categoryIds.has(assignment.categoryId)) {
+        continue;
+      }
       this.months.add(assignment.month);
       addTo({ ledger: this.assigned, month: assignment.month, categoryId: assignment.categoryId, amount: assignment.amount });
     }
@@ -54,12 +58,17 @@ export class Ledger {
   private enter({ date, amount, categoryId, count = 1 }: Entry): void {
     const month = monthOf(date);
     this.months.add(month);
-    if (categoryId === INCOME_CATEGORY_ID) addToTotal({ totals: this.income, key: month, amount });
-    else if (categoryId === null || categoryId === TRANSFER_CATEGORY_ID) {
-      if (categoryId === null) addToTotal({ totals: this.uncategorised, key: month, amount: count });
+    if (categoryId === INCOME_CATEGORY_ID) {
+      addToTotal({ totals: this.income, key: month, amount });
+    } else if (categoryId === null || categoryId === TRANSFER_CATEGORY_ID) {
+      if (categoryId === null) {
+        addToTotal({ totals: this.uncategorised, key: month, amount: count });
+      }
 
       addToTotal({ totals: this.unassignedMoney, key: month, amount });
-    } else if (this.categoryIds.has(categoryId)) addTo({ ledger: this.activity, month, categoryId, amount });
+    } else if (this.categoryIds.has(categoryId)) {
+      addTo({ ledger: this.activity, month, categoryId, amount });
+    }
   }
 }
 

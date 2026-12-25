@@ -134,7 +134,9 @@ export class MonzoClient {
 
   private async send<T>(path: string, init: RequestInit): Promise<T> {
     const response = await this.fetch(`${this.apiUrl}${path}`, init);
-    if (!response.ok) throw new MonzoError(response.status, await response.text());
+    if (!response.ok) {
+      throw new MonzoError(response.status, await response.text());
+    }
     return (await response.json()) as T;
   }
 

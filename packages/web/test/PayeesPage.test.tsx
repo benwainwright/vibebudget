@@ -84,9 +84,13 @@ describe('PayeesPage', () => {
       'GET /api/payees': payees,
       'GET /api/payees/similar': () => groups.filter((group) => !dismissed.includes(group[0]?.name as string)),
       'POST /api/payees/not-same': ({ body }: { body: { payees?: string[]; payee?: string; others: string[] } }) => {
-        if (body.payees) dismissed.push(body.payees[0] as string);
-        else if (body.payee === 'Tesco Express') groups[0] = groups[0]?.slice(0, 2) as PayeeSummary[];
-        else dismissed.push(body.others[0] as string);
+        if (body.payees) {
+          dismissed.push(body.payees[0] as string);
+        } else if (body.payee === 'Tesco Express') {
+          groups[0] = groups[0]?.slice(0, 2) as PayeeSummary[];
+        } else {
+          dismissed.push(body.others[0] as string);
+        }
         return { ok: true };
       },
       'POST /api/payees/merge': { renamed: 4, rules: [] },

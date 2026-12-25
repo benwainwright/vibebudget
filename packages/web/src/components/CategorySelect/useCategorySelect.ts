@@ -23,11 +23,16 @@ export function useCategorySelect(properties: FullCategorySelectProperties) {
       ...(onSplit ? [SPLIT_GROUP] : []),
     ],
     onOpenChange: (isOpen: boolean) => {
-      if (!isOpen) onClose?.();
+      if (!isOpen) {
+        onClose?.();
+      }
     },
     choose: (next: string | undefined) => {
-      if (next === SPLIT_OPTION) onSplit?.();
-      else onChange(next === undefined || next === NONE_OPTION ? null : next);
+      if (next === SPLIT_OPTION) {
+        onSplit?.();
+      } else {
+        onChange(next === undefined || next === NONE_OPTION ? null : next);
+      }
     },
   };
 }

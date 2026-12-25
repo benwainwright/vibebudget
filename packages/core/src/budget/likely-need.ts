@@ -26,7 +26,9 @@ function askOf({ budgetInput: { targets, snoozes }, categoryId, month, assignedI
 } {
   const set = targetIn({ targets, categoryId, month });
   const rule = ruleFrom(set);
-  if (rule === null) return { need: 0, funded: 0, due: 0 };
+  if (rule === null) {
+    return { need: 0, funded: 0, due: 0 };
+  }
   const { need, funded, dates } = targetMonth({
     rule,
     setIn: (set as CategoryTarget).month,

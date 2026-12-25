@@ -25,7 +25,9 @@ import type { Database } from '../db/client.ts';
 import type { Repository } from './repository.ts';
 
 function goingTheSameWay(amount: Minor | null) {
-  if (amount === null) return undefined;
+  if (amount === null) {
+    return undefined;
+  }
   return amount < 0 ? lt(schema.transactions.amount, 0) : gt(schema.transactions.amount, 0);
 }
 
@@ -79,13 +81,19 @@ export class SchedulePaymentsStore {
     change: PaymentChangeInput;
   }): Promise<void> {
     const { schedule, settled } = await this.changeable(recurringId, due);
-    for (const { categoryId } of change.splits) await this.repository.categories.requireCategory(categoryId, true);
+    for (const { categoryId } of change.splits) {
+      await this.repository.categories.requireCategory(categoryId, true);
+    }
     const tolerance = toleranceDays(schedule.frequency);
     const clash = payments({ schedule, from: addDays(change.date, -tolerance), to: addDays(change.date, tolerance) }).find(
       (payment) => payment.due !== due,
     );
-    if (clash) throw new BadRequestError(`That’s too close to the payment on ${clash.date} to tell them apart`);
-    if (isPaid({ schedule, due: change.date, paid: settled })) throw new BadRequestError('A payment has already arrived around that date');
+    if (clash) {
+      throw new BadRequestError(`That’s too close to the payment on ${clash.date} to tell them apart`);
+    }
+    if (isPaid({ schedule, due: change.date, paid: settled })) {
+      throw new BadRequestError('A payment has already arrived around that date');
+    }
     await this.database
       .insert(schema.paymentChanges)
       .values({ recurringId, due, ...change })
@@ -112,11 +120,14 @@ export class SchedulePaymentsStore {
     }
     const options = await this.couldPay({ schedule, payment, today });
     const transaction = options.find((option) => option.id === transactionId);
-    if (!transaction) throw new BadRequestError('That transaction can’t be matched to this payment');
+    if (!transaction) {
+      throw new BadRequestError('That transaction can’t be matched to this payment');
+    }
     await this.database.insert(schema.settledPayments).values({ recurringId, date: due, transactionId });
     await this.database.update(schema.transactions).set({ recurringId }).where(eq(schema.transactions.id, transactionId));
-    if (!isCategoryKept(transaction))
+    if (!isCategoryKept(transaction)) {
       await this.categoriseAsPlanned({ transaction, recurringTransaction: schedule, paymentChange: payment });
+    }
   }
 
   public async unsettlePayment(recurringId: string, due: IsoDate): Promise<string | null> {
@@ -124,7 +135,9 @@ export class SchedulePaymentsStore {
       .delete(schema.settledPayments)
       .where(and(eq(schema.settledPayments.recurringId, recurringId), eq(schema.settledPayments.date, due)))
       .returning();
-    if (!removed) throw new NotFoundError('Settled payment', due);
+    if (!removed) {
+      throw new NotFoundError('Settled payment', due);
+    }
     return removed.transactionId;
   }
 
@@ -135,8 +148,12 @@ export class SchedulePaymentsStore {
   }: OverduePaymentInput): Promise<{ schedule: RecurringTransaction; payment: PaymentChange }> {
     const { schedule, settled } = await this.repository.schedules.scheduleAndSettled(recurringId);
     const [payment] = payments({ schedule, from: date, to: date });
-    if (!payment || date >= today) throw new BadRequestError(`${schedule.name} has no overdue payment on that date`);
-    if (isPaid({ schedule, due: date, paid: settled })) throw new BadRequestError('That payment has already been matched or dismissed');
+    if (!payment || date >= today) {
+      throw new BadRequestError(`${schedule.name} has no overdue payment on that date`);
+    }
+    if (isPaid({ schedule, due: date, paid: settled })) {
+      throw new BadRequestError('That payment has already been matched or dismissed');
+    }
     return { schedule, payment };
   }
 
@@ -144,9 +161,13 @@ export class SchedulePaymentsStore {
     const found = await this.repository.schedules.scheduleAndSettled(recurringId);
     const { schedule, settled } = found;
     const [usual] = payments({ schedule: { ...schedule, changes: [] }, from: due, to: due });
-    if (!usual) throw new BadRequestError(`${schedule.name} has no payment on that date`);
+    if (!usual) {
+      throw new BadRequestError(`${schedule.name} has no payment on that date`);
+    }
     const { date } = schedule.changes?.find((change) => change.due === due) ?? usual;
-    if (isPaid({ schedule, due: date, paid: settled })) throw new BadRequestError('That payment has already been matched or dismissed');
+    if (isPaid({ schedule, due: date, paid: settled })) {
+      throw new BadRequestError('That payment has already been matched or dismissed');
+    }
     return found;
   }
 
@@ -191,11 +212,13 @@ export class SchedulePaymentsStore {
     paymentChange: { splits },
   }: CategoriseAsPlannedInput) {
     const parts = fitSplits(splits, amount);
-    if (parts)
+    if (parts) {
       await this.repository.splits.splitTransaction(
         id,
         parts.map((part) => wholePart(part)),
       );
-    else if (categoryId !== null) await this.repository.transactionEdits.updateTransaction(id, { categoryId });
+    } else if (categoryId !== null) {
+      await this.repository.transactionEdits.updateTransaction(id, { categoryId });
+    }
   }
 }

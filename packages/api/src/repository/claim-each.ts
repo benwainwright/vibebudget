@@ -20,7 +20,9 @@ export function claimEach<Arrival, Waiting>({
     if (row) {
       claimed.push({ transaction, row });
       left = left.filter((candidate) => candidate !== row);
-    } else rest.push(transaction);
+    } else {
+      rest.push(transaction);
+    }
   }
   return { claimed, rest };
 }

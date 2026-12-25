@@ -85,7 +85,9 @@ export class TransactionsStore {
 
   public async transactionRow(transactionId: string): Promise<TransactionRow> {
     const [row] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
-    if (!row) throw new NotFoundError('Transaction', transactionId);
+    if (!row) {
+      throw new NotFoundError('Transaction', transactionId);
+    }
     return row;
   }
 
@@ -213,7 +215,9 @@ export class TransactionsStore {
   }
 
   private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
-    if (transactionIds.length === 0) return new Map();
+    if (transactionIds.length === 0) {
+      return new Map();
+    }
     const before = sql`(select coalesce(sum(earlier.amount), 0) from ${schema.transactions} earlier
       where earlier.account_id = ${schema.transactions.accountId} and not earlier.awaiting_bank
       and (earlier.date, earlier.created_at, earlier.id) <= (${schema.transactions.date}, ${schema.transactions.createdAt}, ${schema.transactions.id}))`;

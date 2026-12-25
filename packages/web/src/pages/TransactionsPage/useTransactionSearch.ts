@@ -5,8 +5,11 @@ import { SEARCH_PARAMETER } from '../../queries/transaction-filters.ts';
 
 function withQuery(parameters: URLSearchParams, query: string) {
   const next = new URLSearchParams(parameters);
-  if (query) next.set(SEARCH_PARAMETER, query);
-  else next.delete(SEARCH_PARAMETER);
+  if (query) {
+    next.set(SEARCH_PARAMETER, query);
+  } else {
+    next.delete(SEARCH_PARAMETER);
+  }
   return next;
 }
 

@@ -38,7 +38,10 @@ export const readOutput = async ({ name, command, options }: Command): Promise<s
     });
     child.on('error', reject);
     child.on('close', (code) => {
-      if (code === 0) resolve(chunks.join(''));
-      else reject(new Error(`${name} failed`));
+      if (code === 0) {
+        resolve(chunks.join(''));
+      } else {
+        reject(new Error(`${name} failed`));
+      }
     });
   });

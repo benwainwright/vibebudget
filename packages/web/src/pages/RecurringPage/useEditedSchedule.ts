@@ -9,7 +9,9 @@ export function useEditedSchedule(schedules: readonly RecurringSummary[]) {
   const editing = chosen ?? schedules.find((series) => series.id === editId) ?? null;
   const closeEditor = () => {
     setEditing(null);
-    if (editId) setParameters({}, { replace: true });
+    if (editId) {
+      setParameters({}, { replace: true });
+    }
   };
   return { editing, setEditing, closeEditor };
 }

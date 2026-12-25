@@ -6,8 +6,11 @@ export function useTicked(): { ticked: ReadonlySet<string>; tick: (ids: readonly
     setTicked((before) => {
       const next = new Set(before);
       for (const id of ids) {
-        if (isOn) next.add(id);
-        else next.delete(id);
+        if (isOn) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
       }
       return next;
     });

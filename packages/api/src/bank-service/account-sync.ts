@@ -90,8 +90,9 @@ export class AccountSync {
     const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
     const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
     const added = new Set(await this.repository.imports.importNew(accountId, booked));
-    if (dateFrom)
+    if (dateFrom) {
       await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance: reading.balance } });
+    }
     const balance = reading.balance + (await this.alreadyBooked(accountId, reading.pending));
     await this.repository.pending.replacePending(accountId, await this.automation.forImport(accountId, reading.pending));
     await this.potPayments.rememberBankAccounts(reading.transactions);
@@ -117,7 +118,9 @@ export class AccountSync {
   }
 
   private usualFrom({ linkedAccount: { lastSyncedAt }, quick, oldestPending }: UsualFromInput): IsoDate | undefined {
-    if (lastSyncedAt === null) return undefined;
+    if (lastSyncedAt === null) {
+      return undefined;
+    }
     return quick ? quickSyncFrom(lastSyncedAt, oldestPending) : daysBefore(lastSyncedAt, OVERLAP_DAYS);
   }
 
@@ -150,7 +153,9 @@ export class AccountSync {
 
   private startingBalance(booked: readonly ImportedTransaction[], balance: Minor): ImportedTransaction[] {
     const amount = balance - sum(booked.map((transaction) => transaction.amount));
-    if (amount === 0) return [];
+    if (amount === 0) {
+      return [];
+    }
     const date = booked.map((transaction) => transaction.date).toSorted(inTextOrder)[0] ?? toIsoDate(this.now());
     const about = { payee: 'Starting balance', memo: '', categoryId: INCOME_CATEGORY_ID, recurringId: null };
     return [{ importId: STARTING_BALANCE_ID, date, amount, ...about }];
@@ -167,15 +172,21 @@ export class AccountSync {
 
   private async balancePots({ syncPlan: { account, pots, firstSync }, potAccounts, bankBalance }: BalancePotsInput) {
     const openings = await this.potAccounts.open({ accountId: account.id, pots, potAccounts });
-    if (!firstSync) await this.removeRetired(account, bankBalance);
-    else if (openings !== 0)
+    if (!firstSync) {
+      await this.removeRetired(account, bankBalance);
+    } else if (openings !== 0) {
       await this.repository.statements.adjustStartingBalance({ accountId: account.id, by: openings, today: toIsoDate(this.now()) });
+    }
   }
 
   private async removeRetired(account: LinkedAccount, bankBalance: Minor): Promise<void> {
-    if ((await this.repository.transactionEdits.deleteImportedByPayee(account.id, POT_TRANSFER_PAYEE)) === 0) return;
+    if ((await this.repository.transactionEdits.deleteImportedByPayee(account.id, POT_TRANSFER_PAYEE)) === 0) {
+      return;
+    }
     const { balance } = await this.repository.accounts.getAccount(account.id);
-    if (bankBalance === balance) return;
+    if (bankBalance === balance) {
+      return;
+    }
     await this.repository.statements.adjustStartingBalance({
       accountId: account.id,
       by: bankBalance - balance,

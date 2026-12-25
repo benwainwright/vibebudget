@@ -8,8 +8,12 @@ import { useForecastSummary } from './useForecastSummary.ts';
 
 export function ForecastSummary() {
   const { data, error } = useForecastSummary();
-  if (error) return <Alert type="error" title={error.message} />;
-  if (!data) return <Skeleton active paragraph={{ rows: 1 }} />;
+  if (error) {
+    return <Alert type="error" title={error.message} />;
+  }
+  if (!data) {
+    return <Skeleton active paragraph={{ rows: 1 }} />;
+  }
   return (
     <Flex vertical gap={6} data-testid="forecast-summary">
       <BalanceVerdict funding={data.funding} />

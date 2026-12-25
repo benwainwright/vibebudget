@@ -11,5 +11,8 @@ export function useRecentTransactions() {
   const actions = useTransactionActions();
   const [dialog, setDialog] = useState<DialogChoice>(null);
   const [pending, setPending] = useState<PendingTransaction | null>(null);
-  return { data, categories, accounts, actions, dialog, setDialog, pending, setPending };
+  const closeDialog = () => {
+    setDialog(null);
+  };
+  return { data, categories, accounts, actions, dialog, setDialog, closeDialog, pending, setPending };
 }

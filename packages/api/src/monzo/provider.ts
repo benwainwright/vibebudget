@@ -146,14 +146,17 @@ export class MonzoProvider {
   public async allPots(accountId: string, linkId: string): Promise<(Pot & { deleted: boolean })[]> {
     const pots = await this.access.whileApproved(linkId, (token) => this.client.pots(token, accountId));
     const kept = pots.filter((pot) => !pot.deleted);
-    if (kept.length === 0)
+    if (kept.length === 0) {
       log.warn({ area: 'pots', accountId, listed: pots.length, deleted: pots.length - kept.length }, 'Monzo listed no pots in use');
+    }
     return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: deleted }));
   }
 
   public async potPayments({ pot, since, linkId }: PotPaymentsInput): Promise<PotPayments | null> {
     const transactions = await this.potTransactions({ pot, since, linkId });
-    if (transactions === null) return null;
+    if (transactions === null) {
+      return null;
+    }
     const cards = transactions.filter((transaction) => isCardPayment(transaction));
     logEvent({
       area: 'sync',
@@ -178,9 +181,13 @@ export class MonzoProvider {
     return this.access.whileApproved(linkId, async (token) => {
       const existing = await this.client.webhooks(token, accountId);
       const old = existing.filter((candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH));
-      for (const webhook of old) await this.client.deleteWebhook(token, webhook.id);
+      for (const webhook of old) {
+        await this.client.deleteWebhook(token, webhook.id);
+      }
       const isAdded = existing.every((webhook) => webhook.url !== url);
-      if (isAdded) await this.client.registerWebhook({ accessToken: token, accountId, url });
+      if (isAdded) {
+        await this.client.registerWebhook({ accessToken: token, accountId, url });
+      }
       return { found: existing.map((webhook) => webhook.url), removed: old.map((webhook) => webhook.url), added: isAdded };
     });
   }
@@ -191,7 +198,9 @@ export class MonzoProvider {
         this.client.transactions({ accessToken: token, accountId: pot.potAccountId, since }),
       );
     } catch (error) {
-      if (!(error instanceof MonzoError)) throw error;
+      if (!(error instanceof MonzoError)) {
+        throw error;
+      }
       const details = { pot: pot.id, status: error.status, code: error.code };
       logEvent({ area: 'sync', message: 'Monzo wouldn’t share a pot’s own payments', details });
       return null;

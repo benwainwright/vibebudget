@@ -12,7 +12,9 @@ export function PushSwitch() {
       </Muted>
     );
   }
-  if (subscribed === null) return <Alert type="info" title="Checking notifications…" />;
+  if (subscribed === null) {
+    return <Alert type="info" title="Checking notifications…" />;
+  }
   return (
     <SwitchField
       label="Notify me on this device"

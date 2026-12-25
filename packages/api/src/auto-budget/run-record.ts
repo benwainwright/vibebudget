@@ -6,9 +6,15 @@ const RUN_TIMEOUT_MINUTES = 5;
 export const RUN_TIMEOUT_MS = RUN_TIMEOUT_MINUTES * MS_PER_MINUTE;
 
 export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetOutcome['pots'] {
-  if ('error' in result) return { moves: [], error: result.error };
-  if (!result.live) return null;
-  if (result.busy) return { moves: [], error: 'Another pot sync was still moving money' };
+  if ('error' in result) {
+    return { moves: [], error: result.error };
+  }
+  if (!result.live) {
+    return null;
+  }
+  if (result.busy) {
+    return { moves: [], error: 'Another pot sync was still moving money' };
+  }
   const name = (potId: string) => result.plan?.pots.find((pot) => pot.potId === potId)?.name ?? 'A pot';
   return { moves: result.made.map((made) => ({ name: name(made.potId), amount: made.amount, error: made.error })), error: null };
 }
@@ -29,7 +35,9 @@ function hasStopped({ startedAt, finishedAt }: SavedRun, now: Date): boolean {
 }
 
 function statusOf(run: SavedRun, now: Date): AutoBudgetRunRecord['status'] {
-  if (hasStopped(run, now) || run.error !== null) return 'failed';
+  if (hasStopped(run, now) || run.error !== null) {
+    return 'failed';
+  }
   return run.finishedAt === null ? 'running' : 'done';
 }
 

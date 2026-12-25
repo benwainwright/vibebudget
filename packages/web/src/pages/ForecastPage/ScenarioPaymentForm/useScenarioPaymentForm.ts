@@ -14,7 +14,9 @@ export function useScenarioPaymentForm({ edited, today, onSave }: Pick<ScenarioP
     const amount = Math.abs(parseMoneyInput(fields.text) ?? 0);
     const found = findProblem({ name, amount, date, until, isOnce, today });
     setProblem(found);
-    if (found) return;
+    if (found) {
+      return;
+    }
     const when = { frequency, date, until: isOnce || !until ? null : until };
     onSave({ ...payment, ...when, name: name.trim(), amount: kind === 'income' ? amount : -amount, isSalary, fromTarget });
   };

@@ -36,7 +36,9 @@ export function loadConfig(environment: Environment, { development = false } = {
   const source: Environment = development ? { ...DEV_DEFAULTS, ...environment } : environment;
   const required = (name: string): string => {
     const value = valueIfKnown(source, name);
-    if (!value) throw new Error(`Missing required environment variable ${name}`);
+    if (!value) {
+      throw new Error(`Missing required environment variable ${name}`);
+    }
     return value;
   };
   return {

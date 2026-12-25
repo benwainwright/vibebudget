@@ -14,7 +14,9 @@ export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
 }
 
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
-  if (category.available <= 0) return 0;
+  if (category.available <= 0) {
+    return 0;
+  }
   const toBills =
     month < currentMonth()
       ? 0

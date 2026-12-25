@@ -8,7 +8,9 @@ export function usePushSwitch() {
   const isSupported = canPush();
 
   useEffect(() => {
-    if (isSupported) void isPushOn().then(setSubscribed);
+    if (isSupported) {
+      void isPushOn().then(setSubscribed);
+    }
   }, [isSupported]);
 
   const change = async (isOn: boolean) => {

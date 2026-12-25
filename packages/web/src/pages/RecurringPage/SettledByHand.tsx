@@ -12,7 +12,9 @@ interface SettledByHandProperties {
 export function SettledByHand({ series }: SettledByHandProperties) {
   const undo = useUndoSettled(series.id);
   const settled = series.settledByHand;
-  if (!settled) return null;
+  if (!settled) {
+    return null;
+  }
   return (
     <Flex gap={6} align="center">
       <Muted small>

@@ -25,7 +25,9 @@ function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }
     (data) => data && { ...data, toCategorise: data.toCategorise.filter((other) => other.key !== item.key) },
   );
   updateRecent(queryClient, (other) => (recentKey(other) === item.key ? { ...other, categoryId } : other));
-  if (!isOnBudget || item.importId !== null) return;
+  if (!isOnBudget || item.importId !== null) {
+    return;
+  }
   queryClient.setQueryData<BudgetMonth>(
     ['budget', currentMonth()],
     (data) => data && spendInBudget({ budget: data, categoryId, amount: item.amount }),

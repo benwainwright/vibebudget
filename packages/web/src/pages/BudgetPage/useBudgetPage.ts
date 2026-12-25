@@ -12,7 +12,9 @@ export function useBudgetPage() {
   const budget = useBudget(month);
   const queryClient = useQueryClient();
   useEffect(() => {
-    for (const nearby of [addMonths(month, -1), addMonths(month, 1)]) void quietly(queryClient.query(queries.budget(nearby)));
+    for (const nearby of [addMonths(month, -1), addMonths(month, 1)]) {
+      void quietly(queryClient.query(queries.budget(nearby)));
+    }
   }, [month, queryClient]);
   const view = useBudgetView(budget.data?.groups ?? []);
   return { month, budget, view };

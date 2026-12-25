@@ -4,7 +4,9 @@ import { Flex, Button } from 'antd';
 import { Muted } from '../Muted.tsx';
 
 function snoozeEffect(rule: TargetRule, month: Month): string {
-  if (isShortTarget(rule)) return `It’s back as normal in ${formatMonth(addMonths(month, 1))}.`;
+  if (isShortTarget(rule)) {
+    return `It’s back as normal in ${formatMonth(addMonths(month, 1))}.`;
+  }
   const isDueNow = targetDates({ rule, start: `${month}-01`, to: addDays(`${addMonths(month, 1)}-01`, -1) }).length > 0;
   return isDueNow
     ? 'It’s due this month, so there are no later months to make up the difference before then.'

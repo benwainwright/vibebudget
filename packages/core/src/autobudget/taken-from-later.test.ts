@@ -30,7 +30,9 @@ describe('money taken out of a month still to come', () => {
       ],
     });
     expect(result).toMatchObject({ available: 133_000, assigned: 133_000, left: 0 });
-    for (const month of ['2026-12', '2027-01', '2027-02', '2027-03']) expect(at(month).readyToAssign).toBe(0);
+    for (const month of ['2026-12', '2027-01', '2027-02', '2027-03']) {
+      expect(at(month).readyToAssign).toBe(0);
+    }
     expect(at('2027-01').groups[0]?.categories.filter((line) => line.available < 0)).toEqual([]);
     expect(again.assignments).toEqual([]);
   });

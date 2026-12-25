@@ -9,7 +9,9 @@ type ChosenFormProperties = Readonly<
 >;
 
 export function ChosenForm({ pairId, typed, bank, accounts, onDone }: ChosenFormProperties) {
-  if (pairId === null) return <HandEntryForm accounts={accounts} onDone={onDone} />;
+  if (pairId === null) {
+    return <HandEntryForm accounts={accounts} onDone={onDone} />;
+  }
   if (!bank || typed?.categoryId !== SPLIT_CATEGORY_ID) {
     return <Alert type="warning" title="That transaction has been paired already, or the bank’s one is no longer there." />;
   }

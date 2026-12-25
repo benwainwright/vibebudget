@@ -20,8 +20,11 @@ export function usePairPicker({ typed, onDone }: PairPickerProperties) {
   const isOtherSplit = (bank: Pick<Transaction, 'amount'>) => typed.categoryId === SPLIT_CATEGORY_ID && bank.amount !== typed.amount;
   const choose = (bank: Transaction) => {
     onDone();
-    if (isOtherSplit(bank)) void navigate(`/add?pair=${typed.id}&with=${bank.id}`, { state: panel });
-    else pair(bank.id);
+    if (isOtherSplit(bank)) {
+      void navigate(`/add?pair=${typed.id}&with=${bank.id}`, { state: panel });
+    } else {
+      pair(bank.id);
+    }
   };
   return { options, pending, accountName, isOtherSplit, choose, ...endings };
 }

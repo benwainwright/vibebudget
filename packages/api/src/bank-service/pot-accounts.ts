@@ -27,7 +27,9 @@ export class PotAccounts {
   ) {}
 
   public async save({ linkedAccount: { id, bankLinkId }, pots, fetched }: SaveInput): Promise<Map<string, PotAccount>> {
-    if (pots.length === 0) return new Map();
+    if (pots.length === 0) {
+      return new Map();
+    }
     const { currency } = await this.repository.accounts.getAccount(id);
     const known = await this.repository.pots.potAccounts(id);
     const used = new Set(fetched.map((transaction) => transaction.potId));
@@ -43,7 +45,9 @@ export class PotAccounts {
   public async open({ accountId, pots, potAccounts }: OpenInput): Promise<Minor> {
     const opened = (await this.repository.settings.getSetting<string[]>(POT_OPENINGS_KEY)) ?? [];
     const fresh = pots.filter((pot) => potAccounts.has(pot.id) && !opened.includes(pot.id));
-    if (fresh.length === 0) return 0;
+    if (fresh.length === 0) {
+      return 0;
+    }
     const accounts = await this.repository.accounts.listAccounts();
     const balances = new Map(accounts.map((account) => [account.id, account.balance]));
     const date = await this.repository.accounts.firstDate(accountId, toIsoDate(this.now()));
@@ -51,8 +55,9 @@ export class PotAccounts {
     for (const pot of fresh) {
       const potAccountId = (potAccounts.get(pot.id) as PotAccount).accountId;
       const opening = pot.balance - (balances.get(potAccountId) as Minor);
-      if (opening !== 0)
+      if (opening !== 0) {
         await this.repository.imports.importNew(accountId, [openingMove({ potId: pot.id, potAccountId, amount: opening, date })]);
+      }
       total += opening;
     }
     await this.repository.settings.setSetting(POT_OPENINGS_KEY, [...opened, ...fresh.map((pot) => pot.id)]);

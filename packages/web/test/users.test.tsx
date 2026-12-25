@@ -21,7 +21,9 @@ function setup() {
     'GET /api/me': ben,
     'GET /api/users': () => state.users,
     'POST /api/users': ({ body }: ApiRequest<{ name: string }>) => {
-      if (body.name === 'Sam') return { status: 400, body: { error: 'Someone is already called Sam' } };
+      if (body.name === 'Sam') {
+        return { status: 400, body: { error: 'Someone is already called Sam' } };
+      }
       const added = user({ id: 'u2', name: body.name });
       state.users = [...state.users, added];
       return { status: 201, body: added };
@@ -119,7 +121,9 @@ describe('your account', () => {
     mockApi({
       'GET /api/me': () => state.me,
       'PATCH /api/me': ({ body }: ApiRequest<{ name: string }>) => {
-        if (body.name === 'Sam') return { status: 400, body: { error: 'Someone is already called Sam' } };
+        if (body.name === 'Sam') {
+          return { status: 400, body: { error: 'Someone is already called Sam' } };
+        }
         state.me = { ...ben, name: body.name.trim() };
         return state.me;
       },
@@ -187,7 +191,9 @@ describe('linking Monzo with a client of your own', () => {
       'GET /api/me': () => ({ ...sam, ownMonzoClient: state.set }),
       'GET /api/bank/status': () => ({ enabled: state.set }),
       'PUT /api/me/monzo-client': ({ body }: ApiRequest<{ clientSecret: string }>) => {
-        if (body.clientSecret === 'wrong') return { status: 400, body: { error: 'Not a secret' } };
+        if (body.clientSecret === 'wrong') {
+          return { status: 400, body: { error: 'Not a secret' } };
+        }
         state.set = true;
         return { ...sam, ownMonzoClient: true };
       },

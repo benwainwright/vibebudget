@@ -61,8 +61,11 @@ const announce = (event: Event) => {
 };
 
 const elsewhere = (token: string | null, key: string | null = 'budget.token') => {
-  if (token) tokenStore.set(token);
-  else tokenStore.clear();
+  if (token) {
+    tokenStore.set(token);
+  } else {
+    tokenStore.clear();
+  }
   announce(new StorageEvent('storage', { key }));
 };
 
@@ -98,9 +101,13 @@ describe('a pot sync waiting when you sign out', () => {
     const { user } = renderApp('/budget');
     await screen.findByText('All money assigned');
     const hide = vi.spyOn(notices, 'hide');
-    if (how === 'by you') await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    else if (how === 'by the session ending') announce(new Event(SIGNED_OUT_EVENT));
-    else announce(new StorageEvent('storage', { key: 'budget.token' }));
+    if (how === 'by you') {
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    } else if (how === 'by the session ending') {
+      announce(new Event(SIGNED_OUT_EVENT));
+    } else {
+      announce(new StorageEvent('storage', { key: 'budget.token' }));
+    }
     expect(hide).toHaveBeenCalledWith(POT_NOTICE_ID);
   });
 });

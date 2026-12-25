@@ -67,7 +67,9 @@ export class TransfersStore {
   }
 
   public async breakTransfer(row: TransactionRow): Promise<void> {
-    if (row.transferId === null) return;
+    if (row.transferId === null) {
+      return;
+    }
     const [other] = (await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
       TransactionRow,
     ];
@@ -75,8 +77,11 @@ export class TransfersStore {
       .update(schema.transactions)
       .set({ transferAccountId: null, transferId: null })
       .where(eq(schema.transactions.id, row.id));
-    if (other.categoryId === SPLIT_CATEGORY_ID) await this.repository.splits.undoSplit(other.id, row.id);
-    else await this.dropSide(other.id);
+    if (other.categoryId === SPLIT_CATEGORY_ID) {
+      await this.repository.splits.undoSplit(other.id, row.id);
+    } else {
+      await this.dropSide(other.id);
+    }
   }
 
   public async makeTransfer(transactionId: string, toAccountId: string): Promise<void> {
@@ -88,7 +93,9 @@ export class TransfersStore {
     }
     await this.repository.accounts.requireTransferAccount(row.accountId, toAccountId);
     await this.breakTransfer(row);
-    if (row.categoryId === SPLIT_CATEGORY_ID) await this.repository.splits.breakSplitTransfers(transactionId);
+    if (row.categoryId === SPLIT_CATEGORY_ID) {
+      await this.repository.splits.breakSplitTransfers(transactionId);
+    }
     await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
     const otherId = await this.otherSide({ row, amount: row.amount, payee: row.payee, toAccountId });
     await this.database

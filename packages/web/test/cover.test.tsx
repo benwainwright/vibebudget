@@ -105,10 +105,16 @@ function setup({
     'GET /api/dashboard': dashboard(risks, dues),
     'POST /api/budget/2026-12/move': ({ body }: { body: { fromCategoryId: string; toCategoryId: string; amount: number } }) => {
       for (const one of state.lines) {
-        if (one.id === body.fromCategoryId) one.available -= body.amount;
-        if (one.id === body.toCategoryId) one.available += body.amount;
+        if (one.id === body.fromCategoryId) {
+          one.available -= body.amount;
+        }
+        if (one.id === body.toCategoryId) {
+          one.available += body.amount;
+        }
       }
-      if (body.fromCategoryId === 'income') state.readyToAssign -= body.amount;
+      if (body.fromCategoryId === 'income') {
+        state.readyToAssign -= body.amount;
+      }
       return { ok: true };
     },
     'GET /api/settings/dashboard': { order: ['overspent', 'bills'], hidden: [], categories: [] },

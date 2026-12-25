@@ -124,7 +124,9 @@ interface ScheduleMatchInput {
 }
 
 function isScheduleMatch({ id, operator, value, names }: ScheduleMatchInput): boolean {
-  if (isNoneTest(operator, value)) return (id === null) === (operator === '=');
+  if (isNoneTest(operator, value)) {
+    return (id === null) === (operator === '=');
+  }
   return isTextMatch({ texts: id === null ? [] : [names.schedules?.get(id) ?? id], operator, value });
 }
 
@@ -136,13 +138,17 @@ interface CategoryMatchInput {
 }
 
 function isCategoryMatch({ searchable: { categoryId = null, splits = [] }, operator, value, names }: CategoryMatchInput): boolean {
-  if (isNoneTest(operator, value)) return (categoryId === null) === (operator === '=');
+  if (isNoneTest(operator, value)) {
+    return (categoryId === null) === (operator === '=');
+  }
   const ids = [categoryId, ...splits.map((split) => split.categoryId)];
   return isTextMatch({ texts: ids.flatMap((id) => (id === null ? [] : (names.categories.get(id) ?? ''))), operator, value });
 }
 
 function directionOf(amount: Minor): string {
-  if (amount === 0) return '';
+  if (amount === 0) {
+    return '';
+  }
   return amount < 0 ? 'out' : 'in';
 }
 
@@ -202,7 +208,9 @@ const COMPARES: Record<QueryField, Compare> = {
 };
 
 export function isQueryMatch({ query, item, names }: { query: QueryNode | null; item: Searchable; names: QueryNames }): boolean {
-  if (query === null) return true;
+  if (query === null) {
+    return true;
+  }
   switch (query.type) {
     case 'and': {
       return isQueryMatch({ query: query.left, item, names }) && isQueryMatch({ query: query.right, item, names });

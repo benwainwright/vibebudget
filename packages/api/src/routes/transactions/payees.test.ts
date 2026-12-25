@@ -46,7 +46,9 @@ const taggedPayees = async (
 describe('payees', () => {
   it('suggests payees to merge, until told they aren’t the same', async () => {
     const { spend } = await seed();
-    for (const payee of ['Tesco', 'Tesco', 'TESCO STORES 3321', 'Starbucks', 'Starbuks', 'Boots']) await spend(payee);
+    for (const payee of ['Tesco', 'Tesco', 'TESCO STORES 3321', 'Starbucks', 'Starbuks', 'Boots']) {
+      await spend(payee);
+    }
     const similar = async () => {
       const similar = await monzoApp.call.body('GET', '/payees/similar');
       return similar.map((group) => group.map((payee) => payee.name));
@@ -61,7 +63,9 @@ describe('payees', () => {
     expect(await similar()).toEqual([]);
     expect(await monzoApp.call.status('POST', '/payees/not-same', { payees: ['Tesco'] })).toBe(400);
 
-    for (const payee of ['Costa', 'COSTA COFFEE', 'Costa Rica Imports']) await spend(payee);
+    for (const payee of ['Costa', 'COSTA COFFEE', 'Costa Rica Imports']) {
+      await spend(payee);
+    }
     expect(await similar()).toEqual([['Costa', 'COSTA COFFEE', 'Costa Rica Imports']]);
     await monzoApp.call('POST', '/payees/not-same', {
       payee: 'Costa Rica Imports',

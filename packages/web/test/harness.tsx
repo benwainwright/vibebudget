@@ -50,7 +50,9 @@ export function mockApi(routes: Record<string, unknown>) {
 }
 
 export function renderApp(path: string, { signedIn = true } = {}) {
-  if (signedIn) tokenStore.set('test-token');
+  if (signedIn) {
+    tokenStore.set('test-token');
+  }
   const user = userEvent.setup({ delay: null });
   const result = render(
     <Providers env="test">
@@ -127,7 +129,9 @@ export const pendingPayment = (overrides: Partial<PendingTransaction> = {}): Pen
 export function findOption(option: string) {
   return waitFor(() => {
     const found = screen.queryAllByTitle(option, { exact: true }).filter((element) => element.classList.contains('ant-select-item-option'));
-    if (found.length === 0) throw new Error(`No option “${option}” is open`);
+    if (found.length === 0) {
+      throw new Error(`No option “${option}” is open`);
+    }
     return found.at(-1) as HTMLElement;
   });
 }

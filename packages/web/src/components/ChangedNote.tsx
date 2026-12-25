@@ -12,7 +12,9 @@ interface ChangedNoteProperties {
 export function ChangedNote({ payment }: ChangedNoteProperties) {
   const categories = useCategories();
   const { date, due, amount, usual, splits } = payment;
-  if (!isChanged(payment)) return null;
+  if (!isChanged(payment)) {
+    return null;
+  }
   const was = [
     ...(date === due ? [] : [formatDate(due)]),
     ...(amount === usual.amount ? [] : [usual.amount === null ? 'any amount' : money(usual.amount)]),

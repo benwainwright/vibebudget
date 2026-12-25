@@ -11,8 +11,9 @@ export function pressableRow(onPress: () => void, except?: string) {
         !event.currentTarget.contains(target) ||
         target.closest(except ? `${CONTROLS}, ${except}` : CONTROLS) ||
         String(getSelection()) !== ''
-      )
+      ) {
         return;
+      }
       onPress();
     },
   };

@@ -23,7 +23,9 @@ const pressFor = (drill: DrillDown | undefined, month: string | null) =>
 
 export function TotalCells({ amounts, strong = false, drill }: TotalCellsProperties) {
   let total = 0;
-  for (const amount of amounts) total += amount;
+  for (const amount of amounts) {
+    total += amount;
+  }
   return (
     <>
       {amounts.map((amount, index) => (

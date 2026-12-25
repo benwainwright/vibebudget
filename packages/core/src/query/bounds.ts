@@ -10,16 +10,22 @@ export interface DateBounds {
 }
 
 function required(node: QueryNode | null): QueryNode[] {
-  if (node === null) return [];
+  if (node === null) {
+    return [];
+  }
   return node.type === 'and' ? [...required(node.left), ...required(node.right)] : [node];
 }
 
 const UNBOUNDED: DateBounds = { from: null, to: null };
 
 function boundsOf(node: QueryNode): DateBounds {
-  if (node.type !== 'compare' || node.field !== 'date') return UNBOUNDED;
+  if (node.type !== 'compare' || node.field !== 'date') {
+    return UNBOUNDED;
+  }
   const date = node.value as string;
-  if (isRelative(date)) return UNBOUNDED;
+  if (isRelative(date)) {
+    return UNBOUNDED;
+  }
   switch (node.operator) {
     case '=': {
       return { from: date, to: date };
@@ -46,7 +52,9 @@ const known = new Map<string, DateBounds>();
 
 export function dateBounds(query: string): DateBounds {
   const cached = known.get(query);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const parsed = parseQuery(query);
   const clauses = parsed.ok ? required(parsed.query).map((node) => boundsOf(node)) : [];
   const bounds = {
@@ -63,7 +71,9 @@ export function dateBounds(query: string): DateBounds {
 
 export function boundedQuery({ query, from, to }: { query: string; from: IsoDate | null; to: IsoDate | null }): string {
   const clauses = [...(from ? [`date >= ${from}`] : []), ...(to ? [`date <= ${to}`] : [])];
-  if (clauses.length === 0) return query;
+  if (clauses.length === 0) {
+    return query;
+  }
 
   const wanted = withOrder(query, null);
   const parsed = parseQuery(wanted);

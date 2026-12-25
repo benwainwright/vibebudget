@@ -59,7 +59,9 @@ export class AutoBudgetPlan {
 
   public coverOverspending(): void {
     for (const line of this.lines) {
-      if (line.available >= 0) continue;
+      if (line.available >= 0) {
+        continue;
+      }
       this.give({
         month: this.startMonth,
         categoryId: line.id,
@@ -82,11 +84,15 @@ export class AutoBudgetPlan {
       const period = { start: from, end, month: periodMonth(from, end) };
       this.periods.push(period);
       this.fundBills(period);
-      for (const month of monthRange(planned, period.month)) this.fundMonthsTargets(month);
+      for (const month of monthRange(planned, period.month)) {
+        this.fundMonthsTargets(month);
+      }
       planned = addMonths(period.month, 1);
 
       const monthsAhead = this.unassigned.hasAny() ? monthRange(planned, monthOf(end)) : [];
-      for (const month of monthsAhead) this.fundShortTargets(month, end);
+      for (const month of monthsAhead) {
+        this.fundShortTargets(month, end);
+      }
       start = next;
     }
   }
@@ -108,21 +114,26 @@ export class AutoBudgetPlan {
         this.putBackTakenOut(month);
       }
       const bills = this.bills.get(day) ?? [];
-      for (const bill of bills) this.fundBill(month, bill);
+      for (const bill of bills) {
+        this.fundBill(month, bill);
+      }
     }
   }
 
   private fundBill(month: Month, { name, date, categoryId, cost }: Bill): void {
     const had = this.categories.balanceOf(categoryId);
-    if (cost > had)
+    if (cost > had) {
       this.give({ month, categoryId, want: cost - had, reason: { kind: 'payment', name, date, cost, had: Math.max(had, 0) } });
+    }
     this.categories.payBill({ month, categoryId, cost });
   }
 
   private putBackTakenOut(month: Month): void {
     for (const { id } of this.lines) {
       const had = this.categories.assignedBeforePlan(month, id);
-      if (had >= 0) continue;
+      if (had >= 0) {
+        continue;
+      }
       const rule = this.categories.targetFor(id, month)?.rule;
       if (rule) {
         const isSnoozed = this.categories.isSnoozedIn(id, month);
@@ -135,7 +146,9 @@ export class AutoBudgetPlan {
         continue;
       }
       const overspent = -this.categories.balanceOf(id);
-      if (overspent > 0) this.give({ month, categoryId: id, want: overspent, reason: { kind: 'overspend', overspent, ahead: true } });
+      if (overspent > 0) {
+        this.give({ month, categoryId: id, want: overspent, reason: { kind: 'overspend', overspent, ahead: true } });
+      }
     }
   }
 
@@ -149,7 +162,9 @@ export class AutoBudgetPlan {
   private fundMonthsTargets(month: Month): void {
     const targets = this.targetsIn(month);
     this.fundEachTimeDue({ month, targets });
-    for (const target of targets) this.fundMonthsShare(month, target);
+    for (const target of targets) {
+      this.fundMonthsShare(month, target);
+    }
   }
 
   private fundShortTargets(month: Month, until: IsoDate): void {
@@ -168,27 +183,34 @@ export class AutoBudgetPlan {
       )
       .toSorted((first, second) => first.date.localeCompare(second.date));
     for (const { target, date, count } of times) {
-      if (until !== undefined && date > until) return;
+      if (until !== undefined && date > until) {
+        return;
+      }
       const { categoryId, rule, setIn, funding } = target;
 
       const { funded } = targetMonth({ rule, setIn, month, funding });
       const goal = rule.amount * count;
-      if (goal > funded) this.give({ month, categoryId, want: goal - funded, reason: { kind: 'target', date, rule, goal, had: funded } });
+      if (goal > funded) {
+        this.give({ month, categoryId, want: goal - funded, reason: { kind: 'target', date, rule, goal, had: funded } });
+      }
     }
   }
 
   private fundMonthsShare(month: Month, { categoryId, rule, setIn, funding }: FundedTarget): void {
     const isSnoozed = funding.snoozedIn(month);
-    if (!isSnoozed && isShortTarget(rule)) return;
+    if (!isSnoozed && isShortTarget(rule)) {
+      return;
+    }
     const { need, funded, progress } = targetMonth({ rule, setIn, month, funding });
 
     const want = Math.min(need - funded, progress ? Math.max(progress.total - progress.saved, 0) : Infinity);
-    if (want > 0)
+    if (want > 0) {
       this.give({
         month,
         categoryId,
         want,
         reason: { kind: 'target', rule, goal: need, had: funded, ...(isSnoozed && { snoozed: isSnoozed }) },
       });
+    }
   }
 }

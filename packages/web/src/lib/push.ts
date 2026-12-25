@@ -6,7 +6,9 @@ export function canPush(): boolean {
 }
 
 export function stopPush(): void {
-  if (!canPush()) return;
+  if (!canPush()) {
+    return;
+  }
   void navigator.serviceWorker.ready
     .then((registration) => registration.pushManager.getSubscription())
     .then((subscription) => subscription?.unsubscribe())
@@ -42,7 +44,9 @@ export const isPushOn = async (): Promise<boolean> => (await currentSubscription
 
 export async function unsubscribePush(): Promise<void> {
   const subscription = await currentSubscription();
-  if (!subscription) return;
+  if (!subscription) {
+    return;
+  }
   await unwrap(client.push.subscriptions.$delete({ json: { endpoint: subscription.endpoint } }));
   await subscription.unsubscribe();
 }

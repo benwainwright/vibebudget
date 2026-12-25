@@ -54,8 +54,11 @@ export type Condition = TextCondition | AmountCondition | DateCondition | DayOfM
 function conditionGroups<T extends Condition>(conditions: readonly T[]): T[][] {
   const groups: T[][] = [];
   for (const [index, condition] of conditions.entries()) {
-    if (index === 0 || condition.join === 'or') groups.push([condition]);
-    else (groups.at(-1) as T[]).push(condition);
+    if (index === 0 || condition.join === 'or') {
+      groups.push([condition]);
+    } else {
+      (groups.at(-1) as T[]).push(condition);
+    }
   }
   return groups;
 }
@@ -77,7 +80,9 @@ function dateClause({ from, to }: DateCondition): string {
 }
 
 function dayOfMonthClause({ from, to }: DayOfMonthCondition): string {
-  if (from === to) return `day = ${String(from)}`;
+  if (from === to) {
+    return `day = ${String(from)}`;
+  }
   return from < to ? `day >= ${String(from)} and day <= ${String(to)}` : `(day >= ${String(from)} or day <= ${String(to)})`;
 }
 
@@ -106,7 +111,9 @@ export function conditionsToQuery(conditions: readonly Condition[], accountName:
     group
       .map((condition) => {
         const clause = conditionClause(condition, accountName);
-        if (!condition.not) return clause;
+        if (!condition.not) {
+          return clause;
+        }
         return clause.includes(' ') && !clause.startsWith('(') && / (and|or) /.test(clause) ? `not (${clause})` : `not ${clause}`;
       })
       .join(' and '),

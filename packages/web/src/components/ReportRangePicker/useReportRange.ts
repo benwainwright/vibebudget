@@ -6,9 +6,12 @@ export function useReportRange() {
   const range = rangeFromParameters(parameters);
   const change = (next: ReportRange | { preset: RangePreset }) => {
     const updated = new URLSearchParams(parameters);
-    for (const key of ['range', 'from', 'to']) updated.delete(key);
-    if ('preset' in next) updated.set('range', next.preset);
-    else {
+    for (const key of ['range', 'from', 'to']) {
+      updated.delete(key);
+    }
+    if ('preset' in next) {
+      updated.set('range', next.preset);
+    } else {
       updated.set('from', next.from);
       updated.set('to', next.to);
     }

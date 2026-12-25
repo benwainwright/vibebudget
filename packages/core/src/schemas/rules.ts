@@ -11,7 +11,9 @@ export const querySchema = z
   .max(MAX_QUERY_LENGTH)
   .superRefine((text, context) => {
     const parsed = parseQuery(text);
-    if (!parsed.ok) context.addIssue({ code: 'custom', message: parsed.error.message });
+    if (!parsed.ok) {
+      context.addIssue({ code: 'custom', message: parsed.error.message });
+    }
   });
 
 export const RULE_DOES_NOTHING = 'Choose a category or memo for the rule to set, or a name to rename the payee to';

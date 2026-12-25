@@ -110,7 +110,9 @@ function categorySources(budget: BudgetInput, month: Month): PotSource[] {
 }
 
 function laterSources({ budget, month, laterPotId }: { budget: BudgetInput; month: Month; laterPotId: string | null }): PotSource[] {
-  if (!laterPotId) return [];
+  if (!laterPotId) {
+    return [];
+  }
   const later = sum(budget.assignments.filter((assignment) => assignment.month > month).map((assignment) => assignment.amount));
   return [{ potId: laterPotId, amount: Math.max(later, 0), name: LATER_SOURCE }];
 }

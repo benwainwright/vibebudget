@@ -13,7 +13,9 @@ async function remember(response) {
   const kept = await cache.match('/');
   const [before, now] = await Promise.all([kept ? kept.text() : '', response.clone().text()]);
   await cache.put('/', response);
-  if (before !== now) await forgetUnused(cache, now);
+  if (before !== now) {
+    await forgetUnused(cache, now);
+  }
 }
 
 async function forgetUnused(cache, page) {
@@ -34,7 +36,9 @@ async function keepFile(request, response) {
 async function pageFor(event) {
   try {
     const response = await fetch(event.request);
-    if (response.ok) event.waitUntil(remember(response.clone()));
+    if (response.ok) {
+      event.waitUntil(remember(response.clone()));
+    }
     return response;
   } catch {
     const kept = await caches.match('/');
@@ -45,10 +49,14 @@ async function pageFor(event) {
 async function builtFileFor(event) {
   const { request } = event;
   const kept = await caches.match(request);
-  if (kept && isBuiltFile(kept)) return kept;
+  if (kept && isBuiltFile(kept)) {
+    return kept;
+  }
   const first = await fetch(request);
   const response = isBuiltFile(first) ? first : await fetch(request, { cache: 'reload' });
-  if (isBuiltFile(response)) event.waitUntil(keepFile(request, response.clone()));
+  if (isBuiltFile(response)) {
+    event.waitUntil(keepFile(request, response.clone()));
+  }
   return response;
 }
 
@@ -59,9 +67,14 @@ addEventListener('activate', (event) => event.waitUntil(takeOver()));
 addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
-  if (request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) return;
-  if (request.mode === 'navigate') event.respondWith(pageFor(event));
-  else if (pathname.startsWith('/assets/')) event.respondWith(builtFileFor(event));
+  if (request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) {
+    return;
+  }
+  if (request.mode === 'navigate') {
+    event.respondWith(pageFor(event));
+  } else if (pathname.startsWith('/assets/')) {
+    event.respondWith(builtFileFor(event));
+  }
 });
 
 addEventListener('push', (event) => {
@@ -85,7 +98,9 @@ addEventListener('notificationclick', (event) => {
     (async () => {
       const windows = await globalThis.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const open = windows.find((client) => new URL(client.url).origin === location.origin);
-      if (!open) return globalThis.clients.openWindow(url);
+      if (!open) {
+        return globalThis.clients.openWindow(url);
+      }
       await open.focus();
       return open.navigate(url);
     })(),

@@ -29,12 +29,16 @@ const showingActions = ({ onStep, onAccept }: KeyActions) =>
 export const suggestionKeys = (actions: KeyActions) => (event: KeyboardEvent<HTMLInputElement>) => {
   const { isShowing, isPicking, onDismiss, onSearch } = actions;
   if (event.key === 'Escape') {
-    if (isShowing || isPicking) event.stopPropagation();
+    if (isShowing || isPicking) {
+      event.stopPropagation();
+    }
     onDismiss();
     return;
   }
   const act = event.key === 'Enter' ? onSearch : isShowing && showingActions(actions).get(event.key);
-  if (!act) return;
+  if (!act) {
+    return;
+  }
   event.preventDefault();
   act();
 };

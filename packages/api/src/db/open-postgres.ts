@@ -21,7 +21,9 @@ const IDLE_TIMEOUT_MS = 10_000;
 export function withSslMode(url: string): string {
   const parsed = new URL(url);
   const mode = parsed.searchParams.get('sslmode');
-  if (!mode || !['prefer', 'require', 'verify-ca'].includes(mode) || parsed.searchParams.has('uselibpqcompat')) return url;
+  if (!mode || !['prefer', 'require', 'verify-ca'].includes(mode) || parsed.searchParams.has('uselibpqcompat')) {
+    return url;
+  }
   parsed.searchParams.set('sslmode', 'verify-full');
   return parsed.href;
 }
@@ -39,7 +41,9 @@ async function retrySetUp(setUp: () => Promise<void>, attempt = 0): Promise<void
     await setUp();
   } catch (error) {
     const wait = SETUP_RETRY_MS.at(attempt);
-    if (wait === undefined || !(isPassingProblem(error) || hasLostRace(error))) throw databaseProblem(error);
+    if (wait === undefined || !(isPassingProblem(error) || hasLostRace(error))) {
+      throw databaseProblem(error);
+    }
     log.info({ area: 'database', reason: reasonOf(error), waitMs: wait }, 'The database wasn’t ready, so trying again');
     await new Promise((resolve) => setTimeout(resolve, wait));
     await retrySetUp(setUp, attempt + 1);

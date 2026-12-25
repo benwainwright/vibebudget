@@ -7,7 +7,9 @@ export function usePendingForm({ payment, actions, onDone }: Pick<PendingFormPro
   const [choice, setChoice] = useState(before);
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (choice !== before) actions.categorisePending(payment, fromChoice(choice));
+    if (choice !== before) {
+      actions.categorisePending(payment, fromChoice(choice));
+    }
     onDone();
   };
   return { choice, setChoice, submit };

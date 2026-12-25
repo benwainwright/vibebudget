@@ -79,16 +79,22 @@ function byAmount(transactions: readonly Transaction[]): Transaction[][] {
   for (const transaction of sorted) {
     const run = runs.at(-1);
     const size = Math.abs(transaction.amount);
-    if (run && size <= Math.abs((run[0] as Transaction).amount) * (1 + OTHER_SERIES)) run.push(transaction);
-    else runs.push([transaction]);
+    if (run && size <= Math.abs((run[0] as Transaction).amount) * (1 + OTHER_SERIES)) {
+      run.push(transaction);
+    } else {
+      runs.push([transaction]);
+    }
   }
   return runs;
 }
 
 function mostCommonCategory(payments: readonly Transaction[]): string | null {
   const counts = new Map<string, number>();
-  for (const { categoryId } of payments)
-    if (categoryId && categoryId !== SPLIT_CATEGORY_ID) addToTotal({ totals: counts, key: categoryId, amount: 1 });
+  for (const { categoryId } of payments) {
+    if (categoryId && categoryId !== SPLIT_CATEGORY_ID) {
+      addToTotal({ totals: counts, key: categoryId, amount: 1 });
+    }
+  }
   return [...counts].toSorted((first, second) => second[1] - first[1])[0]?.[0] ?? null;
 }
 
@@ -108,36 +114,51 @@ interface SuggestInput {
 
 function suggest({ payee, payments, today }: SuggestInput): ScheduleSuggestion | null {
   const recent = payments.toSorted((first, second) => first.date.localeCompare(second.date)).slice(-RECENT_PAYMENTS);
-  if (recent.length < MIN_PAYMENTS) return null;
+  if (recent.length < MIN_PAYMENTS) {
+    return null;
+  }
   const frequency = frequencyOf(recent.map((payment) => payment.date));
-  if (frequency === null) return null;
+  if (frequency === null) {
+    return null;
+  }
   const last = recent.at(-1) as Transaction;
   const nextDate = addPeriod(last.date, frequency);
 
-  if (today > addDays(nextDate, toleranceDays(frequency))) return null;
+  if (today > addDays(nextDate, toleranceDays(frequency))) {
+    return null;
+  }
   const { usual, amount, fixedAmount } = usualAmount(recent);
   const amountKey = fixedAmount ? String(Math.round(usual / PENCE_PER_POUND)) : 'varies';
-  const amounts = recent.map((payment) => payment.amount);
   return {
     key: [amount < 0 ? 'out' : 'in', payee, frequency, amountKey].join(':'),
     name: last.payee,
     frequency,
     amount,
     fixedAmount,
-    query: similarPayments(last.payee, amounts),
-    categoryId: mostCommonCategory(recent),
-    count: recent.length,
-    firstDate: (recent[0] as Transaction).date,
-    lastDate: last.date,
+    query: similarPayments(
+      last.payee,
+      recent.map((payment) => payment.amount),
+    ),
     nextDate,
-    examples: recent
-      .slice(-EXAMPLES)
-      .toReversed()
-      .map((item) => exampleOf(item)),
+    ...evidenceFrom(recent),
   };
 }
 
 const exampleOf = ({ id, date, amount, payee }: Transaction): ScheduleSuggestion['examples'][number] => ({ id, date, amount, payee });
+
+const examplesOf = (recent: readonly Transaction[]) =>
+  recent
+    .slice(-EXAMPLES)
+    .toReversed()
+    .map((item) => exampleOf(item));
+
+const evidenceFrom = (recent: readonly Transaction[]) => ({
+  categoryId: mostCommonCategory(recent),
+  count: recent.length,
+  firstDate: (recent[0] as Transaction).date,
+  lastDate: (recent.at(-1) as Transaction).date,
+  examples: examplesOf(recent),
+});
 
 const canRepeat = ({ amount, date, categoryId, recurringId, transferAccountId }: Transaction, today: IsoDate): boolean =>
   amount !== 0 &&

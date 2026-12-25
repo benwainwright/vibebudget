@@ -9,7 +9,9 @@ import type { Kind, Step } from './types.ts';
 type ReasonOf<Named extends Kind> = Extract<Step['reason'], { kind: Named }>;
 
 function overfundedDetail({ rule, had, goal }: ReasonOf<'overfunded'>): string {
-  if (rule) return `Had ${money(had)} towards ${describeTarget(rule)}`;
+  if (rule) {
+    return `Had ${money(had)} towards ${describeTarget(rule)}`;
+  }
   return goal > 0
     ? `Had ${money(had)}, and its scheduled payments need ${money(goal)}`
     : `Had ${money(had)}, with no target or scheduled payments that need it`;
@@ -21,9 +23,15 @@ function overspentDetail({ ahead, overspent }: ReasonOf<'overspend'>, month: Mon
 
 function targetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, month: Month): string {
   const target = describeTarget(rule);
-  if (snoozed) return `${target}, snoozed. Got back what it already had.`;
-  if (goal === 0) return `${target}. Got back what had been taken out of it.`;
-  if (isDueAgainInMonth(rule)) return describeMonth(rule, month);
+  if (snoozed) {
+    return `${target}, snoozed. Got back what it already had.`;
+  }
+  if (goal === 0) {
+    return `${target}. Got back what had been taken out of it.`;
+  }
+  if (isDueAgainInMonth(rule)) {
+    return describeMonth(rule, month);
+  }
   return date ? `${target}, due ${day(date)}` : target;
 }
 

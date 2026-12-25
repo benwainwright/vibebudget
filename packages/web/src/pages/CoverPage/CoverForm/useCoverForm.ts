@@ -20,7 +20,9 @@ export function useCoverForm({ month, budget, group, line, known, onClose }: Cov
     move.mutate({ fromCategoryId: source.id, toCategoryId: line.id, amount: moved });
     notifySuccess(`Moved ${money(moved)} from ${source.name} to ${line.name}`);
     setText(null);
-    if (moved >= need.short) onClose();
+    if (moved >= need.short) {
+      onClose();
+    }
   };
   return {
     need,

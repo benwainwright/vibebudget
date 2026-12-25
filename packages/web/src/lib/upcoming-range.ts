@@ -18,15 +18,21 @@ export type UpcomingPreset = (typeof UPCOMING_PRESETS)[number]['value'];
 const DEFAULT_PRESET = UPCOMING_PRESETS[1];
 
 export function rangeProblem({ from, to }: UpcomingRange, today: IsoDate): string | null {
-  if (from === '' || to === '') return 'Pick both dates';
-  if (from < today) return 'Start from today or later';
+  if (from === '' || to === '') {
+    return 'Pick both dates';
+  }
+  if (from < today) {
+    return 'Start from today or later';
+  }
   return upcomingQuerySchema.safeParse({ from, to }).error?.issues[0]?.message ?? null;
 }
 
 export function upcomingRange(parameters: URLSearchParams, now = new Date()): UpcomingRange & { preset: UpcomingPreset | null } {
   const today = toIsoDate(now);
   const own = { from: [parameters.get('from') ?? '', today].toSorted(inTextOrder).pop() as IsoDate, to: parameters.get('to') ?? '' };
-  if (rangeProblem(own, today) === null) return { ...own, preset: null };
+  if (rangeProblem(own, today) === null) {
+    return { ...own, preset: null };
+  }
   const { value, period } = UPCOMING_PRESETS.find((option) => option.value === parameters.get('range')) ?? DEFAULT_PRESET;
   return { from: today, to: addPeriod(today, period), preset: value };
 }

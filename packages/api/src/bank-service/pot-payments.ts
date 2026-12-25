@@ -55,7 +55,9 @@ export class PotPaymentsImport {
         potAccountId && known[potId as string] !== potAccountId ? [[potId as string, potAccountId]] : [],
       ),
     );
-    if (Object.keys(found).length > 0) await this.repository.settings.setSetting(POT_BANK_ACCOUNTS_KEY, { ...known, ...found });
+    if (Object.keys(found).length > 0) {
+      await this.repository.settings.setSetting(POT_BANK_ACCOUNTS_KEY, { ...known, ...found });
+    }
   }
 
   public async import(request: PotPaymentsRequest): Promise<{ imported: number; owed: Map<string, Minor> }> {
@@ -68,7 +70,9 @@ export class PotPaymentsImport {
     let imported = 0;
     const answers = await Promise.all(read);
     for (const { pot, payments } of answers) {
-      if (!payments) continue;
+      if (!payments) {
+        continue;
+      }
       const outcome = await this.record(pot, payments);
       imported += outcome.imported;
       owed.set(pot.potId, outcome.owed);

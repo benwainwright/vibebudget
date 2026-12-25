@@ -9,5 +9,7 @@ export const isSamePayment = (
 
 export function updatePending(queryClient: QueryClient, change: (list: PendingTransaction[]) => PendingTransaction[]) {
   const lists = queryClient.getQueriesData({ queryKey: ['pending'] });
-  for (const [queryKey] of lists) updateList<PendingTransaction>({ queryClient, queryKey, change });
+  for (const [queryKey] of lists) {
+    updateList<PendingTransaction>({ queryClient, queryKey, change });
+  }
 }

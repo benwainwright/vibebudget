@@ -44,7 +44,9 @@ async function tripsCategory() {
 
 function onTheClock() {
   wrapTransactions(async (ask, asked) => {
-    if (!asked.accountId.startsWith('acc_pot_')) return ask(asked);
+    if (!asked.accountId.startsWith('acc_pot_')) {
+      return ask(asked);
+    }
     const listed = await ask({ ...asked, since: '2026-12-01T00:00:00Z' });
     return listed.map((payment) => ({ ...payment, created: clock.paidAt })).filter((payment) => payment.created >= asked.since);
   });

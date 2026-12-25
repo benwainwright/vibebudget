@@ -21,7 +21,9 @@ export interface CoverFormProperties {
 export function CoverForm(properties: CoverFormProperties) {
   const { need, text, setText, isWrong, sources, take } = useCoverForm(properties);
   const { line, isNow, fromBudget, onClose } = properties;
-  if (need.short === 0) return <Covered name={line.name} fromBudget={fromBudget} onClose={onClose} />;
+  if (need.short === 0) {
+    return <Covered name={line.name} fromBudget={fromBudget} onClose={onClose} />;
+  }
   return (
     <Flex vertical gap={16}>
       <Typography.Text data-testid="cover-need">{shortfallText(line, need)}</Typography.Text>

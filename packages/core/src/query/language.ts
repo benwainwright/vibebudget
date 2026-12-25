@@ -45,9 +45,15 @@ const ORDER_OPERATORS: QueryOperator[] = ['=', '!=', '<', '<=', '>', '>=', 'in']
 
 export function operatorsFor(field: QueryField): QueryOperator[] {
   const { kind } = valueFor(QUERY_FIELDS, field);
-  if (kind === 'text') return TEXT_OPERATORS;
-  if (kind === 'flag') return ['=', '!='];
-  if (kind === 'direction') return ['=', '!=', 'in'];
+  if (kind === 'text') {
+    return TEXT_OPERATORS;
+  }
+  if (kind === 'flag') {
+    return ['=', '!='];
+  }
+  if (kind === 'direction') {
+    return ['=', '!=', 'in'];
+  }
   return ORDER_OPERATORS;
 }
 
@@ -95,18 +101,24 @@ function readString(text: string, start: number): QueryToken {
   let end = start + 1;
   let value = '';
   while (end < text.length && text.charAt(end) !== '"') {
-    if (text.charAt(end) === '\\' && end + 1 < text.length) end++;
+    if (text.charAt(end) === '\\' && end + 1 < text.length) {
+      end++;
+    }
     value += text.charAt(end);
     end++;
   }
   const isClosed = end < text.length;
-  if (isClosed) end++;
+  if (isClosed) {
+    end++;
+  }
   return { kind: 'string', text: text.slice(start, end), value, start, end, ...(!isClosed && { unterminated: true }) };
 }
 
 function readWord({ text, start, ends }: { text: string; start: number; ends: RegExp }): QueryToken {
   let end = start;
-  while (end < text.length && !ends.test(text.charAt(end))) end++;
+  while (end < text.length && !ends.test(text.charAt(end))) {
+    end++;
+  }
   return tokenAt({ text, kind: 'word', start, end });
 }
 
@@ -124,8 +136,12 @@ interface ReadListPartInput {
 
 function readListPart({ text, start, previous, inList }: ReadListPartInput): QueryToken | null {
   const char = text.charAt(start);
-  if (char === '[' && !inList && isKeyword(previous, 'in')) return tokenAt({ text, kind: 'list-open', start, end: start + 1 });
-  if (char === ']' && inList) return tokenAt({ text, kind: 'list-close', start, end: start + 1 });
+  if (char === '[' && !inList && isKeyword(previous, 'in')) {
+    return tokenAt({ text, kind: 'list-open', start, end: start + 1 });
+  }
+  if (char === ']' && inList) {
+    return tokenAt({ text, kind: 'list-close', start, end: start + 1 });
+  }
   return char === ',' && inList ? tokenAt({ text, kind: 'comma', start, end: start + 1 }) : null;
 }
 
@@ -139,13 +155,23 @@ interface ReadTokenInput {
 function readToken({ text, start, previous, inList }: ReadTokenInput): QueryToken {
   const char = text.charAt(start);
   const bracket = valueIfKnown(BRACKETS, char);
-  if (bracket) return tokenAt({ text, kind: bracket, start, end: start + 1 });
+  if (bracket) {
+    return tokenAt({ text, kind: bracket, start, end: start + 1 });
+  }
   const listPart = readListPart({ text, start, previous, inList });
-  if (listPart) return listPart;
-  if (char === '"') return readString(text, start);
+  if (listPart) {
+    return listPart;
+  }
+  if (char === '"') {
+    return readString(text, start);
+  }
   const operator = OPERATOR_TEXTS.find((candidate) => text.startsWith(candidate, start));
-  if (operator) return tokenAt({ text, kind: 'operator', start, end: start + operator.length });
-  if (char === '!') return tokenAt({ text, kind: 'unknown', start, end: start + 1 });
+  if (operator) {
+    return tokenAt({ text, kind: 'operator', start, end: start + operator.length });
+  }
+  if (char === '!') {
+    return tokenAt({ text, kind: 'unknown', start, end: start + 1 });
+  }
   return readWord({ text, start, ends: inList ? LIST_WORD_END : WORD_END });
 }
 
@@ -160,8 +186,11 @@ export function tokenize(text: string): QueryToken[] {
     }
     const token = readToken({ text, start: at, previous: tokens.at(-1), inList: isInList });
     tokens.push(token);
-    if (token.kind === 'list-open') isInList = true;
-    else if (token.kind === 'list-close') isInList = false;
+    if (token.kind === 'list-open') {
+      isInList = true;
+    } else if (token.kind === 'list-close') {
+      isInList = false;
+    }
     at = token.end;
   }
   return tokens;

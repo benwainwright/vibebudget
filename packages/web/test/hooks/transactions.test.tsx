@@ -15,6 +15,7 @@ import { useEditTransactionForm } from '../../src/components/EditTransactionForm
 import { useOpenDays } from '../../src/pages/TransactionsPage/useOpenDays.ts';
 import { usePendingForm } from '../../src/components/RecentTransactions/PendingForm/usePendingForm.ts';
 import { usePicked } from '../../src/pages/TransactionsPage/usePicked.ts';
+import type { DialogChoice } from '../../src/components/TransactionDialog/TransactionDialog.tsx';
 import { useRecentTransactions } from '../../src/components/RecentTransactions/useRecentTransactions.ts';
 import { useRemoveTransaction } from '../../src/components/TransactionRow/useSettledActions.ts';
 import { useRowContext } from '../../src/pages/TransactionsPage/useRowContext.ts';
@@ -217,6 +218,19 @@ describe('useRecentTransactions', () => {
       setPending(pendingPayment());
     });
     expect(hook.current().pending).toMatchObject({ importId: 'p1' });
+  });
+
+  it('opens and closes the dialog', async () => {
+    const hook = runHook(useRecentTransactions);
+    const choice = { kind: 'edit', transaction: transaction() } as unknown as DialogChoice;
+    await hook.act(({ setDialog }) => {
+      setDialog(choice);
+    });
+    expect(hook.current().dialog).toBe(choice);
+    await hook.act(({ closeDialog }) => {
+      closeDialog();
+    });
+    expect(hook.current().dialog).toBeNull();
   });
 });
 

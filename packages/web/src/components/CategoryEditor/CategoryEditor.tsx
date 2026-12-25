@@ -3,9 +3,15 @@ import { EditorForm } from './EditorForm.tsx';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
 
 const title = (editing: Editing) => {
-  if (editing.kind === 'category') return `Edit ${editing.category.name}`;
-  if (editing.kind === 'group') return `Edit ${editing.group.name}`;
-  if (editing.kind === 'new-category') return `New category in ${editing.group.name}`;
+  if (editing.kind === 'category') {
+    return `Edit ${editing.category.name}`;
+  }
+  if (editing.kind === 'group') {
+    return `Edit ${editing.group.name}`;
+  }
+  if (editing.kind === 'new-category') {
+    return `New category in ${editing.group.name}`;
+  }
   return editing.kind === 'new-group' ? 'New category group' : 'Hidden categories';
 };
 

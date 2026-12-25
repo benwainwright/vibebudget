@@ -9,7 +9,9 @@ const lineOf = ({ categoryId, transferAccountId, amount, payee }: Split): Line =
 });
 
 export function startingLines({ splits, categoryId, transferAccountId, amount }: Transaction): Line[] {
-  if (splits.length > 0) return splits.map((split) => lineOf(split));
+  if (splits.length > 0) {
+    return splits.map((split) => lineOf(split));
+  }
   return [
     { choice: toChoice(categoryId, transferAccountId), amount: toDecimalString(Math.abs(amount)), payee: '' },
     { choice: null, amount: '', payee: '' },

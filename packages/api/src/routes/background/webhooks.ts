@@ -10,7 +10,9 @@ import type { JobsOf } from './jobs-of.ts';
 const logWebhook: MiddlewareHandler = async (request, next) => {
   logEvent({ area: 'webhook', message: 'Monzo called the webhook', details: { contentType: request.req.header('content-type') ?? null } });
   await next();
-  if (request.res.status !== HttpStatus.BadRequest) return;
+  if (request.res.status !== HttpStatus.BadRequest) {
+    return;
+  }
   logEvent({ area: 'webhook', message: 'Monzo’s message wasn’t in the shape expected', details: { body: await request.req.text() } });
 };
 

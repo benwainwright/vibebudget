@@ -4,20 +4,28 @@ import type { PushMessage } from '../warnings/types.ts';
 import type { AutoBudgetRun, OverfundedCategory } from './types.ts';
 
 function whatItDid({ assigned, freed }: AutoBudgetRun): string {
-  if (assigned > 0) return `Auto budget assigned ${formatMoney({ amount: assigned })}`;
-  if (freed > 0) return `Auto budget put ${formatMoney({ amount: freed })} back in Ready to Assign`;
+  if (assigned > 0) {
+    return `Auto budget assigned ${formatMoney({ amount: assigned })}`;
+  }
+  if (freed > 0) {
+    return `Auto budget put ${formatMoney({ amount: freed })} back in Ready to Assign`;
+  }
   return 'Auto budget had nothing to assign';
 }
 
 function whatCameIn(income: readonly IncomeArrived[]): string[] {
   const [first] = income;
-  if (!first) return [];
+  if (!first) {
+    return [];
+  }
   return [income.length === 1 ? `${first.payee} came in.` : `${String(income.length)} payments came in.`];
 }
 
 function whatWasOverfunded(categories: readonly OverfundedCategory[]): string[] {
   const [first] = categories;
-  if (!first) return [];
+  if (!first) {
+    return [];
+  }
   const one = `${first.name} became overfunded by ${formatMoney({ amount: first.amount })}.`;
   return [categories.length === 1 ? one : `${String(categories.length)} categories became overfunded.`];
 }

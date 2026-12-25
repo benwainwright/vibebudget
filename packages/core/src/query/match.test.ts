@@ -25,7 +25,9 @@ const item = (overrides: Partial<Searchable> = {}): Searchable => ({
 
 const query = (text: string): QueryNode | null => {
   const parsed = parseQuery(text);
-  if (!parsed.ok) throw new Error(parsed.error.message);
+  if (!parsed.ok) {
+    throw new Error(parsed.error.message);
+  }
   return parsed.query;
 };
 const isMatch = (text: string, overrides: Partial<Searchable> = {}) => isQueryMatch({ query: query(text), item: item(overrides), names });

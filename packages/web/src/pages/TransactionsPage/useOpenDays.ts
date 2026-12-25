@@ -5,7 +5,9 @@ export function useOpenDays() {
   const toggleDay = (date: string) => {
     setOpenDays((current) => {
       const next = new Set(current);
-      if (!next.delete(date)) next.add(date);
+      if (!next.delete(date)) {
+        next.add(date);
+      }
       return next;
     });
   };

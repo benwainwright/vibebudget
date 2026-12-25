@@ -48,7 +48,9 @@ function changeTo(transaction: Transaction, { rules, recurring, names }: Automat
   const payee = newPayee(transaction, result);
   const memo = newMemo(transaction, result);
   const isRecategorised = categoryId !== transaction.categoryId;
-  if (!isRecategorised && payee === undefined && memo === undefined && recurringId === transaction.recurringId) return [];
+  if (!isRecategorised && payee === undefined && memo === undefined && recurringId === transaction.recurringId) {
+    return [];
+  }
   const transferAccountId = isRecategorised ? result.transferAccountId : null;
   return [{ before: transaction, after: { id: transaction.id, categoryId, recurringId, transferAccountId, payee, memo } }];
 }

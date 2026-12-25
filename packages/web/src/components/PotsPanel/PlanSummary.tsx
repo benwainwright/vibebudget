@@ -9,7 +9,9 @@ interface PlanSummaryProperties {
 }
 
 function summaryOf(plan: PotPlan, settings: PotSettings) {
-  if (plan.transfers.length === 0) return 'Your pots match your budget.';
+  if (plan.transfers.length === 0) {
+    return 'Your pots match your budget.';
+  }
   return settings.enabled ? 'Transfers waiting to be made' : 'Transfers the app would make';
 }
 

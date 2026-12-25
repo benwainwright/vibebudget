@@ -55,13 +55,19 @@ export class BankWatch {
 
   public async due(): Promise<Due | null> {
     const people = await this.kept();
-    if (!people) return () => NOTHING_KEPT;
+    if (!people) {
+      return () => NOTHING_KEPT;
+    }
     const answers = await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const));
-    if (answers.every(([, reason]) => reason === null)) return null;
+    if (answers.every(([, reason]) => reason === null)) {
+      return null;
+    }
     const reasons = new Map(answers);
     return (personId) => {
       const kept = valueIfKnown(people, personId);
-      if (!kept) return NOTHING_KEPT;
+      if (!kept) {
+        return NOTHING_KEPT;
+      }
       return reasons.get(personId) ?? (this.now() >= kept.syncBy - SOON_MS ? 'soon due, along with someone else' : null);
     };
   }
@@ -81,7 +87,9 @@ export class BankWatch {
   public async keepOnly(personIds: readonly string[]): Promise<void> {
     const people = (await this.kept()) ?? {};
     const left = Object.entries(people).filter(([id]) => personIds.includes(id));
-    if (left.length < Object.keys(people).length) await this.save(Object.fromEntries(left));
+    if (left.length < Object.keys(people).length) {
+      await this.save(Object.fromEntries(left));
+    }
   }
 
   private async kept(): Promise<Kept['people'] | null> {
@@ -91,12 +99,16 @@ export class BankWatch {
   }
 
   private async why({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {
-    if (this.now() >= syncBy) return 'none for a while';
+    if (this.now() >= syncBy) {
+      return 'none for a while';
+    }
     try {
       const seen = await this.look(accounts);
       return seen.holding === holding ? null : 'money moved';
     } catch (error) {
-      if (hasAccessRunOut(error)) return 'access ran out';
+      if (hasAccessRunOut(error)) {
+        return 'access ran out';
+      }
       logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
       return null;
     }

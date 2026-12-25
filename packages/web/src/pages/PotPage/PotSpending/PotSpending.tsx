@@ -13,17 +13,14 @@ export interface PotSpendingProperties {
 }
 
 export function PotSpending({ pot, groups, categories }: PotSpendingProperties) {
-  const { spentOn, setChoosing, save, isOn } = usePotSpending({ pot });
+  const { spentOn, switchTo, save, isOn } = usePotSpending({ pot });
   return (
     <Flex vertical gap={12}>
       <SwitchField
         label="Money put in here is spent"
         description="For a pot you can’t take money out of yourself, such as Monzo’s investment round-ups."
         checked={isOn}
-        onChange={(checked) => {
-          setChoosing(checked);
-          if (!checked && spentOn !== null) save.mutate(null);
-        }}
+        onChange={switchTo}
       />
       {isOn && (
         <SelectField

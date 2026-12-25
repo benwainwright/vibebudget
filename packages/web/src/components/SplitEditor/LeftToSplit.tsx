@@ -7,7 +7,9 @@ import type { useSplitEditor } from './useSplitEditor.ts';
 type LeftToSplitProperties = Readonly<Pick<ReturnType<typeof useSplitEditor>, 'setLines' | 'lines' | 'left'>>;
 
 function describeLeft(left: Minor) {
-  if (left === 0) return 'All allocated';
+  if (left === 0) {
+    return 'All allocated';
+  }
   return left > 0 ? `${money(left)} left to allocate` : `${money(-left)} too much`;
 }
 

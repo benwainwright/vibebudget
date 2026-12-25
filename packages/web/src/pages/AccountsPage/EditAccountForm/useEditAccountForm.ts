@@ -24,7 +24,9 @@ export function useEditAccountForm({ account, onDone }: EditAccountFormPropertie
   });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (name.trim() === '') return;
+    if (name.trim() === '') {
+      return;
+    }
     save.mutate({ name: name.trim(), type, onBudget, closed });
     onDone();
   };

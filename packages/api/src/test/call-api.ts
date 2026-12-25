@@ -31,7 +31,9 @@ const requestFor = ({ method, token, body }: RequestInput): RequestInit => ({
 
 export function errorIn({ body }: Answer<unknown>): string {
   const { error } = body as { error?: string | { message: string } };
-  if (error === undefined) throw new Error('The request was not refused');
+  if (error === undefined) {
+    throw new Error('The request was not refused');
+  }
   return typeof error === 'string' ? error : error.message;
 }
 
@@ -46,8 +48,9 @@ export function apiCaller(app: App, token: string): ApiCaller {
   return Object.assign(call, {
     async body<M extends Method, const Path extends string>(...request: [method: M, path: Path, body?: unknown]) {
       const { status, body } = await call(...request);
-      if (status >= HttpStatus.BadRequest)
+      if (status >= HttpStatus.BadRequest) {
         throw new Error(`${request[0]} ${request[1]} answered ${String(status)}: ${JSON.stringify(body)}`);
+      }
       return body;
     },
     async status(...request: [method: Method, path: string, body?: unknown]) {

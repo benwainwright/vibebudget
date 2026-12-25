@@ -22,13 +22,15 @@ interface LogResultInput {
 
 function logResult({ webhookResult: { accountId, error, found, removed, added }, url, why }: LogResultInput): void {
   const about = { account: accountId, url: maskWebhookUrl(url) };
-  if (error) logEvent({ area: 'webhook', message: `Couldn’t register the webhook (${why})`, details: { ...about, error } });
-  else
+  if (error) {
+    logEvent({ area: 'webhook', message: `Couldn’t register the webhook (${why})`, details: { ...about, error } });
+  } else {
     logEvent({
       area: 'webhook',
       message: `Webhook checked (${why})`,
       details: { ...about, alreadyThere: masked(found), removed: masked(removed), added },
     });
+  }
 }
 
 export class WebhookRegistration {
@@ -55,7 +57,9 @@ export class WebhookRegistration {
       await this.noteResult(result, url);
       logResult({ webhookResult: result, url, why });
     }
-    if (results.length === 0) logEvent({ area: 'webhook', message: `No linked accounts to have webhooks (${why})` });
+    if (results.length === 0) {
+      logEvent({ area: 'webhook', message: `No linked accounts to have webhooks (${why})` });
+    }
     return results;
   }
 

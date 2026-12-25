@@ -63,12 +63,16 @@ export class AccountsStore {
   public async getAccount(accountId: string): Promise<Account> {
     const accounts = await this.listAccounts();
     const account = accounts.find((candidate) => candidate.id === accountId);
-    if (!account) throw new NotFoundError('Account', accountId);
+    if (!account) {
+      throw new NotFoundError('Account', accountId);
+    }
     return account;
   }
 
   public async requireTransferAccount(fromAccountId: string, toAccountId: string): Promise<void> {
-    if (toAccountId === fromAccountId) throw new BadRequestError('A transfer needs two different accounts');
+    if (toAccountId === fromAccountId) {
+      throw new BadRequestError('A transfer needs two different accounts');
+    }
     await this.getAccount(toAccountId);
   }
 
@@ -104,20 +108,26 @@ export class AccountsStore {
       .set(changes)
       .where(eq(schema.accounts.id, accountId))
       .returning({ id: schema.accounts.id });
-    if (updated.length === 0) throw new NotFoundError('Account', accountId);
+    if (updated.length === 0) {
+      throw new NotFoundError('Account', accountId);
+    }
     return this.getAccount(accountId);
   }
 
   public async deleteAccount(accountId: string): Promise<void> {
     const potAccounts = await this.repository.pots.potAccounts(accountId);
-    for (const pot of potAccounts.values()) await this.deleteAccount(pot.id);
+    for (const pot of potAccounts.values()) {
+      await this.deleteAccount(pot.id);
+    }
     await this.forgetTransfersTo(accountId);
     await this.database.delete(schema.rules).where(eq(schema.rules.transferAccountId, accountId));
     const [deleted] = await this.database
       .delete(schema.accounts)
       .where(eq(schema.accounts.id, accountId))
       .returning({ bankLinkId: schema.accounts.bankLinkId });
-    if (!deleted) throw new NotFoundError('Account', accountId);
+    if (!deleted) {
+      throw new NotFoundError('Account', accountId);
+    }
     await this.repository.bankLinks.dropUnusedLink(deleted.bankLinkId);
   }
 
@@ -133,7 +143,9 @@ export class AccountsStore {
 
   public async reconcileAccount(accountId: string, today: string): Promise<Account> {
     const account = await this.getAccount(accountId);
-    if (account.bankBalance === null) throw new BadRequestError('The bank hasn’t reported a balance for this account');
+    if (account.bankBalance === null) {
+      throw new BadRequestError('The bank hasn’t reported a balance for this account');
+    }
     const difference = account.bankBalance - account.balance;
     if (difference !== 0) {
       await this.database.insert(schema.transactions).values({
@@ -164,6 +176,8 @@ export class AccountsStore {
       .selectDistinct({ id: transactionSplits.transactionId })
       .from(transactionSplits)
       .where(eq(transactionSplits.transferAccountId, accountId));
-    for (const row of split) await this.repository.splits.undoSplit(row.id);
+    for (const row of split) {
+      await this.repository.splits.undoSplit(row.id);
+    }
   }
 }

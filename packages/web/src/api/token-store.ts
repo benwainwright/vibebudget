@@ -16,7 +16,11 @@ const KEPT = /^budget\.(cache$|last)/;
 
 export function forgetEverything() {
   tokenStore.clear();
-  for (const key of Object.keys(localStorage)) if (KEPT.test(key)) localStorage.removeItem(key);
+  for (const key of Object.keys(localStorage)) {
+    if (KEPT.test(key)) {
+      localStorage.removeItem(key);
+    }
+  }
 }
 
 export const SIGNED_OUT_EVENT = 'budget:signed-out';

@@ -8,7 +8,9 @@ import type { Database } from './client.ts';
 const NAME = /^budget_[0-9a-f]{32}$/;
 
 function checked(name: string): string {
-  if (!NAME.test(name)) throw new Error(`“${name}” isn’t the name of a budget’s schema`);
+  if (!NAME.test(name)) {
+    throw new Error(`“${name}” isn’t the name of a budget’s schema`);
+  }
   return name;
 }
 
@@ -90,8 +92,12 @@ export async function migrateBudget({ database, name, migrationsFolder }: Migrat
     const last = Number(lastApplied ?? 0);
     const migrations = readMigrationFiles({ migrationsFolder });
     for (const migration of migrations) {
-      if (migration.folderMillis <= last) continue;
-      for (const statement of migration.sql) await tx.execute(sql.raw(statement.replaceAll('"public".', '')));
+      if (migration.folderMillis <= last) {
+        continue;
+      }
+      for (const statement of migration.sql) {
+        await tx.execute(sql.raw(statement.replaceAll('"public".', '')));
+      }
       await tx.execute(sql`insert into ${table} values (${migration.folderMillis})`);
     }
   });

@@ -10,7 +10,9 @@ interface DailySyncInput {
 }
 
 export async function dailySync({ jobContext: { bank, autoBudgeter, pots, warnings }, webhooks, address }: DailySyncInput) {
-  if (!bank.enabled) return { results: [] };
+  if (!bank.enabled) {
+    return { results: [] };
+  }
   const { origin } = new URL(address);
   const before = await autoBudgeter.beforeSync();
   const results = await bank.syncAll({ full: true });

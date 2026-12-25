@@ -28,5 +28,11 @@ export function usePotSpending({ pot }: Pick<PotSpendingProperties, 'pot'>) {
     },
   });
   const isOn = choosing || spentOn !== null;
-  return { spentOn, setChoosing, save, isOn };
+  const switchTo = (isSpent: boolean) => {
+    setChoosing(isSpent);
+    if (!isSpent && spentOn !== null) {
+      save.mutate(null);
+    }
+  };
+  return { spentOn, switchTo, save, isOn };
 }

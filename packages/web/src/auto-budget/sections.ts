@@ -34,7 +34,9 @@ type Group = ReturnType<typeof groupOf>;
 
 function rankOf(step: Step): string {
   const group = groupOf(step);
-  if (group === 'overfunded') return '0';
+  if (group === 'overfunded') {
+    return '0';
+  }
   return group === 'overspend' ? '1' : `${step.month}${String(valueFor(ORDER, group))}`;
 }
 

@@ -11,7 +11,9 @@ type RestOfPaymentProperties = Readonly<
 >;
 
 function restProblem(isBlank: boolean, rest: Minor) {
-  if (isBlank) return 'Enter the whole amount to split it';
+  if (isBlank) {
+    return 'Enter the whole amount to split it';
+  }
   return rest <= 0 ? 'The parts leave nothing for the rest' : null;
 }
 

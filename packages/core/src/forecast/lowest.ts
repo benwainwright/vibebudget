@@ -6,7 +6,11 @@ const HALVES = 2;
 
 export function lowestOf(days: readonly ForecastDay[]): ForecastDay | null {
   let lowest: ForecastDay | null = null;
-  for (const day of days) if (lowest === null || day.balance < lowest.balance) lowest = day;
+  for (const day of days) {
+    if (lowest === null || day.balance < lowest.balance) {
+      lowest = day;
+    }
+  }
   return lowest;
 }
 

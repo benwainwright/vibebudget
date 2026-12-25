@@ -33,7 +33,9 @@ async function resetAssigned({ repository, now }: BudgetWriter, month: Month): P
 async function resetAvailable(writer: BudgetWriter, month: Month): Promise<void> {
   const { repository, now } = writer;
   const lines = linesOf(await readBudget(writer, month)).filter((line) => line.available !== 0);
-  for (const line of lines) await repository.assignments.assign({ month, categoryId: line.id, amount: line.assigned - line.available });
+  for (const line of lines) {
+    await repository.assignments.assign({ month, categoryId: line.id, amount: line.assigned - line.available });
+  }
   const changes = lines.map((line) => [line.id, -line.available] as const);
   await repository.history.recordBudgetMove({ month, how: 'reset available', sides: changes, now: now() });
 }
@@ -46,7 +48,9 @@ function sourceOfMove(budget: BudgetMonth, categoryId: string): { name: string; 
 
 function requireEnough(budget: BudgetMonth, { fromCategoryId, amount }: MoneyMove): void {
   const source = sourceOfMove(budget, fromCategoryId);
-  if (!source || amount <= source.available) return;
+  if (!source || amount <= source.available) {
+    return;
+  }
   throw new BadRequestError(`${source.name} only has ${formatMoney({ amount: Math.max(source.available, 0) })} to move`);
 }
 

@@ -146,7 +146,9 @@ export class TransactionsPage extends Component {
       await form.getByLabel('Add tags').pressSequentially(tag);
       await form.getByLabel('Add tags').press('Enter');
     }
-    if (tags.length > 0) await form.getByText('Only what you fill in changes').click();
+    if (tags.length > 0) {
+      await form.getByText('Only what you fill in changes').click();
+    }
     await form.getByRole('button', { name: /^Change \d+ transactions?$/ }).click();
     await expect(form).toBeHidden();
   }
@@ -159,9 +161,15 @@ export class TransactionsPage extends Component {
   public async edit(payee: string, { tags = [], ...change }: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
     await this.menu(payee, 'Edit');
     const form = this.page.getByRole('form', { name: 'Edit transaction' });
-    if (change.payee) await form.getByLabel('Payee').fill(change.payee);
-    if (change.amount) await form.getByLabel('Amount').fill(change.amount);
-    if (change.note) await form.getByPlaceholder('Anything you want to remember about this').fill(change.note);
+    if (change.payee) {
+      await form.getByLabel('Payee').fill(change.payee);
+    }
+    if (change.amount) {
+      await form.getByLabel('Amount').fill(change.amount);
+    }
+    if (change.note) {
+      await form.getByPlaceholder('Anything you want to remember about this').fill(change.note);
+    }
     for (const tag of tags) {
       await form.getByLabel('Tags').pressSequentially(tag);
       await form.getByLabel('Tags').press('Enter');
@@ -174,12 +182,13 @@ export class TransactionsPage extends Component {
     await this.menu(payee, 'Split across categories');
     const form = this.page.getByRole('form', { name: 'Split' });
     for (const [index, part] of parts.entries()) {
-      if (part.category)
+      if (part.category) {
         await this.pick({
           within: form.getByTestId(`split-${String(index)}`),
           label: `Category ${String(index + 1)}`,
           name: part.category,
         });
+      }
       await form.getByLabel(`Amount ${String(index + 1)}`).fill(part.amount);
     }
     await expect(form.getByTestId('split-left')).toContainText('All allocated');

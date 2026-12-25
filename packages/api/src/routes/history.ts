@@ -17,8 +17,12 @@ export type HistoryEntry = { id: string; at: string } & (
 
 function entry(row: HistoryRow, now: Date): HistoryEntry {
   const { id, at } = row;
-  if (row.kind === 'auto') return { id, at, kind: row.kind, run: runRecord(row.data, now) };
-  if (row.kind === 'budget') return { id, at, kind: row.kind, ...row.data };
+  if (row.kind === 'auto') {
+    return { id, at, kind: row.kind, run: runRecord(row.data, now) };
+  }
+  if (row.kind === 'budget') {
+    return { id, at, kind: row.kind, ...row.data };
+  }
   return { id, at, kind: row.kind, ...row.data };
 }
 

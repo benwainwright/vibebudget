@@ -17,7 +17,9 @@ export interface MoveFormProperties {
 export function MoveForm(properties: MoveFormProperties) {
   const { text, setText, find, setFind, isTooMuch, isWrong, places, give } = useMoveForm(properties);
   const { line, given } = properties;
-  if (line.available <= 0) return <Alert type="info" title={`${line.name} has no money to move this month.`} />;
+  if (line.available <= 0) {
+    return <Alert type="info" title={`${line.name} has no money to move this month.`} />;
+  }
   return (
     <Flex vertical gap={16}>
       <Typography.Text>

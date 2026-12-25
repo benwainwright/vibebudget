@@ -11,8 +11,12 @@ export const potQueries = {
         const next = await unwrap(client.pots.$get());
         const previous = lastPots(cache, ['pots']) as typeof next | undefined;
         const vanished = next.pots.length === 0 && previous?.pots.length && previous.settings.accountId === next.settings.accountId;
-        if (vanished) return { ...next, pots: previous.pots, plan: next.error ? next.plan : previous.plan };
-        if (next.pots.length > 0) keepPots(['pots'], next);
+        if (vanished) {
+          return { ...next, pots: previous.pots, plan: next.error ? next.plan : previous.plan };
+        }
+        if (next.pots.length > 0) {
+          keepPots(['pots'], next);
+        }
         return next;
       },
       ...POTS_CACHE,

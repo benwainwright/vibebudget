@@ -62,7 +62,9 @@ export class BudgetStore {
 
   public async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
     await this.repository.categories.requireCategory(categoryId, false);
-    if (month < (await this.repository.assignments.budgetStart(today))) return [];
+    if (month < (await this.repository.assignments.budgetStart(today))) {
+      return [];
+    }
     const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
     return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
       .toSorted((first, second) => second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt))

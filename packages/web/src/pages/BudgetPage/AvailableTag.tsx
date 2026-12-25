@@ -4,8 +4,12 @@ import { Tag } from 'antd';
 import { money } from '../../lib/format.ts';
 
 function colourOf(available: Minor, needs: Minor): string {
-  if (available < 0) return 'red';
-  if (needs > 0) return 'gold';
+  if (available < 0) {
+    return 'red';
+  }
+  if (needs > 0) {
+    return 'gold';
+  }
   return available > 0 ? 'green' : 'default';
 }
 

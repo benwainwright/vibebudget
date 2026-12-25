@@ -24,7 +24,9 @@ interface LikelyTargetInput {
 }
 
 function likelyTarget({ monthView: { input, month, current, ledger, balances }, categoryId, rule }: LikelyTargetInput): Minor | null {
-  if (rule === null || month <= current || isShortTarget(rule)) return null;
+  if (rule === null || month <= current || isShortTarget(rule)) {
+    return null;
+  }
   return likelyNeed({
     input,
     categoryId,
@@ -46,7 +48,9 @@ interface TargetNeedInput {
 
 function targetNeed({ monthView: { input, month, ledger }, set, leftover }: TargetNeedInput): TargetMonth | null {
   const rule = ruleFrom(set);
-  if (set === null || rule === null) return null;
+  if (set === null || rule === null) {
+    return null;
+  }
   return targetMonth({
     rule,
     setIn: set.month,

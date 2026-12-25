@@ -19,6 +19,8 @@ export function parseExport(text: string): ExportFile {
     throw new BadRequestError('This file isn’t valid JSON. Choose the file the export made.');
   }
   const parsed = exportFileSchema.safeParse(json);
-  if (!parsed.success) throw new BadRequestError(parsed.error.issues[0]?.message as string);
+  if (!parsed.success) {
+    throw new BadRequestError(parsed.error.issues[0]?.message as string);
+  }
   return parsed.data;
 }

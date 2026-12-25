@@ -20,7 +20,9 @@ export function SortableList<T extends string>({ ids, onReorder, children }: Sor
       collisionDetection={closestCenter}
       onDragEnd={(event) => {
         const next = reordered(ids, event);
-        if (next.some((id, index) => id !== ids.at(index))) onReorder(next);
+        if (next.some((id, index) => id !== ids.at(index))) {
+          onReorder(next);
+        }
       }}
     >
       <SortableContext items={[...ids]} strategy={verticalListSortingStrategy}>

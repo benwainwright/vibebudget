@@ -37,7 +37,9 @@ export function spentAhead(budget: BudgetInput, today: IsoDate): Map<string, Min
   const found = new Map<string, Minor>();
   const lines = linesOf(computeBudget({ input: budget, month }));
   for (const line of lines) {
-    if (line.targetRule === null || !isShortTarget(line.targetRule)) continue;
+    if (line.targetRule === null || !isShortTarget(line.targetRule)) {
+      continue;
+    }
     const gone = targetDates({ rule: line.targetRule, start: `${month}-01`, to: addDays(today, -1) }).length;
     found.set(line.id, Math.max(-line.activity - line.targetRule.amount * gone, 0));
   }
@@ -51,7 +53,9 @@ interface PastDaysInput {
 }
 
 export function pastDays({ forecastInput: { today, opening, recent }, saved, savedLastMonth }: PastDaysInput): ForecastDay[] {
-  if (!recent) return [];
+  if (!recent) {
+    return [];
+  }
   const thisMonth = monthOf(today);
   const days: ForecastDay[] = [];
   for (let date = `${addMonths(thisMonth, -1)}-01`; date < today; date = addDays(date, 1)) {

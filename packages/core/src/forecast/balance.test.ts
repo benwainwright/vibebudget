@@ -97,7 +97,9 @@ describe('forecast, whether the budget balances', () => {
       });
       expect(spending(90_000)).toMatchObject({ balances: true, trend: { start: 5_010_000, end: 5_120_000, perMonth: 10_000 } });
 
-      for (const amount of [100_000, 100_040, 99_960]) expect(spending(amount)).toMatchObject({ balances: true, trend: { perMonth: 0 } });
+      for (const amount of [100_000, 100_040, 99_960]) {
+        expect(spending(amount)).toMatchObject({ balances: true, trend: { perMonth: 0 } });
+      }
       expect(spending(100_060)).toMatchObject({ balances: false, trend: { perMonth: -100 } });
       expect(spending(100_000, once('2026-12-20'))).toMatchObject({ balances: true, trend: { perMonth: 0 } });
       expect(spending(100_000, once('2027-06-20')).trend.perMonth).toBeLessThan(0);

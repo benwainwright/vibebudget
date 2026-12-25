@@ -13,8 +13,12 @@ type State =
   | { status: 'failed'; message: string };
 
 function initialState({ reference, error, description }: InitialStateInput): State {
-  if (error) return { status: 'failed', message: description ?? `Monzo refused access (${error}).` };
-  if (!reference) return { status: 'failed', message: 'Monzo did not send a reference back.' };
+  if (error) {
+    return { status: 'failed', message: description ?? `Monzo refused access (${error}).` };
+  }
+  if (!reference) {
+    return { status: 'failed', message: 'Monzo did not send a reference back.' };
+  }
   return { status: 'working' };
 }
 
@@ -49,7 +53,9 @@ export function useBankCallbackPage() {
   const started = useRef(false);
   const complete = useCompleteLink(parameters.get('code') ?? undefined, setState);
   useEffect(() => {
-    if (!reference || error || started.current) return;
+    if (!reference || error || started.current) {
+      return;
+    }
     started.current = true;
     void complete(reference);
   }, [reference, error, complete]);

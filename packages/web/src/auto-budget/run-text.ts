@@ -17,7 +17,9 @@ const VIA = {
 } as const;
 
 export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
-  if (trigger.kind === 'manual') return 'You pressed Auto budget';
+  if (trigger.kind === 'manual') {
+    return 'You pressed Auto budget';
+  }
   if (trigger.kind === 'overfunded') {
     const { categories } = trigger;
     const [only] = categories;
@@ -37,9 +39,15 @@ export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
 }
 
 export function headline(run: AutoBudgetRunRecord): string {
-  if (run.status === 'running') return 'Auto budget is running';
-  if (run.status === 'failed' || !run.outcome) return 'Auto budget didn’t finish';
-  if (run.outcome.assigned > 0) return `Auto budget assigned ${money(run.outcome.assigned)}`;
+  if (run.status === 'running') {
+    return 'Auto budget is running';
+  }
+  if (run.status === 'failed' || !run.outcome) {
+    return 'Auto budget didn’t finish';
+  }
+  if (run.outcome.assigned > 0) {
+    return `Auto budget assigned ${money(run.outcome.assigned)}`;
+  }
   const freed = takenBack(run.outcome);
   return freed > 0 ? `Auto budget put ${money(freed)} back in Ready to Assign` : 'Auto budget had nothing to assign';
 }
@@ -51,10 +59,12 @@ export function summary(outcome: Outcome): string {
   const freed = takenBack(outcome);
   const { available, assigned, left } = outcome;
   const first = freed > 0 ? `It put ${money(freed)} back in Ready to Assign from overfunded categories. ` : '';
-  if (available <= 0)
+  if (available <= 0) {
     return freed > 0 ? `${first}That still left no money to share out.` : 'There was no money in Ready to Assign, so it changed nothing.';
-  if (assigned === 0)
+  }
+  if (assigned === 0) {
     return `${first}There was ${money(available)} to share out, but every overspent category, payment and target already had what it needed, so it ${freed > 0 ? 'assigned' : 'changed'} nothing.`;
+  }
   return `${first}There was ${money(available)} to share out. It assigned ${money(assigned)}, leaving ${money(left)} in Ready to Assign.`;
 }
 

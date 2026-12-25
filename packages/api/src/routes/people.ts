@@ -22,7 +22,9 @@ function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
 
     .post('/me/password', zValidator('json', changePasswordSchema), async (request) => {
       const { current, password } = request.req.valid('json');
-      if (!(await people.hasPassword(request.get('person'), current))) throw new BadRequestError('Your current password isn’t right');
+      if (!(await people.hasPassword(request.get('person'), current))) {
+        throw new BadRequestError('Your current password isn’t right');
+      }
       const { id, sessionVersion } = await people.setPassword(request.get('person').id, password);
       return request.json(
         { token: await createSessionToken({ session: { personId: id, version: sessionVersion }, secret: authSecret, now: now() }) },
@@ -32,7 +34,9 @@ function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
 
     .put('/me/monzo-client', zValidator('json', monzoClientSchema), async (request) => {
       const person = request.get('person');
-      if (people.me(person).ownMonzoClient === null) throw new BadRequestError('Your Monzo client is set with MONZO_CLIENT_ID');
+      if (people.me(person).ownMonzoClient === null) {
+        throw new BadRequestError('Your Monzo client is set with MONZO_CLIENT_ID');
+      }
       const changed = await people.setMonzoClient(person.id, request.req.valid('json'));
       return request.json(people.me(changed), HttpStatus.Ok);
     });
@@ -51,7 +55,9 @@ function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Da
 
     .post('/users/:id/password', zValidator('param', idParameter), zValidator('json', resetPasswordSchema), async (request) => {
       const { id } = request.req.valid('param');
-      if (id === request.get('person').id) throw new BadRequestError('Change your own password from your account');
+      if (id === request.get('person').id) {
+        throw new BadRequestError('Change your own password from your account');
+      }
       await people.setPassword(id, request.req.valid('json').password);
       return request.json({ ok: true }, HttpStatus.Ok);
     })

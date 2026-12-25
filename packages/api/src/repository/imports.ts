@@ -45,7 +45,9 @@ export class ImportsStore {
   ) {}
 
   public async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
-    if (importIds.length === 0) return new Set();
+    if (importIds.length === 0) {
+      return new Set();
+    }
     const rows = await this.database
       .select({ importId: schema.transactions.importId })
       .from(schema.transactions)
@@ -91,7 +93,9 @@ export class ImportsStore {
   public async settlePending(accountId: string, importId: string): Promise<Transaction> {
     const pending = await this.repository.pending.listPending(accountId);
     const payment = pending.find((candidate) => candidate.importId === importId);
-    if (!payment) throw new NotFoundError('Pending payment', importId);
+    if (!payment) {
+      throw new NotFoundError('Pending payment', importId);
+    }
     const { date, amount, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
     const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};
     await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), memo, recurringId, ...own }]);
@@ -139,20 +143,25 @@ export class ImportsStore {
   }
 
   private async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
-    if (arrived.length === 0) return;
+    if (arrived.length === 0) {
+      return;
+    }
     const planned = await this.plannedSplits(arrived);
     for (const { change, frequency } of planned) {
       const isPaidBy = (transaction: { date: string }) => isPaid({ schedule: { frequency }, due: change.date, paid: [transaction.date] });
       const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && isPaidBy(transaction));
       const splits = payment && fitSplits(change.splits, payment.amount);
-      if (!splits) continue;
+      if (!splits) {
+        continue;
+      }
       const earlier = await this.earlierPayments(change.recurringId, arrived);
       const isUnpaid = earlier.every((transaction) => !isPaidBy(transaction));
-      if (isUnpaid)
+      if (isUnpaid) {
         await this.repository.splits.splitTransaction(
           payment.id,
           splits.map((part) => wholePart(part)),
         );
+      }
     }
   }
 
@@ -177,7 +186,9 @@ export class ImportsStore {
 
   private async settleByBank(accountId: string, imported: readonly ImportedTransaction[]): Promise<void> {
     const { transactions } = schema;
-    if (imported.length === 0) return;
+    if (imported.length === 0) {
+      return;
+    }
     const importIds = imported.map((transaction) => transaction.importId);
     const byHand = await this.database
       .select()
@@ -193,7 +204,9 @@ export class ImportsStore {
     const { transactions } = schema;
     const amount = row.categoryId === SPLIT_CATEGORY_ID ? row.amount : bank.amount;
     await this.database.update(transactions).set({ date: bank.date, amount, settledByHand: false }).where(eq(transactions.id, row.id));
-    if (row.transferId === null) return;
+    if (row.transferId === null) {
+      return;
+    }
     await this.database
       .update(transactions)
       .set({ date: bank.date, amount: -amount })
@@ -206,7 +219,9 @@ export class ImportsStore {
       .select()
       .from(transactions)
       .where(and(eq(transactions.accountId, accountId), eq(transactions.madeForTransfer, true)));
-    if (waiting.length === 0) return [...imported];
+    if (waiting.length === 0) {
+      return [...imported];
+    }
     const known = await this.knownImports(
       accountId,
       imported.map((transaction) => transaction.importId),

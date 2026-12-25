@@ -6,7 +6,9 @@ import { ScenarioEditor } from './ScenarioEditor/ScenarioEditor.tsx';
 
 export function Loaded(properties: EditorProperties) {
   const base = useScenarioBase();
-  if (base.error) return <Failed title={`The budget couldn’t be read: ${base.error.message}`} />;
+  if (base.error) {
+    return <Failed title={`The budget couldn’t be read: ${base.error.message}`} />;
+  }
   if (!base.data) {
     return (
       <Flex justify="center" style={{ padding: 24 }}>

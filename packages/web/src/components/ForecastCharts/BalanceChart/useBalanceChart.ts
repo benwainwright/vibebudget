@@ -11,7 +11,9 @@ interface Range {
 }
 
 const colourOf = ({ top, bottom }: Range) => {
-  if (bottom >= 0) return ON_HAND;
+  if (bottom >= 0) {
+    return ON_HAND;
+  }
   return top <= 0 ? BELOW_ZERO : `url(#${GRADIENT_ID})`;
 };
 

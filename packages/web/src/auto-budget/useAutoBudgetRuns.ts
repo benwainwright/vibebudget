@@ -23,10 +23,14 @@ export function useAutoBudgetRuns() {
   });
   const newest = runs.data?.runs.find((run) => run.status !== 'running')?.id;
   useEffect(() => {
-    if (!newest) return;
+    if (!newest) {
+      return;
+    }
     const known = localStorage.getItem(LAST_RUN_KEY);
     localStorage.setItem(LAST_RUN_KEY, newest);
-    if (known === null || known === newest) return;
+    if (known === null || known === newest) {
+      return;
+    }
     void Promise.all([...IMPORTED_DATA, ['pots'], ['history']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }, [newest, queryClient]);
   return runs;

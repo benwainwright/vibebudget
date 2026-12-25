@@ -34,7 +34,9 @@ describe('Monzo webhooks', () => {
       const { id: groupId } = await monzoApp.call.body('POST', '/groups', { name: 'All' });
       const category = async (name: string, potId?: string) => {
         const { id } = await monzoApp.call.body('POST', '/categories', { groupId, name });
-        if (potId) await monzoApp.call('PATCH', `/categories/${id}`, { potId });
+        if (potId) {
+          await monzoApp.call('PATCH', `/categories/${id}`, { potId });
+        }
         return id;
       };
       ids = {
@@ -46,12 +48,13 @@ describe('Monzo webhooks', () => {
         ['kebab', ids.junk],
         ['landlady', ids.rent],
         ['loose', ids.loose],
-      ] as const)
+      ] as const) {
         await monzoApp.call('POST', '/rules', {
           name: word,
           query: queryOf([{ type: 'text', field: 'payee', operator: 'contains', value: word }]),
           categoryId,
         });
+      }
       await assign(ids.junk, 10_000);
       await assign(ids.rent, 5000);
       await monzoApp.call('PATCH', '/pots/settings', { enabled: true });

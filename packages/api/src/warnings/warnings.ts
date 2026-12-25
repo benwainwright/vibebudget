@@ -111,8 +111,9 @@ export class Warnings {
         kept.push(subscription);
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode;
-        if (status === HttpStatus.NotFound || status === HttpStatus.Gone) await this.unsubscribe(subscription.endpoint);
-        else {
+        if (status === HttpStatus.NotFound || status === HttpStatus.Gone) {
+          await this.unsubscribe(subscription.endpoint);
+        } else {
           kept.push(subscription);
           logEvent({
             area: 'push',
@@ -135,7 +136,9 @@ export class Warnings {
       STATE_KEY,
       Object.fromEntries(WARNING_CARDS.map((card) => [card, valueFor(warnings, card).keys])),
     );
-    if (before === null) return [];
+    if (before === null) {
+      return [];
+    }
     const turned = WARNING_CARDS.filter((card) =>
       valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
     );

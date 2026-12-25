@@ -6,7 +6,9 @@ export function pieces(text: string, isRule = false): { text: string; role: Quer
   let at = 0;
   const highlighted = GRAMMARS[isRule ? 'rule' : 'search'].highlight(text);
   for (const part of highlighted) {
-    if (part.start > at) parts.push({ text: text.slice(at, part.start), role: 'text' });
+    if (part.start > at) {
+      parts.push({ text: text.slice(at, part.start), role: 'text' });
+    }
     parts.push({ text: text.slice(part.start, part.end), role: part.role });
     at = part.end;
   }

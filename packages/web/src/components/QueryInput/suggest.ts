@@ -79,7 +79,9 @@ const SUGGESTIONS: Record<Exclude<QueryCompletion['expect'], 'value' | 'assigned
 
 export function suggest(completion: QueryCompletion, valuesFor: ValuesFor): QuerySuggestion[] {
   const { expect, prefix } = completion;
-  if (expect === 'value' || expect === 'assigned') return suggestValues(completion, valuesFor);
+  if (expect === 'value' || expect === 'assigned') {
+    return suggestValues(completion, valuesFor);
+  }
   const typed = prefix.toLowerCase();
   return valueFor(
     SUGGESTIONS,

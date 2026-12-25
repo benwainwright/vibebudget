@@ -44,21 +44,34 @@ export class PotsStore {
   }
 
   public async requirePotToHold(potId: string | null | undefined): Promise<void> {
-    if (potId === null || potId === undefined) return;
+    if (potId === null || potId === undefined) {
+      return;
+    }
     const [spent] = await this.database
       .select({ name: schema.accounts.name })
       .from(schema.accounts)
       .where(and(eq(schema.accounts.externalId, potId), isNotNull(schema.accounts.spentOn)));
-    if (spent) throw new BadRequestError(`Money put in ${spent.name} counts as spent, so it can’t hold the budget’s money`);
+    if (spent) {
+      throw new BadRequestError(`Money put in ${spent.name} counts as spent, so it can’t hold the budget’s money`);
+    }
   }
 
   public async setPotSpending(accountId: string, categoryId: string | null): Promise<void> {
     const [pot] = await this.database.select().from(schema.accounts).where(eq(schema.accounts.id, accountId));
-    if (!pot) throw new NotFoundError('Account', accountId);
-    if (pot.potOf === null) throw new BadRequestError('Only money put in a pot can count as spent');
-    if (pot.spentOn === categoryId) return;
-    if (categoryId === null) await this.countAsTransfers(accountId);
-    else await this.countAsSpent(pot, categoryId);
+    if (!pot) {
+      throw new NotFoundError('Account', accountId);
+    }
+    if (pot.potOf === null) {
+      throw new BadRequestError('Only money put in a pot can count as spent');
+    }
+    if (pot.spentOn === categoryId) {
+      return;
+    }
+    if (categoryId === null) {
+      await this.countAsTransfers(accountId);
+    } else {
+      await this.countAsSpent(pot, categoryId);
+    }
   }
 
   public async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {
@@ -116,7 +129,9 @@ export class PotsStore {
       ...(await this.database.select({ name: categoryGroups.name }).from(categoryGroups).where(eq(categoryGroups.potId, potId))),
       ...(await this.database.select({ name: categories.name }).from(categories).where(eq(categories.potId, potId))),
     ];
-    if (holding.length === 0) return;
+    if (holding.length === 0) {
+      return;
+    }
     const names = holding.map(({ name }) => name).join(', ');
     throw new BadRequestError(`${pot.name} holds the money budgeted for ${names}. Choose another pot for that first.`);
   }

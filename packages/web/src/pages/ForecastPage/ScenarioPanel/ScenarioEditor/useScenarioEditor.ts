@@ -16,7 +16,9 @@ export function useScenarioEditor(properties: ScenarioEditorProperties) {
   const trimmed = name.trim();
   const submit = () => {
     setIsTried(true);
-    if (trimmed !== '') save.mutate({ name: trimmed, overlay: planning.overlay });
+    if (trimmed !== '') {
+      save.mutate({ name: trimmed, overlay: planning.overlay });
+    }
   };
   const naming = { name, setName, isMissingName: isTried && trimmed === '' };
   return { ...naming, ...planning, ...useShownMonths(base.today), deleting, setDeleting, save, remove, submit };

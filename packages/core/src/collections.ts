@@ -9,8 +9,11 @@ export function groupBy<Item, Key>(items: readonly Item[], keyOf: (item: Item) =
   for (const item of items) {
     const key = keyOf(item);
     const group = groups.get(key);
-    if (group) group.push(item);
-    else groups.set(key, [item]);
+    if (group) {
+      group.push(item);
+    } else {
+      groups.set(key, [item]);
+    }
   }
   return groups;
 }

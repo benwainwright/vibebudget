@@ -6,8 +6,12 @@ import { useBalances } from './useBalances.ts';
 
 export function Balances() {
   const { error, isLoading, sections } = useBalances();
-  if (error) return <Alert type="error" title={error.message} />;
-  if (isLoading) return <Skeleton active />;
+  if (error) {
+    return <Alert type="error" title={error.message} />;
+  }
+  if (isLoading) {
+    return <Skeleton active />;
+  }
   if (sections.length === 0) {
     return (
       <Muted>

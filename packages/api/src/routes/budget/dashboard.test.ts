@@ -10,7 +10,9 @@ const mixedPayments = async ({ account, food }: { account: string; food: string 
   const { id: house } = await monzoApp.call.body('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false });
   const add = ({ payee, date, extra = {} }: { payee: string; date: string; extra?: Record<string, unknown> }) =>
     monzoApp.call('POST', '/transactions', { accountId: account, payee, date, amount: -100, ...extra });
-  for (let day = 1; day <= 6; day++) await add({ payee: `Shop ${String(day)}`, date: `2026-11-0${String(day)}` });
+  for (let day = 1; day <= 6; day++) {
+    await add({ payee: `Shop ${String(day)}`, date: `2026-11-0${String(day)}` });
+  }
   await add({ payee: 'Lunch', date: '2026-12-02', extra: { categoryId: food } });
   await add({ payee: 'Valuation', date: '2026-12-01', extra: { accountId: house, amount: 5000 } });
   await add({ payee: 'Moved', date: '2026-12-03', extra: { transferAccountId: house } });

@@ -75,7 +75,9 @@ export class WebhookRecorder {
       logEvent({ area: 'webhook', message: 'Ignored: no linked account has that Monzo id', details: { monzoAccount: data.account_id } });
       return IGNORED;
     }
-    if (isLeftOut(data)) return this.leaveOut({ account, data, type: message.type });
+    if (isLeftOut(data)) {
+      return this.leaveOut({ account, data, type: message.type });
+    }
     if (!isComplete(data)) {
       const about = { type: message.type, ...loggedDetails(data) };
       logEvent({
@@ -99,7 +101,9 @@ export class WebhookRecorder {
   }
 
   private async leaveOut({ account, data, type }: LeaveOutInput): Promise<WebhookOutcome> {
-    if (data.id) await this.context.repository.pending.removePending(account.id, data.id);
+    if (data.id) {
+      await this.context.repository.pending.removePending(account.id, data.id);
+    }
     logEvent({ area: 'webhook', message: 'Ignored: a transaction the app leaves out', details: { type, ...loggedDetails(data) } });
     await this.heard({ account, accountMessage: data, outcome: 'Left out: declined, or a card check' });
     return IGNORED;
@@ -148,7 +152,9 @@ export class WebhookRecorder {
   private async actOn({ result, payment, origin, before }: ActOnInput): Promise<void> {
     const { autoBudgeter, pots, warnings } = this.context;
     const budgeted = await autoBudgeter.afterSync({ results: [result], via: 'webhook', origin, before });
-    if (!budgeted && payment.amount < 0) await repayFromPot({ pots, accountId: result.accountId, importedTransaction: payment });
+    if (!budgeted && payment.amount < 0) {
+      await repayFromPot({ pots, accountId: result.accountId, importedTransaction: payment });
+    }
     await warnings.check(origin);
   }
 }

@@ -47,7 +47,9 @@ export const idParameter = z.object({ id: z.string().min(1) });
 export function publicUrl(requestUrl: string, forwardedPrototype: string | undefined): string {
   const url = new URL(requestUrl);
   const prototype = forwardedPrototype?.split(',', 1)[0]?.trim();
-  if (prototype === 'https' || prototype === 'http') url.protocol = `${prototype}:`;
+  if (prototype === 'https' || prototype === 'http') {
+    url.protocol = `${prototype}:`;
+  }
   return url.href;
 }
 

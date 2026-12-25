@@ -29,7 +29,9 @@ export class CategoriesStore {
   public async updateGroup(groupId: string, changes: UpdateGroupInput): Promise<CategoryGroup> {
     await this.repository.pots.requirePotToHold(changes.potId);
     const [group] = await this.database.update(schema.categoryGroups).set(changes).where(eq(schema.categoryGroups.id, groupId)).returning();
-    if (!group) throw new NotFoundError('Category group', groupId);
+    if (!group) {
+      throw new NotFoundError('Category group', groupId);
+    }
     return group;
   }
 
@@ -48,7 +50,9 @@ export class CategoriesStore {
       .delete(schema.categoryGroups)
       .where(eq(schema.categoryGroups.id, groupId))
       .returning({ id: schema.categoryGroups.id });
-    if (deleted.length === 0) throw new NotFoundError('Category group', groupId);
+    if (deleted.length === 0) {
+      throw new NotFoundError('Category group', groupId);
+    }
   }
 
   public async listCategories(): Promise<Category[]> {
@@ -67,24 +71,34 @@ export class CategoriesStore {
   }
 
   public async updateCategory(categoryId: string, changes: UpdateCategoryInput): Promise<Category> {
-    if (changes.groupId) await this.requireGroup(changes.groupId);
+    if (changes.groupId) {
+      await this.requireGroup(changes.groupId);
+    }
     await this.repository.pots.requirePotToHold(changes.potId);
     const [category] = await this.database.update(schema.categories).set(changes).where(eq(schema.categories.id, categoryId)).returning();
-    if (!category) throw new NotFoundError('Category', categoryId);
+    if (!category) {
+      throw new NotFoundError('Category', categoryId);
+    }
     return category;
   }
 
   public async requireCategory(categoryId: string | null | undefined, canUseReserved: boolean): Promise<void> {
-    if (categoryId === null || categoryId === undefined) return;
+    if (categoryId === null || categoryId === undefined) {
+      return;
+    }
     if ((RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId)) {
-      if (canUseReserved) return;
+      if (canUseReserved) {
+        return;
+      }
       throw new BadRequestError(`Money cannot be assigned to "${categoryId}"`);
     }
     const [category] = await this.database
       .select({ id: schema.categories.id })
       .from(schema.categories)
       .where(eq(schema.categories.id, categoryId));
-    if (!category) throw new NotFoundError('Category', categoryId);
+    if (!category) {
+      throw new NotFoundError('Category', categoryId);
+    }
   }
 
   public async reorderGroups(ids: readonly string[]): Promise<CategoryGroup[]> {
@@ -102,6 +116,8 @@ export class CategoriesStore {
       .select({ id: schema.categoryGroups.id })
       .from(schema.categoryGroups)
       .where(eq(schema.categoryGroups.id, groupId));
-    if (!group) throw new NotFoundError('Category group', groupId);
+    if (!group) {
+      throw new NotFoundError('Category group', groupId);
+    }
   }
 }

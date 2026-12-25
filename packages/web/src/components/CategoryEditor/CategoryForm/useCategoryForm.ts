@@ -15,7 +15,9 @@ export function useCategoryForm({ category, data, edits }: Pick<CategoryFormProp
       ...(potId !== category.potId && { potId }),
       ...(hidden !== category.hidden && { hidden }),
     };
-    if (Object.keys(changes).length > 0) edits.updateCategory.mutate({ id: category.id, ...changes });
+    if (Object.keys(changes).length > 0) {
+      edits.updateCategory.mutate({ id: category.id, ...changes });
+    }
     if (groupId !== category.groupId) {
       edits.moveCategory.mutate(moveAmongShown({ categoriesData: data, id: category.id, shown: [{ id: groupId, items: [category.id] }] }));
     }

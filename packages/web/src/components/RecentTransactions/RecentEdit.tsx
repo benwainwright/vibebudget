@@ -55,8 +55,11 @@ export function RecentEdit({ setPending, setDialog, item }: Readonly<RecentEditP
           title="Edit"
           aria-label={`Edit ${item.payee}, ${formatDate(item.date)}`}
           onClick={() => {
-            if (isPending(item)) setPending(item);
-            else setDialog({ kind: 'edit', transaction: item });
+            if (isPending(item)) {
+              setPending(item);
+            } else {
+              setDialog({ kind: 'edit', transaction: item });
+            }
           }}
         />
       )}

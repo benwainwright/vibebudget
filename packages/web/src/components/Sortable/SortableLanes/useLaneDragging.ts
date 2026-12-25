@@ -17,7 +17,9 @@ interface LaneDrop extends Pick<LanesInput, 'onReorderLanes'> {
 
 function dropLane({ laneIds, event, onReorderLanes }: LaneDrop) {
   const next = reordered(laneIds, event);
-  if (next.some((id, index) => id !== laneIds.at(index))) onReorderLanes(next);
+  if (next.some((id, index) => id !== laneIds.at(index))) {
+    onReorderLanes(next);
+  }
 }
 
 interface ItemDrop extends Pick<LanesInput, 'lanes' | 'onMoveItem'> {
@@ -27,10 +29,21 @@ interface ItemDrop extends Pick<LanesInput, 'lanes' | 'onMoveItem'> {
 
 function dropItem({ lanes, shown, event, onMoveItem }: ItemDrop) {
   const { active, over } = event;
-  if (!over) return;
+  if (!over) {
+    return;
+  }
   const next = droppedOn({ lanes: shown, item: active.id, over: over.id });
-  if (isMoved(lanes, next)) onMoveItem(String(active.id), next);
+  if (isMoved(lanes, next)) {
+    onMoveItem(String(active.id), next);
+  }
 }
+
+const copyLanes = (lanes: readonly Lane[]): Lane[] => lanes.map((lane) => ({ ...lane, items: [...lane.items] }));
+
+const dragAfter = (lanes: readonly Lane[], { active, over }: DragOverEvent) => ({
+  item: String(active.id),
+  lanes: draggedOver({ lanes, item: active.id, over: over?.id ?? null }),
+});
 
 export function useLaneDragging({ lanes, onMoveItem, onReorderLanes }: LanesInput) {
   const [drag, setDrag] = useState<{ item: string; lanes: Lane[] } | null>(null);
@@ -38,14 +51,14 @@ export function useLaneDragging({ lanes, onMoveItem, onReorderLanes }: LanesInpu
   const laneIds = lanes.map((lane) => lane.id);
   const isLane = (id: UniqueIdentifier) => laneIds.includes(String(id));
   const onDragStart = ({ active }: DragStartEvent) => {
-    if (!isLane(active.id)) setDrag({ item: String(active.id), lanes: lanes.map((lane) => ({ ...lane, items: [...lane.items] })) });
+    if (!isLane(active.id)) {
+      setDrag({ item: String(active.id), lanes: copyLanes(lanes) });
+    }
   };
-  const onDragOver = ({ active, over }: DragOverEvent) => {
-    if (isLane(active.id)) return;
-    setDrag((current) => ({
-      item: String(active.id),
-      lanes: draggedOver({ lanes: current?.lanes ?? lanes, item: active.id, over: over?.id ?? null }),
-    }));
+  const onDragOver = (event: DragOverEvent) => {
+    if (!isLane(event.active.id)) {
+      setDrag((current) => dragAfter(current?.lanes ?? lanes, event));
+    }
   };
   const onDragEnd = (event: DragEndEvent) => {
     if (isLane(event.active.id)) {

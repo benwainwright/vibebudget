@@ -32,7 +32,9 @@ export function useScenarioIncome({ base, overlay, applied }: Pick<ScenarioIncom
   const comingFrom = (id: string) => nextIn({ schedule: applied.find((each) => each.id === id) as RecurringTransaction, months, today });
   const real = base.recurring.filter(isIncome).flatMap((schedule): ComingIncome[] => {
     const next = nextIn({ schedule, months, today });
-    if (!next) return [];
+    if (!next) {
+      return [];
+    }
     const isLeft = comingFrom(schedule.id) !== null;
     const isReplaced = overlay.payments.some((payment) => payment.recurringId === schedule.id);
     const stop = overlay.stopped.find((each) => each.recurringId === schedule.id);

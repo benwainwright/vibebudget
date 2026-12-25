@@ -19,7 +19,9 @@ const doesNothingOnLoad = (node: ts.Statement) =>
   isOnlyFunctions(node);
 
 const findFunctionBodies = (node: ts.Node): ts.Node[] => {
-  if (isFunction(node) && node.body) return [node.body];
+  if (isFunction(node) && node.body) {
+    return [node.body];
+  }
   const bodies: ts.Node[] = [];
   ts.forEachChild(node, (child) => {
     bodies.push(...findFunctionBodies(child));

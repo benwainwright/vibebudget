@@ -24,7 +24,9 @@ export class DataPage extends Component {
 
   public async makeToken(name: string, canChange = false): Promise<string> {
     await this.page.getByLabel('Token name').fill(name);
-    if (canChange) await this.page.getByRole('checkbox', { name: 'Can change data' }).check();
+    if (canChange) {
+      await this.page.getByRole('checkbox', { name: 'Can change data' }).check();
+    }
     await this.page.getByRole('button', { name: 'Make a token' }).click();
     const shown = await this.page.getByTestId('new-token').innerText();
     return shown.trim();

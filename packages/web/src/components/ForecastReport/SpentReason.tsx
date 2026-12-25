@@ -7,7 +7,9 @@ interface SpentReasonProperties {
 }
 
 export function SpentReason({ event }: SpentReasonProperties) {
-  if (event.alreadySpent <= 0) return null;
+  if (event.alreadySpent <= 0) {
+    return null;
+  }
   const missing = -(event.target as number) - (event.funded as number);
   return (
     <div>

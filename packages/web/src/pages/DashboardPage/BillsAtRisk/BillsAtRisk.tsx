@@ -8,7 +8,9 @@ import { useBillsAtRisk } from './useBillsAtRisk.ts';
 
 export function BillsAtRisk() {
   const { dashboard } = useBillsAtRisk();
-  if (!dashboard || dashboard.billsAtRisk.length === 0) return null;
+  if (!dashboard || dashboard.billsAtRisk.length === 0) {
+    return null;
+  }
   const { fromPay, from, to } = dashboard.period;
   return (
     <DashboardCard

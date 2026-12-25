@@ -21,7 +21,9 @@ export function useSaveRule(rule: Rule | null) {
       const saved = rule
         ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: fields }))
         : await unwrap(client.rules.$post({ json: fields }));
-      if (isApplied) await applyRules({ queryClient, recategorise: isOverwriting, ruleId: saved.id });
+      if (isApplied) {
+        await applyRules({ queryClient, recategorise: isOverwriting, ruleId: saved.id });
+      }
       return saved;
     },
     affects: [['rules']],

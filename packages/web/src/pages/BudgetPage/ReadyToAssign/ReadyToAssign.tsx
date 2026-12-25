@@ -10,7 +10,9 @@ const TOO_MUCH = { type: 'danger', background: '#fff5f5', caption: 'You have ass
 const NOTHING_LEFT = { type: 'secondary', background: '#f5f5f5', caption: 'All money assigned' } as const;
 
 function lookOf(amount: Minor) {
-  if (amount === 0) return NOTHING_LEFT;
+  if (amount === 0) {
+    return NOTHING_LEFT;
+  }
   return amount > 0 ? LEFT : TOO_MUCH;
 }
 

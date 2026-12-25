@@ -91,4 +91,5 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   prettier,
+  { rules: { curly: ['error', 'all'] } },
 );

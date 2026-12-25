@@ -24,7 +24,9 @@ function layTarget(targets: readonly CategoryTarget[], { until, ...target }: Sce
 
 function layTargets(budgetTargets: readonly CategoryTarget[], overlaid: readonly ScenarioTarget[]): readonly CategoryTarget[] {
   let targets = budgetTargets;
-  for (const target of inMonthOrder(overlaid)) targets = layTarget(targets, target);
+  for (const target of inMonthOrder(overlaid)) {
+    targets = layTarget(targets, target);
+  }
   return targets;
 }
 
@@ -106,7 +108,9 @@ export function applyScenario<T extends ScenarioBase & { matches: readonly Sched
 }
 
 function isOnTop({ categoryId, recurringId, date, fromTarget }: ScenarioPayment, targets: readonly CategoryTarget[]): boolean {
-  if (recurringId !== null) return false;
+  if (recurringId !== null) {
+    return false;
+  }
   const month = monthOf(date);
   const target =
     targetIn({ targets, categoryId: categoryId as string, month }) ??

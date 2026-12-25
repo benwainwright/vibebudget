@@ -9,7 +9,9 @@ export class ExpectedQueue {
 
   public takeDueOn(date: IsoDate): Planned | undefined {
     const item = this.planned[this.next];
-    if (item?.date !== date) return undefined;
+    if (item?.date !== date) {
+      return undefined;
+    }
     this.next++;
     return item;
   }
@@ -23,8 +25,14 @@ export class ExpectedQueue {
     let due: Minor = 0;
     for (let index = this.next; index < this.planned.length; index++) {
       const { date, parts } = this.planned.at(index) as Planned;
-      if (monthOf(date) !== month) break;
-      for (const part of parts) if (part.categoryId === categoryId) due += Math.max(-part.amount, 0);
+      if (monthOf(date) !== month) {
+        break;
+      }
+      for (const part of parts) {
+        if (part.categoryId === categoryId) {
+          due += Math.max(-part.amount, 0);
+        }
+      }
     }
     return due;
   }

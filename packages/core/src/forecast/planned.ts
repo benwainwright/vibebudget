@@ -23,7 +23,9 @@ export interface Planned {
 
 const ORDER_IN_DAY = { in: 0, out: 1, final: 2 };
 function orderInDay({ kind, amount }: Planned): number {
-  if (kind === 'final') return ORDER_IN_DAY.final;
+  if (kind === 'final') {
+    return ORDER_IN_DAY.final;
+  }
   return amount > 0 ? ORDER_IN_DAY.in : ORDER_IN_DAY.out;
 }
 
@@ -53,9 +55,13 @@ function lastPaymentDate({ schedule, paid, today, to }: LastPaymentDateInput): I
 function lastPaymentByCategory(input: ForecastInput, to: IsoDate): Map<string, IsoDate> {
   const until = new Map<string, IsoDate>();
   for (const schedule of input.recurring) {
-    if (schedule.categoryId === null || schedule.amount === null || schedule.amount >= 0) continue;
+    if (schedule.categoryId === null || schedule.amount === null || schedule.amount >= 0) {
+      continue;
+    }
     const last = lastPaymentDate({ schedule, paid: paidDatesOf(input, schedule), today: input.today, to });
-    if (last) until.set(schedule.categoryId, later(last, until.get(schedule.categoryId) ?? ''));
+    if (last) {
+      until.set(schedule.categoryId, later(last, until.get(schedule.categoryId) ?? ''));
+    }
   }
   return until;
 }
@@ -97,9 +103,13 @@ interface TargetDueDatesInput {
 }
 
 function targetDueDates({ budget, categoryId, rule, days, scheduledUntil }: TargetDueDatesInput): IsoDate[] {
-  if (days.month <= monthOf(scheduledUntil)) return [];
+  if (days.month <= monthOf(scheduledUntil)) {
+    return [];
+  }
 
-  if (isShortTarget(rule) && isSnoozed({ snoozes: budget.snoozes, categoryId, month: days.month })) return [];
+  if (isShortTarget(rule) && isSnoozed({ snoozes: budget.snoozes, categoryId, month: days.month })) {
+    return [];
+  }
   return targetDates({ rule, start: days.start, to: days.end });
 }
 
@@ -118,7 +128,9 @@ interface PlannedTargetsInput {
 function plannedTargets({ budget, days, scheduledUntil }: PlannedTargetsInput): Planned[] {
   return budget.categories.flatMap(({ id, name }): Planned[] => {
     const rule = ruleIn({ budget, categoryId: id, month: days.month });
-    if (rule === null) return [];
+    if (rule === null) {
+      return [];
+    }
     const item = { parts: [], name, amount: -rule.amount, recurringId: null, categoryId: id };
     const share = isShortTarget(rule) ? null : shareDate(rule, days.month);
     const kind = isShortTarget(rule) ? 'target' : 'final';

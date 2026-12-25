@@ -54,7 +54,9 @@ const NAMED_REPEATS: Record<Exclude<NamedFrequency, 'once'>, Repeat> = {
 export const isCustom = (frequency: Frequency): frequency is CustomFrequency => frequency.startsWith('every ');
 
 export function repeatOf(frequency: RepeatingFrequency): Repeat {
-  if (!isCustom(frequency)) return valueFor(NAMED_REPEATS, frequency);
+  if (!isCustom(frequency)) {
+    return valueFor(NAMED_REPEATS, frequency);
+  }
   const [, count, unit] = frequency.split(' ') as [string, string, RepeatUnit];
   return { count: Number(count), unit };
 }
@@ -128,11 +130,17 @@ function untilQueryEnds({ query = '' }: Scheduled, to: IsoDate): IsoDate {
 
 export function occurrences({ schedule, from, to }: { schedule: Scheduled } & Between): IsoDate[] {
   const { anchorDate: anchor, nextDate: next = null, frequency } = schedule;
-  if (anchor === null) return [];
+  if (anchor === null) {
+    return [];
+  }
   const until = untilQueryEnds(schedule, to);
-  if (frequency === 'once') return onlyBetween(anchor, { from, to: until });
+  if (frequency === 'once') {
+    return onlyBetween(anchor, { from, to: until });
+  }
   const repeat = repeatOf(frequency);
-  if (next === null || next <= anchor) return repeatDates({ anchor, repeat, from, to: until });
+  if (next === null || next <= anchor) {
+    return repeatDates({ anchor, repeat, from, to: until });
+  }
   const laterFrom = from > next ? from : next;
   return [...onlyBetween(anchor, { from, to: until }), ...repeatDates({ anchor: next, repeat, from: laterFrom, to: until })];
 }
@@ -151,10 +159,16 @@ const HALF = 2;
 const underHalf = (days: number): number => Math.ceil(days / HALF) - 1;
 
 export function toleranceDays(frequency: Frequency): number {
-  if (frequency === 'once') return MONTHLY_TOLERANCE_DAYS;
+  if (frequency === 'once') {
+    return MONTHLY_TOLERANCE_DAYS;
+  }
   const days = longestPeriod(frequency);
-  if (days >= QUARTERLY_DAYS) return QUARTERLY_TOLERANCE_DAYS;
-  if (days >= SHORTEST_MONTH_DAYS) return MONTHLY_TOLERANCE_DAYS;
+  if (days >= QUARTERLY_DAYS) {
+    return QUARTERLY_TOLERANCE_DAYS;
+  }
+  if (days >= SHORTEST_MONTH_DAYS) {
+    return MONTHLY_TOLERANCE_DAYS;
+  }
 
   return Math.min(MOST_FREQUENT_TOLERANCE_DAYS, underHalf(days));
 }
@@ -181,9 +195,13 @@ interface RecognisesInput {
 }
 
 export function isRecognised({ schedule, transaction, names = NO_NAMES }: RecognisesInput): boolean {
-  if (isQueryTextMatch({ text: schedule.query, item: transaction, names })) return true;
+  if (isQueryTextMatch({ text: schedule.query, item: transaction, names })) {
+    return true;
+  }
   return (schedule.changes ?? []).some((change) => {
-    if (!isPaid({ schedule, due: change.date, paid: [transaction.date] })) return false;
+    if (!isPaid({ schedule, due: change.date, paid: [transaction.date] })) {
+      return false;
+    }
     const { amount: expected } = change;
     const isNear = expected !== null && Math.abs(transaction.amount - expected) <= Math.abs(expected) * AMOUNT_LEEWAY;
     const amount = isNear && schedule.amount !== null ? schedule.amount : transaction.amount;

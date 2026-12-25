@@ -14,7 +14,9 @@ vi.mock('@dnd-kit/core', async (original) => {
   return {
     ...real,
     DndContext: (properties: Parameters<typeof real.DndContext>[0]) => {
-      if (properties.onDragOver) lanes.current = properties as never;
+      if (properties.onDragOver) {
+        lanes.current = properties as never;
+      }
       return createElement(real.DndContext, properties);
     },
   };
@@ -109,7 +111,9 @@ async function open({ user, button, dialog }: { user: UserEvent; button: string 
 const rename = async ({ user, panel, name }: { user: UserEvent; panel: HTMLElement; name: string }) => {
   const field = within(panel).getByLabelText('Name');
   await user.clear(field);
-  if (name) await user.type(field, name);
+  if (name) {
+    await user.type(field, name);
+  }
 };
 
 const shown = (...items: string[][]) => [
@@ -192,7 +196,9 @@ describe('categories on the budget', () => {
     expect(api.sent('PATCH', '/api/categories/games')[0]?.body).toEqual({ hidden: true });
 
     panel = await open({ user, button: 'Hidden categories (3)', dialog: 'Hidden categories' });
-    for (const name of ['Games', 'Gym', 'Water']) await user.click(within(panel).getByRole('button', { name: `Show ${name}` }));
+    for (const name of ['Games', 'Gym', 'Water']) {
+      await user.click(within(panel).getByRole('button', { name: `Show ${name}` }));
+    }
     expect(await within(panel).findByText('Nothing is hidden now.')).toBeInTheDocument();
     expect(screen.getByTestId('category-Water')).toBeInTheDocument();
     expect(screen.getByTestId('group-Old')).toBeInTheDocument();

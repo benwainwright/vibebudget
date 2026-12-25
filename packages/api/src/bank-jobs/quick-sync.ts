@@ -35,9 +35,13 @@ interface RememberForInput {
 }
 
 async function rememberFor({ jobContext: { person }, watch, glanced, synced }: RememberForInput): Promise<void> {
-  if (glanced.seen === null) await watch.remember({ personId: person.id, seen: null, waitMs: glanced.waitMs });
-  else if (synced.some((result) => result.error)) await watch.remember({ personId: person.id, seen: null, waitMs: RETRY_MS });
-  else await watch.remember({ personId: person.id, seen: glanced.seen, waitMs: QUIET_MS });
+  if (glanced.seen === null) {
+    await watch.remember({ personId: person.id, seen: null, waitMs: glanced.waitMs });
+  } else if (synced.some((result) => result.error)) {
+    await watch.remember({ personId: person.id, seen: null, waitMs: RETRY_MS });
+  } else {
+    await watch.remember({ personId: person.id, seen: glanced.seen, waitMs: QUIET_MS });
+  }
 }
 
 interface SyncWhatsNewInput {

@@ -15,7 +15,9 @@ export function useChangeForm({ payment, onDone }: ChangeFormProperties) {
   const save = useSaveChange(payment);
   const finish = (next: PaymentChangeInput | null) => {
     onDone();
-    if (next !== null || isChanged(payment)) save.mutate(next);
+    if (next !== null || isChanged(payment)) {
+      save.mutate(next);
+    }
   };
   const submit = (event: SubmitEvent) => {
     event.preventDefault();

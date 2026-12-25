@@ -19,15 +19,20 @@ function moneyInAndOut(recurring: readonly RecurringTransaction[], month: Month)
   for (const schedule of recurring) {
     const parts = paymentsIn(schedule, month).flatMap((payment) => shares(schedule, payment));
     for (const { categoryId, amount } of parts) {
-      if (amount !== null && amount > 0) income += amount;
-      else addToTotal({ totals: out, key: categoryId, amount: -(amount ?? 0) });
+      if (amount !== null && amount > 0) {
+        income += amount;
+      } else {
+        addToTotal({ totals: out, key: categoryId, amount: -(amount ?? 0) });
+      }
     }
   }
   return { income, out };
 }
 
 function targetAsk({ targetRule, targetSnoozed, targetLikely, target }: BudgetCategoryLine): Minor | null {
-  if (targetRule === null) return null;
+  if (targetRule === null) {
+    return null;
+  }
   return targetSnoozed ? 0 : (targetLikely ?? target);
 }
 
@@ -54,7 +59,9 @@ export function scenarioMonth({ base, overlay, month, today }: ScenarioMonthInpu
 
   for (const payment of overlay.payments) {
     const due = out.get(scenarioId(payment));
-    if (due === undefined) continue;
+    if (due === undefined) {
+      continue;
+    }
 
     const cell = cells.get(payment.categoryId as string) as ScenarioCell;
     cells.set(cell.line.id, { ...cell, payments: cell.payments + due, need: cell.need + due });

@@ -10,9 +10,15 @@ import { usePotPage } from './usePotPage.ts';
 export function PotPage() {
   const { accounts, categories, pot, holds } = usePotPage();
 
-  if (accounts.error) return <Alert type="error" title={accounts.error.message} />;
-  if (!accounts.data) return <Loading />;
-  if (!pot) return <Muted>This pot’s transactions show here after its account next syncs with the bank.</Muted>;
+  if (accounts.error) {
+    return <Alert type="error" title={accounts.error.message} />;
+  }
+  if (!accounts.data) {
+    return <Loading />;
+  }
+  if (!pot) {
+    return <Muted>This pot’s transactions show here after its account next syncs with the bank.</Muted>;
+  }
   return (
     <Flex vertical gap={16}>
       <PotHeader pot={pot} />

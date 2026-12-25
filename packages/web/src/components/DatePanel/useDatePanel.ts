@@ -16,11 +16,15 @@ export function useDatePanel({ typed, onPick }: DatePanelProperties) {
   const [lastTyped, setLastTyped] = useState(typed);
   if (typed !== lastTyped) {
     setLastTyped(typed);
-    if (typedDate) setShown(typedDate);
+    if (typedDate) {
+      setShown(typedDate);
+    }
   }
   const select = (date: Dayjs, { source }: { source: string }) => {
     setShown(date);
-    if (source === 'date') onPick(date.format('YYYY-MM-DD'));
+    if (source === 'date') {
+      onPick(date.format('YYYY-MM-DD'));
+    }
   };
   return { shown, setShown, select };
 }

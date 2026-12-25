@@ -7,8 +7,11 @@ export function useCollapseTransfers(): [boolean, (shouldCollapse: boolean) => v
   return [
     collapse,
     (value) => {
-      if (value) localStorage.removeItem(APART_KEY);
-      else localStorage.setItem(APART_KEY, 'true');
+      if (value) {
+        localStorage.removeItem(APART_KEY);
+      } else {
+        localStorage.setItem(APART_KEY, 'true');
+      }
       setCollapse(value);
     },
   ];

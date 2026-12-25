@@ -14,7 +14,9 @@ export function DateField({ date, setDate }: DateFieldProperties) {
           value={date}
           max="9999-12-31"
           onChange={(event) => {
-            if (event.currentTarget.value) setDate(event.currentTarget.value);
+            if (event.currentTarget.value) {
+              setDate(event.currentTarget.value);
+            }
           }}
         />
       )}

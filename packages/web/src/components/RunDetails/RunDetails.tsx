@@ -13,8 +13,12 @@ interface RunDetailsProperties {
 
 export function RunDetails({ run }: RunDetailsProperties) {
   const { outcome } = run;
-  if (run.status === 'running') return <Muted>It’s sharing out your money now. This will fill in when it’s done.</Muted>;
-  if (!outcome) return <Alert type="warning" title={`It stopped part of the way through: ${String(run.error)}`} />;
+  if (run.status === 'running') {
+    return <Muted>It’s sharing out your money now. This will fill in when it’s done.</Muted>;
+  }
+  if (!outcome) {
+    return <Alert type="warning" title={`It stopped part of the way through: ${String(run.error)}`} />;
+  }
   return (
     <Flex vertical gap={16}>
       <Typography.Text>{summary(outcome)}</Typography.Text>

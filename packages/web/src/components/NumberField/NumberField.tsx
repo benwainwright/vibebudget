@@ -27,7 +27,9 @@ export function NumberField({ value, onChange, min, max, precision, prefix, ...f
 
           style={{ width: '100%' }}
           onChange={(next) => {
-            if (typeof next !== 'number') return;
+            if (typeof next !== 'number') {
+              return;
+            }
             setTyped(next);
             onChange(next);
           }}

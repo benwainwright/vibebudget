@@ -17,7 +17,9 @@ export function useShownAccount(pot: string | undefined) {
   const isNarrowed = pot !== undefined || isNarrowedBy(parameters);
   const firstAccount = isNarrowed ? undefined : accounts.data?.find((account) => isMain(account))?.id;
   useEffect(() => {
-    if (!firstAccount) return;
+    if (!firstAccount) {
+      return;
+    }
     const next = new URLSearchParams(parameters);
     next.set(ACCOUNT_PARAMETER, firstAccount);
     setParameters(next, { replace: true });

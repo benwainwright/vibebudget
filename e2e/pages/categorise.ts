@@ -19,7 +19,9 @@ export class CategorisePage extends Component {
   }
 
   public async skipPast(payee: string) {
-    if (await this.panel(payee).isVisible()) await this.skip();
+    if (await this.panel(payee).isVisible()) {
+      await this.skip();
+    }
   }
 
   public async skip() {

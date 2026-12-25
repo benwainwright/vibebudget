@@ -21,7 +21,9 @@ export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
 };
 
 export function frequencyLabel(frequency: Frequency): string {
-  if (!isCustom(frequency)) return valueFor(FREQUENCY_LABELS, frequency);
+  if (!isCustom(frequency)) {
+    return valueFor(FREQUENCY_LABELS, frequency);
+  }
   const { count, unit } = repeatOf(frequency);
   return count === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${String(count)} ${unit}`;
 }
@@ -33,13 +35,19 @@ interface CategoryNameInput {
 }
 
 export function categoryName({ categoryId, categories, accounts = [] }: CategoryNameInput): string {
-  if (categoryId === null) return 'No category';
+  if (categoryId === null) {
+    return 'No category';
+  }
   if (categoryId.startsWith(`${TRANSFER_CATEGORY_ID}:`)) {
     const accountId = categoryId.slice(TRANSFER_CATEGORY_ID.length + 1);
     return `Transfer: ${accounts.find((account) => account.id === accountId)?.name ?? 'another account'}`;
   }
-  if (categoryId === INCOME_CATEGORY_ID) return 'Ready to Assign';
-  if (categoryId === TRANSFER_CATEGORY_ID) return 'Transfer between accounts';
+  if (categoryId === INCOME_CATEGORY_ID) {
+    return 'Ready to Assign';
+  }
+  if (categoryId === TRANSFER_CATEGORY_ID) {
+    return 'Transfer between accounts';
+  }
   return categories.find((category) => category.id === categoryId)?.name ?? 'Unknown category';
 }
 

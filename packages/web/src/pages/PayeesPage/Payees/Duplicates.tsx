@@ -5,7 +5,9 @@ import type { PayeeList } from './usePayeeList.ts';
 type DuplicatesProperties = Readonly<Pick<PayeeList, 'isChecking' | 'isClear' | 'similar' | 'setMerging'>>;
 
 export function Duplicates({ isChecking, isClear, similar, setMerging }: DuplicatesProperties) {
-  if (!isChecking) return null;
+  if (!isChecking) {
+    return null;
+  }
   const { data: groups = [], error } = similar;
   return (
     <>

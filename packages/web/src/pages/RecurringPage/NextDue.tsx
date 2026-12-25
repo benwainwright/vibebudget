@@ -11,7 +11,9 @@ interface NextDueProperties {
 }
 
 export function NextDue({ series, today }: NextDueProperties) {
-  if (!series.nextDue) return null;
+  if (!series.nextDue) {
+    return null;
+  }
   return (
     <Flex vertical style={{ maxWidth: 260 }}>
       <Flex gap={6} align="center">

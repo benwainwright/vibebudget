@@ -31,8 +31,12 @@ const textArray = (texts: readonly string[]): string => `{${texts.map((text) => 
 
 function payeesIn(query: string): string[] | null {
   const { query: node } = parseQuery(query) as { query: QueryNode | null };
-  if (node?.type === 'compare' && node.field === 'payee' && node.operator === '=') return [node.value as string];
-  if (node?.type === 'in' && node.field === 'payee') return node.values as string[];
+  if (node?.type === 'compare' && node.field === 'payee' && node.operator === '=') {
+    return [node.value as string];
+  }
+  if (node?.type === 'in' && node.field === 'payee') {
+    return node.values as string[];
+  }
   return null;
 }
 
@@ -46,7 +50,9 @@ export class PayeesStore {
 
   public async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
     const wanted = [...new Set(payees.map((payee) => payee.toLowerCase()).filter((payee) => payee !== ''))];
-    if (wanted.length === 0) return new Map();
+    if (wanted.length === 0) {
+      return new Map();
+    }
     const rows = await this.database
       .selectDistinctOn([sql`lower(${schema.transactions.payee})`], {
         payee: sql<string>`lower(${schema.transactions.payee})`,
@@ -86,8 +92,9 @@ export class PayeesStore {
   }
 
   public async setPayeeTags({ payee, tags }: PayeeTagsInput): Promise<PayeeTagsInput> {
-    if (tags.length === 0) await this.database.delete(schema.payeeTags).where(eq(schema.payeeTags.payee, payee));
-    else {
+    if (tags.length === 0) {
+      await this.database.delete(schema.payeeTags).where(eq(schema.payeeTags.payee, payee));
+    } else {
       await this.database
         .insert(schema.payeeTags)
         .values({ payee, tags })
@@ -119,13 +126,19 @@ export class PayeesStore {
   }
 
   public async mergePayees({ payees, name, addRules }: MergePayeesInput): Promise<{ renamed: number; rules: Rule[] }> {
-    if ([name, ...payees].includes(TRANSFER_PAYEE)) throw new BadRequestError(TRANSFER_PAYEE_FIXED);
+    if ([name, ...payees].includes(TRANSFER_PAYEE)) {
+      throw new BadRequestError(TRANSFER_PAYEE_FIXED);
+    }
     const others = [...new Set(payees)].filter((payee) => payee !== name);
-    if (others.length === 0) return { renamed: 0, rules: [] };
+    if (others.length === 0) {
+      return { renamed: 0, rules: [] };
+    }
     const renamed = await this.renamePayees(others, name);
     await this.mergeTags(others, name);
     const variants = others.filter((other) => other.trim() !== '');
-    if (!addRules || variants.length === 0) return { renamed, rules: [] };
+    if (!addRules || variants.length === 0) {
+      return { renamed, rules: [] };
+    }
     await this.followRename(variants, name);
     return { renamed, rules: [await this.renameRule(variants, name)] };
   }
@@ -144,7 +157,11 @@ export class PayeesStore {
       'payee' in input
         ? input.others.map((other) => [input.payee, other] as const)
         : input.payees.flatMap((first, index) => input.payees.slice(index + 1).map((second) => [first, second] as const));
-    for (const [first, second] of apart) if (first !== second) pairs.add(pairKey(first, second));
+    for (const [first, second] of apart) {
+      if (first !== second) {
+        pairs.add(pairKey(first, second));
+      }
+    }
     await this.repository.settings.setSetting(NOT_SAME, [...pairs]);
   }
 
@@ -167,7 +184,9 @@ export class PayeesStore {
   private async followRename(others: readonly string[], name: string): Promise<void> {
     const rules = await this.repository.rules.listRules();
     for (const rule of rules) {
-      if (rule.payee === null || !others.includes(rule.payee)) continue;
+      if (rule.payee === null || !others.includes(rule.payee)) {
+        continue;
+      }
       const isMade = rule.name === `Rename to ${rule.payee}`;
       await this.repository.rules.updateRule(rule.id, { payee: name, ...(isMade && { name: `Rename to ${name}` }) });
     }
@@ -188,6 +207,8 @@ export class PayeesStore {
     const tagged = await this.payeeTagMap();
     const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].toSorted(inTextOrder);
     await this.database.delete(schema.payeeTags).where(inArray(schema.payeeTags.payee, payees));
-    if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
+    if (tags.length > 0) {
+      await this.setPayeeTags({ payee: name, tags });
+    }
   }
 }

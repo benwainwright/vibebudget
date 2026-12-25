@@ -17,8 +17,12 @@ const SATURDAY = 6;
 
 function startingDate(rule: TargetRule, month: Month) {
   const { kind, dueDate } = rule;
-  if (dueDate === null) return '';
-  if (kind === 'yearly') return nextYearlyDate({ ...rule, dueDate }, month);
+  if (dueDate === null) {
+    return '';
+  }
+  if (kind === 'yearly') {
+    return nextYearlyDate({ ...rule, dueDate }, month);
+  }
   return kind === 'custom' ? dueDate : '';
 }
 

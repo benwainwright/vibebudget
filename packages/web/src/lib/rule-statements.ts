@@ -29,8 +29,12 @@ function targetOf({ rule, categories, accounts }: StatementOfInput): RuleStateme
   if (transferAccountId && categoryId === TRANSFER_CATEGORY_ID) {
     return { transfer: accounts.find((account) => account.id === transferAccountId)?.name ?? transferAccountId };
   }
-  if (categoryId === null) return {};
-  if (categoryId === INCOME_CATEGORY_ID) return { category: INCOME_NAME };
+  if (categoryId === null) {
+    return {};
+  }
+  if (categoryId === INCOME_CATEGORY_ID) {
+    return { category: INCOME_NAME };
+  }
   return { category: categories.find((category) => category.id === categoryId)?.name ?? categoryId };
 }
 
@@ -53,7 +57,9 @@ type Target = Pick<RuleAction, 'categoryId' | 'transferAccountId'>;
 type Found = { ok: true; target: Target } | { ok: false; message: string };
 
 function findCategory(name: string, { categories, was = {} }: ReadStatementInput): Found {
-  if (isSame(name, INCOME_NAME)) return { ok: true, target: { categoryId: INCOME_CATEGORY_ID, transferAccountId: null } };
+  if (isSame(name, INCOME_NAME)) {
+    return { ok: true, target: { categoryId: INCOME_CATEGORY_ID, transferAccountId: null } };
+  }
   const found = ownFirst(categories, was.categoryId).find((category) => isSame(category.name, name));
   return found
     ? { ok: true, target: { categoryId: found.id, transferAccountId: null } }
@@ -75,7 +81,9 @@ function findTarget({ category, transfer }: RuleStatement['set'], input: ReadSta
 
 export function readStatement(input: ReadStatementInput): { ok: true; rule: RuleAction } | { ok: false; message: string } {
   const parsed = parseRuleStatement(input.text);
-  if (!parsed.ok) return { ok: false, message: parsed.error.message };
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.error.message };
+  }
   const { set, where } = parsed.statement;
   const found = findTarget(set, input);
   const rest = { payee: set.payee?.trim() || null, memo: set.memo?.trim() ?? null };

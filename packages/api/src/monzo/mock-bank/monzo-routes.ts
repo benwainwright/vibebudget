@@ -39,12 +39,17 @@ function pageOfTransactions(monzo: MockMonzo, { req: request }: Context) {
 
 async function movePot(monzo: MockMonzo, context: Context) {
   const pot = monzo.potWith(context.req.param('id'));
-  if (!pot) return context.json({ code: 'not_found', message: 'Pot not found' }, HttpStatus.NotFound);
+  if (!pot) {
+    return context.json({ code: 'not_found', message: 'Pot not found' }, HttpStatus.NotFound);
+  }
   const { amount: asked, dedupe_id: dedupeId } = await context.req.parseBody<Record<'amount' | 'dedupe_id', string>>();
   const amount = context.req.param('direction') === 'deposit' ? Number(asked) : -Number(asked);
-  if (monzo.hasMoved(dedupeId)) return context.json(pot, HttpStatus.Ok);
-  if (!monzo.isMovePossible(pot, amount))
+  if (monzo.hasMoved(dedupeId)) {
+    return context.json(pot, HttpStatus.Ok);
+  }
+  if (!monzo.isMovePossible(pot, amount)) {
     return context.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, HttpStatus.BadRequest);
+  }
   monzo.moveOnce({ pot, amount, dedupeId });
   return context.json(pot, HttpStatus.Ok);
 }

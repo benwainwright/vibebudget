@@ -27,7 +27,9 @@ export function SlideIn({ open, title, onClose, onClosed, width = DEFAULT_WIDTH,
       onClose={onClose}
       afterOpenChange={(opened) => {
         setSettled(opened);
-        if (!opened) onClosed?.();
+        if (!opened) {
+          onClosed?.();
+        }
       }}
       placement={isNarrow ? 'bottom' : 'right'}
       size={isNarrow ? narrowSize : width}

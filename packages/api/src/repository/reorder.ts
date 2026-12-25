@@ -22,7 +22,9 @@ export async function reorder({ database, table, ids }: ReorderInput): Promise<v
   const rows = await database.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
   const known = rows.map((row) => row.id);
   const unknown = ids.find((candidate) => !known.includes(candidate));
-  if (unknown) throw new NotFoundError(TABLE_NAMES.get(table) as string, unknown);
+  if (unknown) {
+    throw new NotFoundError(TABLE_NAMES.get(table) as string, unknown);
+  }
   for (const [index, rowId] of [...new Set([...ids, ...known])].entries()) {
     await database
       .update(table)

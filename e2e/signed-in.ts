@@ -11,7 +11,9 @@ interface SignedInOptions {
 export async function signedIn({ browser, api, options = {} }: SignedInOptions): Promise<App> {
   const context = await browser.newContext(options);
   await context.addInitScript((token) => {
-    if (sessionStorage.getItem('e2e.started')) return;
+    if (sessionStorage.getItem('e2e.started')) {
+      return;
+    }
     sessionStorage.setItem('e2e.started', '1');
     localStorage.setItem('budget.token', token);
   }, api.token);

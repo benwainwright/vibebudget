@@ -7,7 +7,9 @@ export function useSortableLanes({ lanes, onMoveItem, onReorderLanes }: LanesInp
   const { drag, shown, laneIds, handlers } = useLaneDragging({ lanes, onMoveItem, onReorderLanes });
   const step = (item: string, by: -1 | 1) => {
     const next = steppedBy({ lanes, item, by });
-    if (next) onMoveItem(item, next);
+    if (next) {
+      onMoveItem(item, next);
+    }
   };
   return { drag, shown, laneIds, step, dragging: { sensors, ...handlers } };
 }

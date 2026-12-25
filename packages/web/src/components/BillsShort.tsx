@@ -8,7 +8,9 @@ interface BillsShortProperties {
 }
 
 export function BillsShort({ name, short }: BillsShortProperties) {
-  if (short <= 0) return null;
+  if (short <= 0) {
+    return null;
+  }
   return (
     <Tag
       color="red"

@@ -8,6 +8,18 @@ import { useCategorise } from '../useCategorise.ts';
 import type { CategoriseFormProperties } from './CategoriseForm.tsx';
 import { type CategoryOptionDetails, categoryOptionsFor } from './category-options.ts';
 
+interface WaysOn extends Pick<CategoriseFormProperties, 'onClose'> {
+  readonly open: (next: ToCategorise) => void;
+}
+
+function moveOn(next: ToCategorise | undefined, { open, onClose }: WaysOn) {
+  if (next) {
+    open(next);
+  } else {
+    onClose();
+  }
+}
+
 export function useCategoriseForm({ dashboard, budget, list, item, onClose }: CategoriseFormProperties) {
   const [find, setFind] = useState('');
   const account = useAccounts().data?.find((candidate) => candidate.id === item.accountId);
@@ -23,8 +35,7 @@ export function useCategoriseForm({ dashboard, budget, list, item, onClose }: Ca
     categorise.mutate({ item, categoryId: option.id, isOnBudget });
     notifySuccess(`Put ${item.payee} in ${option.name}`);
     setFind('');
-    if (next) open(next);
-    else onClose();
+    moveOn(next, { open, onClose });
   };
   return {
     find,

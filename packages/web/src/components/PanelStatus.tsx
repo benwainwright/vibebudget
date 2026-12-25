@@ -6,7 +6,11 @@ interface PanelStatusProperties {
 }
 
 export function PanelStatus({ error, missing }: PanelStatusProperties) {
-  if (error) return <Alert type="error" title={error.message} />;
-  if (missing) return <Alert type="warning" title="That category no longer exists." />;
+  if (error) {
+    return <Alert type="error" title={error.message} />;
+  }
+  if (missing) {
+    return <Alert type="warning" title="That category no longer exists." />;
+  }
   return <Skeleton active />;
 }

@@ -3,9 +3,15 @@ import { quoteValue } from './complete.ts';
 
 export function amountClauses({ outflow, min, max }: { outflow: boolean | null; min: Minor | null; max: Minor | null }): string[] {
   const parts = outflow === null ? [] : [`direction = ${outflow ? 'out' : 'in'}`];
-  if (min !== null && min === max) return [...parts, `amount = ${toDecimalString(min)}`];
-  if (min !== null) parts.push(`amount >= ${toDecimalString(min)}`);
-  if (max !== null) parts.push(`amount <= ${toDecimalString(max)}`);
+  if (min !== null && min === max) {
+    return [...parts, `amount = ${toDecimalString(min)}`];
+  }
+  if (min !== null) {
+    parts.push(`amount >= ${toDecimalString(min)}`);
+  }
+  if (max !== null) {
+    parts.push(`amount <= ${toDecimalString(max)}`);
+  }
   return parts;
 }
 

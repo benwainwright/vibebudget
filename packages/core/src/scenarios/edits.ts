@@ -77,13 +77,17 @@ interface SavePaymentInput {
 export function savePayment({ overlay, payment, replaces, month }: SavePaymentInput): ScenarioOverlay {
   const isKnown = overlay.payments.some((each) => each.id === payment.id);
   const payments = isKnown ? overlay.payments.map((each) => (each.id === payment.id ? payment : each)) : [...overlay.payments, payment];
-  if (replaces === null) return { ...overlay, payments };
+  if (replaces === null) {
+    return { ...overlay, payments };
+  }
   const { frequency } = replaces;
   let from = ALWAYS;
   if (frequency !== 'once') {
     from =
       longestPeriod(frequency) >= SHORTEST_MONTH_DAYS ? `${monthOf(payment.date)}-01` : addDays(payment.date, -toleranceDays(frequency));
-    if (month !== null && `${month}-01` < from) from = `${month}-01`;
+    if (month !== null && `${month}-01` < from) {
+      from = `${month}-01`;
+    }
   }
   const stopped = [...overlay.stopped.filter((stop) => stop.recurringId !== replaces.id), { recurringId: replaces.id, from }];
   return { ...overlay, payments, stopped };

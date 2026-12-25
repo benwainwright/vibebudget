@@ -13,9 +13,15 @@ interface ActivityListProperties {
 
 export function ActivityList({ month, category }: ActivityListProperties) {
   const activity = useCategoryActivity(month, category.id);
-  if (activity.error) return <Alert type="error" title={activity.error.message} />;
-  if (!activity.data) return <Spin aria-label="Loading activity" />;
-  if (activity.data.length === 0) return <Muted>No transactions this month.</Muted>;
+  if (activity.error) {
+    return <Alert type="error" title={activity.error.message} />;
+  }
+  if (!activity.data) {
+    return <Spin aria-label="Loading activity" />;
+  }
+  if (activity.data.length === 0) {
+    return <Muted>No transactions this month.</Muted>;
+  }
   return (
     <>
       <ActivityTable items={activity.data} />

@@ -27,9 +27,13 @@ describe('usePairing', () => {
     const hook = runHook(() => usePairing('typed', onDone), { routes: { [request]: ok } });
     hook.queryClient.setQueryData(['awaiting'], [typed, transaction()]);
     await hook.act(({ pair, choosePending, keepTyped, removeTyped }) => {
-      if (act === 'pair') pair('bank');
-      else if (act === 'choosePending') choosePending(pendingPayment());
-      else (act === 'keepTyped' ? keepTyped : removeTyped)();
+      if (act === 'pair') {
+        pair('bank');
+      } else if (act === 'choosePending') {
+        choosePending(pendingPayment());
+      } else {
+        (act === 'keepTyped' ? keepTyped : removeTyped)();
+      }
     });
     expect(hook.queryClient.getQueryData(['awaiting'])).toMatchObject([{ id: 't1' }]);
     expect(onDone).toHaveBeenCalledTimes(act === 'pair' ? 0 : 1);

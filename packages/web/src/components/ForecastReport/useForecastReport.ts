@@ -16,9 +16,12 @@ export function useForecastReport({ scenario }: ForecastReportProperties) {
   const data = report.data;
   const show = (next: ReportRange | { preset: ForecastPreset }) => {
     const updated = new URLSearchParams(parameters);
-    for (const key of ['months', 'start', 'end']) updated.delete(key);
-    if ('preset' in next) updated.set('months', next.preset);
-    else {
+    for (const key of ['months', 'start', 'end']) {
+      updated.delete(key);
+    }
+    if ('preset' in next) {
+      updated.set('months', next.preset);
+    } else {
       updated.set('start', next.from);
       updated.set('end', next.to);
     }

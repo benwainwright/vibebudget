@@ -35,6 +35,8 @@ export class StandingBudget {
   public spend({ date, categoryId, amount }: { date: IsoDate; categoryId: string | null; amount: Minor }): void {
     this.transactions.push({ date, amount, categoryId });
     const line = categoryId === null ? undefined : this.linesIn(monthOf(date)).get(categoryId);
-    if (line) line.available += amount;
+    if (line) {
+      line.available += amount;
+    }
   }
 }

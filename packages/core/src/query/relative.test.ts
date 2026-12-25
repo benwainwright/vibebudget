@@ -17,7 +17,9 @@ const names = { accounts: new Map(), categories: new Map(), today };
 const item = (date: string): Searchable => ({ accountId: 'a', date, amount: -100, payee: 'Shop', memo: '' });
 const query = (text: string) => {
   const parsed = parseQuery(text);
-  if (!parsed.ok) throw new Error(parsed.error.message);
+  if (!parsed.ok) {
+    throw new Error(parsed.error.message);
+  }
   return parsed.query as QueryNode;
 };
 const matching = (text: string, dates: string[]) => dates.filter((date) => isQueryMatch({ query: query(text), item: item(date), names }));

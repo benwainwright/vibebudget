@@ -10,7 +10,9 @@ interface CameAsProperties {
 export function CameAs({ item, context }: CameAsProperties) {
   const name = item.originalPayee;
   const accounts = [item.accountId, item.transferAccountId].map((id) => id && context.accountName.get(id));
-  if (!name || name === item.payee || accounts.includes(name)) return null;
+  if (!name || name === item.payee || accounts.includes(name)) {
+    return null;
+  }
   return (
     <div>
       <Muted small>{name}</Muted>

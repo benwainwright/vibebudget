@@ -30,7 +30,9 @@ export function isChangeValid({ date, restTo, lines }: ChangeFields, { isBlank, 
 export function changeOf(fields: ChangeFields, { size, sizes, rest, isSplit }: ChangeSums): PaymentChangeInput | null {
   const { date, due, usual, sign, restTo, lines } = fields;
   const amount: Minor | null = size === null ? null : sign * size;
-  if (!isSplit) return date === due && amount === usual.amount ? null : { date, amount, splits: [] };
+  if (!isSplit) {
+    return date === due && amount === usual.amount ? null : { date, amount, splits: [] };
+  }
   const parts = lines.map((line, index) => ({ categoryId: line.categoryId as string, amount: sign * (sizes.at(index) as number) }));
   return { date, amount, splits: [{ categoryId: restTo as string, amount: sign * rest }, ...parts] };
 }

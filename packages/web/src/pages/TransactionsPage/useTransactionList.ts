@@ -25,8 +25,11 @@ export function useTransactionList({ shown, list, known }: TransactionListInput)
   const isNewestFirst = sort === 'date' && order === 'desc';
   const payments = isNewestFirst ? (pending.data ?? []) : [];
   const drawMore = () => {
-    if (isMoreDrawable) showMore();
-    else void transactions.fetchNextPage();
+    if (isMoreDrawable) {
+      showMore();
+    } else {
+      void transactions.fetchNextPage();
+    }
   };
   return {
     ...entries,

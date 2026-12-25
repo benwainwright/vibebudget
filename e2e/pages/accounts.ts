@@ -31,9 +31,15 @@ export class AccountsPage extends Component {
     await this.page.getByRole('button', { name: 'Add account' }).click();
     const dialog = this.dialog('Add account');
     await dialog.getByLabel('Account name').fill(name);
-    if (type) await this.pick({ within: dialog, label: 'Type', name: type });
-    if (balance) await dialog.getByLabel('Current balance').fill(balance);
-    if (!onBudget) await dialog.getByLabel('Include in budget').click();
+    if (type) {
+      await this.pick({ within: dialog, label: 'Type', name: type });
+    }
+    if (balance) {
+      await dialog.getByLabel('Current balance').fill(balance);
+    }
+    if (!onBudget) {
+      await dialog.getByLabel('Include in budget').click();
+    }
     await dialog.getByRole('button', { name: 'Add account' }).click();
     await expect(dialog).toBeHidden();
   }
@@ -48,8 +54,12 @@ export class AccountsPage extends Component {
   public async edit(name: string, change: { name?: string; closed?: boolean }) {
     await this.menu(name, 'Edit account');
     const dialog = this.dialog(`Edit ${name}`);
-    if (change.name) await dialog.getByLabel('Account name').fill(change.name);
-    if (change.closed) await dialog.getByLabel('Closed').click();
+    if (change.name) {
+      await dialog.getByLabel('Account name').fill(change.name);
+    }
+    if (change.closed) {
+      await dialog.getByLabel('Closed').click();
+    }
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
   }

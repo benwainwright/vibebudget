@@ -11,12 +11,18 @@ interface SignInProperties {
 export function SignIn({ quiet }: SignInProperties) {
   const status = useBankStatus();
   const [starting, setStarting] = useState(false);
-  if (!status.data) return <Spin />;
-  if (!status.data.enabled) return quiet ? null : <Alert type="info" title="Monzo is not set up on the server." />;
+  if (!status.data) {
+    return <Spin />;
+  }
+  if (!status.data.enabled) {
+    return quiet ? null : <Alert type="info" title="Monzo is not set up on the server." />;
+  }
 
   const start = async () => {
     setStarting(true);
-    if (!(await wasSentToMonzo())) setStarting(false);
+    if (!(await wasSentToMonzo())) {
+      setStarting(false);
+    }
   };
   return (
     <Flex vertical gap={16} align="flex-start">

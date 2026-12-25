@@ -17,7 +17,9 @@ const sourceOf = ({ own, rule }: Pick<TargetNoteProperties, 'own' | 'rule'>) => 
 };
 
 const stateOf = ({ rule, cell }: Pick<TargetNoteProperties, 'rule' | 'cell'>) => {
-  if (cell.line.targetSnoozed) return ' · snoozed this month';
+  if (cell.line.targetSnoozed) {
+    return ' · snoozed this month';
+  }
   return rule && !isShortTarget(rule) ? ` · ${money(cell.target as number)} this month` : '';
 };
 

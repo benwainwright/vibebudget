@@ -371,7 +371,9 @@ describe('auto budget', () => {
       'Couldn’t sync pots: Monzo is down',
       'Server fell over',
     ]) {
-      if (!message.startsWith('Couldn’t')) await user.click(button);
+      if (!message.startsWith('Couldn’t')) {
+        await user.click(button);
+      }
       expect(await screen.findByText(message)).toBeInTheDocument();
     }
     expect(api.sent('POST', '/api/budget/auto')).toHaveLength(5);

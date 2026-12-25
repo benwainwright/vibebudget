@@ -38,8 +38,12 @@ interface PaymentStatusInput {
 
 function paymentStatus({ schedule, date, matches, today }: PaymentStatusInput): ScheduledPayment['status'] {
   const datesOf = (isDismissed: boolean) => matches.filter((match) => Boolean(match.dismissed) === isDismissed).map((match) => match.date);
-  if (isPaid({ schedule, due: date, paid: datesOf(false) })) return 'paid';
-  if (isPaid({ schedule, due: date, paid: datesOf(true) })) return 'dismissed';
+  if (isPaid({ schedule, due: date, paid: datesOf(false) })) {
+    return 'paid';
+  }
+  if (isPaid({ schedule, due: date, paid: datesOf(true) })) {
+    return 'dismissed';
+  }
   return addDays(date, toleranceDays(schedule.frequency)) < today ? 'late' : 'due';
 }
 

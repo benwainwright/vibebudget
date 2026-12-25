@@ -47,8 +47,12 @@ export function balancesIn({ ledger, month, current }: { ledger: Ledger; month: 
   let opening: MonthBalances['opening'] = new Map();
   let beforeMonth = START;
   for (const each of ledger.timeline()) {
-    if (each === current) opening = previous.available;
-    if (each === month) beforeMonth = previous;
+    if (each === current) {
+      opening = previous.available;
+    }
+    if (each === month) {
+      beforeMonth = previous;
+    }
     previous = nextMonthEnd({ ledger, month: each, previous });
     ends.set(each, previous);
   }

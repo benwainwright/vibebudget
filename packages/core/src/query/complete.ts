@@ -47,7 +47,9 @@ export interface QueryCompletion {
 }
 
 function typedSoFar(current: QueryToken | undefined, cursor: number): string {
-  if (current === undefined) return '';
+  if (current === undefined) {
+    return '';
+  }
   const length = cursor - current.start;
   return current.kind === 'string' ? current.value.slice(0, length - 1) : current.text.slice(0, length);
 }

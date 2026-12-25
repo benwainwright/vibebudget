@@ -13,7 +13,9 @@ interface ReadyToAssignOnceCoveredInput {
 }
 
 export function readyToAssignOnceCovered({ budget, month, readyToAssign, overspent }: ReadyToAssignOnceCoveredInput): Minor {
-  if (overspent.length === 0) return readyToAssign;
+  if (overspent.length === 0) {
+    return readyToAssign;
+  }
   const cover = overspent.map((line) => ({ month, categoryId: line.id, amount: -line.available }));
   return computeBudget({ input: { ...budget, assignments: [...budget.assignments, ...cover] }, month }).readyToAssign;
 }

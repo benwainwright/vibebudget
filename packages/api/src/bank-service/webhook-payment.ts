@@ -19,7 +19,9 @@ export class WebhookPayments {
 
   public async record({ accountId, payment, settled }: RecordInput): Promise<SyncResult | null> {
     const categorised = await this.categorise(accountId, payment);
-    if (!categorised) return null;
+    if (!categorised) {
+      return null;
+    }
     if (!settled) {
       await this.repository.pending.savePending(accountId, categorised);
       return { accountId, imported: 0 };

@@ -13,8 +13,11 @@ export function useScenarioPanel({ onClose, onSaved, onDeleted }: Omit<ScenarioP
       setIsChanged(true);
     },
     onClose: () => {
-      if (isChanged) setLeaving(true);
-      else close();
+      if (isChanged) {
+        setLeaving(true);
+      } else {
+        close();
+      }
     },
     onSaved: (id: string) => {
       close();

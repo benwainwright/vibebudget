@@ -29,7 +29,9 @@ export function useRowContext({ accountId, known, list, picked, pick, showBalanc
     },
     onPayee: (payee) => {
       const query = clause('payee', payee);
-      if (query !== list.queryText.trim()) list.search(query);
+      if (query !== list.queryText.trim()) {
+        list.search(query);
+      }
     },
     onPick: (id, isOn) => {
       pick([id], isOn);

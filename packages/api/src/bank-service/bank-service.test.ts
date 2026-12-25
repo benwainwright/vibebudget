@@ -66,7 +66,9 @@ describe('BankService', () => {
     const { stub, monzo } = stubMonzo();
     const read = stub.read;
     stub.read = (input) => {
-      if (input.accountId === 'broken') throw new Error('Monzo is down');
+      if (input.accountId === 'broken') {
+        throw new Error('Monzo is down');
+      }
       return Promise.resolve(read(input));
     };
     const service = new BankService({ repository: held.repository, monzo, now: () => NOW });

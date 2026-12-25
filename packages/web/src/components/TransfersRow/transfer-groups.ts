@@ -9,7 +9,9 @@ export function collapseTransfers(transactions: Transaction[]): Entry[] {
   const byDate = groupBy(transfersOnly, (transfer) => transfer.date);
   return transactions.flatMap((transaction): Entry[] => {
     const transfers = isTransfer(transaction) ? (byDate.get(transaction.date) as Transaction[]) : [];
-    if (transfers.length < 2) return [{ kind: 'transaction', transaction }];
+    if (transfers.length < 2) {
+      return [{ kind: 'transaction', transaction }];
+    }
     return transfers[0] === transaction ? [{ kind: 'transfers', date: transaction.date, transfers }] : [];
   });
 }

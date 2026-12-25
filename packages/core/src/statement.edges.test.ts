@@ -18,7 +18,8 @@ describe('a Monzo export', () => {
   });
 
   it('wants a whole date', () => {
-    for (const date of ['', '/2/2026', '1//2026', '1/2'])
+    for (const date of ['', '/2/2026', '1//2026', '1/2']) {
       expect(() => parseMonzoExport(`${header}\n${row(date)}`)).toThrow('Row 2 has no date');
+    }
   });
 });

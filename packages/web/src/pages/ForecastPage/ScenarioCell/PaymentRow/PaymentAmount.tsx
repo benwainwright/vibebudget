@@ -8,6 +8,8 @@ interface PaymentAmountProperties {
 }
 
 export function PaymentAmount({ amount, isStopped }: PaymentAmountProperties) {
-  if (amount === null) return <Muted>Any amount</Muted>;
+  if (amount === null) {
+    return <Muted>Any amount</Muted>;
+  }
   return isStopped ? <Muted>{money(0)}</Muted> : <Amount value={amount} />;
 }

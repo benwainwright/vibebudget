@@ -17,7 +17,9 @@ export function useHandEntryForm({ accounts, pairing, onDone }: HandEntryFormPro
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     setIsTried(true);
-    if (isWithoutProblems(problems)) save.mutate({ ...fields, total, parts }, { onSuccess: onDone });
+    if (isWithoutProblems(problems)) {
+      save.mutate({ ...fields, total, parts }, { onSuccess: onDone });
+    }
   };
   const show = (problem: string | undefined) => (isTried ? problem : undefined);
   return { ...fields, ...split, left: leftToSplit({ total, parts }), problems, isSaving: save.isPending, submit, show, pairing, accounts };

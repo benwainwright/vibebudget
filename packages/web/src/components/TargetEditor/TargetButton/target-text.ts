@@ -9,9 +9,15 @@ interface TargetTextInput {
 }
 
 export function targetText({ rule, snoozed, toGo }: TargetTextInput): string {
-  if (rule === null) return 'Set target';
+  if (rule === null) {
+    return 'Set target';
+  }
   const target = `Target ${describeTarget(rule)}`;
-  if (snoozed) return `${target} · snoozed this month`;
-  if (toGo === 0) return target;
+  if (snoozed) {
+    return `${target} · snoozed this month`;
+  }
+  if (toGo === 0) {
+    return target;
+  }
   return `${target} · ${money(toGo)} ${isShortTarget(rule) ? 'to go' : 'to add this month'}`;
 }

@@ -18,7 +18,9 @@ const datesText = ({ from, to }: Range, month: Month | null) =>
   month === null ? `${formatDate(from)} to ${formatDate(to)}` : formatMonth(month);
 
 const datesIn = ({ from, to }: Range, month: Month | null): Pick<Range, 'from' | 'to'> => {
-  if (month === null) return { from, to };
+  if (month === null) {
+    return { from, to };
+  }
   const [first, last] = [`${month}-01`, lastDayOf(month)];
   return { from: first > from ? first : from, to: last < to ? last : to };
 };

@@ -9,7 +9,9 @@ import { useBulkActions } from './useBulkActions.ts';
 
 export function BulkActions({ selected, context, onClear }: BulkProperties) {
   const { editing, openEditor, closeEditor, remove } = useBulkActions({ onClear });
-  if (selected.length === 0) return null;
+  if (selected.length === 0) {
+    return null;
+  }
   const finishEditing = () => {
     closeEditor();
     onClear();

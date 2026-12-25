@@ -12,8 +12,11 @@ export function useForecastPage() {
   const scenario = scenarios.data?.find((each) => each.id === wanted) ?? null;
   const show = (id: string) => {
     const next = new URLSearchParams(parameters);
-    if (id === REAL) next.delete('scenario');
-    else next.set('scenario', id);
+    if (id === REAL) {
+      next.delete('scenario');
+    } else {
+      next.set('scenario', id);
+    }
     setParameters(next, { replace: true });
   };
   return { scenarios, editing, setEditing, wanted, scenario, show };

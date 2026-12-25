@@ -28,7 +28,9 @@ export class ScenarioEditor extends Component {
 
   public async fill(fields: Record<string, string>) {
     const form = this.page.getByRole('dialog').last();
-    for (const [label, value] of Object.entries(fields)) await form.getByLabel(label, { exact: true }).fill(value);
+    for (const [label, value] of Object.entries(fields)) {
+      await form.getByLabel(label, { exact: true }).fill(value);
+    }
   }
 
   public async press(name: string) {

@@ -17,7 +17,9 @@ export class SettingsStore {
 
   public async dashboardLayout(): Promise<DashboardLayout> {
     const saved = await this.getSetting<DashboardLayout>('dashboard');
-    if (!saved) return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
+    if (!saved) {
+      return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
+    }
     const known = (list: readonly string[]) =>
       list.filter((id): id is DashboardSection => DASHBOARD_SECTIONS.includes(id as DashboardSection));
     const order = known(saved.order);

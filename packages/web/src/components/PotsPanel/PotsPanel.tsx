@@ -8,7 +8,9 @@ import { Muted } from '../Muted.tsx';
 export function PotsPanel() {
   const { status, syncing, sync, save } = usePotsPanel();
   const { data } = status;
-  if (!data) return status.error ? <Alert type="error" title={status.error.message} /> : null;
+  if (!data) {
+    return status.error ? <Alert type="error" title={status.error.message} /> : null;
+  }
   const { accountId, enabled } = data.settings;
   return (
     <Card data-testid="pots">

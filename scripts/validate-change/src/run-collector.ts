@@ -41,7 +41,9 @@ const findCode = ({ vite }: Project, file: string) =>
 
 export const describeRun = ({ config, projects }: TestSession, { testFiles, projectName, coverage }: FinishedTest): TestRun[] => {
   const project = projects.find(({ name }) => name === projectName);
-  if (!project || !Array.isArray(coverage)) return [];
+  if (!project || !Array.isArray(coverage)) {
+    return [];
+  }
   const relative = (file: string) => path.relative(config.root, file);
   const files = (coverage as FileRun[]).map((run) => ({ file: fileURLToPath(run.url), run }));
   const filesRun = files.filter(({ file, run }) => hasRunOwnFunction(run, findCode(project, file)));
@@ -56,7 +58,9 @@ export const describeRun = ({ config, projects }: TestSession, { testFiles, proj
 };
 
 export const keepPassed = ({ config, state }: TestSession, runs: TestRun[]): TestRun[] => {
-  if (state.getUnhandledErrors().length > 0) return [];
+  if (state.getUnhandledErrors().length > 0) {
+    return [];
+  }
   const passed = new Set(
     state
       .getFiles()

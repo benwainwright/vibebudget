@@ -17,7 +17,9 @@ const partProblems = ({ categoryId, amount }: Part) => ({
 });
 
 const leftProblem = (left: Minor): string | undefined => {
-  if (left === 0) return undefined;
+  if (left === 0) {
+    return undefined;
+  }
   return left > 0 ? `${money(left)} still to split` : `${money(-left)} too much`;
 };
 

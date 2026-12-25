@@ -18,7 +18,9 @@ const start = startOnce(() => bootstrap({ config, migrationsFolder: fileURLToPat
 
 export default getRequestListener(async (request) => {
   const quiet = await quietMinute({ request, cronSecret: config.cronSecret, watch });
-  if (quiet) return quiet;
+  if (quiet) {
+    return quiet;
+  }
   const { app } = await start();
   return app.fetch(request);
 });

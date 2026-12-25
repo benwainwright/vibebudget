@@ -8,7 +8,9 @@ export const client = hc<AppType>(location.origin, {
   fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
     const token = tokenStore.get();
-    if (token) headers.set('authorization', `Bearer ${token}`);
+    if (token) {
+      headers.set('authorization', `Bearer ${token}`);
+    }
     const response = await fetch(input, { ...init, headers });
     if (token && response.status === UNAUTHORISED && token === tokenStore.get()) {
       forgetEverything();

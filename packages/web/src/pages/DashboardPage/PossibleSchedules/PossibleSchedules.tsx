@@ -7,7 +7,9 @@ import { usePossibleSchedules } from './usePossibleSchedules.ts';
 
 export function PossibleSchedules() {
   const { recent } = usePossibleSchedules();
-  if (recent.length === 0) return null;
+  if (recent.length === 0) {
+    return null;
+  }
   return (
     <DashboardCard title="Possible scheduled transactions" extra={<Link to="/settings/scheduled">Scheduled</Link>}>
       <Flex vertical gap={12}>

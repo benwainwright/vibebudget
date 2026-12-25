@@ -22,13 +22,17 @@ export class LinkedMonzo {
 
   public async account(accountId: string): Promise<LinkedAccount> {
     const account = await this.find(accountId);
-    if (!account) throw new NotFoundError('Linked account', accountId);
+    if (!account) {
+      throw new NotFoundError('Linked account', accountId);
+    }
     return account;
   }
 
   public async withPots(accountId: string): Promise<{ account: LinkedAccount; monzo: MonzoProvider }> {
     const account = await this.find(accountId);
-    if (!account || !this.monzo) throw new BadRequestError('That account has no pots the app can use.');
+    if (!account || !this.monzo) {
+      throw new BadRequestError('That account has no pots the app can use.');
+    }
     return { account, monzo: this.monzo };
   }
 
@@ -36,7 +40,9 @@ export class LinkedMonzo {
     try {
       return await call();
     } catch (error) {
-      if (error instanceof ReconnectRequiredError) await this.repository.bankLinks.updateBankLink(linkId, { status: 'expired' });
+      if (error instanceof ReconnectRequiredError) {
+        await this.repository.bankLinks.updateBankLink(linkId, { status: 'expired' });
+      }
       throw error;
     }
   }

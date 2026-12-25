@@ -49,7 +49,9 @@ export interface Explainable extends Matchable {
 }
 
 function scheduleOutcome(index: number, categoryId: string | null): ScheduleOutcome {
-  if (index > 0) return 'earlier-schedule';
+  if (index > 0) {
+    return 'earlier-schedule';
+  }
   return categoryId ? 'sets-category' : 'links-only';
 }
 
@@ -75,10 +77,18 @@ interface RuleOutcomeInput {
 }
 
 function ruleOutcome({ rule, transaction, scheduleCategory, setter }: RuleOutcomeInput): RuleOutcome {
-  if (!rule.enabled) return 'disabled';
-  if (rule.categoryId === null) return 'no-category';
-  if (rule.transferAccountId === transaction.accountId) return 'same-account';
-  if (scheduleCategory) return 'schedule-first';
+  if (!rule.enabled) {
+    return 'disabled';
+  }
+  if (rule.categoryId === null) {
+    return 'no-category';
+  }
+  if (rule.transferAccountId === transaction.accountId) {
+    return 'same-account';
+  }
+  if (scheduleCategory) {
+    return 'schedule-first';
+  }
   return rule === setter ? 'sets-category' : 'earlier-rule';
 }
 
@@ -122,10 +132,18 @@ function sourceOf({
   automaticSource,
   payeeCategoryId,
 }: SourceOfInput): CategorySource {
-  if (categoryId === null) return 'none';
-  if (categoryId === SPLIT_CATEGORY_ID) return 'split';
-  if (categoryByHand) return 'hand';
-  if (categoryId === automaticCategoryId) return automaticSource;
+  if (categoryId === null) {
+    return 'none';
+  }
+  if (categoryId === SPLIT_CATEGORY_ID) {
+    return 'split';
+  }
+  if (categoryByHand) {
+    return 'hand';
+  }
+  if (categoryId === automaticCategoryId) {
+    return automaticSource;
+  }
 
   return automaticCategoryId === null && categoryId === payeeCategoryId ? 'payee' : 'other';
 }

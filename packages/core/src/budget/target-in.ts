@@ -11,7 +11,9 @@ interface TargetInInput {
 export function targetIn({ targets, categoryId, month }: TargetInInput): CategoryTarget | null {
   let found: CategoryTarget | null = null;
   for (const target of targets) {
-    if (target.categoryId === categoryId && target.month <= month && (found === null || target.month > found.month)) found = target;
+    if (target.categoryId === categoryId && target.month <= month && (found === null || target.month > found.month)) {
+      found = target;
+    }
   }
   return found;
 }

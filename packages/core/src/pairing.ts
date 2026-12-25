@@ -21,8 +21,12 @@ const words = (payee: string) =>
 
 export function arePayeesAlike(first: string, second: string): boolean {
   const [squashedFirst, squashedSecond] = [squash(first), squash(second)];
-  if (squashedFirst.length < MIN_TELLING_LETTERS || squashedSecond.length < MIN_TELLING_LETTERS) return false;
-  if (squashedFirst.includes(squashedSecond) || squashedSecond.includes(squashedFirst)) return true;
+  if (squashedFirst.length < MIN_TELLING_LETTERS || squashedSecond.length < MIN_TELLING_LETTERS) {
+    return false;
+  }
+  if (squashedFirst.includes(squashedSecond) || squashedSecond.includes(squashedFirst)) {
+    return true;
+  }
   const wordsInSecond = words(second);
   return words(first).some((word) => wordsInSecond.includes(word));
 }
@@ -45,7 +49,9 @@ export interface Pairable {
 const SAME_AMOUNT_DAYS = 3;
 
 export function canPairByItself(typed: Pairable & { split: boolean }, bank: Pairable): boolean {
-  if (bank.date < addDays(typed.date, -PAIR_DAYS_BEFORE) || bank.date > addDays(typed.date, PAIR_DAYS_AFTER)) return false;
+  if (bank.date < addDays(typed.date, -PAIR_DAYS_BEFORE) || bank.date > addDays(typed.date, PAIR_DAYS_AFTER)) {
+    return false;
+  }
   const isAlike = arePayeesAlike(typed.payee, bank.payee);
   return typed.amount === bank.amount
     ? isAlike || bank.date <= addDays(typed.date, SAME_AMOUNT_DAYS)

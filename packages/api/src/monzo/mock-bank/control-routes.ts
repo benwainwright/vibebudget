@@ -22,10 +22,15 @@ interface PotPaymentRequest {
 
 function payFromPot(monzo: MockMonzo, { potId, listMove, amount }: PaymentRequest): void {
   const pot = monzo.potWith(potId);
-  if (!pot) return;
+  if (!pot) {
+    return;
+  }
   pot.balance += inPence(amount);
-  if (listMove) monzo.addPotMove(pot, inPence(amount));
-  else monzo.balance -= inPence(amount);
+  if (listMove) {
+    monzo.addPotMove(pot, inPence(amount));
+  } else {
+    monzo.balance -= inPence(amount);
+  }
 }
 
 function pay(monzo: MockMonzo, payment: PaymentRequest) {

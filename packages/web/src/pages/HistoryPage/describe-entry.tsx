@@ -32,6 +32,8 @@ function describePotMove({ amount, name, error }: Extract<HistoryEntry, { kind: 
 }
 
 export function describe(entry: HistoryEntry): DescribedEntry {
-  if (entry.kind === 'auto') return describeRun(entry);
+  if (entry.kind === 'auto') {
+    return describeRun(entry);
+  }
   return entry.kind === 'pot' ? describePotMove(entry) : describeBudget(entry);
 }

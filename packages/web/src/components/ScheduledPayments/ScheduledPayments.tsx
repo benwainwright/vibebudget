@@ -12,7 +12,9 @@ export interface ScheduledPaymentsProperties {
 }
 
 export function ScheduledPayments({ name, payments }: ScheduledPaymentsProperties) {
-  if (payments.length === 0) return null;
+  if (payments.length === 0) {
+    return null;
+  }
   const late = payments.filter((payment) => payment.status === 'late').length;
   const toCome = payments.filter((payment) => payment.status === 'due' || payment.status === 'late').length;
   return (

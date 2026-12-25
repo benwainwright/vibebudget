@@ -44,7 +44,9 @@ export function seriesEditRoutes(context: AppContext) {
       const { id } = request.req.valid('param');
       const changes = request.req.valid('json');
       await repository.schedules.updateRecurring(id, changes);
-      if (changes.query || changes.categoryId) await automation.relink(id);
+      if (changes.query || changes.categoryId) {
+        await automation.relink(id);
+      }
       return request.json(await summaryOf(id), HttpStatus.Ok);
     });
 }

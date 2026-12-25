@@ -135,7 +135,9 @@ export function billsAtRisk({ budget, recurring, matches, period, today, later =
   for (const { categoryId, needed, payments } of due) {
     const line = lines.get(categoryId) as NonNullable<ReturnType<typeof lines.get>>;
     const short = needed - Math.max(0, line.available);
-    if (short <= 0) continue;
+    if (short <= 0) {
+      continue;
+    }
     risks.push({ categoryId, name: line.name, available: line.available, needed, short, payments });
   }
   return risks.toSorted(

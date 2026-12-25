@@ -12,7 +12,9 @@ interface PayeeNameProperties {
 }
 
 export function PayeeName({ payee, listed, context }: PayeeNameProperties) {
-  if (payee === '') return null;
+  if (payee === '') {
+    return null;
+  }
   return (
     <span>
       <PlainButton

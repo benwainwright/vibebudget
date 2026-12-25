@@ -148,7 +148,9 @@ describe('useCategoryPicker', () => {
     });
     expect(hook.current().shown.map(({ id }) => id)).toEqual(['food']);
     await hook.act(({ pick, shown }) => {
-      for (const choice of shown) pick(choice);
+      for (const choice of shown) {
+        pick(choice);
+      }
     });
     expect(onChange).toHaveBeenCalledExactlyOnceWith('food');
     expect(hook.current()).toMatchObject({ open: false, search: '' });
@@ -170,7 +172,9 @@ describe('useCategorySelect', () => {
   it('tells choosing, clearing, splitting and closing apart', () => {
     const [onChange, onSplit, onClose] = [vi.fn(), vi.fn(), vi.fn()];
     const { choose, onOpenChange } = renderHook(() => useCategorySelect({ ...selectInput, onChange, onSplit, onClose })).result.current;
-    for (const option of ['food', NONE_OPTION, undefined, SPLIT_OPTION]) choose(option);
+    for (const option of ['food', NONE_OPTION, undefined, SPLIT_OPTION]) {
+      choose(option);
+    }
     expect(onChange.mock.calls).toEqual([['food'], [null], [null]]);
     expect(onSplit).toHaveBeenCalledOnce();
     onOpenChange(true);

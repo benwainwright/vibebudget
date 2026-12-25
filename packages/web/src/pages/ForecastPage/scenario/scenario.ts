@@ -75,10 +75,16 @@ export function cellPayments({ base, overlay, applied, categoryId, month }: Cell
     .filter((schedule) => !isIncome(schedule) && isHere(schedule.categoryId))
     .flatMap((schedule): CellPayment[] => {
       const usual = paymentsIn(schedule, month);
-      if (usual.length === 0) return [];
-      if (overlay.stopped.every((stop) => stop.recurringId !== schedule.id)) return [{ kind: 'real', schedule, payments: usual }];
+      if (usual.length === 0) {
+        return [];
+      }
+      if (overlay.stopped.every((stop) => stop.recurringId !== schedule.id)) {
+        return [{ kind: 'real', schedule, payments: usual }];
+      }
       const left = now(schedule.id);
-      if (left.length > 0) return [{ kind: 'stopping', schedule, payments: left }];
+      if (left.length > 0) {
+        return [{ kind: 'stopping', schedule, payments: left }];
+      }
       return own.some(({ payment }) => payment.recurringId === schedule.id) ? [] : [{ kind: 'stopped', schedule, payments: usual }];
     });
   return [...real, ...own];

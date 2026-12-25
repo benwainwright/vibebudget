@@ -10,7 +10,9 @@ export interface WebhookStatusLineProperties {
 
 export function WebhookStatusLine({ accountId }: WebhookStatusLineProperties) {
   const { check, status } = useWebhookStatusLine({ accountId });
-  if (!status) return null;
+  if (!status) {
+    return null;
+  }
   return (
     <Flex vertical align="flex-start" data-testid={`webhook-${accountId}`}>
       <LiveUpdates status={status} />

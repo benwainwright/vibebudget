@@ -45,13 +45,17 @@ export class RulesStore {
   public async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
     const [current] = await this.database.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
-    if (!current) throw new NotFoundError('Rule', ruleId);
+    if (!current) {
+      throw new NotFoundError('Rule', ruleId);
+    }
     const next = { ...current, ...definedOnly(changes) };
     const saved =
       changes.categoryId === undefined && changes.transferAccountId === undefined
         ? changes
         : { ...changes, transferAccountId: await this.ruleTransfer(next.categoryId, next.transferAccountId) };
-    if (next.categoryId === null && next.payee === null && next.memo === null) throw new BadRequestError(RULE_DOES_NOTHING);
+    if (next.categoryId === null && next.payee === null && next.memo === null) {
+      throw new BadRequestError(RULE_DOES_NOTHING);
+    }
     const [rule] = (await this.database.update(schema.rules).set(saved).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS)) as [
       Rule,
     ];
@@ -60,7 +64,9 @@ export class RulesStore {
 
   public async deleteRule(ruleId: string): Promise<void> {
     const deleted = await this.database.delete(schema.rules).where(eq(schema.rules.id, ruleId)).returning({ id: schema.rules.id });
-    if (deleted.length === 0) throw new NotFoundError('Rule', ruleId);
+    if (deleted.length === 0) {
+      throw new NotFoundError('Rule', ruleId);
+    }
   }
 
   public async reorderRules(ids: readonly string[]): Promise<Rule[]> {
@@ -80,7 +86,9 @@ export class RulesStore {
         })
         .where(eq(schema.transactions.id, transactionId))
         .returning({ transferId: schema.transactions.transferId })) as [{ transferId: string | null }];
-      if (transferAccountId && row.transferId === null) await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
+      if (transferAccountId && row.transferId === null) {
+        await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
+      }
     }
   }
 
@@ -100,8 +108,12 @@ export class RulesStore {
   }
 
   private async ruleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
-    if (categoryId !== TRANSFER_CATEGORY_ID) return null;
-    if (!transferAccountId) throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
+    if (categoryId !== TRANSFER_CATEGORY_ID) {
+      return null;
+    }
+    if (!transferAccountId) {
+      throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
+    }
     await this.repository.accounts.getAccount(transferAccountId);
     return transferAccountId;
   }

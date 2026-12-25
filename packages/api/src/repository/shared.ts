@@ -176,8 +176,12 @@ function cursorParts(cursor: string): unknown[] {
 
 export function decodeCursor(cursor: string, isKeyed: boolean): Cursor {
   const parts = cursorParts(cursor);
-  if (isKeyed && isNewestFirstCursor(parts)) return parts;
-  if (!isKeyed && isOffsetCursor(parts)) return parts;
+  if (isKeyed && isNewestFirstCursor(parts)) {
+    return parts;
+  }
+  if (!isKeyed && isOffsetCursor(parts)) {
+    return parts;
+  }
   throw new BadRequestError('That page link is no longer valid');
 }
 
@@ -196,7 +200,9 @@ export interface TransactionOrder {
 export const IMPORT_BATCH = 200;
 
 export function requireOnBooks(transaction: TransactionRow): void {
-  if (transaction.awaitingBank) throw new BadRequestError('A transaction waiting for the bank’s can’t be a transfer yet');
+  if (transaction.awaitingBank) {
+    throw new BadRequestError('A transaction waiting for the bank’s can’t be a transfer yet');
+  }
 }
 
 export const PART_PAYEE = sql<string>`coalesce(nullif(${schema.transactionSplits.payee}, ''), ${schema.transactions.payee})`;

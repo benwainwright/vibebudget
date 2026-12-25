@@ -20,12 +20,16 @@ export interface Sorted {
 const LATEST = '9999-12-31';
 
 const sortedText = ({ name, lastDate, nextDue }: RecurringSummary, { key, order }: Sorted): string => {
-  if (key === 'name') return name;
+  if (key === 'name') {
+    return name;
+  }
   return (key === 'last' ? lastDate : nextDue) ?? (order === 'ascend' ? LATEST : '');
 };
 
 export function inSortedOrder(list: RecurringSummary[], sorted: Sorted): RecurringSummary[] {
-  if (sorted.key === 'order') return list;
+  if (sorted.key === 'order') {
+    return list;
+  }
   const direction = sorted.order === 'ascend' ? 1 : -1;
   return list.toSorted((first, second) => sortedText(first, sorted).localeCompare(sortedText(second, sorted)) * direction);
 }

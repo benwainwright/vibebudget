@@ -8,8 +8,12 @@ interface BankStatusProperties {
 }
 
 export function BankStatus({ account }: BankStatusProperties) {
-  if (account.bank) return <LinkedStatus accountId={account.id} bank={account.bank} />;
-  if (!account.lastSyncedAt) return <Muted>Manual</Muted>;
+  if (account.bank) {
+    return <LinkedStatus accountId={account.id} bank={account.bank} />;
+  }
+  if (!account.lastSyncedAt) {
+    return <Muted>Manual</Muted>;
+  }
   return (
     <span title="Link Monzo again to carry on syncing from here">
       <Muted small>Not linked · synced to {formatDate(account.lastSyncedAt)}</Muted>

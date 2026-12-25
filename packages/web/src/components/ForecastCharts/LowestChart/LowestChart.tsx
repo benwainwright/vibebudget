@@ -35,7 +35,9 @@ interface LowestChartProperties {
 export function LowestChart({ forecast }: LowestChartProperties) {
   const { trend } = forecast;
   const { months, ticks, upright, isEverBelow, isLabelled } = useLowestChart(forecast);
-  if (months.length === 0) return null;
+  if (months.length === 0) {
+    return null;
+  }
   const legend = trend && <LowestKeys trend={trend} />;
   return (
     <Chart title="Lowest on hand each month" note="The least there’d be at the end of any day" legend={legend}>

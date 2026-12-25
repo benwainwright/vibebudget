@@ -13,7 +13,9 @@ const ITEMS = [
 
 export function ReportsPage() {
   const { tab, forecast, chooseTab } = useReportsPage();
-  if (forecast) return <Navigate to={forecast} replace />;
+  if (forecast) {
+    return <Navigate to={forecast} replace />;
+  }
   return (
     <Flex vertical gap={16}>
       <PageHeader title="Reports" />

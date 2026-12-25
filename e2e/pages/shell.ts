@@ -47,7 +47,9 @@ export class Shell extends Component {
   }
 
   public async tab(name: string, { more = false } = {}) {
-    if (!more) return this.tabs.getByRole('link', { name }).click();
+    if (!more) {
+      return this.tabs.getByRole('link', { name }).click();
+    }
     await this.tabs.getByRole('button', { name: 'More' }).click();
     await this.page.getByRole('link', { name }).click();
   }

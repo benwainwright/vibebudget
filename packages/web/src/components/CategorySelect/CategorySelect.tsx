@@ -31,7 +31,9 @@ export function CategorySelect({ hideLabel = true, ...properties }: FullCategory
       {...LOOK}
     />
   );
-  if (hideLabel) return select;
+  if (hideLabel) {
+    return select;
+  }
   return (
     <LabelledSelect id={id} label={label}>
       {select}

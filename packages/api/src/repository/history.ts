@@ -95,7 +95,9 @@ export class HistoryStore {
 
   public async recordBudgetMove({ month, how, sides, now }: RecordBudgetMoveInput): Promise<void> {
     const moved = sides.filter(([categoryId, amount]) => categoryId !== INCOME_CATEGORY_ID && amount !== 0);
-    if (moved.length === 0) return;
+    if (moved.length === 0) {
+      return;
+    }
     const { categories } = schema;
     const ids = moved.map(([categoryId]) => categoryId);
     const rows = await this.database

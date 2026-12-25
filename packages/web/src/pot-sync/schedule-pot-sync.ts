@@ -44,7 +44,9 @@ export const describeMoves = (transfers: readonly PotTransfer[]) =>
 
 async function plannedMoves(queryClient: QueryClient): Promise<PotTransfer[]> {
   const paid = await quietly(unwrap(client.pots.payments.$post()));
-  if (paid && paid.imported > 0) await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  if (paid && paid.imported > 0) {
+    await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  }
   const status = await quietly(queryClient.query({ ...queries.pots(), staleTime: 0 }));
   return status?.settings.enabled ? (status.plan?.transfers ?? []) : [];
 }
@@ -52,7 +54,9 @@ async function plannedMoves(queryClient: QueryClient): Promise<PotTransfer[]> {
 function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {
   let isSettled = false;
   const settle = (then: () => void) => () => {
-    if (isSettled) return;
+    if (isSettled) {
+      return;
+    }
     isSettled = true;
     stopWaitingPotSync(queryClient);
     then();
@@ -75,5 +79,7 @@ async function syncPotsIfOn(queryClient: QueryClient) {
     return;
   }
   const moves = await plannedMoves(queryClient);
-  if (moves.length > 0) askBeforeMoving(queryClient, moves);
+  if (moves.length > 0) {
+    askBeforeMoving(queryClient, moves);
+  }
 }

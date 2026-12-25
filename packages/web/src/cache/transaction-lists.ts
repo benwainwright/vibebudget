@@ -18,7 +18,9 @@ function isListedWith(transaction: Transaction, filters: TransactionFilters): bo
 function eachTransactionList(queryClient: QueryClient, change: (pages: TransactionPages, filters: TransactionFilters) => TransactionPages) {
   const lists = queryClient.getQueriesData<TransactionPages>({ queryKey: TRANSACTION_LISTS });
   for (const [queryKey, data] of lists) {
-    if (data) queryClient.setQueryData(queryKey, change(data, queryKey[2] as TransactionFilters));
+    if (data) {
+      queryClient.setQueryData(queryKey, change(data, queryKey[2] as TransactionFilters));
+    }
   }
 }
 

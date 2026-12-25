@@ -60,7 +60,9 @@ export const readRelative = (words: readonly string[]): RelativePhrase | null =>
 
 export function canStartRelative(words: readonly string[]): boolean {
   const [first, second] = words;
-  if (words.length === 1) return ['this', 'last', 'next'].includes(first as string) || numberOf(first) !== null;
+  if (words.length === 1) {
+    return ['this', 'last', 'next'].includes(first as string) || numberOf(first) !== null;
+  }
   if (words.length === LONGEST_RELATIVE_WORDS - 1) {
     return (isLastOrNext(first) && numberOf(second) !== null) || (numberOf(first) !== null && unitOf(second) !== null);
   }
@@ -121,8 +123,12 @@ const UNITS_FROM_THIS: Record<string, number> = { this: 0, last: -1, next: 1 };
 
 function relativeRange([first = '', second, third]: readonly string[], today: IsoDate): { from: IsoDate; to: IsoDate } {
   const days = valueIfKnown(DAYS_FROM_TODAY, first);
-  if (days !== undefined) return span({ today, unit: 'day', from: days, to: days + 1 });
-  if (third === 'ago') return span({ today, unit: unitOf(second) as Unit, from: -Number(first), to: -Number(first) + 1 });
+  if (days !== undefined) {
+    return span({ today, unit: 'day', from: days, to: days + 1 });
+  }
+  if (third === 'ago') {
+    return span({ today, unit: unitOf(second) as Unit, from: -Number(first), to: -Number(first) + 1 });
+  }
   if (third !== undefined) {
     const count = Number(second);
     return span(
@@ -138,10 +144,14 @@ function relativeRange([first = '', second, third]: readonly string[], today: Is
 const ranges = new Map<string, { from: IsoDate; to: IsoDate }>();
 
 export function dateRange(value: string, today: IsoDate): { from: IsoDate; to: IsoDate } {
-  if (!isRelative(value)) return { from: value, to: value };
+  if (!isRelative(value)) {
+    return { from: value, to: value };
+  }
   const key = `${today} ${value}`;
   const known = ranges.get(key);
-  if (known) return known;
+  if (known) {
+    return known;
+  }
   const range = relativeRange(value.split(' '), today);
   ranges.set(key, range);
   return range;
@@ -151,6 +161,8 @@ const todayCache = { at: 0, date: '' };
 
 export function currentDay(now = Date.now()): IsoDate {
   const second = Math.floor(now / MS_PER_SECOND);
-  if (second !== todayCache.at) Object.assign(todayCache, { at: second, date: toIsoDate(new Date(now)) });
+  if (second !== todayCache.at) {
+    Object.assign(todayCache, { at: second, date: toIsoDate(new Date(now)) });
+  }
   return todayCache.date;
 }

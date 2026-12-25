@@ -50,8 +50,12 @@ class ForecastPlay {
     const { today } = this.input;
     this.shareOut(today);
     for (let date = today; date <= to; date = addDays(date, 1)) {
-      if (date.endsWith('-01')) this.missed.clear();
-      for (let item = this.expected.takeDueOn(date); item; item = this.expected.takeDueOn(date)) this.settle(item);
+      if (date.endsWith('-01')) {
+        this.missed.clear();
+      }
+      for (let item = this.expected.takeDueOn(date); item; item = this.expected.takeDueOn(date)) {
+        this.settle(item);
+      }
       this.ledger.closeDay(date);
     }
   }
@@ -80,19 +84,27 @@ class ForecastPlay {
     const { recurring } = this.input;
     const { assignments } = autoBudget({ budget: this.standing.budget, schedules: recurring, paid: this.paid, today: date });
     this.standing.assign(assignments);
-    for (const { month, categoryId, amount } of assignments) this.ages.budget(categoryId, { month, date, amount });
+    for (const { month, categoryId, amount } of assignments) {
+      this.ages.budget(categoryId, { month, date, amount });
+    }
     const lines = this.standing.linesIn(monthOf(date));
-    for (const line of lines.values()) this.putAwayLate(date, line);
+    for (const line of lines.values()) {
+      this.putAwayLate(date, line);
+    }
   }
 
   private putAwayLate(date: IsoDate, line: BudgetCategoryLine): void {
     const month = monthOf(date);
     const day = line.targetRule && !isShortTarget(line.targetRule) ? shareDate(line.targetRule, month) : null;
     const amount = this.putAway.stillToPutAway(line, month);
-    if (amount === 0 || (amount > 0 && (day === null || day >= date))) return;
+    if (amount === 0 || (amount > 0 && (day === null || day >= date))) {
+      return;
+    }
     const catchUp = Math.min(this.missed.get(line.id) ?? 0, Math.max(amount, 0));
     addToTotal({ totals: this.missed, key: line.id, amount: -catchUp });
-    if (catchUp > 0) this.ledger.makeUpShare(line.id, catchUp);
+    if (catchUp > 0) {
+      this.ledger.makeUpShare(line.id, catchUp);
+    }
     const spent = this.takeOnHand({ date, categoryId: line.id, amount });
     this.putAway.add(line.id, amount);
     this.ledger.enter({ ...savingLine(date, line), amount: -amount, late: amount > 0, catchUp }, [spent]);
@@ -114,7 +126,9 @@ class ForecastPlay {
       );
     }
 
-    if (item.amount > 0 && !this.expected.hasMoreMoneyInOn(date)) this.shareOut(date);
+    if (item.amount > 0 && !this.expected.hasMoreMoneyInOn(date)) {
+      this.shareOut(date);
+    }
   }
 
   private payPart(date: IsoDate, { categoryId, amount }: Planned['parts'][number]): { held: Minor; short: Minor; spent: Spent[] } {
@@ -148,7 +162,9 @@ class ForecastPlay {
     const amount = this.putAway.stillToPutAway(line, monthOf(date));
     const spent = this.takeOnHand({ date, categoryId: line.id, amount });
     this.putAway.add(line.id, amount);
-    if (amount === 0 && short <= 0) return;
+    if (amount === 0 && short <= 0) {
+      return;
+    }
     this.ledger.enter({ ...savingLine(date, line), amount: 0 - amount, target: 0 - asked, funded, short }, [spent]);
   }
 
@@ -171,7 +187,9 @@ class ForecastPlay {
   }
 
   private takeSpentEarly({ date, categoryId, missing }: { date: IsoDate; categoryId: string; missing: Minor }): Minor {
-    if (monthOf(date) !== monthOf(this.input.today)) return 0;
+    if (monthOf(date) !== monthOf(this.input.today)) {
+      return 0;
+    }
     const early = this.spentEarly.get(categoryId) as Minor;
     const alreadySpent = Math.min(missing, early);
     this.spentEarly.set(categoryId, early - alreadySpent);

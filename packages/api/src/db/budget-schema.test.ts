@@ -13,7 +13,9 @@ function fakePool(fails: Record<string, string> = {}) {
   const query = vi.fn((query: string | { text: string }) => {
     const text = typeof query === 'string' ? query : query.text;
     asked.push(text);
-    if (valueIfKnown(fails, text)) throw new Error(valueIfKnown(fails, text));
+    if (valueIfKnown(fails, text)) {
+      throw new Error(valueIfKnown(fails, text));
+    }
     return Promise.resolve({ rows: [text] });
   });
   const pool = { connect: () => Promise.resolve({ query, release }) } as unknown as Pool;
@@ -31,7 +33,9 @@ describe('a budget’s connections', () => {
   it('look in its schema for a whole transaction', async () => {
     const { asked, release, pool } = fakePool();
     const client = await pool.connect();
-    for (const text of ['begin', 'select 1', 'commit']) await client.query({ text } as never, []);
+    for (const text of ['begin', 'select 1', 'commit']) {
+      await client.query({ text } as never, []);
+    }
     client.release();
     expect(asked).toEqual([`begin; ${LOOK}`, 'select 1', 'commit']);
     expect(release).toHaveBeenCalled();

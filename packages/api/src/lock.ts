@@ -6,27 +6,24 @@ export interface LockTimes {
   pollMs: number;
 }
 
-export async function withLock<T>({
-  repository,
-  key,
-  times,
-  now,
-  work,
-  busy,
-}: {
+interface LockedWork<T> {
   repository: Repository;
   key: string;
   times: LockTimes;
   now: () => Date;
   work: () => Promise<T>;
   busy: () => T | Promise<T>;
-}): Promise<T> {
+}
+
+export async function withLock<T>({ repository, key, times, now, work, busy }: LockedWork<T>): Promise<T> {
   const token = crypto.randomUUID();
   const deadline = Date.now() + times.waitMs;
   const canClaimLock = () =>
     repository.settings.claimLock({ key, token, now: now().toISOString(), until: new Date(now().getTime() + times.holdMs).toISOString() });
   while (!(await canClaimLock())) {
-    if (Date.now() >= deadline) return busy();
+    if (Date.now() >= deadline) {
+      return busy();
+    }
     await new Promise((resolve) => setTimeout(resolve, times.pollMs));
   }
   try {

@@ -7,8 +7,11 @@ export function useAccountActions({ account }: AccountActionsProperties) {
   const [confirming, setConfirming] = useState<Panel | null>(null);
   const { hide, unlink, remove } = useAccountChanges(account);
   const choose = (item: Panel | 'hide') => {
-    if (item === 'hide') hide.mutate({ hidden: !account.hidden });
-    else setConfirming(item);
+    if (item === 'hide') {
+      hide.mutate({ hidden: !account.hidden });
+    } else {
+      setConfirming(item);
+    }
   };
   return { confirming, setConfirming, choose, unlink, remove };
 }

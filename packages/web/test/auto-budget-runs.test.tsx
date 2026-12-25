@@ -437,7 +437,9 @@ describe('what auto budget did', () => {
 
     const others = screen.getAllByText('Auto budget put £50.00 back in Ready to Assign');
     expect(others).toHaveLength(2);
-    for (const other of others) await user.click(other);
+    for (const other of others) {
+      await user.click(other);
+    }
     expect(await screen.findByText(/There was £50\.00 to share out, but .* so it assigned nothing\.$/)).toBeInTheDocument();
     expect(await screen.findByText(/That still left no money to share out\.$/)).toBeInTheDocument();
   });

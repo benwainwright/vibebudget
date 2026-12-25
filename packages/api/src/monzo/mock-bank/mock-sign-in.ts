@@ -28,7 +28,9 @@ export class MockSignIn {
   public refresh(refreshToken = '') {
     const previous = this.refreshTokens.get(refreshToken) ?? '';
     const access = this.tokens.get(previous);
-    if (!access) return null;
+    if (!access) {
+      return null;
+    }
     this.refreshTokens.delete(refreshToken);
     this.tokens.delete(previous);
     return this.issue(access);
@@ -39,7 +41,9 @@ export class MockSignIn {
   }
 
   public expireAll(): void {
-    for (const access of this.tokens.values()) access.isExpired = true;
+    for (const access of this.tokens.values()) {
+      access.isExpired = true;
+    }
   }
 
   private issue(access: Access) {

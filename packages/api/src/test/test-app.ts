@@ -57,7 +57,9 @@ function banksWith({ client, hasMonzo, now }: BanksParts) {
 function budgetsOf({ repository, bank, database, people, bankFor }: BudgetsParts): AppDependencies['openBudget'] {
   return async (person): Promise<Budget> => {
     const schema = people.budgetOf(person);
-    if (schema === null) return { repository, bank };
+    if (schema === null) {
+      return { repository, bank };
+    }
     const theirs = new Repository(await database.openBudget(schema));
     return { repository: theirs, bank: bankFor(theirs, people.monzoClientOf(person) !== null) };
   };
@@ -68,7 +70,9 @@ function recordPushes() {
   const pushFailures: Error[] = [];
   const sendPush: PushSender = ({ subscription, payload, origin }) => {
     const failure = pushFailures.shift();
-    if (failure) return Promise.reject(failure);
+    if (failure) {
+      return Promise.reject(failure);
+    }
     pushes.push({ endpoint: subscription.endpoint, payload: JSON.parse(payload) as Record<string, string>, origin });
     return Promise.resolve();
   };

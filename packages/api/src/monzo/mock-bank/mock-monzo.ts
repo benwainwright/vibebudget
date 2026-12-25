@@ -34,7 +34,9 @@ export class MockMonzo {
   public constructor(today: () => Date) {
     this.today = today;
     const starting = startingTransactions((days) => this.daysFromNow(days));
-    for (const transaction of starting) this.add(transaction);
+    for (const transaction of starting) {
+      this.add(transaction);
+    }
   }
 
   public get totalBalance(): number {
@@ -60,7 +62,9 @@ export class MockMonzo {
 
   public add(transaction: NewTransaction): MonzoTransaction {
     const settled = 'settled' in transaction ? transaction.settled : transaction.created;
-    if (!transaction.decline_reason) this.balance += transaction.amount;
+    if (!transaction.decline_reason) {
+      this.balance += transaction.amount;
+    }
     const added = { id: this.nextId('tx_mock'), currency: 'GBP', notes: '', ...transaction, settled };
     this.transactions.push(added);
     return added;
@@ -91,7 +95,9 @@ export class MockMonzo {
   public settleAll(): void {
     const fromPots = [...this.potPayments].flatMap(([, payments]) => payments);
     for (const transaction of [...this.transactions, ...fromPots]) {
-      if (!transaction.settled && !transaction.decline_reason) transaction.settled = this.now();
+      if (!transaction.settled && !transaction.decline_reason) {
+        transaction.settled = this.now();
+      }
     }
   }
 

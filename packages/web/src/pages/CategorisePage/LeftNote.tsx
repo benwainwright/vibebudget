@@ -19,6 +19,8 @@ export function LeftNote({ left, risk }: LeftNoteProperties) {
       </Typography.Text>
     );
   }
-  if (risk) return <RiskNote risk={risk} />;
+  if (risk) {
+    return <RiskNote risk={risk} />;
+  }
   return <Muted small>{money(left)} left after this</Muted>;
 }

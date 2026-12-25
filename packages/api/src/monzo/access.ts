@@ -37,8 +37,12 @@ export class MonzoAccess {
 
   public async begin({ reference, externalId, code }: BeginInput): Promise<OAuthTokens> {
     const known = await this.tokens.load(reference);
-    if (known) return known;
-    if (!code) throw new BadRequestError('Monzo did not send an authorisation code back.');
+    if (known) {
+      return known;
+    }
+    if (!code) {
+      throw new BadRequestError('Monzo did not send an authorisation code back.');
+    }
     const tokens = this.toTokens(await this.client.exchangeCode({ code, redirectUri: externalId }));
     await this.tokens.save(reference, tokens);
     return tokens;
@@ -59,11 +63,15 @@ export class MonzoAccess {
 
   public async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
     let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
-    if (this.expired(tokens)) tokens = await this.renew(linkId, tokens);
+    if (this.expired(tokens)) {
+      tokens = await this.renew(linkId, tokens);
+    }
     try {
       return await call(tokens.accessToken);
     } catch (error) {
-      if (!(error instanceof MonzoError && error.status === HttpStatus.Unauthorized)) throw error;
+      if (!(error instanceof MonzoError && error.status === HttpStatus.Unauthorized)) {
+        throw error;
+      }
       const renewed = await this.renew(linkId, tokens);
       return call(renewed.accessToken);
     }
@@ -84,14 +92,18 @@ export class MonzoAccess {
 
   private async stored(linkId: string): Promise<OAuthTokens> {
     const tokens = await this.tokens.load(linkId);
-    if (!tokens) throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
+    if (!tokens) {
+      throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
+    }
     this.held.set(linkId, tokens);
     return tokens;
   }
 
   private renew(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
     const underWay = this.refreshing.get(linkId);
-    if (underWay) return underWay;
+    if (underWay) {
+      return underWay;
+    }
     const renewed = this.replaceOnce(linkId, old);
     this.refreshing.set(linkId, renewed);
     return renewed;
@@ -107,7 +119,9 @@ export class MonzoAccess {
 
   private async replace(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
     const stored = await this.stored(linkId);
-    if (stored.accessToken !== old.accessToken && !this.expired(stored)) return stored;
+    if (stored.accessToken !== old.accessToken && !this.expired(stored)) {
+      return stored;
+    }
     let refreshed: OAuthTokens;
     try {
       refreshed = this.toTokens(await this.client.refresh(stored.refreshToken));

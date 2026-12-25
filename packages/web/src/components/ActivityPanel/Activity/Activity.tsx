@@ -16,8 +16,12 @@ interface ActivityProperties {
 
 export function Activity({ of }: ActivityProperties) {
   const { error, items, sections, shown, drawn, showMore } = useActivity(of);
-  if (error) return <Alert type="error" title={error.message} />;
-  if (!items) return <Loading />;
+  if (error) {
+    return <Alert type="error" title={error.message} />;
+  }
+  if (!items) {
+    return <Loading />;
+  }
   return (
     <Flex vertical gap={12}>
       <div className="app-table-wrap">

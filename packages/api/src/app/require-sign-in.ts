@@ -26,14 +26,18 @@ async function personOfSession(token: string, { people, authSecret }: SignInChec
 
 async function personOfAccessToken(token: string, { people, budgetOf, now }: SignInCheck) {
   const person = await people.find(accessTokenPerson(token));
-  if (!person) return null;
+  if (!person) {
+    return null;
+  }
   const { repository } = await budgetOf(person);
   const access = await repository.accessTokens.useAccessToken(token, now());
   return access && { person, canChange: access.canChange };
 }
 
 function accessRefusal({ path, method }: Context['req'], canChange: boolean): string | null {
-  if (FROM_THE_APP_ONLY.test(path)) return 'Accounts and access tokens are managed from the app';
+  if (FROM_THE_APP_ONLY.test(path)) {
+    return 'Accounts and access tokens are managed from the app';
+  }
   return canChange || READING.has(method) ? null : 'This access token can only read';
 }
 
@@ -44,14 +48,20 @@ export function requireSignIn(check: SignInCheck): MiddlewareHandler<SignedIn> {
     const token = bearer(request.req.header('authorization'));
     if (token.startsWith(ACCESS_TOKEN_PREFIX)) {
       const access = await personOfAccessToken(token, check);
-      if (!access) return answerNotSignedIn(request);
+      if (!access) {
+        return answerNotSignedIn(request);
+      }
       const refusal = accessRefusal(request.req, access.canChange);
-      if (refusal !== null) return request.json({ error: refusal }, HttpStatus.Forbidden);
+      if (refusal !== null) {
+        return request.json({ error: refusal }, HttpStatus.Forbidden);
+      }
       request.set('person', access.person);
       return next();
     }
     const person = await personOfSession(token, check);
-    if (!person) return answerNotSignedIn(request);
+    if (!person) {
+      return answerNotSignedIn(request);
+    }
     request.set('person', person);
     return next();
   };

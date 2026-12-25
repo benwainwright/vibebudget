@@ -7,7 +7,9 @@ export function useCursor(start: number) {
   const [moveTo, setMoveTo] = useState<number | null>(null);
 
   useLayoutEffect(() => {
-    if (moveTo === null || !input.current) return;
+    if (moveTo === null || !input.current) {
+      return;
+    }
     input.current.setSelectionRange(moveTo, moveTo);
     setMoveTo(null);
   }, [moveTo]);

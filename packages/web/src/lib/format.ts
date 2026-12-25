@@ -28,8 +28,12 @@ export const dayOf = (isoDate: string) =>
   );
 
 export function amountType(amount: Minor): 'danger' | 'success' | 'secondary' {
-  if (amount < 0) return 'danger';
-  if (amount > 0) return 'success';
+  if (amount < 0) {
+    return 'danger';
+  }
+  if (amount > 0) {
+    return 'success';
+  }
   return 'secondary';
 }
 

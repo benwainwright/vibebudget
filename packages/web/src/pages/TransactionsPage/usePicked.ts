@@ -6,8 +6,11 @@ export function usePicked() {
     setPicked((current) => {
       const next = new Set(current);
       for (const id of ids) {
-        if (isOn) next.add(id);
-        else next.delete(id);
+        if (isOn) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
       }
       return next;
     });

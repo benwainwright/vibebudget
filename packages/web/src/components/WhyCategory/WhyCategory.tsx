@@ -10,8 +10,12 @@ import { Muted } from '../Muted.tsx';
 
 export function WhyCategory({ transaction, categories, accounts }: WhyCategoryProperties) {
   const { error, why, name } = useWhyCategory({ transaction, categories, accounts });
-  if (error) return <Alert type="error" title={error.message} />;
-  if (!why) return <Spin />;
+  if (error) {
+    return <Alert type="error" title={error.message} />;
+  }
+  if (!why) {
+    return <Spin />;
+  }
   const renamer = why.rules.find((rule) => rule.renamed);
   const setters = why.rules.filter((rule) => rule.outcome !== 'no-category');
 

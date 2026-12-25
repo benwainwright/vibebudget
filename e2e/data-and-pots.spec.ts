@@ -114,8 +114,9 @@ test('suggests payees to merge, and merges one in a tap', async () => {
 test('stops suggesting payees said not to be the same, or only the one left out', async () => {
   const { app, api, current } = prepared();
   const { payees } = app;
-  for (const payee of ['Greenway', 'Greenways', 'Greenway Ltd', 'Harbour', 'Harbours'])
+  for (const payee of ['Greenway', 'Greenways', 'Greenway Ltd', 'Harbour', 'Harbours']) {
     await api.transaction({ accountId: current, payee, amount: -1 });
+  }
   await payees.goto();
   await payees.checkForDuplicates();
   await payees.notTheSame('Harbour');
@@ -160,7 +161,9 @@ test('shows a day’s moves in and out of a pot as one entry, unless that’s tu
   await expect(pot.transaction('Transfer').first()).toBeVisible();
   await app.transactions.collapseTransfers.click();
   await expect(app.transactions.collapsedTransfers).toHaveCount(1);
-  for (const { id } of moves) await api.call({ method: 'DELETE', path: `/transactions/${id}` });
+  for (const { id } of moves) {
+    await api.call({ method: 'DELETE', path: `/transactions/${id}` });
+  }
   await app.reload();
   await expect(app.transactions.collapsedTransfers).toHaveCount(0);
 });

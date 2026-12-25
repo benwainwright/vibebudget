@@ -16,7 +16,8 @@ export async function quietMinute({ request, cronSecret, watch }: QuietMinuteInp
     !cronSecret ||
     new URL(request.url).pathname !== QUICK_SYNC_PATH ||
     !areSecretsEqual(bearer(request.headers.get('authorization') ?? undefined), cronSecret)
-  )
+  ) {
     return null;
+  }
   return (await watch.due()) === null ? Response.json({ results: [] }) : null;
 }

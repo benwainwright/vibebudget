@@ -17,8 +17,12 @@ export function isPassingProblem(error: unknown): boolean {
     current;
     current = current.cause as typeof current
   ) {
-    if (current.code && PASSING_PROBLEMS.has(current.code)) return true;
-    if (/Connection terminated|timeout exceeded when trying to connect/i.test(current.message ?? '')) return true;
+    if (current.code && PASSING_PROBLEMS.has(current.code)) {
+      return true;
+    }
+    if (/Connection terminated|timeout exceeded when trying to connect/i.test(current.message ?? '')) {
+      return true;
+    }
   }
   return false;
 }

@@ -122,7 +122,9 @@ describe('adding people', () => {
       expect(await sam.call(method, path, body)).toEqual({ status: 403, body: { error: 'Only the admin can do this' } });
     }
     const { token } = await testApp.call.body('POST', '/access-tokens', { name: 'Script', canChange: true });
-    for (const path of ['/users', '/me']) expect(await testApp.callAs(token).status('GET', path)).toBe(403);
+    for (const path of ['/users', '/me']) {
+      expect(await testApp.callAs(token).status('GET', path)).toBe(403);
+    }
     expect(await testApp.app.request('/api/users')).toHaveProperty('status', 401);
   });
 

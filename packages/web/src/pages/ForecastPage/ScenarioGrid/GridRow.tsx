@@ -18,7 +18,9 @@ interface GridRowProperties extends Pick<ScenarioGridProperties, 'onOpen'> {
 }
 
 const neededIn = ({ cells, other }: PlannedMonth, id: string | null): Needed => {
-  if (id === null) return { need: other, asked: false };
+  if (id === null) {
+    return { need: other, asked: false };
+  }
   const { need, target } = required(cells.get(id));
   return { need, asked: target !== null };
 };

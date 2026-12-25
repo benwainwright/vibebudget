@@ -180,7 +180,9 @@ describe('optimistic writes', () => {
     });
     expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).toHaveTextContent('£200.00');
 
-    for (const finish of waiting) finish(undefined);
+    for (const finish of waiting) {
+      finish(undefined);
+    }
   });
 
   it('refreshes only once the last of several writes has finished', async () => {
@@ -448,7 +450,9 @@ describe('several writes at once', () => {
       </QueryClientProvider>,
     );
     const names = ['rules', 'payees', 'accounts'];
-    for (const name of names) await userEvent.click(screen.getByRole('button', { name }));
+    for (const name of names) {
+      await userEvent.click(screen.getByRole('button', { name }));
+    }
     await waitFor(() => {
       expect(names.filter((name) => finish.has(name))).toEqual(names);
     });

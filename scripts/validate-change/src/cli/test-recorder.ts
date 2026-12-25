@@ -21,10 +21,14 @@ const createProvider = (): CoverageProvider => {
       ({ ...session?.config.coverage, provider: 'custom', enabled: true, reporter: [], reportOnFailure: true }) as never,
     clean: () => {},
     onAfterSuiteRun: (finished) => {
-      if (session) runs.push(...describeRun(session, finished));
+      if (session) {
+        runs.push(...describeRun(session, finished));
+      }
     },
     generateCoverage: () => {
-      if (!session) return {};
+      if (!session) {
+        return {};
+      }
       const folder = session.config.coverage.reportsDirectory;
       mkdirSync(folder, { recursive: true });
       writeFileSync(path.join(folder, RUNS_FILE), JSON.stringify(keepPassed(session, runs)));

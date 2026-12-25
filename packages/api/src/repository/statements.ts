@@ -75,7 +75,9 @@ export class StatementsStore {
   }
 
   public async addEarlierPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<number> {
-    if (moves.length === 0) return 0;
+    if (moves.length === 0) {
+      return 0;
+    }
     const historyId = await this.earlierPotsAccount(accountId);
     for (let start = 0; start < moves.length; start += IMPORT_BATCH) {
       const rows = moves.slice(start, start + IMPORT_BATCH).flatMap((move) => bothSides({ statementRow: move, accountId, historyId }));
@@ -119,7 +121,9 @@ export class StatementsStore {
   private async earlierPotsAccount(accountId: string): Promise<string> {
     const known = (await this.repository.settings.getSetting<Record<string, string>>(EARLIER_POTS)) ?? {};
     const knownId = valueIfKnown(known, accountId);
-    if (knownId) return knownId;
+    if (knownId) {
+      return knownId;
+    }
     const { name, currency } = await this.repository.accounts.getAccount(accountId);
     const historyId = id();
     await this.database.insert(schema.accounts).values({

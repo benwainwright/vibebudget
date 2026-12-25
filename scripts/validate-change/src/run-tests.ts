@@ -29,10 +29,14 @@ export const splitByPasses = (tests: string[], { takeFingerprint, tools: { passe
 const rememberPasses = async (code: CheckedCode) => {
   const { tools, listFiles } = code;
   const found = describePasses(tools.takeRuns(tools.folderForRuns), code);
-  if (found.length === 0) return;
+  if (found.length === 0) {
+    return;
+  }
   const codeNow = await readCheckedCode(tools, listFiles);
   for (const pass of found) {
-    if (codeNow.takeFingerprint(pass) === pass.fingerprint) tools.passes.save(pass);
+    if (codeNow.takeFingerprint(pass) === pass.fingerprint) {
+      tools.passes.save(pass);
+    }
   }
 };
 

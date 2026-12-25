@@ -93,14 +93,20 @@ export class People {
       .set({ passwordHash, sessionVersion: sql`${users.sessionVersion} + 1` })
       .where(eq(users.id, id))
       .returning();
-    if (!person) throw new NotFoundError('User', id);
+    if (!person) {
+      throw new NotFoundError('User', id);
+    }
     return person;
   }
 
   public async remove(id: string): Promise<void> {
     const person = await this.find(id);
-    if (!person) throw new NotFoundError('User', id);
-    if (person.isAdmin) throw new BadRequestError('The admin can’t be removed');
+    if (!person) {
+      throw new NotFoundError('User', id);
+    }
+    if (person.isAdmin) {
+      throw new BadRequestError('The admin can’t be removed');
+    }
     await this.db.transaction(async (tx) => {
       await tx.delete(users).where(eq(users.id, id));
       await dropBudget(tx, budgetSchemaName(id));
@@ -143,6 +149,8 @@ export class People {
       .select({ id: users.id })
       .from(users)
       .where(eq(sql`lower(${users.name})`, name.toLowerCase()));
-    if (taken && taken.id !== id) throw new BadRequestError(`Someone is already called ${name}`);
+    if (taken && taken.id !== id) {
+      throw new BadRequestError(`Someone is already called ${name}`);
+    }
   }
 }

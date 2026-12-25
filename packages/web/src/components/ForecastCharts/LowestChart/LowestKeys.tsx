@@ -5,7 +5,9 @@ import { ON_HAND, TREND } from '../chart-style.ts';
 import { whole } from '../../../lib/format.ts';
 
 const direction = ({ perMonth }: LowestTrend) => {
-  if (perMonth === 0) return 'flat';
+  if (perMonth === 0) {
+    return 'flat';
+  }
   return `${perMonth > 0 ? 'up' : 'down'} ${whole(Math.abs(perMonth))} a month`;
 };
 

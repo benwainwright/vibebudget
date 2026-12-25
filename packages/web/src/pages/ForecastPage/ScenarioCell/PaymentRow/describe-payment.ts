@@ -6,12 +6,16 @@ import type { CellPayment } from '../../scenario/scenario.ts';
 const NOTES = { real: '', stopping: ' · stops or changes later', stopped: ' · removed' };
 
 const replacedBy = (item: CellPayment): string | null => {
-  if (item.kind === 'own') return item.payment.recurringId;
+  if (item.kind === 'own') {
+    return item.payment.recurringId;
+  }
   return item.kind === 'real' ? null : item.schedule.id;
 };
 
 const noteFor = ({ kind }: CellPayment, replaced: string | null) => {
-  if (kind !== 'own') return valueFor(NOTES, kind);
+  if (kind !== 'own') {
+    return valueFor(NOTES, kind);
+  }
   return replaced ? ' · changed' : ' · only in this scenario';
 };
 

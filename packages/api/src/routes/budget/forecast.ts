@@ -24,7 +24,9 @@ const BUDGETED_MONTHS = 3;
 type ForecastQuery = z.infer<typeof forecastQuerySchema>;
 
 function requireWithinReach(to: IsoDate | undefined, today: IsoDate): void {
-  if (!to || monthOf(to) <= addMonths(monthOf(today), MAX_FORECAST_MONTHS)) return;
+  if (!to || monthOf(to) <= addMonths(monthOf(today), MAX_FORECAST_MONTHS)) {
+    return;
+  }
   throw new BadRequestError(`A forecast looks at most ${String(MAX_FORECAST_MONTHS / MONTHS_PER_YEAR)} years ahead`);
 }
 

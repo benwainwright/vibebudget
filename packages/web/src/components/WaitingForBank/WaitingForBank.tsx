@@ -7,7 +7,9 @@ import { WaitingRow } from './WaitingRow.tsx';
 
 export function WaitingForBank() {
   const { list, opened, describe, open, close } = useWaitingForBank();
-  if (list.length === 0) return null;
+  if (list.length === 0) {
+    return null;
+  }
   return (
     <Card
       title={<CardTitle>Waiting for the bank</CardTitle>}

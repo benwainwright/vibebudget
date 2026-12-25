@@ -21,8 +21,12 @@ function take({ lots, amount, newest, from }: { lots: Lot[]; amount: Minor; newe
   let left = amount;
   const inTurn = newest ? lots.toReversed() : lots;
   for (const lot of inTurn) {
-    if (left <= 0) break;
-    if (!from(lot)) continue;
+    if (left <= 0) {
+      break;
+    }
+    if (!from(lot)) {
+      continue;
+    }
     const used = Math.min(lot.amount, left);
     lot.amount -= used;
     left -= used;
@@ -50,8 +54,11 @@ export class MoneyAges {
     for (const { categoryId, ...lot } of budgeted) {
       const known = recorded.get(lotKey(lot.month, categoryId)) ?? [];
       recorded.set(lotKey(lot.month, categoryId), known);
-      if (lot.amount > 0) known.push(lot);
-      else take({ lots: known, amount: -lot.amount, newest: true, from: () => true });
+      if (lot.amount > 0) {
+        known.push(lot);
+      } else {
+        take({ lots: known, amount: -lot.amount, newest: true, from: () => true });
+      }
     }
     for (const { month, categoryId, amount } of oldestFirst) {
       const known = take({
@@ -62,15 +69,20 @@ export class MoneyAges {
       }).toReversed();
       const date = [`${month}-01`, today, ...known.map((lot) => lot.date)].toSorted(inTextOrder)[0] as IsoDate;
       this.budget(categoryId, { month, date, amount: amount - total(known) });
-      for (const lot of known) this.budget(categoryId, lot);
+      for (const lot of known) {
+        this.budget(categoryId, lot);
+      }
     }
   }
 
   public budget(categoryId: string, lot: Lot): void {
     const lots = this.lots.get(categoryId) ?? [];
     this.lots.set(categoryId, lots);
-    if (lot.amount > 0) lots.push(lot);
-    else take({ lots, amount: -lot.amount, newest: true, from: ({ month }) => month <= lot.month });
+    if (lot.amount > 0) {
+      lots.push(lot);
+    } else {
+      take({ lots, amount: -lot.amount, newest: true, from: ({ month }) => month <= lot.month });
+    }
   }
 
   public spend({ categoryId, date, amount, onHand }: { categoryId: string; date: IsoDate; amount: Minor; onHand: Minor }): Spent {

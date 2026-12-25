@@ -75,7 +75,9 @@ describe('the sync that runs every minute', () => {
     await quickSync();
     const refresh = vi.spyOn(MonzoClient.prototype, 'refresh');
     const balance = vi.spyOn(MonzoClient.prototype, 'balance');
-    for (let time = 0; time < 3; time++) balance.mockRejectedValueOnce(new MonzoError(401, '{}'));
+    for (let time = 0; time < 3; time++) {
+      balance.mockRejectedValueOnce(new MonzoError(401, '{}'));
+    }
     later(MINUTE);
     expect(await quickSync()).toEqual([{ accountId: seeded.monzo, imported: 0 }]);
     expect(refresh).toHaveBeenCalledOnce();

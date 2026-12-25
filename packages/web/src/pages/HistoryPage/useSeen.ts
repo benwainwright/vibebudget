@@ -8,6 +8,8 @@ export function useSeen(isListed: boolean) {
   const latest = data?.runs.find((run) => run.status !== 'running')?.startedAt;
   const unseen = data?.unseen ?? 0;
   useEffect(() => {
-    if (isListed && latest && unseen > 0) markSeen(latest);
+    if (isListed && latest && unseen > 0) {
+      markSeen(latest);
+    }
   }, [isListed, latest, unseen, markSeen]);
 }

@@ -110,7 +110,9 @@ export class BudgetPage extends Component {
     await this.settled();
     await panel.getByRole('button', { name: `Delete ${name}` }).click();
     const popover = this.popover(warning);
-    if (moveTo) await this.pick({ within: popover, label: 'Move its transactions and money to', name: moveTo });
+    if (moveTo) {
+      await this.pick({ within: popover, label: 'Move its transactions and money to', name: moveTo });
+    }
     await popover.getByRole('button', { name: 'Delete' }).click();
     await expect(panel).toBeHidden();
   }
@@ -183,11 +185,19 @@ export class BudgetPage extends Component {
 
   public async setTarget({ name, amount, kind, due, once, refill }: Target) {
     const dialog = await this.openTarget(name);
-    if (kind) await dialog.getByText(kind, { exact: true }).click();
+    if (kind) {
+      await dialog.getByText(kind, { exact: true }).click();
+    }
     await dialog.getByLabel(kind === 'Custom' ? 'Amount' : 'I need').fill(amount);
-    if (refill) await this.pick({ within: dialog, label: 'Next month I want to', name: /^Refill up to/ });
-    if (due) await dialog.getByLabel('Due on').fill(due);
-    if (once) await dialog.getByRole('switch', { name: 'Repeat' }).click();
+    if (refill) {
+      await this.pick({ within: dialog, label: 'Next month I want to', name: /^Refill up to/ });
+    }
+    if (due) {
+      await dialog.getByLabel('Due on').fill(due);
+    }
+    if (once) {
+      await dialog.getByRole('switch', { name: 'Repeat' }).click();
+    }
     await dialog.getByRole('button', { name: 'Save target' }).click();
     await expect(dialog).toBeHidden();
   }

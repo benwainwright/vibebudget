@@ -6,7 +6,9 @@ import { useOverspent } from './useOverspent.ts';
 
 export function Overspent() {
   const { error, over } = useOverspent();
-  if (!error && over.length === 0) return null;
+  if (!error && over.length === 0) {
+    return null;
+  }
   return (
     <DashboardCard title="Overspent" extra={<Muted small>This month</Muted>}>
       {error ? (

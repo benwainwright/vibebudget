@@ -33,7 +33,9 @@ export function repeatDates({ anchor, repeat, from, to }: { anchor: IsoDate; rep
   const dates: IsoDate[] = [];
   let times = repeatsUntil({ anchor, repeat, from });
   for (let date = addRepeats({ date: anchor, repeat, times }); date <= to; date = addRepeats({ date: anchor, repeat, times: ++times })) {
-    if (date >= from) dates.push(date);
+    if (date >= from) {
+      dates.push(date);
+    }
   }
   return dates;
 }

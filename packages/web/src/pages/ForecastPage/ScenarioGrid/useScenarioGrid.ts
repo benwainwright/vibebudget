@@ -20,7 +20,9 @@ export function useScenarioGrid({ base, overlay, months }: Pick<ScenarioGridProp
     .filter((group) => group.categories.length > 0);
   const toggle = (id: string) => {
     const next = new Set(closed);
-    if (!next.delete(id)) next.add(id);
+    if (!next.delete(id)) {
+      next.add(id);
+    }
     setClosed(next);
   };
   return { closed, real, planned, groups, toggle };

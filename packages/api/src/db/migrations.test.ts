@@ -9,7 +9,9 @@ async function run(database: PGlite, isWanted: (name: string) => boolean) {
     isWanted(`${String(journal.entries.at(index)?.tag)}.sql`),
   );
   const statements = wanted.flatMap((migration) => migration.sql);
-  for (const statement of statements) await database.exec(statement);
+  for (const statement of statements) {
+    await database.exec(statement);
+  }
 }
 
 describe('moving schedules’ dates into their queries', () => {

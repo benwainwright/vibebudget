@@ -53,10 +53,18 @@ const findTestsUsingHelper = (changed: string, { importers }: TestableCode): Rel
 });
 
 const findTestsForFile = (changed: string, codebase: TestableCode): RelevantTests => {
-  if (isUnitTest(changed)) return { ...NO_TESTS, unitTests: [changed] };
-  if (isAppWideSetting(changed)) return findTestsOfWholeApp(changed, codebase);
-  if (!isAppCode(changed)) return NO_TESTS;
-  if (isTestHelper(changed)) return findTestsUsingHelper(changed, codebase);
+  if (isUnitTest(changed)) {
+    return { ...NO_TESTS, unitTests: [changed] };
+  }
+  if (isAppWideSetting(changed)) {
+    return findTestsOfWholeApp(changed, codebase);
+  }
+  if (!isAppCode(changed)) {
+    return NO_TESTS;
+  }
+  if (isTestHelper(changed)) {
+    return findTestsUsingHelper(changed, codebase);
+  }
   const { areas, reachesWholeApp } = findNearestAreas(changed, codebase.importers);
   const isUsedAcrossTheApp = areas.length > MOST_AREAS_FOR_ONE_FEATURE || (areas.length === 0 && reachesWholeApp);
   return isUsedAcrossTheApp ? findTestsOfWholeApp(changed, codebase) : findTestsOfAreas(areas, { changed, codebase });

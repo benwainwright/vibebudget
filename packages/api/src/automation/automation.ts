@@ -57,7 +57,9 @@ export class Automation {
   public async recategorise(ruleId: string): Promise<number> {
     const rules = await this.repository.rules.listRules();
     const rule = rules.find((candidate) => candidate.id === ruleId);
-    if (!rule?.categoryId) return 0;
+    if (!rule?.categoryId) {
+      return 0;
+    }
     const changes = recategorisedBy({
       rule,
       transactions: await this.repository.transactions.listTransactions(),
@@ -91,7 +93,9 @@ export class Automation {
 
   public async unsettlePayment(recurringId: string, due: IsoDate): Promise<void> {
     const transactionId = await this.repository.schedulePayments.unsettlePayment(recurringId, due);
-    if (transactionId === null) return;
+    if (transactionId === null) {
+      return;
+    }
     const [transaction, { recurring, names }] = await Promise.all([
       this.repository.transactions.getTransaction(transactionId),
       this.automations({ rulesToo: false }),

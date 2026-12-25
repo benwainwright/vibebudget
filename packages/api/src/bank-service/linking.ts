@@ -44,7 +44,9 @@ export class Linking {
     try {
       return await monzo.completeLink({ reference: id, externalId, code });
     } catch (error) {
-      if (!(error instanceof ApprovalPendingError)) await this.repository.bankLinks.updateBankLink(id, { status: 'failed' });
+      if (!(error instanceof ApprovalPendingError)) {
+        await this.repository.bankLinks.updateBankLink(id, { status: 'failed' });
+      }
       throw error;
     }
   }

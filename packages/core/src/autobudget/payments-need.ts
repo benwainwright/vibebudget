@@ -34,7 +34,9 @@ function countedPayments({ schedule, paid, today, nextEnd, ahead }: CountedPayme
 const longestGap = ({ frequency }: RecurringTransaction): number => (frequency === 'once' ? HORIZON_DAYS : longestPeriod(frequency));
 
 function addCost({ needed, cost, isNextMonths }: { needed: Needed; cost: Minor | null; isNextMonths: boolean }): Needed {
-  if (cost === null) return { ...needed, unknown: true };
+  if (cost === null) {
+    return { ...needed, unknown: true };
+  }
   return isNextMonths ? { ...needed, next: needed.next + cost } : { ...needed, now: needed.now + cost };
 }
 
@@ -47,7 +49,9 @@ export function paymentsNeed({ schedules, paid, today }: AutoBudgetInput, own: (
     const expected = payments({ schedule, from: addDays(`${monthOf(today)}-01`, -LATE_DAYS), to: ahead });
     const costs = expected.flatMap((payment) => costsByCategory(schedule, payment));
     for (const { categoryId } of costs) {
-      if (!totals.has(categoryId)) totals.set(categoryId, { now: 0, next: 0, unknown: false });
+      if (!totals.has(categoryId)) {
+        totals.set(categoryId, { now: 0, next: 0, unknown: false });
+      }
     }
     const counted = countedPayments({ schedule, paid: paid.get(schedule.id) ?? [], today, nextEnd, ahead });
     for (const payment of counted) {

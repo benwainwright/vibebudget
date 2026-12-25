@@ -44,10 +44,14 @@ interface RelativeFromInput {
 }
 
 function relativeFrom({ tokens, index, field }: RelativeFromInput): { used: number; partial: boolean } | null {
-  if (field === undefined || !['date', 'month'].includes(valueFor(QUERY_FIELDS, field).kind)) return null;
+  if (field === undefined || !['date', 'month'].includes(valueFor(QUERY_FIELDS, field).kind)) {
+    return null;
+  }
   const words = relativeWordsFrom(tokens, index);
   const read = readRelative(words);
-  if (read) return { used: read.used, partial: false };
+  if (read) {
+    return { used: read.used, partial: false };
+  }
   return index + words.length === tokens.length && canStartRelative(words) ? { used: words.length, partial: true } : null;
 }
 
@@ -62,20 +66,30 @@ function isField(token: QueryToken, next: QueryToken | undefined): boolean {
 const isOneOf = (token: QueryToken, keywords: readonly Keyword[]): boolean => keywords.some((keyword) => isKeyword(token, keyword));
 
 function readMark({ kind }: QueryToken, open: number): Reading | null {
-  if (kind === 'open') return { role: 'bracket', moves: { state: 'term', open: open + 1 } };
-  if (kind === 'close') return { role: 'bracket', moves: { state: 'next', open: Math.max(0, open - 1) } };
+  if (kind === 'open') {
+    return { role: 'bracket', moves: { state: 'term', open: open + 1 } };
+  }
+  if (kind === 'close') {
+    return { role: 'bracket', moves: { state: 'next', open: Math.max(0, open - 1) } };
+  }
   return kind === 'operator' ? { role: 'operator', moves: { state: 'value', field: undefined } } : null;
 }
 
 function readKeyword(token: QueryToken, next: QueryToken | undefined): Reading | null {
-  if (isStartOfOrder(token, next)) return { role: 'keyword', moves: { state: 'by' } };
+  if (isStartOfOrder(token, next)) {
+    return { role: 'keyword', moves: { state: 'by' } };
+  }
   return isOneOf(token, ['and', 'or', 'not']) ? { role: 'keyword', moves: { state: 'term' } } : null;
 }
 
 function readWord(token: QueryToken, next: QueryToken | undefined): Reading {
   const field = isField(token, next) ? fieldOf(token) : null;
-  if (field !== null) return { role: 'field', moves: { state: 'operator', field } };
-  if (token.kind === 'unknown' || token.unterminated) return { role: 'error', moves: { state: 'next' } };
+  if (field !== null) {
+    return { role: 'field', moves: { state: 'operator', field } };
+  }
+  if (token.kind === 'unknown' || token.unterminated) {
+    return { role: 'error', moves: { state: 'next' } };
+  }
   return { role: isWordOrString(token) ? 'text' : 'bracket', moves: { state: 'next' } };
 }
 
@@ -83,7 +97,9 @@ const readTerm = ({ token, next, open }: { token: QueryToken; next: QueryToken |
   readMark(token, open) ?? readKeyword(token, next) ?? readWord(token, next);
 
 function readOrder(token: QueryToken, state: 'by' | 'order-field' | 'direction' | 'end'): Reading {
-  if (state === 'by') return { role: 'keyword', moves: { state: 'order-field' } };
+  if (state === 'by') {
+    return { role: 'keyword', moves: { state: 'order-field' } };
+  }
   if (state === 'order-field') {
     return { role: ORDER_FIELDS.includes(lower(token.value) as TransactionSort) ? 'field' : 'error', moves: { state: 'direction' } };
   }
@@ -100,7 +116,9 @@ const readValue = (token: QueryToken, state: QueryState): Reading | null =>
   isWordOrString(token) ? { role: token.unterminated ? 'error' : 'value', moves: { state } } : null;
 
 function readListMark({ kind }: QueryToken): Reading | null {
-  if (kind === 'comma') return { role: 'bracket', moves: { state: 'list-value' } };
+  if (kind === 'comma') {
+    return { role: 'bracket', moves: { state: 'list-value' } };
+  }
   return kind === 'list-close' ? { role: 'bracket', moves: { state: 'next' } } : null;
 }
 
@@ -134,9 +152,13 @@ interface ReadRelativeDateInput {
 }
 
 function readRelativeDate({ tokens, index, position: { state, field } }: ReadRelativeDateInput): Reading | null {
-  if ((state !== 'value' && state !== 'list-value') || !isWordOrString(tokens.at(index) as QueryToken)) return null;
+  if ((state !== 'value' && state !== 'list-value') || !isWordOrString(tokens.at(index) as QueryToken)) {
+    return null;
+  }
   const relative = relativeFrom({ tokens, index, field });
-  if (!relative) return null;
+  if (!relative) {
+    return null;
+  }
   const after = state === 'value' ? 'next' : 'list-next';
   return { role: 'value', moves: { wordsLeft: relative.used - 1, ...(relative.partial ? { phraseStart: index } : { state: after }) } };
 }
@@ -144,8 +166,12 @@ function readRelativeDate({ tokens, index, position: { state, field } }: ReadRel
 function readToken({ tokens, index, position }: { tokens: readonly QueryToken[]; index: number; position: Position }): Reading {
   const token = tokens.at(index) as QueryToken;
   const { state, wordsLeft, open } = position;
-  if (wordsLeft > 0) return { role: 'value', moves: { wordsLeft: wordsLeft - 1 } };
-  if (state === 'by' || state === 'order-field' || state === 'direction' || state === 'end') return readOrder(token, state);
+  if (wordsLeft > 0) {
+    return { role: 'value', moves: { wordsLeft: wordsLeft - 1 } };
+  }
+  if (state === 'by' || state === 'order-field' || state === 'direction' || state === 'end') {
+    return readOrder(token, state);
+  }
   return readRelativeDate({ tokens, index, position }) ?? readClause(token, state) ?? readTerm({ token, next: tokens[index + 1], open });
 }
 
