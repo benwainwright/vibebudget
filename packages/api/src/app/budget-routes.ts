@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { accessTokenRoutes } from '../routes/access-tokens.ts';
-import { accountsRoutes } from '../routes/accounts/index.ts';
+import { accountsRoutes } from '../routes/accounts/accounts-routes.ts';
 import { bankRoutes } from '../routes/bank.ts';
-import { budgetRoutes } from '../routes/budget/index.ts';
+import { budgetRoutes } from '../routes/budget/budget-routes.ts';
 import { categoriesRoutes } from '../routes/categories.ts';
 import type { AppContext } from '../routes/context.ts';
 import { dataRoutes } from '../routes/data.ts';
@@ -11,8 +11,8 @@ import { potsRoutes } from '../routes/pots.ts';
 import { pushRoutes } from '../routes/push.ts';
 import { rulesRoutes } from '../routes/rules.ts';
 import { scenariosRoutes } from '../routes/scenarios.ts';
-import { schedulesRoutes } from '../routes/schedules/index.ts';
-import { transactionsRoutes } from '../routes/transactions/index.ts';
+import { schedulesRoutes } from '../routes/schedules/schedules-routes.ts';
+import { transactionsRoutes } from '../routes/transactions/transactions-routes.ts';
 
 export function budgetRoutesFor(context: AppContext) {
   return new Hono()

@@ -10,7 +10,8 @@ import {
   type ScheduleSuggestion,
   type Transaction,
 } from '@budget/core';
-import type { ImportedTransaction, Repository } from '../repository/index.ts';
+import type { ImportedTransaction } from '../repository/shared.ts';
+import type { Repository } from '../repository/repository.ts';
 import { changesToPending, changesToSaved, countChanges, recategorisedBy, type ApplyResult, type Automations } from './link-saved.ts';
 import { readQueryNames } from './names.ts';
 import { payeesToLookUp, prepareImport, withPayeeCategory } from './prepare-import.ts';

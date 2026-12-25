@@ -1,5 +1,5 @@
 import { toleranceDays, type RecurringTransaction } from './matching.ts';
-import { linesOf } from './budget/index.ts';
+import { linesOf } from './budget/compute-budget.ts';
 import { groupBy, inTextOrder } from './collections.ts';
 import type { Minor } from './money.ts';
 import { addDays, lastDayOf, monthOf, type IsoDate } from './month.ts';

@@ -2,7 +2,7 @@ const APP_WIDE_SETTINGS = new Set(['package.json', 'package-lock.json', 'vitest.
 const PACKAGE_WIDE_SETTING = /^packages\/[^/]+\/(?:[^/]+\.html|vite\.config\.ts|vitest\.config\.ts|package\.json)$/;
 const APP_ENTRY = /\/(?:app|main|server|vercel|mock-bank-server)\.tsx?$/i;
 
-export const REPOSITORY_ENTRY = 'packages/api/src/repository/index.ts';
+export const REPOSITORY_ENTRY = 'packages/api/src/repository/repository.ts';
 
 export const isUnitTest = (file: string): boolean => /\.test\.tsx?$/.test(file);
 

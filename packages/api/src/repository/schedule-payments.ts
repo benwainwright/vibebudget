@@ -22,7 +22,7 @@ import { and, eq, isNull, or, sql, lt, gt, gte, lte } from 'drizzle-orm';
 import { ON_BOOKS, STARTING_BALANCE_ID, toTransaction } from './shared.ts';
 import { wholePart } from './shared.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 function goingTheSameWay(amount: Minor | null) {
   if (amount === null) return undefined;

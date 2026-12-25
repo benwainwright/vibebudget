@@ -1,7 +1,8 @@
-import type { ScenarioOverlay } from '../schemas/index.ts';
+import type { ScenarioOverlay } from '../schemas/scenarios.ts';
 import { type ScenarioTarget, inMonthOrder, type ScenarioPayment } from './types.ts';
 import { type Month, type IsoDate, monthOf, addDays } from '../month.ts';
-import { type BudgetInput, isSnoozed } from '../budget/index.ts';
+import type { BudgetInput } from '../budget/types.ts';
+import { isSnoozed } from '../budget/target-in.ts';
 import { type RecurringTransaction, longestPeriod, toleranceDays } from '../matching.ts';
 
 import { SHORTEST_MONTH_DAYS } from '../units.ts';

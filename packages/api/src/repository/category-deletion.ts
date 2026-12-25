@@ -2,7 +2,7 @@ import { BadRequestError, NotFoundError } from '../errors.ts';
 import * as schema from '../db/schema.ts';
 import { eq, sql, and, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 export class CategoryDeletionStore {
   public constructor(

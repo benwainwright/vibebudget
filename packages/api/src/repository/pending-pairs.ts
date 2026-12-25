@@ -5,7 +5,7 @@ import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { SPLIT_CATEGORY_ID, originalPayee, canPairByItself, pairDistance, type PendingTransaction, type Transaction } from '@budget/core';
 import { NotFoundError, BadRequestError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 const isSameDirection = (first: { amount: number }, second: { amount: number }) => first.amount < 0 === second.amount < 0;
 

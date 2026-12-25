@@ -1,6 +1,7 @@
 import type { IsoDate, Minor } from '@budget/core';
 import { logEvent } from '../log.ts';
-import type { ImportedTransaction, Repository } from '../repository/index.ts';
+import type { ImportedTransaction } from '../repository/shared.ts';
+import type { Repository } from '../repository/repository.ts';
 
 interface BankReading {
   booked: readonly ImportedTransaction[];

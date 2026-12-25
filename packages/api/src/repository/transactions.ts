@@ -31,7 +31,7 @@ import {
   valueFor,
 } from '@budget/core';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 interface Sorting {
   sort: TransactionSort;

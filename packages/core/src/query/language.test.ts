@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tokenize } from './index.ts';
+import { tokenize } from './language.ts';
 
 describe('tokenize', () => {
   it('reads words, strings, operators and brackets, and marks what it can’t read', () => {

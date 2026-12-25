@@ -4,10 +4,6 @@ import { summariseMonths } from './months.ts';
 import { playForward, type PlayedForecast } from './play.ts';
 import { BALANCE_MONTHS, type Forecast, type ForecastDay, type ForecastInput } from './types.ts';
 
-export { BALANCE_MONTHS } from './types.ts';
-export { onHand } from './on-hand.ts';
-export type * from './types.ts';
-
 const MIN_TREND_MONTHS = 2;
 
 const later = (first: IsoDate, second: IsoDate): IsoDate => (first > second ? first : second);

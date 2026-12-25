@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dateBounds, similarPayments, parseQuery, parseRuleStatement } from '../index.ts';
-import { isQueryTextMatch } from './index.ts';
+import { isQueryTextMatch } from './match.ts';
 
 const canRead = (query: string) => parseQuery(query).ok;
 

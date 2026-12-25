@@ -2,9 +2,10 @@ import { monzoApp, seeded, link, send } from '../test/webhooks-fixtures.ts';
 import { queryOf } from '../test/query-of.ts';
 import { describe, afterEach, vi, expect, beforeEach, it } from 'vitest';
 import { inTextOrder } from '@budget/core';
-import { POT_SYNC_LOCK, PotSync } from '../pot-sync/index.ts';
+import { POT_SYNC_LOCK, PotSync } from '../pot-sync/pot-sync.ts';
 import { NOW } from '../test/now.ts';
-import { AutoBudgeter, type AutoBudgetRun } from '../auto-budget/index.ts';
+import { AutoBudgeter } from '../auto-budget/auto-budgeter.ts';
+import type { AutoBudgetRun } from '../auto-budget/types.ts';
 
 const assign = (categoryId: string, amount: number) => monzoApp.call('PUT', `/budget/2026-12/categories/${categoryId}`, { amount });
 

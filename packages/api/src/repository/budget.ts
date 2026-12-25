@@ -5,7 +5,7 @@ import { and, eq, sql, gte, lt, asc } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { ON_BOOKS } from './shared.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 interface MonthTotal {
   month: string;

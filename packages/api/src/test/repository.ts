@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import type { Database, DatabaseHandle } from '../db/client.ts';
 import { setUpPGlite } from '../db/open-pglite.ts';
 import { migrationsFolder } from './migrations-folder.ts';
-import { Repository } from '../repository/index.ts';
+import { Repository } from '../repository/repository.ts';
 
 const shared: { database?: Promise<DatabaseHandle> } = {};
 

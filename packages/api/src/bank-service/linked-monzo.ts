@@ -1,6 +1,7 @@
 import { BadRequestError, NotFoundError, ReconnectRequiredError } from '../errors.ts';
 import type { MonzoProvider } from '../monzo/provider.ts';
-import type { LinkedAccount, Repository } from '../repository/index.ts';
+import type { LinkedAccount } from '../repository/shared.ts';
+import type { Repository } from '../repository/repository.ts';
 
 export class LinkedMonzo {
   public constructor(

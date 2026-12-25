@@ -20,7 +20,7 @@ import { id, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './s
 import { BadRequestError, NotFoundError } from '../errors.ts';
 import { eq, and, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 const isRecategorised = ({ categoryId, transferAccountId }: UpdateTransactionInput): boolean =>
   categoryId !== undefined || transferAccountId !== undefined;

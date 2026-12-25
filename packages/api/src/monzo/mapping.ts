@@ -1,5 +1,5 @@
 import { toIsoDate } from '@budget/core';
-import type { ImportedTransaction } from '../repository/index.ts';
+import type { ImportedTransaction } from '../repository/shared.ts';
 import type { MonzoAccount, MonzoTransaction } from './types.ts';
 
 export function isBooked(transaction: MonzoTransaction): boolean {

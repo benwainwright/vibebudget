@@ -1,10 +1,11 @@
 import { attempt } from '../attempt.ts';
 import type { Minor, Pot } from '@budget/core';
-import { Automation } from '../automation/index.ts';
-import type { WatchedAccount } from '../bank-watch/index.ts';
+import { Automation } from '../automation/automation.ts';
+import type { WatchedAccount } from '../bank-watch/bank-watch.ts';
 import { messageOf } from '../errors.ts';
 import type { MonzoProvider } from '../monzo/provider.ts';
-import type { ImportedTransaction, LinkedAccount, Repository } from '../repository/index.ts';
+import type { ImportedTransaction, LinkedAccount } from '../repository/shared.ts';
+import type { Repository } from '../repository/repository.ts';
 import { AccountSync } from './account-sync.ts';
 import { LinkedMonzo } from './linked-monzo.ts';
 import { Linking } from './linking.ts';

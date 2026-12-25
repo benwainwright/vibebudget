@@ -1,4 +1,4 @@
-import type { ImportedTransaction } from '../repository/index.ts';
+import type { ImportedTransaction } from '../repository/shared.ts';
 import { isBooked, isPending, isStuckPending, mapTransaction } from './mapping.ts';
 import type { MonzoTransaction } from './types.ts';
 

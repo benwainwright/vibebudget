@@ -1,4 +1,5 @@
-import { isSnoozed, ruleFrom, targetIn, type BudgetInput } from '../budget/index.ts';
+import { isSnoozed, ruleFrom, targetIn } from '../budget/target-in.ts';
+import type { BudgetInput } from '../budget/types.ts';
 import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '../matching.ts';
 import type { Minor } from '../money.ts';
 import { addDays, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from '../month.ts';

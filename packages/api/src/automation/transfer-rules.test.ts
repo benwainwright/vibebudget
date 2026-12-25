@@ -1,8 +1,8 @@
 import { queryOf } from '../test/query-of.ts';
 import { describe, it, expect } from 'vitest';
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { Automation } from './index.ts';
-import type { ImportedTransaction } from '../repository/index.ts';
+import { Automation } from './automation.ts';
+import type { ImportedTransaction } from '../repository/shared.ts';
 import { testApp, seeded, spend, inAccount, patch } from '../test/transfers-fixtures.ts';
 
 describe('transfer rules', () => {

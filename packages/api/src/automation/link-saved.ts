@@ -10,7 +10,7 @@ import {
   type Rule,
   type Transaction,
 } from '@budget/core';
-import type { PendingLinks, TransactionLinks } from '../repository/index.ts';
+import type { PendingLinks, TransactionLinks } from '../repository/shared.ts';
 
 export interface Automations {
   rules: Rule[];

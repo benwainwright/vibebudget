@@ -7,7 +7,7 @@ import { type ImportedTransaction, IMPORT_BATCH, id, ON_BOOKS, daysApart, TRANSF
 import { isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID } from '@budget/core';
 import { NotFoundError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 interface ArrivedPayment {
   id: string;

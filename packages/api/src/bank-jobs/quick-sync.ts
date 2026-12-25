@@ -1,6 +1,7 @@
-import { QUIET_MS, RETRY_MS, type BankWatch, type Seen } from '../bank-watch/index.ts';
-import type { LinkedAccount } from '../repository/index.ts';
-import type { SyncResult } from '../bank-service/index.ts';
+import { QUIET_MS, RETRY_MS } from '../bank-watch/timing.ts';
+import type { BankWatch, Seen } from '../bank-watch/bank-watch.ts';
+import type { LinkedAccount } from '../repository/shared.ts';
+import type { SyncResult } from '../bank-service/types.ts';
 import { messageOf, ReconnectRequiredError } from '../errors.ts';
 import { withLock } from '../lock.ts';
 import { logEvent } from '../log.ts';

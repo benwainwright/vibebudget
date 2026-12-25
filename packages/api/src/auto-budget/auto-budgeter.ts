@@ -1,13 +1,13 @@
 import { attempt } from '../attempt.ts';
 import { autoBudget, groupBy, newlyOverfunded, toIsoDate, type AutoBudgetInput, type AutoBudgetResult, type Category } from '@budget/core';
 import { randomUUID } from 'node:crypto';
-import type { IncomeArrived, SyncResult } from '../bank-service/index.ts';
+import type { IncomeArrived, SyncResult } from '../bank-service/types.ts';
 import { BadRequestError, messageOf } from '../errors.ts';
 import { withLock } from '../lock.ts';
 import { logEvent } from '../log.ts';
-import type { PotSync } from '../pot-sync/index.ts';
-import type { Repository } from '../repository/index.ts';
-import type { Warnings } from '../warnings/index.ts';
+import type { PotSync } from '../pot-sync/pot-sync.ts';
+import type { Repository } from '../repository/repository.ts';
+import type { Warnings } from '../warnings/warnings.ts';
 import { runNotice } from './notice.ts';
 import { potMoves, RUN_TIMEOUT_MS, runRecord } from './run-record.ts';
 import type {

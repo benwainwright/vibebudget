@@ -7,7 +7,7 @@ import { NotFoundError, BadRequestError } from '../errors.ts';
 import type { IsoDate, Minor } from '@budget/core';
 import type { TransactionRow } from './shared.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 const isSpending = (categoryId: string | null): categoryId is string =>
   categoryId !== null && !(RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);

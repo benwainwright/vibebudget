@@ -2,7 +2,7 @@ import type { CategoryTarget, Month, TargetSnooze } from '@budget/core';
 import * as schema from '../db/schema.ts';
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 interface SetTargetInput {
   month: Month;

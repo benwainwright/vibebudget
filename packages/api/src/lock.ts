@@ -1,4 +1,4 @@
-import type { Repository } from './repository/index.ts';
+import type { Repository } from './repository/repository.ts';
 
 export interface LockTimes {
   holdMs: number;

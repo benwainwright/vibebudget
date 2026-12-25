@@ -2,7 +2,7 @@ import { perTest } from '../test/per-test.ts';
 import { gzipSync } from 'node:zlib';
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { EXPORT_FORMAT, EXPORT_VERSION } from './index.ts';
+import { EXPORT_FORMAT, EXPORT_VERSION } from './tables.ts';
 import { createTestApp } from '../test/test-app.ts';
 import { linkMonzo } from '../test/link-monzo.ts';
 

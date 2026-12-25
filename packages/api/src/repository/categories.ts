@@ -5,7 +5,7 @@ import { id } from './shared.ts';
 import { NotFoundError, BadRequestError } from '../errors.ts';
 import { reorder } from './reorder.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 export class CategoriesStore {
   public constructor(

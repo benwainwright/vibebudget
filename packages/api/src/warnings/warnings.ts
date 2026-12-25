@@ -1,5 +1,5 @@
 import { linesOf, onHand } from '@budget/core';
-import type { Repository } from '../repository/index.ts';
+import type { Repository } from '../repository/repository.ts';
 import { type PushSender, type PushSubscriptionRecord, type PushMessage, type WarningCard, WARNING_CARDS, type Warning } from './types.ts';
 import { HttpStatus } from '../http-status.ts';
 import { logEvent } from '../log.ts';

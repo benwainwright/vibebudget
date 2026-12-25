@@ -1,5 +1,5 @@
 import { MonzoClient } from '../monzo/client.ts';
-import { createMonzoMock } from '../monzo/mock-bank/index.ts';
+import { createMonzoMock } from '../monzo/mock-bank/create-monzo-mock.ts';
 import { NOW } from './now.ts';
 
 export function mockMonzo(today: () => Date = () => NOW, now: () => number = () => today().getTime()) {

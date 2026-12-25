@@ -1,7 +1,8 @@
 import { valueFor } from './lookup.ts';
 import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
-import { dateBounds, isQueryTextMatch, NO_NAMES, type QueryNames } from './query/index.ts';
+import { dateBounds } from './query/bounds.ts';
+import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
 import { addRepeats, longestRepeatDays, repeatDates, type Repeat, type RepeatUnit } from './repeats.ts';
 import type { ExpectedPayment } from './types.ts';
 import { SHORTEST_MONTH_DAYS } from './units.ts';

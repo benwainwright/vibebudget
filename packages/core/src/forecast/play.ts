@@ -1,4 +1,4 @@
-import { autoBudget } from '../autobudget/index.ts';
+import { autoBudget } from '../autobudget/auto-budget.ts';
 import type { Minor } from '../money.ts';
 import { MoneyAges, type Spent } from '../money-age.ts';
 import { addDays, addMonths, monthOf, type IsoDate } from '../month.ts';

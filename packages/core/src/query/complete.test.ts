@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completeQuery, highlightQuery } from './index.ts';
+import { completeQuery, highlightQuery } from './complete.ts';
 
 describe('highlightQuery', () => {
   it('colours each part by what it is, and marks the error', () => {

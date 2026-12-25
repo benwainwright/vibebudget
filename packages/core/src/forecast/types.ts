@@ -1,4 +1,4 @@
-import type { BudgetInput } from '../budget/index.ts';
+import type { BudgetInput } from '../budget/types.ts';
 import type { RecurringTransaction } from '../matching.ts';
 import type { Budgeted } from '../money-age.ts';
 import type { Minor } from '../money.ts';

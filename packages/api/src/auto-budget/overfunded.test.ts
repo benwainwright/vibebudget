@@ -4,7 +4,7 @@ import { webhookSecret } from '../auth.ts';
 import { linkMonzo } from '../test/link-monzo.ts';
 import { describe, it, expect, vi } from 'vitest';
 import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
-import { AUTO_BUDGET_LOCK } from './index.ts';
+import { AUTO_BUDGET_LOCK } from './auto-budgeter.ts';
 import { testApp, assigned, runs } from '../test/autobudget-fixtures.ts';
 
 const spend = (name: string, amount: string) =>

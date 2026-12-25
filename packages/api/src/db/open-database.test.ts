@@ -130,7 +130,7 @@ describe('openDatabase', () => {
 
   it('stores embedded Postgres on disk when given a directory', async () => {
     const { openDatabase } = await import('./open-database.ts');
-    const { Repository } = await import('../repository/index.ts');
+    const { Repository } = await import('../repository/repository.ts');
     const directory = mkdtempSync(path.join(tmpdir(), 'budget-'));
     try {
       let handle = await openDatabase(directory, migrationsFolder);

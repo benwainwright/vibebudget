@@ -1,5 +1,5 @@
 import type { Pot, PotPlan, PotSettings } from '@budget/core';
-import type { PotTransferRecord } from '../repository/index.ts';
+import type { PotTransferRecord } from '../repository/shared.ts';
 
 export interface PotAccount {
   id: string;

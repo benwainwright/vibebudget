@@ -1,14 +1,10 @@
-import type { BudgetInput } from '../budget/index.ts';
+import type { BudgetInput } from '../budget/types.ts';
 import { groupBy } from '../collections.ts';
 import { sum } from '../money.ts';
 import { payDaysAfter } from './horizon.ts';
 import { overfunded } from './overfunded.ts';
 import { AutoBudgetPlan } from './plan.ts';
 import type { AutoBudgetInput, AutoBudgetResult, AutoBudgetStep } from './types.ts';
-
-export { periodMonth } from './horizon.ts';
-export { newlyOverfunded } from './overfunded.ts';
-export type * from './types.ts';
 
 function totalsByMonthAndCategory(steps: readonly AutoBudgetStep[]): AutoBudgetResult['assignments'] {
   const byMonthAndCategory = groupBy(steps, ({ month, categoryId }) => `${month}|${categoryId}`);

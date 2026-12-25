@@ -13,11 +13,12 @@ import {
   type PotSettingsInput,
   type PotTransfer,
 } from '@budget/core';
-import type { BankService } from '../bank-service/index.ts';
+import type { BankService } from '../bank-service/bank-service.ts';
 import { BadRequestError, messageOf } from '../errors.ts';
 import { log } from '../log.ts';
 import { withLock } from '../lock.ts';
-import type { PotTransferRecord, Repository } from '../repository/index.ts';
+import type { PotTransferRecord } from '../repository/shared.ts';
+import type { Repository } from '../repository/repository.ts';
 
 import type { PaymentMade, PotGroup, PotList, PotStatus, PotSyncResult } from './types.ts';
 

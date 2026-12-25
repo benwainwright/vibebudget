@@ -12,7 +12,7 @@ import {
   type PaymentPart,
   type RecurringTransaction,
 } from './matching.ts';
-import { dateBounds } from './query/index.ts';
+import { dateBounds } from './query/bounds.ts';
 import type { ExpectedPayment } from './types.ts';
 
 type Schedule = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> &

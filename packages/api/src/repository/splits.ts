@@ -6,7 +6,7 @@ import { inArray, asc, and, eq, isNotNull } from 'drizzle-orm';
 import { BadRequestError } from '../errors.ts';
 import { id, type TransactionRow, toTransaction } from './shared.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 interface AddPartInput {
   transaction: TransactionRow;

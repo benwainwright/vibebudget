@@ -1,4 +1,5 @@
-import { computeBudget, linesOf, type BudgetInput } from './budget/index.ts';
+import { computeBudget, linesOf } from './budget/compute-budget.ts';
+import type { BudgetInput } from './budget/types.ts';
 import { groupBy } from './collections.ts';
 import { valueIfKnown } from './lookup.ts';
 import { sum, type Minor } from './money.ts';

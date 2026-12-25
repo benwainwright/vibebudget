@@ -1,10 +1,10 @@
 import { queryOf } from '../test/query-of.ts';
 import { describe, it, vi, expect } from 'vitest';
-import type { ImportedTransaction } from './index.ts';
+import type { ImportedTransaction } from './shared.ts';
 import { TransfersStore } from './transfers.ts';
 import { errorIn } from '../test/call-api.ts';
 import { TRANSFER_PAYEE_FIXED, inTextOrder } from '@budget/core';
-import { Automation } from '../automation/index.ts';
+import { Automation } from '../automation/automation.ts';
 import { testApp, seeded, spend, inAccount, patch } from '../test/transfers-fixtures.ts';
 
 describe('a transfer from the bank', () => {

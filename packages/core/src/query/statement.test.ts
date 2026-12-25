@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completeStatement, formatRuleStatement, highlightStatement, parseRuleStatement } from './index.ts';
+import { completeStatement, formatRuleStatement, highlightStatement, parseRuleStatement } from './statement.ts';
 
 const read = (text: string) => {
   const parsed = parseRuleStatement(text);

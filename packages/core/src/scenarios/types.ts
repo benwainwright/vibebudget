@@ -1,5 +1,5 @@
-import type { ScenarioOverlay } from '../schemas/index.ts';
-import type { BudgetInput } from '../budget/index.ts';
+import type { ScenarioOverlay } from '../schemas/scenarios.ts';
+import type { BudgetInput } from '../budget/types.ts';
 import type { RecurringTransaction } from '../matching.ts';
 import { inTextOrder } from '../collections.ts';
 import type { BudgetCategoryLine } from '../types.ts';

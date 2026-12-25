@@ -6,9 +6,9 @@ import { addToTotal } from '../collections.ts';
 import type { BudgetCategoryLine } from '../types.ts';
 import { type ScenarioCell, type ScenarioBase, type ScenarioMonth, PREFIX, scenarioId } from './types.ts';
 import { isShortTarget } from '../targets.ts';
-import type { ScenarioOverlay } from '../schemas/index.ts';
+import type { ScenarioOverlay } from '../schemas/scenarios.ts';
 import { applyScenario } from './apply.ts';
-import { linesOf, computeBudget } from '../budget/index.ts';
+import { linesOf, computeBudget } from '../budget/compute-budget.ts';
 
 export const paymentsIn = (schedule: RecurringTransaction, month: Month) =>
   payments({ schedule, from: `${month}-01`, to: lastDayOf(month) }).filter((payment) => payment.due >= startOf(schedule));

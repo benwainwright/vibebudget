@@ -5,7 +5,7 @@ import { sql, eq, asc, and, gte } from 'drizzle-orm';
 import { ON_BOOKS, id } from './shared.ts';
 import { NotFoundError, BadRequestError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 type LinkedBank = NonNullable<Account['bank']>;
 

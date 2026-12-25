@@ -6,7 +6,7 @@ import type { budgetRoutesFor } from './app/budget-routes.ts';
 import { openBudgets } from './app/open-budgets.ts';
 import { requireSignIn } from './app/require-sign-in.ts';
 import { authRoutes } from './routes/auth.ts';
-import { backgroundRoutes } from './routes/background/index.ts';
+import { backgroundRoutes } from './routes/background/background-routes.ts';
 import type { AppDependencies } from './routes/context.ts';
 import { peopleRoutes, type SignedIn } from './routes/people.ts';
 

@@ -4,7 +4,7 @@ import { eq, and, sql, isNull, or } from 'drizzle-orm';
 import type { Account } from '@budget/core';
 import { NotFoundError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 export class BankLinksStore {
   public constructor(

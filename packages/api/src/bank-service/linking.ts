@@ -1,5 +1,6 @@
 import { ApprovalPendingError } from '../errors.ts';
-import type { BankLink, Repository } from '../repository/index.ts';
+import type { BankLink } from '../repository/shared.ts';
+import type { Repository } from '../repository/repository.ts';
 import type { LinkedMonzo } from './linked-monzo.ts';
 
 interface LinkingParts {

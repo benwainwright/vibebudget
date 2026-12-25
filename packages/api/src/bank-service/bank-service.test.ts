@@ -1,7 +1,7 @@
 import { textMatching } from '../test/matchers.ts';
 import { perTest } from '../test/per-test.ts';
 import { describe, expect, it } from 'vitest';
-import { BankService } from './index.ts';
+import { BankService } from './bank-service.ts';
 import type { AccountReading, MonzoProvider, ReadInput } from '../monzo/provider.ts';
 import { createRepository } from '../test/repository.ts';
 import { NOW } from '../test/now.ts';

@@ -21,7 +21,7 @@ import {
 import { SHOWN_PAYEE } from './shared.ts';
 import { BadRequestError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 const escaped = (text: string): string => text.replaceAll(/["\\]/g, (mark) => `\\${mark}`);
 

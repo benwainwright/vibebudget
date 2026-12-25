@@ -1,7 +1,8 @@
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { areSecretsEqual } from '../../auth.ts';
-import type { BankJobs } from '../../bank-jobs/index.ts';
-import { RETRY_MS, type BankWatch } from '../../bank-watch/index.ts';
+import type { BankJobs } from '../../bank-jobs/bank-jobs.ts';
+import { RETRY_MS } from '../../bank-watch/timing.ts';
+import type { BankWatch } from '../../bank-watch/bank-watch.ts';
 import { messageOf } from '../../errors.ts';
 import { HttpStatus } from '../../http-status.ts';
 import { logEvent } from '../../log.ts';

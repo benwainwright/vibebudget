@@ -28,28 +28,6 @@ import { AccessTokensStore } from './access-tokens.ts';
 import { HistoryStore } from './history.ts';
 import { ScenariosStore } from './scenarios.ts';
 
-export type { HistoryRow } from './history.ts';
-export type { RecurringMatch } from './schedules.ts';
-export { ACCESS_TOKEN_PREFIX, accessTokenPerson } from './access-tokens.ts';
-export { claimEach } from './claim-each.ts';
-export { STARTING_BALANCE_ID } from './shared.ts';
-export type {
-  BankLink,
-  ImportedTransaction,
-  LinkedAccount,
-  NewBankLink,
-  NewLinkedAccount,
-  PendingKey,
-  PendingLinks,
-  PotAccountRow,
-  PotTransferRecord,
-  TagCount,
-  TransactionFilter,
-  TransactionLinks,
-  TransactionOrder,
-  TransactionPage,
-} from './shared.ts';
-
 export class Repository extends OnDatabase {
   public readonly accounts = new AccountsStore(this.database, this);
   public readonly bankLinks = new BankLinksStore(this.database, this);

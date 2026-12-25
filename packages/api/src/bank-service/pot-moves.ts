@@ -1,5 +1,6 @@
 import { MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate, omit } from '@budget/core';
-import { claimEach, type ImportedTransaction } from '../repository/index.ts';
+import { claimEach } from '../repository/claim-each.ts';
+import type { ImportedTransaction } from '../repository/shared.ts';
 
 export const POT_PAYMENT_DAYS = 3;
 

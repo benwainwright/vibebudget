@@ -1,4 +1,6 @@
-import { computeBudget, isSnoozed, linesOf, ruleFrom, targetIn, type BudgetInput } from '../budget/index.ts';
+import { computeBudget, linesOf } from '../budget/compute-budget.ts';
+import { isSnoozed, ruleFrom, targetIn } from '../budget/target-in.ts';
+import type { BudgetInput } from '../budget/types.ts';
 import type { Minor } from '../money.ts';
 import { addMonths, type Month } from '../month.ts';
 import { isShortTarget, isLeftoverCounted, targetMonth, type TargetFunding, type TargetRule } from '../targets.ts';

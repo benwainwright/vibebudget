@@ -1,4 +1,5 @@
-import { computeBudget, linesOf, type BudgetInput } from '../budget/index.ts';
+import { computeBudget, linesOf } from '../budget/compute-budget.ts';
+import type { BudgetInput } from '../budget/types.ts';
 import type { Minor } from '../money.ts';
 import { monthOf, type IsoDate, type Month } from '../month.ts';
 import type { BudgetCategoryLine } from '../types.ts';

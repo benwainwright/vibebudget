@@ -1,6 +1,6 @@
 import type { AutoBudgetInput, AutoBudgetPeriod, AutoBudgetResult, AutoBudgetStep, Minor } from '@budget/core';
-import type { IncomeArrived } from '../bank-service/index.ts';
-import type { PotSyncResult } from '../pot-sync/index.ts';
+import type { IncomeArrived } from '../bank-service/types.ts';
+import type { PotSyncResult } from '../pot-sync/types.ts';
 
 export interface AutoBudgetRun extends AutoBudgetResult {
   id: string;

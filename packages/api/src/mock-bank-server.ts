@@ -1,7 +1,7 @@
 import { log } from './log.ts';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { createMonzoMock } from './monzo/mock-bank/index.ts';
+import { createMonzoMock } from './monzo/mock-bank/create-monzo-mock.ts';
 
 const DEFAULT_PORT = 4010;
 

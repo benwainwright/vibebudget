@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isQueryMatch, parseQuery, type QueryNode, type Searchable } from './index.ts';
+import { isQueryMatch, type Searchable } from './match.ts';
+import { parseQuery } from './parse.ts';
+import type { QueryNode } from './nodes.ts';
 
 const names = {
   accounts: new Map([['acc-1', 'Current']]),

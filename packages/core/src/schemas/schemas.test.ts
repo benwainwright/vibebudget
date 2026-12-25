@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  updateRecurringSchema,
-  updateRuleSchema,
-  newAccountSchema,
-  newTransactionSchema,
-  isoDateSchema,
-  monthSchema,
-  moveMoneySchema,
-  startBankLinkSchema,
-  targetSchema,
-} from './index.ts';
+import { updateRecurringSchema } from './schedules.ts';
+import { updateRuleSchema } from './rules.ts';
+import { newAccountSchema, startBankLinkSchema } from './accounts.ts';
+import { newTransactionSchema } from './transactions.ts';
+import { isoDateSchema, monthSchema } from './fields.ts';
+import { moveMoneySchema } from './categories.ts';
+import { targetSchema } from './targets.ts';
 
 const isAccepted = (target: Record<string, unknown>) => targetSchema.safeParse({ amount: 1000, ...target }).success;
 

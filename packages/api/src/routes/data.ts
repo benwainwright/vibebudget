@@ -1,5 +1,5 @@
 import { type Context, Hono } from 'hono';
-import { parseExport } from '../data-transfer/index.ts';
+import { parseExport } from '../data-transfer/parse-export.ts';
 import { BadRequestError } from '../errors.ts';
 import type { AppContext } from './context.ts';
 import { uploadedText } from './upload.ts';

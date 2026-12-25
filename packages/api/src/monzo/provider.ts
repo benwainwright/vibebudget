@@ -3,7 +3,7 @@ import { potPaymentsIn, type PotPayments } from './pot-payments.ts';
 import { MS_PER_DAY, sum, type Minor, type Pot } from '@budget/core';
 import { log, logEvent } from '../log.ts';
 import { ApprovalPendingError } from '../errors.ts';
-import type { ImportedTransaction } from '../repository/index.ts';
+import type { ImportedTransaction } from '../repository/shared.ts';
 import type { TokenStore } from '../token-store.ts';
 import { MonzoError } from './monzo-error.ts';
 import type { MonzoClient } from './client.ts';

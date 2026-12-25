@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createMonzoMock } from './index.ts';
+import { createMonzoMock } from './create-monzo-mock.ts';
 import { mockMonzo } from '../../test/mock-monzo.ts';
 import type { MonzoTransaction } from '../types.ts';
 import { MonzoProvider } from '../provider.ts';

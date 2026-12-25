@@ -22,7 +22,7 @@ test.each([
 });
 
 test('knows the files that hold the app together', () => {
-  expect(['packages/web/src/App.tsx', 'packages/api/src/repository/index.ts'].every((file) => isAppEntry(file))).toBe(true);
+  expect(['packages/web/src/App.tsx', 'packages/api/src/repository/repository.ts'].every((file) => isAppEntry(file))).toBe(true);
   expect(isAppEntry('packages/api/src/rules/index.ts')).toBe(false);
 });
 

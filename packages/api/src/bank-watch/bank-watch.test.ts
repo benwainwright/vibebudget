@@ -1,6 +1,8 @@
 import { describe, beforeEach, vi, it, expect, afterEach } from 'vitest';
 import { MonzoClient } from '../monzo/client.ts';
-import { memoryStore, BankWatch, quietMinute } from './index.ts';
+import { memoryStore } from './store.ts';
+import { BankWatch } from './bank-watch.ts';
+import { quietMinute } from './quiet-minute.ts';
 import { MonzoError } from '../monzo/monzo-error.ts';
 import { MINUTE } from '../test/quick-sync-fixtures.ts';
 

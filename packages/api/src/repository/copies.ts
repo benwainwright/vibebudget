@@ -1,5 +1,7 @@
 import * as schema from '../db/schema.ts';
-import { type ExportFile, exportData, type ImportSummary, importData } from '../data-transfer/index.ts';
+import type { ExportFile, ImportSummary } from '../data-transfer/tables.ts';
+import { exportData } from '../data-transfer/export-data.ts';
+import { importData } from '../data-transfer/import-data.ts';
 import type { Database } from '../db/client.ts';
 
 export class CopiesStore {

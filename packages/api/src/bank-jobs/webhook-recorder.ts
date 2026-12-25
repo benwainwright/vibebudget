@@ -2,8 +2,8 @@ import { messageOf } from '../errors.ts';
 import { logEvent } from '../log.ts';
 import { mapTransaction } from '../monzo/mapping.ts';
 import type { MonzoTransaction } from '../monzo/types.ts';
-import type { ImportedTransaction, LinkedAccount } from '../repository/index.ts';
-import type { SyncResult } from '../bank-service/index.ts';
+import type { ImportedTransaction, LinkedAccount } from '../repository/shared.ts';
+import type { SyncResult } from '../bank-service/types.ts';
 import type { JobContext } from './context.ts';
 import { repayFromPot } from './repay.ts';
 import {

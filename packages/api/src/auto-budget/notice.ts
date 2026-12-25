@@ -1,6 +1,6 @@
 import { formatMoney } from '@budget/core';
-import type { IncomeArrived } from '../bank-service/index.ts';
-import type { PushMessage } from '../warnings/index.ts';
+import type { IncomeArrived } from '../bank-service/types.ts';
+import type { PushMessage } from '../warnings/types.ts';
 import type { AutoBudgetRun, OverfundedCategory } from './types.ts';
 
 function whatItDid({ assigned, freed }: AutoBudgetRun): string {

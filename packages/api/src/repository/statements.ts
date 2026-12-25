@@ -4,7 +4,7 @@ import * as schema from '../db/schema.ts';
 import { eq, and } from 'drizzle-orm';
 import { id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 const EARLIER_POTS = 'earlier-pot-moves';
 

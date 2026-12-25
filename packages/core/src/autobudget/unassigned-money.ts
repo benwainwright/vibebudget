@@ -1,4 +1,5 @@
-import { computeBudget, type BudgetInput } from '../budget/index.ts';
+import { computeBudget } from '../budget/compute-budget.ts';
+import type { BudgetInput } from '../budget/types.ts';
 import { inTextOrder } from '../collections.ts';
 import { sum, type Minor } from '../money.ts';
 import { addMonths, monthRange, type Month } from '../month.ts';

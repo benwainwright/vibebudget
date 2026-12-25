@@ -2,7 +2,7 @@ import { type Assignment, type Month, INCOME_CATEGORY_ID, type IsoDate, monthOf 
 import * as schema from '../db/schema.ts';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 interface MoveMoneyInput {
   month: Month;

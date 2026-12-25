@@ -1,7 +1,7 @@
-import type { PotTransferRecord } from '../repository/index.ts';
+import type { PotTransferRecord } from '../repository/shared.ts';
 import { describe, it, expect } from 'vitest';
 import type { PotPlan } from '@budget/core';
-import { potMoves } from './index.ts';
+import { potMoves } from './run-record.ts';
 
 const made = ({ potId, amount, error = null }: { potId: string; amount: number; error?: string | null }) =>
   ({ potId, amount, error, status: error ? 'failed' : 'done' }) as PotTransferRecord;

@@ -12,7 +12,7 @@ import {
 import * as schema from '../db/schema.ts';
 import { inArray, type SQL, sql } from 'drizzle-orm';
 import { id } from './shared.ts';
-import type { SavedRun } from '../auto-budget/index.ts';
+import type { SavedRun } from '../auto-budget/run-record.ts';
 import type { Database } from '../db/client.ts';
 
 export type HistoryRow = { id: string; at: string } & (

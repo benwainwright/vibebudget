@@ -6,9 +6,6 @@ import { categoryLine, type MonthView } from './category-line.ts';
 import { Ledger } from './ledger.ts';
 import type { BudgetInput } from './types.ts';
 
-export { isSnoozed, ruleFrom, targetIn } from './target-in.ts';
-export type { BudgetInput } from './types.ts';
-
 type Totals = Record<'assigned' | 'activity' | 'available', Minor>;
 
 const totalsOf = (lines: readonly Totals[]): Totals => ({

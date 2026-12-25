@@ -150,7 +150,7 @@ describe('pots', () => {
     await linkMonzo(monzoApp);
     await setUpBudget();
     await monzoApp.call('PATCH', '/pots/settings', { enabled: true });
-    const { POT_SYNC_LOCK } = await import('./index.ts');
+    const { POT_SYNC_LOCK } = await import('./pot-sync.ts');
     const wait = POT_SYNC_LOCK.waitMs;
     POT_SYNC_LOCK.waitMs = 0;
     try {

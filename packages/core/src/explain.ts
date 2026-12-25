@@ -1,5 +1,5 @@
 import { isRecognised, type Matchable, type RecurringTransaction, type Rule } from './matching.ts';
-import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/index.ts';
+import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
 import { SPLIT_CATEGORY_ID } from './types.ts';
 
 export type ScheduleOutcome = 'sets-category' | 'links-only' | 'earlier-schedule';

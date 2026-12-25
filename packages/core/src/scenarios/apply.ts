@@ -1,10 +1,10 @@
 import { type IsoDate, addMonths, addDays, monthOf } from '../month.ts';
 import type { CategoryTarget, TargetSnooze, Category } from '../types.ts';
 import { type ScenarioTarget, inMonthOrder, type ScenarioPayment, scenarioId, type ScenarioBase } from './types.ts';
-import { targetIn, ruleFrom } from '../budget/index.ts';
-import type { ScenarioOverlay } from '../schemas/index.ts';
+import { targetIn, ruleFrom } from '../budget/target-in.ts';
+import type { ScenarioOverlay } from '../schemas/scenarios.ts';
 import type { RecurringTransaction } from '../matching.ts';
-import { boundedQuery } from '../query/index.ts';
+import { boundedQuery } from '../query/bounds.ts';
 import type { ScheduleMatch } from '../scheduled.ts';
 import { isShortTarget } from '../targets.ts';
 

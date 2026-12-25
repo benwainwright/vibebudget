@@ -1,7 +1,8 @@
 import { valueFor } from './lookup.ts';
 import type { Minor } from './money.ts';
 import type { IsoDate } from './month.ts';
-import { amountClauses, quoteValue } from './query/index.ts';
+import { amountClauses } from './query/build.ts';
+import { quoteValue } from './query/complete.ts';
 
 export type TextField = 'payee' | 'memo' | 'either';
 

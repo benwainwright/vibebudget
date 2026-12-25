@@ -1,12 +1,13 @@
 import { createApp } from './app.ts';
-import { BankService } from './bank-service/index.ts';
-import { BankWatch, memoryStore, type WatchStore } from './bank-watch/index.ts';
+import { BankService } from './bank-service/bank-service.ts';
+import { BankWatch } from './bank-watch/bank-watch.ts';
+import { memoryStore, type WatchStore } from './bank-watch/store.ts';
 import type { Config } from './config.ts';
 import { openDatabase } from './db/open-database.ts';
 import { MonzoClient } from './monzo/client.ts';
 import { MonzoProvider } from './monzo/provider.ts';
 import { People, type Person } from './people.ts';
-import { Repository } from './repository/index.ts';
+import { Repository } from './repository/repository.ts';
 import { EncryptedTokenStore } from './token-store.ts';
 
 export const createWatch = (config: Config, store: WatchStore): BankWatch | null =>

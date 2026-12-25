@@ -72,6 +72,9 @@ Do not report work as deployed until deployment is verified.
 - Prefer composition over inheritance.
 - Avoid deep inheritance hierarchies.
 - Follow existing architectural boundaries and conventions.
+- Use `index.ts` only as a package's public entry point
+  (`packages/core/src/index.ts` and `packages/api/src/index.ts`).
+  Name every other file after what it contains.
 
 ### TypeScript
 
@@ -94,7 +97,7 @@ Do not report work as deployed until deployment is verified.
 - Every custom hook must have its own test suite.
 - Components should primarily contain declarative markup,
   consuming behaviour exposed by their associated hook.
-- Co-locate each component, its hook, styles and tests
+- Co-locate each component, its hook and its styles
   in a dedicated directory.
 - Decompose large components into focused subcomponents.
 - Do not introduce unnecessary hooks for purely

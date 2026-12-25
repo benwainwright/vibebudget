@@ -2,7 +2,7 @@ import { SECONDS_PER_DAY } from '@budget/core';
 import { fileURLToPath } from 'node:url';
 import { getRequestListener } from '@hono/node-server';
 import { getCache } from '@vercel/functions';
-import { quietMinute } from './bank-watch/index.ts';
+import { quietMinute } from './bank-watch/quiet-minute.ts';
 import { bootstrap, createWatch } from './bootstrap.ts';
 import { loadConfig } from './config.ts';
 import { startOnce } from './start-once.ts';

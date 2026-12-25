@@ -13,7 +13,7 @@ import { asc, sql, eq, and } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '../errors.ts';
 import { reorder } from './reorder.ts';
 import type { Database } from '../db/client.ts';
-import type { Repository } from './index.ts';
+import type { Repository } from './repository.ts';
 
 export class RulesStore {
   public constructor(
