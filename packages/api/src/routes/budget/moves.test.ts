@@ -1,0 +1,89 @@
+import { describe, it, expect } from 'vitest';
+import { INCOME_CATEGORY_ID } from '@budget/core';
+import { errorIn } from '../../test/call-api.ts';
+import { testApp, seedBudget } from '../../test/app-fixtures.ts';
+
+describe('budget', () => {
+  it('moves money between categories', async () => {
+    const { rent, games } = await seedBudget();
+    await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100_000 });
+    const moved = await testApp.call('POST', '/budget/2026-12/move', {
+      fromCategoryId: rent.id,
+      toCategoryId: games.id,
+      amount: 2500,
+    });
+    expect(moved.status).toBe(200);
+    const budget = await testApp.call.body('GET', '/budget/2026-12');
+    expect(budget.groups[0]!.categories[0]!.assigned).toBe(97_500);
+    expect(budget.groups[1]!.categories[0]!.assigned).toBe(2500);
+  });
+
+  it('puts a month’s assigned money back in Ready to Assign', async () => {
+    const { rent, power } = await seedBudget();
+    await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100_000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
+    await testApp.call('PUT', `/budget/2027-01/categories/${rent.id}`, { amount: 1000 });
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset')).toBe(200);
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('assigned', 0);
+    expect(await testApp.call.body('GET', '/budget/2027-01')).toHaveProperty('assigned', 1000);
+  });
+
+  it('leaves nothing available: unspent money goes back to Ready to Assign, and overspending comes out of it', async () => {
+    const { rent, power, account } = await seedBudget();
+    await testApp.call('PUT', `/budget/2026-11/categories/${power.id}`, { amount: 2000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100_000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
+    await testApp.call('POST', '/transactions', {
+      accountId: account.id,
+      date: '2026-12-05',
+      amount: -30_000,
+      payee: 'Landlord',
+      categoryId: rent.id,
+    });
+    await testApp.call('POST', '/transactions', {
+      accountId: account.id,
+      date: '2026-12-06',
+      amount: -9000,
+      payee: 'Power Co',
+      categoryId: power.id,
+    });
+    const before = await testApp.call.body('GET', '/budget/2026-12');
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-available')).toBe(200);
+    const after = await testApp.call.body('GET', '/budget/2026-12');
+    const lines = after.groups.flatMap((group) => group.categories);
+    expect(lines.find((line) => line.name === 'Rent')).toMatchObject({ assigned: 30_000, available: 0 });
+    expect(lines.find((line) => line.name === 'Power')).toMatchObject({ assigned: 7000, available: 0 });
+    expect(after.available).toBe(0);
+    expect(after.readyToAssign).toBe(before.readyToAssign + 70_000 - 2000);
+    const next = await testApp.call.body('GET', '/budget/2027-01');
+    expect(next).toMatchObject({ overspentLastMonth: 0, readyToAssign: after.readyToAssign });
+  });
+
+  it('moves money to and from Ready to Assign', async () => {
+    const { rent } = await seedBudget();
+    await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 5000 });
+    let budget = await testApp.call.body('GET', '/budget/2026-12');
+    expect(budget.groups[0]!.categories[0]!.assigned).toBe(5000);
+    expect(budget.readyToAssign).toBe(295_000);
+    await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: INCOME_CATEGORY_ID, amount: 2000 });
+    budget = await testApp.call.body('GET', '/budget/2026-12');
+    expect(budget.readyToAssign).toBe(297_000);
+    expect(
+      await testApp.call.status('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: 'missing', amount: 100 }),
+    ).toBe(404);
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('groups[0].categories[0].assigned', 3000);
+    const tooMuch = await testApp.call('POST', '/budget/2026-12/move', {
+      fromCategoryId: rent.id,
+      toCategoryId: INCOME_CATEGORY_ID,
+      amount: 5000,
+    });
+    expect(tooMuch).toMatchObject({ status: 400, body: { error: 'Rent only has £30.00 to move' } });
+    const more = await testApp.call('POST', '/budget/2026-12/move', {
+      fromCategoryId: INCOME_CATEGORY_ID,
+      toCategoryId: rent.id,
+      amount: 9_999_999,
+    });
+    expect(errorIn(more)).toBe('Ready to Assign only has £2,970.00 to move');
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('groups[0].categories[0].assigned', 3000);
+  });
+});
