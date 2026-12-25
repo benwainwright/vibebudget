@@ -45,7 +45,7 @@ export function ScenarioCell({
 }: Change & {
   /** The schedules as the scenario has them. */
   applied: readonly RecurringTransaction[];
-  /** Null for the payments that aren't in a category that shows. */
+  /** Null for the payments that aren't in a category. */
   categoryId: string | null;
   month: Month;
 }) {

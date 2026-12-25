@@ -59,7 +59,7 @@ export type CellPayment = { payments: PaymentChange[] } & (
   { kind: 'real' | 'stopping' | 'stopped'; schedule: RecurringTransaction } | { kind: 'own'; payment: ScenarioPayment }
 );
 
-/** The payments that make up a category's month, or with null, of those not in a category that shows. */
+/** The payments that make up a category's month, or with null, of those not in a category. */
 export function cellPayments(
   base: Base,
   overlay: ScenarioOverlay,
@@ -67,8 +67,8 @@ export function cellPayments(
   categoryId: string | null,
   month: Month,
 ): CellPayment[] {
-  const shown = new Set(base.budget.categories.filter((category) => !category.hidden).map((category) => category.id));
-  const here = (id: string | null) => (id !== null && shown.has(id) ? id : null) === categoryId;
+  const known = new Set(base.budget.categories.map((category) => category.id));
+  const here = (id: string | null) => (id !== null && known.has(id) ? id : null) === categoryId;
   const now = (id: string) => paymentsIn(applied.find((schedule) => schedule.id === id) as RecurringTransaction, month);
   const own = overlay.payments
     .filter((payment) => payment.amount < 0 && here(payment.categoryId))

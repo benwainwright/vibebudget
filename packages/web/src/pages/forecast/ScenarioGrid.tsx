@@ -10,7 +10,7 @@ const brief = (amount: Minor) => money(amount).replace(/\.00$/, '');
 
 /**
  * What every category needs each month in the scenario, a column a month. Press an amount to change what it's
- * made of. The ones that differ from the budget stand out.
+ * made of. The ones that differ from the budget stand out. Hidden categories are here too, as they're funded like any other.
  */
 export function ScenarioGrid({
   base,
@@ -21,7 +21,7 @@ export function ScenarioGrid({
   base: Base;
   overlay: ScenarioOverlay;
   months: Month[];
-  /** A null category is the payments that aren't in one that shows. */
+  /** A null category is the payments that aren't in one. */
   onOpen: (categoryId: string | null, month: Month) => void;
 }) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
@@ -32,7 +32,7 @@ export function ScenarioGrid({
   const groups = inOrder(base.budget.groups)
     .map((group) => ({
       ...group,
-      categories: inOrder(base.budget.categories.filter((category) => category.groupId === group.id && !category.hidden)),
+      categories: inOrder(base.budget.categories.filter((category) => category.groupId === group.id)),
     }))
     .filter((group) => group.categories.length > 0);
   const toggle = (id: string) => {
@@ -112,10 +112,10 @@ export function ScenarioGrid({
             </Fragment>
           ))}
           <tr>
-            <td className="sticky-left" title="Hidden categories, and payments without a category">
-              <span className="scenario-name">Everything else</span>
+            <td className="sticky-left" title="Payments without a category">
+              <span className="scenario-name">No category</span>
             </td>
-            {planned.map(({ other }, index) => cell(null, 'Everything else', index, other, real[index]!.other, false))}
+            {planned.map(({ other }, index) => cell(null, 'No category', index, other, real[index]!.other, false))}
           </tr>
         </tbody>
         <tfoot>

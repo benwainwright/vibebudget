@@ -130,7 +130,7 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
     [narrow, shown, thisMonth, count],
   );
   const { recurring: applied } = useMemo(() => applyScenario({ ...base, matches: [] }, overlay, base.today), [base, overlay]);
-  const categoryName = (id: string | null) => base.budget.categories.find((category) => category.id === id)?.name ?? 'Everything else';
+  const categoryName = (id: string | null) => base.budget.categories.find((category) => category.id === id)?.name ?? 'No category';
 
   const save = useMutation({
     mutationFn: (json: ScenarioInput) =>

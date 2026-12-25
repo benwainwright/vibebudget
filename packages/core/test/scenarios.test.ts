@@ -203,13 +203,13 @@ describe('applying a scenario', () => {
 });
 
 describe('what a month needs', () => {
-  it('adds up targets and payments, whichever is more, with hidden categories and loose payments together', () => {
+  it('adds up targets and payments, whichever is more, hidden categories included', () => {
     const [january] = months(EMPTY_OVERLAY, '2027-01');
-    expect(january).toMatchObject({ month: '2027-01', income: 300000, other: 6000 });
+    expect(january).toMatchObject({ month: '2027-01', income: 300000, other: 5000 });
     expect(january?.cells.get('rent')).toMatchObject({ target: null, payments: 100000, need: 100000 });
     expect(january?.cells.get('food')).toMatchObject({ target: 40000, payments: 0, need: 40000 });
     expect(january?.cells.get('car')).toMatchObject({ target: 5000, need: 5000 });
-    expect(january?.cells.has('old')).toBe(false);
+    expect(january?.cells.get('old')).toMatchObject({ target: 1000, need: 1000 });
     expect(january?.needed).toBe(151000);
     expect(needs(EMPTY_OVERLAY, 'food', '2027-03', '2027-06')).toEqual([0, 50000]);
   });
@@ -226,7 +226,8 @@ describe('what a month needs', () => {
     expect(january?.needed).toBe(151000);
     expect(february?.cells.get('food')).toMatchObject({ target: 40000, payments: 4000, need: 44000 });
     expect(february?.cells.get('rent')?.need).toBe(100100);
-    expect(february?.other).toBe(6300);
+    expect(february?.cells.get('old')).toMatchObject({ target: 1000, payments: 300, need: 1300 });
+    expect(february?.other).toBe(5000);
     expect(february?.needed).toBe(155400);
   });
 });

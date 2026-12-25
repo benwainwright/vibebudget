@@ -52,6 +52,17 @@ const base = {
         unit: 'month',
       },
       {
+        categoryId: 'old',
+        month: '2027-01',
+        amount: 1000,
+        kind: 'monthly',
+        mode: 'refill',
+        dueDate: null,
+        repeat: true,
+        every: 1,
+        unit: 'month',
+      },
+      {
         categoryId: 'holiday',
         month: '2026-12',
         amount: 120000,
@@ -188,14 +199,16 @@ describe('scenarios', () => {
     expect(amount('Rent, December 2026')).toBe('£50');
     expect(amount('Food, January 2027')).toBe('£400');
     expect(amount('Holiday, January 2027')).toBe('£100');
-    expect(amount('Everything else, January 2027')).toBe('£70');
-    expect(amount('Everything else, December 2026')).toBe('–');
+    // Hidden on the budget, but it has a target to fund like any other.
+    expect(amount('Old, January 2027')).toBe('£10');
+    expect(amount('No category, January 2027')).toBe('£70');
+    expect(amount('No category, December 2026')).toBe('–');
     expect(
       within(table)
         .getAllByRole('button', { expanded: true })
         .map((group) => group.textContent),
     ).toEqual(['Bills', 'Everyday']);
-    expect(within(table).getByRole('row', { name: /^Left over £1,950.00 £930.00/ })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^Left over £1,950.00 £920.00/ })).toBeInTheDocument();
     fill('Months', '3');
     expect(within(table).getAllByRole('columnheader', { name: /\d\d$/ })).toHaveLength(3);
     const everyday = within(table).getByRole('button', { name: 'Everyday' });
@@ -343,7 +356,7 @@ describe('scenarios', () => {
     expect(amount('Holiday, May 2027')).toBe('£100');
 
     // And one without a category.
-    await open('Everything else, May 2027');
+    await open('No category, May 2027');
     expect(dialog()).not.toHaveTextContent('Target');
     await press('One-off payment');
     fill('Name', 'Fine');

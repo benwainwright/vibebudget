@@ -145,9 +145,9 @@ export interface ScenarioCell {
 export interface ScenarioMonth {
   month: Month;
   income: Minor;
-  /** Every category that shows on the budget, by id. */
+  /** Every category, by id. Hidden ones too, as they need money like any other. */
   cells: Map<string, ScenarioCell>;
-  /** What hidden categories need, and payments without a category. */
+  /** What payments without a category come to. */
   other: Minor;
   /** What the month has to find for everything. */
   needed: Minor;
@@ -179,27 +179,23 @@ export function scenarioMonth(base: ScenarioBase, overlay: ScenarioOverlay, mont
   const cells = new Map<string, ScenarioCell>();
   const paid = [...out.values()].reduce((total, amount) => total + amount, 0);
   let covered = 0;
-  let other = 0;
   for (const line of lines) {
     const due = out.get(line.id) ?? 0;
     covered += due;
     const target = line.targetRule === null ? null : line.targetSnoozed ? 0 : (line.targetLikely ?? (line.target as Minor));
     const saving = line.targetRule !== null && !isShortTarget(line.targetRule);
     const need = saving ? (target as Minor) : Math.max(target ?? 0, due);
-    if (line.id.startsWith(PREFIX)) continue;
-    if (line.hidden) other += need;
-    else cells.set(line.id, { line, target, payments: due, need });
+    if (!line.id.startsWith(PREFIX)) cells.set(line.id, { line, target, payments: due, need });
   }
   // What's on top of a target goes with its category.
   for (const payment of overlay.payments) {
     const due = out.get(scenarioId(payment));
     if (due === undefined) continue;
     // Only one with a category can be on top of its target.
-    const cell = cells.get(payment.categoryId as string);
-    if (cell) cells.set(cell.line.id, { ...cell, payments: cell.payments + due, need: cell.need + due });
-    else other += due;
+    const cell = cells.get(payment.categoryId as string) as ScenarioCell;
+    cells.set(cell.line.id, { ...cell, payments: cell.payments + due, need: cell.need + due });
   }
-  other += paid - covered;
+  const other = paid - covered;
   const needed = [...cells.values()].reduce((total, cell) => total + cell.need, other);
   return { month, income, cells, other, needed };
 }
