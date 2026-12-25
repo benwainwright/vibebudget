@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "description": "Shared budgeting domain model, maths and API contracts",
   "exports": {
     ".": "./src/index.ts"

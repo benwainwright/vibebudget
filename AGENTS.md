@@ -129,6 +129,8 @@ Do not report work as deployed until deployment is verified.
 
 - Maintain 100% unit test coverage across lines, branches,
   functions and statements.
+- Keep each package's unit tests in its `test` folder, laid out like
+  `src`, and shared helpers in `test/support`.
 - Test observable behaviour rather than implementation details.
 - Do not weaken assertions, exclude code from coverage or
   modify quality thresholds merely to make checks pass.

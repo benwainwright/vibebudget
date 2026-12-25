@@ -8,7 +8,6 @@ export default defineConfig({
       include: ['**/src/**'],
       exclude: [
         '**/*.test.{ts,tsx}',
-        '**/src/test/**',
         '**/src/server.ts',
         '**/src/vercel.ts',
         '**/src/main.{ts,tsx}',

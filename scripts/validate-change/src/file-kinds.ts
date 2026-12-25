@@ -22,5 +22,6 @@ export const findPackage = (file: string): string => /^packages\/[^/]+|^[^/]+/.e
 
 export const isUnitTestBeside = (file: string, test: string): boolean => {
   const pathWithoutExtension = file.replace(/\.[^./]+$/, '');
-  return isUnitTest(test) && test.startsWith(`${pathWithoutExtension}.`);
+  const mirroredPath = pathWithoutExtension.replace('/src/', '/test/');
+  return isUnitTest(test) && [pathWithoutExtension, mirroredPath].some((place) => test.startsWith(`${place}.`));
 };

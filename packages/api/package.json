@@ -5,6 +5,7 @@
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
+    "#test/*": "./test/*",
     "#drizzle/*": "./drizzle/*"
   },
   "description": "Budget API: Hono app that runs locally on Node and on Vercel Functions",

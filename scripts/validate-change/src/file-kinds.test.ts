@@ -46,6 +46,7 @@ test('knows the tests of a whole app', () => {
 
 test('finds unit tests beside a file', () => {
   expect(isUnitTestBeside('src/money.ts', 'src/money.edges.test.ts')).toBe(true);
+  expect(isUnitTestBeside('packages/core/src/query/match.ts', 'packages/core/test/query/match.test.ts')).toBe(true);
   expect(isUnitTestBeside('src/money.ts', 'src/money-age.test.ts')).toBe(false);
   expect(isUnitTestBeside('src/money.ts', 'src/money.ts')).toBe(false);
 });

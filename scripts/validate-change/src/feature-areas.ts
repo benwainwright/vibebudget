@@ -14,7 +14,18 @@ export const FEATURE_AREAS: FeatureArea[] = [
   },
   {
     name: 'budget',
-    phrases: ['budget page', 'src budget', 'routes budget', 'repository budget', 'move page', 'assignment', 'target', 'snooze', 'history'],
+    phrases: [
+      'budget page',
+      'src budget',
+      'test budget',
+      'routes budget',
+      'repository budget',
+      'move page',
+      'assignment',
+      'target',
+      'snooze',
+      'history',
+    ],
   },
   {
     name: 'categories',
@@ -38,7 +49,7 @@ export const FEATURE_AREAS: FeatureArea[] = [
     name: 'data and access',
     phrases: ['data page', 'routes data', 'data transfer', 'access', 'access token'],
   },
-  { name: 'database', phrases: ['drizzle', 'src db', 'database', 'migration'] },
+  { name: 'database', phrases: ['drizzle', 'src db', 'test db', 'database', 'migration'] },
   {
     name: 'entering by hand',
     phrases: [
@@ -82,6 +93,7 @@ export const FEATURE_AREAS: FeatureArea[] = [
       'overdue',
       'change payment',
       'src payment',
+      'test payment',
       'repeat',
       'frequency',
       'detect',
@@ -89,7 +101,7 @@ export const FEATURE_AREAS: FeatureArea[] = [
   },
   {
     name: 'search',
-    phrases: ['core src query', 'query input', 'query editor', 'query value', 'search', 'fuzzy'],
+    phrases: ['core src query', 'core test query', 'query input', 'query editor', 'query value', 'search', 'fuzzy'],
   },
   { name: 'statements', phrases: ['statement', 'statement form', 'import'] },
   { name: 'transactions', phrases: ['transaction', 'transfer', 'bulk', 'activity', 'ledger'] },
