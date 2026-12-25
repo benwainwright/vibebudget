@@ -1,5 +1,5 @@
 import type { FeatureArea } from './feature-areas.ts';
-import { isAppEntry, isTest, isTestHelper } from './file-kinds.ts';
+import { isAppEntry, isUnitTest, isTestHelper } from './file-kinds.ts';
 import { findAreasNamedInPath } from './find-named-areas.ts';
 import type { ImportersByPath } from './import-graph.ts';
 
@@ -24,7 +24,7 @@ export const findDependents = (changed: string, importers: ImportersByPath): str
 export const findNearestAreas = (changed: string, importers: ImportersByPath): Reach => {
   const reached = followImporters(changed, (file) => {
     const isBoundary = isAppEntry(file) || findAreasNamedInPath(file).length > 0;
-    return isBoundary ? [] : [...(importers.get(file) ?? [])].filter((importer) => !isTest(importer) && !isTestHelper(importer));
+    return isBoundary ? [] : [...(importers.get(file) ?? [])].filter((importer) => !isUnitTest(importer) && !isTestHelper(importer));
   });
   const areas = new Set(reached.filter((file) => !isAppEntry(file)).flatMap((file) => findAreasNamedInPath(file)));
   return { areas: [...areas], reachesWholeApp: reached.some((file) => isAppEntry(file)) };

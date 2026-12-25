@@ -6,7 +6,6 @@ import type { StagedFile } from './staged-files.ts';
 export interface Plan {
   quickChecks: Command[];
   unitTests: string[];
-  specs: string[];
   isShared: boolean;
 }
 

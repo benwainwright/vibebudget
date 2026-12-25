@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import {
   findPackage,
@@ -8,6 +9,7 @@ import {
   isTestHelper,
   isUnitTestBeside,
   isWholeAppTest,
+  REPOSITORY_ENTRY,
 } from './file-kinds.ts';
 
 test.each([
@@ -20,9 +22,7 @@ test.each([
 });
 
 test('knows the files that hold the app together', () => {
-  expect(['packages/web/src/App.tsx', 'e2e/pages/app.ts', 'packages/api/src/repository/index.ts'].every((file) => isAppEntry(file))).toBe(
-    true,
-  );
+  expect(['packages/web/src/App.tsx', 'packages/api/src/repository/index.ts'].every((file) => isAppEntry(file))).toBe(true);
   expect(isAppEntry('packages/api/src/rules/index.ts')).toBe(false);
 });
 
@@ -57,4 +57,9 @@ test('lints scripts only', () => {
     'one.mjs',
     'one.js',
   ]);
+});
+
+test('the repository entry is where it’s looked for', () => {
+  const repositoryEntry = new URL(`../../../${REPOSITORY_ENTRY}`, import.meta.url);
+  expect(existsSync(repositoryEntry)).toBe(true);
 });

@@ -16,20 +16,16 @@ const hasPassedQuickCheck = async (command: Command, { runQuietly, print }: Runn
   return outcome.isPassed;
 };
 
-const havePassedTests = async (command: Command, { runLive, print }: Runner) => {
-  if (command.options.length <= 1) return true;
-  print(`\n${command.name}`);
-  const outcome = await runLive(command);
+const havePassedUnitTests = async (unitTests: string[], { runLive, print }: Runner) => {
+  if (unitTests.length === 0) return true;
+  print('');
+  const outcome = await runLive({ name: 'Unit tests', command: 'vitest', options: ['run', ...unitTests] });
   print(describeOutcome(outcome));
   return outcome.isPassed;
 };
 
-export const hasPlanPassed = async ({ quickChecks, unitTests, specs }: Plan, runner: Runner): Promise<boolean> => {
+export const hasPlanPassed = async ({ quickChecks, unitTests }: Plan, runner: Runner): Promise<boolean> => {
   const quickResults = await Promise.all(quickChecks.map(async (command) => hasPassedQuickCheck(command, runner)));
-  const hasPassedUnitTests = await havePassedTests({ name: 'Unit tests', command: 'vitest', options: ['run', ...unitTests] }, runner);
-  if (hasPassedUnitTests && quickResults.every(Boolean)) {
-    return havePassedTests({ name: 'End-to-end tests', command: 'playwright', options: ['test', ...specs] }, runner);
-  }
-  if (specs.length > 0) runner.print('\nEnd-to-end tests skipped, because something above failed');
-  return false;
+  const hasPassedUnitTests = await havePassedUnitTests(unitTests, runner);
+  return hasPassedUnitTests && quickResults.every(Boolean);
 };

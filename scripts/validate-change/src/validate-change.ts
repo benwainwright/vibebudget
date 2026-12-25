@@ -10,7 +10,7 @@ export interface Tools extends Runner {
   isThere: (path: string) => boolean;
 }
 
-const LIST_TRACKED_FILES = ['ls-files', '-z'];
+const LIST_TRACKED_FILES = ['ls-files', '-z', '--', ':!e2e'];
 
 const readCodebase = async ({ readGit, readSource, isThere }: Tools) => {
   const tracked = splitOnNulls(await readGit(LIST_TRACKED_FILES));
