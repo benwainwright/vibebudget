@@ -58,6 +58,11 @@ import {
 } from './shared.ts';
 import { PendingStore } from './pending.ts';
 
+/** One still waiting for the bank's isn't on the books yet, so its money can't have arrived anywhere else either. */
+function requireOnBooks(transaction: TransactionRow): void {
+  if (transaction.awaitingBank) throw new BadRequestError('A transaction waiting for the bank’s can’t be a transfer yet');
+}
+
 /** What isn't spending: money coming in, moving between accounts, and a split as a whole. */
 const NOT_SPENDING = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
 
@@ -446,8 +451,10 @@ export class TransactionStore extends PendingStore {
     }
     for (const split of splits) {
       await this.requireCategory(split.categoryId, true);
-      if (split.categoryId === TRANSFER_CATEGORY_ID)
+      if (split.categoryId === TRANSFER_CATEGORY_ID) {
+        requireOnBooks(existing);
         await this.requireTransferAccount(existing.accountId, split.transferAccountId as string);
+      }
     }
     await this.breakTransfer(existing);
     await this.breakSplitTransfers(transactionId);
@@ -477,7 +484,10 @@ export class TransactionStore extends PendingStore {
       throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
     }
     // Checked before anything changes, so a transfer that can't be made leaves the transaction as it was.
-    if (transferAccountId) await this.requireTransferAccount(current.accountId, transferAccountId);
+    if (transferAccountId) {
+      requireOnBooks(current);
+      await this.requireTransferAccount(current.accountId, transferAccountId);
+    }
     if (fields.amount !== undefined && fields.categoryId === undefined && transferAccountId === undefined) {
       if (current.categoryId === SPLIT_CATEGORY_ID && current.amount !== fields.amount) {
         throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
@@ -528,7 +538,7 @@ export class TransactionStore extends PendingStore {
           and(
             eq(schema.transactions.id, current.transferId),
             eq(schema.transactions.source, 'manual'),
-            eq(schema.transactions.categoryId, TRANSFER_CATEGORY_ID),
+            sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
           ),
         );
     }

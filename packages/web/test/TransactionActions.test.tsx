@@ -55,6 +55,10 @@ describe('making things from a transaction', () => {
       anchorDate: '2026-12-02',
       isSalary: true,
     });
+    // A schedule can't be a transfer, though a rule can.
+    expect(
+      scheduleFrom(tx('Savings', { amount: -500, categoryId: 'transfer', transferAccountId: 'acc-2' }) as never).categoryId,
+    ).toBeNull();
     expect(scheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({ name: 'New scheduled transaction', isSalary: false });
   });
 

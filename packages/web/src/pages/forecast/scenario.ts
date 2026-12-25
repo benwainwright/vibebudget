@@ -1,5 +1,6 @@
 import {
   dateBounds,
+  monthOf,
   paymentsIn,
   scenarioId,
   type BudgetInput,
@@ -34,13 +35,18 @@ export const blankPayment = (fields: Partial<ScenarioPayment> & { date: IsoDate 
   ...fields,
 });
 
-/** What stands in for one of the budget's schedules from a day on: just the same, until it's changed. */
-export const standIn = (schedule: RecurringTransaction, date: IsoDate): ScenarioPayment =>
+/**
+ * What stands in for one of the budget's schedules from a payment on: just the
+ * same, until it's changed. A payment moved just once starts it from the day
+ * it's usually due, as the ones after would otherwise move too, unless that's
+ * in another month or gone by.
+ */
+export const standIn = (schedule: RecurringTransaction, { date, due }: PaymentChange, today: IsoDate): ScenarioPayment =>
   blankPayment({
     name: schedule.name,
     amount: schedule.amount ?? 0,
     frequency: schedule.frequency,
-    date,
+    date: schedule.frequency !== 'once' && monthOf(due) === monthOf(date) && due >= today ? due : date,
     until: dateBounds(schedule.query).to,
     categoryId: schedule.categoryId,
     isSalary: schedule.isSalary,

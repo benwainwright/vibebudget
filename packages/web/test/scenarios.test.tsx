@@ -1,6 +1,14 @@
-import { EMPTY_OVERLAY, INCOME_CATEGORY_ID, type Scenario, type ScenarioInput, type ScenarioOverlay } from '@budget/core';
+import {
+  EMPTY_OVERLAY,
+  INCOME_CATEGORY_ID,
+  type RecurringTransaction,
+  type Scenario,
+  type ScenarioInput,
+  type ScenarioOverlay,
+} from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { standIn } from '../src/pages/forecast/scenario.ts';
 import { closeDialog, choose, mockApi, onPhone, renderApp } from './harness.tsx';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -602,4 +610,18 @@ describe('scenarios', () => {
     await choose(user, dialog(), 'Month', 'April 2027');
     expect(amount('Food, April 2027')).toBe('£400');
   });
+});
+
+it('starts what stands in for a payment moved just once from its usual day', () => {
+  const rent = schedule('Rent bill', -100000, '2026-12-28') as unknown as RecurringTransaction;
+  const from = (due: string, date: string, fields: Partial<RecurringTransaction> = {}) =>
+    standIn({ ...rent, ...fields }, { due, date, amount: -100000, splits: [] }, today).date;
+  expect(from('2026-12-28', '2026-12-28')).toBe('2026-12-28');
+  expect(from('2026-12-28', '2026-12-30')).toBe('2026-12-28');
+  expect(from('2026-12-17', '2026-12-30')).toBe('2026-12-17');
+  // The usual day has gone by, or is in a month that keeps the real one.
+  expect(from('2026-12-16', '2026-12-30')).toBe('2026-12-30');
+  expect(from('2026-12-28', '2027-01-02')).toBe('2027-01-02');
+  // The only payment there is comes when you said.
+  expect(from('2026-12-28', '2026-12-30', { frequency: 'once' })).toBe('2026-12-30');
 });

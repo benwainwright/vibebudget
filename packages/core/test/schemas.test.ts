@@ -8,6 +8,7 @@ import {
   monthSchema,
   moveMoneySchema,
   startBankLinkSchema,
+  targetSchema,
 } from '../src/index.ts';
 
 describe('schemas', () => {
@@ -46,6 +47,17 @@ describe('schemas', () => {
       transferAccountId: null,
     });
     expect(createTransactionSchema.safeParse({ accountId: 'a', date: '2026-12-01', amount: 1.5 }).success).toBe(false);
+  });
+
+  it('wants to know when a target is due, but for a monthly one or one being removed', () => {
+    const ok = (target: Record<string, unknown>) => targetSchema.safeParse({ amount: 1000, ...target }).success;
+    expect(ok({})).toBe(true);
+    expect(ok({ repeat: false })).toBe(false);
+    for (const kind of ['weekly', 'yearly', 'custom']) {
+      expect(ok({ kind })).toBe(false);
+      expect(ok({ kind, dueDate: '2026-12-25' })).toBe(true);
+      expect(ok({ kind, amount: null })).toBe(true);
+    }
   });
 
   it('rejects moving money to the same category', () => {

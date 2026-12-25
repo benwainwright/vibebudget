@@ -534,6 +534,30 @@ describe('pending card payments', () => {
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
   });
 
+  it('settles one only once the category just chosen for it is saved', async () => {
+    let save = () => {};
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/tags': [],
+      'GET /api/pending': [pendingPayment],
+      'GET /api/transactions': page([tx('Cafe')]),
+      'PUT /api/pending/acc-1/p1': () => new Promise((resolve) => (save = () => resolve(pendingPayment))),
+      'POST /api/pending/acc-1/p1/settle': tx('Coffee Cart'),
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    const row = await screen.findByTestId('pending-Coffee Cart');
+    await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
+    await user.click(await screen.findByRole('option', { name: 'Games' }));
+    await waitFor(() => expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(1));
+    await user.click(within(row).getByRole('button', { name: 'Settle Coffee Cart now' }));
+    // Gone from the list straight away, though it's still waiting its turn.
+    await waitFor(() => expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument());
+    expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(0);
+    save();
+    await waitFor(() => expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1));
+  });
+
   it('shows ones paired with what was typed in, with its payee and category', async () => {
     mockApi({
       'GET /api/accounts': [account()],

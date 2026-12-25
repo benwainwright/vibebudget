@@ -225,6 +225,9 @@ describe('RulesPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent('Matches 12 saved transactions, latest 1 shown');
     expect(within(form).getByText('LONDIS 1234')).toBeInTheDocument();
+    // They're not what a different query would match.
+    await user.type(statement, ' and amount > 5');
+    expect(within(form).queryByTestId('match-count')).not.toBeInTheDocument();
 
     // Names that aren't there, and queries that don't read, are caught before saving.
     await user.clear(statement);

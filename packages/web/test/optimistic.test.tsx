@@ -1,5 +1,5 @@
 import type { Transaction } from '@budget/core';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -352,5 +352,48 @@ describe('saved cache', () => {
       </Providers>,
     );
     expect(await screen.findByText('Ready')).toBeInTheDocument();
+  });
+});
+
+describe('several writes at once', () => {
+  it('fetches afresh what each changed once the last has finished', async () => {
+    const queryClient = new QueryClient();
+    const refetched = vi.spyOn(queryClient, 'invalidateQueries');
+    const finish: Record<string, () => void> = {};
+    function Write({ name }: { name: string }) {
+      const write = useOptimistic({
+        mutationFn: () => new Promise<void>((resolve) => (finish[name] = resolve)),
+        affects: [[name]],
+        update: () => undefined,
+      });
+      return <button onClick={() => write.mutate(undefined)}>{name}</button>;
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Write name="rules" />
+        <Write name="payees" />
+        <Write name="accounts" />
+      </QueryClientProvider>,
+    );
+    const names = ['rules', 'payees', 'accounts'];
+    for (const name of names) await userEvent.click(screen.getByRole('button', { name }));
+    await waitFor(() => expect(Object.keys(finish)).toEqual(names));
+    const keys = () => refetched.mock.calls.map(([filters]) => filters?.queryKey?.[0]);
+    finish.rules!();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(2));
+    finish.payees!();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+    // Refetching now would undo the one still on its way.
+    expect(keys()).toEqual([]);
+    finish.accounts!();
+    await waitFor(() => expect(keys().sort()).toEqual([...names].sort()));
+
+    // The next one by itself is as before.
+    refetched.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'rules' }));
+    await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+    finish.rules!();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    expect(keys()).toEqual(['rules']);
   });
 });

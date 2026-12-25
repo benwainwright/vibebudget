@@ -238,6 +238,14 @@ describe('a schedule that starts later', () => {
     expect(nextDue(job, '2027-02-28')).toBe('2027-03-28');
   });
 
+  it('is first due once its query starts, however long after its first date', () => {
+    const later = (fields: Partial<RecurringTransaction>) => nextPayment(pay({ changes: [], ...fields }), null)?.date;
+    expect(later({ query: 'payee ~ acme and date >= 2027-02-01' })).toBe('2027-02-27');
+    expect(later({ anchorDate: '2024-01-27', query: 'payee ~ acme and date >= 2027-02-01' })).toBe('2027-02-27');
+    expect(later({ frequency: 'every 5 years', query: 'payee ~ acme and date >= 2026-11-01' })).toBe('2031-10-27');
+    expect(later({ frequency: 'once', query: 'payee ~ acme and date >= 2026-11-01' })).toBeUndefined();
+  });
+
   it('marks no pay day before then', () => {
     expect(payPeriod([job], '2026-12-29')).toMatchObject({ to: '2027-02-27' });
     expect(payPeriod([job], '2027-02-10')).toMatchObject({ to: '2027-02-27' });

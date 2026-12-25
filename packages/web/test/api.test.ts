@@ -21,6 +21,23 @@ describe('api client', () => {
     window.removeEventListener(SIGNED_OUT_EVENT, listener);
   });
 
+  it('stays signed in when what’s refused was asked with an earlier session', async () => {
+    mockApi({
+      'GET /api/accounts': () => {
+        // Such as by changing your password, while this was on its way.
+        tokenStore.set('newer');
+        return { status: 401, body: { error: 'Not signed in' } };
+      },
+    });
+    tokenStore.set('abc');
+    const listener = vi.fn();
+    window.addEventListener(SIGNED_OUT_EVENT, listener);
+    await expect(unwrap(client.accounts.$get())).rejects.toThrow('Not signed in');
+    expect(tokenStore.get()).toBe('newer');
+    expect(listener).not.toHaveBeenCalled();
+    window.removeEventListener(SIGNED_OUT_EVENT, listener);
+  });
+
   it('does not fire a sign-out event when there was no session', async () => {
     mockApi({ 'POST /api/auth/login': { status: 401, body: { error: 'Wrong password' } } });
     const listener = vi.fn();

@@ -680,3 +680,92 @@ describe('a category that goes from under a transaction', () => {
     expect(await inCategory(fun.id)).toEqual(ids);
   });
 });
+
+describe('what still points at something deleted', () => {
+  const waiting = (importId: string, categoryId: string | null, transferAccountId: string | null = null) => ({
+    importId,
+    date: '2026-12-13',
+    amount: -500,
+    payee: 'Card shop',
+    memo: '',
+    categoryId,
+    transferAccountId,
+  });
+  const pending = async () => Object.fromEntries((await t.repository.listPending(current)).map((payment) => [payment.importId, payment]));
+
+  it('moves a pending payment’s category with the rest, or leaves it to be chosen again', async () => {
+    const [food, fun] = [await category('Food'), await category('Fun')];
+    await t.repository.replacePending(current, [waiting('chosen', null), waiting('other', null)]);
+    await t.repository.categorisePending(current, 'chosen', { categoryId: food.id, transferAccountId: null });
+
+    await t.call('DELETE', `/categories/${food.id}?moveTo=${fun.id}`);
+    expect((await pending()).chosen).toMatchObject({ categoryId: fun.id, chosen: true });
+
+    await t.call('DELETE', `/categories/${fun.id}`);
+    expect((await pending()).chosen).toMatchObject({ categoryId: null, chosen: false });
+    // Settled now, its money is still on the budget, to categorise.
+    await t.repository.settlePending(current, 'chosen');
+    expect((await inAccount(current))[0]).toMatchObject({ amount: -500, categoryId: null });
+  });
+
+  it('forgets that a pending payment was a transfer to an account that’s gone', async () => {
+    await t.repository.replacePending(current, [waiting('cashpoint', null), waiting('kept', null)]);
+    await t.repository.categorisePending(current, 'cashpoint', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
+    await t.repository.categorisePending(current, 'kept', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings });
+    await t.call('DELETE', `/accounts/${cash}`);
+    expect(await pending()).toMatchObject({
+      cashpoint: { categoryId: null, transferAccountId: null, chosen: false },
+      kept: { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings, chosen: true },
+    });
+  });
+});
+
+describe('a rule that makes transfers, applied to what has a category', () => {
+  it('leaves alone what’s already in the account it moves money to', async () => {
+    const food = await category('Food');
+    const rule = (
+      await t.call('POST', '/rules', {
+        name: 'Cash',
+        query: 'payee ~ "cashpoint"',
+        categoryId: TRANSFER_CATEGORY_ID,
+        transferAccountId: cash,
+      })
+    ).body;
+    // Given their categories by a rule, so another may change them.
+    await t.repository.importNew(cash, [
+      { importId: 'a', date: '2026-12-10', amount: 900, payee: 'Cashpoint', memo: '', categoryId: food.id },
+    ]);
+    await t.repository.importNew(current, [
+      { importId: 'b', date: '2026-12-01', amount: -2000, payee: 'Cashpoint', memo: '', categoryId: food.id },
+    ]);
+    const applied = await t.call('POST', `/rules/${rule.id}/recategorise`);
+    expect(applied).toMatchObject({ status: 200, body: { recategorised: 1 } });
+    expect(await inAccount(cash)).toEqual([
+      expect.objectContaining({ amount: 900, categoryId: food.id }),
+      expect.objectContaining({ amount: 2000, transferAccountId: current }),
+    ]);
+  });
+});
+
+describe('a schedule’s next payment', () => {
+  it('must come after the first, whichever of them changes', async () => {
+    const { id } = (
+      await t.call('POST', '/recurring', {
+        name: 'Rent',
+        frequency: 'monthly',
+        query: 'payee ~ "rent"',
+        anchorDate: '2026-12-01',
+        nextDate: '2027-01-04',
+      })
+    ).body;
+    const change = async (fields: Record<string, unknown>) => (await t.call('PATCH', `/recurring/${id}`, fields)).status;
+    expect(await change({ nextDate: '2026-12-01' })).toBe(400);
+    expect(await change({ anchorDate: '2027-01-04' })).toBe(400);
+    expect(await change({ anchorDate: '2027-01-03' })).toBe(200);
+    expect(await change({ anchorDate: '2027-02-01', nextDate: '2027-03-03' })).toBe(200);
+    expect(await change({ anchorDate: '2027-04-01', nextDate: null })).toBe(200);
+    expect(await change({ nextDate: '2027-04-02' })).toBe(200);
+    expect(await change({ name: 'Flat' })).toBe(200);
+    expect((await t.call('PATCH', '/recurring/missing', { nextDate: '2026-12-01' })).status).toBe(404);
+  });
+});

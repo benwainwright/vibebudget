@@ -175,6 +175,8 @@ export class TypedInStore extends TransactionStore {
         tags: [...new Set([...typed.tags, ...bank.tags])],
         recurringId: typed.recurringId ?? bank.recurringId,
         potId: bank.potId,
+        // With no category typed in, it's the rules' and schedules' to choose, as they have.
+        ...(typed.categoryId === null ? { categoryId: bank.categoryId, categoryByHand: bank.categoryByHand } : {}),
         awaitingBank: false,
         pendingImportId: null,
         paired: true,
@@ -253,6 +255,10 @@ export class TypedInStore extends TransactionStore {
           memo: typed.memo || transaction.memo,
           recurringId: typed.recurringId ?? transaction.recurringId ?? null,
           potId: transaction.potId ?? null,
+          // With no category typed in, it's the rules' and schedules' to choose, but for a transfer, which needs its other side.
+          ...(typed.categoryId === null && !transaction.transferAccountId
+            ? { categoryId: transaction.categoryId ?? null, categoryByHand: transaction.categoryByHand ?? false }
+            : {}),
           awaitingBank: false,
           pendingImportId: null,
           paired: true,

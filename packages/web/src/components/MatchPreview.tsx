@@ -11,7 +11,8 @@ export function MatchPreview({ query }: { query: string }) {
   const preview = useMutation({
     mutationFn: (input: string) => unwrap(client.rules.preview.$post({ json: { query: input } })),
   });
-  const result = preview.data as { count: number; examples: Transaction[] } | undefined;
+  // Once the query changes, what the last one matched says nothing about it.
+  const result = preview.variables === query ? (preview.data as { count: number; examples: Transaction[] } | undefined) : undefined;
 
   return (
     <Flex vertical gap={8}>

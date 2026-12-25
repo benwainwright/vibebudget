@@ -200,6 +200,8 @@ export class Automation {
           transaction.categoryId !== rule.categoryId &&
           transaction.categoryId !== SPLIT_CATEGORY_ID &&
           transaction.transferAccountId === null &&
+          // It can't be a transfer to the account it's in.
+          transaction.accountId !== rule.transferAccountId &&
           matchesQueryText(rule.query, transaction, names),
       )
       .map((transaction) => ({

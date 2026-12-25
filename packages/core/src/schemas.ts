@@ -367,7 +367,6 @@ export const paymentChangeSchema = z
     path: ['splits'],
   });
 
-/** Splits a transaction across categories. An empty list puts it back to a single category (none). */
 /** A part of a transaction typed in by hand: a category and an amount, and who was paid if it's someone else. */
 const handPartSchema = z.object({
   categoryId: z.string().min(1),
@@ -408,6 +407,7 @@ export const pairPendingSchema = z.object({
   importId: z.string().min(1),
 });
 
+/** Splits a transaction across categories. An empty list puts it back to a single category (none). */
 export const splitsSchema = z.object({
   splits: z
     .array(
@@ -455,6 +455,11 @@ export const targetSchema = z
   })
   .refine((target) => target.repeat || target.dueDate !== null, {
     message: 'Choose when a target that doesn’t repeat is due',
+    path: ['dueDate'],
+  })
+  // Only a monthly one can do without, as it's then due by the end of the month. One being removed needs nothing.
+  .refine((target) => target.kind === 'monthly' || target.amount === null || target.dueDate !== null, {
+    message: 'Choose when the target is due',
     path: ['dueDate'],
   });
 

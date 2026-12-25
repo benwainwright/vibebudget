@@ -65,6 +65,15 @@ export class ScheduleStore extends ImportStore {
 
   async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {
     await this.requireCategory(changes.categoryId, true);
+    const [current] = await this.db
+      .select(RECURRING_COLUMNS)
+      .from(schema.recurringTransactions)
+      .where(eq(schema.recurringTransactions.id, recurringId));
+    // As for a new one, whichever of the two is changing.
+    const { anchorDate, nextDate } = { ...current, ...changes };
+    if ((changes.anchorDate || changes.nextDate) && anchorDate && nextDate && nextDate <= anchorDate) {
+      throw new BadRequestError('The next payment must come after the first');
+    }
     const [row] = await this.db
       .update(schema.recurringTransactions)
       .set(changes)

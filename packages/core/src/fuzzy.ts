@@ -33,10 +33,12 @@ export function substringDistance(haystack: string, needle: string): number {
 
 /**
  * True when `needle` appears in `haystack`, ignoring case, spacing and
- * punctuation, and allowing a few typos in longer words.
+ * punctuation, and allowing a few typos in longer words. A `needle` that's
+ * nothing but punctuation or emoji has to appear as it is.
  */
 export function fuzzyIncludes(haystack: string, needle: string): boolean {
   const target = squash(needle);
+  if (target === '') return haystack.toLowerCase().includes(needle.toLowerCase());
   const text = squash(haystack);
   if (text.includes(target)) return true;
   return substringDistance(text, target) <= allowedTypos(target.length);

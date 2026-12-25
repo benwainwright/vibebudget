@@ -1,4 +1,4 @@
-import { SPLIT_CATEGORY_ID } from '@budget/core';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.ts';
 
@@ -405,5 +405,46 @@ describe('pairing with a pending payment', () => {
     const paired = (await t.call('POST', `/transactions/${costa.id}/pair`, { bankTransactionId: settled[0].id })).body;
     expect(paired.pendingImportId).toBeUndefined();
     expect((await listPending()).every((payment: { typedId?: string }) => payment.typedId === undefined)).toBe(true);
+  });
+});
+
+describe('one typed in without a category', () => {
+  it('takes the one rules gave the bank’s, arriving after it or before', async () => {
+    const later = (await typeIn({ categoryId: null })).body;
+    await bankSends('b1', { categoryId: fun });
+    expect((await inAccount()).find((tx: { id: string }) => tx.id === later.id)).toMatchObject({ categoryId: fun, categoryByHand: false });
+
+    await bankSends('b2', { payee: 'Boots', amount: -700, categoryId: fun, categoryByHand: true });
+    const before = (await typeIn({ categoryId: null, payee: 'Chemist', amount: -650, date: '2026-12-13' })).body;
+    const [bank] = (await inAccount()).filter((tx: { payee: string }) => tx.payee === 'Boots');
+    const paired = await t.call('POST', `/transactions/${before.id}/pair`, { bankTransactionId: bank.id });
+    expect(paired).toMatchObject({ status: 200, body: { categoryId: fun, categoryByHand: true, payee: 'Chemist' } });
+  });
+
+  it('stays without one when the bank’s has none, or is a transfer', async () => {
+    const typed = (await typeIn({ categoryId: null })).body;
+    await bankSends('b1', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cashAccount });
+    const other = (await typeIn({ categoryId: null, payee: 'Costa', amount: -300 })).body;
+    await bankSends('b2', { payee: 'COSTA', amount: -300 });
+    for (const { id } of [typed, other]) {
+      expect((await inAccount()).find((tx: { id: string }) => tx.id === id)).toMatchObject({ categoryId: null, transferAccountId: null });
+    }
+  });
+});
+
+describe('one still waiting for the bank’s', () => {
+  it('can’t be a transfer, whole or in part, as it isn’t on the books yet', async () => {
+    const { id } = (await typeIn({})).body;
+    const refused = { status: 400, body: { error: expect.stringContaining('waiting for the bank') } };
+    expect(await t.call('PATCH', `/transactions/${id}`, { transferAccountId: cashAccount })).toMatchObject(refused);
+    expect(
+      await t.call('PUT', `/transactions/${id}/splits`, {
+        splits: [
+          { categoryId: food, amount: -1000 },
+          { categoryId: TRANSFER_CATEGORY_ID, amount: -250, transferAccountId: cashAccount },
+        ],
+      }),
+    ).toMatchObject(refused);
+    expect((await t.call('GET', `/transactions?accountId=${cashAccount}`)).body.items).toEqual([]);
   });
 });

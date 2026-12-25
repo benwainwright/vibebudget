@@ -65,7 +65,7 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
                   : 'Removed'
             }
             gone={stop !== undefined && !left}
-            onEdit={stop ? undefined : () => edit({ payment: standIn(schedule, next.date), replaces: schedule })}
+            onEdit={stop ? undefined : () => edit({ payment: standIn(schedule, next, today), replaces: schedule })}
             onRemove={stop ? undefined : () => onChange(stopSchedule(overlay, schedule, null))}
             onPutBack={stop ? () => onChange(restoreSchedule(overlay, schedule.id)) : undefined}
           />

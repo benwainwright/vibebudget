@@ -1,7 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { currentMonth } from '@budget/core';
 import { SIGNED_OUT_EVENT, tokenStore } from '../src/api.ts';
+import { notices } from '../src/notify.ts';
+import { POT_NOTICE_ID } from '../src/queries.ts';
 import { account, emptyBudget, mockApi, renderApp, type ApiRequest } from './harness.tsx';
 
 const month = currentMonth();
@@ -50,6 +52,51 @@ describe('signing in', () => {
     await screen.findByText('All money assigned');
     window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});
+
+describe('signing in or out in another tab', () => {
+  /** What another tab does to who's signed in, which this one hears of. */
+  const elsewhere = (token: string | null, key: string | null = 'budget.token') => {
+    if (token === null) tokenStore.clear();
+    else tokenStore.set(token);
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key })));
+  };
+
+  it('follows it, showing only what whoever is now signed in may see', async () => {
+    const api = mockApi({
+      [`GET /api/budget/${month}`]: ({ headers }: ApiRequest) => ({
+        ...emptyBudget(month),
+        readyToAssign: headers.get('authorization') === 'Bearer sams' ? 4200 : 0,
+      }),
+      'GET /api/accounts': [],
+    });
+    renderApp('/budget');
+    await screen.findByText('All money assigned');
+    // Anything else that's kept changes nothing.
+    const asked = api.requests.length;
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'budget.cache' })));
+    expect(api.requests).toHaveLength(asked);
+
+    elsewhere('sams');
+    await waitFor(() => expect(screen.getByTestId('ready-to-assign')).toHaveTextContent('£42.00'));
+    elsewhere(null, null);
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    elsewhere('bens');
+    expect(await screen.findByText('All money assigned')).toBeInTheDocument();
+  });
+});
+
+describe('a pot sync waiting when you sign out', () => {
+  it.each(['by you', 'by the session ending', 'by someone else signing in in another tab'])('is stopped %s', async (how) => {
+    mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
+    const { user } = renderApp('/budget');
+    await screen.findByText('All money assigned');
+    const hide = vi.spyOn(notices, 'hide');
+    if (how === 'by you') await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    else if (how === 'by the session ending') act(() => void window.dispatchEvent(new Event(SIGNED_OUT_EVENT)));
+    else act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'budget.token' })));
+    expect(hide).toHaveBeenCalledWith(POT_NOTICE_ID);
   });
 });
 

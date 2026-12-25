@@ -80,7 +80,7 @@ export function ScenarioCell({
       const { schedule, payments } = item;
       setEdited({
         kind: schedule.frequency === 'once' ? 'one-off' : 'recurring',
-        payment: standIn(schedule, payments[0]!.date),
+        payment: standIn(schedule, payments[0]!, base.today),
         replaces: schedule,
         month,
         target: null,

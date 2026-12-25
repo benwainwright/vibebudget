@@ -35,6 +35,8 @@ export function DataPage() {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // A new field after each import, as one that still names the file wouldn't notice it being chosen again.
+  const [imports, setImports] = useState(0);
 
   const exportData = useMutation({
     mutationFn: async () => {
@@ -53,6 +55,7 @@ export function DataPage() {
     },
     onSuccess: async (summary) => {
       setFile(null);
+      setImports((count) => count + 1);
       notifySuccess(`Imported ${summary.transactions} transactions in ${summary.accounts} accounts`);
       await queryClient.invalidateQueries();
     },
@@ -88,6 +91,7 @@ export function DataPage() {
           <Field label="Export file" description="Choose a budget-….json file">
             {(id) => (
               <input
+                key={imports}
                 id={id}
                 type="file"
                 accept="application/json,.json"

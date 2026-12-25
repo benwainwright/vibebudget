@@ -201,3 +201,17 @@ describe('a pot whose money counts as spent', () => {
     expect(pots.find(({ name }) => name === 'Holiday')?.balance).toBe(9984);
   });
 });
+
+it('keeps both sides of a move typed in by hand the same, whichever is changed', async () => {
+  await spendOn(invest);
+  const { id: potAccount } = await pot();
+  const typed = (await m.call('POST', '/transactions', { accountId: monzo, date: '2026-12-10', amount: -3000, payee: 'Top up' })).body;
+  await m.call('PATCH', `/transactions/${typed.id}`, { transferAccountId: potAccount });
+  const [side] = (await ledger(potAccount)).filter((item) => item.amount === 3000) as [Item];
+  await m.call('PATCH', `/transactions/${side.id}`, { amount: 4500, date: '2026-12-11' });
+  expect((await ledger(monzo)).find((item) => item.id === typed.id)).toMatchObject({
+    amount: -4500,
+    date: '2026-12-11',
+    categoryId: invest,
+  });
+});

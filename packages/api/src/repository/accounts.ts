@@ -140,6 +140,10 @@ export class AccountStore extends CategoryStore {
       .update(schema.transactions)
       .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
       .where(eq(schema.transactions.transferAccountId, accountId));
+    await this.db
+      .update(schema.pendingTransactions)
+      .set({ categoryId: null, chosen: false, transferAccountId: null })
+      .where(eq(schema.pendingTransactions.transferAccountId, accountId));
     // So do splits with a part moving money to it.
     const split = await this.db
       .selectDistinct({ id: schema.transactionSplits.transactionId })

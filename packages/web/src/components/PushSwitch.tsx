@@ -10,6 +10,20 @@ export function canPush(): boolean {
 }
 
 /**
+ * Stops push notifications on this device, as when signing out: whoever signs
+ * in next mustn't get your warnings. The server forgets a device once a
+ * notification can't reach it.
+ */
+export function stopPush(): void {
+  if (!canPush()) return;
+  void navigator.serviceWorker.ready
+    .then((registration) => registration.pushManager.getSubscription())
+    .then((subscription) => subscription?.unsubscribe())
+    // Nothing to be done about it, and it mustn't get in the way of signing out.
+    .catch(() => undefined);
+}
+
+/**
  * Turns on push notifications on this device, for when a warning on the
  * home page turns red while the app is closed.
  */
@@ -45,7 +59,13 @@ export function PushSwitch() {
         const { publicKey } = await unwrap(client.push.key.$get());
         const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey });
         const { endpoint, keys } = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-        await unwrap(client.push.subscriptions.$post({ json: { endpoint, keys } }));
+        try {
+          await unwrap(client.push.subscriptions.$post({ json: { endpoint, keys } }));
+        } catch (error) {
+          // The server doesn't know of it, so nothing would ever arrive though this said it was on.
+          await subscription.unsubscribe();
+          throw error;
+        }
         setSubscribed(true);
       } else {
         const subscription = await registration.pushManager.getSubscription();

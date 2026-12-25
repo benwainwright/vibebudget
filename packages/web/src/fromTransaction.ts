@@ -1,4 +1,12 @@
-import { INCOME_CATEGORY_ID, originalPayee, quoteValue, similarPayments, SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
+import {
+  INCOME_CATEGORY_ID,
+  originalPayee,
+  quoteValue,
+  similarPayments,
+  SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  type Transaction,
+} from '@budget/core';
 import type { RecurringInput } from './pages/schedules/RecurringForm.tsx';
 import type { RuleStart } from './pages/RulesPage.tsx';
 import { toChoice } from './components/CategorySelect.tsx';
@@ -26,7 +34,8 @@ export function ruleFrom(transaction: Transaction): RuleStart {
 }
 
 export function scheduleFrom(transaction: Transaction): RecurringInput {
-  const categoryId = usableCategory(transaction.categoryId);
+  // A schedule can't be a transfer.
+  const categoryId = transaction.categoryId === TRANSFER_CATEGORY_ID ? null : usableCategory(transaction.categoryId);
   return {
     name: originalPayee(transaction) || 'New scheduled transaction',
     frequency: 'monthly',

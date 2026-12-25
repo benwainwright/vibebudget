@@ -67,6 +67,8 @@ describe('import and export', () => {
     expect(await screen.findByText('Imported 120 transactions in 3 accounts')).toBeInTheDocument();
     expect(api.sent('POST', '/api/import')[0]?.headers.get('content-type')).toBe('application/json');
     await waitFor(() => expect(importButton).toBeDisabled());
+    // The field is empty again too, so the same file can be chosen once more.
+    expect(document.querySelector<HTMLInputElement>('input[type="file"]')?.files).toHaveLength(0);
   });
 
   it('says why an import failed', async () => {

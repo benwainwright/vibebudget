@@ -104,6 +104,10 @@ export class CategoryStore extends SplitStore {
         .set({ categoryId: moveTo })
         .where(eq(schema.recurringTransactions.categoryId, categoryId));
       await this.db.update(schema.accounts).set({ spentOn: moveTo }).where(eq(schema.accounts.spentOn, categoryId));
+      await this.db
+        .update(schema.pendingTransactions)
+        .set({ categoryId: moveTo })
+        .where(eq(schema.pendingTransactions.categoryId, categoryId));
       await this.replanSplits(categoryId, moveTo);
       for (const assignment of await this.db.select().from(schema.assignments).where(eq(schema.assignments.categoryId, categoryId))) {
         await this.db
@@ -133,6 +137,10 @@ export class CategoryStore extends SplitStore {
         .update(schema.transactions)
         .set({ categoryId: null, categoryByHand: false })
         .where(eq(schema.transactions.categoryId, categoryId));
+      await this.db
+        .update(schema.pendingTransactions)
+        .set({ categoryId: null, chosen: false })
+        .where(eq(schema.pendingTransactions.categoryId, categoryId));
       // A rule that also renames the payee or sets a memo keeps doing that.
       await this.db
         .delete(schema.rules)

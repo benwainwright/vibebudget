@@ -20,6 +20,10 @@ import { clause, searchLink } from '../../searchLink.ts';
 import { RecurringForm } from './RecurringForm.tsx';
 import { FindSchedules } from './ScheduleSuggestions.tsx';
 
+/**
+ * Nothing more is due: it has ended, or a one-off has been paid. One with no
+ * date that hasn't been seen yet is still waiting for its first payment.
+ */
 const inactive = (series: RecurringSummary, today: string) => {
   // Cancelled: the last date in its query is today or before, even if a payment before it never came.
   const end = dateBounds(series.query).to;

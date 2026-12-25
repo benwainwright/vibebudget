@@ -31,6 +31,10 @@ describe('amounts typed as changes or sums', () => {
   it('adds, takes away, and works out sums', () => {
     expect(evaluateMoneyInput('+50', 10000)).toBe(15000);
     expect(evaluateMoneyInput('-2.50', 10000)).toBe(9750);
+    // Each number keeps its own sign.
+    expect(evaluateMoneyInput('-50+20', 10000)).toBe(7000);
+    expect(evaluateMoneyInput('+50-20', 10000)).toBe(13000);
+    expect(evaluateMoneyInput('-5*2', 10000)).toBe(9000);
     expect(evaluateMoneyInput('120+35.50', 0)).toBe(15550);
     expect(evaluateMoneyInput('40*3-10/4', 0)).toBe(11750);
     expect(evaluateMoneyInput('£1,000', 5)).toBe(100000);

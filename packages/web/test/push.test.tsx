@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Providers } from '../src/App.tsx';
 import { tokenStore } from '../src/api.ts';
-import { PushSwitch } from '../src/components/PushSwitch.tsx';
+import { PushSwitch, stopPush } from '../src/components/PushSwitch.tsx';
 import { mockApi } from './harness.tsx';
 
 const json = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };
@@ -99,5 +99,32 @@ describe('push notifications on this device', () => {
     await user.click(toggle);
     expect(await screen.findByText('Push service unavailable')).toBeInTheDocument();
     expect(toggle).not.toBeChecked();
+  });
+
+  it('stays off, in the browser too, when the server doesn’t hear of it', async () => {
+    const { subscription } = browser();
+    mockApi({ 'GET /api/push/key': { publicKey: 'public-key' }, 'POST /api/push/subscriptions': { status: 500, body: { error: 'Down' } } });
+    const user = show();
+    const toggle = await screen.findByRole('switch', { name: /Notify me on this device/ });
+    await user.click(toggle);
+    expect(await screen.findByText('Down')).toBeInTheDocument();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(toggle).not.toBeChecked();
+  });
+
+  it('stops when signing out, if it was on, whatever the browser says', async () => {
+    const on = browser({ subscribed: true });
+    stopPush();
+    await waitFor(() => expect(on.subscription.unsubscribe).toHaveBeenCalled());
+
+    const off = browser();
+    stopPush();
+    await waitFor(() => expect(off.pushManager.getSubscription).toHaveBeenCalled());
+    expect(off.subscription.unsubscribe).not.toHaveBeenCalled();
+
+    const broken = browser({ subscribed: true });
+    broken.pushManager.getSubscription.mockRejectedValue(new Error('Gone'));
+    stopPush();
+    await waitFor(() => expect(broken.pushManager.getSubscription).toHaveBeenCalled());
   });
 });

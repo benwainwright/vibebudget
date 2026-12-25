@@ -41,6 +41,7 @@ export function useTransactionActions() {
       ),
     // What it's spent from changes what each pot should hold, so the pots are brought into line too.
     affects: [['pending'], ['budget'], ['dashboard']],
+    scope: 'pending',
     update: (queryClient, { payment, ...choice }) => {
       const change = (item: PendingTransaction) =>
         item.accountId === payment.accountId && item.importId === payment.importId ? withShownPayee({ ...item, ...choice }) : item;
@@ -57,6 +58,8 @@ export function useTransactionActions() {
       ),
     // It moves from pending to the ledger, so into the balance and the budget.
     affects: [['pending'], ['transactions'], ['accounts'], ['budget']],
+    // After any category just chosen for it, which would otherwise be lost.
+    scope: 'pending',
     update: (queryClient, settled) => {
       for (const [queryKey] of queryClient.getQueriesData({ queryKey: ['pending'] })) {
         updateList<PendingTransaction>(queryClient, queryKey, (list) =>

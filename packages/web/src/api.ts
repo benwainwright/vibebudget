@@ -9,6 +9,9 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+/** Whether what another tab did to this browser's storage changed who's signed in. A null key is all of it emptied. */
+export const isTokenChange = ({ key }: StorageEvent) => key === TOKEN_KEY || key === null;
+
 /** What this device keeps of someone's budget, besides choices about how pages look. */
 const KEPT = /^budget\.(cache$|last)/;
 
@@ -43,7 +46,8 @@ export const client = hc<AppType>(window.location.origin, {
     const token = tokenStore.get();
     if (token) headers.set('authorization', `Bearer ${token}`);
     const response = await fetch(input, { ...init, headers });
-    if (response.status === 401 && token) {
+    // Unless it was asked with a token replaced since, such as by changing your password or signing in as someone else.
+    if (response.status === 401 && token && token === tokenStore.get()) {
       forgetEverything();
       window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     }

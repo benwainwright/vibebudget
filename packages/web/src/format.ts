@@ -50,25 +50,22 @@ export function amountType(amount: Minor): 'danger' | 'success' | 'secondary' {
   return 'secondary';
 }
 
-const SUM = /^\d*\.?\d+(?:[+\-*/]\d*\.?\d+)*$/;
+const SUM = /^[+-]?\d*\.?\d+(?:[+\-*/]\d*\.?\d+)*$/;
 
 /**
  * Works out what someone typed into an amount they're changing. A plain
  * number replaces it. A leading + or - changes it by that much ("+50" adds
- * £50), and simple sums such as "120+35.50" or "40*3" are worked out.
+ * £50, and "-50+20" takes off £30), and simple sums such as "120+35.50" or "40*3" are worked out.
  * Returns null if it isn't one of those.
  */
 export function evaluateMoneyInput(value: string, current: Minor): Minor | null {
   const cleaned = value.replace(/[£€$\s,]/g, '');
   if (cleaned === '') return 0;
-  const relative = cleaned.startsWith('+') || cleaned.startsWith('-');
-  const sumText = relative ? `${cleaned.slice(1)}` : cleaned;
-  if (!SUM.test(sumText)) return null;
-  const total = evaluateSum(sumText);
+  if (!SUM.test(cleaned)) return null;
+  const total = evaluateSum(cleaned);
   if (!Number.isFinite(total)) return null;
   const pence = Math.round(total * 100);
-  if (!relative) return pence;
-  return cleaned.startsWith('+') ? current + pence : current - pence;
+  return cleaned.startsWith('+') || cleaned.startsWith('-') ? current + pence : pence;
 }
 
 /** Adds up a sum of plain numbers with + - * /, multiplying and dividing first. */

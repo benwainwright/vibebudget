@@ -402,12 +402,37 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
     },
     onSettled: () => {
       if (keys.some(([key]) => key === 'budget')) schedulePotSync(queryClient);
-      // Refetching while another write is in flight would briefly undo that write on screen.
-      if (queryClient.isMutating() > 1) return;
-      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
       // Changes to the budget are listed there.
-      if (keys.some(([key]) => key === 'budget')) void queryClient.invalidateQueries({ queryKey: ['history'] });
+      refreshOnceQuiet(queryClient, keys.some(([key]) => key === 'budget') ? [...keys, ['history']] : keys);
     },
+  });
+}
+
+/** What to refetch once no write is in flight, by the cache it's in. */
+const waitingToRefresh = new WeakMap<QueryClient, QueryKey[]>();
+
+/**
+ * Refetches what a write that has just settled affects. Doing so while another
+ * is in flight would briefly undo that one on screen, so it waits for the last.
+ */
+function refreshOnceQuiet(queryClient: QueryClient, keys: readonly QueryKey[]) {
+  const refresh = (all: readonly QueryKey[]) => {
+    for (const queryKey of all) void queryClient.invalidateQueries({ queryKey });
+  };
+  // This one still counts, as it's only just settling.
+  if (queryClient.isMutating() <= 1) return refresh(keys);
+  const waiting = waitingToRefresh.get(queryClient);
+  if (waiting) {
+    waiting.push(...keys);
+    return;
+  }
+  const all = [...keys];
+  waitingToRefresh.set(queryClient, all);
+  const stop = queryClient.getMutationCache().subscribe(() => {
+    if (queryClient.isMutating() > 0) return;
+    stop();
+    waitingToRefresh.delete(queryClient);
+    refresh(all);
   });
 }
 
@@ -419,7 +444,7 @@ export const POT_NOTICE_ID = 'pot-sync';
 const potTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
 
 /** Stops a pot sync that is waiting to start or to be confirmed. */
-function stopWaitingPotSync(queryClient: QueryClient) {
+export function stopWaitingPotSync(queryClient: QueryClient) {
   clearTimeout(potTimers.get(queryClient));
   notices.hide(POT_NOTICE_ID);
 }

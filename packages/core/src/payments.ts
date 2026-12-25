@@ -109,15 +109,15 @@ export function shares(
 export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): PaymentChange | null {
   const { anchorDate, frequency } = schedule;
   if (anchorDate === null) return null;
+  // Far enough ahead for the next one, however long that is.
+  const ahead = Math.max(400, frequency === 'once' ? 0 : longestPeriod(frequency) + 34);
+  const start = startOf({ anchorDate, query: schedule.query ?? '' });
   // The first could have been brought forward, to before the series starts.
   if (lastDate === null) {
-    return payments(schedule, addDays(anchorDate, -400), addDays(anchorDate, 400)).find((payment) => payment.due >= anchorDate) ?? null;
+    return payments(schedule, addDays(start, -400), addDays(start, ahead)).find((payment) => payment.due >= start) ?? null;
   }
   if (frequency === 'once') return null;
   const after = addDays(lastDate, toleranceDays(frequency));
-  // Far enough ahead for the next one, however long that is.
-  const ahead = Math.max(400, longestPeriod(frequency) + 34);
-  const start = startOf({ anchorDate, query: schedule.query ?? '' });
   // Payments from before it starts can match it, but none are expected until then.
   const from = [addDays(after, 1), start].sort().pop() as IsoDate;
   return payments(schedule, addDays(after, 1), addDays(from, ahead)).find((payment) => payment.due >= start) ?? null;

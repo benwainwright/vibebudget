@@ -5,11 +5,13 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { PersistQueryClientProvider, type PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
-import { forgetEverything, SIGNED_OUT_EVENT, tokenStore } from './api.ts';
+import { forgetEverything, isTokenChange, SIGNED_OUT_EVENT, tokenStore } from './api.ts';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Layout } from './components/Layout.tsx';
+import { stopPush } from './components/PushSwitch.tsx';
 import { FailedPanel, PANEL_PATHS, usePageLocation } from './components/SlideIn.tsx';
 import { NotificationHolder } from './notify.ts';
+import { stopWaitingPotSync } from './queries.ts';
 import { AccountsPage } from './pages/accounts/AccountsPage.tsx';
 import { BankCallbackPage } from './pages/BankCallbackPage.tsx';
 import { BudgetPage } from './pages/BudgetPage.tsx';
@@ -124,11 +126,25 @@ export function AppRoutes() {
 
   useEffect(() => {
     const signedOut = () => {
+      // Or it would move money for whoever signs in next.
+      stopWaitingPotSync(queryClient);
       queryClient.clear();
       setSignedIn(false);
     };
+    // Someone signed out, or in as someone else, in another tab: what's here may not be theirs.
+    const inAnotherTab = (event: StorageEvent) => {
+      if (!isTokenChange(event)) return;
+      if (tokenStore.get() === null) return signedOut();
+      stopWaitingPotSync(queryClient);
+      void queryClient.resetQueries();
+      setSignedIn(true);
+    };
     window.addEventListener(SIGNED_OUT_EVENT, signedOut);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, signedOut);
+    window.addEventListener('storage', inAnotherTab);
+    return () => {
+      window.removeEventListener(SIGNED_OUT_EVENT, signedOut);
+      window.removeEventListener('storage', inAnotherTab);
+    };
   }, [queryClient]);
 
   if (!signedIn) {
@@ -136,7 +152,9 @@ export function AppRoutes() {
   }
 
   const signOut = () => {
-    // Nothing of yours stays in the browser once you sign out.
+    // Nothing of yours stays in the browser once you sign out, or goes on arriving there.
+    stopPush();
+    stopWaitingPotSync(queryClient);
     queryClient.clear();
     forgetEverything();
     setSignedIn(false);

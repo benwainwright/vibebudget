@@ -91,8 +91,3 @@ export function FindSchedules({ onClosed }: { onClosed: () => void }) {
     </SlideIn>
   );
 }
-
-/**
- * Nothing more is due: it has ended, or a one-off has been paid. One with no
- * date that hasn't been seen yet is still waiting for its first payment.
- */
