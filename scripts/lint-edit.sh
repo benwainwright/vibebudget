@@ -5,6 +5,7 @@ FILES_TO_WARM_UP="packages/core/src/index.ts packages/api/src/app.ts packages/we
 
 cd "$(dirname "$0")/.." || exit 2
 export ESLINT_D_IDLE=60 ESLINT_D_MISS=fail
+unset NODE
 
 LAST_RUN=node_modules/.cache/lint-edit
 THIS_RUN="$LAST_RUN.$$"

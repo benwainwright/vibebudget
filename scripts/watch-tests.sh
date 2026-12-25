@@ -16,6 +16,7 @@ unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 echo "$WATCHER" >"$ALIVE"
 
 set -m
+nohup scripts/lint-edit.sh >node_modules/.cache/warm-up-lint.log 2>&1 </dev/null &
 nohup nice -n 10 bash -c '
   while true; do
     tsx scripts/validate-change/src/cli/watch-changes.ts
