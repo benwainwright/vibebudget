@@ -148,7 +148,7 @@ describe('finding schedules', () => {
   });
 });
 
-describe('finding schedules', () => {
+describe('telling schedules apart', () => {
   let made = 0;
   const tx = ({ date, amount, fields = {} }: { date: string; amount: number; fields?: Partial<Transaction> }): Transaction => ({
     id: `e${String(made++)}`,

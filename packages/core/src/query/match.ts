@@ -1,4 +1,5 @@
 import { hasSimilarText } from '#src/fuzzy.ts';
+import { valueFor } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { dayOfMonth, monthOf, type IsoDate } from '#src/month.ts';
 import { lower, type QueryField, type QueryOperator } from './language.ts';
@@ -37,75 +38,70 @@ export const NO_NAMES: QueryNames = { accounts: new Map(), categories: new Map()
 
 const tidy = (text: string) => text.toLowerCase().replaceAll(/\s+/g, ' ').trim();
 
+const isSameText = (text: string, value: string) => tidy(text) === tidy(value);
+
+const isTextIncluding = (text: string, value: string) => tidy(text).includes(tidy(value));
+
+const TEXT_MATCHES: Record<QueryOperator, (text: string, value: string) => boolean> = {
+  '=': isSameText,
+  '!=': isSameText,
+  '~': isTextIncluding,
+  '!~': isTextIncluding,
+  '^': (text, value) => tidy(text).startsWith(tidy(value)),
+  '~~': hasSimilarText,
+  '<': hasSimilarText,
+  '<=': hasSimilarText,
+  '>': hasSimilarText,
+  '>=': hasSimilarText,
+  in: hasSimilarText,
+};
+
 function isTextMatch({ texts, operator, value }: { texts: readonly string[]; operator: QueryOperator; value: string }): boolean {
-  const target = tidy(value);
-  const isMatching = (text: string) => {
-    switch (operator) {
-      case '=':
-      case '!=': {
-        return tidy(text) === target;
-      }
-      case '~':
-      case '!~': {
-        return tidy(text).includes(target);
-      }
-      case '^': {
-        return tidy(text).startsWith(target);
-      }
-      default: {
-        return hasSimilarText(text, value);
-      }
-    }
-  };
-
-  return (operator === '!=' || operator === '!~') !== texts.some((text) => isMatching(text));
+  return (operator === '!=' || operator === '!~') !== texts.some((text) => valueFor(TEXT_MATCHES, operator)(text, value));
 }
 
-function isInOrder<T extends QueryValue>({ actual, operator, value }: { actual: T; operator: QueryOperator; value: T }): boolean {
-  switch (operator) {
-    case '<': {
-      return actual < value;
-    }
-    case '<=': {
-      return actual <= value;
-    }
-    case '>': {
-      return actual > value;
-    }
-    case '>=': {
-      return actual >= value;
-    }
-    case '!=': {
-      return actual !== value;
-    }
-    default: {
-      return actual === value;
-    }
-  }
+const isSame = (actual: QueryValue, value: QueryValue) => actual === value;
+
+const ORDER_MATCHES: Record<QueryOperator, (actual: QueryValue, value: QueryValue) => boolean> = {
+  '<': (actual, value) => actual < value,
+  '<=': (actual, value) => actual <= value,
+  '>': (actual, value) => actual > value,
+  '>=': (actual, value) => actual >= value,
+  '!=': (actual, value) => actual !== value,
+  '=': isSame,
+  '~': isSame,
+  '!~': isSame,
+  '^': isSame,
+  '~~': isSame,
+  in: isSame,
+};
+
+const isInOrder = <T extends QueryValue>({ actual, operator, value }: { actual: T; operator: QueryOperator; value: T }): boolean =>
+  valueFor(ORDER_MATCHES, operator)(actual, value);
+
+interface DateRange {
+  from: IsoDate;
+  to: IsoDate;
 }
 
-function isInRange({ date, operator, range }: { date: IsoDate; operator: QueryOperator; range: { from: IsoDate; to: IsoDate } }): boolean {
-  switch (operator) {
-    case '<': {
-      return date < range.from;
-    }
-    case '<=': {
-      return date <= range.to;
-    }
-    case '>': {
-      return date > range.to;
-    }
-    case '>=': {
-      return date >= range.from;
-    }
-    case '!=': {
-      return date < range.from || date > range.to;
-    }
-    default: {
-      return date >= range.from && date <= range.to;
-    }
-  }
-}
+const isWithin = (date: IsoDate, { from, to }: DateRange) => date >= from && date <= to;
+
+const RANGE_MATCHES: Record<QueryOperator, (date: IsoDate, range: DateRange) => boolean> = {
+  '<': (date, { from }) => date < from,
+  '<=': (date, { to }) => date <= to,
+  '>': (date, { to }) => date > to,
+  '>=': (date, { from }) => date >= from,
+  '!=': (date, { from, to }) => date < from || date > to,
+  '=': isWithin,
+  '~': isWithin,
+  '!~': isWithin,
+  '^': isWithin,
+  '~~': isWithin,
+  in: isWithin,
+};
+
+const isInRange = ({ date, operator, range }: { date: IsoDate; operator: QueryOperator; range: DateRange }): boolean =>
+  valueFor(RANGE_MATCHES, operator)(date, range);
 
 const payees = (item: Searchable) => [
   item.payee,

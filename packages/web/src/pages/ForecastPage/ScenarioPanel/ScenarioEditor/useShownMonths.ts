@@ -1,7 +1,8 @@
 import { addMonths, monthOf, monthRange, type IsoDate } from '@budget/core';
 import { Grid } from 'antd';
 import { useState } from 'react';
-import { DEFAULT_MONTHS } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioPanel.tsx';
+
+const DEFAULT_MONTHS = 12;
 
 export function useShownMonths(today: IsoDate) {
   const isNarrow = Grid.useBreakpoint().md === false;

@@ -69,7 +69,7 @@ const webhookRoutes = (monzo: MockMonzo) =>
     })
 
     .delete('/webhooks/:id', (context) => {
-      monzo.webhooks = monzo.webhooks.filter((webhook) => webhook.id !== context.req.param('id'));
+      monzo.removeWebhook(context.req.param('id'));
       return context.json({}, HttpStatus.Ok);
     });
 

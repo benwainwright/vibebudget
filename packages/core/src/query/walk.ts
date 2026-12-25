@@ -8,6 +8,8 @@ export type QueryRole = 'keyword' | 'field' | 'operator' | 'value' | 'text' | 'b
 export type QueryState =
   'term' | 'next' | 'operator' | 'value' | 'list' | 'list-value' | 'list-next' | 'by' | 'order-field' | 'direction' | 'end';
 
+type OrderState = 'by' | 'order-field' | 'direction' | 'end';
+
 interface Position {
   state: QueryState;
 
@@ -96,7 +98,7 @@ function readWord(token: QueryToken, next: QueryToken | undefined): Reading {
 const readTerm = ({ token, next, open }: { token: QueryToken; next: QueryToken | undefined; open: number }): Reading =>
   readMark(token, open) ?? readKeyword(token, next) ?? readWord(token, next);
 
-function readOrder(token: QueryToken, state: 'by' | 'order-field' | 'direction' | 'end'): Reading {
+function readOrder(token: QueryToken, state: OrderState): Reading {
   if (state === 'by') {
     return { role: 'keyword', moves: { state: 'order-field' } };
   }
@@ -122,7 +124,7 @@ function readListMark({ kind }: QueryToken): Reading | null {
   return kind === 'list-close' ? { role: 'bracket', moves: { state: 'next' } } : null;
 }
 
-function readClause(token: QueryToken, state: QueryState): Reading | null {
+function readClause(token: QueryToken, state: Exclude<QueryState, OrderState>): Reading | null {
   switch (state) {
     case 'operator': {
       return readOperator(token);
@@ -139,7 +141,8 @@ function readClause(token: QueryToken, state: QueryState): Reading | null {
     case 'list-next': {
       return readListMark(token);
     }
-    default: {
+    case 'term':
+    case 'next': {
       return null;
     }
   }

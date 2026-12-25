@@ -3,39 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { between, fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 
-const filmRule = async ({
-  spend,
-  account,
-  groceries,
-}: {
-  spend: (
-    payee: string,
-    amount: number,
-    date?: string,
-  ) => Promise<{
-    id: string;
-    accountId: string;
-    date: import('@budget/core').IsoDate;
-    amount: import('@budget/core').Minor;
-    payee: string;
-    originalPayee?: string;
-    memo: string;
-    memoByHand: boolean;
-    note: string;
-    tags: string[];
-    categoryId: string | null;
-    categoryByHand: boolean;
-    source: 'manual' | 'bank';
-    recurringId: string | null;
-    splits: { categoryId: string; amount: import('@budget/core').Minor; payee: string; transferAccountId: string | null }[];
-    transferAccountId: string | null;
-    balance?: import('@budget/core').Minor;
-    awaitingBank?: boolean;
-    pendingImportId?: string;
-  }>;
-  account: { id: string };
-  groceries: string;
-}) => {
+type Spend = Awaited<ReturnType<typeof seed>>['spend'];
+
+const filmRule = async ({ spend, account, groceries }: { spend: Spend; account: { id: string }; groceries: string }) => {
   const memoOf = async (id: string) => {
     const { items } = await testApp.call.body('GET', '/transactions');
     return items.find((tx) => tx.id === id) as {

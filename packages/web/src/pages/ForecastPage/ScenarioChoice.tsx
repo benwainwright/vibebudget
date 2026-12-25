@@ -1,5 +1,5 @@
 import { Select } from 'antd';
-import { REAL } from './ForecastPage.tsx';
+import { REAL } from './real-budget.ts';
 import type { useForecastPage } from './useForecastPage.ts';
 
 type ScenarioChoiceProperties = Readonly<Pick<ReturnType<typeof useForecastPage>, 'scenarios' | 'scenario' | 'show'>>;

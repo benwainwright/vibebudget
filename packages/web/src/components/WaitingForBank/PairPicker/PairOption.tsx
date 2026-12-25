@@ -14,12 +14,14 @@ interface PairOptionProperties {
 
 export function PairOption({ name, detail, amount, testId, disabled = false, onChoose }: PairOptionProperties) {
   return (
-    <button type="button" role="listitem" className="picker-option" disabled={disabled} onClick={onChoose} data-testid={testId}>
-      <Flex vertical gap={0}>
-        <span>{name}</span>
-        <Muted small>{detail}</Muted>
-      </Flex>
-      <Amount value={amount} />
-    </button>
+    <div role="listitem">
+      <button type="button" className="picker-option" disabled={disabled} onClick={onChoose} data-testid={testId}>
+        <Flex vertical gap={0}>
+          <span>{name}</span>
+          <Muted small>{detail}</Muted>
+        </Flex>
+        <Amount value={amount} />
+      </button>
+    </div>
   );
 }

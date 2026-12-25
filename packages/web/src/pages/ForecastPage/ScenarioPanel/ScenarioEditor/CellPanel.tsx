@@ -2,7 +2,7 @@ import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { formatMonth } from '@budget/core';
 import { ScenarioCell } from '#src/pages/ForecastPage/ScenarioCell/ScenarioCell.tsx';
 import type { useScenarioEditor } from './useScenarioEditor.ts';
-import type { ScenarioEditorProperties } from './ScenarioEditor.tsx';
+import type { ScenarioEditorProperties } from './types.ts';
 
 type CellPanelProperties = Readonly<
   Pick<ReturnType<typeof useScenarioEditor>, 'cell' | 'categoryName' | 'setCell' | 'overlay' | 'applied' | 'change'> &

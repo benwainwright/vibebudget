@@ -2,7 +2,7 @@ import type { ReportRange } from '#src/lib/report-range.ts';
 import { type IsoDate, definedOnly } from '@budget/core';
 import { Select, DatePicker } from 'antd';
 import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
-import { pickedRange } from './ReportRangePicker/ReportRangePicker.tsx';
+import { pickedRange } from '#src/lib/picked-range.ts';
 import dayjs from 'dayjs';
 
 interface DatesFieldsProperties<Preset extends string> {

@@ -157,7 +157,7 @@ describe('how old the money for each payment in the forecast is', () => {
   });
 });
 
-describe('how old money is', () => {
+describe('how old money is, by month and date', () => {
   it('takes months in order, and the oldest by date first, however they were recorded', () => {
     const ages = new MoneyAges({
       assignments: [

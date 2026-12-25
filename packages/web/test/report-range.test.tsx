@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import dayjs from 'dayjs';
-import { pickedRange } from '#src/components/ReportRangePicker/ReportRangePicker.tsx';
+import { pickedRange } from '#src/lib/picked-range.ts';
 import { presetRange, rangeFromParameters, stepRange } from '#src/lib/report-range.ts';
 import { choose, mockApi, renderApp } from './support/harness.tsx';
 

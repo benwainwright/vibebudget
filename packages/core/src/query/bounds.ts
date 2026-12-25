@@ -1,6 +1,8 @@
 import { inTextOrder } from '#src/collections.ts';
+import { valueFor } from '#src/lookup.ts';
 import { addDays, type IsoDate } from '#src/month.ts';
 import { isRelative } from './relative.ts';
+import type { QueryOperator } from './language.ts';
 import { parseQuery, withOrder, type QueryNode } from './parse.ts';
 
 export interface DateBounds {
@@ -18,34 +20,28 @@ function required(node: QueryNode | null): QueryNode[] {
 
 const UNBOUNDED: DateBounds = { from: null, to: null };
 
+const unbounded = (): DateBounds => UNBOUNDED;
+
+const BOUNDS_BY_OPERATOR: Record<QueryOperator, (date: IsoDate) => DateBounds> = {
+  '=': (date) => ({ from: date, to: date }),
+  '>=': (date) => ({ from: date, to: null }),
+  '>': (date) => ({ from: addDays(date, 1), to: null }),
+  '<=': (date) => ({ from: null, to: date }),
+  '<': (date) => ({ from: null, to: addDays(date, -1) }),
+  '!=': unbounded,
+  '~': unbounded,
+  '!~': unbounded,
+  '^': unbounded,
+  '~~': unbounded,
+  in: unbounded,
+};
+
 function boundsOf(node: QueryNode): DateBounds {
   if (node.type !== 'compare' || node.field !== 'date') {
     return UNBOUNDED;
   }
   const date = node.value as string;
-  if (isRelative(date)) {
-    return UNBOUNDED;
-  }
-  switch (node.operator) {
-    case '=': {
-      return { from: date, to: date };
-    }
-    case '>=': {
-      return { from: date, to: null };
-    }
-    case '>': {
-      return { from: addDays(date, 1), to: null };
-    }
-    case '<=': {
-      return { from: null, to: date };
-    }
-    case '<': {
-      return { from: null, to: addDays(date, -1) };
-    }
-    default: {
-      return UNBOUNDED;
-    }
-  }
+  return isRelative(date) ? UNBOUNDED : valueFor(BOUNDS_BY_OPERATOR, node.operator)(date);
 }
 
 const known = new Map<string, DateBounds>();

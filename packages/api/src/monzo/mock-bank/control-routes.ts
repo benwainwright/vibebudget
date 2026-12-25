@@ -29,7 +29,7 @@ function payFromPot(monzo: MockMonzo, { potId, listMove, amount }: PaymentReques
   if (listMove) {
     monzo.addPotMove(pot, inPence(amount));
   } else {
-    monzo.balance -= inPence(amount);
+    monzo.takeFromBalance(inPence(amount));
   }
 }
 

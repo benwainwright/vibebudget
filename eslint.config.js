@@ -1,6 +1,11 @@
 import js from '@eslint/js';
+import tanstackQuery from '@tanstack/eslint-plugin-query';
+import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import betterMaxParams from 'eslint-plugin-better-max-params';
+import importX from 'eslint-plugin-import-x';
+import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import noComments from 'eslint-plugin-no-comments';
 import playwright from 'eslint-plugin-playwright';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -27,6 +32,8 @@ const CLASS_MEMBER_ORDER = [
   'private-method',
 ];
 
+const FOCUS_ON_OPENING = { rules: { 'jsx-a11y-x/no-autofocus': ['error', { ignoreNonDOM: true }] } };
+
 export default tseslint.config(
   { ignores: ['**/dist', '**/coverage', '**/.vercel', '**/.data', 'playwright-report', 'test-results', '.worktrees', 'api'] },
   js.configs.recommended,
@@ -36,7 +43,13 @@ export default tseslint.config(
   security.configs.recommended,
   { files: ['e2e/**'], ...playwright.configs['flat/recommended'] },
   {
-    plugins: { 'no-comments': noComments, 'better-max-params': betterMaxParams },
+    plugins: { 'no-comments': noComments, 'better-max-params': betterMaxParams, 'import-x': importX },
+    settings: {
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({ project: ['tsconfig.json', 'packages/*/tsconfig.json'], noWarnOnMultipleProjects: true }),
+      ],
+      'import-x/parsers': { '@typescript-eslint/parser': ['.ts', '.tsx'] },
+    },
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
@@ -63,6 +76,10 @@ export default tseslint.config(
         'error',
         { patterns: [{ regex: String.raw`^\.\./`, message: "Import from the package's root instead, such as '#src/lib/format.ts'." }] },
       ],
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      'no-param-reassign': ['error', { props: true }],
+      'import-x/no-cycle': 'error',
       eqeqeq: ['error', 'always'],
       'unicorn/no-null': 'off',
       'unicorn/consistent-class-member-order': ['error', { order: CLASS_MEMBER_ORDER }],
@@ -75,6 +92,11 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
+  ...[jsxA11y.configs.recommended, FOCUS_ON_OPENING, ...tanstackQuery.configs['flat/recommended']].map((config) => ({
+    ...config,
+    files: ['packages/web/src/**/*.{ts,tsx}'],
+  })),
+  { files: ['packages/*/test/**', 'scripts/**/*.test.ts'], ...vitest.configs.recommended },
   {
     files: ['**/*.test.{ts,tsx}', '**/test/**', 'e2e/**'],
     rules: {

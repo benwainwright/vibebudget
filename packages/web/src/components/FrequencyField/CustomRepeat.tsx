@@ -1,10 +1,11 @@
-import { type Repeat, MAX_REPEAT, type RepeatUnit, REPEAT_UNITS } from '@budget/core';
+import { type Frequency, type Repeat, MAX_REPEAT, type RepeatUnit, REPEAT_UNITS } from '@budget/core';
 import { Flex } from 'antd';
 import { NumberField } from '#src/components/NumberField/NumberField.tsx';
 import { SelectField } from '#src/components/SelectField.tsx';
-import { every, type FrequencyFieldProperties } from './FrequencyField.tsx';
+import { every } from './every.ts';
 
-interface CustomRepeatProperties extends Pick<FrequencyFieldProperties, 'onChange'> {
+interface CustomRepeatProperties {
+  readonly onChange: (frequency: Frequency) => void;
   readonly isCustomRepeat: boolean;
   readonly repeat: Repeat;
 }

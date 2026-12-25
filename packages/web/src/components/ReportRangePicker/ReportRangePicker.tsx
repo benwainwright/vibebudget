@@ -1,14 +1,8 @@
-import type { Dayjs } from 'dayjs';
-import { type ReportRange, rangeFromParameters, stepRange, RANGE_PRESETS } from '#src/lib/report-range.ts';
-import { useReportRange } from './useReportRange.ts';
+import { type rangeFromParameters, stepRange, RANGE_PRESETS } from '#src/lib/report-range.ts';
+import type { useReportRange } from './useReportRange.ts';
 import { Flex, Button } from 'antd';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { DatesFields } from '#src/components/DatesFields.tsx';
-
-export function pickedRange(dates: [Dayjs | null, Dayjs | null] | null, before: ReportRange): ReportRange {
-  const [from, to] = dates ?? [];
-  return from && to ? { from: from.format('YYYY-MM-DD'), to: to.format('YYYY-MM-DD') } : { from: before.from, to: before.to };
-}
 
 interface ReportRangePickerProperties {
   readonly range: ReturnType<typeof rangeFromParameters>;

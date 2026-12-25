@@ -63,7 +63,7 @@ describe('relative dates', () => {
     expect(query('date in [today, last 2 months]')).toEqual({ type: 'in', field: 'date', values: ['today', 'last 2 months'] });
     expect(query('date >= this week payee ~ x')).toMatchObject({ type: 'and', right: { field: 'payee' } });
     for (const text of ['date = last', 'date = "last"', 'date = "last week ago"', 'date = last 0 days', 'date = this 3', 'date = lately']) {
-      expect(parseQuery(text).ok, text).toBe(false);
+      expect({ text, isRead: parseQuery(text).ok }).toEqual({ text, isRead: false });
     }
     expect(readRelative([])).toBeNull();
     expect(canStartRelative([])).toBe(true);

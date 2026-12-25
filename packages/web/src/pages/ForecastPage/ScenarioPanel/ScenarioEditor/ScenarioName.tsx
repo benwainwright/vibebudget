@@ -3,7 +3,7 @@ import { TextField } from '#src/components/TextField.tsx';
 import { NumberField } from '#src/components/NumberField/NumberField.tsx';
 import { MAX_FORECAST_MONTHS } from '@budget/core';
 import type { useScenarioEditor } from './useScenarioEditor.ts';
-import type { ScenarioEditorProperties } from './ScenarioEditor.tsx';
+import type { ScenarioEditorProperties } from './types.ts';
 
 type ScenarioNameProperties = Readonly<
   Pick<ReturnType<typeof useScenarioEditor>, 'name' | 'setName' | 'isMissingName' | 'isNarrow' | 'count' | 'setCount'> &

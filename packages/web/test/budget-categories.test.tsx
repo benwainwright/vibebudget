@@ -1,3 +1,4 @@
+import type * as DndCore from '@dnd-kit/core';
 import { type Category, type CategoryGroup, valueIfKnown } from '@budget/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
@@ -10,7 +11,7 @@ import { choose, clearSelect, emptyBudget, mockApi, moveItem, placeholderOf, ren
 
 const lanes = vi.hoisted(() => ({ current: null as Record<string, (event: unknown) => void> | null }));
 vi.mock('@dnd-kit/core', async (original) => {
-  const real = await original<typeof import('@dnd-kit/core')>();
+  const real = await original<typeof DndCore>();
   return {
     ...real,
     DndContext: (properties: Parameters<typeof real.DndContext>[0]) => {

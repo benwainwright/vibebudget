@@ -1,4 +1,4 @@
-import { billRisk } from '#src/budget/bill-risk.ts';
+import type { billRisk } from '#src/budget/bill-risk.ts';
 import { Typography } from 'antd';
 import { WarningOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { formatDate, money } from '#src/lib/format.ts';

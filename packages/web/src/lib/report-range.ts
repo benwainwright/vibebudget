@@ -49,7 +49,10 @@ export function presetRange(preset: RangePreset, now = new Date()): ReportRange 
     case 'last-year': {
       return months(`${String(Number(year) - 1)}-01`, `${String(Number(year) - 1)}-12`);
     }
-    default: {
+    case '3':
+    case '6':
+    case '12':
+    case '24': {
       return months(addMonths(month, 1 - Number(preset)), month);
     }
   }

@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 import type { DraggableAttributes } from '@dnd-kit/core';
-import { useSortable } from '@dnd-kit/sortable';
+import type { useSortable } from '@dnd-kit/sortable';
 import type { Lane } from './lanes.ts';
 
 interface List {

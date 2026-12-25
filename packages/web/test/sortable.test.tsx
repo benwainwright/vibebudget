@@ -1,3 +1,4 @@
+import type * as DndCore from '@dnd-kit/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
@@ -14,7 +15,7 @@ import { Dragged } from '#src/pages/BudgetPage/BudgetTable/Dragged/Dragged.tsx';
 
 const dnd = vi.hoisted(() => ({ current: null as Record<string, ((event: never) => void) | undefined> | null }));
 vi.mock('@dnd-kit/core', async (original) => {
-  const real = await original<typeof import('@dnd-kit/core')>();
+  const real = await original<typeof DndCore>();
   return {
     ...real,
     DndContext: (properties: Parameters<typeof real.DndContext>[0]) => {

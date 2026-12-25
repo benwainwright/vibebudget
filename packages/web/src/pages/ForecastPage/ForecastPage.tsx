@@ -7,9 +7,8 @@ import { PageHeader } from '#src/components/PageHeader.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { ForecastReport } from '#src/components/ForecastReport/ForecastReport.tsx';
 import { ScenarioPanel } from './ScenarioPanel/ScenarioPanel.tsx';
+import { REAL } from './real-budget.ts';
 import { useForecastPage } from './useForecastPage.ts';
-
-export const REAL = '';
 
 export function ForecastPage() {
   const { scenarios, editing, setEditing, wanted, scenario, show } = useForecastPage();

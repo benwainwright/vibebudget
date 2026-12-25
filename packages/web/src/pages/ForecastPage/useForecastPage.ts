@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 import { useScenarios } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { type Scenario } from '@budget/core';
-import { REAL } from './ForecastPage.tsx';
+import { REAL } from './real-budget.ts';
 
 export function useForecastPage() {
   const [parameters, setParameters] = useSearchParams();

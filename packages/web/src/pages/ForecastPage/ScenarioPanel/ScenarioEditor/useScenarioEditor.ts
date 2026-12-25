@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ScenarioEditorProperties } from './ScenarioEditor.tsx';
+import type { ScenarioEditorProperties } from './types.ts';
 import { useOverlay } from './useOverlay.ts';
 import { useRemoveScenario } from './useRemoveScenario.ts';
 import { useSaveScenario } from './useSaveScenario.ts';

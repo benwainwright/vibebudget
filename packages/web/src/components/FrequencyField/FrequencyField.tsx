@@ -1,11 +1,10 @@
 import { CustomRepeat } from './CustomRepeat.tsx';
-import { type RepeatUnit, type Frequency, isCustom, repeatOf, FREQUENCIES, valueFor } from '@budget/core';
+import { every } from './every.ts';
+import { type Frequency, isCustom, repeatOf, FREQUENCIES, valueFor } from '@budget/core';
 import { SelectField } from '#src/components/SelectField.tsx';
 import { FREQUENCY_LABELS } from '#src/lib/labels.ts';
 
-export const every = (count: number, unit: RepeatUnit) => `every ${String(count)} ${unit}` as Frequency;
-
-export interface FrequencyFieldProperties {
+interface FrequencyFieldProperties {
   readonly value: Frequency;
   readonly onChange: (frequency: Frequency) => void;
   readonly once?: boolean;

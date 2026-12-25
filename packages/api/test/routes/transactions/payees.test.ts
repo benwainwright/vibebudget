@@ -3,34 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { is, monzoApp, seed } from '#test/support/payees-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 
-const taggedPayees = async (
-  spend: (
-    payee: string,
-    date?: string,
-  ) => Promise<
-    import('#test/support/call-api.ts').Answer<{
-      id: string;
-      accountId: string;
-      date: import('@budget/core').IsoDate;
-      amount: import('@budget/core').Minor;
-      payee: string;
-      originalPayee?: string;
-      memo: string;
-      memoByHand: boolean;
-      note: string;
-      tags: string[];
-      categoryId: string | null;
-      categoryByHand: boolean;
-      source: 'manual' | 'bank';
-      recurringId: string | null;
-      splits: { categoryId: string; amount: import('@budget/core').Minor; payee: string; transferAccountId: string | null }[];
-      transferAccountId: string | null;
-      balance?: import('@budget/core').Minor;
-      awaitingBank?: boolean;
-      pendingImportId?: string;
-    }>
-  >,
-) => {
+type Spend = Awaited<ReturnType<typeof seed>>['spend'];
+
+const taggedPayees = async (spend: Spend) => {
   await spend('The Crown');
   await spend('Archies');
   await spend('Tesco');

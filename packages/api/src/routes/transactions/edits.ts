@@ -11,7 +11,7 @@ import {
 } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { TransactionFilter } from '#src/repository/shared.ts';
 import { BadRequestError } from '#src/errors.ts';
 import { type AppContext, idParameter } from '#src/routes/context.ts';

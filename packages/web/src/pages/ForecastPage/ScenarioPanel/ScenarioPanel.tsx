@@ -6,8 +6,6 @@ import { Loaded } from './Loaded.tsx';
 
 import { useScenarioPanel } from './useScenarioPanel.ts';
 
-export const DEFAULT_MONTHS = 12;
-
 export interface ScenarioPanelProperties {
   readonly editing: { scenario: Scenario | null } | null;
   readonly onClose: () => void;

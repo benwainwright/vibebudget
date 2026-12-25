@@ -188,7 +188,7 @@ describe('layout', () => {
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     await user.click(screen.getByRole('button', { name: 'More' }));
     expect(sider).not.toHaveClass('ant-layout-sider-collapsed');
-    await user.click(screen.getByTestId('nav-backdrop'));
+    await user.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);

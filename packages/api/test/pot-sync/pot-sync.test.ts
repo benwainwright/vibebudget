@@ -206,7 +206,7 @@ describe('unlinking and deleting accounts', () => {
   });
 });
 
-describe('pots', () => {
+describe('money moved in and out of pots', () => {
   it('shows money moved in and out of a pot as a transfer, in the account and in the pot', async () => {
     const accountId = await linkMonzo(monzoApp);
     await monzoApp.bank.movePot({ accountId, potId: 'pot_mock_holiday', amount: -2500, dedupeId: 'out' });

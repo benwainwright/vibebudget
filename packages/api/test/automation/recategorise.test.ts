@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 
+type Spend = Awaited<ReturnType<typeof seed>>['spend'];
+
 const mixedTransactions = async ({
   account,
   spend,
@@ -10,31 +12,7 @@ const mixedTransactions = async ({
   rent,
 }: {
   account: { id: string };
-  spend: (
-    payee: string,
-    amount: number,
-    date?: string,
-  ) => Promise<{
-    id: string;
-    accountId: string;
-    date: import('@budget/core').IsoDate;
-    amount: import('@budget/core').Minor;
-    payee: string;
-    originalPayee?: string;
-    memo: string;
-    memoByHand: boolean;
-    note: string;
-    tags: string[];
-    categoryId: string | null;
-    categoryByHand: boolean;
-    source: 'manual' | 'bank';
-    recurringId: string | null;
-    splits: { categoryId: string; amount: import('@budget/core').Minor; payee: string; transferAccountId: string | null }[];
-    transferAccountId: string | null;
-    balance?: import('@budget/core').Minor;
-    awaitingBank?: boolean;
-    pendingImportId?: string;
-  }>;
+  spend: Spend;
   groceries: string;
   snacks: string;
   rent: string;

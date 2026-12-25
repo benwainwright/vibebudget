@@ -22,7 +22,7 @@ export function Layout({ onSignOut }: LayoutProperties) {
       <PageHeader onSignOut={onSignOut} />
       <AppLayout>
         <Sidebar isNarrow={isNarrow} opened={opened} page={page} close={close} warm={warm} shownAccount={shownAccount} />
-        {isNarrow && opened && <div className={styles['navBackdrop']} data-testid="nav-backdrop" onClick={close} />}
+        {isNarrow && opened && <button type="button" aria-label="Close menu" className={styles['navBackdrop']} onClick={close} />}
         <PageContent isNarrow={isNarrow} pathname={pathname} />
       </AppLayout>
       {isNarrow && <AddButton shownAccount={shownAccount} close={close} />}

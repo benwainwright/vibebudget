@@ -4,6 +4,8 @@ import { linkMonzo } from '#test/support/link-monzo.ts';
 import { is, monzoApp, seed } from '#test/support/payees-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 
+type Spend = Awaited<ReturnType<typeof seed>>['spend'];
+
 const firstMerge = async () => {
   const merged = await monzoApp.call('POST', '/payees/merge', {
     payees: ['TESCO STORES 1', 'TESCO STORES 2', 'Tesco', ''],
@@ -23,34 +25,7 @@ const firstMerge = async () => {
   expect(rules.map((rule) => rule.name)).toEqual(['Rename to Tesco', 'Groceries']);
 };
 
-const mergeIntoTheSameRule = async (
-  spend: (
-    payee: string,
-    date?: string,
-  ) => Promise<
-    import('#test/support/call-api.ts').Answer<{
-      id: string;
-      accountId: string;
-      date: import('@budget/core').IsoDate;
-      amount: import('@budget/core').Minor;
-      payee: string;
-      originalPayee?: string;
-      memo: string;
-      memoByHand: boolean;
-      note: string;
-      tags: string[];
-      categoryId: string | null;
-      categoryByHand: boolean;
-      source: 'manual' | 'bank';
-      recurringId: string | null;
-      splits: { categoryId: string; amount: import('@budget/core').Minor; payee: string; transferAccountId: string | null }[];
-      transferAccountId: string | null;
-      balance?: import('@budget/core').Minor;
-      awaitingBank?: boolean;
-      pendingImportId?: string;
-    }>
-  >,
-) => {
+const mergeIntoTheSameRule = async (spend: Spend) => {
   await spend('TESCO EXPRESS');
   const again = await monzoApp.call('POST', '/payees/merge', { payees: ['TESCO EXPRESS', 'TESCO STORES 1'], name: 'Tesco' });
   expect(again.body.rules).toEqual([expect.objectContaining({ query: 'payee in ["TESCO STORES 1", "TESCO STORES 2", "TESCO EXPRESS"]' })]);

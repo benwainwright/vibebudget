@@ -1,6 +1,6 @@
 import { applyScenario, EMPTY_OVERLAY, type Month, type ScenarioOverlay } from '@budget/core';
 import { useState } from 'react';
-import type { ScenarioEditorProperties } from './ScenarioEditor.tsx';
+import type { ScenarioEditorProperties } from './types.ts';
 
 interface OpenCell {
   categoryId: string | null;

@@ -10,11 +10,18 @@ interface QueryBoxProperties extends Required<Pick<QueryInputProperties, 'label'
 
 const listAttributes = (listId: string, { isShowing, activeIndex }: ReturnType<typeof useQueryInput>['choices']) =>
   ({
-    'aria-expanded': isShowing,
-    'aria-controls': listId,
     'aria-autocomplete': 'list',
     'aria-activedescendant': isShowing ? `${listId}-${String(activeIndex)}` : undefined,
   }) as const;
+
+const focusTracking = ({ setFocused }: ReturnType<typeof useQueryInput>['choices']) => ({
+  onFocus: () => {
+    setFocused(true);
+  },
+  onBlur: () => {
+    setFocused(false);
+  },
+});
 
 export function QueryBox({ query, label, placeholder }: QueryBoxProperties) {
   const { token } = theme.useToken();
@@ -24,6 +31,8 @@ export function QueryBox({ query, label, placeholder }: QueryBoxProperties) {
       ref={input}
       role="combobox"
       aria-label={label}
+      aria-expanded={choices.isShowing}
+      aria-controls={listId}
       {...listAttributes(listId, choices)}
       aria-invalid={problem !== null}
       spellCheck={false}
@@ -35,12 +44,7 @@ export function QueryBox({ query, label, placeholder }: QueryBoxProperties) {
       onKeyUp={track}
       onClick={track}
       onScroll={track}
-      onFocus={() => {
-        choices.setFocused(true);
-      }}
-      onBlur={() => {
-        choices.setFocused(false);
-      }}
+      {...focusTracking(choices)}
       className={styles['queryBox']}
       style={{ ...textStyle(token), caretColor: token.colorText, fontFamily: token.fontFamilyCode }}
     />

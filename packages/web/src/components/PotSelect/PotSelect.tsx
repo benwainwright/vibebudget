@@ -1,4 +1,4 @@
-import { usePots } from '#src/queries/use-queries.ts';
+import type { usePots } from '#src/queries/use-queries.ts';
 import { Select } from 'antd';
 import { definedOnly } from '@budget/core';
 import { usePotSelect } from './usePotSelect.ts';

@@ -59,6 +59,9 @@ describe('Monzo webhooks', () => {
       await assign(ids.rent, 5000);
       await monzoApp.call('PATCH', '/pots/settings', { enabled: true });
       await monzoApp.call('POST', '/pots/sync');
+    });
+
+    it('starts with each pot holding what its category has', async () => {
       expect(await pots()).toMatchObject({ Holiday: 10_000, Bills: 5000 });
     });
 

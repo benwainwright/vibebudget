@@ -1,5 +1,5 @@
 import type { Minor } from '@budget/core';
-import { billsLeft } from '#src/budget/bill-risk.ts';
+import type { billsLeft } from '#src/budget/bill-risk.ts';
 import { Typography } from 'antd';
 import { WarningOutlined } from '@ant-design/icons';
 import { money } from '#src/lib/format.ts';

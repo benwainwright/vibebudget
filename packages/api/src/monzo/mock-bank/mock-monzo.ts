@@ -70,13 +70,21 @@ export class MockMonzo {
     return added;
   }
 
+  public takeFromBalance(amount: number): void {
+    this.balance -= amount;
+  }
+
+  public removeWebhook(id: string): void {
+    this.webhooks = this.webhooks.filter((webhook) => webhook.id !== id);
+  }
+
   public addPotMove(pot: MonzoPot, amount: number): void {
     const created = this.daysFromNow(0);
     this.add({ created, amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: potMove(pot.id) });
   }
 
   public addPotPayment({ pot, amount, name, created, pending }: NewPotPayment): void {
-    pot.balance += amount;
+    this.changePotBalance(pot.id, amount);
     const account = potAccountId(pot.id);
     const payment: MonzoTransaction = {
       id: this.nextId('tx_mock'),
@@ -115,11 +123,16 @@ export class MockMonzo {
 
   public moveOnce({ pot, amount, dedupeId }: { pot: MonzoPot; amount: number; dedupeId: string }): void {
     this.dedupeIds.add(dedupeId);
-    pot.balance += amount;
+    this.changePotBalance(pot.id, amount);
     this.addPotMove(pot, amount);
   }
 
   public transactionsOf(accountId: string): readonly MonzoTransaction[] {
     return accountId.startsWith(potAccountId('pot_')) ? (this.potPayments.get(accountId) ?? []) : this.transactions;
+  }
+
+  private changePotBalance(potId: string, amount: number): void {
+    const pot = this.potWith(potId) as MonzoPot;
+    pot.balance += amount;
   }
 }
