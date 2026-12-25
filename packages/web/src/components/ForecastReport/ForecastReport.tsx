@@ -1,7 +1,8 @@
-import { Loading } from '#src/components/Loading.tsx';
+import { ForecastLoading } from './ForecastLoading.tsx';
 import { BalanceNote } from './BalanceNote.tsx';
 import { Ledger } from './Ledger/Ledger.tsx';
 
+import { Updating } from './Updating/Updating.tsx';
 import { MonthTable } from './MonthTable.tsx';
 
 import { LazyCharts } from './LazyCharts.tsx';
@@ -23,25 +24,27 @@ export interface ForecastReportProperties {
 }
 
 export function ForecastReport({ scenario }: ForecastReportProperties) {
-  const { range, isNarrow, report, data, show } = useForecastReport({ scenario });
+  const { range, isNarrow, report, data, isUpdating, show } = useForecastReport({ scenario });
   return (
     <Flex vertical gap={16}>
       <ForecastDates range={range} show={show} />
       {report.error && <Alert type="error" title={report.error.message} />}
-      {report.isPending && <Loading />}
+      {report.isPending && <ForecastLoading />}
       {data && (
-        <>
-          <BudgetBalance funding={data.funding} subject={scenario ? `“${scenario.name}”` : undefined} />
-          <LowestPoint forecast={data} />
-          <LazyCharts data={data} />
-          <MonthTable data={data} />
-          {data.events.length === 0 ? (
-            <Muted>Nothing is expected in or out in this time. Add schedules or targets to see them here.</Muted>
-          ) : (
-            <Ledger isNarrow={isNarrow} data={data} />
-          )}
-          <BalanceNote />
-        </>
+        <Updating isUpdating={isUpdating}>
+          <Flex vertical gap={16}>
+            <BudgetBalance funding={data.funding} subject={scenario ? `“${scenario.name}”` : undefined} />
+            <LowestPoint forecast={data} />
+            <LazyCharts data={data} />
+            <MonthTable data={data} />
+            {data.events.length === 0 ? (
+              <Muted>Nothing is expected in or out in this time. Add schedules or targets to see them here.</Muted>
+            ) : (
+              <Ledger isNarrow={isNarrow} data={data} />
+            )}
+            <BalanceNote />
+          </Flex>
+        </Updating>
       )}
     </Flex>
   );

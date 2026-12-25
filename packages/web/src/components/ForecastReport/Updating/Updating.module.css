@@ -1,0 +1,34 @@
+.notice {
+  position: sticky;
+  top: 80px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  height: 0;
+}
+
+.label {
+  height: max-content;
+  margin-top: 16px;
+  padding: 8px 16px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+  animation: appear 150ms 200ms both;
+}
+
+.outdated {
+  animation: fade 150ms 200ms both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 0.4;
+  }
+}

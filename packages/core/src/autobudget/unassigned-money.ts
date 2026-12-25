@@ -1,4 +1,4 @@
-import { computeBudget } from '#src/budget/compute-budget.ts';
+import { monthBalances } from '#src/budget/balances.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { inTextOrder } from '#src/collections.ts';
 import { sum, type Minor } from '#src/money.ts';
@@ -17,7 +17,7 @@ export function readyToAssignOnceCovered({ budget, month, readyToAssign, overspe
     return readyToAssign;
   }
   const cover = overspent.map((line) => ({ month, categoryId: line.id, amount: -line.available }));
-  return computeBudget({ input: { ...budget, assignments: [...budget.assignments, ...cover] }, month }).readyToAssign;
+  return monthBalances({ ...budget, assignments: [...budget.assignments, ...cover] }, month).readyToAssign;
 }
 
 interface UnassignedMoneyParts {

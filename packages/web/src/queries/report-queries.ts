@@ -15,9 +15,10 @@ export type ForecastAhead = ({ months: string } | { from: IsoDate; to: IsoDate }
 export const reportQueries = {
   forecast: (ahead: ForecastAhead) =>
     queryOptions({
-      queryKey: ['reports', 'forecast', ahead],
+      queryKey: ['reports', 'forecast', ahead] as const,
       queryFn: () => unwrap(client.reports.forecast.$get({ query: ahead })),
       staleTime: 0,
+      placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2].scenario === ahead.scenario ? previous : undefined),
     }),
   scenarios: () => queryOptions({ queryKey: ['scenarios'], queryFn: () => unwrap(client.scenarios.$get()) }),
   scenarioBase: () =>

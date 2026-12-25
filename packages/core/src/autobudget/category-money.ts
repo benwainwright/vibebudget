@@ -1,4 +1,4 @@
-import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
+import { monthBalances } from '#src/budget/balances.ts';
 import { isSnoozed, ruleFrom, targetIn } from '#src/budget/target-in.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import type { Minor } from '#src/money.ts';
@@ -36,7 +36,7 @@ export class CategoryMoney {
     this.lines = new Map(ordered.map((line) => [line.id, line]));
 
     const lastMonth = addMonths(startMonth, -1);
-    const before = new Map(linesOf(computeBudget({ input: budget, month: lastMonth })).map((line) => [line.id, line.available]));
+    const { available: before } = monthBalances(budget, lastMonth);
     for (const line of ordered) {
       this.balance.set(line.id, Math.max(line.available, 0));
       this.given.set(keyOf(startMonth, line.id), line.assigned);

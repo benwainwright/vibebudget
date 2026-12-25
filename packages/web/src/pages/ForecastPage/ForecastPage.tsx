@@ -1,6 +1,6 @@
 import { ScenarioButtons } from './ScenarioButtons.tsx';
 import { ScenarioChoice } from './ScenarioChoice.tsx';
-import { Loading } from '#src/components/Loading.tsx';
+import { ForecastLoading } from '#src/components/ForecastReport/ForecastLoading.tsx';
 import { Flex, Alert } from 'antd';
 import { PageHeader } from '#src/components/PageHeader.tsx';
 
@@ -25,7 +25,7 @@ export function ForecastPage() {
       />
       {scenarios.error && <Alert type="error" title={`Scenarios couldn’t be read: ${scenarios.error.message}`} />}
       {scenario && <Muted>This is the scenario “{scenario.name}”, not your real budget.</Muted>}
-      {wanted && scenarios.isPending ? <Loading /> : <ForecastReport scenario={scenario} />}
+      {wanted && scenarios.isPending ? <ForecastLoading /> : <ForecastReport scenario={scenario} />}
       <ScenarioPanel
         editing={editing}
         onClose={() => {

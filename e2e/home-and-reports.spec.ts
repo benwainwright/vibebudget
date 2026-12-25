@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
@@ -39,6 +39,23 @@ test('forecasts other dates, and says what’s on hand on the day pointed at', a
   await expect(app.page).toHaveURL(/months=1/);
   await reports.chart('Money on hand and set aside').hover();
   await expect(reports.chart('Money on hand and set aside')).toContainText(/On hand-?£[\d,.]+Set aside£/);
+  await shell.go('Home');
+});
+
+test('says it’s working on a slow forecast, keeping the last one on screen', async () => {
+  const { app } = prepared();
+  const { reports, shell } = app;
+  const held: Route[] = [];
+  await app.page.route(/reports\/forecast\?.*months=3/, (route) => {
+    held.push(route);
+  });
+  await shell.go('Forecast');
+  await expect(reports.forecastTable).toBeVisible();
+  await reports.showDates('Next 3 months');
+  await expect(app.page.getByText('Working out the forecast…')).toBeVisible();
+  await expect(reports.forecastTable).toBeVisible();
+  await Promise.all(held.map((route) => route.continue()));
+  await expect(app.page.getByText('Working out the forecast…')).toBeHidden();
   await shell.go('Home');
 });
 

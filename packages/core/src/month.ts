@@ -38,7 +38,19 @@ export const datePartOf = (timestamp: string): IsoDate => timestamp.slice(0, ISO
 
 export const utcDateOf = (date: Date): IsoDate => datePartOf(date.toISOString());
 
-export const addDays = (date: IsoDate, days: number): IsoDate => utcDateOf(new Date(Date.parse(date) + days * MS_PER_DAY));
+const datesByTime = new Map<number, IsoDate>();
+
+function dateAt(time: number): IsoDate {
+  const known = datesByTime.get(time);
+  if (known !== undefined) {
+    return known;
+  }
+  const date = utcDateOf(new Date(time));
+  datesByTime.set(time, date);
+  return date;
+}
+
+export const addDays = (date: IsoDate, days: number): IsoDate => dateAt(Date.parse(date) + days * MS_PER_DAY);
 
 export const daysBetween = (from: IsoDate, to: IsoDate): number => (Date.parse(to) - Date.parse(from)) / MS_PER_DAY;
 
@@ -63,20 +75,40 @@ export function toIsoDate(date: Date): IsoDate {
   return dayFormat.format(date);
 }
 
-function parts(month: Month): [number, number] {
+type MonthParts = readonly [year: number, monthNumber: number];
+
+const partsByMonth = new Map<Month, MonthParts>();
+
+function parts(month: Month): MonthParts {
+  const known = partsByMonth.get(month);
+  if (known) {
+    return known;
+  }
   const match = MONTH.exec(month);
   if (!match) {
     throw new Error(`Invalid month: "${month}"`);
   }
-  return [Number(match[1]), Number(match[2])];
+  const found: MonthParts = [Number(match[1]), Number(match[2])];
+  partsByMonth.set(month, found);
+  return found;
+}
+
+const monthsByIndex = new Map<number, Month>();
+
+function monthAt(index: number): Month {
+  const known = monthsByIndex.get(index);
+  if (known !== undefined) {
+    return known;
+  }
+  const year = Math.floor(index / MONTHS_PER_YEAR);
+  const month = `${String(year).padStart(YEAR_DIGITS, '0')}-${twoDigits((index % MONTHS_PER_YEAR) + 1)}`;
+  monthsByIndex.set(index, month);
+  return month;
 }
 
 export function addMonths(month: Month, delta: number): Month {
   const [year, monthNumber] = parts(month);
-  const index = year * MONTHS_PER_YEAR + (monthNumber - 1) + delta;
-  const nextYear = Math.floor(index / MONTHS_PER_YEAR);
-  const nextMonth = (index % MONTHS_PER_YEAR) + 1;
-  return `${String(nextYear).padStart(YEAR_DIGITS, '0')}-${twoDigits(nextMonth)}`;
+  return monthAt(year * MONTHS_PER_YEAR + (monthNumber - 1) + delta);
 }
 
 export function monthsBetween(from: Month, to: Month): number {
@@ -85,9 +117,17 @@ export function monthsBetween(from: Month, to: Month): number {
   return (toYear - fromYear) * MONTHS_PER_YEAR + toMonth - fromMonth;
 }
 
+const lastDays = new Map<Month, IsoDate>();
+
 export function lastDayOf(month: Month): IsoDate {
+  const known = lastDays.get(month);
+  if (known !== undefined) {
+    return known;
+  }
   const [year, monthNumber] = parts(month);
-  return `${month}-${twoDigits(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate())}`;
+  const last = `${month}-${twoDigits(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate())}`;
+  lastDays.set(month, last);
+  return last;
 }
 
 export function monthRange(start: Month, end: Month): Month[] {

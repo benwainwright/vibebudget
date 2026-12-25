@@ -3,17 +3,22 @@ import type { BudgetInput } from '#src/budget/types.ts';
 import type { Minor } from '#src/money.ts';
 import { monthOf, type IsoDate, type Month } from '#src/month.ts';
 import type { BudgetCategoryLine } from '#src/types.ts';
+import { MonthlySums } from './monthly-sums.ts';
 
 export class StandingBudget {
   public readonly budget: BudgetInput;
-  private readonly transactions: BudgetInput['transactions'][number][];
-  private readonly assignments: BudgetInput['assignments'][number][];
+  private readonly transactions = new MonthlySums<string | null>();
+  private readonly assignments = new MonthlySums<string>();
   private standing: { month: Month; lines: Map<string, BudgetCategoryLine> } | null = null;
 
   public constructor(budget: BudgetInput) {
-    this.transactions = [...budget.transactions];
-    this.assignments = [...budget.assignments];
-    this.budget = { ...budget, transactions: this.transactions, assignments: this.assignments };
+    for (const { date, categoryId, amount } of budget.transactions) {
+      this.transactions.add({ month: monthOf(date), categoryId, amount });
+    }
+    for (const assignment of budget.assignments) {
+      this.assignments.add(assignment);
+    }
+    this.budget = { ...budget, transactions: this.transactions.sums, assignments: this.assignments.sums };
   }
 
   public linesIn(month: Month): ReadonlyMap<string, BudgetCategoryLine> {
@@ -28,12 +33,14 @@ export class StandingBudget {
   }
 
   public assign(assignments: BudgetInput['assignments']): void {
-    this.assignments.push(...assignments);
+    for (const assignment of assignments) {
+      this.assignments.add(assignment);
+    }
     this.standing = null;
   }
 
   public spend({ date, categoryId, amount }: { date: IsoDate; categoryId: string | null; amount: Minor }): void {
-    this.transactions.push({ date, amount, categoryId });
+    this.transactions.add({ month: monthOf(date), categoryId, amount });
     const line = categoryId === null ? undefined : this.linesIn(monthOf(date)).get(categoryId);
     if (line) {
       line.available += amount;

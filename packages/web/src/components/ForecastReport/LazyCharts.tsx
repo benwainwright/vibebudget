@@ -3,8 +3,9 @@ import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
 import { Failed } from '#src/components/Failed.tsx';
 import { Suspense, lazy } from 'react';
 import type { Forecast } from '@budget/core';
+import { loadCharts } from './load-charts.ts';
 
-const ForecastCharts = lazy(() => import('#src/components/ForecastCharts/ForecastCharts.tsx'));
+const ForecastCharts = lazy(loadCharts);
 
 interface LazyChartsProperties {
   readonly data: Forecast;

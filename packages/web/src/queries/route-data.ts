@@ -1,6 +1,7 @@
 import { addMonths, currentMonth, valueIfKnown } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { quietly } from '#src/lib/quietly.ts';
+import { DEFAULT_FORECAST } from '#src/lib/forecast-range.ts';
 import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
 import { queries } from './queries.ts';
 
@@ -35,7 +36,7 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
     return [queryClient.query(queries.spending(from, to)), queryClient.query(queries.categories())];
   },
   '/settings/payees': (queryClient) => [queryClient.query(queries.payees())],
-  '/forecast': (queryClient) => [queryClient.query(queries.scenarios())],
+  '/forecast': (queryClient) => [queryClient.query(queries.scenarios()), queryClient.query(queries.forecast({ months: DEFAULT_FORECAST }))],
 };
 
 export const prefetchPage = (queryClient: QueryClient, path: string) =>

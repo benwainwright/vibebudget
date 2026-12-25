@@ -37,6 +37,34 @@ describe('forecast report', () => {
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=6');
   });
 
+  it('says it’s working while there’s nothing to show yet', async () => {
+    const forecast = Promise.withResolvers();
+    mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': () => forecast.promise });
+    renderApp('/forecast');
+    expect(await screen.findByRole('status')).toHaveTextContent('Working out the forecast…');
+    forecast.resolve(short);
+    expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
+    expect(screen.queryByText('Working out the forecast…')).not.toBeInTheDocument();
+  });
+
+  it('keeps the forecast on screen while it works out other dates', async () => {
+    const later = Promise.withResolvers();
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) => (query.get('months') === '12' ? short : later.promise),
+    });
+    const { user } = renderApp('/forecast');
+    await screen.findByText('Money runs out on 1 Jan 2027');
+    await pick(user, 'Next 6 months');
+    expect(await screen.findByText('Working out the forecast…')).toBeInTheDocument();
+    expect(screen.getByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
+    later.resolve({ ...short, events: [], firstShortDay: null, firstEmptyDay: null, shortPayments: [] });
+    expect(await screen.findByText(/Nothing is expected in or out in this time/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText('Working out the forecast…')).not.toBeInTheDocument();
+    });
+  });
+
   it('says when money runs out, which payments it can’t cover, and how each month goes', async () => {
     const api = mockApi({
       'GET /api/accounts': [],
@@ -252,13 +280,10 @@ describe('forecast report', () => {
     await user.clear(input);
     await user.type(input, dayjs(day).format('D MMM YYYY'));
     await user.keyboard('{Enter}{Enter}');
+    const asked = () => api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString());
     await waitFor(() => {
-      expect(api.sent('GET', '/api/reports/forecast')).toHaveLength(2);
+      expect(asked().filter((query) => query !== 'months=12')).toEqual([`from=${start}&to=${end}`, `from=${day}&to=${end}`]);
     });
-    expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual([
-      `from=${start}&to=${end}`,
-      `from=${day}&to=${end}`,
-    ]);
   });
 
   it('says the budget doesn’t balance when only the lowest on hand is falling', async () => {

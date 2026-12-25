@@ -1,11 +1,13 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Forecast } from '@budget/core';
+import type { Forecast, Scenario } from '@budget/core';
 import { useAgeChart } from '#src/components/ForecastCharts/AgeChart/useAgeChart.ts';
 import { useBalanceChart } from '#src/components/ForecastCharts/BalanceChart/useBalanceChart.ts';
 import { useLowestChart } from '#src/components/ForecastCharts/LowestChart/useLowestChart.ts';
 import { useLabelled, useLabelledDays } from '#src/components/ForecastCharts/useLabelled.ts';
+import { useLedger } from '#src/components/ForecastReport/Ledger/useLedger.ts';
 import { useForecastReport } from '#src/components/ForecastReport/useForecastReport.ts';
+import { ROWS_AT_ONCE } from '#src/components/MoreRows/useDrawnRows.ts';
 import { usePayeeReport } from '#src/components/PayeeReport/usePayeeReport.ts';
 import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
 import { useReportHeading } from '#src/components/ReportTable/ReportHeading/useReportHeading.ts';
@@ -101,6 +103,44 @@ describe('useForecastReport', () => {
       show({ preset: '12' });
     });
     expect(hook.address()).toBe('/reports/forecast?months=12');
+  });
+});
+
+describe('switching the forecast to a scenario', () => {
+  it('never shows the real budget’s forecast as the scenario’s', async () => {
+    const scenario = Promise.withResolvers();
+    const chosen: { current: Scenario | null } = { current: null };
+    const hook = runHook(() => useForecastReport({ scenario: chosen.current }), {
+      routes: {
+        'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) => (query.has('scenario') ? scenario.promise : short),
+      },
+    });
+    await waitFor(() => {
+      expect(hook.current().data).toBeDefined();
+    });
+    chosen.current = { id: 's1' } as Scenario;
+    hook.rerender();
+    expect(hook.current()).toMatchObject({ data: undefined, isUpdating: true });
+    scenario.resolve(short);
+    await waitFor(() => {
+      expect(hook.current()).toMatchObject({ data: short, isUpdating: false });
+    });
+  });
+});
+
+describe('useLedger', () => {
+  it('draws a few payments at first, then more, starting again for other dates', async () => {
+    const events = Array.from({ length: ROWS_AT_ONCE + 1 }, (_item, index) => event({ name: `Payment ${String(index)}` }));
+    const shown = { current: forecastOf({ events }) };
+    const hook = runHook(() => useLedger(shown.current));
+    expect(hook.current()).toMatchObject({ hasMore: true, events: { length: ROWS_AT_ONCE } });
+    await hook.act(({ showMore }) => {
+      showMore();
+    });
+    expect(hook.current()).toMatchObject({ hasMore: false, events: { length: ROWS_AT_ONCE + 1 } });
+    shown.current = forecastOf({ events, to: '2027-06-30' });
+    hook.rerender();
+    expect(hook.current().hasMore).toBe(true);
   });
 });
 

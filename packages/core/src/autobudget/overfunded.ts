@@ -1,3 +1,4 @@
+import { monthBalances } from '#src/budget/balances.ts';
 import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { LATE_DAYS } from '#src/matching.ts';
@@ -35,10 +36,7 @@ interface OwnNextMonthInput {
 
 function ownNextMonth({ budget, month, lines }: OwnNextMonthInput): (categoryId: string) => Minor {
   const now = new Map(lines.map((line) => [line.id, line.available]));
-  const nextMonth = addMonths(month, 1);
-  const next = new Map(
-    linesOf(computeBudget({ input: budget, month: nextMonth, current: month })).map((line) => [line.id, line.available]),
-  );
+  const { available: next } = monthBalances(budget, addMonths(month, 1));
   return (id) => (next.get(id) ?? 0) - Math.max(now.get(id) ?? 0, 0);
 }
 

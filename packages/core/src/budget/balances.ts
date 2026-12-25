@@ -1,6 +1,7 @@
 import type { Minor } from '#src/money.ts';
 import type { Month } from '#src/month.ts';
-import type { Ledger } from './ledger.ts';
+import { Ledger } from './ledger.ts';
+import type { BudgetInput } from './types.ts';
 
 interface MonthEnd {
   available: ReadonlyMap<string, Minor>;
@@ -65,3 +66,6 @@ export function balancesIn({ ledger, month, current }: { ledger: Ledger; month: 
     overspentLastMonth: 0 - beforeMonth.overspend,
   };
 }
+
+export const monthBalances = (input: BudgetInput, month: Month): MonthBalances =>
+  balancesIn({ ledger: new Ledger(input, month), month, current: month });
