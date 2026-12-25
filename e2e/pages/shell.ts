@@ -1,30 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { E2E_PASSWORD } from '../../playwright.config.ts';
 import { Component } from './component.ts';
-
-export class SignInPage extends Component {
-  public get name(): Locator {
-    return this.page.getByRole('textbox', { name: 'Name' });
-  }
-
-  public get password(): Locator {
-    return this.page.getByRole('textbox', { name: 'Password' });
-  }
-
-  public get signInButton(): Locator {
-    return this.page.getByRole('button', { name: 'Sign in' });
-  }
-
-  public get wrongPassword(): Locator {
-    return this.page.getByText('Wrong name or password');
-  }
-
-  public async signIn(password = E2E_PASSWORD, name = 'admin') {
-    await this.name.fill(name);
-    await this.password.fill(password);
-    await this.signInButton.click();
-  }
-}
 
 export class Shell extends Component {
   public get sidebar(): Locator {
@@ -45,10 +20,7 @@ export class Shell extends Component {
 
   public async goToSetting(name: string) {
     await this.go('Settings');
-    await this.page
-      .getByRole('navigation', { name: 'Settings' })
-      .getByRole('link', { name: new RegExp(`^${escape(name)}`) })
-      .click();
+    await this.page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name }).click();
     await expect(this.page).toHaveURL(/\/settings\/./);
   }
 
@@ -57,11 +29,11 @@ export class Shell extends Component {
   }
 
   public account(name: string): Locator {
-    return this.sidebar.getByRole('link', { name: new RegExp(`^${escape(name)}`) });
+    return this.sidebar.getByRole('link', { name });
   }
 
   public pot(name: string): Locator {
-    return this.pots.getByRole('link', { name: new RegExp(`^${escape(name)}`) });
+    return this.pots.getByRole('link', { name });
   }
 
   public async togglePot(name: string) {
@@ -84,5 +56,3 @@ export class Shell extends Component {
     return this.page.getByRole('heading', { name });
   }
 }
-
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

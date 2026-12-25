@@ -1,31 +1,24 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-let current: string;
-let ids: Record<string, string>;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  current = (await api.account({ name: 'Current', startingBalance: 200 })).id;
-  ids = await api.categories({ Everyday: ['Eating out', 'Fuel'] });
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 200 });
+  const ids = await api.categories({ Everyday: ['Eating out', 'Fuel'] });
   await api.transaction({ accountId: current, payee: 'Costa Coffee', amount: -3 });
   await api.transaction({ accountId: current, payee: 'COSTA LTD', amount: -2.5 });
   await api.transaction({ accountId: current, payee: 'Shell', amount: -40 });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.rules.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api, current, ids };
 });
 
 test('previews what a new rule matches, then saves and applies it', async () => {
+  const { app, current } = prepared();
   const { rules, transactions } = app;
   const form = await rules.add();
   await form.name.fill('Coffee');
@@ -44,6 +37,7 @@ test('previews what a new rule matches, then saves and applies it', async () => 
 });
 
 test('applies saved rules to transactions without a category', async () => {
+  const { app, api, ids } = prepared();
   await api.call({
     method: 'POST',
     path: '/rules',
@@ -59,6 +53,7 @@ test('applies saved rules to transactions without a category', async () => {
 });
 
 test('explains where a transaction’s category came from', async () => {
+  const { app, current } = prepared();
   const { rules, transactions, page } = app;
   await transactions.goto(current);
   const why = await transactions.whyCategory('Shell');
@@ -82,6 +77,7 @@ test('explains where a transaction’s category came from', async () => {
 });
 
 test('reorders rules', async () => {
+  const { app } = prepared();
   const { rules } = app;
   await expect.poll(() => rules.ruleNames()).toEqual(['Coffee', 'Fuel']);
   await rules.moveUp('Fuel');
@@ -89,6 +85,7 @@ test('reorders rules', async () => {
 });
 
 test('turns a rule off, and edits it', async () => {
+  const { app } = prepared();
   const { rules } = app;
   await rules.isOn('Coffee').click();
   await expect(rules.isOn('Coffee')).not.toBeChecked();
@@ -100,6 +97,7 @@ test('turns a rule off, and edits it', async () => {
 });
 
 test('deletes a rule, leaving what it categorised', async () => {
+  const { app, current } = prepared();
   const { rules, transactions } = app;
   await rules.delete('Coffee shops');
   await expect(rules.rule('Coffee shops')).toHaveCount(0);

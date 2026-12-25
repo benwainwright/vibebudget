@@ -8,7 +8,7 @@ describe('BankCallbackPage', () => {
     const { user } = renderApp('/bank/callback?state=ref-1&code=abc');
     expect(screen.getByText(/Importing your accounts/)).toBeInTheDocument();
     expect(await screen.findByText(/Linked 2 accounts/)).toBeInTheDocument();
-    expect(api.sent('POST', '/api/bank/links/ref-1/complete').map((request) => request.body)).toEqual([{ code: 'abc' }]);
+    expect(api.bodies('POST', '/api/bank/links/ref-1/complete')).toEqual([{ code: 'abc' }]);
     await user.click(screen.getByRole('link', { name: 'Go to accounts' }));
   });
 
@@ -26,7 +26,7 @@ describe('BankCallbackPage', () => {
     expect(screen.queryByRole('link', { name: 'Go to accounts' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
-    expect(api.sent('POST', '/api/bank/links/ref-3/complete').map((request) => request.body)).toEqual([{ code: 'xyz' }, { code: 'xyz' }]);
+    expect(api.bodies('POST', '/api/bank/links/ref-3/complete')).toEqual([{ code: 'xyz' }, { code: 'xyz' }]);
   });
 
   it('uses the singular for one account', async () => {

@@ -1,30 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
 import { Api, TODAY } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-
 const MONZO = 'Monzo Current Account ••1234';
 
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  app = await App.open(browser);
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const app = new App(await browser.newPage());
+  return { app, api };
 });
 
 async function categorise(payee: string, category: string) {
+  const { app } = prepared();
   await app.transactions.categorise(payee, category);
   await expect(app.transactions.transaction(payee)).toHaveCount(0);
 }
 
 test('rejects a wrong password, then signs in', async () => {
+  const { app } = prepared();
   const { signIn, budget } = app;
   await budget.goto();
   await signIn.signIn('wrong');
@@ -36,6 +32,7 @@ test('rejects a wrong password, then signs in', async () => {
 });
 
 test('sets up category groups and categories', async () => {
+  const { app } = prepared();
   const { budget } = app;
   for (const [group, names] of [
     ['Bills', ['Rent', 'Subscriptions']],
@@ -47,7 +44,7 @@ test('sets up category groups and categories', async () => {
       await expect(budget.category(name)).toBeVisible();
     }
   }
-  await budget.setTarget('Groceries', '300');
+  await budget.setTarget({ name: 'Groceries', amount: '300' });
   await expect(budget.category('Groceries')).toContainText('Target £300.00');
   await budget.nextMonth();
   await expect(budget.category('Groceries')).toContainText('Target £300.00');
@@ -55,6 +52,7 @@ test('sets up category groups and categories', async () => {
 });
 
 test('links Monzo, which asks for approval in the Monzo app, and imports its transactions', async () => {
+  const { app } = prepared();
   const { accounts, shell } = app;
   await shell.go('Accounts');
   await accounts.linkMonzo();
@@ -67,6 +65,7 @@ test('links Monzo, which asks for approval in the Monzo app, and imports its tra
 });
 
 test('categorises imported transactions', async () => {
+  const { app } = prepared();
   const { budget, transactions } = app;
   await budget.goto();
   await expect(app.page.getByText('3 transactions this month need a category.')).toBeVisible();
@@ -84,6 +83,7 @@ test('categorises imported transactions', async () => {
 });
 
 test('assigns income to categories until every pound has a job', async () => {
+  const { app } = prepared();
   const { budget, shell } = app;
   await shell.go('Budget');
   await expect(budget.readyToAssign).toContainText('£2,300.00');
@@ -105,6 +105,7 @@ test('assigns income to categories until every pound has a job', async () => {
 });
 
 test('rolls leftover money into next month', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.nextMonth();
   await expect(budget.available('Groceries')).toHaveText('£257.90');
@@ -113,6 +114,7 @@ test('rolls leftover money into next month', async () => {
 });
 
 test('syncs new transactions from the bank', async () => {
+  const { app, api } = prepared();
   const { accounts, budget, shell } = app;
   await api.bankSends({ amount: '-20.00', name: 'Grocer & Co', date: null });
   await shell.go('Accounts');
@@ -125,7 +127,8 @@ test('syncs new transactions from the bank', async () => {
 });
 
 test('keeps cash on hand, adding and deleting transactions by hand', async () => {
-  const { accounts, newTransactionPath: addTransaction, transactions, shell } = app;
+  const { app } = prepared();
+  const { accounts, newTransaction, transactions, shell } = app;
   await shell.go('Accounts');
   const dialog = await accounts.addCash();
   await expect(dialog).toBeHidden();
@@ -133,8 +136,8 @@ test('keeps cash on hand, adding and deleting transactions by hand', async () =>
 
   await shell.account('Cash').click();
   await transactions.add();
-  await addTransaction.fill({ amount: '4.50', payee: 'Corner shop', category: 'Groceries' });
-  await addTransaction.submit();
+  await newTransaction.fill({ amount: '4.50', payee: 'Corner shop', category: 'Groceries' });
+  await newTransaction.submit();
   await expect(app.page.getByText('Added', { exact: true })).toBeVisible();
   await expect(shell.account('Cash')).toContainText('-£4.50');
 
@@ -145,6 +148,7 @@ test('keeps cash on hand, adding and deleting transactions by hand', async () =>
 });
 
 test('reconnects Monzo after its 90-day approval runs out', async () => {
+  const { app, api } = prepared();
   const { accounts, shell } = app;
   await shell.go('Accounts');
   await api.expireAccess();
@@ -160,8 +164,9 @@ test('reconnects Monzo after its 90-day approval runs out', async () => {
   await expect(accounts.account(MONZO)).toContainText('£1,187.90');
 });
 
-test('categorises new bank transactions with rules and recurring transactions', async () => {
-  const { rules, scheduled, accounts, transactions, shell } = app;
+test('makes a rule and a recurring transaction for new bank transactions', async () => {
+  const { app } = prepared();
+  const { rules, scheduled, shell } = app;
   await shell.goToSetting('Rules');
   const rule = await rules.add();
   await rule.name.fill('Coffee');
@@ -177,7 +182,11 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await schedule.setCategory('Subscriptions');
   await schedule.save();
   await expect(scheduled.schedule('Gym')).toContainText('Not seen yet');
+});
 
+test('puts them in the right category as they arrive', async () => {
+  const { app, api } = prepared();
+  const { scheduled, accounts, transactions, shell } = app;
   await api.bankSends({ amount: '-4.20', name: 'Coffee Shop', date: null });
   await api.bankSends({ amount: '-35.00', name: 'PureGym Ltd', date: null });
   await shell.go('Accounts');
@@ -195,6 +204,7 @@ test('categorises new bank transactions with rules and recurring transactions', 
 });
 
 test('splits a transaction and schedules another from the transaction list', async () => {
+  const { app } = prepared();
   const { transactions, scheduled, shell } = app;
   await transactions.split('Coffee Shop', [{ amount: '3.00' }, { amount: '1.20', category: 'Subscriptions' }]);
   await expect(transactions.category('Coffee Shop')).toHaveValue('Split: Groceries, Subscriptions');
@@ -208,6 +218,7 @@ test('splits a transaction and schedules another from the transaction list', asy
 });
 
 test('keeps a Monzo pot in step with a category group, once moving money is switched on', async () => {
+  const { app } = prepared();
   const { budget, potSettings, shell } = app;
   await shell.go('Budget');
   await budget.keepInPot('Everyday', 'Bills');
@@ -226,13 +237,14 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
 });
 
 test('auto budget covers overspending first, which here takes Rent past its target', async () => {
+  const { app, api } = prepared();
   const { accounts, budget, shell } = app;
   await api.bankSends({ amount: '-600.00', name: 'Landlord Ltd' });
   await shell.go('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
   await shell.go('Budget');
-  await budget.setTarget('Rent', '1500');
+  await budget.setTarget({ name: 'Rent', amount: '1500' });
   await expect(budget.category('Rent')).toContainText('Target £1,500.00');
   await budget.autoBudget();
   await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
@@ -240,6 +252,7 @@ test('auto budget covers overspending first, which here takes Rent past its targ
 });
 
 test('shows a summary on the home page', async () => {
+  const { app } = prepared();
   const { home, shell } = app;
   await shell.go('Home');
   await expect(home.heading).toBeVisible();
@@ -249,6 +262,7 @@ test('shows a summary on the home page', async () => {
 });
 
 test('merges payees, with a rule that renames them from then on', async () => {
+  const { app } = prepared();
   const { payees, rules, shell } = app;
   await shell.goToSetting('Payees');
   await payees.merge(['Grocer & Co', 'Landlord Ltd'], 'Everything');
@@ -259,11 +273,13 @@ test('merges payees, with a rule that renames them from then on', async () => {
 });
 
 test('signs out', async () => {
+  const { app } = prepared();
   await app.shell.signOut();
   await expect(app.signIn.signInButton).toBeVisible();
 });
 
 test('asks for the password again once a session has ended, then carries on from the same page', async () => {
+  const { app } = prepared();
   const { signIn, budget, page } = app;
   await budget.goto('2025-01');
   await signIn.signIn();

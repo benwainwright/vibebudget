@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { valueIfKnown } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from './harness.tsx';
 import { month, budget, setup } from './BudgetPageFixtures.tsx';
@@ -13,17 +12,14 @@ describe('BudgetPage', () => {
         groups: [
           {
             ...bills,
-            categories: bills!.categories.map((category) =>
-              category.id === 'rent'
-                ? { ...category, target: 5000, targetFunded: 100_000, targetRule: monthly }
-                : category.id === 'power'
-                  ? {
-                      ...category,
-                      target: 90_000,
-                      targetRule: { ...monthly, kind: 'weekly', amount: 22_500, dueDate: '2026-12-05', unit: 'week' },
-                    }
-                  : category,
-            ),
+            categories: bills!.categories.map((category) => ({
+              ...category,
+              ...(category.id === 'rent' && { target: 5000, targetFunded: 100_000, targetRule: monthly }),
+              ...(category.id === 'power' && {
+                target: 90_000,
+                targetRule: { ...monthly, kind: 'weekly', amount: 22_500, dueDate: '2026-12-05', unit: 'week' },
+              }),
+            })),
           },
         ],
       }),
@@ -99,7 +95,7 @@ describe('BudgetPage', () => {
       },
       'PUT /api/budget/2026-12/categories/rent/target': { status: 400, body: { error: 'Nope' } },
     });
-    const sent = () => api.sent('PUT', '/api/budget/2026-12/categories/phone/target').map((request) => request.body);
+    const sent = () => api.bodies('PUT', '/api/budget/2026-12/categories/phone/target');
     const { user } = renderApp(`/budget/${month}`);
     const phone = () => screen.getByTestId('category-Phone');
     const dialog = () => screen.getByRole('dialog');
@@ -244,11 +240,13 @@ describe('BudgetPage', () => {
     });
     expect(await within(screen.getByTestId('category-Rent')).findByText(/^Target £50\.00/)).toBeInTheDocument();
     await closed();
-    expect((await open('Rent')).queryByRole('button', reset)).not.toBeInTheDocument();
+    const rentAgain = await open('Rent');
+    expect(rentAgain.queryByRole('button', reset)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await closed();
 
-    await user.click((await open('Power')).getByRole('button', reset));
+    const power = await open('Power');
+    await user.click(power.getByRole('button', reset));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
     expect(await within(screen.getByTestId('category-Power')).findByText('Set target')).toBeInTheDocument();
     await closed();
@@ -259,7 +257,8 @@ describe('BudgetPage', () => {
     await user.type(phone.getByLabelText('I need'), '40');
     await user.click(phone.getByRole('button', { name: 'Save target' }));
     await closed();
-    expect((await open('Phone')).getByText(/^Goes back to £30\.00/)).toBeInTheDocument();
+    const phoneAgain = await open('Phone');
+    expect(phoneAgain.getByText(/^Goes back to £30\.00/)).toBeInTheDocument();
   }, 30_000);
 
   it('opens a yearly target with the next date it’s due, once the month is past its last', async () => {
@@ -298,18 +297,19 @@ describe('BudgetPage', () => {
     const [bills] = budget().groups;
     const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     const yearly = { ...monthly, kind: 'yearly', amount: 60_000, unit: 'year' };
-    const lines: Record<string, Record<string, unknown>> = {
-      rent: { target: 200_000, targetRule: monthly },
-      power: { target: 10_000, targetRule: { ...yearly, dueDate: '2027-05-01' } },
-      phone: { target: 60_000, targetRule: { ...yearly, dueDate: '2026-12-20' }, targetSnoozed: true },
-    };
+    const lines = new Map<string, Record<string, unknown>>([
+      ['rent', { target: 200_000, targetRule: monthly }],
+      ['power', { target: 10_000, targetRule: { ...yearly, dueDate: '2027-05-01' } }],
+      ['phone', { target: 60_000, targetRule: { ...yearly, dueDate: '2026-12-20' }, targetSnoozed: true }],
+    ]);
     const api = setup(
-      () => budget({ groups: [{ ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines[category.id] })) }] }),
+      () =>
+        budget({ groups: [{ ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines.get(category.id) })) }] }),
       Object.fromEntries(
         ['rent', 'power', 'phone'].map((id) => [
           `PUT /api/budget/${month}/categories/${id}/target/snooze`,
           ({ body }: { body: { snoozed: boolean } }) => {
-            lines[id] = { ...valueIfKnown(lines, id), targetSnoozed: body.snoozed };
+            lines.set(id, { ...lines.get(id), targetSnoozed: body.snoozed });
             return { ok: true };
           },
         ]),
@@ -320,7 +320,7 @@ describe('BudgetPage', () => {
       await user.click(await screen.findByRole('button', { name: `Target for ${name}` }));
       return within(screen.getByRole('dialog'));
     };
-    const sent = (id: string) => api.sent('PUT', `/api/budget/${month}/categories/${id}/target/snooze`).map((request) => request.body);
+    const sent = (id: string) => api.bodies('PUT', `/api/budget/${month}/categories/${id}/target/snooze`);
 
     const rent = await open('Rent');
     expect(rent.getByText(/Scheduled payments are still funded\. It’s back as normal in January 2027\./)).toBeInTheDocument();

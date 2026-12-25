@@ -1,0 +1,243 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { currentMonth, INCOME_CATEGORY_ID, type Category } from '@budget/core';
+import { describe, expect, it, vi } from 'vitest';
+import { useCategoryEdits } from '../../src/budget/useCategoryEdits.ts';
+import { useCategoryForm } from '../../src/components/CategoryEditor/CategoryForm/useCategoryForm.ts';
+import { useDeleteWithMove } from '../../src/components/CategoryEditor/DeleteWithMove/useDeleteWithMove.ts';
+import { useGroupForm } from '../../src/components/CategoryEditor/GroupForm/useGroupForm.ts';
+import { useNewForm } from '../../src/components/CategoryEditor/NewForm/useNewForm.ts';
+import { useCategoryChoices } from '../../src/components/CategoryPicker/useCategoryChoices.ts';
+import { useCategoryPicker } from '../../src/components/CategoryPicker/useCategoryPicker.ts';
+import { useCategorySelect } from '../../src/components/CategorySelect/useCategorySelect.ts';
+import { useCategorySummary } from '../../src/components/CategorySummary/useCategorySummary.ts';
+import { useDashboardCustomiser } from '../../src/components/DashboardCustomiser/useDashboardCustomiser.ts';
+import { useLazyCategorySelect } from '../../src/components/LazyCategorySelect/useLazyCategorySelect.ts';
+import { NONE_OPTION, SPLIT_OPTION } from '../../src/components/CategorySelect/category-options.tsx';
+import { budget } from '../BudgetPageFixtures.tsx';
+import { runHook } from './run-hook.tsx';
+
+const category = (id: string, fields: Partial<Category> = {}) => ({
+  id,
+  groupId: 'g1',
+  name: id,
+  sortOrder: 1,
+  hidden: false,
+  potId: null,
+  ...fields,
+});
+const rent = category('rent', { name: 'Rent', sortOrder: 2 });
+const power = category('power', { name: 'Power', hidden: true });
+const food = category('food', { name: 'Food', groupId: 'g2' });
+const bills = { id: 'g1', name: 'Bills', sortOrder: 2, potId: null };
+const living = { id: 'g2', name: 'Living', sortOrder: 1, potId: null };
+const data = { groups: [bills, living], categories: [rent, power, food] };
+const ok = { ok: true };
+const routes = { 'GET /api/categories': data, [`GET /api/budget/${currentMonth()}`]: budget() };
+
+const editRent = () => {
+  const hook = runHook(() => useCategoryForm({ category: rent, data, edits: useCategoryEdits() }), {
+    routes: { 'PATCH /api/categories/rent': ok, 'PUT /api/categories/order': ok },
+  });
+  hook.queryClient.setQueryData(['categories'], data);
+  return hook;
+};
+
+describe('useCategoryForm', () => {
+  it('saves only what changed', async () => {
+    const hook = editRent();
+    await hook.act(({ setPotId, setHidden }) => {
+      setPotId('p1');
+      setHidden(true);
+    });
+    await hook.act(({ save }) => {
+      save('Mortgage');
+    });
+    expect(hook.api.requests.map(({ method }) => method)).toEqual(['PATCH']);
+    expect(hook.api.bodies('PATCH', '/api/categories/rent')).toEqual([{ name: 'Mortgage', potId: 'p1', hidden: true }]);
+  });
+
+  it('moves the category to another group', async () => {
+    const hook = editRent();
+    expect(hook.current().groups.map(({ id }) => id)).toEqual(['g2', 'g1']);
+    await hook.act(({ setGroupId }) => {
+      setGroupId('g2');
+    });
+    await hook.act(({ save }) => {
+      save('Rent');
+    });
+    expect(hook.api.requests.map(({ path }) => path)).toEqual(['/api/categories/rent', '/api/categories/order']);
+    expect(hook.api.bodies('PATCH', '/api/categories/rent')).toEqual([{ groupId: 'g2' }]);
+  });
+});
+
+describe('useGroupForm', () => {
+  it('counts what’s in the group and saves only what changed', async () => {
+    const hook = runHook(() => useGroupForm({ group: bills, data, edits: useCategoryEdits() }), {
+      routes: { 'PATCH /api/groups/g1': ok },
+    });
+    hook.queryClient.setQueryData(['categories'], data);
+    expect(hook.current()).toMatchObject({ own: [rent, power], hidden: 1 });
+    await hook.act(({ save }) => {
+      save('Bills');
+    });
+    expect(hook.api.requests).toEqual([]);
+    await hook.act(({ setPotId }) => {
+      setPotId('p1');
+    });
+    await hook.act(({ save }) => {
+      save('Home');
+    });
+    expect(hook.api.bodies('PATCH', '/api/groups/g1')).toEqual([{ name: 'Home', potId: 'p1' }]);
+  });
+});
+
+describe('useDeleteWithMove', () => {
+  it('remembers where to move things', () => {
+    const { result } = renderHook(useDeleteWithMove);
+    expect(result.current.moveTo).toBeNull();
+    act(() => {
+      result.current.setMoveTo('food');
+    });
+    expect(result.current.moveTo).toBe('food');
+  });
+});
+
+describe('useNewForm', () => {
+  it('starts with no name', () => {
+    const { result } = renderHook(useNewForm);
+    expect(result.current.name).toBe('');
+    act(() => {
+      result.current.setName('Holidays');
+    });
+    expect(result.current.name).toBe('Holidays');
+  });
+});
+
+describe('useCategoryChoices', () => {
+  it('lists categories in order, with what each has left', async () => {
+    const hook = runHook(() => useCategoryChoices(true), { routes });
+    await waitFor(() => {
+      expect(hook.current().find(({ id }) => id === 'rent')?.available).toBe(10_000);
+    });
+    expect(hook.current()).toEqual([
+      { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: null },
+      { id: 'food', name: 'Food', group: 'Living', available: 0 },
+      { id: 'power', name: 'Power', group: 'Bills', available: -500 },
+      { id: 'rent', name: 'Rent', group: 'Bills', available: 10_000 },
+    ]);
+  });
+
+  it('leaves out income unless it’s wanted', async () => {
+    const hook = runHook(() => useCategoryChoices(false), { routes });
+    await waitFor(() => {
+      expect(hook.current().map(({ id }) => id)).toEqual(['food', 'power', 'rent']);
+    });
+  });
+});
+
+describe('useCategoryPicker', () => {
+  it('searches names and groups, and closes once one is picked', async () => {
+    const onChange = vi.fn();
+    const hook = runHook(() => useCategoryPicker({ value: 'rent', onChange }), { routes });
+    await waitFor(() => {
+      expect(hook.current().chosen?.name).toBe('Rent');
+    });
+    await hook.act(({ setOpen, setSearch }) => {
+      setOpen(true);
+      setSearch(' LIVING ');
+    });
+    expect(hook.current().shown.map(({ id }) => id)).toEqual(['food']);
+    await hook.act(({ pick, shown }) => {
+      for (const choice of shown) pick(choice);
+    });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('food');
+    expect(hook.current()).toMatchObject({ open: false, search: '' });
+  });
+});
+
+const selectInput = { label: 'Category', groups: data.groups, categories: data.categories, value: 'rent' };
+
+describe('useCategorySelect', () => {
+  it('offers no category and splitting only where they make sense', () => {
+    const labels = (properties: { value: string | null; onSplit?: () => void }) =>
+      renderHook(() => useCategorySelect({ ...selectInput, ...properties, offerNone: true, onChange: vi.fn() })).result.current.options.map(
+        ({ label }) => label,
+      );
+    expect(labels({ value: 'rent', onSplit: vi.fn() })).toEqual(['None', 'Income', 'Bills', 'Living', 'More']);
+    expect(labels({ value: null })).toEqual(['Income', 'Bills', 'Living']);
+  });
+
+  it('tells choosing, clearing, splitting and closing apart', () => {
+    const [onChange, onSplit, onClose] = [vi.fn(), vi.fn(), vi.fn()];
+    const { choose, onOpenChange } = renderHook(() => useCategorySelect({ ...selectInput, onChange, onSplit, onClose })).result.current;
+    for (const option of ['food', NONE_OPTION, undefined, SPLIT_OPTION]) choose(option);
+    expect(onChange.mock.calls).toEqual([['food'], [null], [null]]);
+    expect(onSplit).toHaveBeenCalledOnce();
+    onOpenChange(true);
+    expect(onClose).not.toHaveBeenCalled();
+    onOpenChange(false);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+const lazily = (properties: { value: string | null; onSplit?: () => void }) => {
+  const onChange = vi.fn();
+  const { result } = renderHook(() => useLazyCategorySelect({ ...selectInput, accounts: [], onChange, ...properties }));
+  act(() => {
+    result.current.open();
+  });
+  return { result, onChange };
+};
+
+describe('useLazyCategorySelect', () => {
+  it('closes once a category is chosen', () => {
+    const { result, onChange } = lazily({ value: 'rent' });
+    expect(result.current).toMatchObject({ active: true, name: 'Rent', split: undefined });
+    act(() => {
+      result.current.change('food');
+    });
+    expect(onChange).toHaveBeenCalledWith('food');
+    expect(result.current.active).toBe(false);
+  });
+
+  it('closes on the way to splitting', () => {
+    const onSplit = vi.fn();
+    const { result } = lazily({ value: null, onSplit });
+    expect(result.current.name).toBe('');
+    act(() => {
+      result.current.split?.();
+    });
+    expect(onSplit).toHaveBeenCalledOnce();
+    expect(result.current.active).toBe(false);
+  });
+});
+
+describe('useCategorySummary', () => {
+  it('adds up the ticked categories', () => {
+    const lines = budget()
+      .groups.flatMap((group) => group.categories)
+      .filter(({ id }) => ['rent', 'power'].includes(id));
+    const { result } = renderHook(() => useCategorySummary({ categories: lines }));
+    expect(result.current).toMatchObject({ assigned: 100_000, activity: -90_500, available: 9500 });
+  });
+});
+
+describe('useDashboardCustomiser', () => {
+  it('offers the categories by group, in order', async () => {
+    const hook = runHook(useDashboardCustomiser, { routes });
+    expect(hook.current().options).toEqual([]);
+    await waitFor(() => {
+      expect(hook.current().options).toEqual([
+        { label: 'Living', title: 'Living', options: [{ value: 'food', label: 'Food' }] },
+        {
+          label: 'Bills',
+          title: 'Bills',
+          options: [
+            { value: 'power', label: 'Power' },
+            { value: 'rent', label: 'Rent' },
+          ],
+        },
+      ]);
+    });
+  });
+});

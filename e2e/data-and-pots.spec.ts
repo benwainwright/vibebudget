@@ -1,38 +1,32 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
 import { API_URL } from '../playwright.config.ts';
+import { signedIn } from './signed-in.ts';
 import { Api, MONTH, pounds } from './support.ts';
+
+const EXPORTED = 'test-results/budget-exported.json';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-let current: string;
-let groceries: string;
-let exported: string;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  current = (await api.account({ name: 'Current', startingBalance: 100 })).id;
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 100 });
   const ids = await api.categories({ Everyday: ['Groceries'] });
-  groceries = ids['Groceries'] as string;
+  const groceries = ids['Groceries'] as string;
   await api.transaction({
     accountId: current,
     payee: 'Bakery',
     amount: -4,
     fields: { categoryId: groceries, note: 'Birthday cake', tags: ['party'] },
   });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.data.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api, current, groceries };
 });
 
 test('makes a read-only access token that another program can use, until revoked', async ({ playwright }) => {
+  const { app } = prepared();
   await app.data.gotoTokens();
   const token = await app.data.makeToken('Statement check');
   expect(token).toMatch(/^budget_pat_/);
@@ -40,31 +34,34 @@ test('makes a read-only access token that another program can use, until revoked
   const accounts = await other.get(`${API_URL}/accounts`);
   expect(accounts.ok()).toBe(true);
   expect(((await accounts.json()) as { name: string }[]).map((account) => account.name)).toContain('Current');
-  expect((await other.post(`${API_URL}/accounts`, { data: { name: 'Cash', type: 'cash' } })).status()).toBe(403);
+  const refused = await other.post(`${API_URL}/accounts`, { data: { name: 'Cash', type: 'cash' } });
+  expect(refused.status()).toBe(403);
   await app.reload();
   await expect(app.data.token('Statement check')).toContainText('Read only');
   await expect(app.data.token('Statement check')).toContainText('last used');
   await app.data.revokeToken('Statement check');
   await expect(app.data.token('Statement check')).toHaveCount(0);
-  expect((await other.get(`${API_URL}/accounts`)).status()).toBe(401);
+  const afterRevoking = await other.get(`${API_URL}/accounts`);
+  expect(afterRevoking.status()).toBe(401);
   await other.dispose();
 });
 
 test('exports everything to a file', async () => {
+  const { app } = prepared();
   await app.data.goto();
   const download = await app.data.export();
   expect(download.suggestedFilename()).toMatch(/^budget-\d{4}-\d{2}-\d{2}\.json$/);
-  exported = test.info().outputPath(download.suggestedFilename());
-  await download.saveAs(exported);
+  await download.saveAs(EXPORTED);
   await expect(app.data.notice('Exported 2 transactions')).toBeVisible();
-  const data = JSON.parse(await readFile(exported, 'utf8'));
-  expect(data.format).toBe('budget-export');
+  const { format } = JSON.parse(await readFile(EXPORTED, 'utf8')) as { format: string };
+  expect(format).toBe('budget-export');
 });
 
 test('imports a file, replacing everything that was there', async () => {
+  const { app, api, current } = prepared();
   const { data, transactions, shell } = app;
   await api.transaction({ accountId: current, payee: 'After the export', amount: -1 });
-  const confirm = await data.import(exported);
+  const confirm = await data.import(EXPORTED);
   await expect(confirm).toContainText('replaced by budget-');
   await confirm.getByRole('button', { name: 'Replace everything' }).click();
   await expect(data.notice('Imported 2 transactions in 1 accounts')).toBeVisible();
@@ -76,6 +73,7 @@ test('imports a file, replacing everything that was there', async () => {
 });
 
 test('searches payees', async () => {
+  const { app } = prepared();
   const { payees, shell } = app;
   await shell.goToSetting('Payees');
   await expect(payees.payee('Bakery')).toBeVisible();
@@ -87,6 +85,7 @@ test('searches payees', async () => {
 });
 
 test('tags a payee, and finds its transactions by the tag', async () => {
+  const { app } = prepared();
   const { payees, shell, transactions } = app;
   await payees.search('');
   await payees.tag('Bakery', 'treats');
@@ -98,6 +97,7 @@ test('tags a payee, and finds its transactions by the tag', async () => {
 });
 
 test('suggests payees to merge, and merges one in a tap', async () => {
+  const { app, api, current } = prepared();
   const { payees, shell } = app;
   await api.transaction({ accountId: current, payee: 'SQ *BAKERY 1234', amount: -2 });
   await shell.goToSetting('Payees');
@@ -112,6 +112,7 @@ test('suggests payees to merge, and merges one in a tap', async () => {
 });
 
 test('stops suggesting payees said not to be the same, or only the one left out', async () => {
+  const { app, api, current } = prepared();
   const { payees } = app;
   for (const payee of ['Greenway', 'Greenways', 'Greenway Ltd', 'Harbour', 'Harbours'])
     await api.transaction({ accountId: current, payee, amount: -1 });
@@ -130,6 +131,7 @@ test('stops suggesting payees said not to be the same, or only the one left out'
 });
 
 test('shows Monzo pots in the sidebar, each with its own page', async () => {
+  const { app, api } = prepared();
   const { shell, pot } = app;
   await api.linkMonzo();
   await app.reload();
@@ -143,16 +145,14 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
 });
 
 test('shows a day’s moves in and out of a pot as one entry, unless that’s turned off', async () => {
+  const { app, api } = prepared();
   const { pot } = app;
   const accounts = await api.call<{ id: string; name: string; pot: { accountId: string } | null }[]>({ method: 'GET', path: '/accounts' });
   const holiday = accounts.find((account) => account.pot && account.name === 'Holiday');
   const parent = holiday?.pot?.accountId as string;
-  const moves = [];
-  for (const amount of [-8, 3]) {
-    moves.push(
-      await api.transaction({ accountId: parent, payee: '', amount, fields: { categoryId: 'transfer', transferAccountId: holiday?.id } }),
-    );
-  }
+  const moves = await Array.fromAsync([-8, 3], (amount) =>
+    api.transaction({ accountId: parent, payee: '', amount, fields: { categoryId: 'transfer', transferAccountId: holiday?.id } }),
+  );
   await app.reload();
   await expect(app.transactions.collapsedTransfers).toContainText('transfers');
   await app.transactions.collapseTransfers.click();
@@ -166,6 +166,7 @@ test('shows a day’s moves in and out of a pot as one entry, unless that’s tu
 });
 
 test('counts money put in a pot as spent, once you choose what on', async () => {
+  const { app, api } = prepared();
   const { shell, pot, page } = app;
   const { Investments: invest } = await api.categories({ Saving: ['Investments'] });
   await page.reload();
@@ -175,15 +176,13 @@ test('counts money put in a pot as spent, once you choose what on', async () => 
   await page.getByTitle('Investments', { exact: true }).last().click();
   await expect(page.getByText('This pot is outside the budget')).toBeVisible();
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
-  const spent = async () =>
-    (
-      await api.call<{ activity: number; groups: { categories: { id: string; activity: number }[] }[] }>({
-        method: 'GET',
-        path: `/budget/${MONTH}`,
-      })
-    ).groups
-      .flatMap((group) => group.categories)
-      .find((category) => category.id === invest)?.activity;
+  const spent = async () => {
+    const { groups } = await api.call<{ groups: { categories: { id: string; activity: number }[] }[] }>({
+      method: 'GET',
+      path: `/budget/${MONTH}`,
+    });
+    return groups.flatMap((group) => group.categories).find((category) => category.id === invest)?.activity;
+  };
   await expect.poll(spent).toBe(pounds(-100));
   await page.getByLabel('Money put in here is spent').click();
   await expect(page.getByText('No part of the budget is kept in this pot.')).toBeVisible();
@@ -191,6 +190,7 @@ test('counts money put in a pot as spent, once you choose what on', async () => 
 });
 
 test('hides a pot from the sidebar', async () => {
+  const { app } = prepared();
   const { shell } = app;
   await shell.togglePot('Later');
   await expect(shell.pot('Later')).toHaveCount(0);
@@ -201,6 +201,7 @@ test('hides a pot from the sidebar', async () => {
 });
 
 test('leaves a pot’s minimum in it, keeping the rest of what would come out', async () => {
+  const { app, api, groceries } = prepared();
   const { budget, potSettings, shell } = app;
   await api.assign({ categoryId: groceries, amount: 50 });
   await shell.go('Budget');

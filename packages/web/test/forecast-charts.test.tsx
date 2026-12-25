@@ -16,8 +16,9 @@ const chart = async (name: string) => {
 const ticks = (of: HTMLElement, axis: 'xAxis' | 'yAxis') =>
   [...of.querySelectorAll(`.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`)].map((tick) => tick.textContent);
 
-const movePointerTo = (of: HTMLElement, across: number) =>
+const pointAt = (of: HTMLElement, across: number) => {
   fireEvent.mouseMove(of.querySelector('.recharts-wrapper') as Element, { clientX: across, clientY: 100 });
+};
 
 const line = async (balances: number[]) => {
   mockApi({
@@ -28,7 +29,8 @@ const line = async (balances: number[]) => {
     },
   });
   const { unmount } = renderApp('/forecast');
-  const stroke = (await chart('Money on hand and set aside')).querySelector('.recharts-area-curve')?.getAttribute('stroke');
+  const drawn = await chart('Money on hand and set aside');
+  const stroke = drawn.querySelector('.recharts-area-curve')?.getAttribute('stroke');
   unmount();
   return stroke;
 };
@@ -57,10 +59,10 @@ describe('forecast report', () => {
     expect(ticks(balance, 'xAxis')).toEqual(['Jan 2027']);
     const stop = balance.querySelector('stop') as Element;
     expect(Number(stop.getAttribute('offset'))).toBeCloseTo(2000 / 11_000);
-    movePointerTo(balance, 780);
+    pointAt(balance, 780);
     expect(await within(balance).findByText('1 Jan 2027')).toBeInTheDocument();
     expect(balance).toHaveTextContent('On hand-£90.00Set aside£7.00');
-    movePointerTo(balance, 90);
+    pointAt(balance, 90);
     expect(await within(balance).findByText('30 Dec 2026')).toBeInTheDocument();
     expect(balance).toHaveTextContent('On hand£20.00Set aside£5.00');
   });
@@ -80,9 +82,9 @@ describe('forecast report', () => {
     show({});
     const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
-    const bars = () => [...lowest.querySelectorAll('.recharts-bar-rectangle path')].map((bar) => bar.getAttribute('fill'));
+    const bars = () => [...lowest.querySelectorAll(':scope .recharts-bar-rectangle path')].map((bar) => bar.getAttribute('fill'));
     expect(bars().slice(0, 3)).toEqual(['#1677ff', '#ff4d4f', '#1677ff']);
-    expect([...lowest.querySelectorAll('.recharts-label-list text')].map((label) => label.textContent)).toEqual([
+    expect([...lowest.querySelectorAll(':scope .recharts-label-list text')].map((label) => label.textContent)).toEqual([
       '£10',
       '-£95',
       '£40',
@@ -90,10 +92,10 @@ describe('forecast report', () => {
     ]);
     expect(lowest.querySelectorAll('.recharts-line-curve')).toHaveLength(1);
     expect(screen.getByText('Trend, up £15 a month')).toBeInTheDocument();
-    movePointerTo(lowest, 330);
+    pointAt(lowest, 330);
     expect(await within(lowest).findByText('Lowest, on 20 Feb 2027')).toBeInTheDocument();
     expect(lowest).toHaveTextContent('Feb 27Lowest, on 20 Feb 2027-£95.00Set aside then£0.00Trend-£15');
-    movePointerTo(lowest, 780);
+    pointAt(lowest, 780);
     expect(await within(lowest).findByText('Lowest, on 20 Apr 2027')).toBeInTheDocument();
     expect(lowest).toHaveTextContent('Set aside then£0.00');
     expect(lowest).not.toHaveTextContent('Trend-');
@@ -117,7 +119,7 @@ describe('forecast report', () => {
     show({ months: months.slice(0, 2), trend: null });
     renderApp('/forecast');
     const one = await chart('Lowest on hand each month');
-    expect(one.querySelectorAll('.recharts-bar-rectangle path')).toHaveLength(1);
+    expect(one.querySelectorAll(':scope .recharts-bar-rectangle path')).toHaveLength(1);
     expect(screen.queryByText(/^Trend,/)).not.toBeInTheDocument();
   });
 
@@ -143,15 +145,15 @@ describe('forecast report', () => {
     expect(age.querySelectorAll('.recharts-line-dot')).toHaveLength(3);
     expect(ticks(age, 'yAxis')).toEqual(['0 days', '5 days', '10 days', '15 days', '20 days', '25 days']);
     expect(ticks(age, 'xAxis')).toEqual(['Jan 2027', 'Feb', 'Mar']);
-    movePointerTo(age, 35);
+    pointAt(age, 35);
     expect(await within(age).findByText('30 Dec 2026: 10 days old')).toBeInTheDocument();
     expect(within(age).getByText('F')).toBeInTheDocument();
     expect(within(age).queryByText('G')).not.toBeInTheDocument();
     expect(within(age).getByText('and 2 more')).toBeInTheDocument();
-    movePointerTo(age, 110);
+    pointAt(age, 110);
     expect(await within(age).findByText('10 Jan 2027: 25 days old')).toBeInTheDocument();
     expect(age).toHaveTextContent('Rent20 daysFood40 daysAverage over 30 days: 15 days');
-    movePointerTo(age, 780);
+    pointAt(age, 780);
     expect(await within(age).findByText('31 Mar 2027: 1 day old')).toBeInTheDocument();
     expect(age).toHaveTextContent('Average over 30 days: 1 day');
   });

@@ -1,26 +1,20 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
-let app: App;
-let api: Api;
-let name: string;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
   const [monzo] = (await api.linkMonzo()) as [string];
   const accounts = await api.call<{ id: string; name: string }[]>({ method: 'GET', path: '/accounts' });
-  name = (accounts.find((account) => account.id === monzo) as { name: string }).name;
-  app = await App.signedIn({ browser, api });
+  const name = (accounts.find((account) => account.id === monzo) as { name: string }).name;
+  const app = await signedIn({ browser, api });
   await app.accounts.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api, name };
 });
 
 test('adds what a Monzo export has and the app doesn’t', async () => {
+  const { app, name } = prepared();
   const csv = [
     'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description',
     'tx_never_settled,24/10/2026,12:00:00,Card payment,Uber,,,-12.20,GBP,-12.20,GBP,,,,',

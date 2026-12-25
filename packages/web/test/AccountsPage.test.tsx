@@ -36,10 +36,6 @@ const monzo = (status: 'linked' | 'expired', name = 'Monzo Current Account •�
     },
   });
 
-let finish: (value: unknown) => void = () => undefined;
-
-let refuse = () => undefined as void;
-
 describe('AccountsPage', () => {
   it('shows when each bank link needs renewing', async () => {
     mockApi({ 'GET /api/accounts': [monzo('linked')], 'GET /api/bank/status': { enabled: true } });
@@ -68,7 +64,8 @@ describe('AccountsPage', () => {
     expect(within(line as HTMLElement).getByText(/^Live updates to budget\.test, checked 14 Dec/)).toBeInTheDocument();
     expect(within(line as HTMLElement).getByText(/^Last from the bank 14 Dec.*: Recorded as pending, -£26\.00$/)).toBeInTheDocument();
     await user.click(within(line as HTMLElement).getByRole('button', { name: 'Check live updates' }));
-    expect((await screen.findAllByText('Live updates failing: Monzo is down'))[0]).toBeInTheDocument();
+    const [failing] = await screen.findAllByText('Live updates failing: Monzo is down');
+    expect(failing).toBeInTheDocument();
     expect(screen.getAllByText('Nothing from the bank yet')[0]).toBeInTheDocument();
     expect(api.sent('POST', '/api/bank/webhooks/check')).toHaveLength(1);
   });
@@ -181,10 +178,11 @@ describe('AccountsPage', () => {
   });
 
   it('shows which account is syncing', async () => {
+    const syncing = Promise.withResolvers();
     mockApi({
       'GET /api/accounts': [linked, neverSynced],
       'GET /api/bank/status': { enabled: true },
-      'POST /api/accounts/acc-bank/sync': () => new Promise((resolve) => (finish = resolve)),
+      'POST /api/accounts/acc-bank/sync': () => syncing.promise,
     });
     const { user } = renderApp('/accounts');
     const row = await screen.findByTestId('account-Monzo Current');
@@ -193,17 +191,18 @@ describe('AccountsPage', () => {
       expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true');
     });
     expect(within(screen.getByTestId('account-New Saver')).getByRole('button', { name: 'Sync' })).not.toHaveAttribute('data-loading');
-    finish({ accountId: 'acc-bank', imported: 0 });
+    syncing.resolve({ accountId: 'acc-bank', imported: 0 });
     expect(await screen.findByText('Imported 0 new transactions')).toBeInTheDocument();
   });
 
   it('keeps a sync going while you visit other pages', async () => {
+    const syncing = Promise.withResolvers();
     mockApi({
       'GET /api/accounts': [linked],
       'GET /api/bank/status': { enabled: true },
       'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/categories': [],
-      'POST /api/accounts/acc-bank/sync': () => new Promise((resolve) => (finish = resolve)),
+      'POST /api/accounts/acc-bank/sync': () => syncing.promise,
     });
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Sync' }));
@@ -212,7 +211,7 @@ describe('AccountsPage', () => {
     const row = await screen.findByTestId('account-Monzo Current');
     expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true');
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
-    finish({ accountId: 'acc-bank', imported: 3 });
+    syncing.resolve({ accountId: 'acc-bank', imported: 3 });
     expect(await screen.findByText('Imported 3 new transactions')).toBeInTheDocument();
   });
 
@@ -277,7 +276,7 @@ describe('AccountsPage', () => {
       },
     });
     const { user } = renderApp('/accounts');
-    const inSidebar = (name: string) => screen.queryByRole('link', { name: new RegExp(`^${name}.*£`) });
+    const inSidebar = (name: string) => screen.queryByRole('link', { name: (label) => label.startsWith(name) && label.includes('£') });
     await waitFor(() => {
       expect(inSidebar('Current')).toBeInTheDocument();
     });
@@ -306,16 +305,11 @@ describe('AccountsPage', () => {
   });
 
   it('shows a new account straight away, and takes it back if saving fails', async () => {
+    const saving = Promise.withResolvers();
     mockApi({
       'GET /api/accounts': [],
       'GET /api/bank/status': { enabled: true },
-      'POST /api/accounts': () =>
-        new Promise(
-          (resolve) =>
-            (refuse = () => {
-              resolve({ status: 400, body: { error: 'Bad name' } });
-            }),
-        ),
+      'POST /api/accounts': () => saving.promise,
     });
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Add account' }));
@@ -323,7 +317,7 @@ describe('AccountsPage', () => {
     await user.type(within(dialog).getByLabelText(/Account name/), 'X');
     await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
     expect(await screen.findByTestId('account-X')).toBeInTheDocument();
-    refuse();
+    saving.resolve({ status: 400, body: { error: 'Bad name' } });
     expect(await screen.findByText('Bad name')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByTestId('account-X')).not.toBeInTheDocument();

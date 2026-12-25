@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api, TODAY } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
-
-let app: App;
-let api: Api;
 
 const days = (count: number) => new Date(Date.parse(TODAY) + count * 86_400_000).toISOString().slice(0, 10);
 const monthsAgo = (count: number) => {
@@ -14,24 +12,21 @@ const monthsAgo = (count: number) => {
   return date.toISOString().slice(0, 10);
 };
 
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
   const { id } = await api.account({ name: 'Current', startingBalance: 500 });
   await api.categories({ Bills: ['Subscriptions', 'Loans'] });
   for (const count of [2, 1, 0]) {
     await api.transaction({ accountId: id, payee: 'Netflix', amount: -10.99, fields: { date: monthsAgo(count) } });
     await api.transaction({ accountId: id, payee: 'Spotify', amount: -11.99, fields: { date: monthsAgo(count) } });
   }
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.home.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 test('dismisses a payment the home page suggests scheduling', async () => {
+  const { app } = prepared();
   const { home } = app;
   await expect(home.suggestion('Spotify')).toContainText('3 payments since');
   await home.dismissSuggestion('Spotify');
@@ -39,6 +34,7 @@ test('dismisses a payment the home page suggests scheduling', async () => {
 });
 
 test('schedules a payment found in past transactions', async () => {
+  const { app } = prepared();
   const { scheduled, shell } = app;
   await shell.goToSetting('Scheduled');
   const form = await scheduled.scheduleFound('Netflix');
@@ -52,6 +48,7 @@ test('schedules a payment found in past transactions', async () => {
 });
 
 test('adds a schedule that ends, due in a few days', async () => {
+  const { app } = prepared();
   const { scheduled } = app;
   const form = await scheduled.add();
   await form.name.fill('Car loan');
@@ -66,6 +63,7 @@ test('adds a schedule that ends, due in a few days', async () => {
 });
 
 test('edits a schedule, and reorders the list', async () => {
+  const { app } = prepared();
   const { scheduled } = app;
   const form = await scheduled.edit('Car loan');
   await form.amount.fill('175');
@@ -78,6 +76,7 @@ test('edits a schedule, and reorders the list', async () => {
 });
 
 test('keeps each schedule’s buttons in view, however long its query', async () => {
+  const { app } = prepared();
   const { page, scheduled } = app;
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 1024, height: size.height });
@@ -88,6 +87,7 @@ test('keeps each schedule’s buttons in view, however long its query', async ()
 });
 
 test('repeats a schedule every four weeks', async () => {
+  const { app } = prepared();
   const { scheduled } = app;
   const form = await scheduled.edit('Netflix');
   await form.date.fill(days(-2));
@@ -100,6 +100,7 @@ test('repeats a schedule every four weeks', async () => {
 });
 
 test('shows what’s coming up this week, and what’s overdue, on the home page', async () => {
+  const { app, api } = prepared();
   const { home, scheduled, shell } = app;
   await api.schedule({
     name: 'Window cleaner',
@@ -117,6 +118,7 @@ test('shows what’s coming up this week, and what’s overdue, on the home page
 });
 
 test('sorts the schedules by any column', async () => {
+  const { app } = prepared();
   const { scheduled } = app;
   await scheduled.sortBy('Scheduled transaction');
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Car loan', 'Netflix', 'Window cleaner']);
@@ -128,6 +130,7 @@ test('sorts the schedules by any column', async () => {
 });
 
 test('opens a schedule from a transaction it matched', async () => {
+  const { app } = prepared();
   const { transactions, scheduled } = app;
   await transactions.goto();
   await transactions.transaction('Netflix').first().getByTitle('Edit this schedule').click();
@@ -136,6 +139,7 @@ test('opens a schedule from a transaction it matched', async () => {
 });
 
 test('cancels a schedule, which then only shows with the inactive ones', async () => {
+  const { app } = prepared();
   const { scheduled } = app;
   await scheduled.cancel('Window cleaner');
   await expect(scheduled.schedule('Window cleaner')).toHaveCount(0);
@@ -145,12 +149,14 @@ test('cancels a schedule, which then only shows with the inactive ones', async (
 });
 
 test('deletes a schedule', async () => {
+  const { app } = prepared();
   await app.scheduled.delete('Car loan');
   await expect(app.scheduled.schedule('Car loan')).toHaveCount(0);
 });
 
 test('matches an overdue payment to the transaction that paid it, and dismisses another', async () => {
-  const { home, scheduled } = app;
+  const { app, api } = prepared();
+  const { home } = app;
   const [account] = await api.call<{ id: string }[]>({ method: 'GET', path: '/accounts' });
   await api.schedule({ name: 'Boiler cover', amount: -1800, anchorDate: days(-4), query: 'payee = boiler' });
   await api.schedule({ name: 'Magazine', amount: -600, anchorDate: days(-3), query: 'payee = magazine' });
@@ -162,7 +168,11 @@ test('matches an overdue payment to the transaction that paid it, and dismisses 
   await home.openOverdue('Magazine');
   await home.dismissOverdue('Magazine');
   await expect(home.upcoming.getByText('Magazine')).toHaveCount(0);
+});
 
+test('undoes the dismissal of an overdue payment', async () => {
+  const { app } = prepared();
+  const { home, scheduled } = app;
   await scheduled.goto();
   await expect(scheduled.schedule('Boiler cover')).toContainText('1 match');
   await expect(scheduled.schedule('Magazine')).toContainText('dismissed');
@@ -174,6 +184,7 @@ test('matches an overdue payment to the transaction that paid it, and dismisses 
 });
 
 test('changes the date and split of one payment coming up, and puts it back', async () => {
+  const { app, api } = prepared();
   const { home, scheduled } = app;
   await api.schedule({ name: 'Salary', amount: 300_000, anchorDate: days(5), categoryId: 'income', isSalary: true, query: 'payee = acme' });
   await home.goto();
@@ -190,6 +201,7 @@ test('changes the date and split of one payment coming up, and puts it back', as
 });
 
 test('changes a payment months ahead, from the page of everything coming up', async () => {
+  const { app, api } = prepared();
   const { home, comingUp } = app;
   const { categories } = await api.call<{ categories: { id: string; name: string }[] }>({ method: 'GET', path: '/categories' });
   const categoryId = categories.find((category) => category.name === 'Subscriptions')!.id;

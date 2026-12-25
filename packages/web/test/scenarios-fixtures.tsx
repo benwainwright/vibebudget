@@ -119,7 +119,7 @@ const forecast = {
 
 const dialog = () => screen.getAllByRole('dialog').at(-1) as HTMLElement;
 
-const cell = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: `) });
+const cell = (name: string) => screen.getByRole('button', { name: (label) => label.startsWith(`${name}: `) });
 
 export function setUp({
   saved = [],
@@ -149,14 +149,16 @@ export function setUp({
   });
   const { user } = renderApp(path);
   const press = async (name: string | RegExp) => user.click(within(dialog()).getByRole('button', { name }));
-  const fillField = (label: string, value: string) => fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
+  const typeInto = (label: string, value: string) => {
+    fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
+  };
   const amount = (name: string) => cell(name).textContent;
   return {
     api,
     user,
     dialog,
     press,
-    fill: fillField,
+    fill: typeInto,
     cell,
     amount,
     open: async (name: string) => user.click(cell(name)),

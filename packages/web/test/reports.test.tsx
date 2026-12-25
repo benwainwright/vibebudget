@@ -419,6 +419,17 @@ describe('spending report', () => {
   });
 
   it('lists the transactions behind an amount, by category for a group', async () => {
+    const behind = new Map([
+      [
+        'rent,water',
+        [
+          line({ id: 'Landlord', categoryId: 'rent', amount: 100_000 }),
+          line({ id: 'Thames', categoryId: 'water', amount: 3000, extra: { memo: 'Bill' } }),
+          line({ id: '', categoryId: 'water', amount: -500 }),
+        ],
+      ],
+      ['games', Array.from({ length: 30 }, (_item, index) => line({ id: `Game ${String(index)}`, categoryId: 'games', amount: 100 }))],
+    ]);
     let isFail = false;
     const api = mockApi({
       'GET /api/accounts': [],
@@ -433,24 +444,8 @@ describe('spending report', () => {
         ],
         income: [{ categoryId: 'income', amounts: [0, 250_000, 0], total: 250_000 }],
       },
-      'GET /api/reports/spending/activity': ({ query }: { query: URLSearchParams }) => {
-        if (isFail) return { status: 500, body: { error: 'Database asleep' } };
-        switch (query.get('categories')) {
-          case 'rent,water': {
-            return [
-              line({ id: 'Landlord', categoryId: 'rent', amount: 100_000 }),
-              line({ id: 'Thames', categoryId: 'water', amount: 3000, extra: { memo: 'Bill' } }),
-              line({ id: '', categoryId: 'water', amount: -500 }),
-            ];
-          }
-          case 'games': {
-            return Array.from({ length: 30 }, (_item, index) => line({ id: `Game ${String(index)}`, categoryId: 'games', amount: 100 }));
-          }
-          default: {
-            return [];
-          }
-        }
-      },
+      'GET /api/reports/spending/activity': ({ query }: { query: URLSearchParams }): unknown =>
+        isFail ? { status: 500, body: { error: 'Database asleep' } } : (behind.get(query.get('categories') ?? '') ?? []),
     });
     const { user } = renderApp('/reports?from=2026-10-10&to=2026-12-05');
     const asked = () => api.sent('GET', '/api/reports/spending/activity').at(-1)?.query.toString();
@@ -519,8 +514,6 @@ describe('spending report', () => {
   });
 });
 
-let save = () => {};
-
 describe('pending card payments', () => {
   const pendingPayment = {
     accountId: 'acc-1',
@@ -585,19 +578,14 @@ describe('pending card payments', () => {
   });
 
   it('settles one only once the category just chosen for it is saved', async () => {
+    const saving = Promise.withResolvers();
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
       'GET /api/pending': [pendingPayment],
       'GET /api/transactions': page([tx('Cafe')]),
-      'PUT /api/pending/acc-1/p1': () =>
-        new Promise(
-          (resolve) =>
-            (save = () => {
-              resolve(pendingPayment);
-            }),
-        ),
+      'PUT /api/pending/acc-1/p1': () => saving.promise,
       'POST /api/pending/acc-1/p1/settle': tx('Coffee Cart'),
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
@@ -612,7 +600,7 @@ describe('pending card payments', () => {
       expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
     });
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(0);
-    save();
+    saving.resolve(pendingPayment);
     await waitFor(() => {
       expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
     });

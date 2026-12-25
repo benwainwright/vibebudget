@@ -18,7 +18,14 @@ const auto = ({ id, at, overrides = {} }: { id: string; at: string; overrides?: 
   kind: 'auto',
   run: run(id, overrides),
 });
-const budget = (id: string, at: string, how: string, ...changes: { name: string; amount: number }[]) => ({
+interface BudgetEntry {
+  id: string;
+  at: string;
+  how: string;
+  changes: { name: string; amount: number }[];
+}
+
+const budget = ({ id, at, how, changes }: BudgetEntry) => ({
   id,
   at,
   kind: 'budget',
@@ -35,7 +42,9 @@ const pot = ({ id, at, amount, error = null }: { id: string; at: string; amount:
   error,
 });
 
-function setUp(history: unknown, runs: unknown = { runs: [], running: false, unseen: 0 }) {
+const NO_RUNS = { runs: [], running: false, unseen: 0 };
+
+function setUp(history: unknown, runs: unknown = NO_RUNS) {
   return mockApi({
     'GET /api/accounts': [],
     'GET /api/history': history,
@@ -53,9 +62,17 @@ describe('history', () => {
   it('lists what happened under the day it happened, newest first', async () => {
     setUp({
       entries: [
-        budget('b1', '2026-12-14T15:05:00Z', 'move', { name: 'Fun', amount: -2000 }, { name: 'Food', amount: 2000 }),
-        budget('b2', '2026-12-14T14:00:00Z', 'assign', { name: 'Food', amount: 1500 }),
-        budget('b3', '2026-12-14T13:00:00Z', 'assign', { name: 'Food', amount: -500 }),
+        budget({
+          id: 'b1',
+          at: '2026-12-14T15:05:00Z',
+          how: 'move',
+          changes: [
+            { name: 'Fun', amount: -2000 },
+            { name: 'Food', amount: 2000 },
+          ],
+        }),
+        budget({ id: 'b2', at: '2026-12-14T14:00:00Z', how: 'assign', changes: [{ name: 'Food', amount: 1500 }] }),
+        budget({ id: 'b3', at: '2026-12-14T13:00:00Z', how: 'assign', changes: [{ name: 'Food', amount: -500 }] }),
         auto({ id: 'a1', at: '2026-12-14T12:00:00Z' }),
         pot({ id: 'p1', at: '2026-12-13T12:00:00Z', amount: 2000 }),
         { ...pot({ id: 'p2', at: '2026-12-13T11:00:00Z', amount: -300 }), name: null },
@@ -88,8 +105,16 @@ describe('history', () => {
   it('opens a reset to say what each category gave back', async () => {
     setUp({
       entries: [
-        budget('b1', '2026-12-14T15:00:00Z', 'reset available', { name: 'Fun', amount: -2000 }, { name: 'Food', amount: -100 }),
-        budget('b2', '2026-12-14T14:00:00Z', 'reset assigned', { name: 'Fun', amount: -900 }),
+        budget({
+          id: 'b1',
+          at: '2026-12-14T15:00:00Z',
+          how: 'reset available',
+          changes: [
+            { name: 'Fun', amount: -2000 },
+            { name: 'Food', amount: -100 },
+          ],
+        }),
+        budget({ id: 'b2', at: '2026-12-14T14:00:00Z', how: 'reset assigned', changes: [{ name: 'Fun', amount: -900 }] }),
       ],
       next: null,
     });

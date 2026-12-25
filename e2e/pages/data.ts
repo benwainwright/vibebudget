@@ -26,7 +26,8 @@ export class DataPage extends Component {
     await this.page.getByLabel('Token name').fill(name);
     if (canChange) await this.page.getByRole('checkbox', { name: 'Can change data' }).check();
     await this.page.getByRole('button', { name: 'Make a token' }).click();
-    return (await this.page.getByTestId('new-token').innerText()).trim();
+    const shown = await this.page.getByTestId('new-token').innerText();
+    return shown.trim();
   }
 
   public token(name: string): Locator {

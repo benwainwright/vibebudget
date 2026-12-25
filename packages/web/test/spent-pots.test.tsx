@@ -68,7 +68,7 @@ describe('a pot whose money counts as spent', () => {
   it('is set on the pot’s page, by choosing the category', async () => {
     const api = setup(null);
     const { user } = renderApp('/pots/acc-1/p1');
-    const sent = () => api.sent('PUT', '/api/accounts/round-ups/spent-on').map((request) => request.body);
+    const sent = () => api.bodies('PUT', '/api/accounts/round-ups/spent-on');
     const on = await screen.findByLabelText('Money put in here is spent');
     await user.click(on);
     expect(await screen.findByLabelText('Spent on')).toBeInTheDocument();
@@ -93,7 +93,8 @@ describe('a pot whose money counts as spent', () => {
     setup('invest');
     const { user } = renderApp('/transactions?accountId=acc-1');
     expect(await screen.findByLabelText('Category for Round-ups')).toHaveValue('Investments');
-    await user.click((await screen.findAllByRole('button', { name: /^(More|Actions)/ }))[0] as HTMLElement);
+    const [menu] = await screen.findAllByRole('button', { name: /^(More|Actions)/ });
+    await user.click(menu as HTMLElement);
     await user.click(await screen.findByText('Why this category?'));
     expect(await screen.findByText(/^Money put in Round-ups counts as spent on Investments\./)).toBeInTheDocument();
   }, 20_000);

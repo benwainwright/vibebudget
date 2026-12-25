@@ -79,6 +79,6 @@ export const budget = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-export function setup(data: unknown = budget(), extra: Record<string, unknown> = {}) {
+export function setup(data: unknown, extra: Record<string, unknown> = {}) {
   return mockApi({ [`GET /api/budget/${month}`]: data, 'GET /api/accounts': [], ...extra });
 }

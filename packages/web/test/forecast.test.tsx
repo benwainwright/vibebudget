@@ -111,10 +111,13 @@ describe('forecast report', () => {
     };
     const all = { ...dips, firstEmptyDay: '2027-01-02', shortPayments: [rent, { ...house, balance: -9000 }] };
     const fine = { ...dips, firstShortDay: null, shortPayments: [], lowest: day({ date: '2026-12-30', balance: 1000, setAside: 40_000 }) };
+    const forecasts = new Map<string, unknown>([
+      ['12', dips],
+      ['6', all],
+    ]);
     mockApi({
       'GET /api/accounts': [],
-      'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
-        query.get('months') === '12' ? dips : query.get('months') === '6' ? all : fine,
+      'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) => forecasts.get(query.get('months') ?? '') ?? fine,
     });
     const { user } = renderApp('/forecast');
     expect(await screen.findByText('You’d need money set aside for longer targets on 1 Jan 2027')).toBeInTheDocument();

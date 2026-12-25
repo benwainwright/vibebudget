@@ -1,30 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  const current = (await api.account({ name: 'Current', startingBalance: 100 })).id;
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 100 });
   const ids = await api.categories({ Everyday: ['Groceries', 'Haircut'] });
   await api.transaction({ accountId: current, payee: 'Bee Barbers', amount: -12, fields: { categoryId: ids['Groceries'] } });
   await api.transaction({ accountId: current, payee: 'Bee Barbers', amount: -20, fields: { categoryId: ids['Haircut'] } });
   await api.transaction({ accountId: current, payee: 'Bee Network', amount: -2.5 });
   await api.transaction({ accountId: current, payee: 'Tesco', amount: -40, fields: { categoryId: ids['Groceries'] } });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.transactions.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 test('suggests fields, operators and the field’s own values as you type', async () => {
+  const { app } = prepared();
   const { transactions } = app;
   await transactions.search.click();
   await expect(transactions.suggestions.first()).toContainText('payee');
@@ -41,6 +36,7 @@ test('suggests fields, operators and the field’s own values as you type', asyn
 });
 
 test('joins clauses with and, or, not and brackets', async () => {
+  const { app } = prepared();
   const { transactions } = app;
   await transactions.typeSearch('and (amount < 15 or not category = ');
   await expect(transactions.suggestions.first()).toContainText('none');
@@ -52,6 +48,7 @@ test('joins clauses with and, or, not and brackets', async () => {
 });
 
 test('says what’s wrong with a query that doesn’t read', async () => {
+  const { app } = prepared();
   const { transactions } = app;
   await transactions.search.fill('amount > lots');
   await expect(app.page.getByRole('alert')).toHaveText('Expected an amount for amount, like 12.50');

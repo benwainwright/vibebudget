@@ -43,7 +43,7 @@ describe('settings', () => {
     for (const page of PAGES) {
       const links = screen.getByRole('navigation', { name: 'Settings' });
       await user.click(within(links).getByRole('link', { name: page }));
-      expect(await screen.findByRole('heading', { level: 2, name: new RegExp(`^${page}`) })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 2, name: (title) => title.startsWith(page) })).toBeInTheDocument();
       expect(within(links).getByRole('link', { name: page })).toHaveAttribute('aria-current', 'page');
     }
   }, 20_000);

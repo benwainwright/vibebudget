@@ -1,14 +1,10 @@
 const CACHE = 'budget-shell-2';
 
-globalThis.addEventListener('install', () => globalThis.skipWaiting());
-globalThis.addEventListener('activate', (event) =>
-  event.waitUntil(
-    (async () => {
-      for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
-      await globalThis.clients.claim();
-    })(),
-  ),
-);
+async function takeOver() {
+  const names = await caches.keys();
+  await Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
+  await globalThis.clients.claim();
+}
 
 const isBuiltFile = (response) => response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
 
@@ -17,49 +13,58 @@ async function remember(response) {
   const kept = await cache.match('/');
   const [before, now] = await Promise.all([kept ? kept.text() : '', response.clone().text()]);
   await cache.put('/', response);
-  if (before === now) return;
-  const used = new Set(now.match(/\/assets\/[^"' )]+/g));
-  for (const request of await cache.keys()) {
-    const path = new URL(request.url).pathname;
-    if (path.startsWith('/assets/') && !used.has(path)) await cache.delete(request);
+  if (before !== now) await forgetUnused(cache, now);
+}
+
+async function forgetUnused(cache, page) {
+  const used = new Set(page.match(/\/assets\/[^"' )]+/g));
+  const requests = await cache.keys();
+  const unused = requests.filter(({ url }) => {
+    const { pathname } = new URL(url);
+    return pathname.startsWith('/assets/') && !used.has(pathname);
+  });
+  await Promise.all(unused.map((request) => cache.delete(request)));
+}
+
+async function keepFile(request, response) {
+  const cache = await caches.open(CACHE);
+  await cache.put(request, response);
+}
+
+async function pageFor(event) {
+  try {
+    const response = await fetch(event.request);
+    if (response.ok) event.waitUntil(remember(response.clone()));
+    return response;
+  } catch {
+    const kept = await caches.match('/');
+    return kept ?? Response.error();
   }
 }
 
-globalThis.addEventListener('fetch', (event) => {
+async function builtFileFor(event) {
   const { request } = event;
-  const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) event.waitUntil(remember(response.clone()));
-          return response;
-        })
-        .catch(async () => (await caches.match('/')) ?? Response.error()),
-    );
-    return;
-  }
-  if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(
-      caches.match(request).then(
-        (kept) =>
-          (kept && isBuiltFile(kept) ? kept : null) ??
-          fetch(request)
-            .then((response) => (isBuiltFile(response) ? response : fetch(request, { cache: 'reload' })))
-            .then((response) => {
-              if (isBuiltFile(response)) {
-                const copy = response.clone();
-                event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
-              }
-              return response;
-            }),
-      ),
-    );
-  }
+  const kept = await caches.match(request);
+  if (kept && isBuiltFile(kept)) return kept;
+  const first = await fetch(request);
+  const response = isBuiltFile(first) ? first : await fetch(request, { cache: 'reload' });
+  if (isBuiltFile(response)) event.waitUntil(keepFile(request, response.clone()));
+  return response;
+}
+
+addEventListener('install', () => globalThis.skipWaiting());
+
+addEventListener('activate', (event) => event.waitUntil(takeOver()));
+
+addEventListener('fetch', (event) => {
+  const { request } = event;
+  const { origin, pathname } = new URL(request.url);
+  if (request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) return;
+  if (request.mode === 'navigate') event.respondWith(pageFor(event));
+  else if (pathname.startsWith('/assets/')) event.respondWith(builtFileFor(event));
 });
 
-globalThis.addEventListener('push', (event) => {
+addEventListener('push', (event) => {
   const message = event.data ? event.data.json() : {};
   event.waitUntil(
     globalThis.registration.showNotification(message.title ?? 'Budget', {
@@ -73,7 +78,7 @@ globalThis.addEventListener('push', (event) => {
   );
 });
 
-globalThis.addEventListener('notificationclick', (event) => {
+addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url ?? '/', location.origin).href;
   event.waitUntil(

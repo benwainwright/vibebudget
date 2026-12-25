@@ -1,26 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  app = await App.signedIn({ browser, api });
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const app = await signedIn({ browser, api });
   await app.accounts.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 const MONZO = 'Monzo Current Account ••1234';
 
 test('adds an account kept by hand, on the budget', async () => {
+  const { app } = prepared();
   const { accounts, budget, shell } = app;
   await accounts.add({ name: 'Joint', balance: '250' });
   await expect(accounts.account('Joint')).toContainText('£250.00');
@@ -30,6 +25,7 @@ test('adds an account kept by hand, on the budget', async () => {
 });
 
 test('adds a tracking account, which stays off the budget', async () => {
+  const { app } = prepared();
   const { accounts, budget, shell } = app;
   await accounts.add({ name: 'Pension', type: 'Savings', balance: '10000', onBudget: false });
   await expect(accounts.account('Pension')).toContainText('£10,000.00');
@@ -39,12 +35,14 @@ test('adds a tracking account, which stays off the budget', async () => {
 });
 
 test('renames an account', async () => {
+  const { app } = prepared();
   await app.accounts.edit('Joint', { name: 'Household' });
   await expect(app.accounts.account('Household')).toBeVisible();
   await expect(app.shell.account('Household')).toBeVisible();
 });
 
 test('hides an account from the sidebar, and shows it again', async () => {
+  const { app } = prepared();
   const { accounts, shell } = app;
   await accounts.menu('Pension', 'Hide from sidebar');
   await expect(shell.account('Pension')).toHaveCount(0);
@@ -53,11 +51,13 @@ test('hides an account from the sidebar, and shows it again', async () => {
 });
 
 test('closes an account', async () => {
+  const { app } = prepared();
   await app.accounts.edit('Pension', { closed: true });
   await expect(app.accounts.account('Pension')).toContainText('Closed');
 });
 
 test('says so when access is refused at Monzo, linking nothing', async () => {
+  const { app } = prepared();
   const { accounts, page } = app;
   await accounts.goto();
   await accounts.refuseAtMonzo();
@@ -66,10 +66,11 @@ test('says so when access is refused at Monzo, linking nothing', async () => {
   await expect(page.getByText('You declined access in Monzo')).toBeVisible();
   await page.getByRole('link', { name: 'Go to accounts' }).click();
   await expect(accounts.account('Household')).toBeVisible();
-  await expect(accounts.account(/Monzo/)).toHaveCount(0);
+  await expect(accounts.accountsNamedLike('Monzo')).toHaveCount(0);
 });
 
 test('matches the bank’s balance when the app’s differs', async () => {
+  const { app, api } = prepared();
   const { accounts, transactions } = app;
   const [linked] = await api.linkMonzo();
   await app.reload();
@@ -86,6 +87,7 @@ test('matches the bank’s balance when the app’s differs', async () => {
 });
 
 test('unlinks a bank account, keeping it and its transactions', async () => {
+  const { app } = prepared();
   const { accounts } = app;
   await accounts.unlink(MONZO);
   await expect(accounts.account(MONZO)).toContainText('Not linked');
@@ -93,6 +95,7 @@ test('unlinks a bank account, keeping it and its transactions', async () => {
 });
 
 test('linking the same bank account again picks it back up', async () => {
+  const { app, api } = prepared();
   const { accounts } = app;
   await api.linkMonzo();
   await app.reload();
@@ -102,6 +105,7 @@ test('linking the same bank account again picks it back up', async () => {
 });
 
 test('deletes an account and its transactions', async () => {
+  const { app } = prepared();
   await app.accounts.delete('Household');
   await expect(app.accounts.account('Household')).toHaveCount(0);
   await expect(app.shell.account('Household')).toHaveCount(0);

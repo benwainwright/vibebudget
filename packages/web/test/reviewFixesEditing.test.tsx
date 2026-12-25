@@ -150,7 +150,7 @@ describe('accounts', () => {
     let dialog = await screen.findByRole('dialog');
     let name = within(dialog).getByLabelText(/Account name/);
     await user.clear(name);
-    await user.type(name, '   ');
+    await user.type(name, ' '.repeat(3));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(api.sent('PATCH', '/api/accounts/acc-1')).toHaveLength(0);
     await closeDialog(user);
@@ -220,7 +220,7 @@ describe('notes and tags', () => {
           }),
         ),
       'PATCH /api/transactions/Train': ({ body }: { body: Record<string, unknown> }) => {
-        saved = saved.map((row) => (row.id === 'Train' ? { ...row, ...body } : row)) as typeof saved;
+        saved = saved.map((row) => (row.id === 'Train' ? { ...row, ...body } : row));
         return saved[1];
       },
     });

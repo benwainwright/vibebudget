@@ -45,7 +45,7 @@ const rule = ({
 }: {
   id: string;
   outcome: CategoryExplanation['rules'][number]['outcome'];
-  overrides?: {};
+  overrides?: Partial<CategoryExplanation['rules'][number]>;
 }) => ({
   id,
   name: id,
@@ -65,7 +65,8 @@ async function explain(why: Partial<CategoryExplanation> | { status: number; bod
       <WhyCategory transaction={{ ...transaction, ...shown }} categories={categories as never} accounts={accounts as never} />
     </Providers>,
   );
-  return (await screen.findByRole('alert')).textContent;
+  const alert = await screen.findByRole('alert');
+  return alert.textContent;
 }
 
 describe('Why this category?', () => {
@@ -170,7 +171,7 @@ describe('Why this category?', () => {
       'Rent isn’t what the rules and schedules give it now (Fun): they have changed since it got it. Apply rules on the Rules page changes it.',
     ],
     [{ source: 'hand' }, {}, 'You chose Rent yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.'],
-  ] as const)('explains a category from %o', async (why, shown, text) => {
+  ] as const)('explains a category from %o', async (...[why, shown, text]) => {
     expect(await explain({ categoryId: 'rent', ...why } as never, shown)).toContain(text);
   });
 

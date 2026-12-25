@@ -1,15 +1,17 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+const buildId = process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now());
+
 export default defineConfig({
   plugins: [react()],
-  define: { __BUILD_ID__: JSON.stringify(process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now())) },
+  define: { __BUILD_ID__: JSON.stringify(buildId) },
   build: {
     sourcemap: true,
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {
       output: {
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
             { name: 'antd', test: /node_modules[\\/](antd|@ant-design|@rc-component|rc-[a-z-]+)[\\/]/ },
@@ -24,8 +26,8 @@ export default defineConfig({
     },
   },
   server: {
-    port: Number(process.env['WEB_PORT'] ?? 5173),
-    proxy: { '/api': `http://localhost:${String(process.env['API_PORT'] ?? 3001)}` },
+    port: Number(process.env['WEB_PORT'] ?? '5173'),
+    proxy: { '/api': `http://localhost:${process.env['API_PORT'] ?? '3001'}` },
   },
   test: {
     name: 'web',

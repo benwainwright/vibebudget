@@ -11,7 +11,7 @@ const month = currentMonth();
 describe('signing in', () => {
   it('shows an error for a wrong password, then signs in', async () => {
     mockApi({
-      'POST /api/auth/login': ({ body }: ApiRequest) =>
+      'POST /api/auth/login': ({ body }: ApiRequest<{ name: string; password: string }>) =>
         body.name === 'ben' && body.password === 'right'
           ? { token: 'new-token' }
           : { status: 401, body: { error: 'Wrong name or password' } },
@@ -49,15 +49,21 @@ describe('signing in', () => {
     mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
     renderApp('/budget');
     await screen.findByText('All money assigned');
-    globalThis.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    dispatchEvent(new Event(SIGNED_OUT_EVENT));
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 });
 
+const announce = (event: Event) => {
+  act(() => {
+    dispatchEvent(event);
+  });
+};
+
 const elsewhere = (token: string | null, key: string | null = 'budget.token') => {
-  if (token === null) tokenStore.clear();
-  else tokenStore.set(token);
-  act(() => void globalThis.dispatchEvent(new StorageEvent('storage', { key })));
+  if (token) tokenStore.set(token);
+  else tokenStore.clear();
+  announce(new StorageEvent('storage', { key }));
 };
 
 describe('signing in or out in another tab', () => {
@@ -72,7 +78,7 @@ describe('signing in or out in another tab', () => {
     renderApp('/budget');
     await screen.findByText('All money assigned');
     const asked = api.requests.length;
-    act(() => void globalThis.dispatchEvent(new StorageEvent('storage', { key: 'budget.cache' })));
+    announce(new StorageEvent('storage', { key: 'budget.cache' }));
     expect(api.requests).toHaveLength(asked);
 
     elsewhere('sams');
@@ -93,8 +99,8 @@ describe('a pot sync waiting when you sign out', () => {
     await screen.findByText('All money assigned');
     const hide = vi.spyOn(notices, 'hide');
     if (how === 'by you') await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    else if (how === 'by the session ending') act(() => void globalThis.dispatchEvent(new Event(SIGNED_OUT_EVENT)));
-    else act(() => void globalThis.dispatchEvent(new StorageEvent('storage', { key: 'budget.token' })));
+    else if (how === 'by the session ending') announce(new Event(SIGNED_OUT_EVENT));
+    else announce(new StorageEvent('storage', { key: 'budget.token' }));
     expect(hide).toHaveBeenCalledWith(POT_NOTICE_ID);
   });
 });

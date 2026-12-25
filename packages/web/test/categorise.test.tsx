@@ -20,19 +20,27 @@ const line = ({ id, name, available, extra = {} }: { id: string; name: string; a
   ...extra,
 });
 
-const budget = (readyToAssign: number, lines: ReturnType<typeof line>[]) => ({
+const LINES = [
+  line({ id: 'rent', name: 'Rent', available: 60_000 }),
+  line({ id: 'energy', name: 'Energy', available: 9000 }),
+  line({ id: 'food', name: 'Food', available: 6000 }),
+  line({ id: 'fun', name: 'Fun', available: 500 }),
+  line({ id: 'old', name: 'Old', available: 100, extra: { hidden: true } }),
+];
+
+const budget = (readyToAssign: number) => ({
   ...emptyBudget('2026-12'),
   readyToAssign,
   groups: [
-    { id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: lines.slice(0, 2) },
-    { id: 'g2', name: 'Spending', assigned: 0, activity: 0, available: 0, categories: lines.slice(2) },
+    { id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories: LINES.slice(0, 2) },
+    { id: 'g2', name: 'Spending', assigned: 0, activity: 0, available: 0, categories: LINES.slice(2) },
   ],
 });
 
 const toDo = ({ key, payee, amount, extra = {} }: { key: string; payee: string; amount: number; extra?: Record<string, unknown> }) => ({
   key,
   accountId: 'acc-1',
-  importId: null,
+  importId: null as string | null,
   date: '2026-12-03',
   amount,
   payee,
@@ -54,14 +62,6 @@ const due = (categoryId: string, ...payments: ReturnType<typeof bill>[]) => ({
   payments,
 });
 
-const LINES = [
-  line({ id: 'rent', name: 'Rent', available: 60_000 }),
-  line({ id: 'energy', name: 'Energy', available: 9000 }),
-  line({ id: 'food', name: 'Food', available: 6000 }),
-  line({ id: 'fun', name: 'Fun', available: 500 }),
-  line({ id: 'old', name: 'Old', available: 100, extra: { hidden: true } }),
-];
-
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -73,7 +73,7 @@ function setup({
 }: {
   items: ReturnType<typeof toDo>[];
   dues?: unknown[];
-  recent?: { key: string; accountId: string; importId: null; date: string; amount: number; payee: string; memo: string }[];
+  recent?: { key: string; accountId: string; importId: string | null; date: string; amount: number; payee: string; memo: string }[];
 }) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
@@ -85,7 +85,7 @@ function setup({
   };
   return mockApi({
     'GET /api/accounts': [account({ id: 'acc-1', name: 'Current' }), account({ id: 'house', name: 'House', onBudget: false })],
-    'GET /api/budget/2026-12': budget(1000, LINES),
+    'GET /api/budget/2026-12': budget(1000),
     'GET /api/dashboard': () => ({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
       billsAtRisk: [],
@@ -101,7 +101,7 @@ function setup({
     'GET /api/categories': { groups: [], categories: [{ id: 'food', groupId: 'g2', name: 'Food', sortOrder: 0 }] },
     ...Object.fromEntries(
       [...items, ...recent].map((item) => [
-        item.importId === null ? `PATCH /api/transactions/${item.key}` : `PUT /api/pending/${item.accountId}/${String(item.importId)}`,
+        item.importId === null ? `PATCH /api/transactions/${item.key}` : `PUT /api/pending/${item.accountId}/${item.importId}`,
         () => done(item.key),
       ]),
     ),
@@ -262,7 +262,7 @@ describe('categorising from the home page', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/dashboard': { status: 500, body: { error: 'Dashboard broke' } },
-      'GET /api/budget/2026-12': budget(0, LINES),
+      'GET /api/budget/2026-12': budget(0),
     });
     renderApp('/categorise');
     const panel = await screen.findByRole('dialog');
@@ -284,7 +284,7 @@ describe('categorising from the home page', () => {
 
 describe('spendInBudget', () => {
   it('adds to a category’s spending, or to Ready to Assign for income', () => {
-    const before = budget(1000, LINES);
+    const before = budget(1000);
     const spent = spendInBudget({ budget: before, categoryId: 'food', amount: -500 });
     expect(spent.groups[1]?.categories[0]).toMatchObject({ available: 5500, activity: -500 });
     expect(spent.groups[0]?.categories[0]).toBe(before.groups[0]?.categories[0]);

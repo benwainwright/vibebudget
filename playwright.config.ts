@@ -3,8 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 const WEB_PORT = 5174;
 const API_PORT = 3101;
 const BANK_PORT = 4011;
-const now = new Date();
-const MOCK_TODAY = `${now.toISOString().slice(0, 7)}-${String(Math.max(now.getUTCDate(), 5)).padStart(2, '0')}`;
+const DATE_PARTS = 3;
+const FIRST_DAY_WITH_PAYMENTS = 5;
+const [year = '', month = '', day] = new Date().toISOString().split(/[-T]/, DATE_PARTS);
+const MOCK_TODAY = [year, month, String(Math.max(Number(day), FIRST_DAY_WITH_PAYMENTS)).padStart(2, '0')].join('-');
 
 export const E2E_PASSWORD = 'e2e-password';
 export const E2E_AUTH_SECRET = 'e2e-secret';

@@ -1,30 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api, MONTH, pounds } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
   await api.account({ name: 'Current', startingBalance: 5000 });
   const ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
   await api.target({ categoryId: ids['Groceries'] as string, amount: 100 });
   await api.schedule({ name: 'Pay', amount: pounds(1000), anchorDate: `${MONTH}-28`, categoryId: 'income', isSalary: true });
   await api.schedule({ name: 'Landlord', amount: pounds(-600), anchorDate: `${MONTH}-01`, categoryId: ids['Rent'] });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.home.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 test('makes a scenario from the budget, and forecasts it', async () => {
-  const { page, shell, scenario, reports } = app;
+  const { app } = prepared();
+  const { shell, scenario, reports } = app;
   await shell.go('Forecast');
   await expect(reports.balance).toContainText('The budget balances');
   await scenario.create();
@@ -43,12 +38,18 @@ test('makes a scenario from the budget, and forecasts it', async () => {
   await scenario.press('Close');
   await expect(scenario.amount('Groceries', 0)).toHaveText('£100');
   await expect(scenario.amount('Groceries', 1)).toHaveText('£150');
+});
+
+test('saves the scenario, and says it doesn’t balance', async () => {
+  const { app } = prepared();
+  const { page, scenario, reports } = app;
   await scenario.save('Bigger flat');
   await expect(page).toHaveURL(/scenario=/);
   await expect(reports.balance).toContainText('“Bigger flat” doesn’t balance');
 });
 
 test('leaves the budget as it was, and keeps the scenario', async () => {
+  const { app } = prepared();
   const { scenario, reports } = app;
   await scenario.forecast('Your budget');
   await expect(reports.balance).toContainText('The budget balances');

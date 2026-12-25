@@ -1,29 +1,24 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
   const { id } = await api.account({ name: 'Current', startingBalance: 1000 });
   const ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries', 'Fun'] });
   await api.assign({ categoryId: ids['Rent'] as string, amount: 500 });
   await api.assign({ categoryId: ids['Groceries'] as string, amount: 200 });
   await api.transaction({ accountId: id, payee: 'Big shop', amount: -250, fields: { categoryId: ids['Groceries'] } });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.budget.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 test('moves money from one category to another', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await expect(budget.readyToAssign).toContainText('£300.00');
   await expect(budget.available('Groceries')).toHaveText('-£50.00');
@@ -34,6 +29,7 @@ test('moves money from one category to another', async () => {
 });
 
 test('covers an overspent category from another', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await expect(await budget.openMoveMoney('Groceries')).toContainText('Groceries has spent £50.00 more than it had.');
   await budget.move('50', { from: 'Fun' });
@@ -44,6 +40,7 @@ test('covers an overspent category from another', async () => {
 });
 
 test('lists the changes made to the budget in the history', async () => {
+  const { app } = prepared();
   const { budget, page } = app;
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'History' }).click();
   const moves = page.getByRole('main').getByRole('listitem');
@@ -55,23 +52,26 @@ test('lists the changes made to the budget in the history', async () => {
 });
 
 test('sets a weekly target, then removes it', async () => {
+  const { app } = prepared();
   const { budget } = app;
-  await budget.setTarget('Fun', '20', { kind: 'Weekly' });
+  await budget.setTarget({ name: 'Fun', amount: '20', kind: 'Weekly' });
   await expect(budget.category('Fun')).toContainText('Target £20.00 every Saturday');
   await budget.deleteTarget('Fun');
   await expect(budget.category('Fun')).not.toContainText('Target £20.00');
 });
 
 test('sets a target for a date, saving up for it', async () => {
+  const { app } = prepared();
   const due = new Date();
   due.setUTCMonth(due.getUTCMonth() + 3);
-  await app.budget.setTarget('Rent', '1200', { kind: 'Custom', due: due.toISOString().slice(0, 10), once: true });
+  await app.budget.setTarget({ name: 'Rent', amount: '1200', kind: 'Custom', due: due.toISOString().slice(0, 10), once: true });
   await expect(app.budget.category('Rent')).toContainText('£1,200.00');
   await expect(app.budget.targetProgress('Rent').getByTestId('target-step')).toHaveCount(3);
   await expect(app.budget.targetProgress('Rent')).toHaveAttribute('aria-valuetext', /^£400\.00 of £1,200\.00 found\./);
 });
 
 test('snoozes a target for one month, leaving the later ones to make it up', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.nextMonth();
   await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
@@ -86,14 +86,15 @@ test('snoozes a target for one month, leaving the later ones to make it up', asy
 });
 
 test('changes a target from a later month, then resets it to what it was', async () => {
+  const { app } = prepared();
   const { budget } = app;
-  await budget.setTarget('Fun', '20');
+  await budget.setTarget({ name: 'Fun', amount: '20' });
   await budget.nextMonth();
   const dialog = await budget.openTarget('Fun');
   await expect(dialog.getByRole('button', { name: 'Reset to earlier target' })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
-  await budget.setTarget('Fun', '35');
+  await budget.setTarget({ name: 'Fun', amount: '35' });
   await expect(budget.category('Fun')).toContainText('Target £35.00');
   await budget.resetTarget('Fun');
   await expect(budget.category('Fun')).toContainText('Target £20.00');
@@ -102,8 +103,9 @@ test('changes a target from a later month, then resets it to what it was', async
 });
 
 test('refills a target up to its amount, asking for all of it again next month', async () => {
+  const { app } = prepared();
   const { budget } = app;
-  await budget.setTarget('Fun', '80', { refill: true });
+  await budget.setTarget({ name: 'Fun', amount: '80', refill: true });
   await expect(budget.category('Fun')).toContainText('£30.00 to go');
   await budget.assign('Fun', '80');
   await expect(budget.category('Fun')).not.toContainText('to go');
@@ -115,6 +117,7 @@ test('refills a target up to its amount, asking for all of it again next month',
 });
 
 test('saves up for a target due once a year, asking when it’s due first', async () => {
+  const { app } = prepared();
   const { budget } = app;
   const due = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 4, 15)).toISOString().slice(0, 10);
   const dialog = await budget.openTarget('Fun');
@@ -131,6 +134,7 @@ test('saves up for a target due once a year, asking when it’s due first', asyn
 });
 
 test('puts unspent money back in Ready to Assign', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.reset('available');
   await expect(budget.available('Rent')).toHaveText('£0.00');
@@ -140,6 +144,7 @@ test('puts unspent money back in Ready to Assign', async () => {
 });
 
 test('puts everything assigned back in Ready to Assign', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.reset('assigned');
   for (const name of ['Rent', 'Groceries', 'Fun']) await expect(budget.assigned(name)).toHaveValue('0.00');
@@ -148,6 +153,7 @@ test('puts everything assigned back in Ready to Assign', async () => {
 });
 
 test('re-budgets, sharing the money out again with auto budget', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.rebudget();
   await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
@@ -155,6 +161,7 @@ test('re-budgets, sharing the money out again with auto budget', async () => {
 });
 
 test('collapses a group, and finds categories inside it by searching', async () => {
+  const { app } = prepared();
   const { budget, page } = app;
   await budget.groupToggle('Everyday').click();
   await expect(budget.category('Groceries')).toHaveCount(0);
@@ -171,6 +178,7 @@ test('collapses a group, and finds categories inside it by searching', async () 
 });
 
 test('totals up the categories ticked, and keeps them from month to month', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.tick('Rent');
   await budget.tick('Everyday', { group: true });
@@ -185,18 +193,14 @@ test('totals up the categories ticked, and keeps them from month to month', asyn
 });
 
 test('ticks a category or group by pressing its row, but not by pressing its controls', async () => {
+  const { app } = prepared();
   const { budget, page } = app;
   await budget.pressRow(budget.category('Rent'));
   await expect(budget.summary).toContainText('Rent');
   await budget.pressRow(budget.firstGroup);
   await expect(budget.summary).toHaveCount(0);
 
-  const field = (await budget.assigned('Rent').boundingBox())!;
-  const row = (await budget.category('Rent').boundingBox())!;
-  await page.mouse.move(field.x + field.width - 4, field.y + field.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(field.x + 10, row.y + row.height - 3, { steps: 4 });
-  await page.mouse.up();
+  await budget.dragOutOfAssigned('Rent');
   await expect(budget.summary).toHaveCount(0);
 
   await budget.openTarget('Rent');
@@ -211,6 +215,7 @@ test('ticks a category or group by pressing its row, but not by pressing its con
 });
 
 test('lists what a category’s activity is made of, from its amount', async () => {
+  const { app } = prepared();
   const { budget, page } = app;
   const activity = await budget.openActivity('Groceries');
   await expect(activity).toContainText('Big shop');
@@ -220,12 +225,14 @@ test('lists what a category’s activity is made of, from its amount', async () 
 });
 
 test('opens the month’s transactions in a category', async () => {
+  const { app } = prepared();
   await app.budget.activity('Groceries').click();
   await expect(app.page).toHaveURL(/\/transactions\?q=category/);
   await expect(app.transactions.transaction('Big shop')).toBeVisible();
 });
 
 test('steps between months, and opens one from its address', async () => {
+  const { app } = prepared();
   const { budget, shell } = app;
   await budget.goto('2025-01');
   await expect(shell.heading('January 2025')).toBeVisible();

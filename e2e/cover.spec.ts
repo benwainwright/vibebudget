@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api, MONTH } from './support.ts';
 
-let app: App;
-let api: Api;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  const current = (await api.account({ name: 'Current', startingBalance: 200 })).id;
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 200 });
   const ids = await api.categories({ Bills: ['House', 'Car'], Everyday: ['Food'], Holidays: ['Trip'] });
   await api.assign({ categoryId: ids['House'] as string, amount: 40 });
   await api.assign({ categoryId: ids['Car'] as string, amount: 90 });
@@ -15,16 +13,13 @@ test.beforeAll(async ({ browser, playwright }) => {
   await api.transaction({ accountId: current, payee: 'Supermarket', amount: -15, fields: { categoryId: ids['Food'] } });
   await api.schedule({ name: 'Rent', categoryId: ids['House'], amount: -3000, anchorDate: `${MONTH}-28` });
   await api.schedule({ name: 'Insurance', categoryId: ids['Car'], amount: -2000, anchorDate: `${MONTH}-28` });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.home.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 test('says which bills taking money would put at risk', async () => {
+  const { app } = prepared();
   const { home, cover } = app;
   await home.cover('Food');
   await cover.amount.fill('15');
@@ -40,6 +35,7 @@ test('says which bills taking money would put at risk', async () => {
 });
 
 test('covers over the home page, and closes back to it', async () => {
+  const { app } = prepared();
   const { home, page } = app;
   const cover = page.getByRole('dialog', { name: 'Cover Food' });
   await expect(home.heading).toBeVisible();

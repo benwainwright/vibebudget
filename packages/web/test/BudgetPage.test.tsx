@@ -6,7 +6,7 @@ import { month, budget, setup } from './BudgetPageFixtures.tsx';
 
 describe('BudgetPage', () => {
   it('shows each category with what is assigned, spent and available', async () => {
-    setup();
+    setup(budget());
     renderApp(`/budget/${month}`);
     expect(await screen.findByText('£1,500.00')).toBeInTheDocument();
     expect(screen.getByText('Give these pounds a job')).toBeInTheDocument();
@@ -120,13 +120,11 @@ describe('BudgetPage', () => {
         groups: [
           {
             ...bills,
-            categories: bills!.categories.map((category) =>
-              category.id === 'power'
-                ? { ...category, scheduled, billsShort: 3500 }
-                : category.id === 'rent'
-                  ? { ...category, scheduled: due }
-                  : category,
-            ),
+            categories: bills!.categories.map((category) => ({
+              ...category,
+              ...(category.id === 'power' && { scheduled, billsShort: 3500 }),
+              ...(category.id === 'rent' && { scheduled: due }),
+            })),
           },
         ],
       }),
@@ -161,7 +159,7 @@ describe('BudgetPage', () => {
     });
     const { user } = renderApp(`/budget/${month}`);
     const open = async (name: string) =>
-      user.click(await screen.findByRole('button', { name: new RegExp(`^What makes up activity in ${name}`) }));
+      user.click(await screen.findByRole('button', { name: (label) => label.startsWith(`What makes up activity in ${name}`) }));
     await screen.findByTestId('category-Power');
     expect(api.sent('GET', path.slice(4))).toHaveLength(0);
 
@@ -227,7 +225,7 @@ describe('BudgetPage', () => {
   });
 
   it('ticks a category or group by pressing its row, but not by pressing its controls', async () => {
-    setup();
+    setup(budget());
     const { user } = renderApp(`/budget/${month}`);
     const rent = await screen.findByTestId('category-Rent');
     const box = within(rent).getByRole('checkbox', { name: 'Select Rent' });
@@ -258,18 +256,18 @@ describe('BudgetPage', () => {
       addListener: () => undefined,
       removeListener: () => undefined,
     }));
-    setup();
+    setup(budget());
     const { user } = renderApp(`/budget/${month}`);
     await user.click(await screen.findByRole('checkbox', { name: 'Select Power' }));
     const summary = screen.getByRole('region', { name: 'Summary' });
     expect(summary).toHaveClass('below');
-    const [, , activity, available] = within(summary).getAllByRole('definition');
+    const [activity, available] = within(summary).getAllByRole('definition').slice(2);
     expect(activity?.querySelector('.ant-typography-danger')).toBeNull();
     expect(available?.querySelector('.ant-typography-danger')).not.toBeNull();
   });
 
   it('collapses and expands a group, and remembers it on this device', async () => {
-    setup();
+    setup(budget());
     const { unmount } = renderApp(`/budget/${month}`);
     const bills = await screen.findByRole('button', { name: 'Bills' });
     expect(bills).toHaveAttribute('aria-expanded', 'true');

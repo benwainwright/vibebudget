@@ -1,16 +1,6 @@
 import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
-export class PotPage extends Component {
-  public get balance(): Locator {
-    return this.page.getByTestId('pot-balance');
-  }
-
-  public transaction(payee: string): Locator {
-    return this.page.getByTestId(`transaction-${payee}`);
-  }
-}
-
 export class PotSettingsPage extends Component {
   public get pots(): Locator {
     return this.page.getByTestId('pots');

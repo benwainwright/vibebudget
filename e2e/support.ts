@@ -16,7 +16,8 @@ export class Api {
 
   public static async fresh(playwright: PlaywrightWorkerArgs['playwright']): Promise<Api> {
     const request = await playwright.request.newContext();
-    expect((await request.post(`${MOCK_BANK_URL}/mock/reset`)).ok()).toBe(true);
+    const reset = await request.post(`${MOCK_BANK_URL}/mock/reset`);
+    expect(reset.ok()).toBe(true);
     const login = await request.post(`${API_URL}/auth/login`, { data: { password: E2E_PASSWORD } });
     expect(login.ok()).toBe(true);
     const api = new Api(request, ((await login.json()) as { token: string }).token);
@@ -43,13 +44,15 @@ export class Api {
   }
 
   public async categories(groups: Record<string, string[]>): Promise<Record<string, string>> {
-    const ids: Record<string, string> = {};
+    const ids = new Map<string, string>();
     for (const [group, names] of Object.entries(groups)) {
-      const { id } = await this.group(group);
-      for (const name of names)
-        ids[name] = (await this.call<{ id: string }>({ method: 'POST', path: '/categories', data: { groupId: id, name } })).id;
+      const { id: groupId } = await this.group(group);
+      for (const name of names) {
+        const { id } = await this.call<{ id: string }>({ method: 'POST', path: '/categories', data: { groupId, name } });
+        ids.set(name, id);
+      }
     }
-    return ids;
+    return Object.fromEntries(ids);
   }
 
   public async assign({ categoryId, amount, month = MONTH }: { categoryId: string; amount: number; month?: string }) {

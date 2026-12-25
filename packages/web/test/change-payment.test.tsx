@@ -31,7 +31,7 @@ const early = {
 const PATH = '/api/recurring/pay/changes/2026-12-27';
 const NOTE = 'Just this once, usually 27 Dec 2026 and £3,000.00: £3,000.00 to Ready to Assign, £1,400.00 to Expenses';
 
-function setup(payment: Payment = pay, extra: Record<string, unknown> = {}) {
+function setup(payment: Payment, extra: Record<string, unknown> = {}) {
   let now = payment;
   return mockApi({
     'GET /api/accounts': [account()],
@@ -113,7 +113,7 @@ afterEach(() => vi.useRealTimers());
 describe('changing one payment that’s coming up', () => {
   it('moves it and splits it, with expenses on top of the usual pay', async () => {
     onPhone();
-    const api = setup();
+    const api = setup(pay);
     const { user, dialog, sheet, type, save } = await open();
     fireEvent.change(sheet.getByLabelText('Date'), { target: { value: '2026-12-23' } });
     expect(sheet.getByText('Usually 27 Dec 2026')).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('changing one payment that’s coming up', () => {
   });
 
   it('says what’s wrong, and takes a part away again', async () => {
-    const api = setup();
+    const api = setup(pay);
     const { user, dialog, sheet, type, save } = await open();
     await type('Amount in', 'lots');
     expect(sheet.getByText('Not a number')).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe('changing one payment that’s coming up', () => {
   });
 
   it('can be left for any amount, and closed without saving', async () => {
-    const api = setup();
+    const api = setup(pay);
     const { user, type, save } = await open();
     await type('Amount in', '');
     await user.click(save());

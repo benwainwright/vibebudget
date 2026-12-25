@@ -1,36 +1,29 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-let current: string;
-let savings: string;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  current = (await api.account({ name: 'Current', startingBalance: 100 })).id;
-  savings = (await api.account({ name: 'Savings', startingBalance: 0 })).id;
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 100 });
+  const { id: savings } = await api.account({ name: 'Savings', startingBalance: 0 });
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
   await api.transaction({ accountId: current, payee: 'Bakery', amount: -3, fields: { categoryId: ids['Groceries'] } });
   await api.transaction({ accountId: current, payee: 'Cinema', amount: -12, fields: { categoryId: ids['Fun'] } });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.transactions.goto(current);
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api, current, savings };
 });
 
 test('adds money coming in on the page for adding one, straight to Ready to Assign', async () => {
-  const { transactions, newTransactionPath: addTransaction } = app;
+  const { app, current } = prepared();
+  const { transactions, newTransaction } = app;
   await transactions.add();
-  await addTransaction.paidIn();
-  await addTransaction.fill({ amount: '50', payee: 'Gift', category: 'Ready to Assign' });
-  await addTransaction.submit();
+  await newTransaction.paidIn();
+  await newTransaction.fill({ amount: '50', payee: 'Gift', category: 'Ready to Assign' });
+  await newTransaction.submit();
   await expect(app.page.getByText('Added', { exact: true })).toBeVisible();
   await transactions.goto(current);
   await expect(transactions.transaction('Gift')).toContainText('£50.00');
@@ -38,10 +31,12 @@ test('adds money coming in on the page for adding one, straight to Ready to Assi
 });
 
 test('shows a running balance for one account', async () => {
+  const { app } = prepared();
   await expect(app.transactions.balances.first()).toHaveText('£135.00');
 });
 
 test('edits a transaction, with a note and tags', async () => {
+  const { app } = prepared();
   const { transactions } = app;
   await transactions.edit('Bakery', { payee: 'Village Bakery', amount: '4.20', note: 'Sourdough for the weekend', tags: ['treats'] });
   await expect(transactions.transaction('Village Bakery')).toContainText('-£4.20');
@@ -50,6 +45,7 @@ test('edits a transaction, with a note and tags', async () => {
 });
 
 test('shows only the transactions with a tag', async () => {
+  const { app } = prepared();
   const { transactions } = app;
   await transactions.tag('Village Bakery', 'treats').click();
   await expect.poll(() => transactions.payees()).toEqual(['Village Bakery']);
@@ -59,6 +55,7 @@ test('shows only the transactions with a tag', async () => {
 });
 
 test('ticks a transaction by pressing its row, but not by pressing its controls', async () => {
+  const { app } = prepared();
   const { transactions, page } = app;
   await transactions.pressRow('Cinema');
   await expect(transactions.ticked('Cinema')).toBeChecked();
@@ -71,6 +68,7 @@ test('ticks a transaction by pressing its row, but not by pressing its controls'
 });
 
 test('shows only a payee’s transactions by pressing its name, and opens the payee to tag it', async () => {
+  const { app, current } = prepared();
   const { transactions, payees } = app;
   await transactions.showPayee('Village Bakery');
   await expect.poll(() => transactions.payees()).toEqual(['Village Bakery']);
@@ -87,6 +85,7 @@ test('shows only a payee’s transactions by pressing its name, and opens the pa
 });
 
 test('sorts by a column, both ways', async () => {
+  const { app } = prepared();
   const { transactions } = app;
   await transactions.sortBy('amount');
   await expect.poll(() => transactions.payees()).toEqual(['Cinema', 'Village Bakery', 'Gift', 'Starting balance']);
@@ -99,6 +98,7 @@ test('sorts by a column, both ways', async () => {
 });
 
 test('shows every account’s transactions, or one account’s', async () => {
+  const { app, api, savings } = prepared();
   const { transactions, shell } = app;
   await api.transaction({ accountId: savings, payee: 'Interest', amount: 1 });
   await transactions.goto('all');
@@ -110,6 +110,7 @@ test('shows every account’s transactions, or one account’s', async () => {
 });
 
 test('moves money to another account by choosing it as the category', async () => {
+  const { app, api, current } = prepared();
   const { transactions } = app;
   await api.transaction({ accountId: current, payee: 'Cash machine', amount: -20 });
   await app.reload();
@@ -119,6 +120,7 @@ test('moves money to another account by choosing it as the category', async () =
 });
 
 test('splits a transaction, then undoes the split', async () => {
+  const { app, current } = prepared();
   const { transactions, budget } = app;
   await transactions.split('Cinema', [{ amount: '7.00' }, { amount: '5.00', category: 'Groceries' }]);
   await expect(transactions.category('Cinema')).toHaveValue('Split: Fun, Groceries');
@@ -136,6 +138,7 @@ test('splits a transaction, then undoes the split', async () => {
 });
 
 test('makes a rule from a transaction', async () => {
+  const { app } = prepared();
   const { dialog, statement } = await app.transactions.ruleFrom('Cinema');
   await expect(statement).toHaveValue(/^set category = \w+ where payee = Cinema$/);
   await dialog.getByRole('button', { name: 'Save rule' }).click();
@@ -145,6 +148,7 @@ test('makes a rule from a transaction', async () => {
 });
 
 test('changes several transactions at once, then deletes them together', async () => {
+  const { app, current } = prepared();
   const { transactions } = app;
   await transactions.goto(current);
   await transactions.choose('Gift');
@@ -168,6 +172,7 @@ test('changes several transactions at once, then deletes them together', async (
 });
 
 test('categorises a pending card payment, which keeps its category once it settles', async () => {
+  const { app, api } = prepared();
   const { transactions } = app;
   const [monzo] = (await api.linkMonzo()) as [string];
   await transactions.goto(monzo);
@@ -183,6 +188,7 @@ test('categorises a pending card payment, which keeps its category once it settl
 });
 
 test('settles a pending payment by hand, and the bank’s settling it later doesn’t add it twice', async () => {
+  const { app, api } = prepared();
   const { transactions } = app;
   const monzo = new URL(app.page.url()).searchParams.get('accountId') as string;
   await api.bankSendsPending('-4.50', 'Deli');
@@ -205,8 +211,9 @@ test('settles a pending payment by hand, and the bank’s settling it later does
 });
 
 test('shows a day’s transfers as one entry, opened by pressing its name, unless that’s turned off', async () => {
+  const { app, api, current, savings } = prepared();
   const { transactions } = app;
-  const cash = (await api.account({ name: 'Cash', startingBalance: 0 })).id;
+  const { id: cash } = await api.account({ name: 'Cash', startingBalance: 0 });
   await api.transaction({ accountId: cash, payee: '', amount: 20, fields: { categoryId: 'transfer', transferAccountId: current } });
   await api.transaction({ accountId: cash, payee: 'Market', amount: -2 });
   await api.transaction({ accountId: cash, payee: '', amount: -5, fields: { categoryId: 'transfer', transferAccountId: savings } });

@@ -23,6 +23,9 @@ vi.mock('@dnd-kit/core', async (original) => {
   };
 });
 
+const ACROSS = 'x';
+const DOWN = 'y';
+
 describe('sortable lists', () => {
   it('works out where a dragged item lands', () => {
     const order = ['a', 'b', 'c'] as const;
@@ -131,7 +134,7 @@ describe('sortable lanes', () => {
       ['g3', { ...rect(60), height: 20, bottom: 80 }],
       ['c', rect(65)],
     ]);
-    const containers = [...droppableRects.keys()].map((id) => ({ id }));
+    const containers = Array.from(droppableRects.keys(), (id) => ({ id }));
     const detect = laneCollisions(lanes);
     const over = (active: string, pointerY: number | null) =>
       detect({
@@ -139,7 +142,7 @@ describe('sortable lanes', () => {
         collisionRect: rect(pointerY ?? 70),
         droppableRects,
         droppableContainers: containers,
-        pointerCoordinates: pointerY === null ? null : { x: 50, y: pointerY },
+        pointerCoordinates: pointerY === null ? null : { [ACROSS]: 50, [DOWN]: pointerY },
       } as never)[0]?.id;
     expect(over('g1', 62)).toBe('g3');
     expect(over('a', 66)).toBe('c');

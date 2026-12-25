@@ -3,8 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { choose, renderApp } from './harness.tsx';
 import { rent, gym, waiting, setup } from './RecurringPageFixtures.tsx';
 
-let refuse = () => undefined as void;
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
@@ -153,14 +151,9 @@ describe('RecurringPage', () => {
   }, 30_000);
 
   it('edits a recurring transaction and reports errors', async () => {
+    const saving = Promise.withResolvers();
     const api = setup({
-      'PATCH /api/recurring/s1': () =>
-        new Promise(
-          (resolve) =>
-            (refuse = () => {
-              resolve({ status: 404, body: { error: 'Category not found' } });
-            }),
-        ),
+      'PATCH /api/recurring/s1': () => saving.promise,
     });
     const { user } = renderApp('/settings/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
@@ -173,7 +166,7 @@ describe('RecurringPage', () => {
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);
     });
-    refuse();
+    saving.resolve({ status: 404, body: { error: 'Category not found' } });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     expect(await screen.findByTestId('recurring-Rent')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));

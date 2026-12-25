@@ -1,29 +1,22 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-let current: string;
-let ids: Record<string, string>;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  current = (await api.account({ name: 'Current', startingBalance: 500 })).id;
-  ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 500 });
+  const ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
   await api.target({ categoryId: ids['Rent'] as string, amount: 2000 });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.home.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api, current, ids };
 });
 
 test('says on the home page whether the budget balances, and links to the forecast', async () => {
+  const { app } = prepared();
   const { home, reports } = app;
   await expect(home.forecast).toContainText('The budget doesn’t balance');
   await expect(home.forecast).toContainText('The first is Rent, £1,500.00 short');
@@ -39,6 +32,7 @@ test('says on the home page whether the budget balances, and links to the foreca
 });
 
 test('forecasts other dates, and says what’s on hand on the day pointed at', async () => {
+  const { app } = prepared();
   const { reports, shell } = app;
   await expect(reports.forecastTable).toBeVisible();
   await reports.showDates('To the end of next month');
@@ -49,6 +43,7 @@ test('forecasts other dates, and says what’s on hand on the day pointed at', a
 });
 
 test('warns about overspent categories', async () => {
+  const { app, api, current, ids } = prepared();
   const { home } = app;
   await api.assign({ categoryId: ids['Groceries'] as string, amount: 100 });
   await api.transaction({ accountId: current, payee: 'Supermarket', amount: -130, fields: { categoryId: ids['Groceries'] } });
@@ -59,6 +54,7 @@ test('warns about overspent categories', async () => {
 });
 
 test('shows the categories chosen for the budget summary', async () => {
+  const { app } = prepared();
   const { home } = app;
   await home.chooseSummaryCategories(['Groceries', 'Rent']);
   await expect(home.summaryOf('Groceries')).toContainText('-£30.00');
@@ -66,8 +62,9 @@ test('shows the categories chosen for the budget summary', async () => {
 });
 
 test('arranges the home page, and keeps it that way', async () => {
+  const { app } = prepared();
   const { home } = app;
-  if (!(await home.customiser.isVisible())) await home.customise();
+  await home.customise();
   await home.toggleSection('Accounts');
   await home.moveSectionUp('Budget summary');
   await home.moveSectionUp('Budget summary');
@@ -86,6 +83,7 @@ test('arranges the home page, and keeps it that way', async () => {
 });
 
 test('covers an overspent category from its own page, in one tap', async () => {
+  const { app } = prepared();
   const { home, cover } = app;
   await home.cover('Groceries');
   await expect(cover.need).toHaveText('Groceries has spent £30.00 more than it had.');
@@ -97,6 +95,7 @@ test('covers an overspent category from its own page, in one tap', async () => {
 });
 
 test('reports spending by category and month', async () => {
+  const { app } = prepared();
   const { reports, shell } = app;
   await shell.go('Reports');
   await expect(reports.spendingOn('Groceries')).toContainText('£130.00');
@@ -113,6 +112,7 @@ test('reports spending by category and month', async () => {
 });
 
 test('reports spending by payee, over the same dates', async () => {
+  const { app, api } = prepared();
   const { reports } = app;
   await reports.tab('Spending by payee');
   await expect(app.page.getByText('No spending between these dates.')).toBeVisible();

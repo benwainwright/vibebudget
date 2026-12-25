@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": { "lib": ["es2023", "esnext.array", "dom", "dom.iterable"], "types": ["node"] },
   "include": ["vitest.config.ts", "playwright.config.ts", "e2e", "scripts"]
 }

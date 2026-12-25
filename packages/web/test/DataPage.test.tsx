@@ -25,10 +25,11 @@ describe('import and export', () => {
 
   it('saves a file in the browser', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }));
+    const revoke = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: revoke }));
     download.save('{}', 'budget.json');
     expect(click).toHaveBeenCalled();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+    expect(revoke).toHaveBeenCalledWith('blob:x');
     click.mockRestore();
   });
 
@@ -36,7 +37,8 @@ describe('import and export', () => {
     const plain = new Blob(['{"a":1}']);
     const packed = await packFile(plain);
     expect(packed.type).toBe('application/gzip');
-    expect(gunzipSync(Buffer.from(await packed.body.arrayBuffer())).toString()).toBe('{"a":1}');
+    const unpacked = gunzipSync(await packed.body.arrayBuffer());
+    expect(unpacked.toString()).toBe('{"a":1}');
     vi.stubGlobal('CompressionStream', undefined);
     expect(await packFile(plain)).toEqual({ body: plain, type: 'application/json' });
   });

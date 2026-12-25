@@ -1,26 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
   await api.linkMonzo();
   await api.categories({ Bills: ['Rent', 'Phone', 'Water'], Everyday: ['Groceries'] });
-  app = await App.signedIn({ browser, api });
+  const app = await signedIn({ browser, api });
   await app.budget.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 test('adds a group, and a category in it', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.addGroup('Treats');
   await budget.addCategory('Treats', 'Cinema');
@@ -28,6 +23,7 @@ test('adds a group, and a category in it', async () => {
 });
 
 test('renames a category and a group', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.rename('Phone', 'Mobile');
   await expect(budget.category('Mobile')).toBeVisible();
@@ -36,6 +32,7 @@ test('renames a category and a group', async () => {
 });
 
 test('hides a category, and moves another past it', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.hide('Mobile');
   await expect(budget.category('Mobile')).toHaveCount(0);
@@ -46,6 +43,7 @@ test('hides a category, and moves another past it', async () => {
 });
 
 test('moves a category to another group, by dragging it or from its panel', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.dragOnto('Rent', 'Groceries');
   await expect.poll(() => budget.categories('Day to day')).toContain('Rent');
@@ -56,6 +54,7 @@ test('moves a category to another group, by dragging it or from its panel', asyn
 });
 
 test('moves a group', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.moveUp('Treats');
   await expect.poll(() => budget.groups()).toEqual(['Bills', 'Treats', 'Day to day']);
@@ -65,6 +64,7 @@ test('moves a group', async () => {
 });
 
 test('keeps a category in a pot', async () => {
+  const { app, api } = prepared();
   const { budget } = app;
   const { pots } = await api.call<{ pots: { id: string; name: string }[] }>({ method: 'GET', path: '/pots' });
   const pot = pots[0]!;
@@ -81,6 +81,7 @@ test('keeps a category in a pot', async () => {
 });
 
 test('deletes a category, moving its money to another, and then its group', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.assign('Cinema', '40');
   await budget.assign('Water', '12');

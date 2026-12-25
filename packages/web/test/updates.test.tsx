@@ -17,7 +17,7 @@ describe('coming back to the app', () => {
 
   beforeEach(() => {
     reload.mockReset();
-    answer = async () => new Response(page('index-new.js'));
+    answer = () => Promise.resolve(new Response(page('index-new.js')));
     vi.stubGlobal(
       'fetch',
       vi.fn(() => answer()),
@@ -37,16 +37,16 @@ describe('coming back to the app', () => {
   });
 
   it('stays put when it’s already the newest', async () => {
-    answer = async () => new Response(page('index-old.js'));
+    answer = () => Promise.resolve(new Response(page('index-old.js')));
     await comeBack();
     expect(fetch).toHaveBeenCalledOnce();
     expect(reload).not.toHaveBeenCalled();
   });
 
   it('stays put when the answer isn’t the app, or there’s none', async () => {
-    answer = async () => new Response(page('index-new.js'), { status: 500 });
+    answer = () => Promise.resolve(new Response(page('index-new.js'), { status: 500 }));
     await comeBack();
-    answer = async () => new Response('<html>Sign in to the Wi-Fi</html>');
+    answer = () => Promise.resolve(new Response('<html>Sign in to the Wi-Fi</html>'));
     await comeBack();
     answer = () => Promise.reject(new Error('offline'));
     await comeBack();
@@ -70,14 +70,14 @@ describe('coming back to the app', () => {
     expect(fetch).not.toHaveBeenCalled();
 
     document.body.replaceChildren();
-    answer = async () => {
+    answer = () => {
       document.body.innerHTML = '<div class="ant-drawer ant-drawer-open"></div>';
-      return new Response(page('index-new.js'));
+      return Promise.resolve(new Response(page('index-new.js')));
     };
     await comeBack();
     expect(reload).not.toHaveBeenCalled();
 
-    answer = async () => new Response(page('index-new.js'));
+    answer = () => Promise.resolve(new Response(page('index-new.js')));
     document.body.innerHTML = '<button>Sync</button>';
     document.querySelector('button')?.focus();
     await comeBack();

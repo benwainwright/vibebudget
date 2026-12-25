@@ -9,15 +9,12 @@ import type { ValueField } from '../src/components/QueryInput/types.ts';
 import { searchValues } from '../src/components/QueryInput/search-values.ts';
 import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
-const values = (field: ValueField) =>
-  field === 'payee'
-    ? ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers']
-    : field === 'category'
-      ? ['Eating out', 'Fun']
-      : field === 'date' || field === 'month'
-        ? searchValues(field, { rows: [] })
-        : [];
-const labels = (text: string, cursor = text.length) => suggest(completeQuery(text, cursor), values).map((item) => item.label);
+const SHOWN = new Map<ValueField, string[]>([
+  ['payee', ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers']],
+  ['category', ['Eating out', 'Fun']],
+]);
+const values = (field: ValueField) => SHOWN.get(field) ?? (field === 'date' || field === 'month' ? searchValues(field, { rows: [] }) : []);
+const labels = (text: string) => suggest(completeQuery(text, text.length), values).map((item) => item.label);
 const ruleLabels = (text: string) => suggest(completeStatement(text, text.length), values).map((item) => item.label);
 
 describe('suggest', () => {
@@ -110,7 +107,7 @@ describe('searchValues', () => {
   });
 });
 
-function Harness({ onSearch }: { onSearch: (query: string) => void }) {
+function Harness({ onSearch }: { readonly onSearch: (query: string) => void }) {
   const [value, setValue] = useState('');
   return (
     <>
@@ -147,7 +144,7 @@ describe('QueryInput', () => {
     await user.click(within(calendar).getByRole('button', { name: 'Previous month' }));
     await user.click(within(calendar).getByRole('button', { name: 'Previous month' }));
     expect(calendar).toHaveTextContent('February 2026');
-    await user.click(calendar.querySelector('td[title="2026-02-14"] .ant-picker-cell-inner') as HTMLElement);
+    await user.click(calendar.querySelector(':scope td[title="2026-02-14"] .ant-picker-cell-inner') as HTMLElement);
     expect(box).toHaveValue('date >= 2026-02-14 ');
     expect(box).toHaveFocus();
     expect(screen.queryByRole('group', { name: 'Pick a date' })).not.toBeInTheDocument();

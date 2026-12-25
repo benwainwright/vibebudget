@@ -10,20 +10,20 @@ import { mockApi } from './harness.tsx';
 const json = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };
 
 function browser({ subscribed = false, permission = 'granted', subscribe = undefined as (() => Promise<unknown>) | undefined } = {}) {
-  const subscription = { endpoint: json.endpoint, toJSON: () => json, unsubscribe: vi.fn(async () => true) };
+  const subscription = { endpoint: json.endpoint, toJSON: () => json, unsubscribe: vi.fn(() => Promise.resolve(true)) };
   let current: typeof subscription | null = subscribed ? subscription : null;
   const pushManager = {
-    getSubscription: vi.fn(async () => current),
+    getSubscription: vi.fn(() => Promise.resolve(current)),
     subscribe: vi.fn(
       subscribe ??
-        (async () => {
+        (() => {
           current = subscription;
-          return subscription;
+          return Promise.resolve(subscription);
         }),
     ),
   };
-  vi.stubGlobal('PushManager', class {});
-  vi.stubGlobal('Notification', { requestPermission: vi.fn(async () => permission) });
+  vi.stubGlobal('PushManager', vi.fn());
+  vi.stubGlobal('Notification', { requestPermission: vi.fn(() => Promise.resolve(permission)) });
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ pushManager }) } });
   return { pushManager, subscription, forget: () => (current = null) };
 }

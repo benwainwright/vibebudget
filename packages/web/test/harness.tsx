@@ -7,15 +7,13 @@ import { AppRoutes } from '../src/app/AppRoutes/AppRoutes.tsx';
 import { Providers } from '../src/app/Providers/Providers.tsx';
 import { tokenStore } from '../src/api/token-store.ts';
 
-export interface ApiRequest {
+export interface ApiRequest<Body = any> {
   method: string;
   path: string;
   query: URLSearchParams;
-  body: any;
+  body: Body;
   headers: Headers;
 }
-
-type Handler = (request: ApiRequest) => unknown;
 
 const hasStatus = (reply: unknown): reply is { status: number; body: unknown } =>
   typeof reply === 'object' && reply !== null && 'status' in reply && 'body' in reply;
@@ -23,13 +21,13 @@ const hasStatus = (reply: unknown): reply is { status: number; body: unknown } =
 export function mockApi(routes: Record<string, unknown>) {
   const requests: ApiRequest[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
+    const url = new URL(input instanceof Request ? input.url : input);
     const method = (init?.method ?? 'GET').toUpperCase();
     const request: ApiRequest = {
       method,
       path: url.pathname,
       query: url.searchParams,
-      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
       headers: new Headers(init?.headers),
     };
     requests.push(request);
@@ -37,19 +35,21 @@ export function mockApi(routes: Record<string, unknown>) {
     if (handler === undefined) {
       return Response.json({ error: `No mock for ${method} ${url.pathname}` }, { status: 404 });
     }
-    const reply = typeof handler === 'function' ? await (handler as Handler)(request) : handler;
+    const reply = typeof handler === 'function' ? await (handler as (request: ApiRequest) => unknown)(request) : handler;
     const { status, body } = hasStatus(reply) ? reply : { status: 200, body: reply };
     return Response.json(body, { status, headers: { 'content-type': 'application/json' } });
   });
   vi.stubGlobal('fetch', fetch);
+  const sent = (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path);
   return {
     fetch,
     requests,
-    sent: (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path),
+    sent,
+    bodies: (method: string, path: string) => sent(method, path).map(({ body }) => body as unknown),
   };
 }
 
-export function renderApp(path = '/', { signedIn = true } = {}) {
+export function renderApp(path: string, { signedIn = true } = {}) {
   if (signedIn) tokenStore.set('test-token');
   const user = userEvent.setup({ delay: null });
   const result = render(
@@ -161,7 +161,8 @@ export async function clearSelect(user: UserEvent, input: HTMLElement) {
 }
 
 export async function moveItem({ user, name, direction }: { user: UserEvent; name: string; direction: 'up' | 'down' }) {
-  (await screen.findByRole('button', { name: `Move ${name}` })).focus();
+  const handle = await screen.findByRole('button', { name: `Move ${name}` });
+  handle.focus();
   await user.keyboard(direction === 'up' ? '{ArrowUp}' : '{ArrowDown}');
 }
 

@@ -74,7 +74,7 @@ describe('RecurringPage', () => {
     const { user } = renderApp('/settings/scheduled');
     await screen.findByTestId('recurring-Rent');
     const names = () => screen.getAllByTestId(/^recurring-/).map((row) => row.dataset['testid']?.replace('recurring-', ''));
-    const heading = (name: string) => screen.getByRole('columnheader', { name: new RegExp(name) });
+    const heading = (name: string) => screen.getByRole('columnheader', { name: (label) => label.includes(name) });
     expect(names()).toEqual(['Rent', 'Gym', 'Netflix']);
     await user.click(heading('Scheduled transaction'));
     expect(names()).toEqual(['Gym', 'Netflix', 'Rent']);

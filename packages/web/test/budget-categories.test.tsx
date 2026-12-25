@@ -174,12 +174,9 @@ describe('categories on the budget', () => {
     await choose({ user, container: panel, label: 'Group', option: 'Fun' });
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/categories/order')[0]?.body.ids).toEqual(['water', 'power', 'gym', 'games', 'rent']);
+      expect(api.bodies('PUT', '/api/categories/order')[0]).toMatchObject({ ids: ['water', 'power', 'gym', 'games', 'rent'] });
     });
-    expect(api.sent('PATCH', '/api/categories/rent').map((request) => request.body)).toEqual([
-      { name: 'Mortgage', potId: 'pot-2' },
-      { groupId: 'g3' },
-    ]);
+    expect(api.bodies('PATCH', '/api/categories/rent')).toEqual([{ name: 'Mortgage', potId: 'pot-2' }, { groupId: 'g3' }]);
     expect(await screen.findByTestId('category-Mortgage')).toBeInTheDocument();
   }, 20_000);
 
@@ -259,7 +256,7 @@ describe('categories on the budget', () => {
     send('onDragOver', { active: { id: 'rent' }, over: { id: 'games' } });
     send('onDragEnd', { active: { id: 'rent' }, over: { id: 'rent' } });
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/categories/order')[0]?.body.ids).toEqual(['water', 'power', 'gym', 'rent', 'games']);
+      expect(api.bodies('PUT', '/api/categories/order')[0]).toMatchObject({ ids: ['water', 'power', 'gym', 'rent', 'games'] });
     });
     expect(api.sent('PATCH', '/api/categories/rent')[0]?.body).toEqual({ groupId: 'g3' });
   });

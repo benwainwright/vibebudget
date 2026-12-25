@@ -58,7 +58,7 @@ describe('cache helpers', () => {
     client.setQueryData(queries.categoryActivity('2026-12', 'rent').queryKey, activity as never);
 
     updateTransactions(client, (transaction) =>
-      transaction.id === 'a' ? { ...transaction, categoryId: 'rent', accountId: 'acc-2' } : transaction.id === 'b' ? null : transaction,
+      transaction.id === 'b' ? null : { ...transaction, ...(transaction.id === 'a' && { categoryId: 'rent', accountId: 'acc-2' }) },
     );
     expect(ids(client, { accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
@@ -120,19 +120,17 @@ describe('cache helpers', () => {
   });
 });
 
-let trigger: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
-
 describe('optimistic writes', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('shows money assigned straight away', async () => {
     const waiting: ((value: unknown) => void)[] = [];
     const later = (body: unknown) => () =>
-      new Promise((resolve) =>
+      new Promise((resolve) => {
         waiting.push(() => {
           resolve(body);
-        }),
-      );
+        });
+      });
     const budget = {
       ...emptyBudget('2026-12'),
       readyToAssign: 50_000,
@@ -195,17 +193,17 @@ describe('optimistic writes', () => {
       },
       'GET /api/transactions': page([tx({ id: 'Landlord', date: '2026-12-02' }), tx({ id: 'Shop', date: '2026-12-01' })]),
       'PATCH /api/transactions/Landlord': () =>
-        new Promise((resolve) =>
+        new Promise((resolve) => {
           finishers.push(() => {
             resolve(tx({ id: 'Landlord', date: '2026-12-02' }));
-          }),
-        ),
+          });
+        }),
       'PATCH /api/transactions/Shop': () =>
-        new Promise((resolve) =>
+        new Promise((resolve) => {
           finishers.push(() => {
             resolve(tx({ id: 'Shop', date: '2026-12-01' }));
-          }),
-        ),
+          });
+        }),
     });
     const { user } = renderApp('/transactions');
     for (const payee of ['Landlord', 'Shop']) {
@@ -281,13 +279,14 @@ describe('optimistic writes', () => {
 
   it('loads the next page of transactions before you reach the end', async () => {
     const disconnect = vi.fn();
+    const watching: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
     vi.stubGlobal(
       'IntersectionObserver',
       class {
         public disconnect = disconnect;
 
-        public constructor(callback: typeof trigger) {
-          trigger = callback;
+        public constructor(callback: (typeof watching)[number]) {
+          watching.push(callback);
         }
 
         public observe() {}
@@ -302,8 +301,8 @@ describe('optimistic writes', () => {
     });
     renderApp('/transactions');
     await screen.findByTestId('transaction-First');
-    trigger([{ isIntersecting: false }]);
-    trigger([{ isIntersecting: true }]);
+    watching.at(-1)?.([{ isIntersecting: false }]);
+    watching.at(-1)?.([{ isIntersecting: true }]);
     expect(await screen.findByTestId('transaction-Second')).toBeInTheDocument();
     await waitFor(() => {
       expect(disconnect).toHaveBeenCalled();
@@ -421,10 +420,13 @@ describe('several writes at once', () => {
   it('fetches afresh what each changed once the last has finished', async () => {
     const queryClient = new QueryClient();
     const refetched = vi.spyOn(queryClient, 'invalidateQueries');
-    const finish: Record<string, () => void> = {};
-    function Write({ name }: { name: string }) {
+    const finish = new Map<string, () => void>();
+    function Write({ name }: { readonly name: string }) {
       const write = useOptimistic({
-        mutationFn: () => new Promise<void>((resolve) => (finish[name] = resolve)),
+        mutationFn: () =>
+          new Promise<void>((resolve) => {
+            finish.set(name, resolve);
+          }),
         affects: [[name]],
         update: () => undefined,
       });
@@ -448,19 +450,19 @@ describe('several writes at once', () => {
     const names = ['rules', 'payees', 'accounts'];
     for (const name of names) await userEvent.click(screen.getByRole('button', { name }));
     await waitFor(() => {
-      expect(Object.keys(finish)).toEqual(names);
+      expect(names.filter((name) => finish.has(name))).toEqual(names);
     });
     const keys = () => refetched.mock.calls.map(([filters]) => String(filters?.queryKey?.[0]));
-    finish['rules']!();
+    finish.get('rules')?.();
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(2);
     });
-    finish['payees']!();
+    finish.get('payees')?.();
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(1);
     });
     expect(keys()).toEqual([]);
-    finish['accounts']!();
+    finish.get('accounts')?.();
     await waitFor(() => {
       expect(keys().toSorted(inTextOrder)).toEqual(names.toSorted(inTextOrder));
     });
@@ -470,7 +472,7 @@ describe('several writes at once', () => {
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(1);
     });
-    finish['rules']!();
+    finish.get('rules')?.();
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(0);
     });

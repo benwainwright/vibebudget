@@ -32,7 +32,7 @@ function setup(extra: Record<string, unknown> = {}) {
       month: '2026-12',
     },
     [`GET ${LIST}`]: ({ query }: ApiRequest) => all.filter((payment) => payment.date <= (query.get('to') as string)),
-    'PUT /api/recurring/gym/changes/2027-01-21': ({ body }: ApiRequest) => {
+    'PUT /api/recurring/gym/changes/2027-01-21': ({ body }: ApiRequest<Partial<Payment>>) => {
       all = all.map((payment) => (payment['due'] === '2027-01-21' ? { ...payment, ...body } : payment));
       return { ok: true };
     },
@@ -52,8 +52,6 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-22T12:00:00Z'));
 });
 afterEach(() => vi.useRealTimers());
-
-let answer = () => {};
 
 describe('everything coming up', () => {
   it('opens from the home page on the next month, by month', async () => {
@@ -91,18 +89,20 @@ describe('everything coming up', () => {
     const api = setup();
     renderApp(PATH);
     await screen.findByRole('heading', { name: 'January 2027' });
-    const changeField = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    changeField('To', '');
+    const typeInto = (label: string, value: string) => {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    };
+    typeInto('To', '');
     expect(screen.getByText('Pick both dates')).toBeInTheDocument();
-    changeField('To', '2026-12-01');
+    typeInto('To', '2026-12-01');
     expect(screen.getByText('The first day must come before the last')).toBeInTheDocument();
-    changeField('To', '2040-01-01');
+    typeInto('To', '2040-01-01');
     expect(screen.getByText('Pick dates less than 5 years apart')).toBeInTheDocument();
-    changeField('From', '2026-12-21');
+    typeInto('From', '2026-12-21');
     expect(screen.getByText('Start from today or later')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(asked(api)).toHaveLength(1);
-    changeField('From', '2039-12-01');
+    typeInto('From', '2039-12-01');
     await waitFor(() => {
       expect(asked(api).at(-1)).toEqual(['2039-12-01', '2040-01-01']);
     });
@@ -117,8 +117,8 @@ describe('everything coming up', () => {
   });
 
   it('changes one payment, moving it to its new month straight away', async () => {
-    const waiting = new Promise<void>((resolve) => (answer = resolve));
-    setup({ 'PUT /api/recurring/gym/changes/2027-01-21': () => waiting.then(() => ({ ok: true })) });
+    const saving = Promise.withResolvers();
+    setup({ 'PUT /api/recurring/gym/changes/2027-01-21': () => saving.promise });
     const { user } = renderApp(PATH);
     await user.click(await screen.findByRole('button', { name: 'Change Gym, due 21 Jan 2027' }));
     const sheet = within(await screen.findByRole('dialog', { name: 'Change Gym' }));
@@ -128,7 +128,7 @@ describe('everything coming up', () => {
       expect(screen.queryByRole('heading', { name: 'January 2027' })).not.toBeInTheDocument();
     });
     expect(lists()[0]).toMatch(/23 Dec 2026Gym-£35\.00Just this once, usually 21 Jan 2027.*24 Dec 2026Gym/);
-    answer();
+    saving.resolve({ ok: true });
   });
 
   it('dismisses an overdue one', async () => {

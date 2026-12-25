@@ -10,7 +10,7 @@ vi.mock('@dnd-kit/core', async (original) => {
   return {
     ...real,
     DndContext: (properties: Parameters<typeof real.DndContext>[0]) => {
-      dragEnd.current = properties.onDragEnd as (event: unknown) => void;
+      dragEnd.current = (event) => properties.onDragEnd?.(event as never);
       return createElement(real.DndContext, properties);
     },
   };
@@ -97,13 +97,13 @@ const base = (extra: Record<string, unknown> = {}) => {
     'GET /api/reports/forecast': forecast(),
     'GET /api/settings/dashboard': layout(),
     ...extra,
-    ...(Boolean(extra['GET /api/settings/dashboard']) && {
+    ...(extra['GET /api/settings/dashboard'] !== undefined && {
       'GET /api/settings/dashboard': () => saved ?? extra['GET /api/settings/dashboard'],
     }),
     'PUT /api/settings/dashboard': ({ body }: { body: unknown }) => (saved = body),
   });
 };
-const sectionOrder = () => [...document.querySelectorAll('[data-section]')].map((element) => element.getAttribute('data-section'));
+const sectionOrder = () => [...document.querySelectorAll<HTMLElement>('[data-section]')].map((element) => element.dataset['section']);
 
 afterEach(() => {
   localStorage.clear();
@@ -221,7 +221,7 @@ describe('the home page’s sections', () => {
     const rows = () =>
       within(drawer)
         .getAllByTestId(/^section-/)
-        .map((row) => row.getAttribute('data-testid'));
+        .map((row) => row.dataset['testid']);
     expect(rows()[0]).toBe('section-summary');
     expect(within(drawer).getByRole('switch', { name: 'Show Bills at risk' })).not.toBeChecked();
     within(drawer).getByRole('button', { name: 'Move Budget summary' }).focus();

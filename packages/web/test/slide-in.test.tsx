@@ -86,11 +86,13 @@ describe('editors that slide in over the page they were opened from', () => {
   it('is a sidebar on a wide screen, and a sheet the width of the screen on a phone', async () => {
     setup();
     const { unmount } = renderApp('/add');
-    expect((await screen.findByRole('dialog')).closest('.ant-drawer')).toHaveClass('ant-drawer-right');
+    const sidebar = await screen.findByRole('dialog');
+    expect(sidebar.closest('.ant-drawer')).toHaveClass('ant-drawer-right');
     unmount();
     onPhone();
     renderApp('/add');
-    expect((await screen.findByRole('dialog')).closest('.ant-drawer')).toHaveClass('ant-drawer-bottom');
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet.closest('.ant-drawer')).toHaveClass('ant-drawer-bottom');
   });
 
   it('asks before a reset in a panel only as tall as its words on a phone', async () => {

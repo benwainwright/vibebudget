@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class HomePage extends Component {
@@ -51,7 +51,7 @@ export class HomePage extends Component {
   }
 
   public sections() {
-    return this.page.locator('[data-section]').evaluateAll((all) => all.map((section) => section.getAttribute('data-section')));
+    return this.page.locator('[data-section]').evaluateAll((all) => all.map((section) => (section as HTMLElement).dataset['section']));
   }
 
   public waitingFor(payee: string): Locator {
@@ -91,6 +91,11 @@ export class HomePage extends Component {
 
   public recentOne(payee: string): Locator {
     return this.recent.getByTestId(`recent-${payee}`);
+  }
+
+  public async recentHeight(payee: string): Promise<number | undefined> {
+    const box = await this.recentOne(payee).boundingBox();
+    return box?.height;
   }
 
   public async editRecent(payee: string, { name, category }: { name: string; category: string }) {
@@ -145,6 +150,7 @@ export class HomePage extends Component {
   }
 
   public async customise() {
+    if (await this.customiser.isVisible()) return;
     await this.page.getByRole('button', { name: 'Customise' }).click();
   }
 
@@ -165,68 +171,5 @@ export class HomePage extends Component {
 
   public async closeCustomiser() {
     await this.customiser.getByRole('button', { name: 'Close' }).click();
-  }
-}
-
-export class ComingUpPage extends HomePage {
-  public override get heading(): Locator {
-    return this.page.getByRole('heading', { name: 'Coming up' });
-  }
-
-  public override get upcoming(): Locator {
-    return this.page.getByTestId('coming-up');
-  }
-
-  public async show(period: string) {
-    await this.pick({ within: this.page, label: 'Show', name: period });
-  }
-
-  public async between(from: string, to: string) {
-    await this.page.getByLabel('To', { exact: true }).fill(to);
-    await this.page.getByLabel('From', { exact: true }).fill(from);
-  }
-}
-
-export class CoverPage extends Component {
-  public get need(): Locator {
-    return this.page.getByTestId('cover-need');
-  }
-
-  public get amount(): Locator {
-    return this.page.getByLabel('Amount to move');
-  }
-
-  public groups(): Promise<string[]> {
-    return this.page.getByRole('list', { name: 'Take it from' }).locator('.picker-group').allTextContents();
-  }
-
-  public async takeFrom(name: string) {
-    await this.source(name).click();
-  }
-
-  public source(name: string): Locator {
-    return this.page.getByRole('button', { name: `Take it from ${name}` });
-  }
-}
-
-export class CategorisePage extends Component {
-  public get item(): Locator {
-    return this.page.getByTestId('categorise-item');
-  }
-
-  public get search(): Locator {
-    return this.page.getByLabel('Find a category');
-  }
-
-  public panel(payee: string | RegExp): Locator {
-    return this.page.getByRole('dialog', { name: typeof payee === 'string' ? `Categorise ${payee}` : payee });
-  }
-
-  public choice(name: string): Locator {
-    return this.page.getByRole('button', { name: `Put it in ${name}` });
-  }
-
-  public async skip() {
-    await this.page.getByRole('button', { name: 'Skip this one' }).click();
   }
 }

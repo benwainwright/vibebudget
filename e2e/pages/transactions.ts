@@ -132,18 +132,18 @@ export class TransactionsPage extends Component {
     await this.transaction(payee).getByLabel(`Choose ${payee}`).check();
   }
 
-  public async editChosen(change: { category?: string; tags?: string[] }) {
+  public async editChosen({ category, tags = [] }: { category?: string; tags?: string[] }) {
     await this.chosen.getByRole('button', { name: 'Edit' }).click();
     const form = this.page.getByRole('form', { name: 'Edit transactions' });
-    if (change.category) {
-      await form.getByLabel('Category').pressSequentially(change.category.slice(0, 4));
-      await this.option(change.category).click();
+    if (category) {
+      await form.getByLabel('Category').pressSequentially(category.slice(0, 4));
+      await this.option(category).click();
     }
-    for (const tag of change.tags ?? []) {
+    for (const tag of tags) {
       await form.getByLabel('Add tags').pressSequentially(tag);
       await form.getByLabel('Add tags').press('Enter');
     }
-    if (change.tags) await form.getByText('Only what you fill in changes').click();
+    if (tags.length > 0) await form.getByText('Only what you fill in changes').click();
     await form.getByRole('button', { name: /^Change \d+ transactions?$/ }).click();
     await expect(form).toBeHidden();
   }
@@ -153,13 +153,13 @@ export class TransactionsPage extends Component {
     await this.page.getByRole('tooltip').getByRole('button', { name: 'Delete', exact: true }).click();
   }
 
-  public async edit(payee: string, change: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
+  public async edit(payee: string, { tags = [], ...change }: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
     await this.menu(payee, 'Edit');
     const form = this.page.getByRole('form', { name: 'Edit transaction' });
     if (change.payee) await form.getByLabel('Payee').fill(change.payee);
     if (change.amount) await form.getByLabel('Amount').fill(change.amount);
     if (change.note) await form.getByPlaceholder('Anything you want to remember about this').fill(change.note);
-    for (const tag of change.tags ?? []) {
+    for (const tag of tags) {
       await form.getByLabel('Tags').pressSequentially(tag);
       await form.getByLabel('Tags').press('Enter');
     }
@@ -217,73 +217,5 @@ export class TransactionsPage extends Component {
 
   public async sortBy(column: string) {
     await this.page.getByRole('button', { name: `Sort by ${column}` }).click();
-  }
-}
-
-type Entry = { amount: string; payee: string; category: string; search?: string };
-
-export class AddTransactionPage extends Component {
-  public get amount(): Locator {
-    return this.page.getByLabel('Amount', { exact: true });
-  }
-
-  public get payee(): Locator {
-    return this.page.getByLabel('Paid to', { exact: true });
-  }
-
-  public get categoryButton(): Locator {
-    return this.page.getByRole('button', { name: 'Category', exact: true });
-  }
-
-  public get splitLeft(): Locator {
-    return this.page.getByTestId('split-left');
-  }
-
-  public categoryOption(name: string): Locator {
-    return this.page.getByRole('option', { name: new RegExp(`^${name}`) });
-  }
-
-  public async searchCategories(button: string, search: string) {
-    await this.page.getByRole('button', { name: button, exact: true }).click();
-    await this.page.getByLabel('Search categories').fill(search);
-  }
-
-  public async chooseCategory(name: string, { button = 'Category', search = name.slice(0, 3).toLowerCase() } = {}) {
-    await this.searchCategories(button, search);
-    await this.categoryOption(name).click();
-  }
-
-  public async paidIn() {
-    await this.page.getByText('Paid in', { exact: true }).click();
-  }
-
-  public async fill({ amount, payee, category, search }: Entry) {
-    await this.amount.fill(amount);
-    await this.payee.fill(payee);
-    await this.chooseCategory(category, search ? { search } : {});
-  }
-
-  public async closed() {
-    await this.page.getByRole('dialog').waitFor({ state: 'detached' });
-  }
-
-  public async submit() {
-    await this.dialog('Add a transaction').getByRole('button', { name: 'Add transaction' }).click();
-  }
-
-  public async split() {
-    await this.page.getByRole('button', { name: 'Split between categories or payees' }).click();
-  }
-
-  public partAmount(part: number): Locator {
-    return this.page.getByLabel(`Amount for part ${String(part)}`);
-  }
-
-  public partPayee(part: number): Locator {
-    return this.page.getByLabel(`Paid to, for part ${String(part)}`);
-  }
-
-  public async pairWithBank() {
-    await this.page.getByRole('button', { name: 'Pair with the bank’s transaction' }).click();
   }
 }

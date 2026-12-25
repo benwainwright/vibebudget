@@ -212,7 +212,8 @@ describe('TransactionsPage', () => {
     const { user } = renderApp('/transactions?accountId=acc-2');
     await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
     const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
-    expect((await panel.findByLabelText('Account', { selector: 'input' })).closest('.ant-select')).toHaveTextContent('Savings');
+    const chosen = await panel.findByLabelText('Account', { selector: 'input' });
+    expect(chosen.closest('.ant-select')).toHaveTextContent('Savings');
   });
 
   it('leaves adding to the round button on a phone, which starts in the account shown too', async () => {
@@ -223,7 +224,8 @@ describe('TransactionsPage', () => {
     expect(screen.queryByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Add a transaction' }));
     const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
-    expect((await panel.findByLabelText('Account', { selector: 'input' })).closest('.ant-select')).toHaveTextContent('Savings');
+    const chosen = await panel.findByLabelText('Account', { selector: 'input' });
+    expect(chosen.closest('.ant-select')).toHaveTextContent('Savings');
   });
 
   it('opens the add panel with no account chosen when showing every account', async () => {

@@ -1,5 +1,8 @@
 import { expect, type Locator } from '@playwright/test';
+import { boxOf, middleOf, spot } from './box.ts';
 import { Component } from './component.ts';
+
+type Target = { name: string; amount: string; kind?: 'Weekly' | 'Custom'; due?: string; once?: boolean; refill?: boolean };
 
 export class BudgetPage extends Component {
   public get readyToAssign(): Locator {
@@ -47,6 +50,15 @@ export class BudgetPage extends Component {
     await this.assigned(name).press('Enter');
   }
 
+  public async dragOutOfAssigned(name: string) {
+    const field = await boxOf(this.assigned(name));
+    const row = await boxOf(this.category(name));
+    await this.page.mouse.move(field.x + field.width - 4, middleOf(field).top);
+    await this.page.mouse.down();
+    await this.page.mouse.move(field.x + 10, row.y + row.height - 3, { steps: 4 });
+    await this.page.mouse.up();
+  }
+
   public groupToggle(name: string): Locator {
     return this.page.getByTestId(`group-${name}`).getByRole('button', { name, exact: true });
   }
@@ -56,7 +68,7 @@ export class BudgetPage extends Component {
   }
 
   public async pressRow(row: Locator) {
-    await row.click({ position: { x: 3, y: 3 } });
+    await row.click({ position: spot(3, 3) });
   }
 
   public categories(group: string) {
@@ -129,13 +141,11 @@ export class BudgetPage extends Component {
 
   public async dragOnto(name: string, other: string) {
     const handle = this.handle(name);
-    const [from, to] = await Promise.all([handle.boundingBox(), this.category(other).boundingBox()]);
-    const fromX = from!.x + from!.width / 2;
-    const fromY = from!.y + from!.height / 2;
-    await this.page.mouse.move(fromX, fromY);
-    await this.page.mouse.down();
-    await this.page.mouse.move(fromX, fromY + 10, { steps: 2 });
-    await this.page.mouse.move(fromX, to!.y + to!.height / 2, { steps: 15 });
+    const [from, to] = await Promise.all([boxOf(handle), boxOf(this.category(other))]);
+    await this.pressOn(from);
+    const { left, top } = middleOf(from);
+    await this.page.mouse.move(left, top + 10, { steps: 2 });
+    await this.page.mouse.move(left, middleOf(to).top, { steps: 15 });
     const target = this.page.locator('tbody', { has: this.category(other) });
     await expect(target.getByTestId(`category-${name}`)).toBeVisible();
     await this.page.mouse.up();
@@ -171,11 +181,7 @@ export class BudgetPage extends Component {
     return this.targetDialog(name);
   }
 
-  public async setTarget(
-    name: string,
-    amount: string,
-    { kind, due, once, refill }: { kind?: 'Weekly' | 'Custom'; due?: string; once?: boolean; refill?: boolean } = {},
-  ) {
+  public async setTarget({ name, amount, kind, due, once, refill }: Target) {
     const dialog = await this.openTarget(name);
     if (kind) await dialog.getByText(kind, { exact: true }).click();
     await dialog.getByLabel(kind === 'Custom' ? 'Amount' : 'I need').fill(amount);

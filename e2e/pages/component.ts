@@ -1,3 +1,4 @@
+import { middleOf, boxOf, type Box } from './box.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export class Component {
@@ -30,24 +31,21 @@ export class Component {
   public async dragUp(within: Locator | Page, name: string) {
     const handle = this.handle(name, within);
     const item = handle.locator('xpath=ancestor::*[@data-dragging][1]');
-    const [from, box] = await Promise.all([handle.boundingBox(), item.boundingBox()]);
-    const fromX = from!.x + from!.width / 2;
-    const fromY = from!.y + from!.height / 2;
-    await this.page.mouse.move(fromX, fromY);
-    await this.page.mouse.down();
-    await this.page.mouse.move(fromX, fromY - 10, { steps: 2 });
-    await this.page.mouse.move(fromX, fromY - box!.height, { steps: 10 });
+    const [from, box] = await Promise.all([boxOf(handle), boxOf(item)]);
+    await this.pressOn(from);
+    const { left, top } = middleOf(from);
+    await this.page.mouse.move(left, top - 10, { steps: 2 });
+    await this.page.mouse.move(left, top - box.height, { steps: 10 });
     await this.page.mouse.up();
     await expect(item).toHaveAttribute('data-dragging', 'false');
-    await expect.poll(async () => (await handle.boundingBox())!.y).toBeLessThan(from!.y - box!.height / 2);
-    const top = async () => (await handle.boundingBox())!.y;
-    await expect
-      .poll(async () => {
-        const before = await top();
-        await this.page.waitForTimeout(100);
-        return (await top()) - before;
-      })
-      .toBe(0);
+    await expect.poll(async () => middleOf(await boxOf(handle)).top).toBeLessThan(top - box.height / 2);
+    await this.settled();
+  }
+
+  public async pressOn(box: Box) {
+    const { left, top } = middleOf(box);
+    await this.page.mouse.move(left, top);
+    await this.page.mouse.down();
   }
 
   public notice(text: string | RegExp): Locator {
@@ -68,8 +66,8 @@ export class Component {
 
   public names(within: Locator | Page, prefix: string): Promise<(string | undefined)[]> {
     return within
-      .getByTestId(new RegExp(`^${prefix}`))
-      .evaluateAll((rows, length) => rows.map((row) => row.getAttribute('data-testid')?.slice(length)), prefix.length);
+      .locator(`[data-testid^="${prefix}"]`)
+      .evaluateAll((rows, length) => rows.map((row) => (row as HTMLElement).dataset['testid']?.slice(length)), prefix.length);
   }
 }
 

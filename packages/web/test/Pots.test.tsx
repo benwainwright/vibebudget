@@ -110,22 +110,25 @@ describe('keeping pots when the bank can’t be reached', () => {
     ];
     mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => groupsReplies.shift() });
     const queryClient = new QueryClient();
-    const fresh = () => queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 });
-    expect((await fresh()).pots).toEqual(pots);
+    const fresh = () => queryClient.query({ ...queries.pots(), staleTime: 0 });
+    expect(await fresh()).toMatchObject({ pots });
     expect(await fresh()).toMatchObject({ pots, plan: status().plan, error: null });
     const kept = await fresh();
     expect(kept).toMatchObject({ pots, error: 'Monzo timed out' });
-    expect((await fresh()).pots).toEqual(pots);
-    expect((await fresh()).pots).toEqual([]);
+    expect(await fresh()).toMatchObject({ pots });
+    expect(await fresh()).toMatchObject({ pots: [] });
     expect(queries.pots()).toMatchObject({ refetchOnWindowFocus: false });
 
-    const list = () => queryClient.fetchQuery({ ...queries.potList(), staleTime: 0 });
+    const list = async () => {
+      const { accounts } = await queryClient.query({ ...queries.potList(), staleTime: 0 });
+      return accounts.map((group) => [group.pots.length, group.error]);
+    };
     await list();
-    expect((await list()).accounts.map((group) => [group.pots.length, group.error])).toEqual([
+    expect(await list()).toEqual([
       [3, 'Monzo timed out'],
       [0, 'Down'],
     ]);
-    expect((await list()).accounts.map((group) => [group.pots.length, group.error])).toEqual([[3, null]]);
+    expect(await list()).toEqual([[3, null]]);
   });
 
   it('keeps them through an update to the app, which starts its cache afresh', async () => {
@@ -136,21 +139,19 @@ describe('keeping pots when the bank can’t be reached', () => {
       { accounts: [{ accountId: 'acc-1', accountName: 'Monzo', pots: [], error: 'Monzo timed out' }], hiddenPotIds: [] },
     ];
     mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => lists.shift() });
-    await new QueryClient().fetchQuery(queries.pots());
-    await new QueryClient().fetchQuery(queries.potList());
-    expect((await new QueryClient().fetchQuery(queries.pots())).pots).toEqual(pots);
-    expect((await new QueryClient().fetchQuery(queries.potList())).accounts[0]?.pots).toEqual(pots);
+    await new QueryClient().query(queries.pots());
+    await new QueryClient().query(queries.potList());
+    expect(await new QueryClient().query(queries.pots())).toMatchObject({ pots });
+    expect(await new QueryClient().query(queries.potList())).toMatchObject({ accounts: [{ pots }] });
     localStorage.clear();
   });
 });
 
-const enabled = (isOn: boolean) => {
+const enabled = () => {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(queries.pots().queryKey, status({ settings: { ...settings, enabled: isOn } }) as never);
+  queryClient.setQueryData(queries.pots().queryKey, status({ settings: { ...settings, enabled: true } }) as never);
   return queryClient;
 };
-
-let finish = () => {};
 
 async function noticeOnScreen() {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -159,9 +160,10 @@ async function noticeOnScreen() {
   });
   renderApp('/settings/pots');
   await screen.findByTestId('pots');
-  schedulePotSync(enabled(true));
+  schedulePotSync(enabled());
   await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
-  const notice = (await screen.findByText('Moving money between pots in 15 seconds')).closest<HTMLElement>('[role="alert"]')!;
+  const message = await screen.findByText('Moving money between pots in 15 seconds');
+  const notice = message.closest<HTMLElement>('[role="alert"]')!;
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   return { user, notice, synced: () => api.sent('POST', '/api/pots/sync').length };
 }
@@ -181,19 +183,20 @@ describe('syncing pots after budget changes', () => {
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
 
     isSwitchedOn = true;
-    const on = enabled(true);
+    const on = enabled();
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
+    const { promise, resolve: finish } = Promise.withResolvers<undefined>();
     const pending = on
       .getMutationCache()
-      .build(on, { mutationFn: () => new Promise<void>((resolve) => (finish = resolve)) })
+      .build(on, { mutationFn: () => promise })
       .execute(undefined);
     await vi.advanceTimersByTimeAsync(1);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
-    finish();
+    finish(undefined);
     await pending;
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(2);
@@ -211,7 +214,7 @@ describe('syncing pots after budget changes', () => {
       'POST /api/pots/payments': () => ({ imported }),
       'GET /api/pots': () => status({ settings: { ...settings, enabled: false } }),
     });
-    const on = enabled(true);
+    const on = enabled();
     on.setQueryData(['accounts'], []);
     const stale = () => on.getQueryState(['accounts'])?.isInvalidated;
     schedulePotSync(on);
@@ -233,7 +236,7 @@ describe('syncing pots after budget changes', () => {
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
       'GET /api/pots': { status: 500, body: { error: 'Down' } },
     });
-    schedulePotSync(enabled(true));
+    schedulePotSync(enabled());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots').length).toBeGreaterThan(0);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
@@ -245,7 +248,7 @@ describe('syncing pots after budget changes', () => {
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
       'GET /api/pots': status({ settings: { ...settings, enabled: true }, plan: null }),
     });
-    schedulePotSync(enabled(true));
+    schedulePotSync(enabled());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
@@ -256,7 +259,7 @@ describe('syncing pots after budget changes', () => {
     const show = vi.spyOn(notices, 'show');
     let reply = status({ settings: { ...settings, enabled: true }, plan: { ...status().plan, transfers: [] } });
     const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': () => reply });
-    const on = enabled(true);
+    const on = enabled();
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
@@ -380,7 +383,7 @@ describe('the Monzo pots settings', () => {
     await user.click(within(panel).getByLabelText(/Move money between pots/));
     await user.click(within(panel).getByLabelText(/^Auto budget by itself/));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/pots/settings').map((request) => request.body)).toEqual([
+      expect(api.bodies('PATCH', '/api/pots/settings')).toEqual([
         { accountId: 'acc-2' },
         { laterPotId: 'pot-later' },
         { rolloverDays: 3 },
@@ -412,13 +415,13 @@ describe('the Monzo pots settings', () => {
     const finishers: (() => void)[] = [];
     const api = setup(status(), {
       'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) =>
-        new Promise((resolve) =>
+        new Promise((resolve) => {
           finishers.push(() => {
             resolve({ ...settings, ...request.body });
-          }),
-        ),
+          });
+        }),
     });
-    const sent = () => api.sent('PATCH', '/api/pots/settings').map((request) => request.body);
+    const sent = () => api.bodies('PATCH', '/api/pots/settings');
     const { user } = renderApp('/settings/pots');
     const keep = within(await screen.findByTestId('pots')).getByLabelText('Always keep this much outside the pots');
     await user.clear(keep);

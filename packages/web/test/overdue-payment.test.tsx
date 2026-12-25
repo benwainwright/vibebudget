@@ -25,7 +25,7 @@ const option = ({ id, payee, amount }: { id: string; payee: string; amount: numb
 });
 const PATH = '/api/recurring/gym/payments/2026-12-10';
 
-function setup(extra: Record<string, unknown> = {}, payment = gym) {
+function setup({ extra = {}, payment = gym }: { extra?: Record<string, unknown>; payment?: typeof gym } = {}) {
   let isSettled = false;
   return mockApi({
     'GET /api/accounts': [account({ name: 'Current' })],
@@ -84,15 +84,15 @@ describe('an overdue payment on the home page', () => {
 
   it('says how many more there are, and closes without changing anything', async () => {
     onPhone();
-    const api = setup(
-      {
+    const api = setup({
+      extra: {
         'GET /api/accounts': { status: 500, body: { error: 'No accounts' } },
         [`GET ${PATH}/options`]: Array.from({ length: 12 }, (_item, index) =>
           option({ id: `t${String(index)}`, payee: `Shop ${String(index)}`, amount: -100 }),
         ),
       },
-      { ...gym, amount: null },
-    );
+      payment: { ...gym, amount: null },
+    });
     const { user, drawer } = await open();
     expect(await within(drawer).findByText('2 more. Search to find them.')).toBeInTheDocument();
     expect(drawer).toHaveTextContent('Due on 10 Dec 2026');
@@ -104,13 +104,13 @@ describe('an overdue payment on the home page', () => {
   });
 
   it('says when nothing could be it, or the list can’t be read', async () => {
-    setup({ [`GET ${PATH}/options`]: [] });
+    setup({ extra: { [`GET ${PATH}/options`]: [] } });
     const { drawer } = await open();
     expect(await within(drawer).findByText(/^No transaction since a month before/)).toBeInTheDocument();
   });
 
   it('shows why the list can’t be read', async () => {
-    setup({ [`GET ${PATH}/options`]: { status: 400, body: { error: 'Already matched' } } });
+    setup({ extra: { [`GET ${PATH}/options`]: { status: 400, body: { error: 'Already matched' } } } });
     const { drawer } = await open();
     expect(await within(drawer).findByText('Already matched')).toBeInTheDocument();
   });

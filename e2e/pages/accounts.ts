@@ -8,8 +8,12 @@ export class AccountsPage extends Component {
     await this.page.goto('/accounts');
   }
 
-  public account(name: string | RegExp): Locator {
-    return this.page.getByTestId(typeof name === 'string' ? `account-${name}` : new RegExp(`^account-.*${name.source}`));
+  public account(name: string): Locator {
+    return this.page.getByTestId(`account-${name}`);
+  }
+
+  public accountsNamedLike(part: string): Locator {
+    return this.page.locator(`[data-testid^="account-"][data-testid*="${part}"]`);
   }
 
   public balanceCheck(name: string): Locator {

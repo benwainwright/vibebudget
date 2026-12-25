@@ -1,15 +1,13 @@
 import { devices, expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  const current = (await api.account({ name: 'Current', startingBalance: 200 })).id;
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 200 });
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
   await api.assign({ categoryId: ids['Groceries'] as string, amount: 50 });
   await api.assign({ categoryId: ids['Fun'] as string, amount: 10 });
@@ -24,16 +22,13 @@ test.beforeAll(async ({ browser, playwright }) => {
   await api.transaction({ accountId: current, payee: 'Cinema', amount: -12 });
   await api.transaction({ accountId: current, payee: 'Birthday money', amount: 30 });
   const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
-  app = await App.signedIn({ browser, api, options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } });
+  const app = await signedIn({ browser, api, options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } });
   await app.home.goto();
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api };
 });
 
 test('puts a transaction in a category from the home page, saying what each would have left', async () => {
+  const { app } = prepared();
   const { home, categorise } = app;
   await home.categorise('Cinema');
   await expect(categorise.panel('Cinema')).toBeVisible();
@@ -48,12 +43,13 @@ test('puts a transaction in a category from the home page, saying what each woul
 });
 
 test('goes on to the next, skipping one, until every transaction has a category', async () => {
+  const { app } = prepared();
   const { home, categorise, page } = app;
   const next = categorise.panel(/^Categorise (Bakery|Birthday money)$/);
   await expect(next).toBeVisible();
   await expect(categorise.item).toContainText('of 2');
   await expect(categorise.search).toHaveValue('');
-  if (await categorise.panel('Bakery').isVisible()) await categorise.skip();
+  await categorise.skipPast('Bakery');
   await expect(categorise.panel('Birthday money')).toBeVisible();
   await categorise.choice('Ready to Assign').click();
   await expect(categorise.panel('Bakery')).toBeVisible();
@@ -70,6 +66,7 @@ test('goes on to the next, skipping one, until every transaction has a category'
 });
 
 test('edits a recent transaction from the home page, category and all', async () => {
+  const { app } = prepared();
   const { home, page } = app;
   await expect(home.recentOne('Cinema')).toContainText('Fun');
   await home.editRecent('Bakery', { name: 'Corner bakery', category: 'Fun' });
@@ -82,18 +79,20 @@ test('edits a recent transaction from the home page, category and all', async ()
 });
 
 test('keeps each recent transaction to one line, however narrow the card', async () => {
+  const { app } = prepared();
   const { home, page } = app;
   const phone = page.viewportSize() as { width: number; height: number };
   for (const width of [320, phone.width, 768, 1000, 1200]) {
     await page.setViewportSize({ ...phone, width });
     for (const payee of ['Bakery', 'Cinema']) {
-      await expect.poll(async () => (await home.recentOne(payee).boundingBox())?.height, `${payee} at ${String(width)}px`).toBeLessThan(32);
+      await expect.poll(() => home.recentHeight(payee), `${payee} at ${String(width)}px`).toBeLessThan(32);
     }
   }
   await page.setViewportSize(phone);
 });
 
 test('counts what was categorised in the budget', async () => {
+  const { app } = prepared();
   const { budget } = app;
   await budget.goto();
   await expect(budget.available('Fun')).toHaveText('-£2.00');
@@ -102,7 +101,7 @@ test('counts what was categorised in the budget', async () => {
 });
 
 test('fits every page across the screen', async () => {
-  const { page } = app;
+  const { app } = prepared();
   const pages = [
     '/',
     '/budget',
@@ -122,13 +121,7 @@ test('fits every page across the screen', async () => {
     '/history',
     '/history?show=auto',
   ];
-  const tooWide: string[] = [];
   for (const path of pages) {
-    await page.goto(path);
-    await expect(page.getByRole('heading').nth(1)).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    const over = await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth');
-    if (over > 0) tooWide.push(`${path} by ${String(over)}px`);
+    expect.soft(await app.sidewaysOverflow(path), path).toBeLessThanOrEqual(0);
   }
-  expect(tooWide).toEqual([]);
 });

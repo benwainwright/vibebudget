@@ -131,7 +131,7 @@ describe('a transaction’s payee', () => {
       { target: memo, offset: 4 },
       { keys: '[/MouseLeft]', target: memo, offset: 4 },
     ]);
-    expect(String(globalThis.getSelection())).toBe('RENT');
+    expect(String(getSelection())).toBe('RENT');
     expect(box).toBeChecked();
     expect(search()).toHaveValue('');
   });

@@ -37,6 +37,8 @@ function setup(transactions: unknown[], extra: Record<string, unknown> = {}) {
   });
 }
 
+const payee = (name: string) => ({ name, count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: [] });
+
 describe('making things from a transaction', () => {
   it('suggests a query, a rule and a schedule like the transaction', () => {
     const shop = tx('LONDIS', { amount: -2599, categoryId: 'groceries' });
@@ -276,7 +278,7 @@ describe('transfers', () => {
   it('makes rules and schedules by the name a transfer came with', () => {
     const atm = transfer({ id: 't1', originalPayee: 'ATM', transferAccountId: 'acc-2' }) as never;
     expect(ruleFrom(atm)).toEqual({ name: 'ATM', query: 'payee = ATM', categoryId: 'transfer:acc-2' });
-    expect(scheduleFrom(atm)).toMatchObject({ name: 'ATM', query: expect.stringContaining('payee ~~ ATM') });
+    expect(scheduleFrom(atm)).toMatchObject({ name: 'ATM', query: expect.stringContaining('payee ~~ ATM') as unknown });
   });
 
   it('shows the one payee, where the money went, and what it came as unless that says no more', async () => {
@@ -321,8 +323,6 @@ describe('transfers', () => {
     });
     expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).not.toHaveProperty('payee');
   });
-
-  const payee = (name: string) => ({ name, count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: [] });
 
   it('can’t be chosen to merge on the Payees page', async () => {
     setup([], { 'GET /api/payees': [payee('Transfer'), payee('Tesco')], 'GET /api/payees/similar': [] });

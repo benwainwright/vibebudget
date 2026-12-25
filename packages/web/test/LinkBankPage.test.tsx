@@ -42,7 +42,7 @@ describe('LinkBankPage', () => {
 
   it('really navigates the browser', () => {
     const assign = vi.fn();
-    vi.stubGlobal('location', { ...location, assign });
+    vi.stubGlobal('location', { href: location.href, assign });
     browser.go('https://monzo.test');
     expect(assign).toHaveBeenCalledWith('https://monzo.test');
   });

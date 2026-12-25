@@ -1,19 +1,21 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NumberField } from '../src/components/NumberField/NumberField.tsx';
-
-let saved: (value: number) => void = () => undefined;
 
 describe('NumberField', () => {
   it('leaves an amount as it’s typed when its save shows between two digits, and tidies it when left', () => {
     const typed: number[] = [];
-    function Amount() {
-      const [value, setValue] = useState(100);
-      saved = setValue;
-      return <NumberField label="Amount" precision={2} value={value} onChange={(next) => typed.push(next)} />;
-    }
-    render(<Amount />);
+    const amount = (value: number) => (
+      <NumberField
+        label="Amount"
+        precision={2}
+        value={value}
+        onChange={(next) => {
+          typed.push(next);
+        }}
+      />
+    );
+    const { rerender } = render(amount(100));
     const input = screen.getByLabelText('Amount');
     const press = (key: string, value: string) => {
       fireEvent.keyDown(input, { key });
@@ -23,14 +25,10 @@ describe('NumberField', () => {
     expect(input).toHaveValue('100.00');
     fireEvent.focus(input);
     press('5', '5');
-    act(() => {
-      saved(5);
-    });
+    rerender(amount(5));
     expect(input).toHaveValue('5');
     press('0', '50');
-    act(() => {
-      saved(50);
-    });
+    rerender(amount(50));
     expect(typed).toEqual([5, 50]);
     fireEvent.blur(input);
     expect(input).toHaveValue('50.00');

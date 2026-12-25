@@ -1,28 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-let app: App;
-let api: Api;
-let monzo: string;
-let ids: Record<string, string>;
-
-test.beforeAll(async ({ browser, playwright }) => {
-  api = await Api.fresh(playwright);
-  ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
-  [monzo] = (await api.linkMonzo()) as [string];
-  app = await App.signedIn({ browser, api });
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
+  const [monzo] = (await api.linkMonzo()) as [string];
+  const app = await signedIn({ browser, api });
   await app.transactions.goto(monzo);
-});
-
-test.afterAll(async () => {
-  await app.close();
-  await api.dispose();
+  return { app, api, monzo, ids };
 });
 
 test('shows a card payment as soon as Monzo says so, and once only when it settles', async () => {
+  const { app, api, monzo } = prepared();
   const { transactions } = app;
   await expect(transactions.pending('Coffee Cart')).toBeVisible();
   const payment = await api.monzoPayment({ amount: '-6.40', name: 'Noodle Bar', options: { pending: true } });
@@ -40,19 +33,19 @@ test('shows a card payment as soon as Monzo says so, and once only when it settl
   await expect(transactions.pending('Noodle Bar')).toHaveCount(0);
 });
 
-test('auto budgets when income arrives, says so above every page, and explains what it did', async () => {
-  const { autoBudget, home, page, potSettings } = app;
+test('turns auto budgeting on', async () => {
+  const { app, api, ids } = prepared();
+  const { potSettings } = app;
   await api.target({ categoryId: ids['Groceries'] as string, amount: 150 });
   await potSettings.goto();
   await potSettings.autoBudgetSwitch.click();
   await expect(potSettings.autoBudgetSwitch).toBeChecked();
-  await expect
-    .poll(
-      async () =>
-        (await api.call<{ settings: { autoBudgetOnIncome: boolean } }>({ method: 'GET', path: '/pots' })).settings.autoBudgetOnIncome,
-    )
-    .toBe(true);
+  await expect.poll(isAutoBudgetOn).toBe(true);
+});
 
+test('says so above every page when income arrives, and explains what it did', async () => {
+  const { app, api } = prepared();
+  const { autoBudget, home, page } = app;
   await api.schedule({
     name: 'Bonus',
     amount: 50_000,
@@ -68,7 +61,7 @@ test('auto budgets when income arrives, says so above every page, and explains w
   await expect(autoBudget.step(/^Targets for/).first()).toContainText('Groceries');
   await expect(autoBudget.runs.first()).toContainText('Acme Bonus paid in £500.00 as it arrived');
 
-  await expect.poll(async () => (await api.call<{ unseen: number }>({ method: 'GET', path: '/budget/auto/runs' })).unseen).toBe(0);
+  await expect.poll(unseenRuns).toBe(0);
   await home.goto();
   await expect(home.heading).toBeVisible();
   await expect(autoBudget.ranNotice).toHaveCount(0);
@@ -78,6 +71,7 @@ test('auto budgets when income arrives, says so above every page, and explains w
 });
 
 test('pays spending from the account back from its category’s pot, straight away', async () => {
+  const { app, api, monzo, ids } = prepared();
   const { budget, potSettings, shell } = app;
   await api.assign({ categoryId: ids['Fun'] as string, amount: 30 });
   await shell.go('Budget');
@@ -89,21 +83,22 @@ test('pays spending from the account back from its category’s pot, straight aw
   await api.sync(monzo);
   await app.reload();
   await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
-  const before = await potBalance('Holiday');
+  const before = await holidayBalance();
 
   await api.monzoPayment({ amount: '-9.00', name: 'Noodle Bar' });
-  await expect.poll(() => potBalance('Holiday')).toBe(before - 900);
+  await expect.poll(holidayBalance).toBe(before - 900);
   await app.reload();
   await expect(potSettings.potHistory).toContainText('£9.00 out of Holiday');
   await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
 });
 
 test('shows a card payment made from a pot in its ledger, and doesn’t put the money back', async () => {
+  const { app, api, monzo, ids } = prepared();
   const { page, potSettings, transactions } = app;
-  const before = await potBalance('Holiday');
+  const before = await holidayBalance();
   await api.payFromPot({ potId: 'pot_mock_holiday', amount: '-4.00', name: 'Noodle Bar' });
   await api.call({ method: 'POST', path: '/pots/sync' });
-  expect(await potBalance('Holiday')).toBe(before - 400);
+  expect(await holidayBalance()).toBe(before - 400);
   await page.goto(`/pots/${monzo}/pot_mock_holiday`);
   await expect(transactions.transaction('Noodle Bar')).toContainText('-£4.00');
   await expect(transactions.category('Noodle Bar')).toHaveValue('Fun');
@@ -115,11 +110,10 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await transactions.categorisePending('Tea Room', 'Fun');
   await expect(transactions.pendingCategory('Tea Room')).toHaveValue('Fun');
   await expect
-    .poll(async () =>
-      (await api.call<{ payee: string; categoryId: string }[]>({ method: 'GET', path: '/pending' })).find(
-        (payment) => payment.payee === 'Tea Room',
-      ),
-    )
+    .poll(async () => {
+      const pending = await api.call<{ payee: string; categoryId: string }[]>({ method: 'GET', path: '/pending' });
+      return pending.find((payment) => payment.payee === 'Tea Room');
+    })
     .toMatchObject({ categoryId: ids['Fun'] });
   await api.call({ method: 'POST', path: '/pots/sync' });
   await app.reload();
@@ -127,7 +121,20 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
 });
 
-async function potBalance(name: string): Promise<number> {
+async function isAutoBudgetOn(): Promise<boolean> {
+  const { api } = prepared();
+  const { settings } = await api.call<{ settings: { autoBudgetOnIncome: boolean } }>({ method: 'GET', path: '/pots' });
+  return settings.autoBudgetOnIncome;
+}
+
+async function unseenRuns(): Promise<number> {
+  const { api } = prepared();
+  const { unseen } = await api.call<{ unseen: number }>({ method: 'GET', path: '/budget/auto/runs' });
+  return unseen;
+}
+
+async function holidayBalance(): Promise<number> {
+  const { api } = prepared();
   const { accounts } = await api.call<{ accounts: { pots: { name: string; balance: number }[] }[] }>({ method: 'GET', path: '/pots/all' });
-  return accounts.flatMap((account) => account.pots).find((pot) => pot.name === name)!.balance;
+  return accounts.flatMap((account) => account.pots).find((pot) => pot.name === 'Holiday')!.balance;
 }

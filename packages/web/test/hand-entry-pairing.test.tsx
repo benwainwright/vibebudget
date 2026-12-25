@@ -135,9 +135,8 @@ describe('transactions waiting for the bank', () => {
   it('says when it paired with a pending payment as it was added', async () => {
     base({ 'POST /api/transactions/by-hand': tx('Pret', { pendingImportId: 'p1' }) });
     const { user } = renderApp('/add?account=cash');
-    expect(await screen.findByLabelText('Account', { selector: 'input' }).then((input) => input.closest('.ant-select'))).toHaveTextContent(
-      'Cash',
-    );
+    const account = await screen.findByLabelText('Account', { selector: 'input' });
+    expect(account.closest('.ant-select')).toHaveTextContent('Cash');
     await user.type(screen.getByLabelText('Amount'), '12.50');
     await user.type(screen.getByLabelText('Paid to'), 'Pret');
     await user.click(screen.getByRole('button', { name: 'Category' }));
@@ -174,7 +173,8 @@ describe('transactions waiting for the bank', () => {
     });
     await user.click(screen.getByTestId('waiting-Mistake'));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    await user.click((await screen.findAllByRole('button', { name: 'Delete' })).at(-1) as HTMLElement);
+    const deletes = await screen.findAllByRole('button', { name: 'Delete' });
+    await user.click(deletes.at(-1) as HTMLElement);
     await waitFor(() => {
       expect(api.sent('DELETE', '/api/transactions/m1')).toHaveLength(1);
     });
@@ -205,9 +205,7 @@ describe('transactions waiting for the bank', () => {
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/in/pair')).toHaveLength(1);
     });
-    expect(api.sent('POST', '/api/transactions/in/pair')[0]?.body.splits.map((part: { amount: number }) => part.amount)).toEqual([
-      2000, 1100,
-    ]);
+    expect(api.bodies('POST', '/api/transactions/in/pair')[0]).toMatchObject({ splits: [{ amount: 2000 }, { amount: 1100 }] });
     unmount();
     renderApp('/');
     await user.click(await screen.findByTestId('waiting-Refund'));

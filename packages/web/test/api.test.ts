@@ -17,11 +17,11 @@ describe('api client', () => {
     mockApi({ 'GET /api/accounts': { status: 401, body: { error: 'Not signed in' } } });
     tokenStore.set('abc');
     const listener = vi.fn();
-    globalThis.addEventListener(SIGNED_OUT_EVENT, listener);
+    addEventListener(SIGNED_OUT_EVENT, listener);
     await expect(unwrap(client.accounts.$get())).rejects.toEqual(new ApiError({ status: 401, message: 'Not signed in' }));
     expect(tokenStore.get()).toBeNull();
     expect(listener).toHaveBeenCalledOnce();
-    globalThis.removeEventListener(SIGNED_OUT_EVENT, listener);
+    removeEventListener(SIGNED_OUT_EVENT, listener);
   });
 
   it('stays signed in when what’s refused was asked with an earlier session', async () => {
@@ -33,20 +33,20 @@ describe('api client', () => {
     });
     tokenStore.set('abc');
     const listener = vi.fn();
-    globalThis.addEventListener(SIGNED_OUT_EVENT, listener);
+    addEventListener(SIGNED_OUT_EVENT, listener);
     await expect(unwrap(client.accounts.$get())).rejects.toThrow('Not signed in');
     expect(tokenStore.get()).toBe('newer');
     expect(listener).not.toHaveBeenCalled();
-    globalThis.removeEventListener(SIGNED_OUT_EVENT, listener);
+    removeEventListener(SIGNED_OUT_EVENT, listener);
   });
 
   it('does not fire a sign-out event when there was no session', async () => {
     mockApi({ 'POST /api/auth/login': { status: 401, body: { error: 'Wrong password' } } });
     const listener = vi.fn();
-    globalThis.addEventListener(SIGNED_OUT_EVENT, listener);
+    addEventListener(SIGNED_OUT_EVENT, listener);
     await expect(unwrap(client.auth.login.$post({ json: { password: 'x' } }))).rejects.toThrow('Wrong password');
     expect(listener).not.toHaveBeenCalled();
-    globalThis.removeEventListener(SIGNED_OUT_EVENT, listener);
+    removeEventListener(SIGNED_OUT_EVENT, listener);
   });
 
   it('explains validation errors and unreadable responses', async () => {
@@ -56,9 +56,8 @@ describe('api client', () => {
 
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response('not json', { status: 500 })),
+      vi.fn(() => Promise.resolve(new Response('not json', { status: 500 }))),
     );
-    const error = await unwrap(client.accounts.$get()).catch((error_: ApiError) => error_);
-    expect(error).toMatchObject({ status: 500 });
+    await expect(unwrap(client.accounts.$get())).rejects.toMatchObject({ status: 500 });
   });
 });

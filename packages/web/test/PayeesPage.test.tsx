@@ -52,7 +52,7 @@ describe('PayeesPage', () => {
       'PUT /api/payees/tags': () => (isRefuse ? { status: 400, body: { error: 'No' } } : { payee: 'Tesco', tags: [] }),
     });
     const { user } = renderApp('/settings/payees');
-    const tags = (await screen.findByLabelText('Tags for TESCO STORES 123', { selector: 'input' })) as HTMLElement;
+    const tags = await screen.findByLabelText('Tags for TESCO STORES 123', { selector: 'input' });
     await user.type(tags, 'ca');
     await user.click(await screen.findByRole('option', { name: 'cafe' }));
     await waitFor(() => {
@@ -60,7 +60,7 @@ describe('PayeesPage', () => {
     });
     await user.type(tags, '#Bar,');
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/payees/tags')[1]?.body.tags).toContain('bar');
+      expect(api.bodies('PUT', '/api/payees/tags')[1]).toMatchObject({ tags: expect.arrayContaining(['bar']) as unknown });
     });
     isRefuse = true;
     await user.type(screen.getByLabelText('Tags for Coffee', { selector: 'input' }), 'late,');

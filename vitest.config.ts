@@ -16,7 +16,7 @@ export default defineConfig({
         '**/src/cli/**',
         '**/*.d.ts',
       ],
-      ...(process.env['VITEST_SHARD'] ? {} : { thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 } }),
+      ...(!process.env['VITEST_SHARD'] && { thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 } }),
       reporter: ['text', 'html', 'json-summary'],
     },
   },

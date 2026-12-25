@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { readOutput } from './run-command.ts';
 import {
   findPackage,
   isAppCode,
@@ -59,7 +59,7 @@ test('lints scripts only', () => {
   ]);
 });
 
-test('the repository entry is where it’s looked for', () => {
-  const repositoryEntry = new URL(`../../../${REPOSITORY_ENTRY}`, import.meta.url);
-  expect(existsSync(repositoryEntry)).toBe(true);
+test('the repository entry is where it’s looked for', async () => {
+  const tracked = await readOutput({ name: 'git ls-files', command: 'git', options: ['ls-files', '--full-name', `:/${REPOSITORY_ENTRY}`] });
+  expect(tracked.trim()).toBe(REPOSITORY_ENTRY);
 });

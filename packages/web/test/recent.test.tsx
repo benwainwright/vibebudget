@@ -138,7 +138,7 @@ describe('the Recent card', () => {
     await choose({ user, container: form, label: 'Category', option: 'Transfer: Savings' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
-    const body = api.sent('PATCH', '/api/transactions/t1')[1]?.body;
+    const [, body] = api.bodies('PATCH', '/api/transactions/t1');
     expect(body).toMatchObject({ categoryId: 'transfer', transferAccountId: 'acc-2' });
     expect(body).not.toHaveProperty('payee');
   });

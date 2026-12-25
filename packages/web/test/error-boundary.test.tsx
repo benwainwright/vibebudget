@@ -41,7 +41,7 @@ describe('something that fails to draw', () => {
 
   it('offers to reload without the data kept from before', async () => {
     const reload = vi.fn();
-    vi.stubGlobal('location', { ...location, reload });
+    vi.stubGlobal('location', { href: location.href, reload });
     localStorage.setItem('budget.cache', '{}');
     render(<Failed title="This card couldn’t be shown" />);
     await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
