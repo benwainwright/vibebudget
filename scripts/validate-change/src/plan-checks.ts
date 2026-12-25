@@ -40,12 +40,19 @@ const planTypechecks = (paths: string[]): Command[] => {
   }));
 };
 
-const planLint = (staged: StagedFile[]): Command[] => {
-  const files = staged.filter(({ path, isDeleted }) => !isDeleted && isLintable(path)).map(({ path }) => path);
-  return files.length === 0 ? [] : [{ name: 'ESLint', command: 'eslint', options: ['--color', '--no-warn-ignored', ...files] }];
+const planLint = (files: string[]): Command[] => {
+  const lintable = files.filter((file) => isLintable(file));
+  return lintable.length === 0 ? [] : [{ name: 'ESLint', command: 'eslint', options: ['--color', '--no-warn-ignored', ...lintable] }];
 };
+
+const planFormatting = (files: string[]): Command[] =>
+  files.length === 0 ? [] : [{ name: 'Prettier', command: 'prettier', options: ['--check', '--ignore-unknown', ...files] }];
 
 export const planChecks = (staged: StagedFile[], codebase: Codebase): Plan => {
   const paths = staged.map(({ path }) => path);
-  return { quickChecks: [...planTypechecks(paths), ...planLint(staged)], ...findRelevantTests(paths, codebase) };
+  const files = staged.filter(({ isDeleted }) => !isDeleted).map(({ path }) => path);
+  return {
+    quickChecks: [...planTypechecks(paths), ...planLint(files), ...planFormatting(files)],
+    ...findRelevantTests(paths, codebase),
+  };
 };

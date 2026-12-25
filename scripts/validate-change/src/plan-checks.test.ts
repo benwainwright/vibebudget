@@ -21,9 +21,14 @@ test.each([
 
 test('lints the staged files that are still there', () => {
   const staged = [{ path: 'scripts/one.mjs' }, { path: 'two.js' }, { path: 'gone.js', isDeleted: true }, { path: 'README.md' }];
-  expect(planQuickChecks(...staged)).toEqual(['eslint --color --no-warn-ignored scripts/one.mjs two.js']);
+  expect(planQuickChecks(...staged)).toContain('eslint --color --no-warn-ignored scripts/one.mjs two.js');
 });
 
-test('has nothing to check in a document', () => {
-  expect(planQuickChecks({ path: 'README.md' })).toEqual([]);
+test('checks the formatting of every staged file that is still there', () => {
+  const staged = [{ path: 'README.md' }, { path: 'gone.md', isDeleted: true }, { path: 'vercel.json' }];
+  expect(planQuickChecks(...staged)).toEqual(['prettier --check --ignore-unknown README.md vercel.json']);
+});
+
+test('has nothing to check when a document is deleted', () => {
+  expect(planQuickChecks({ path: 'README.md', isDeleted: true })).toEqual([]);
 });

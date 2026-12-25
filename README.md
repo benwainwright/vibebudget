@@ -270,8 +270,8 @@ transactions and adding transactions by hand. Set
 
 Committing runs the checks that the staged files affect, all at once, from the
 [husky](https://typicode.github.io/husky) hook in `.husky/pre-commit`:
-typechecking the packages involved, ESLint on the staged files and the unit
-tests of the features they belong to, which are listed in
+typechecking the packages involved, ESLint and Prettier on the staged files, and
+the unit tests of the features they belong to, which are listed in
 [`feature-areas.ts`](scripts/validate-change/src/feature-areas.ts). The
 end-to-end tests are left to the pipeline.
 
