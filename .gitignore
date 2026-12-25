@@ -16,3 +16,4 @@ api/_lib
 # Unit test results from each shard, merged for coverage
 .vitest/
 token
+.claude/settings.local.json
