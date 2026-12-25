@@ -51,7 +51,7 @@ export function mockApi(routes: Record<string, unknown>) {
 
 export function renderApp(path = '/', { signedIn = true } = {}) {
   if (signedIn) tokenStore.set('test-token');
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const result = render(
     <Providers env="test">
       <MemoryRouter initialEntries={[path]}>
