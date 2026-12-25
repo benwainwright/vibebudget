@@ -275,6 +275,15 @@ the unit tests of the features they belong to, which are listed in
 [`feature-areas.ts`](scripts/validate-change/src/feature-areas.ts). The
 end-to-end tests are left to the pipeline.
 
+The hook skips a unit test file that has already passed today if nothing it runs
+has changed since. `npm run test:changes` runs the tests affected by everything
+changed since the last commit, using half the machine, so running it in the
+background while working leaves the hook less to do. For each file that passes,
+both remember which project files it ran, what the files it only loaded do as they
+load, and the settings, migrations and installed packages, in
+`node_modules/.cache/passed-tests`. Delete that folder to forget them. The pipeline
+always runs every test.
+
 `scripts/lint-edit.sh <file>` lints one file with every rule, quickly, by keeping
 ESLint running in the background. It's meant for checking a file after each edit,
 and with no file it just gets ESLint ready. It exits by itself after an hour

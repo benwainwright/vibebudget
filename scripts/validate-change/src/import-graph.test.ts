@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
-import { findImporters } from './import-graph.ts';
+import { findDependencies, findImporters, readModules } from './import-graph.ts';
 
 const findImportersIn = (sources: Record<string, string>) => {
   const sourceByPath = new Map(Object.entries(sources));
-  const importers = findImporters(Object.keys(sources), (path) => sourceByPath.get(path) ?? '');
+  const paths = Object.keys(sources);
+  const modules = readModules(paths, (path) => sourceByPath.get(path) ?? '');
+  const importers = findImporters(findDependencies({ paths, modules }));
   return Object.fromEntries([...importers].map(([path, from]) => [path, [...from]]));
 };
 
@@ -45,4 +47,16 @@ test('counts an index with code of its own, and stops at files that pass each ot
       'user.ts': "import { one } from './index.ts';",
     }),
   ).toEqual({ 'index.ts': ['user.ts'], 'other.ts': ['user.ts'] });
+});
+
+test('can follow just the imports used as a file loads', () => {
+  const sources = new Map([
+    ['card.ts', "import { wrap } from './wrap.ts';\nimport { later } from './later.ts';\nexport const Card = wrap(() => later());"],
+    ['wrap.ts', 'export const wrap = (inner: unknown) => inner;'],
+    ['later.ts', 'export const later = () => 1;'],
+  ]);
+  const paths = Array.from(sources, ([path]) => path);
+  const modules = readModules(paths, (path) => sources.get(path) ?? '');
+  expect(findDependencies({ paths, modules }).get('card.ts')).toEqual(['wrap.ts', 'later.ts']);
+  expect(findDependencies({ paths, modules }, ({ importsUsedOnLoad }) => importsUsedOnLoad).get('card.ts')).toEqual(['wrap.ts']);
 });

@@ -3,8 +3,9 @@ import { findPackage, isAppCode, isAppWideSetting, isTestHelper, isUnitTest, isU
 import { findDependents, findNearestAreas } from './find-reach.ts';
 import { findAreasNamedInPath } from './find-named-areas.ts';
 import type { ImportersByPath } from './import-graph.ts';
+import { sortUnique } from './sort-unique.ts';
 
-export interface Codebase {
+export interface TestableCode {
   paths: string[];
   importers: ImportersByPath;
 }
@@ -22,16 +23,16 @@ const isFollowedByPackageOf = (changed: string, test: string) => {
   return owner === 'packages/core' || isAppWideSetting(owner) || owner === findPackage(test);
 };
 
-const findClosestTests = (changed: string, { paths, importers }: Codebase) => {
+const findClosestTests = (changed: string, { paths, importers }: TestableCode) => {
   const importedBy = importers.get(changed) ?? new Set();
   const isImporterInSamePackage = (test: string) => importedBy.has(test) && findPackage(changed) === findPackage(test);
   return paths.filter((test) => isUnitTest(test) && (isImporterInSamePackage(test) || isUnitTestBeside(changed, test)));
 };
 
-const findWholeAppUnitTests = (changed: string, { paths }: Codebase) =>
+const findWholeAppUnitTests = (changed: string, { paths }: TestableCode) =>
   paths.filter((test) => isWholeAppTest(test) && isFollowedByPackageOf(changed, test));
 
-const findTestsOfWholeApp = (changed: string, codebase: Codebase): RelevantTests => ({
+const findTestsOfWholeApp = (changed: string, codebase: TestableCode): RelevantTests => ({
   unitTests: [...findClosestTests(changed, codebase), ...findWholeAppUnitTests(changed, codebase)],
   isShared: true,
 });
@@ -39,19 +40,19 @@ const findTestsOfWholeApp = (changed: string, codebase: Codebase): RelevantTests
 const isTestInAreas = (test: string, areas: FeatureArea[]) =>
   isUnitTest(test) && findAreasNamedInPath(test).some((area) => areas.includes(area));
 
-const findTestsOfAreas = (areas: FeatureArea[], { changed, codebase }: { changed: string; codebase: Codebase }): RelevantTests => {
+const findTestsOfAreas = (areas: FeatureArea[], { changed, codebase }: { changed: string; codebase: TestableCode }): RelevantTests => {
   const inSameAreas = codebase.paths.filter((test) => isFollowedByPackageOf(changed, test) && isTestInAreas(test, areas));
   const found = [...findClosestTests(changed, codebase), ...inSameAreas];
   const unitTests = areas.length > 0 && found.length === 0 ? findWholeAppUnitTests(changed, codebase) : found;
   return { unitTests, isShared: false };
 };
 
-const findTestsUsingHelper = (changed: string, { importers }: Codebase): RelevantTests => ({
+const findTestsUsingHelper = (changed: string, { importers }: TestableCode): RelevantTests => ({
   ...NO_TESTS,
   unitTests: findDependents(changed, importers).filter((file) => isUnitTest(file)),
 });
 
-const findTestsForFile = (changed: string, codebase: Codebase): RelevantTests => {
+const findTestsForFile = (changed: string, codebase: TestableCode): RelevantTests => {
   if (isUnitTest(changed)) return { ...NO_TESTS, unitTests: [changed] };
   if (isAppWideSetting(changed)) return findTestsOfWholeApp(changed, codebase);
   if (!isAppCode(changed)) return NO_TESTS;
@@ -61,9 +62,7 @@ const findTestsForFile = (changed: string, codebase: Codebase): RelevantTests =>
   return isUsedAcrossTheApp ? findTestsOfWholeApp(changed, codebase) : findTestsOfAreas(areas, { changed, codebase });
 };
 
-const sortUnique = (files: string[]) => [...new Set(files)].toSorted((first, second) => first.localeCompare(second));
-
-export const findRelevantTests = (changed: string[], codebase: Codebase): RelevantTests => {
+export const findRelevantTests = (changed: string[], codebase: TestableCode): RelevantTests => {
   const found = changed.map((file) => findTestsForFile(file, codebase));
   const isThere = (file: string) => codebase.paths.includes(file);
   return {

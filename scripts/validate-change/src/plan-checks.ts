@@ -1,5 +1,5 @@
 import { findPackage, isLintable } from './file-kinds.ts';
-import { findRelevantTests, type Codebase } from './find-relevant-tests.ts';
+import { findRelevantTests, type TestableCode } from './find-relevant-tests.ts';
 import type { Command } from './run-command.ts';
 import type { StagedFile } from './staged-files.ts';
 
@@ -48,7 +48,7 @@ const planLint = (files: string[]): Command[] => {
 const planFormatting = (files: string[]): Command[] =>
   files.length === 0 ? [] : [{ name: 'Prettier', command: 'prettier', options: ['--check', '--ignore-unknown', ...files] }];
 
-export const planChecks = (staged: StagedFile[], codebase: Codebase): Plan => {
+export const planChecks = (staged: StagedFile[], codebase: TestableCode): Plan => {
   const paths = staged.map(({ path }) => path);
   const files = staged.filter(({ isDeleted }) => !isDeleted).map(({ path }) => path);
   return {

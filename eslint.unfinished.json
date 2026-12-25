@@ -236,7 +236,10 @@
   "packages/web/vite.config.ts": ["@typescript-eslint/no-deprecated", "no-magic-numbers", "unicorn/max-nested-calls"],
   "playwright.config.ts": ["no-magic-numbers"],
   "scripts/check-node.mjs": ["no-console", "security/detect-non-literal-fs-filename", "unicorn/no-process-exit"],
+  "scripts/validate-change/src/cli/test-recorder.ts": ["security/detect-non-literal-fs-filename"],
+  "scripts/validate-change/src/cli/tools.ts": ["security/detect-non-literal-fs-filename"],
   "scripts/validate-change/src/file-kinds.test.ts": ["security/detect-non-literal-fs-filename"],
-  "scripts/validate-change/src/main.ts": ["security/detect-non-literal-fs-filename"],
+  "scripts/validate-change/src/pass-store.test.ts": ["security/detect-non-literal-fs-filename"],
+  "scripts/validate-change/src/pass-store.ts": ["security/detect-non-literal-fs-filename"],
   "vitest.config.ts": ["unicorn/consistent-conditional-object-spread"]
 }

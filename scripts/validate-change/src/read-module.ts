@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { readCodeRunOnLoad } from './code-run-on-load.ts';
 
 export interface ImportedNames {
   specifier: string;
@@ -14,6 +15,9 @@ export interface ModuleSummary {
   reExports: ReExport[];
   hasOwnCode: boolean;
   ownExports: Set<string>;
+  renamedReExports: string[];
+  codeRunOnLoad: string;
+  importsUsedOnLoad: ImportedNames[];
 }
 
 const readSpecifier = (node: ts.Expression | undefined) => (node && ts.isStringLiteral(node) ? node.text : '');
@@ -25,6 +29,30 @@ const readImport = (node: ts.ImportDeclaration): ImportedNames[] => {
   if (!clause || clause.name || !clause.namedBindings || ts.isNamespaceImport(clause.namedBindings)) return [{ specifier, names: 'all' }];
   const values = clause.namedBindings.elements.filter((element) => !element.isTypeOnly);
   return values.length === 0 ? [] : [{ specifier, names: values.map(({ propertyName, name }) => (propertyName ?? name).text) }];
+};
+
+const readLocalNames = ({ importClause: clause }: ts.ImportDeclaration): ts.Identifier[] => {
+  const bindings = clause?.namedBindings;
+  const named = bindings && ts.isNamedImports(bindings) ? bindings.elements.map(({ name }) => name) : [];
+  return [clause?.name, bindings && ts.isNamespaceImport(bindings) ? bindings.name : undefined, ...named].filter(
+    (name) => name !== undefined,
+  );
+};
+
+const isUsedIn = (node: ts.ImportDeclaration, names: Set<string>) => {
+  const localNames = readLocalNames(node);
+  return localNames.length === 0 || localNames.some(({ text }) => names.has(text));
+};
+
+const readImportsUsedIn = (nodes: ts.ImportDeclaration[], code: string): ImportedNames[] => {
+  const names = new Set(code.match(/[\p{ID_Start}$_][\p{ID_Continue}$]*/gu));
+  return nodes.filter((node) => isUsedIn(node, names)).flatMap((node) => readImport(node));
+};
+
+const readRenamedReExports = (node: ts.ExportDeclaration): string[] => {
+  const { exportClause, moduleSpecifier } = node;
+  const named = moduleSpecifier && exportClause && ts.isNamedExports(exportClause) ? [...exportClause.elements] : [];
+  return named.flatMap(({ propertyName, name }) => (propertyName ? `${propertyName.text} as ${name.text}` : []));
 };
 
 const readReExport = (node: ts.ExportDeclaration): ReExport[] => {
@@ -68,13 +96,16 @@ const findDynamicImports = (node: ts.Node): ImportedNames[] => {
 export const readModule = (path: string, source: string): ModuleSummary => {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false);
   const statements = [...file.statements];
+  const importNodes = statements.filter((node) => ts.isImportDeclaration(node));
+  const exportNodes = statements.filter((node) => ts.isExportDeclaration(node));
+  const codeRunOnLoad = readCodeRunOnLoad(statements, source);
   return {
-    imports: [
-      ...statements.filter((node) => ts.isImportDeclaration(node)).flatMap((node) => readImport(node)),
-      ...findDynamicImports(file),
-    ],
-    reExports: statements.filter((node) => ts.isExportDeclaration(node)).flatMap((node) => readReExport(node)),
+    imports: [...importNodes.flatMap((node) => readImport(node)), ...findDynamicImports(file)],
+    reExports: exportNodes.flatMap((node) => readReExport(node)),
+    renamedReExports: exportNodes.flatMap((node) => readRenamedReExports(node)),
     hasOwnCode: statements.some((node) => !ts.isImportDeclaration(node) && !(ts.isExportDeclaration(node) && node.moduleSpecifier)),
     ownExports: new Set(statements.flatMap((node) => readOwnExports(node))),
+    codeRunOnLoad,
+    importsUsedOnLoad: readImportsUsedIn(importNodes, codeRunOnLoad),
   };
 };

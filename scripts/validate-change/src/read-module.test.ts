@@ -22,13 +22,14 @@ test.each(["import type { One } from './a.ts';", "import { type One } from './a.
 );
 
 test('reads what is passed on from other files', () => {
-  const { reExports, hasOwnCode } = read(
+  const { reExports, renamedReExports, hasOwnCode } = read(
     "export * from './a.ts';\nexport { one as first } from './b.ts';\nexport type { Two } from './c.ts';",
   );
   expect(reExports).toEqual([
     { specifier: './a.ts', names: 'all', isStar: true },
     { specifier: './b.ts', names: ['first'], isStar: false },
   ]);
+  expect(renamedReExports).toEqual(['one as first']);
   expect(hasOwnCode).toBe(false);
 });
 
@@ -47,4 +48,23 @@ test('reads every way of exporting something', () => {
   `);
   expect([...ownExports]).toEqual(['one', 'two', 'three', 'four', 'five', 'Six', 'Seven', 'renamed']);
   expect(hasOwnCode).toBe(true);
+});
+
+test('reads which imports are used as the file loads, rather than later', () => {
+  const { codeRunOnLoad, importsUsedOnLoad } = read(`
+    import './setup.ts';
+    import { memo, useState } from 'react';
+    import first, { second as renamed } from './a.ts';
+    import * as everything from './b.ts';
+    import later from './c.ts';
+    export const Card = memo(() => later(useState()));
+    const total = renamed + everything.one;
+  `);
+  expect(codeRunOnLoad).toBe('export const Card = memo(() =>);\nconst total = renamed + everything.one;');
+  expect(importsUsedOnLoad).toEqual([
+    { specifier: './setup.ts', names: 'all' },
+    { specifier: 'react', names: ['memo', 'useState'] },
+    { specifier: './a.ts', names: 'all' },
+    { specifier: './b.ts', names: 'all' },
+  ]);
 });

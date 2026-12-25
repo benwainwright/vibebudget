@@ -1,10 +1,12 @@
 import path from 'node:path';
 import { readModule, type ImportedNames, type ModuleSummary } from './read-module.ts';
 
+export type ModulesByPath = Map<string, ModuleSummary>;
+export type DependenciesByPath = Map<string, string[]>;
 export type ImportersByPath = Map<string, Set<string>>;
 
 interface Modules {
-  byPath: Map<string, ModuleSummary>;
+  byPath: ModulesByPath;
   knownPaths: Set<string>;
 }
 
@@ -50,12 +52,32 @@ const findImportedFiles = (modules: Modules, { from, imported, visited }: Lookup
 
 const isScript = (file: string) => /\.tsx?$/.test(file);
 
-export const findImporters = (paths: string[], readSource: (path: string) => string): ImportersByPath => {
-  const byPath = new Map(paths.filter((file) => isScript(file)).map((file) => [file, readModule(file, readSource(file))]));
+export const readModules = (paths: string[], readSource: (path: string) => string): ModulesByPath =>
+  new Map(paths.filter((file) => isScript(file)).map((file) => [file, readModule(file, readSource(file))]));
+
+type ReadImports = (summary: ModuleSummary) => ImportedNames[];
+
+export interface ProjectFiles {
+  paths: string[];
+  modules: ModulesByPath;
+}
+
+export const findDependencies = (
+  { paths, modules: byPath }: ProjectFiles,
+  readImports: ReadImports = ({ imports }) => imports,
+): DependenciesByPath => {
   const modules: Modules = { byPath, knownPaths: new Set(paths) };
+  return new Map(
+    Array.from(byPath, ([from, summary]) => [
+      from,
+      readImports(summary).flatMap((imported) => findImportedFiles(modules, { from, imported, visited: new Set([from]) })),
+    ]),
+  );
+};
+
+export const findImporters = (dependencies: DependenciesByPath): ImportersByPath => {
   const importers: ImportersByPath = new Map();
-  for (const [from, { imports }] of byPath) {
-    const files = imports.flatMap((imported) => findImportedFiles(modules, { from, imported, visited: new Set([from]) }));
+  for (const [from, files] of dependencies) {
     for (const file of files) importers.set(file, (importers.get(file) ?? new Set()).add(from));
   }
   return importers;

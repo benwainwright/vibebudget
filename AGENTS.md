@@ -18,6 +18,12 @@ Use npm workspaces and Node.js >=22.
 - You can verify staged changes by attempting to commit; if the hook
   passes, you are free to push to the mainline
 - Do not hold up commit by manually running tests, typechecking or linting; the commit hook will do that
+- While you work, run `npm run test:changes` in the background
+  after each finished chunk, then carry on without waiting for it.
+  It runs the unit tests your changes affect, and the commit hook
+  skips those that passed if nothing they run has changed since.
+- Skip that for the chunk you are about to commit; the hook runs
+  whatever is left.
 - Keep changes focused. Avoid unrelated refactoring.
 
 ### Incremental Delivery
@@ -175,7 +181,10 @@ Prefer the mock bank when developing Monzo functionality.
 
 ### Unit Testing
 
-- `npm test -- <file>` - run a specific test file.
+- `npm run test:changes` - run the tests affected by everything
+  changed since the last commit, and remember which passed.
+- `npm test -- <file>` - run a specific test file. Passes are not
+  remembered for the commit hook.
 - `npm test -- <directory>` - run tests matching a directory.
 - `npm test -- <file> -t "<name>"` - run a specific test.
 - `npm test -- --project <project> <file>` - run a test within a project.

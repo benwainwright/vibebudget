@@ -19,6 +19,7 @@
     "test": "vitest run",
     "pretest:coverage": "node scripts/check-node.mjs",
     "test:coverage": "vitest run --coverage",
+    "test:changes": "nice -n 10 tsx scripts/validate-change/src/cli/test-changes.ts",
     "test:e2e": "playwright test",
     "db:generate": "npm run db:generate -w @budget/api",
     "deploy": "vercel deploy --prod",
