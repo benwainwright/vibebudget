@@ -278,8 +278,9 @@ end-to-end tests are left to the pipeline.
 `scripts/lint-edit.sh <file>` lints one file with every rule, quickly, by keeping
 ESLint running in the background. It's meant for checking a file after each edit,
 and with no file it just gets ESLint ready. It exits by itself after an hour
-without use. The commit hook and the pipeline start ESLint afresh, as one that's
-kept running can miss a file that has been deleted.
+without use. The commit hook uses it too. ESLint that's kept running can miss a
+file that has been deleted, which the typecheck then catches; the pipeline starts
+it afresh.
 
 Entry-point files that only read environment variables and start servers
 (`server.ts`, `vercel.ts`, `main.ts(x)`, `mock-bank-server.ts`, `cli/`) are left out

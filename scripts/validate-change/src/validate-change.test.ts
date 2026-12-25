@@ -44,7 +44,7 @@ const validate = async ({ staged, unstaged = '', failing = [] }: Setup) => {
 
 const STAGED_PAGE = 'M\0packages/web/src/RulesPage.tsx\0';
 const TYPECHECK = 'tsc --pretty -p packages/web/tsconfig.json';
-const LINT = 'eslint --color --no-warn-ignored packages/web/src/RulesPage.tsx';
+const LINT = 'scripts/lint-edit.sh packages/web/src/RulesPage.tsx';
 const FORMATTING = 'prettier --check --ignore-unknown packages/web/src/RulesPage.tsx';
 const UNIT_TESTS = 'vitest run packages/web/src/RulesPage.test.tsx';
 
@@ -57,7 +57,7 @@ test('runs only what the staged files affect', async () => {
   expect(printed).not.toContain('Edited again');
 });
 
-test.each(['tsc', 'eslint', 'prettier', 'vitest'])('shows what’s wrong when %s fails', async (command) => {
+test.each(['tsc', 'scripts/lint-edit.sh', 'prettier', 'vitest'])('shows what’s wrong when %s fails', async (command) => {
   const { isValid, ran, printed } = await validate({ staged: STAGED_PAGE, failing: [command] });
   expect(isValid).toBe(false);
   expect(ran).toEqual([TYPECHECK, LINT, FORMATTING, UNIT_TESTS]);
@@ -73,9 +73,9 @@ test('says when only the closest tests run, and when files changed after staging
 
 test('runs nothing for a deleted document, or for a file with no tests that fails to lint', async () => {
   await expect(validate({ staged: 'D\0README.md\0' })).resolves.toMatchObject({ isValid: true, ran: [] });
-  const { isValid, printed } = await validate({ staged: 'M\0eslint.config.js\0', failing: ['eslint'] });
+  const { isValid, printed } = await validate({ staged: 'M\0eslint.config.js\0', failing: ['scripts/lint-edit.sh'] });
   expect(isValid).toBe(false);
-  expect(printed).toContain('eslint is unhappy');
+  expect(printed).toContain('scripts/lint-edit.sh is unhappy');
 });
 
 test('has nothing to do when nothing is staged', async () => {

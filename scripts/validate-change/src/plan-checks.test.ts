@@ -21,7 +21,7 @@ test.each([
 
 test('lints the staged files that are still there', () => {
   const staged = [{ path: 'scripts/one.mjs' }, { path: 'two.js' }, { path: 'gone.js', isDeleted: true }, { path: 'README.md' }];
-  expect(planQuickChecks(...staged)).toContain('eslint --color --no-warn-ignored scripts/one.mjs two.js');
+  expect(planQuickChecks(...staged)).toContain('scripts/lint-edit.sh scripts/one.mjs two.js');
 });
 
 test('checks the formatting of every staged file that is still there', () => {

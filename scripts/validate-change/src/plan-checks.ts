@@ -42,7 +42,7 @@ const planTypechecks = (paths: string[]): Command[] => {
 
 const planLint = (files: string[]): Command[] => {
   const lintable = files.filter((file) => isLintable(file));
-  return lintable.length === 0 ? [] : [{ name: 'ESLint', command: 'eslint', options: ['--color', '--no-warn-ignored', ...lintable] }];
+  return lintable.length === 0 ? [] : [{ name: 'ESLint', command: 'scripts/lint-edit.sh', options: lintable }];
 };
 
 const planFormatting = (files: string[]): Command[] =>

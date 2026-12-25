@@ -19,14 +19,15 @@ find_settings_changed() {
 }
 
 find_code_changed() {
-  find packages scripts e2e \( -name node_modules -o -name dist \) -prune -o -name '*.ts*' -newer "$LAST_RUN" ! -path "$1" -print
+  find packages scripts e2e \( -name node_modules -o -name dist \) -prune -o -name '*.ts*' -newer "$LAST_RUN" -print
 }
 
-EDITED="${1#"$PWD"/}"
+EDITED=$(printf '%s\n' "$@" | sed "s|^$PWD/||")
 if [ ! -f "$LAST_RUN" ] || [ -n "$(find_settings_changed)" ]; then
   node_modules/.bin/eslint_d restart
 else
-  CHANGED=$(find_code_changed "$EDITED")
+  CHANGED=$(find_code_changed)
+  [ "$CHANGED" != "$EDITED" ] || CHANGED=
   if [ "$(grep -c . <<<"$CHANGED")" -gt "$MOST_FILES_TO_REFRESH" ]; then
     node_modules/.bin/eslint_d restart
   elif [ -n "$CHANGED" ]; then
@@ -38,7 +39,7 @@ OUTPUT=$(lint ${EDITED:-$FILES_TO_WARM_UP} 2>&1)
 STATUS=$?
 if grep -qE "$MISSING_TYPES" <<<"$OUTPUT"; then
   node_modules/.bin/eslint_d restart
-  OUTPUT=$(lint "$EDITED" 2>&1)
+  OUTPUT=$(lint ${EDITED:-$FILES_TO_WARM_UP} 2>&1)
   STATUS=$?
 fi
 
