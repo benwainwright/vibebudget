@@ -15,7 +15,7 @@ interface AddPartInput {
 }
 
 export class SplitsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -44,7 +44,7 @@ export class SplitsStore {
       .values({ id: id(), transactionId: transaction.id, ...split, transferAccountId, transferId, sortOrder });
   }
 
-  async withSplits(transactions: Transaction[]): Promise<Transaction[]> {
+  public async withSplits(transactions: Transaction[]): Promise<Transaction[]> {
     const split = transactions.filter((transaction) => transaction.categoryId === SPLIT_CATEGORY_ID).map((transaction) => transaction.id);
     if (split.length === 0) return transactions;
     const rows = await this.database
@@ -60,7 +60,7 @@ export class SplitsStore {
     }));
   }
 
-  async breakSplitTransfers(transactionId: string, keep?: string): Promise<void> {
+  public async breakSplitTransfers(transactionId: string, keep?: string): Promise<void> {
     const parts = await this.database
       .select({ transferId: schema.transactionSplits.transferId })
       .from(schema.transactionSplits)
@@ -70,7 +70,7 @@ export class SplitsStore {
     }
   }
 
-  async undoSplit(transactionId: string, keep?: string): Promise<void> {
+  public async undoSplit(transactionId: string, keep?: string): Promise<void> {
     await this.breakSplitTransfers(transactionId, keep);
     await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
     await this.database
@@ -79,7 +79,7 @@ export class SplitsStore {
       .where(eq(schema.transactions.id, transactionId));
   }
 
-  async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
+  public async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
     const existing = await this.repository.transactions.transactionRow(transactionId);
     await this.requireCanSplit(existing, splits);
     await this.repository.transfers.breakTransfer(existing);
@@ -95,7 +95,7 @@ export class SplitsStore {
     return first as Transaction;
   }
 
-  async clearSplits(transactionId: string): Promise<void> {
+  public async clearSplits(transactionId: string): Promise<void> {
     await this.breakSplitTransfers(transactionId);
     await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
   }

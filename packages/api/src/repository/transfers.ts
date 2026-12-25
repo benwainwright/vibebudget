@@ -19,7 +19,7 @@ interface ImportedSideInput {
 }
 
 export class TransfersStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -45,7 +45,7 @@ export class TransfersStore {
     return candidates.toSorted((first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date))[0];
   }
 
-  async transferCategory(accountId: string): Promise<string> {
+  public async transferCategory(accountId: string): Promise<string> {
     const [account] = await this.database
       .select({ spentOn: schema.accounts.spentOn })
       .from(schema.accounts)
@@ -53,7 +53,7 @@ export class TransfersStore {
     return account?.spentOn ?? TRANSFER_CATEGORY_ID;
   }
 
-  async otherSide({ row, amount, payee, toAccountId }: OtherSideInput): Promise<string> {
+  public async otherSide({ row, amount, payee, toAccountId }: OtherSideInput): Promise<string> {
     const match = await this.importedSide({ row, amount, toAccountId });
     const side = { categoryId: await this.transferCategory(row.accountId), transferAccountId: row.accountId, transferId: row.id };
     if (match) {
@@ -75,7 +75,7 @@ export class TransfersStore {
     return otherId;
   }
 
-  async dropSide(sideId: string): Promise<void> {
+  public async dropSide(sideId: string): Promise<void> {
     const [side] = (await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, sideId))) as [TransactionRow];
     if (side.madeForTransfer) {
       await this.database.delete(schema.transactions).where(eq(schema.transactions.id, side.id));
@@ -87,7 +87,7 @@ export class TransfersStore {
     }
   }
 
-  async breakTransfer(row: TransactionRow): Promise<void> {
+  public async breakTransfer(row: TransactionRow): Promise<void> {
     if (row.transferId === null) return;
     const [other] = (await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
       TransactionRow,
@@ -100,7 +100,7 @@ export class TransfersStore {
     else await this.dropSide(other.id);
   }
 
-  async makeTransfer(transactionId: string, toAccountId: string): Promise<void> {
+  public async makeTransfer(transactionId: string, toAccountId: string): Promise<void> {
     const row = await this.repository.transactions.transactionRow(transactionId);
     const categoryId = await this.transferCategory(toAccountId);
     if (row.transferId !== null && row.transferAccountId === toAccountId) {
@@ -118,7 +118,7 @@ export class TransfersStore {
       .where(eq(schema.transactions.id, transactionId));
   }
 
-  async spentInPot({ transferAccountId }: TransactionRow): Promise<boolean> {
+  public async spentInPot({ transferAccountId }: TransactionRow): Promise<boolean> {
     return transferAccountId !== null && (await this.transferCategory(transferAccountId)) !== TRANSFER_CATEGORY_ID;
   }
 }

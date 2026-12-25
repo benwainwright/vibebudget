@@ -78,7 +78,7 @@ interface PageTransactionsInput {
 }
 
 export class TransactionsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -144,13 +144,13 @@ export class TransactionsStore {
       .orderBy(...NEWEST_FIRST);
   }
 
-  async transactionRow(transactionId: string): Promise<TransactionRow> {
+  public async transactionRow(transactionId: string): Promise<TransactionRow> {
     const [row] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
     if (!row) throw new NotFoundError('Transaction', transactionId);
     return row;
   }
 
-  async listTags(): Promise<TagCount[]> {
+  public async listTags(): Promise<TagCount[]> {
     const tag = sql<string>`unnest(${schema.transactions.tags})`.as('tag');
     const tagged = this.database.select({ tag }).from(schema.transactions).as('tagged');
     const rows = await this.database
@@ -161,11 +161,11 @@ export class TransactionsStore {
     return rows;
   }
 
-  async searchable(filter: TransactionFilter): Promise<Transaction[]> {
+  public async searchable(filter: TransactionFilter): Promise<Transaction[]> {
     return this.repository.splits.withSplits(await this.listTransactions(filter));
   }
 
-  async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {
+  public async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {
     const conditions = transactionConditions(filter);
     const rows = await this.database
       .select()
@@ -175,7 +175,7 @@ export class TransactionsStore {
     return rows.map((row) => toTransaction(row));
   }
 
-  async scheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {
+  public async scheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {
     const rows = await this.database
       .select()
       .from(schema.transactions)
@@ -196,7 +196,7 @@ export class TransactionsStore {
     return rows.map((row) => toTransaction(row));
   }
 
-  async pageTransactions({
+  public async pageTransactions({
     filter,
     limit,
     cursor,
@@ -219,12 +219,15 @@ export class TransactionsStore {
     return { items: await this.withBalances(items), nextCursor };
   }
 
-  async getTransaction(transactionId: string): Promise<Transaction> {
+  public async getTransaction(transactionId: string): Promise<Transaction> {
     const [first] = await this.repository.splits.withSplits([toTransaction(await this.transactionRow(transactionId))]);
     return first as Transaction;
   }
 
-  async ledgerSince(accountId: string, date: string): Promise<{ importId: string | null; date: string; amount: number; payee: string }[]> {
+  public async ledgerSince(
+    accountId: string,
+    date: string,
+  ): Promise<{ importId: string | null; date: string; amount: number; payee: string }[]> {
     return this.database
       .select({
         importId: schema.transactions.importId,
@@ -236,7 +239,7 @@ export class TransactionsStore {
       .where(and(eq(schema.transactions.accountId, accountId), gte(schema.transactions.date, date)));
   }
 
-  async toCategorise(month: Month): Promise<ToCategorise[]> {
+  public async toCategorise(month: Month): Promise<ToCategorise[]> {
     const [transactions, pending] = await Promise.all([this.uncategorised(month), this.uncategorisedPending()]);
     return [
       ...transactions.map(({ id, ...row }) => ({ key: id, importId: null, ...row })),
@@ -244,7 +247,7 @@ export class TransactionsStore {
     ];
   }
 
-  async recentTransactions(limit: number, today: IsoDate): Promise<RecentTransaction[]> {
+  public async recentTransactions(limit: number, today: IsoDate): Promise<RecentTransaction[]> {
     const start = await this.repository.assignments.budgetStart(today);
     const [latest, waiting, pending] = await Promise.all([
       this.latest(limit),

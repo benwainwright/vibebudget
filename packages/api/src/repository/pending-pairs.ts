@@ -10,12 +10,12 @@ import type { Repository } from './index.ts';
 const isSameDirection = (first: { amount: number }, second: { amount: number }) => first.amount < 0 === second.amount < 0;
 
 export class PendingPairsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
-  async pendingTaken(): Promise<Map<string, TransactionRow>> {
+  public async pendingTaken(): Promise<Map<string, TransactionRow>> {
     const rows = await this.database
       .select()
       .from(schema.transactions)
@@ -23,7 +23,7 @@ export class PendingPairsStore {
     return new Map(rows.map((row) => [pendingKey({ accountId: row.accountId, importId: row.pendingImportId as string }), row]));
   }
 
-  async pairPendingByItself(accountId: string): Promise<void> {
+  public async pairPendingByItself(accountId: string): Promise<void> {
     const rows = await this.database
       .select()
       .from(schema.transactions)
@@ -54,7 +54,7 @@ export class PendingPairsStore {
     }
   }
 
-  async pendingPairOptions(typedId: string): Promise<PendingTransaction[]> {
+  public async pendingPairOptions(typedId: string): Promise<PendingTransaction[]> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const taken = await this.pendingTaken();
     const distance = (payment: PendingTransaction) => pairDistance(typed, { ...payment, payee: originalPayee(payment) });
@@ -65,7 +65,7 @@ export class PendingPairsStore {
       .slice(0, SHOWN_PAIR_OPTIONS);
   }
 
-  async pairWithPending(typedId: string, { accountId, importId }: PendingKey): Promise<Transaction> {
+  public async pairWithPending(typedId: string, { accountId, importId }: PendingKey): Promise<Transaction> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const pending = await this.repository.pending.listPending(accountId);
     const payment = pending.find((row) => row.importId === importId);

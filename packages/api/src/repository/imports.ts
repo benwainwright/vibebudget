@@ -39,7 +39,7 @@ function closestSide(transaction: ImportedTransaction, sides: readonly Transacti
 }
 
 export class ImportsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -186,7 +186,7 @@ export class ImportsStore {
     ];
   }
 
-  async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
+  public async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
     if (importIds.length === 0) return new Set();
     const rows = await this.database
       .select({ importId: schema.transactions.importId })
@@ -195,21 +195,24 @@ export class ImportsStore {
     return new Set(rows.map((row) => row.importId as string));
   }
 
-  async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
+  public async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
     const added = await this.importNew(accountId, imported);
     return added.length;
   }
 
-  async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+  public async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
     const wanted = await this.settle(accountId, imported);
     return this.addNew(accountId, await this.claimTransferSides(accountId, wanted));
   }
 
-  async importSpending(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+  public async importSpending(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
     return this.addNew(accountId, await this.settle(accountId, imported));
   }
 
-  async insertFromBank(accountId: string, transactions: readonly ImportedTransaction[]): Promise<{ id: string; importId: string }[]> {
+  public async insertFromBank(
+    accountId: string,
+    transactions: readonly ImportedTransaction[],
+  ): Promise<{ id: string; importId: string }[]> {
     const inserted = await this.database
       .insert(schema.transactions)
       .values(
@@ -227,7 +230,7 @@ export class ImportsStore {
     return inserted as { id: string; importId: string }[];
   }
 
-  async settlePending(accountId: string, importId: string): Promise<Transaction> {
+  public async settlePending(accountId: string, importId: string): Promise<Transaction> {
     const pending = await this.repository.pending.listPending(accountId);
     const payment = pending.find((candidate) => candidate.importId === importId);
     if (!payment) throw new NotFoundError('Pending payment', importId);

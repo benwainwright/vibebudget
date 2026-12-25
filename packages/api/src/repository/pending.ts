@@ -71,7 +71,7 @@ const amongImports = (
 ) => and(eq(table.accountId, accountId), inArray(table.importId, importIds));
 
 export class PendingStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -135,7 +135,7 @@ export class PendingStore {
     return pending.find((payment) => payment.importId === importId) as PendingTransaction;
   }
 
-  async listPending(accountId?: string): Promise<PendingTransaction[]> {
+  public async listPending(accountId?: string): Promise<PendingTransaction[]> {
     const [rows, taken] = await Promise.all([
       this.database
         .select()
@@ -152,7 +152,7 @@ export class PendingStore {
     });
   }
 
-  async pendingChoices(accountId: string): Promise<Map<string, PendingChoice>> {
+  public async pendingChoices(accountId: string): Promise<Map<string, PendingChoice>> {
     const categories = await this.repository.categories.listCategories();
     const categoryIds = new Set(categories.map((category) => category.id));
     const choices = new Map<string, PendingChoice>();
@@ -167,12 +167,12 @@ export class PendingStore {
     return choices;
   }
 
-  async oldestPending(): Promise<Map<string, IsoDate>> {
+  public async oldestPending(): Promise<Map<string, IsoDate>> {
     const pending = await this.listPending();
     return new Map(pending.map((payment) => [payment.accountId, payment.date]));
   }
 
-  async replacePending(accountId: string, incoming: readonly ImportedTransaction[]): Promise<void> {
+  public async replacePending(accountId: string, incoming: readonly ImportedTransaction[]): Promise<void> {
     const { pendingTransactions } = schema;
     const pending = await this.notYetBooked(accountId, incoming);
     const earlier = await this.listPending(accountId);
@@ -187,7 +187,7 @@ export class PendingStore {
     await this.repository.pendingPairs.pairPendingByItself(accountId);
   }
 
-  async savePending(accountId: string, payment: ImportedTransaction): Promise<void> {
+  public async savePending(accountId: string, payment: ImportedTransaction): Promise<void> {
     const { pendingTransactions } = schema;
     const unbooked = await this.notYetBooked(accountId, [payment]);
     if (unbooked.length === 0) return;
@@ -203,7 +203,7 @@ export class PendingStore {
     await this.repository.pendingPairs.pairPendingByItself(accountId);
   }
 
-  async pendingSpending(): Promise<PendingSpending[]> {
+  public async pendingSpending(): Promise<PendingSpending[]> {
     const [payments, accounts] = await Promise.all([
       this.listPending(),
       this.database.select({ id: schema.accounts.id }).from(schema.accounts).where(eq(schema.accounts.onBudget, true)),
@@ -220,7 +220,7 @@ export class PendingStore {
     });
   }
 
-  async spentCategories(accountId: string, importId: string): Promise<string[]> {
+  public async spentCategories(accountId: string, importId: string): Promise<string[]> {
     const { transactions, transactionSplits } = schema;
     const [settled, pending] = await Promise.all([
       this.database
@@ -236,7 +236,7 @@ export class PendingStore {
     ].filter(isSpending);
   }
 
-  async removePending(accountId: string, importId: string): Promise<void> {
+  public async removePending(accountId: string, importId: string): Promise<void> {
     await this.database
       .update(schema.transactions)
       .set({ pendingImportId: null })
@@ -252,7 +252,7 @@ export class PendingStore {
       .where(and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, importId)));
   }
 
-  async categorisePending({ accountId, importId, choice }: CategorisePendingInput): Promise<PendingTransaction> {
+  public async categorisePending({ accountId, importId, choice }: CategorisePendingInput): Promise<PendingTransaction> {
     const { pendingTransactions } = schema;
     const payment = { accountId, importId };
     const [row] = await this.database.select().from(pendingTransactions).where(ofPayment(payment));

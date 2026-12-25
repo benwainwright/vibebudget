@@ -10,19 +10,19 @@ const { scenarios } = schema;
 const COLUMNS = { id: scenarios.id, name: scenarios.name, overlay: scenarios.overlay };
 
 export class ScenariosStore {
-  constructor(private readonly database: Database) {}
+  public constructor(private readonly database: Database) {}
 
-  async listScenarios(): Promise<Scenario[]> {
+  public async listScenarios(): Promise<Scenario[]> {
     return this.database.select(COLUMNS).from(scenarios).orderBy(asc(scenarios.createdAt), asc(scenarios.name));
   }
 
-  async getScenario(scenarioId: string): Promise<Scenario> {
+  public async getScenario(scenarioId: string): Promise<Scenario> {
     const [row] = await this.database.select(COLUMNS).from(scenarios).where(eq(scenarios.id, scenarioId));
     if (!row) throw new NotFoundError('Scenario', scenarioId);
     return row;
   }
 
-  async createScenario(input: ScenarioInput): Promise<Scenario> {
+  public async createScenario(input: ScenarioInput): Promise<Scenario> {
     const [row] = await this.database
       .insert(scenarios)
       .values({ id: id(), ...input })
@@ -30,13 +30,13 @@ export class ScenariosStore {
     return row as Scenario;
   }
 
-  async updateScenario(scenarioId: string, input: ScenarioInput): Promise<Scenario> {
+  public async updateScenario(scenarioId: string, input: ScenarioInput): Promise<Scenario> {
     const [row] = await this.database.update(scenarios).set(input).where(eq(scenarios.id, scenarioId)).returning(COLUMNS);
     if (!row) throw new NotFoundError('Scenario', scenarioId);
     return row;
   }
 
-  async deleteScenario(scenarioId: string): Promise<void> {
+  public async deleteScenario(scenarioId: string): Promise<void> {
     const deleted = await this.database.delete(scenarios).where(eq(scenarios.id, scenarioId)).returning({ id: scenarios.id });
     if (deleted.length === 0) throw new NotFoundError('Scenario', scenarioId);
   }

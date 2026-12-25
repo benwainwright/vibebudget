@@ -77,7 +77,7 @@ export class AutoBudgeter {
   private readonly now: () => Date;
   private readonly warnings: Warnings;
 
-  constructor({ repository, pots, now, warnings }: AutoBudgeterParts) {
+  public constructor({ repository, pots, now, warnings }: AutoBudgeterParts) {
     this.repository = repository;
     this.pots = pots;
     this.now = now;
@@ -150,7 +150,7 @@ export class AutoBudgeter {
     );
   }
 
-  async run(): Promise<AutoBudgetRun> {
+  public async run(): Promise<AutoBudgetRun> {
     return this.inTurn(
       () => this.runNow({ kind: 'manual' }),
       () => {
@@ -159,14 +159,14 @@ export class AutoBudgeter {
     );
   }
 
-  async beforeSync(): Promise<BeforeSync | null> {
+  public async beforeSync(): Promise<BeforeSync | null> {
     const { autoBudgetOnIncome } = await this.pots.settings();
     if (!autoBudgetOnIncome) return null;
     const { budget, paid } = await this.input();
     return { transactions: budget.transactions, paid };
   }
 
-  async afterSync({ results, via, origin, before }: AfterSyncInput): Promise<AutoBudgetRun | null> {
+  public async afterSync({ results, via, origin, before }: AfterSyncInput): Promise<AutoBudgetRun | null> {
     if (!before) return null;
     const income = results.flatMap((result) => result.income ?? []);
     const overfunded = income.length === 0 ? await this.overfundedSince(before) : [];
@@ -178,7 +178,7 @@ export class AutoBudgeter {
     return run;
   }
 
-  async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
+  public async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
     const [rows, seen] = await Promise.all([
       this.repository.autoBudgetRuns.recentAutoBudgetRuns(SHOWN_RUNS),
       this.repository.settings.getSetting<string>(SEEN_KEY),
@@ -188,7 +188,7 @@ export class AutoBudgeter {
     return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter((run) => isUnseen(run)).length };
   }
 
-  async markSeen(startedAt: string): Promise<void> {
+  public async markSeen(startedAt: string): Promise<void> {
     const seen = await this.repository.settings.getSetting<string>(SEEN_KEY);
     if (seen === null || startedAt > seen) await this.repository.settings.setSetting(SEEN_KEY, startedAt);
   }

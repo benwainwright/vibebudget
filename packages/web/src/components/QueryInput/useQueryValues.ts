@@ -1,0 +1,23 @@
+import type { Transaction } from '@budget/core';
+import type { ValueField } from './suggest.ts';
+import { usePayees, useCategories, useAccounts, useTags, useRecurring } from '../../queries/use-queries.ts';
+import { searchValues } from './search-values.ts';
+
+export function useQueryValues(rows: readonly Transaction[] = [], { rule = false } = {}): (field: ValueField) => string[] {
+  const payees = usePayees();
+  const categories = useCategories();
+  const accounts = useAccounts();
+  const tags = useTags();
+  const schedules = useRecurring();
+  return (field) => {
+    const values = searchValues(field, {
+      payees: payees.data,
+      categories: categories.data?.categories,
+      accounts: accounts.data,
+      tags: tags.data,
+      schedules: schedules.data,
+      rows,
+    });
+    return rule && field === 'category' ? values.filter((value) => !['none', 'Transfer', 'Split'].includes(value)) : values;
+  };
+}

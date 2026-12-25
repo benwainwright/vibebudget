@@ -1,9 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Providers } from '../src/App.tsx';
-import { tokenStore } from '../src/api.ts';
-import { PushSwitch, stopPush } from '../src/components/PushSwitch.tsx';
+import { Providers } from '../src/app/Providers/Providers.tsx';
+import { tokenStore } from '../src/api/token-store.ts';
+import { PushSwitch } from '../src/components/PushSwitch/PushSwitch.tsx';
+import { stopPush } from '../src/lib/push.ts';
 import { mockApi } from './harness.tsx';
 
 const json = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };

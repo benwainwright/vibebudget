@@ -54,7 +54,7 @@ interface AddToHistoryStartInput {
 }
 
 export class StatementsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -96,7 +96,7 @@ export class StatementsStore {
     return historyId;
   }
 
-  async missingFromStatement(accountId: string, rows: readonly StatementRow[]) {
+  public async missingFromStatement(accountId: string, rows: readonly StatementRow[]) {
     const [kept, deleted, pending] = await Promise.all([
       this.importIdsIn(schema.transactions, accountId),
       this.importIdsIn(schema.deletedImports, accountId),
@@ -111,7 +111,7 @@ export class StatementsStore {
     };
   }
 
-  async addEarlierPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<number> {
+  public async addEarlierPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<number> {
     if (moves.length === 0) return 0;
     const historyId = await this.earlierPotsAccount(accountId);
     for (let start = 0; start < moves.length; start += IMPORT_BATCH) {
@@ -122,7 +122,7 @@ export class StatementsStore {
     return moves.length;
   }
 
-  async adjustStartingBalance({ accountId, by, today }: { accountId: string; by: number; today: string }): Promise<void> {
+  public async adjustStartingBalance({ accountId, by, today }: { accountId: string; by: number; today: string }): Promise<void> {
     const { transactions } = schema;
     const where = startingBalanceOf(accountId);
     const [existing] = await this.database.select().from(transactions).where(where);

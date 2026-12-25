@@ -67,7 +67,6 @@ Do not report work as deployed until deployment is verified.
 
 ### Architecture
 
-- Co-locate unit tests with the units under test.
 - Extract useful abstractions from meaningful duplication.
 - Avoid speculative abstractions.
 - Prefer composition over inheritance.

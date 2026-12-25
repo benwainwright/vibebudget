@@ -65,7 +65,7 @@ export class MonzoProvider {
   private readonly access: MonzoAccess;
   private readonly now: () => number;
 
-  constructor({ client, tokens, now = Date.now }: MonzoProviderParts) {
+  public constructor({ client, tokens, now = Date.now }: MonzoProviderParts) {
     this.client = client;
     this.access = new MonzoAccess({ client, tokens, now });
     this.now = now;
@@ -84,7 +84,7 @@ export class MonzoProvider {
     }
   }
 
-  startLink(input: { reference: string; redirectUrl: string; now: Date }) {
+  public startLink(input: { reference: string; redirectUrl: string; now: Date }) {
     return {
       url: this.client.authorizeUrl({ redirectUri: input.redirectUrl, state: input.reference }),
       externalId: input.redirectUrl,
@@ -93,7 +93,7 @@ export class MonzoProvider {
     };
   }
 
-  async completeLink(input: {
+  public async completeLink(input: {
     reference: string;
     externalId: string;
     code: string | undefined;
@@ -116,7 +116,7 @@ export class MonzoProvider {
     };
   }
 
-  async read({ accountId, dateFrom, linkId }: ReadInput): Promise<AccountReading> {
+  public async read({ accountId, dateFrom, linkId }: ReadInput): Promise<AccountReading> {
     const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
     const [{ balance }, listed] = await this.access.whileApproved(linkId, (token) =>
       Promise.all([this.client.balance(token, accountId), this.client.transactions({ accessToken: token, accountId, since })]),
@@ -138,25 +138,25 @@ export class MonzoProvider {
     };
   }
 
-  async accessToken(accountId: string, linkId: string): Promise<string> {
+  public async accessToken(accountId: string, linkId: string): Promise<string> {
     return this.access.whileApproved(linkId, async (token) => {
       await this.client.balance(token, accountId);
       return token;
     });
   }
 
-  async mainBalance(accountId: string, linkId: string): Promise<number> {
+  public async mainBalance(accountId: string, linkId: string): Promise<number> {
     const { balance } = await this.access.whileApproved(linkId, (token) => this.client.balance(token, accountId));
     return balance;
   }
 
-  async pots(accountId: string, linkId: string): Promise<Pot[]> {
+  public async pots(accountId: string, linkId: string): Promise<Pot[]> {
     const pots = await this.allPots(accountId, linkId);
     const kept = pots.filter((pot) => !pot.deleted);
     return kept.map(({ id, name, balance }) => ({ id, name, balance }));
   }
 
-  async allPots(accountId: string, linkId: string): Promise<(Pot & { deleted: boolean })[]> {
+  public async allPots(accountId: string, linkId: string): Promise<(Pot & { deleted: boolean })[]> {
     const pots = await this.access.whileApproved(linkId, (token) => this.client.pots(token, accountId));
     const kept = pots.filter((pot) => !pot.deleted);
     if (kept.length === 0)
@@ -164,7 +164,7 @@ export class MonzoProvider {
     return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: deleted }));
   }
 
-  async potPayments({ pot, since, linkId }: PotPaymentsInput): Promise<PotPayments | null> {
+  public async potPayments({ pot, since, linkId }: PotPaymentsInput): Promise<PotPayments | null> {
     const transactions = await this.potTransactions({ pot, since, linkId });
     if (transactions === null) return null;
     const cards = transactions.filter((transaction) => isCardPayment(transaction));
@@ -183,11 +183,11 @@ export class MonzoProvider {
     return potPaymentsIn({ cards, potId: pot.id, stuckBefore: this.now() - PENDING_DAYS * MS_PER_DAY });
   }
 
-  async movePot({ accountId, linkId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
+  public async movePot({ accountId, linkId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
     await this.access.whileApproved(linkId, (token) => this.client.movePot(token, { potId, accountId, amount, dedupeId }));
   }
 
-  async ensureWebhook({ accountId, linkId, url }: { accountId: string; linkId: string; url: string }): Promise<WebhookChanges> {
+  public async ensureWebhook({ accountId, linkId, url }: { accountId: string; linkId: string; url: string }): Promise<WebhookChanges> {
     return this.access.whileApproved(linkId, async (token) => {
       const existing = await this.client.webhooks(token, accountId);
       const old = existing.filter((candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH));

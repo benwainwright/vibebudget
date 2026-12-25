@@ -18,9 +18,9 @@ Object.defineProperty(globalThis, 'matchMedia', {
   }),
 });
 globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  public observe() {}
+  public unobserve() {}
+  public disconnect() {}
 };
 Element.prototype.scrollIntoView = () => undefined;
 HTMLElement.prototype.scrollIntoView = () => undefined;

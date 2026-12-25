@@ -7,7 +7,7 @@ import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { Database } from '../db/client.ts';
 
 export class PotsStore {
-  constructor(private readonly database: Database) {}
+  public constructor(private readonly database: Database) {}
 
   private async countAsTransfers(accountId: string): Promise<void> {
     await this.database.update(schema.accounts).set({ spentOn: null, onBudget: true }).where(eq(schema.accounts.id, accountId));
@@ -55,7 +55,7 @@ export class PotsStore {
     return ledger.slice(balances.lastIndexOf(0) + 1).map((row) => row.id);
   }
 
-  async potAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
+  public async potAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
     const rows = await this.database
       .select({
         id: schema.accounts.id,
@@ -69,7 +69,10 @@ export class PotsStore {
     return new Map(rows.map((row) => [row.potId as string, { ...row, createdAt: toIso(row.createdAt) } as PotAccountRow]));
   }
 
-  async savePotAccount(parent: { id: string; bankLinkId: string; currency: string }, pot: { id: string; name: string; deleted: boolean }) {
+  public async savePotAccount(
+    parent: { id: string; bankLinkId: string; currency: string },
+    pot: { id: string; name: string; deleted: boolean },
+  ) {
     const values = { name: pot.name, closed: pot.deleted, bankLinkId: parent.bankLinkId };
     const [existing] = await this.database
       .select({ id: schema.accounts.id })
@@ -86,7 +89,7 @@ export class PotsStore {
     return accountId;
   }
 
-  async requirePotToHold(potId: string | null | undefined): Promise<void> {
+  public async requirePotToHold(potId: string | null | undefined): Promise<void> {
     if (potId === null || potId === undefined) return;
     const [spent] = await this.database
       .select({ name: schema.accounts.name })
@@ -95,7 +98,7 @@ export class PotsStore {
     if (spent) throw new BadRequestError(`Money put in ${spent.name} counts as spent, so it can’t hold the budget’s money`);
   }
 
-  async setPotSpending(accountId: string, categoryId: string | null): Promise<void> {
+  public async setPotSpending(accountId: string, categoryId: string | null): Promise<void> {
     const [pot] = await this.database.select().from(schema.accounts).where(eq(schema.accounts.id, accountId));
     if (!pot) throw new NotFoundError('Account', accountId);
     if (pot.potOf === null) throw new BadRequestError('Only money put in a pot can count as spent');
@@ -104,7 +107,7 @@ export class PotsStore {
     else await this.countAsSpent(pot, categoryId);
   }
 
-  async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {
+  public async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {
     const [row] = await this.database
       .insert(schema.potTransfers)
       .values({ id: id(), ...transfer })
@@ -112,7 +115,7 @@ export class PotsStore {
     return row as PotTransferRecord;
   }
 
-  async donePotMoves(potId: string, start: string): Promise<string[]> {
+  public async donePotMoves(potId: string, start: string): Promise<string[]> {
     const { potTransfers } = schema;
     const rows = await this.database
       .select({ dedupeId: potTransfers.dedupeId })
@@ -122,7 +125,7 @@ export class PotsStore {
     return rows.map((row) => row.dedupeId);
   }
 
-  async recentPotTransfers(limit: number): Promise<PotTransferRecord[]> {
+  public async recentPotTransfers(limit: number): Promise<PotTransferRecord[]> {
     return await this.database
       .select()
       .from(schema.potTransfers)

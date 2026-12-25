@@ -11,7 +11,7 @@ interface RecordInput {
 }
 
 export class WebhookPayments {
-  constructor(
+  public constructor(
     private readonly repository: Repository,
     private readonly automation: Automation,
   ) {}
@@ -27,7 +27,7 @@ export class WebhookPayments {
     return potMoves({ fetched: [payment], pots })[0];
   }
 
-  async record({ accountId, payment, settled }: RecordInput): Promise<SyncResult | null> {
+  public async record({ accountId, payment, settled }: RecordInput): Promise<SyncResult | null> {
     const categorised = await this.categorise(accountId, payment);
     if (!categorised) return null;
     if (!settled) {

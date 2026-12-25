@@ -2,11 +2,11 @@ import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class ScenarioEditor extends Component {
-  get grid(): Locator {
+  public get grid(): Locator {
     return this.page.getByRole('table', { name: 'What each category needs' });
   }
 
-  amount(category: string, month: number): Locator {
+  public amount(category: string, month: number): Locator {
     return this.grid
       .getByRole('row')
       .filter({ has: this.page.getByRole('cell', { name: category, exact: true }) })
@@ -14,36 +14,36 @@ export class ScenarioEditor extends Component {
       .nth(month);
   }
 
-  async create() {
+  public async create() {
     await this.page.getByRole('button', { name: 'Create scenario' }).click();
     await expect(this.grid).toBeVisible();
     await this.settled();
   }
 
-  async edit() {
+  public async edit() {
     await this.page.getByRole('button', { name: 'Edit scenario' }).click();
     await expect(this.grid).toBeVisible();
     await this.settled();
   }
 
-  async fill(fields: Record<string, string>) {
+  public async fill(fields: Record<string, string>) {
     const form = this.page.getByRole('dialog').last();
     for (const [label, value] of Object.entries(fields)) await form.getByLabel(label, { exact: true }).fill(value);
   }
 
-  async press(name: string) {
+  public async press(name: string) {
     await this.settled();
     await this.page.getByRole('dialog').last().getByRole('button', { name, exact: true }).click();
     await this.settled();
   }
 
-  async save(name: string) {
+  public async save(name: string) {
     await this.page.getByRole('dialog').getByLabel('Name', { exact: true }).fill(name);
     await this.press('Save scenario');
     await expect(this.grid).toBeHidden();
   }
 
-  async forecast(name: string) {
+  public async forecast(name: string) {
     await this.pick({ within: this.page, label: 'Forecast of', name });
   }
 }

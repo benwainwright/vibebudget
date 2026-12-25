@@ -2,29 +2,29 @@ import { expect, type Locator } from '@playwright/test';
 import { Component, queryBox } from './component.ts';
 
 export class ScheduledPage extends Component {
-  async goto() {
+  public async goto() {
     await this.page.goto('/settings/scheduled');
   }
 
-  schedule(name: string): Locator {
+  public schedule(name: string): Locator {
     return this.page.getByTestId(`recurring-${name}`);
   }
 
-  scheduleNames() {
+  public scheduleNames() {
     return this.names(this.page, 'recurring-');
   }
 
-  async add() {
+  public async add() {
     await this.page.getByRole('button', { name: 'Add scheduled transaction' }).click();
     return this.form('Add scheduled transaction');
   }
 
-  async edit(name: string) {
+  public async edit(name: string) {
     await this.page.getByRole('button', { name: `Edit ${name}` }).click();
     return this.form('Edit scheduled transaction');
   }
 
-  async scheduleFound(name: string) {
+  public async scheduleFound(name: string) {
     await this.page.getByRole('button', { name: 'Find possible schedules' }).click();
     await this.dialog('Possible scheduled transactions')
       .getByTestId(`suggestion-${name}`)
@@ -33,7 +33,7 @@ export class ScheduledPage extends Component {
     return this.form('Add scheduled transaction');
   }
 
-  form(name: string) {
+  public form(name: string) {
     const dialog = this.dialog(name);
     return {
       dialog,
@@ -55,28 +55,28 @@ export class ScheduledPage extends Component {
     };
   }
 
-  async matches(name: string, count: string) {
+  public async matches(name: string, count: string) {
     await this.schedule(name).getByRole('link', { name: count }).click();
   }
 
-  async moveUp(name: string) {
+  public async moveUp(name: string) {
     await this.dragUp(this.page, name);
   }
 
-  async cancel(name: string) {
+  public async cancel(name: string) {
     await this.page.getByRole('button', { name: `Cancel ${name}` }).click();
     await this.page.locator('.ant-popover').getByRole('button', { name: 'Cancel it' }).click();
   }
 
-  async toggleInactive() {
+  public async toggleInactive() {
     await this.page.getByLabel('Show inactive').click();
   }
 
-  async sortBy(column: string) {
+  public async sortBy(column: string) {
     await this.page.getByRole('columnheader', { name: column }).click();
   }
 
-  async delete(name: string) {
+  public async delete(name: string) {
     await this.page.getByRole('button', { name: `Delete ${name}` }).click();
     await this.page.locator('.ant-popover').getByRole('button', { name: 'Delete' }).click();
   }

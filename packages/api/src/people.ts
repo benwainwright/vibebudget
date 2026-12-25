@@ -31,7 +31,7 @@ export class People {
   private readonly db: Database;
   private readonly appPassword: string;
 
-  constructor({ db, appPassword, authSecret }: PeopleParts) {
+  public constructor({ db, appPassword, authSecret }: PeopleParts) {
     this.db = db;
     this.appPassword = appPassword;
     this.seal = new Seal('monzo-client', authSecret);
@@ -45,23 +45,23 @@ export class People {
     if (taken && taken.id !== id) throw new BadRequestError(`Someone is already called ${name}`);
   }
 
-  async ensureOwner(name: string): Promise<void> {
+  public async ensureOwner(name: string): Promise<void> {
     await this.db.insert(users).values({ id: OWNER_ID, name, isAdmin: true }).onConflictDoNothing();
   }
 
-  list(): Promise<Person[]> {
+  public list(): Promise<Person[]> {
     return this.db
       .select()
       .from(users)
       .orderBy(sql`${users.id} <> ${OWNER_ID}`, asc(users.createdAt), asc(users.name));
   }
 
-  async find(id: string): Promise<Person | null> {
+  public async find(id: string): Promise<Person | null> {
     const [person] = await this.db.select().from(users).where(eq(users.id, id));
     return person ?? null;
   }
 
-  async signIn(name: string | undefined, password: string): Promise<Person | null> {
+  public async signIn(name: string | undefined, password: string): Promise<Person | null> {
     const [person] = await this.db
       .select()
       .from(users)
@@ -73,13 +73,13 @@ export class People {
     return (await this.hasPassword(person, password)) ? person : null;
   }
 
-  async hasPassword(person: Person, password: string): Promise<boolean> {
+  public async hasPassword(person: Person, password: string): Promise<boolean> {
     return person.passwordHash === null
       ? isOwner(person) && areSecretsEqual(password, this.appPassword)
       : isPasswordCorrect(password, person.passwordHash);
   }
 
-  async add({ name, password, now }: { name: string; password: string; now: Date }): Promise<Person> {
+  public async add({ name, password, now }: { name: string; password: string; now: Date }): Promise<Person> {
     await this.nameIsFree(name);
     const [person] = await this.db
       .insert(users)
@@ -88,13 +88,13 @@ export class People {
     return person as Person;
   }
 
-  async rename(id: string, name: string): Promise<Person> {
+  public async rename(id: string, name: string): Promise<Person> {
     await this.nameIsFree(name, id);
     const [person] = await this.db.update(users).set({ name }).where(eq(users.id, id)).returning();
     return person as Person;
   }
 
-  async setPassword(id: string, password: string): Promise<Person> {
+  public async setPassword(id: string, password: string): Promise<Person> {
     const passwordHash = await hashPassword(password);
     const [person] = await this.db
       .update(users)
@@ -105,7 +105,7 @@ export class People {
     return person;
   }
 
-  async remove(id: string): Promise<void> {
+  public async remove(id: string): Promise<void> {
     const person = await this.find(id);
     if (!person) throw new NotFoundError('User', id);
     if (person.isAdmin) throw new BadRequestError('The admin can’t be removed');
@@ -115,31 +115,31 @@ export class People {
     });
   }
 
-  async setMonzoClient(id: string, credentials: MonzoCredentials): Promise<Person> {
+  public async setMonzoClient(id: string, credentials: MonzoCredentials): Promise<Person> {
     const monzoClient = this.seal.close(JSON.stringify(credentials));
     const [person] = await this.db.update(users).set({ monzoClient }).where(eq(users.id, id)).returning();
     return person as Person;
   }
 
-  monzoClientOf(person: Person): MonzoCredentials | null {
+  public monzoClientOf(person: Person): MonzoCredentials | null {
     const opened = person.monzoClient && this.seal.open(person.monzoClient);
     return opened ? (JSON.parse(opened) as MonzoCredentials) : null;
   }
 
-  budgetOf(person: Person): string | null {
+  public budgetOf(person: Person): string | null {
     return isOwner(person) ? null : budgetSchemaName(person.id);
   }
 
-  summary(person: Person): User {
+  public summary(person: Person): User {
     return { id: person.id, name: person.name, isAdmin: person.isAdmin, createdAt: toIso(person.createdAt) as string };
   }
 
-  async summaries(): Promise<User[]> {
+  public async summaries(): Promise<User[]> {
     const people = await this.list();
     return people.map((person) => this.summary(person));
   }
 
-  me(person: Person): Me {
+  public me(person: Person): Me {
     return {
       ...this.summary(person),
       ownMonzoClient: isOwner(person) ? null : this.monzoClientOf(person) !== null,

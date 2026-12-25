@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { tokenStore } from '../src/api.ts';
+import { tokenStore } from '../src/api/token-store.ts';
 import { mockApi, renderApp, type ApiRequest } from './harness.tsx';
 
 const user = ({ id, name, isAdmin = false }: { id: string; name: string; isAdmin?: boolean }) => ({

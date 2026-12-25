@@ -44,7 +44,7 @@ interface MoneyAgesParts {
 export class MoneyAges {
   private readonly lots = new Map<string, Lot[]>();
 
-  constructor({ assignments, budgeted, today }: MoneyAgesParts) {
+  public constructor({ assignments, budgeted, today }: MoneyAgesParts) {
     const oldestFirst = assignments.toSorted((first, second) => inTextOrder(first.month, second.month));
     const recorded = new Map<string, Lot[]>();
     for (const { categoryId, ...lot } of budgeted) {
@@ -66,14 +66,14 @@ export class MoneyAges {
     }
   }
 
-  budget(categoryId: string, lot: Lot): void {
+  public budget(categoryId: string, lot: Lot): void {
     const lots = this.lots.get(categoryId) ?? [];
     this.lots.set(categoryId, lots);
     if (lot.amount > 0) lots.push(lot);
     else take({ lots, amount: -lot.amount, newest: true, from: ({ month }) => month <= lot.month });
   }
 
-  spend({ categoryId, date, amount, onHand }: { categoryId: string; date: IsoDate; amount: Minor; onHand: Minor }): Spent {
+  public spend({ categoryId, date, amount, onHand }: { categoryId: string; date: IsoDate; amount: Minor; onHand: Minor }): Spent {
     const month = monthOf(date);
     const lots = (this.lots.get(categoryId) ?? [])
       .filter((lot) => lot.amount > 0)

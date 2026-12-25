@@ -30,9 +30,9 @@ interface CreateAccessTokenInput2 {
 }
 
 export class AccessTokensStore {
-  constructor(private readonly database: Database) {}
+  public constructor(private readonly database: Database) {}
 
-  async createAccessToken({ input, now, personId }: CreateAccessTokenInput2): Promise<AccessToken & { token: string }> {
+  public async createAccessToken({ input, now, personId }: CreateAccessTokenInput2): Promise<AccessToken & { token: string }> {
     const token = `${ACCESS_TOKEN_PREFIX}${randomBytes(TOKEN_BYTES).toString('base64url')}.${personId}`;
     const [row] = await this.database
       .insert(schema.accessTokens)
@@ -41,7 +41,7 @@ export class AccessTokensStore {
     return { ...summary(row as NonNullable<typeof row>), token };
   }
 
-  async listAccessTokens(): Promise<AccessToken[]> {
+  public async listAccessTokens(): Promise<AccessToken[]> {
     const rows = await this.database
       .select()
       .from(schema.accessTokens)
@@ -49,7 +49,7 @@ export class AccessTokensStore {
     return rows.map((row) => summary(row));
   }
 
-  async deleteAccessToken(tokenId: string): Promise<void> {
+  public async deleteAccessToken(tokenId: string): Promise<void> {
     const deleted = await this.database
       .delete(schema.accessTokens)
       .where(eq(schema.accessTokens.id, tokenId))
@@ -57,7 +57,7 @@ export class AccessTokensStore {
     if (deleted.length === 0) throw new NotFoundError('Access token', tokenId);
   }
 
-  async useAccessToken(token: string, now: Date): Promise<AccessToken | null> {
+  public async useAccessToken(token: string, now: Date): Promise<AccessToken | null> {
     const [row] = await this.database
       .update(schema.accessTokens)
       .set({ lastUsedAt: now.toISOString() })

@@ -1,11 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
-import { notices } from '../src/notify.ts';
+import { notices } from '../src/notify/notify.ts';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { Providers } from '../src/App.tsx';
+import { Providers } from '../src/app/Providers/Providers.tsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, queries, schedulePotSync } from '../src/queries.ts';
+import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, schedulePotSync } from '../src/pot-sync/schedule-pot-sync.ts';
+import { queries } from '../src/queries/queries.ts';
 import { choose, mockApi, renderApp } from './harness.tsx';
 
 const groups = [

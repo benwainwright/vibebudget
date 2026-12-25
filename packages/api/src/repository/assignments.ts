@@ -12,16 +12,16 @@ interface MoveMoneyInput {
 }
 
 export class AssignmentsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
-  async listAssignments(): Promise<Assignment[]> {
+  public async listAssignments(): Promise<Assignment[]> {
     return this.database.select().from(schema.assignments);
   }
 
-  async getAssigned(month: Month, categoryId: string): Promise<number> {
+  public async getAssigned(month: Month, categoryId: string): Promise<number> {
     const [row] = await this.database
       .select({ amount: schema.assignments.amount })
       .from(schema.assignments)
@@ -29,11 +29,11 @@ export class AssignmentsStore {
     return row?.amount ?? 0;
   }
 
-  async clearAssignments(month: Month): Promise<void> {
+  public async clearAssignments(month: Month): Promise<void> {
     await this.database.delete(schema.assignments).where(eq(schema.assignments.month, month));
   }
 
-  async assign({ month, categoryId, amount }: { month: Month; categoryId: string; amount: number }): Promise<Assignment> {
+  public async assign({ month, categoryId, amount }: { month: Month; categoryId: string; amount: number }): Promise<Assignment> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (amount === 0) {
       await this.database
@@ -48,7 +48,7 @@ export class AssignmentsStore {
     return { month, categoryId, amount };
   }
 
-  async moveMoney({ month, fromCategoryId, toCategoryId, amount }: MoveMoneyInput): Promise<void> {
+  public async moveMoney({ month, fromCategoryId, toCategoryId, amount }: MoveMoneyInput): Promise<void> {
     const sides = (
       [
         [fromCategoryId, -amount],
@@ -60,7 +60,7 @@ export class AssignmentsStore {
       await this.assign({ month, categoryId, amount: (await this.getAssigned(month, categoryId)) + change });
   }
 
-  async budgetStart(today: IsoDate): Promise<Month> {
+  public async budgetStart(today: IsoDate): Promise<Month> {
     const [row] = await this.database.select({ month: sql<string | null>`min(${schema.assignments.month})` }).from(schema.assignments);
     const current = monthOf(today);
     return row?.month && row.month < current ? row.month : current;

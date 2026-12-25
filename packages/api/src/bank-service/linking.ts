@@ -13,7 +13,7 @@ export class Linking {
   private readonly linked: LinkedMonzo;
   private readonly now: () => Date;
 
-  constructor({ repository, linked, now }: LinkingParts) {
+  public constructor({ repository, linked, now }: LinkingParts) {
     this.repository = repository;
     this.linked = linked;
     this.now = now;
@@ -29,7 +29,7 @@ export class Linking {
     }
   }
 
-  async start(redirectOrigin: string): Promise<{ link: string }> {
+  public async start(redirectOrigin: string): Promise<{ link: string }> {
     const reference = crypto.randomUUID();
     const redirectUrl = new URL('/bank/callback', redirectOrigin).href;
     const { url, ...started } = this.linked.require().startLink({ reference, redirectUrl, now: this.now() });
@@ -37,7 +37,7 @@ export class Linking {
     return { link: url };
   }
 
-  async complete(reference: string, code?: string): Promise<{ accountIds: string[] }> {
+  public async complete(reference: string, code?: string): Promise<{ accountIds: string[] }> {
     const link = await this.repository.bankLinks.getBankLink(reference);
     const completed = await this.askMonzo(link, code);
     const accountIds: string[] = [];

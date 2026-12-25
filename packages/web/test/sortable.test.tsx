@@ -2,21 +2,14 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  draggedOver,
-  DragHandle,
-  droppedOn,
-  laneCollisions,
-  laneOf,
-  movedBy,
-  reordered,
-  SortableItem,
-  SortableLane,
-  SortableLanes,
-  SortableList,
-  SortableRow,
-  steppedBy,
-} from '../src/components/Sortable.tsx';
+import { draggedOver, droppedOn, laneCollisions, laneOf, steppedBy } from '../src/components/Sortable/lanes.ts';
+import { DragHandle } from '../src/components/Sortable/DragHandle/DragHandle.tsx';
+import { movedBy, reordered } from '../src/components/Sortable/reorder.ts';
+import { SortableItem } from '../src/components/Sortable/SortableItem/SortableItem.tsx';
+import { SortableLane } from '../src/components/Sortable/SortableLane/SortableLane.tsx';
+import { SortableLanes } from '../src/components/Sortable/SortableLanes/SortableLanes.tsx';
+import { SortableList } from '../src/components/Sortable/SortableList/SortableList.tsx';
+import { SortableRow } from '../src/components/Sortable/SortableRow/SortableRow.tsx';
 
 const dnd = vi.hoisted(() => ({ current: null as Record<string, ((event: never) => void) | undefined> | null }));
 vi.mock('@dnd-kit/core', async (original) => {

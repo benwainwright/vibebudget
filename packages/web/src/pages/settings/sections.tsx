@@ -1,17 +1,16 @@
 import {
-  BellOutlined,
-  FilterOutlined,
-  KeyOutlined,
   ScheduleOutlined,
-  SwapOutlined,
+  FilterOutlined,
   TeamOutlined,
+  WalletOutlined,
+  BellOutlined,
+  SwapOutlined,
+  KeyOutlined,
   UserOutlined,
   UsergroupAddOutlined,
-  WalletOutlined,
 } from '@ant-design/icons';
-import { useMe } from '../../queries.ts';
 
-const SETTINGS = [
+export const SETTINGS = [
   {
     to: '/settings/scheduled',
     label: 'Scheduled',
@@ -52,13 +51,9 @@ const SETTINGS = [
   { to: '/settings/account', label: 'Your account', about: 'Your name and password', icon: <UserOutlined aria-hidden /> },
 ];
 
-const USERS = {
+export const USERS = {
   to: '/settings/users',
   label: 'Users',
   about: 'Add and remove people, each with a budget of their own',
   icon: <UsergroupAddOutlined aria-hidden />,
 };
-
-export function useSettingsSections() {
-  return useMe().data?.isAdmin ? [...SETTINGS, USERS] : SETTINGS;
-}

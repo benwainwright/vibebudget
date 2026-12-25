@@ -14,9 +14,9 @@ export class Ledger {
   private readonly unassignedMoney = new Map<Month, Minor>();
   private readonly months: Set<Month>;
 
-  readonly categoryIds: ReadonlySet<string>;
+  public readonly categoryIds: ReadonlySet<string>;
 
-  constructor(input: BudgetInput, month: Month) {
+  public constructor(input: BudgetInput, month: Month) {
     this.categoryIds = new Set(input.categories.map((category) => category.id));
     this.months = new Set([month]);
     for (const transaction of input.transactions) this.enter(transaction);
@@ -38,28 +38,28 @@ export class Ledger {
     } else if (this.categoryIds.has(categoryId)) addTo({ ledger: this.activity, month, categoryId, amount });
   }
 
-  timeline(): Month[] {
+  public timeline(): Month[] {
     const sorted = [...this.months].toSorted(inTextOrder);
     return monthRange(sorted[0] as Month, sorted.at(-1) as Month);
   }
 
-  assignedIn(month: Month, categoryId: string): Minor {
+  public assignedIn(month: Month, categoryId: string): Minor {
     return this.assigned.get(month)?.get(categoryId) ?? 0;
   }
 
-  activityIn(month: Month, categoryId: string): Minor {
+  public activityIn(month: Month, categoryId: string): Minor {
     return this.activity.get(month)?.get(categoryId) ?? 0;
   }
 
-  incomeIn(month: Month): Minor {
+  public incomeIn(month: Month): Minor {
     return this.income.get(month) ?? 0;
   }
 
-  readyMoneyIn(month: Month): Minor {
+  public readyMoneyIn(month: Month): Minor {
     return this.incomeIn(month) + (this.unassignedMoney.get(month) ?? 0);
   }
 
-  uncategorisedIn(month: Month): number {
+  public uncategorisedIn(month: Month): number {
     return this.uncategorised.get(month) ?? 0;
   }
 }

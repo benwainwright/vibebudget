@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { browser } from '../src/pages/LinkBankPage.tsx';
+import { browser } from '../src/lib/sent-to-monzo.ts';
 import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const linked = account({

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { categoryOptions } from '../src/components/CategorySelect.tsx';
+import { categoryOptions } from '../src/components/CategorySelect/category-options.tsx';
 import { account, findOption, mockApi, onPhone, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const groups = [

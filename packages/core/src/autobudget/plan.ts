@@ -30,13 +30,13 @@ export class AutoBudgetPlan {
   private readonly startMonth: Month;
   private readonly cover: Minor;
 
-  readonly steps: AutoBudgetStep[] = [];
-  readonly periods: AutoBudgetPeriod[] = [];
-  readonly opening: Minor;
-  readonly unassigned: UnassignedMoney;
-  assigned: Minor = 0;
+  public readonly steps: AutoBudgetStep[] = [];
+  public readonly periods: AutoBudgetPeriod[] = [];
+  public readonly opening: Minor;
+  public readonly unassigned: UnassignedMoney;
+  public assigned: Minor = 0;
 
-  constructor(
+  public constructor(
     private readonly input: AutoBudgetInput,
     budget: BudgetInput,
   ) {
@@ -158,7 +158,7 @@ export class AutoBudgetPlan {
       });
   }
 
-  coverOverspending(): void {
+  public coverOverspending(): void {
     for (const line of this.lines) {
       if (line.available >= 0) continue;
       this.give({
@@ -172,7 +172,7 @@ export class AutoBudgetPlan {
     this.unassigned.leaveUncovered(this.cover - this.assigned);
   }
 
-  fundPayPeriods(payDays: readonly IsoDate[]): void {
+  public fundPayPeriods(payDays: readonly IsoDate[]): void {
     const { today, maxPeriods = MAX_PERIODS } = this.input;
     let planned = this.startMonth;
     let start: IsoDate | undefined = today;

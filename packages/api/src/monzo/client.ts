@@ -28,7 +28,7 @@ export class MonzoClient {
   private readonly fetch: typeof fetch;
   private readonly now: () => number;
 
-  constructor(private readonly config: MonzoConfig) {
+  public constructor(private readonly config: MonzoConfig) {
     this.now = config.now ?? Date.now;
     this.apiUrl = (config.apiUrl ?? MONZO_API_URL).replace(/\/$/, '');
     this.authUrl = config.authUrl ?? MONZO_AUTH_URL;
@@ -69,7 +69,7 @@ export class MonzoClient {
     return transactions;
   }
 
-  authorizeUrl(input: { redirectUri: string; state: string }): string {
+  public authorizeUrl(input: { redirectUri: string; state: string }): string {
     const url = new URL(this.authUrl);
     url.searchParams.set('client_id', this.config.clientId);
     url.searchParams.set('redirect_uri', input.redirectUri);
@@ -78,30 +78,33 @@ export class MonzoClient {
     return url.href;
   }
 
-  exchangeCode(input: { code: string; redirectUri: string }): Promise<MonzoTokenResponse> {
+  public exchangeCode(input: { code: string; redirectUri: string }): Promise<MonzoTokenResponse> {
     return this.token({ grant_type: 'authorization_code', code: input.code, redirect_uri: input.redirectUri });
   }
 
-  refresh(refreshToken: string): Promise<MonzoTokenResponse> {
+  public refresh(refreshToken: string): Promise<MonzoTokenResponse> {
     return this.token({ grant_type: 'refresh_token', refresh_token: refreshToken });
   }
 
-  async accounts(accessToken: string): Promise<MonzoAccount[]> {
+  public async accounts(accessToken: string): Promise<MonzoAccount[]> {
     const { accounts } = await this.get<{ accounts: MonzoAccount[] }>({ accessToken, path: '/accounts', query: new URLSearchParams() });
     return accounts;
   }
 
-  balance(accessToken: string, accountId: string): Promise<MonzoBalance> {
+  public balance(accessToken: string, accountId: string): Promise<MonzoBalance> {
     return this.get({ accessToken, path: '/balance', query: new URLSearchParams({ account_id: accountId }) });
   }
 
-  async pots(accessToken: string, accountId: string): Promise<MonzoPot[]> {
+  public async pots(accessToken: string, accountId: string): Promise<MonzoPot[]> {
     const query = new URLSearchParams({ current_account_id: accountId });
     const { pots } = await this.get<{ pots: MonzoPot[] }>({ accessToken, path: '/pots', query });
     return pots;
   }
 
-  async movePot(accessToken: string, input: { potId: string; accountId: string; amount: number; dedupeId: string }): Promise<MonzoPot> {
+  public async movePot(
+    accessToken: string,
+    input: { potId: string; accountId: string; amount: number; dedupeId: string },
+  ): Promise<MonzoPot> {
     const isDeposit = input.amount > 0;
     const form = new URLSearchParams({
       [isDeposit ? 'source_account_id' : 'destination_account_id']: input.accountId,
@@ -119,13 +122,21 @@ export class MonzoClient {
     });
   }
 
-  async webhooks(accessToken: string, accountId: string): Promise<MonzoWebhook[]> {
+  public async webhooks(accessToken: string, accountId: string): Promise<MonzoWebhook[]> {
     const query = new URLSearchParams({ account_id: accountId });
     const { webhooks } = await this.get<{ webhooks: MonzoWebhook[] }>({ accessToken, path: '/webhooks', query });
     return webhooks;
   }
 
-  async registerWebhook({ accessToken, accountId, url }: { accessToken: string; accountId: string; url: string }): Promise<MonzoWebhook> {
+  public async registerWebhook({
+    accessToken,
+    accountId,
+    url,
+  }: {
+    accessToken: string;
+    accountId: string;
+    url: string;
+  }): Promise<MonzoWebhook> {
     const { webhook } = await this.send<{ webhook: MonzoWebhook }>('/webhooks', {
       method: 'POST',
       headers: {
@@ -138,14 +149,14 @@ export class MonzoClient {
     return webhook;
   }
 
-  async deleteWebhook(accessToken: string, webhookId: string): Promise<void> {
+  public async deleteWebhook(accessToken: string, webhookId: string): Promise<void> {
     await this.send(`/webhooks/${encodeURIComponent(webhookId)}`, {
       method: 'DELETE',
       headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
     });
   }
 
-  async transactions({ accessToken, accountId, since }: TransactionsInput): Promise<MonzoTransaction[]> {
+  public async transactions({ accessToken, accountId, since }: TransactionsInput): Promise<MonzoTransaction[]> {
     const transactions: MonzoTransaction[] = [];
     const end = this.now() + MS_PER_DAY;
     for (let start = Date.parse(since); start < end; start += WINDOW_MS) {

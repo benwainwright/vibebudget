@@ -64,7 +64,7 @@ interface CategoriseAsPlannedInput {
 }
 
 export class SchedulePaymentsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -140,7 +140,15 @@ export class SchedulePaymentsStore {
     else if (categoryId !== null) await this.repository.transactionEdits.updateTransaction(id, { categoryId });
   }
 
-  async changePayment({ recurringId, due, change }: { recurringId: string; due: IsoDate; change: PaymentChangeInput }): Promise<void> {
+  public async changePayment({
+    recurringId,
+    due,
+    change,
+  }: {
+    recurringId: string;
+    due: IsoDate;
+    change: PaymentChangeInput;
+  }): Promise<void> {
     const { schedule, settled } = await this.changeable(recurringId, due);
     for (const { categoryId } of change.splits) await this.repository.categories.requireCategory(categoryId, true);
     const tolerance = toleranceDays(schedule.frequency);
@@ -155,19 +163,19 @@ export class SchedulePaymentsStore {
       .onConflictDoUpdate({ target: [schema.paymentChanges.recurringId, schema.paymentChanges.due], set: change });
   }
 
-  async unchangePayment(recurringId: string, due: IsoDate): Promise<void> {
+  public async unchangePayment(recurringId: string, due: IsoDate): Promise<void> {
     await this.changeable(recurringId, due);
     await this.database
       .delete(schema.paymentChanges)
       .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
   }
 
-  async overdueOptions({ recurringId, due, today }: { recurringId: string; due: IsoDate; today: IsoDate }): Promise<Transaction[]> {
+  public async overdueOptions({ recurringId, due, today }: { recurringId: string; due: IsoDate; today: IsoDate }): Promise<Transaction[]> {
     const { schedule, payment } = await this.overduePayment({ recurringId, date: due, today });
     return this.couldPay({ schedule, payment, today });
   }
 
-  async settlePayment({ recurringId, due, today, transactionId }: SettlePaymentInput): Promise<void> {
+  public async settlePayment({ recurringId, due, today, transactionId }: SettlePaymentInput): Promise<void> {
     const { schedule, payment } = await this.overduePayment({ recurringId, date: due, today });
     if (transactionId === null) {
       await this.database.insert(schema.settledPayments).values({ recurringId, date: due });
@@ -182,7 +190,7 @@ export class SchedulePaymentsStore {
       await this.categoriseAsPlanned({ transaction, recurringTransaction: schedule, paymentChange: payment });
   }
 
-  async unsettlePayment(recurringId: string, due: IsoDate): Promise<string | null> {
+  public async unsettlePayment(recurringId: string, due: IsoDate): Promise<string | null> {
     const [removed] = await this.database
       .delete(schema.settledPayments)
       .where(and(eq(schema.settledPayments.recurringId, recurringId), eq(schema.settledPayments.date, due)))

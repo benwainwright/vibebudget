@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { queryFor, ruleFrom, scheduleFrom } from '../src/fromTransaction.ts';
+import { queryFor, ruleFrom, scheduleFrom } from '../src/lib/from-transaction.ts';
 import { account, choose, mockApi, page, placeholderOf, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1, potId: null }];

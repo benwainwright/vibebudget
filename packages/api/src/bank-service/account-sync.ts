@@ -76,7 +76,7 @@ export class AccountSync {
   private readonly potPayments: PotPaymentsImport;
   private readonly now: () => Date;
 
-  constructor({ repository, linked, automation, potAccounts, potPayments, now }: AccountSyncParts) {
+  public constructor({ repository, linked, automation, potAccounts, potPayments, now }: AccountSyncParts) {
     this.repository = repository;
     this.linked = linked;
     this.automation = automation;
@@ -178,7 +178,7 @@ export class AccountSync {
     }
   }
 
-  async sync(accountId: string, options: SyncOptions): Promise<SyncResult> {
+  public async sync(accountId: string, options: SyncOptions): Promise<SyncResult> {
     const plan = await this.plan(accountId, options);
     const { account, pots, firstSync, dateFrom } = plan;
     const monzo = this.linked.require();

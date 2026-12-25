@@ -3,18 +3,18 @@ import { type ExportFile, exportData, type ImportSummary, importData } from '../
 import type { Database } from '../db/client.ts';
 
 export class CopiesStore {
-  constructor(private readonly database: Database) {}
+  public constructor(private readonly database: Database) {}
 
-  async dataVersion(): Promise<number> {
+  public async dataVersion(): Promise<number> {
     const [row] = (await this.database.select({ version: schema.dataVersion.version }).from(schema.dataVersion)) as [{ version: number }];
     return row.version;
   }
 
-  exportAll(now: Date): Promise<ExportFile> {
+  public exportAll(now: Date): Promise<ExportFile> {
     return exportData(this.database, now);
   }
 
-  importAll(file: ExportFile): Promise<ImportSummary> {
+  public importAll(file: ExportFile): Promise<ImportSummary> {
     return importData(this.database, file);
   }
 }

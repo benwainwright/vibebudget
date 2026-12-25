@@ -20,20 +20,20 @@ interface TokenRepository {
 export class EncryptedTokenStore implements TokenStore {
   private readonly seal: Seal;
 
-  constructor(
+  public constructor(
     private readonly repository: TokenRepository,
     secret: string,
   ) {
     this.seal = new Seal('bank-tokens', secret);
   }
 
-  async load(linkId: string): Promise<OAuthTokens | null> {
+  public async load(linkId: string): Promise<OAuthTokens | null> {
     const stored = await this.repository.getBankToken(linkId);
     const opened = stored ? this.seal.open(stored) : null;
     return opened === null ? null : (JSON.parse(opened) as OAuthTokens);
   }
 
-  async save(linkId: string, tokens: OAuthTokens): Promise<void> {
+  public async save(linkId: string, tokens: OAuthTokens): Promise<void> {
     await this.repository.saveBankToken(linkId, this.seal.close(JSON.stringify(tokens)));
   }
 }

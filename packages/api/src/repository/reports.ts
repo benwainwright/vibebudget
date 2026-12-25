@@ -87,7 +87,7 @@ interface ReportActivityRequest extends ReportDays {
 }
 
 export class ReportsStore {
-  constructor(private readonly database: Database) {}
+  public constructor(private readonly database: Database) {}
 
   private async categoryRows(kind: ReportKind, days: ReportDays): Promise<SpendingReport['rows']> {
     const { transactions, transactionSplits, accounts } = schema;
@@ -168,13 +168,13 @@ export class ReportsStore {
       .groupBy(MONTH, PART_PAYEE);
   }
 
-  async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
+  public async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
     const days = { from, to };
     const [rows, income] = await Promise.all([this.categoryRows('spending', days), this.categoryRows('income', days)]);
     return { months: monthsOf(days), rows, income };
   }
 
-  async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
+  public async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
     const { sign } = COUNTED[request.kind];
     const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
     return [...transactions, ...parts]
@@ -184,7 +184,7 @@ export class ReportsStore {
       );
   }
 
-  async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
+  public async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
     const days = { from, to };
     const months = monthsOf(days);
     const [whole, parts] = await Promise.all([this.payeeSums(days), this.splitPayeeSums(days)]);

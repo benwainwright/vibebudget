@@ -27,38 +27,38 @@ export class MockMonzo {
   private readonly dedupeIds = new Set<string>();
   private readonly potPayments = new Map<string, MonzoTransaction[]>();
   private readonly transactions: MonzoTransaction[] = [];
-  readonly pots: MonzoPot[] = startingPots();
-  balance = STARTING_BALANCE;
-  webhooks: MonzoWebhook[] = [];
+  public readonly pots: MonzoPot[] = startingPots();
+  public balance = STARTING_BALANCE;
+  public webhooks: MonzoWebhook[] = [];
 
-  constructor(today: () => Date) {
+  public constructor(today: () => Date) {
     this.today = today;
     const starting = startingTransactions((days) => this.daysFromNow(days));
     for (const transaction of starting) this.add(transaction);
   }
 
-  get totalBalance(): number {
+  public get totalBalance(): number {
     return this.balance + sum(this.pots.map((pot) => pot.balance));
   }
 
-  now(): string {
+  public now(): string {
     return this.today().toISOString();
   }
 
-  daysFromNow(days: number): string {
+  public daysFromNow(days: number): string {
     return `${toIsoDate(new Date(this.today().getTime() + days * MS_PER_DAY))}T09:00:00.000Z`;
   }
 
-  nextId(prefix: string): string {
+  public nextId(prefix: string): string {
     this.counter += 1;
     return `${prefix}_${String(this.counter)}`;
   }
 
-  potWith(potId: string | undefined): MonzoPot | undefined {
+  public potWith(potId: string | undefined): MonzoPot | undefined {
     return this.pots.find((pot) => pot.id === potId);
   }
 
-  add(transaction: NewTransaction): MonzoTransaction {
+  public add(transaction: NewTransaction): MonzoTransaction {
     const settled = 'settled' in transaction ? transaction.settled : transaction.created;
     if (!transaction.decline_reason) this.balance += transaction.amount;
     const added = { id: this.nextId('tx_mock'), currency: 'GBP', notes: '', ...transaction, settled };
@@ -66,12 +66,12 @@ export class MockMonzo {
     return added;
   }
 
-  addPotMove(pot: MonzoPot, amount: number): void {
+  public addPotMove(pot: MonzoPot, amount: number): void {
     const created = this.daysFromNow(0);
     this.add({ created, amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: potMove(pot.id) });
   }
 
-  addPotPayment({ pot, amount, name, created, pending }: NewPotPayment): void {
+  public addPotPayment({ pot, amount, name, created, pending }: NewPotPayment): void {
     pot.balance += amount;
     const account = potAccountId(pot.id);
     const payment: MonzoTransaction = {
@@ -88,32 +88,32 @@ export class MockMonzo {
     this.potPayments.set(account, [...(this.potPayments.get(account) ?? []), payment]);
   }
 
-  settleAll(): void {
+  public settleAll(): void {
     const fromPots = [...this.potPayments].flatMap(([, payments]) => payments);
     for (const transaction of [...this.transactions, ...fromPots]) {
       if (!transaction.settled && !transaction.decline_reason) transaction.settled = this.now();
     }
   }
 
-  setMinimum(potId: string, minimum: number): void {
+  public setMinimum(potId: string, minimum: number): void {
     this.minimums.set(potId, minimum);
   }
 
-  isMovePossible(pot: MonzoPot, amount: number): boolean {
+  public isMovePossible(pot: MonzoPot, amount: number): boolean {
     return this.balance >= amount && pot.balance + amount >= (this.minimums.get(pot.id) ?? 0);
   }
 
-  hasMoved(dedupeId: string): boolean {
+  public hasMoved(dedupeId: string): boolean {
     return this.dedupeIds.has(dedupeId);
   }
 
-  moveOnce({ pot, amount, dedupeId }: { pot: MonzoPot; amount: number; dedupeId: string }): void {
+  public moveOnce({ pot, amount, dedupeId }: { pot: MonzoPot; amount: number; dedupeId: string }): void {
     this.dedupeIds.add(dedupeId);
     pot.balance += amount;
     this.addPotMove(pot, amount);
   }
 
-  transactionsOf(accountId: string): readonly MonzoTransaction[] {
+  public transactionsOf(accountId: string): readonly MonzoTransaction[] {
     return accountId.startsWith(potAccountId('pot_')) ? (this.potPayments.get(accountId) ?? []) : this.transactions;
   }
 }

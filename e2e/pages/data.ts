@@ -2,38 +2,38 @@ import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class DataPage extends Component {
-  async goto() {
+  public async goto() {
     await this.page.goto('/settings/data');
   }
 
-  async gotoTokens() {
+  public async gotoTokens() {
     await this.page.goto('/settings/access');
   }
 
-  async export() {
+  public async export() {
     const downloading = this.page.waitForEvent('download');
     await this.page.getByRole('button', { name: 'Export everything' }).click();
     return downloading;
   }
 
-  async import(file: string): Promise<Locator> {
+  public async import(file: string): Promise<Locator> {
     await this.page.getByLabel('Export file').setInputFiles(file);
     await this.page.getByRole('button', { name: 'Import' }).click();
     return this.dialog('Replace everything here?');
   }
 
-  async makeToken(name: string, canChange = false): Promise<string> {
+  public async makeToken(name: string, canChange = false): Promise<string> {
     await this.page.getByLabel('Token name').fill(name);
     if (canChange) await this.page.getByRole('checkbox', { name: 'Can change data' }).check();
     await this.page.getByRole('button', { name: 'Make a token' }).click();
     return (await this.page.getByTestId('new-token').innerText()).trim();
   }
 
-  token(name: string): Locator {
+  public token(name: string): Locator {
     return this.page.getByRole('list', { name: 'Access tokens' }).getByRole('listitem', { name });
   }
 
-  async revokeToken(name: string) {
+  public async revokeToken(name: string) {
     await this.token(name).getByRole('button', { name: 'Revoke' }).click();
     await this.page.getByRole('tooltip').getByRole('button', { name: 'Revoke' }).click();
   }

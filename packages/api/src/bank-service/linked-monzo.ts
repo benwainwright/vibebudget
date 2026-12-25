@@ -3,9 +3,9 @@ import type { MonzoProvider } from '../monzo/provider.ts';
 import type { LinkedAccount, Repository } from '../repository/index.ts';
 
 export class LinkedMonzo {
-  constructor(
+  public constructor(
     private readonly repository: Repository,
-    readonly monzo: MonzoProvider | null,
+    public readonly monzo: MonzoProvider | null,
   ) {}
 
   private async find(accountId: string): Promise<LinkedAccount | undefined> {
@@ -13,30 +13,30 @@ export class LinkedMonzo {
     return linkedAccounts.find((candidate) => candidate.id === accountId);
   }
 
-  require(): MonzoProvider {
+  public require(): MonzoProvider {
     if (!this.monzo) {
       throw new BadRequestError('Syncing with Monzo is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.');
     }
     return this.monzo;
   }
 
-  async accounts(): Promise<LinkedAccount[]> {
+  public async accounts(): Promise<LinkedAccount[]> {
     return this.monzo ? this.repository.bankLinks.linkedAccounts() : [];
   }
 
-  async account(accountId: string): Promise<LinkedAccount> {
+  public async account(accountId: string): Promise<LinkedAccount> {
     const account = await this.find(accountId);
     if (!account) throw new NotFoundError('Linked account', accountId);
     return account;
   }
 
-  async withPots(accountId: string): Promise<{ account: LinkedAccount; monzo: MonzoProvider }> {
+  public async withPots(accountId: string): Promise<{ account: LinkedAccount; monzo: MonzoProvider }> {
     const account = await this.find(accountId);
     if (!account || !this.monzo) throw new BadRequestError('That account has no pots the app can use.');
     return { account, monzo: this.monzo };
   }
 
-  async ask<T>(linkId: string, call: () => Promise<T>): Promise<T> {
+  public async ask<T>(linkId: string, call: () => Promise<T>): Promise<T> {
     try {
       return await call();
     } catch (error) {

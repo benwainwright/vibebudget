@@ -40,7 +40,7 @@ export class BankService {
   private readonly webhookPayments: WebhookPayments;
   private readonly repository: Repository;
 
-  constructor({ repository, monzo, now = () => new Date() }: BankServiceParts) {
+  public constructor({ repository, monzo, now = () => new Date() }: BankServiceParts) {
     this.repository = repository;
     const automation = new Automation(repository);
     this.linked = new LinkedMonzo(repository, monzo);
@@ -62,25 +62,25 @@ export class BankService {
     }
   }
 
-  get enabled(): boolean {
+  public get enabled(): boolean {
     return this.linked.monzo !== null;
   }
 
-  async startLink(redirectOrigin: string): Promise<{ link: string }> {
+  public async startLink(redirectOrigin: string): Promise<{ link: string }> {
     return this.linking.start(redirectOrigin);
   }
 
-  async completeLink(reference: string, code?: string): Promise<{ accountIds: string[] }> {
+  public async completeLink(reference: string, code?: string): Promise<{ accountIds: string[] }> {
     const { accountIds } = await this.linking.complete(reference, code);
     for (const accountId of accountIds) await this.syncAccount(accountId);
     return { accountIds };
   }
 
-  async syncAccount(accountId: string, options: SyncOptions = {}): Promise<SyncResult> {
+  public async syncAccount(accountId: string, options: SyncOptions = {}): Promise<SyncResult> {
     return this.accountSync.sync(accountId, options);
   }
 
-  async syncAll({ only, ...options }: SyncOptions & { only?: readonly string[] } = {}): Promise<SyncResult[]> {
+  public async syncAll({ only, ...options }: SyncOptions & { only?: readonly string[] } = {}): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
     const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
     for (const { id } of linkedAccounts) {
@@ -95,19 +95,19 @@ export class BankService {
     return results;
   }
 
-  async syncPotPayments(accountId: string): Promise<number> {
+  public async syncPotPayments(accountId: string): Promise<number> {
     const { account } = await this.linked.withPots(accountId);
     const [pots, oldestPending] = await Promise.all([this.repository.pots.potAccounts(accountId), this.repository.pending.oldestPending()]);
     const { imported } = await this.potPayments.import({ account, pots, oldestPending, quick: account.lastSyncedAt !== null });
     return imported;
   }
 
-  async potAccountIds(): Promise<string[]> {
+  public async potAccountIds(): Promise<string[]> {
     const linkedAccounts = await this.linked.accounts();
     return linkedAccounts.map((account) => account.id);
   }
 
-  async accountsWithPots(): Promise<LinkedAccount[]> {
+  public async accountsWithPots(): Promise<LinkedAccount[]> {
     const accounts = await this.linked.accounts();
     const potCounts = await Promise.all(
       accounts.map(async ({ id }) => {
@@ -118,7 +118,7 @@ export class BankService {
     return accounts.filter((_item, index) => potCounts.at(index) !== 0);
   }
 
-  async watched(accounts: readonly LinkedAccount[]): Promise<WatchedAccount[]> {
+  public async watched(accounts: readonly LinkedAccount[]): Promise<WatchedAccount[]> {
     return Promise.all(
       accounts.map(async ({ externalId, bankLinkId }) => ({
         externalId,
@@ -127,28 +127,28 @@ export class BankService {
     );
   }
 
-  async pots(accountId: string): Promise<Pot[]> {
+  public async pots(accountId: string): Promise<Pot[]> {
     const { account, monzo } = await this.linked.withPots(accountId);
     return this.linked.ask(account.bankLinkId, () => monzo.pots(account.externalId, account.bankLinkId));
   }
 
-  async mainBalance(accountId: string): Promise<Minor> {
+  public async mainBalance(accountId: string): Promise<Minor> {
     const { account, monzo } = await this.linked.withPots(accountId);
     return this.linked.ask(account.bankLinkId, () => monzo.mainBalance(account.externalId, account.bankLinkId));
   }
 
-  async movePot({ accountId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
+  public async movePot({ accountId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
     const { account, monzo } = await this.linked.withPots(accountId);
     await this.linked.ask(account.bankLinkId, () =>
       monzo.movePot({ accountId: account.externalId, linkId: account.bankLinkId, potId, amount, dedupeId }),
     );
   }
 
-  async recordFromBank({ accountId, payment, settled }: RecordFromBankInput): Promise<SyncResult | null> {
+  public async recordFromBank({ accountId, payment, settled }: RecordFromBankInput): Promise<SyncResult | null> {
     return this.webhookPayments.record({ accountId, payment, settled });
   }
 
-  async ensureWebhooks(url: string): Promise<WebhookResult[]> {
+  public async ensureWebhooks(url: string): Promise<WebhookResult[]> {
     const results: WebhookResult[] = [];
     const linkedAccounts = await this.linked.accounts();
     for (const account of linkedAccounts) results.push(await this.ensureWebhook(account, url));

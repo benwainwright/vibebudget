@@ -16,7 +16,7 @@ import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
 export class RulesStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -28,11 +28,11 @@ export class RulesStore {
     return transferAccountId;
   }
 
-  async listRules(): Promise<Rule[]> {
+  public async listRules(): Promise<Rule[]> {
     return this.database.select(RULE_COLUMNS).from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
   }
 
-  async createRule(input: RuleInput, { first = false } = {}): Promise<Rule> {
+  public async createRule(input: RuleInput, { first = false } = {}): Promise<Rule> {
     await this.repository.categories.requireCategory(input.categoryId, true);
     const transferAccountId = await this.ruleTransfer(input.categoryId, input.transferAccountId);
     const [{ next }] = (await this.database
@@ -49,7 +49,7 @@ export class RulesStore {
     return rule;
   }
 
-  async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
+  public async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
     const [current] = await this.database.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
     if (!current) throw new NotFoundError('Rule', ruleId);
@@ -65,17 +65,17 @@ export class RulesStore {
     return rule;
   }
 
-  async deleteRule(ruleId: string): Promise<void> {
+  public async deleteRule(ruleId: string): Promise<void> {
     const deleted = await this.database.delete(schema.rules).where(eq(schema.rules.id, ruleId)).returning({ id: schema.rules.id });
     if (deleted.length === 0) throw new NotFoundError('Rule', ruleId);
   }
 
-  async reorderRules(ids: readonly string[]): Promise<Rule[]> {
+  public async reorderRules(ids: readonly string[]): Promise<Rule[]> {
     await reorder({ database: this.database, table: schema.rules, ids });
     return this.listRules();
   }
 
-  async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
+  public async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
     for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee, memo } of links) {
       const [row] = (await this.database
         .update(schema.transactions)
@@ -91,7 +91,7 @@ export class RulesStore {
     }
   }
 
-  async savePendingLinks(links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[]): Promise<void> {
+  public async savePendingLinks(links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[]): Promise<void> {
     for (const { accountId, importId, categoryId, recurringId, transferAccountId } of links) {
       await this.database
         .update(schema.pendingTransactions)

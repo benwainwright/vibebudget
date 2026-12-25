@@ -20,12 +20,12 @@ interface OpenInput {
 }
 
 export class PotAccounts {
-  constructor(
+  public constructor(
     private readonly repository: Repository,
     private readonly now: () => Date,
   ) {}
 
-  async save({ linkedAccount: { id, bankLinkId }, pots, fetched }: SaveInput): Promise<Map<string, PotAccount>> {
+  public async save({ linkedAccount: { id, bankLinkId }, pots, fetched }: SaveInput): Promise<Map<string, PotAccount>> {
     if (pots.length === 0) return new Map();
     const { currency } = await this.repository.accounts.getAccount(id);
     const known = await this.repository.pots.potAccounts(id);
@@ -39,7 +39,7 @@ export class PotAccounts {
     return saved;
   }
 
-  async open({ accountId, pots, potAccounts }: OpenInput): Promise<Minor> {
+  public async open({ accountId, pots, potAccounts }: OpenInput): Promise<Minor> {
     const opened = (await this.repository.settings.getSetting<string[]>(POT_OPENINGS_KEY)) ?? [];
     const fresh = pots.filter((pot) => potAccounts.has(pot.id) && !opened.includes(pot.id));
     if (fresh.length === 0) return 0;

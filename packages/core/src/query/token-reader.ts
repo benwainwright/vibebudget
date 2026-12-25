@@ -4,29 +4,29 @@ import { ParseError } from './parse-error.ts';
 export class TokenReader {
   private at = 0;
 
-  readonly tokens: readonly QueryToken[];
+  public readonly tokens: readonly QueryToken[];
 
-  constructor(private readonly text: string) {
+  public constructor(private readonly text: string) {
     this.tokens = tokenize(text);
   }
 
-  peek(): QueryToken | undefined {
+  public peek(): QueryToken | undefined {
     return this.tokens[this.at];
   }
 
-  remaining(): readonly QueryToken[] {
+  public remaining(): readonly QueryToken[] {
     return this.tokens.slice(this.at);
   }
 
-  skip(count = 1): void {
+  public skip(count = 1): void {
     this.at += count;
   }
 
-  isNext(keyword: Keyword): boolean {
+  public isNext(keyword: Keyword): boolean {
     return isKeyword(this.peek(), keyword);
   }
 
-  fail(message: string, token = this.peek()): never {
+  public fail(message: string, token = this.peek()): never {
     const { start, end } = token ?? { start: this.text.length, end: this.text.length };
     throw new ParseError({ message, start, end });
   }

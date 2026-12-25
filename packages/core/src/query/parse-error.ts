@@ -5,10 +5,10 @@ export interface QueryError {
 }
 
 export class ParseError extends Error {
-  readonly start: number;
-  readonly end: number;
+  public readonly start: number;
+  public readonly end: number;
 
-  constructor({ message, start, end }: QueryError) {
+  public constructor({ message, start, end }: QueryError) {
     super(message);
     this.start = start;
     this.end = end;

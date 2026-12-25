@@ -18,12 +18,12 @@ export interface RecurringMatch {
 const LINKED = and(isNotNull(schema.transactions.recurringId), ON_BOOKS);
 
 export class SchedulesStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
-  async listRecurring(): Promise<RecurringTransaction[]> {
+  public async listRecurring(): Promise<RecurringTransaction[]> {
     const [schedules, changes] = await Promise.all([
       this.database
         .select(RECURRING_COLUMNS)
@@ -37,7 +37,7 @@ export class SchedulesStore {
     }));
   }
 
-  async createRecurring(input: RecurringInput): Promise<RecurringTransaction> {
+  public async createRecurring(input: RecurringInput): Promise<RecurringTransaction> {
     await this.repository.categories.requireCategory(input.categoryId, true);
     const [{ next }] = (await this.database
       .select({ next: sql<number>`coalesce(max(${schema.recurringTransactions.sortOrder}), 0) + 1` })
@@ -49,7 +49,7 @@ export class SchedulesStore {
     return row;
   }
 
-  async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {
+  public async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
     const [current] = await this.database
       .select(RECURRING_COLUMNS)
@@ -68,7 +68,7 @@ export class SchedulesStore {
     return row;
   }
 
-  async deleteRecurring(recurringId: string): Promise<void> {
+  public async deleteRecurring(recurringId: string): Promise<void> {
     const deleted = await this.database
       .delete(schema.recurringTransactions)
       .where(eq(schema.recurringTransactions.id, recurringId))
@@ -76,12 +76,12 @@ export class SchedulesStore {
     if (deleted.length === 0) throw new NotFoundError('Recurring transaction', recurringId);
   }
 
-  async reorderRecurring(ids: readonly string[]): Promise<RecurringTransaction[]> {
+  public async reorderRecurring(ids: readonly string[]): Promise<RecurringTransaction[]> {
     await reorder({ database: this.database, table: schema.recurringTransactions, ids });
     return this.listRecurring();
   }
 
-  async unlinkRecurring(recurringId: string): Promise<void> {
+  public async unlinkRecurring(recurringId: string): Promise<void> {
     const byHand = this.database
       .select({ id: schema.settledPayments.transactionId })
       .from(schema.settledPayments)
@@ -92,14 +92,14 @@ export class SchedulesStore {
       .where(and(eq(schema.transactions.recurringId, recurringId), notInArray(schema.transactions.id, byHand)));
   }
 
-  async scheduleAndSettled(recurringId: string): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
+  public async scheduleAndSettled(recurringId: string): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
     const [schedules, matches] = await Promise.all([this.listRecurring(), this.recurringMatches()]);
     const schedule = schedules.find((candidate) => candidate.id === recurringId);
     if (!schedule) throw new NotFoundError('Recurring transaction', recurringId);
     return { schedule, settled: matches.filter((match) => match.recurringId === recurringId).map((match) => match.date) };
   }
 
-  async recurringMatches(): Promise<RecurringMatch[]> {
+  public async recurringMatches(): Promise<RecurringMatch[]> {
     const [seen, dismissed] = await Promise.all([
       this.database
         .select({

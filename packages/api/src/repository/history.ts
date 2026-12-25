@@ -91,9 +91,9 @@ interface RecordBudgetMoveInput {
 }
 
 export class HistoryStore {
-  constructor(private readonly database: Database) {}
+  public constructor(private readonly database: Database) {}
 
-  async recordBudgetMove({ month, how, sides, now }: RecordBudgetMoveInput): Promise<void> {
+  public async recordBudgetMove({ month, how, sides, now }: RecordBudgetMoveInput): Promise<void> {
     const moved = sides.filter(([categoryId, amount]) => categoryId !== INCOME_CATEGORY_ID && amount !== 0);
     if (moved.length === 0) return;
     const { categories } = schema;
@@ -107,7 +107,7 @@ export class HistoryStore {
     await this.database.insert(schema.budgetMoves).values({ id: id(), month, how, changes, createdAt: now.toISOString() });
   }
 
-  async history({ show, limit, after }: { show: HistoryShow; limit: number; after: HistoryCursor | null }): Promise<HistoryRow[]> {
+  public async history({ show, limit, after }: { show: HistoryShow; limit: number; after: HistoryCursor | null }): Promise<HistoryRow[]> {
     const shown =
       show === 'all'
         ? [
@@ -125,7 +125,7 @@ export class HistoryStore {
     return (result as { rows: HistoryRow[] }).rows;
   }
 
-  async budgetedSince(from: Month): Promise<Budgeted[]> {
+  public async budgetedSince(from: Month): Promise<Budgeted[]> {
     const { categories } = schema;
     const result = await this.database.execute(sql`
       select to_char(at at time zone ${APP_TIME_ZONE}, 'YYYY-MM-DD') as date, month, category_id as "categoryId", sum(amount)::int as amount

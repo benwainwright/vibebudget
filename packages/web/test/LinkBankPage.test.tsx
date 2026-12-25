@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { browser } from '../src/pages/LinkBankPage.tsx';
+import { browser } from '../src/lib/sent-to-monzo.ts';
 import { mockApi, renderApp } from './harness.tsx';
 
 describe('LinkBankPage', () => {

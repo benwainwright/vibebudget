@@ -21,11 +21,11 @@ class SignInLimiter {
     return times;
   }
 
-  blocked(address: string, at: Date): boolean {
+  public blocked(address: string, at: Date): boolean {
     return this.recent(address, at).length >= SIGN_IN_ATTEMPTS;
   }
 
-  failed(address: string, at: Date): void {
+  public failed(address: string, at: Date): void {
     this.recent(address, at).push(at.getTime());
   }
 }

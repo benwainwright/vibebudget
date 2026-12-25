@@ -11,7 +11,7 @@ export class MockSignIn {
   private readonly refreshTokens = new Map<string, string>();
   private readonly nextId: (prefix: string) => string;
 
-  constructor(nextId: (prefix: string) => string) {
+  public constructor(nextId: (prefix: string) => string) {
     this.nextId = nextId;
   }
 
@@ -30,17 +30,17 @@ export class MockSignIn {
     };
   }
 
-  newCode(): string {
+  public newCode(): string {
     const code = this.nextId('code');
     this.codes.add(code);
     return code;
   }
 
-  exchange(code: string | undefined) {
+  public exchange(code: string | undefined) {
     return code !== undefined && this.codes.delete(code) ? this.issue({ isApproved: false, isExpired: false }) : null;
   }
 
-  refresh(refreshToken = '') {
+  public refresh(refreshToken = '') {
     const previous = this.refreshTokens.get(refreshToken) ?? '';
     const access = this.tokens.get(previous);
     if (!access) return null;
@@ -49,11 +49,11 @@ export class MockSignIn {
     return this.issue(access);
   }
 
-  accessOf(authorization = ''): Access | undefined {
+  public accessOf(authorization = ''): Access | undefined {
     return this.tokens.get(authorization.replace(/^Bearer /, ''));
   }
 
-  expireAll(): void {
+  public expireAll(): void {
     for (const access of this.tokens.values()) access.isExpired = true;
   }
 }

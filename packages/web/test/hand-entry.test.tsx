@@ -1,7 +1,7 @@
 import { currentMonth, SPLIT_CATEGORY_ID, toIsoDate } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultAccount } from '../src/pages/AddTransactionPage.tsx';
+import { defaultAccount } from '../src/pages/AddTransactionPage/default-account.ts';
 import { account, closeDialog, mockApi, renderApp } from './harness.tsx';
 
 const groups = [

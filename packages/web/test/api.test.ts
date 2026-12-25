@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, SIGNED_OUT_EVENT, client, tokenStore, unwrap } from '../src/api.ts';
+import { ApiError } from '../src/api/api-error.ts';
+import { SIGNED_OUT_EVENT, tokenStore } from '../src/api/token-store.ts';
+import { client } from '../src/api/client.ts';
+import { unwrap } from '../src/api/unwrap.ts';
 import { mockApi } from './harness.tsx';
 
 describe('api client', () => {

@@ -23,7 +23,7 @@ const ORDER_BY_TOKENS = 2;
 export class QueryParser {
   private readonly reader: TokenReader;
 
-  constructor(text: string) {
+  public constructor(text: string) {
     this.reader = new TokenReader(text);
   }
 
@@ -151,7 +151,7 @@ export class QueryParser {
     return { field: name, direction: isDescending ? 'desc' : 'asc' };
   }
 
-  readQuery(): { query: QueryNode | null; order?: QueryOrder } {
+  public readQuery(): { query: QueryNode | null; order?: QueryOrder } {
     const query = this.reader.tokens.length === 0 || this.isOrderNext() ? null : this.readOr();
     const order = this.isOrderNext() ? this.readOrder() : undefined;
     const extra = this.reader.peek();

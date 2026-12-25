@@ -8,7 +8,7 @@ import {
 } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { standIn } from '../src/pages/forecast/scenario.ts';
+import { standIn } from '../src/pages/ForecastPage/scenario/scenario.ts';
 import { closeDialog, choose, mockApi, onPhone, renderApp } from './harness.tsx';
 
 afterEach(() => vi.unstubAllGlobals());

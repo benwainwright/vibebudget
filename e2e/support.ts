@@ -9,7 +9,7 @@ export const pounds = (amount: number) => Math.round(amount * 100);
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
 export class Api {
-  static async fresh(playwright: PlaywrightWorkerArgs['playwright']): Promise<Api> {
+  public static async fresh(playwright: PlaywrightWorkerArgs['playwright']): Promise<Api> {
     const request = await playwright.request.newContext();
     expect((await request.post(`${MOCK_BANK_URL}/mock/reset`)).ok()).toBe(true);
     const login = await request.post(`${API_URL}/auth/login`, { data: { password: E2E_PASSWORD } });
@@ -24,8 +24,8 @@ export class Api {
   }
 
   private constructor(
-    readonly request: APIRequestContext,
-    readonly token: string,
+    public readonly request: APIRequestContext,
+    public readonly token: string,
   ) {}
 
   private async mockMonzo(action: string, data?: unknown) {
@@ -33,7 +33,7 @@ export class Api {
     expect(response.ok()).toBe(true);
   }
 
-  async call<T = Record<string, unknown>>({ method, path, data }: { method: string; path: string; data?: unknown }): Promise<T> {
+  public async call<T = Record<string, unknown>>({ method, path, data }: { method: string; path: string; data?: unknown }): Promise<T> {
     const response = await this.request.fetch(`${API_URL}${path}`, {
       method,
       headers: { authorization: `Bearer ${this.token}` },
@@ -43,11 +43,11 @@ export class Api {
     return (await response.json()) as T;
   }
 
-  async group(name: string) {
+  public async group(name: string) {
     return this.call<{ id: string }>({ method: 'POST', path: '/groups', data: { name } });
   }
 
-  async categories(groups: Record<string, string[]>): Promise<Record<string, string>> {
+  public async categories(groups: Record<string, string[]>): Promise<Record<string, string>> {
     const ids: Record<string, string> = {};
     for (const [group, names] of Object.entries(groups)) {
       const { id } = await this.group(group);
@@ -57,11 +57,11 @@ export class Api {
     return ids;
   }
 
-  async assign({ categoryId, amount, month = MONTH }: { categoryId: string; amount: number; month?: string }) {
+  public async assign({ categoryId, amount, month = MONTH }: { categoryId: string; amount: number; month?: string }) {
     await this.call({ method: 'PUT', path: `/budget/${month}/categories/${categoryId}`, data: { amount: pounds(amount) } });
   }
 
-  async target({
+  public async target({
     categoryId,
     amount,
     extra = {},
@@ -79,7 +79,15 @@ export class Api {
     });
   }
 
-  async account({ name, startingBalance = 0, fields = {} }: { name: string; startingBalance?: number; fields?: Record<string, unknown> }) {
+  public async account({
+    name,
+    startingBalance = 0,
+    fields = {},
+  }: {
+    name: string;
+    startingBalance?: number;
+    fields?: Record<string, unknown>;
+  }) {
     return this.call<{ id: string }>({
       method: 'POST',
       path: '/accounts',
@@ -87,7 +95,7 @@ export class Api {
     });
   }
 
-  async transaction({
+  public async transaction({
     accountId,
     payee,
     amount,
@@ -105,7 +113,7 @@ export class Api {
     });
   }
 
-  async schedule(fields: Record<string, unknown>) {
+  public async schedule(fields: Record<string, unknown>) {
     return this.call<{ id: string }>({
       method: 'POST',
       path: '/recurring',
@@ -113,7 +121,7 @@ export class Api {
     });
   }
 
-  async linkMonzo(): Promise<string[]> {
+  public async linkMonzo(): Promise<string[]> {
     const { link } = await this.call<{ link: string }>({
       method: 'POST',
       path: '/bank/links',
@@ -134,11 +142,11 @@ export class Api {
     return ((await done.json()) as { accountIds: string[] }).accountIds;
   }
 
-  async bankSends({ amount, name, date = TODAY }: { amount: string; name: string; date?: string | null }) {
+  public async bankSends({ amount, name, date = TODAY }: { amount: string; name: string; date?: string | null }) {
     await this.mockMonzo('transactions', { amount, name, ...(date && { date }) });
   }
 
-  async monzoPayment({
+  public async monzoPayment({
     amount,
     name,
     options = {},
@@ -156,44 +164,44 @@ export class Api {
     return transaction;
   }
 
-  async payFromPot({ potId, amount, name, pending = false }: { potId: string; amount: string; name: string; pending?: boolean }) {
+  public async payFromPot({ potId, amount, name, pending = false }: { potId: string; amount: string; name: string; pending?: boolean }) {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${potId}/payments`, {
       data: { amount, name, pending, created: new Date().toISOString() },
     });
     expect(response.ok()).toBe(true);
   }
 
-  async monzoSettles(payment: MonzoPayment) {
+  public async monzoSettles(payment: MonzoPayment) {
     await this.settlePending();
     await this.monzoTells('transaction.updated', { ...payment, settled: new Date().toISOString() });
   }
 
-  async monzoTells(type: string, data: MonzoPayment) {
+  public async monzoTells(type: string, data: MonzoPayment) {
     const response = await this.request.post(`${API_URL}/webhooks/monzo/${webhookSecret(E2E_AUTH_SECRET)}`, { data: { type, data } });
     expect(response.ok()).toBe(true);
   }
 
-  async payeeTags(payee: string, tags: string[]) {
+  public async payeeTags(payee: string, tags: string[]) {
     return this.call({ method: 'PUT', path: '/payees/tags', data: { payee, tags } });
   }
 
-  async bankSendsPending(amount: string, name: string) {
+  public async bankSendsPending(amount: string, name: string) {
     await this.mockMonzo('transactions', { amount, name, date: TODAY, pending: true });
   }
 
-  async settlePending() {
+  public async settlePending() {
     await this.mockMonzo('settle');
   }
 
-  async expireAccess() {
+  public async expireAccess() {
     await this.mockMonzo('expire');
   }
 
-  async sync(accountId: string) {
+  public async sync(accountId: string) {
     return this.call<{ imported: number }>({ method: 'POST', path: `/accounts/${accountId}/sync` });
   }
 
-  async dispose() {
+  public async dispose() {
     await this.request.dispose();
   }
 }

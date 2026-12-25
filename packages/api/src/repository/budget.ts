@@ -37,7 +37,7 @@ interface CategoryActivityInput {
 }
 
 export class BudgetStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -104,7 +104,7 @@ export class BudgetStore {
       .orderBy(...NEWEST_FIRST, asc(transactionSplits.sortOrder));
   }
 
-  async budgetInput(today: IsoDate): Promise<BudgetInput> {
+  public async budgetInput(today: IsoDate): Promise<BudgetInput> {
     const start = await this.repository.assignments.budgetStart(today);
     const from = `${start}-01`;
     const [groups, categories, assignments, targets, snoozes, whole, parts, opening] = await Promise.all([
@@ -122,7 +122,7 @@ export class BudgetStore {
     return { groups, categories, assignments, targets, snoozes, transactions };
   }
 
-  async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
+  public async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (month < (await this.repository.assignments.budgetStart(today))) return [];
     const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);

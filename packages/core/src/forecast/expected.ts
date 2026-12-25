@@ -5,21 +5,21 @@ import type { Planned } from './planned.ts';
 export class ExpectedQueue {
   private next = 0;
 
-  constructor(private readonly planned: readonly Planned[]) {}
+  public constructor(private readonly planned: readonly Planned[]) {}
 
-  takeDueOn(date: IsoDate): Planned | undefined {
+  public takeDueOn(date: IsoDate): Planned | undefined {
     const item = this.planned[this.next];
     if (item?.date !== date) return undefined;
     this.next++;
     return item;
   }
 
-  hasMoreMoneyInOn(date: IsoDate): boolean {
+  public hasMoreMoneyInOn(date: IsoDate): boolean {
     const following = this.planned[this.next];
     return following?.date === date && following.amount > 0;
   }
 
-  stillDueFrom(categoryId: string, month: Month): Minor {
+  public stillDueFrom(categoryId: string, month: Month): Minor {
     let due: Minor = 0;
     for (let index = this.next; index < this.planned.length; index++) {
       const { date, parts } = this.planned.at(index) as Planned;

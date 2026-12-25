@@ -1,11 +1,11 @@
 import { HttpStatus } from '../http-status.ts';
 
 export class MonzoError extends Error {
-  readonly code: string | undefined;
+  public readonly code: string | undefined;
 
-  constructor(
-    readonly status: number,
-    readonly body: string,
+  public constructor(
+    public readonly status: number,
+    public readonly body: string,
   ) {
     super(
       status === HttpStatus.TooManyRequests

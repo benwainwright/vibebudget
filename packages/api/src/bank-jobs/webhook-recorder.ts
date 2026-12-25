@@ -55,7 +55,7 @@ interface ActOnInput {
 }
 
 export class WebhookRecorder {
-  constructor(
+  public constructor(
     private readonly context: JobContext,
     private readonly statuses: WebhookStatuses,
   ) {}
@@ -123,7 +123,7 @@ export class WebhookRecorder {
     await warnings.check(origin);
   }
 
-  async record(message: MonzoWebhookMessage, address: string): Promise<WebhookOutcome> {
+  public async record(message: MonzoWebhookMessage, address: string): Promise<WebhookOutcome> {
     const data = transactionIn(message);
     if (!data) {
       logEvent({

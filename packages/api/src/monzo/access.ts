@@ -29,7 +29,7 @@ export class MonzoAccess {
   private readonly tokens: TokenStore;
   private readonly now: () => number;
 
-  constructor({ client, tokens, now }: MonzoAccessParts) {
+  public constructor({ client, tokens, now }: MonzoAccessParts) {
     this.client = client;
     this.tokens = tokens;
     this.now = now;
@@ -88,7 +88,7 @@ export class MonzoAccess {
     return refreshed;
   }
 
-  async begin({ reference, externalId, code }: BeginInput): Promise<OAuthTokens> {
+  public async begin({ reference, externalId, code }: BeginInput): Promise<OAuthTokens> {
     const known = await this.tokens.load(reference);
     if (known) return known;
     if (!code) throw new BadRequestError('Monzo did not send an authorisation code back.');
@@ -97,7 +97,7 @@ export class MonzoAccess {
     return tokens;
   }
 
-  async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+  public async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
     try {
       return await this.withToken(linkId, call);
     } catch (error) {
@@ -110,7 +110,7 @@ export class MonzoAccess {
     }
   }
 
-  async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+  public async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
     let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
     if (this.expired(tokens)) tokens = await this.renew(linkId, tokens);
     try {

@@ -1,0 +1,47 @@
+import { TRANSFER_CATEGORY_ID, type CategoryGroup, type Category, type Account, INCOME_CATEGORY_ID } from '@budget/core';
+
+const TRANSFER_PREFIX = `${TRANSFER_CATEGORY_ID}:`;
+
+export function toChoice(categoryId: string | null, transferAccountId: string | null): string | null {
+  return transferAccountId && categoryId === TRANSFER_CATEGORY_ID ? `${TRANSFER_PREFIX}${transferAccountId}` : categoryId;
+}
+
+export function fromChoice(choice: string | null): { categoryId: string | null; transferAccountId: string | null } {
+  return choice?.startsWith(TRANSFER_PREFIX)
+    ? { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: choice.slice(TRANSFER_PREFIX.length) }
+    : { categoryId: choice, transferAccountId: null };
+}
+
+interface CategoryOptionsInput {
+  groups: CategoryGroup[];
+  categories: Category[];
+  transferAccounts?: Account[] | undefined;
+}
+
+export function categoryOptions({ groups, categories, transferAccounts = [] }: CategoryOptionsInput) {
+  return [
+    { label: 'Income', title: 'Income', options: [{ value: INCOME_CATEGORY_ID, label: 'Ready to Assign' }] },
+    ...(transferAccounts.length > 0
+      ? [
+          {
+            label: 'Transfer to or from',
+            title: 'Transfer to or from',
+            options: transferAccounts.map((account) => ({ value: `${TRANSFER_PREFIX}${account.id}`, label: `Transfer: ${account.name}` })),
+          },
+        ]
+      : []),
+    ...groups
+      .map((group) => ({
+        label: group.name,
+        title: group.name,
+        options: categories
+          .filter((category) => category.groupId === group.id)
+          .map((category) => ({ value: category.id, label: category.name })),
+      }))
+      .filter((group) => group.options.length > 0),
+  ];
+}
+
+export const SPLIT_OPTION = '__split__';
+
+export const NONE_OPTION = '__none__';

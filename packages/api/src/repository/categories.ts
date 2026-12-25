@@ -8,7 +8,7 @@ import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
 export class CategoriesStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -21,11 +21,11 @@ export class CategoriesStore {
     if (!group) throw new NotFoundError('Category group', groupId);
   }
 
-  async listGroups(): Promise<CategoryGroup[]> {
+  public async listGroups(): Promise<CategoryGroup[]> {
     return this.database.select().from(schema.categoryGroups).orderBy(asc(schema.categoryGroups.sortOrder));
   }
 
-  async createGroup(name: string): Promise<CategoryGroup> {
+  public async createGroup(name: string): Promise<CategoryGroup> {
     const [{ next }] = (await this.database
       .select({ next: sql<number>`coalesce(max(${schema.categoryGroups.sortOrder}), 0) + 1` })
       .from(schema.categoryGroups)) as [{ next: number }];
@@ -34,14 +34,14 @@ export class CategoriesStore {
     return group;
   }
 
-  async updateGroup(groupId: string, changes: UpdateGroupInput): Promise<CategoryGroup> {
+  public async updateGroup(groupId: string, changes: UpdateGroupInput): Promise<CategoryGroup> {
     await this.repository.pots.requirePotToHold(changes.potId);
     const [group] = await this.database.update(schema.categoryGroups).set(changes).where(eq(schema.categoryGroups.id, groupId)).returning();
     if (!group) throw new NotFoundError('Category group', groupId);
     return group;
   }
 
-  async deleteGroup(groupId: string, moveTo?: string): Promise<void> {
+  public async deleteGroup(groupId: string, moveTo?: string): Promise<void> {
     const categories = await this.database
       .select({ id: schema.categories.id })
       .from(schema.categories)
@@ -59,11 +59,11 @@ export class CategoriesStore {
     if (deleted.length === 0) throw new NotFoundError('Category group', groupId);
   }
 
-  async listCategories(): Promise<Category[]> {
+  public async listCategories(): Promise<Category[]> {
     return this.database.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder));
   }
 
-  async createCategory(groupId: string, name: string): Promise<Category> {
+  public async createCategory(groupId: string, name: string): Promise<Category> {
     await this.requireGroup(groupId);
     const [{ next }] = (await this.database
       .select({ next: sql<number>`coalesce(max(${schema.categories.sortOrder}), 0) + 1` })
@@ -74,7 +74,7 @@ export class CategoriesStore {
     return category;
   }
 
-  async updateCategory(categoryId: string, changes: UpdateCategoryInput): Promise<Category> {
+  public async updateCategory(categoryId: string, changes: UpdateCategoryInput): Promise<Category> {
     if (changes.groupId) await this.requireGroup(changes.groupId);
     await this.repository.pots.requirePotToHold(changes.potId);
     const [category] = await this.database.update(schema.categories).set(changes).where(eq(schema.categories.id, categoryId)).returning();
@@ -82,7 +82,7 @@ export class CategoriesStore {
     return category;
   }
 
-  async requireCategory(categoryId: string | null | undefined, canUseReserved: boolean): Promise<void> {
+  public async requireCategory(categoryId: string | null | undefined, canUseReserved: boolean): Promise<void> {
     if (categoryId === null || categoryId === undefined) return;
     if ((RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId)) {
       if (canUseReserved) return;
@@ -95,12 +95,12 @@ export class CategoriesStore {
     if (!category) throw new NotFoundError('Category', categoryId);
   }
 
-  async reorderGroups(ids: readonly string[]): Promise<CategoryGroup[]> {
+  public async reorderGroups(ids: readonly string[]): Promise<CategoryGroup[]> {
     await reorder({ database: this.database, table: schema.categoryGroups, ids });
     return this.listGroups();
   }
 
-  async reorderCategories(ids: readonly string[]): Promise<Category[]> {
+  public async reorderCategories(ids: readonly string[]): Promise<Category[]> {
     await reorder({ database: this.database, table: schema.categories, ids });
     return this.listCategories();
   }

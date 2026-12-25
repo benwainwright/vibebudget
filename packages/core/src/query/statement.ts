@@ -16,7 +16,7 @@ export type ParsedStatement = { ok: true; statement: RuleStatement } | { ok: fal
 class StatementParser {
   private readonly reader: TokenReader;
 
-  constructor(private readonly text: string) {
+  public constructor(private readonly text: string) {
     this.reader = new TokenReader(text);
   }
 
@@ -67,7 +67,7 @@ class StatementParser {
     return where.trim();
   }
 
-  readStatement(): { statement: RuleStatement } {
+  public readStatement(): { statement: RuleStatement } {
     const set = this.readSets();
     const where = this.reader.peek() as QueryToken;
     if (set.category !== undefined && set.transfer !== undefined)

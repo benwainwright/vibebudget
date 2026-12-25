@@ -19,12 +19,12 @@ const lookIn = (name: string) => `set local search_path to "${checked(name)}"`;
 type Query = Parameters<Pool['query']>[0];
 
 export class BudgetPool {
-  constructor(
+  public constructor(
     private readonly pool: Pool,
     private readonly name: string,
   ) {}
 
-  async connect() {
+  public async connect() {
     const client = await this.pool.connect();
     return {
       query: (query: Query, values?: unknown[]) => {
@@ -37,7 +37,7 @@ export class BudgetPool {
     };
   }
 
-  async query(query: Query, values?: unknown[]) {
+  public async query(query: Query, values?: unknown[]) {
     const client: PoolClient = await this.pool.connect();
     let broken: Error | undefined;
     try {

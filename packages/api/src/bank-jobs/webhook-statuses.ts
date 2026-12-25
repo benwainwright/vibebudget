@@ -4,19 +4,19 @@ import type { Repository } from '../repository/index.ts';
 const statusKey = (accountId: string) => `webhook-status:${accountId}`;
 
 export class WebhookStatuses {
-  constructor(private readonly repository: Repository) {}
+  public constructor(private readonly repository: Repository) {}
 
   private async of(accountId: string): Promise<WebhookStatus> {
     const saved = await this.repository.settings.getSetting<Partial<WebhookStatus>>(statusKey(accountId));
     return { accountId, checkedAt: null, address: null, error: null, lastMessage: null, ...saved };
   }
 
-  async list(): Promise<WebhookStatus[]> {
+  public async list(): Promise<WebhookStatus[]> {
     const accounts = await this.repository.bankLinks.linkedAccounts();
     return Promise.all(accounts.map((account) => this.of(account.id)));
   }
 
-  async note(accountId: string, change: Partial<WebhookStatus>): Promise<void> {
+  public async note(accountId: string, change: Partial<WebhookStatus>): Promise<void> {
     await this.repository.settings.setSetting(statusKey(accountId), { ...(await this.of(accountId)), ...change });
   }
 }

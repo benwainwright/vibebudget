@@ -51,36 +51,36 @@ export type {
 } from './shared.ts';
 
 export class Repository extends OnDatabase {
-  readonly accounts = new AccountsStore(this.database, this);
-  readonly bankLinks = new BankLinksStore(this.database, this);
-  readonly pots = new PotsStore(this.database);
-  readonly categories = new CategoriesStore(this.database, this);
-  readonly categoryDeletion = new CategoryDeletionStore(this.database, this);
-  readonly targets = new TargetsStore(this.database, this);
-  readonly assignments = new AssignmentsStore(this.database, this);
-  readonly budget = new BudgetStore(this.database, this);
-  readonly transactions = new TransactionsStore(this.database, this);
-  readonly transactionEdits = new TransactionEditsStore(this.database, this);
-  readonly transfers = new TransfersStore(this.database, this);
-  readonly splits = new SplitsStore(this.database, this);
-  readonly reports = new ReportsStore(this.database);
-  readonly pending = new PendingStore(this.database, this);
-  readonly pendingPairs = new PendingPairsStore(this.database, this);
-  readonly typedIn = new TypedInStore(this.database, this);
-  readonly imports = new ImportsStore(this.database, this);
-  readonly statements = new StatementsStore(this.database, this);
-  readonly rules = new RulesStore(this.database, this);
-  readonly payees = new PayeesStore(this.database, this);
-  readonly schedules = new SchedulesStore(this.database, this);
-  readonly schedulePayments = new SchedulePaymentsStore(this.database, this);
-  readonly settings = new SettingsStore(this.database);
-  readonly copies = new CopiesStore(this.database);
-  readonly autoBudgetRuns = new AutoBudgetRunsStore(this.database);
-  readonly accessTokens = new AccessTokensStore(this.database);
-  readonly history = new HistoryStore(this.database);
-  readonly scenarios = new ScenariosStore(this.database);
+  public readonly accounts = new AccountsStore(this.database, this);
+  public readonly bankLinks = new BankLinksStore(this.database, this);
+  public readonly pots = new PotsStore(this.database);
+  public readonly categories = new CategoriesStore(this.database, this);
+  public readonly categoryDeletion = new CategoryDeletionStore(this.database, this);
+  public readonly targets = new TargetsStore(this.database, this);
+  public readonly assignments = new AssignmentsStore(this.database, this);
+  public readonly budget = new BudgetStore(this.database, this);
+  public readonly transactions = new TransactionsStore(this.database, this);
+  public readonly transactionEdits = new TransactionEditsStore(this.database, this);
+  public readonly transfers = new TransfersStore(this.database, this);
+  public readonly splits = new SplitsStore(this.database, this);
+  public readonly reports = new ReportsStore(this.database);
+  public readonly pending = new PendingStore(this.database, this);
+  public readonly pendingPairs = new PendingPairsStore(this.database, this);
+  public readonly typedIn = new TypedInStore(this.database, this);
+  public readonly imports = new ImportsStore(this.database, this);
+  public readonly statements = new StatementsStore(this.database, this);
+  public readonly rules = new RulesStore(this.database, this);
+  public readonly payees = new PayeesStore(this.database, this);
+  public readonly schedules = new SchedulesStore(this.database, this);
+  public readonly schedulePayments = new SchedulePaymentsStore(this.database, this);
+  public readonly settings = new SettingsStore(this.database);
+  public readonly copies = new CopiesStore(this.database);
+  public readonly autoBudgetRuns = new AutoBudgetRunsStore(this.database);
+  public readonly accessTokens = new AccessTokensStore(this.database);
+  public readonly history = new HistoryStore(this.database);
+  public readonly scenarios = new ScenariosStore(this.database);
 
-  atOnce<T>(work: (repository: Repository) => Promise<T>): Promise<T> {
+  public atOnce<T>(work: (repository: Repository) => Promise<T>): Promise<T> {
     return this.database.transaction((tx) => work(new Repository(tx)));
   }
 }

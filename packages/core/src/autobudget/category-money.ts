@@ -26,7 +26,7 @@ export class CategoryMoney {
   private readonly startMonth: Month;
   private readonly ordered: readonly BudgetCategoryLine[];
 
-  constructor({ budget, startMonth, ordered }: CategoryMoneyParts) {
+  public constructor({ budget, startMonth, ordered }: CategoryMoneyParts) {
     this.budget = budget;
     this.startMonth = startMonth;
     this.ordered = ordered;
@@ -66,17 +66,17 @@ export class CategoryMoney {
     return (this.due.get(keyOf(month, line.id)) ?? 0) + spentSoFar;
   }
 
-  targetFor(categoryId: string, month: Month): { rule: TargetRule; setIn: Month } | null {
+  public targetFor(categoryId: string, month: Month): { rule: TargetRule; setIn: Month } | null {
     const set = targetIn({ targets: this.budget.targets, categoryId, month });
     const rule = ruleFrom(set);
     return set === null || rule === null ? null : { rule, setIn: set.month };
   }
 
-  isSnoozedIn(categoryId: string, month: Month): boolean {
+  public isSnoozedIn(categoryId: string, month: Month): boolean {
     return isSnoozed({ snoozes: this.budget.snoozes, categoryId, month });
   }
 
-  fundingOf(month: Month, categoryId: string): Required<TargetFunding> {
+  public fundingOf(month: Month, categoryId: string): Required<TargetFunding> {
     return {
       assignedIn: (earlier) => this.assignedIn(earlier, categoryId),
       leftover: this.opened.get(keyOf(month, categoryId)) as Minor,
@@ -84,28 +84,28 @@ export class CategoryMoney {
     };
   }
 
-  balanceOf(categoryId: string): Minor {
+  public balanceOf(categoryId: string): Minor {
     return this.balance.get(categoryId) as Minor;
   }
 
-  assignedBeforePlan(month: Month, categoryId: string): Minor {
+  public assignedBeforePlan(month: Month, categoryId: string): Minor {
     return this.existing.get(keyOf(month, categoryId)) ?? 0;
   }
 
-  isWalkedTo(month: Month): boolean {
+  public isWalkedTo(month: Month): boolean {
     return month === this.walked;
   }
 
-  emptyBalanceOf(categoryId: string): void {
+  public emptyBalanceOf(categoryId: string): void {
     this.balance.set(categoryId, 0);
   }
 
-  payBill({ month, categoryId, cost }: { month: Month; categoryId: string; cost: Minor }): void {
+  public payBill({ month, categoryId, cost }: { month: Month; categoryId: string; cost: Minor }): void {
     addToTotal({ totals: this.balance, key: categoryId, amount: -cost });
     addToTotal({ totals: this.due, key: keyOf(month, categoryId), amount: cost });
   }
 
-  give({ month, categoryId, amount }: { month: Month; categoryId: string; amount: Minor }): void {
+  public give({ month, categoryId, amount }: { month: Month; categoryId: string; amount: Minor }): void {
     addToTotal({ totals: this.given, key: keyOf(month, categoryId), amount });
     let extra = amount;
     for (let from = month; from < this.walked; from = addMonths(from, 1)) {
@@ -118,7 +118,7 @@ export class CategoryMoney {
     addToTotal({ totals: this.balance, key: categoryId, amount: extra });
   }
 
-  walkTo(month: Month): void {
+  public walkTo(month: Month): void {
     for (const line of this.ordered) {
       const left = this.balanceOf(line.id);
       const carries = this.carriedOver({ line, from: this.walked, left });

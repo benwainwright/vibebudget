@@ -32,7 +32,7 @@ function logResult({ webhookResult: { accountId, error, found, removed, added },
 }
 
 export class WebhookRegistration {
-  constructor(
+  public constructor(
     private readonly context: JobContext,
     private readonly statuses: WebhookStatuses,
   ) {}
@@ -45,7 +45,7 @@ export class WebhookRegistration {
     });
   }
 
-  async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
+  public async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
     const { deps, person, bank } = this.context;
     const url = webhookUrl(requestUrl, webhookSecret(deps.authSecret, person.id));
     if (!url) {

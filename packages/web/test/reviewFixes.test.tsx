@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { evaluateMoneyInput } from '../src/format.ts';
-import { assignInBudget, moveInBudget, partlyFundedBy, shownGroups } from '../src/pages/BudgetPage.tsx';
-import { deleteWarning } from '../src/pages/transactions/rows.tsx';
+import { evaluateMoneyInput } from '../src/lib/money-input.ts';
+import { assignInBudget, moveInBudget } from '../src/budget/assign-in-budget.ts';
+import { partlyFundedBy, shownGroups } from '../src/budget/shown-groups.ts';
+import { deleteWarning } from '../src/components/TransactionRow/delete-warning.ts';
 import { account, choose, closeDialog, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
 const line = ({ id, name, extra = {} }: { id: string; name: string; extra?: Record<string, unknown> }) => ({

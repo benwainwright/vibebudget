@@ -36,6 +36,7 @@ export default tseslint.config(
       'better-max-params/better-max-params': ['error', { func: 2, constructor: 2 }],
       'max-lines': ['error', { max: MOST_LINES_IN_A_FILE, skipBlankLines: true }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
+      '@typescript-eslint/explicit-member-accessibility': 'error',
       'max-lines-per-function': ['error', { max: MOST_LINES_IN_A_FUNCTION, skipBlankLines: true }],
       'no-magic-numbers': [
         'error',
@@ -61,6 +62,7 @@ export default tseslint.config(
   {
     files: ['**/*.test.{ts,tsx}', '**/test/**', 'e2e/**'],
     rules: {
+      'max-lines': 'off',
       'max-lines-per-function': 'off',
       'no-magic-numbers': 'off',
       '@typescript-eslint/no-explicit-any': 'off',

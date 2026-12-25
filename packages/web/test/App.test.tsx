@@ -1,9 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { currentMonth } from '@budget/core';
-import { SIGNED_OUT_EVENT, tokenStore } from '../src/api.ts';
-import { notices } from '../src/notify.ts';
-import { POT_NOTICE_ID } from '../src/queries.ts';
+import { SIGNED_OUT_EVENT, tokenStore } from '../src/api/token-store.ts';
+import { notices } from '../src/notify/notify.ts';
+import { POT_NOTICE_ID } from '../src/pot-sync/schedule-pot-sync.ts';
 import { account, emptyBudget, mockApi, renderApp, type ApiRequest } from './harness.tsx';
 
 const month = currentMonth();

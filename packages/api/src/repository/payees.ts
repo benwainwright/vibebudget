@@ -39,7 +39,7 @@ function payeesIn(query: string): string[] | null {
 const NOT_SAME = 'payees-not-same';
 
 export class PayeesStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -87,7 +87,7 @@ export class PayeesStore {
     if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
   }
 
-  async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
+  public async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
     const wanted = [...new Set(payees.map((payee) => payee.toLowerCase()).filter((payee) => payee !== ''))];
     if (wanted.length === 0) return new Map();
     const rows = await this.database
@@ -106,7 +106,7 @@ export class PayeesStore {
     return new Map(rows.map((row) => [row.payee, row.categoryId as string]));
   }
 
-  async previousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
+  public async previousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
     const [row] = await this.database
       .select({ categoryId: schema.transactions.categoryId })
       .from(schema.transactions)
@@ -123,12 +123,12 @@ export class PayeesStore {
     return row?.categoryId ?? null;
   }
 
-  async payeeTagMap(): Promise<Map<string, string[]>> {
+  public async payeeTagMap(): Promise<Map<string, string[]>> {
     const rows = await this.database.select().from(schema.payeeTags);
     return new Map(rows.map((row) => [row.payee, row.tags]));
   }
 
-  async setPayeeTags({ payee, tags }: PayeeTagsInput): Promise<PayeeTagsInput> {
+  public async setPayeeTags({ payee, tags }: PayeeTagsInput): Promise<PayeeTagsInput> {
     if (tags.length === 0) await this.database.delete(schema.payeeTags).where(eq(schema.payeeTags.payee, payee));
     else {
       await this.database
@@ -139,7 +139,7 @@ export class PayeesStore {
     return { payee, tags };
   }
 
-  async listPayees(): Promise<PayeeSummary[]> {
+  public async listPayees(): Promise<PayeeSummary[]> {
     const [rows, rules, tags] = await Promise.all([
       this.database
         .select({
@@ -161,7 +161,7 @@ export class PayeesStore {
     }));
   }
 
-  async mergePayees({ payees, name, addRules }: MergePayeesInput): Promise<{ renamed: number; rules: Rule[] }> {
+  public async mergePayees({ payees, name, addRules }: MergePayeesInput): Promise<{ renamed: number; rules: Rule[] }> {
     if ([name, ...payees].includes(TRANSFER_PAYEE)) throw new BadRequestError(TRANSFER_PAYEE_FIXED);
     const others = [...new Set(payees)].filter((payee) => payee !== name);
     if (others.length === 0) return { renamed: 0, rules: [] };
@@ -173,7 +173,7 @@ export class PayeesStore {
     return { renamed, rules: [await this.renameRule(variants, name)] };
   }
 
-  async similarPayees(): Promise<PayeeSummary[][]> {
+  public async similarPayees(): Promise<PayeeSummary[][]> {
     const [payees, notSame] = await Promise.all([this.listPayees(), this.repository.settings.getSetting<string[]>(NOT_SAME)]);
     return similarPayees(
       payees.filter((payee) => payee.name !== TRANSFER_PAYEE),
@@ -181,7 +181,7 @@ export class PayeesStore {
     );
   }
 
-  async markNotSame(input: NotSamePayeesInput): Promise<void> {
+  public async markNotSame(input: NotSamePayeesInput): Promise<void> {
     const pairs = new Set(await this.repository.settings.getSetting<string[]>(NOT_SAME));
     const apart =
       'payee' in input

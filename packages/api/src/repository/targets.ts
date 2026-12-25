@@ -11,16 +11,16 @@ interface SetTargetInput {
 }
 
 export class TargetsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
 
-  async listTargets(): Promise<CategoryTarget[]> {
+  public async listTargets(): Promise<CategoryTarget[]> {
     return this.database.select().from(schema.categoryTargets);
   }
 
-  async setTarget({ month, categoryId, target }: SetTargetInput): Promise<CategoryTarget> {
+  public async setTarget({ month, categoryId, target }: SetTargetInput): Promise<CategoryTarget> {
     await this.repository.categories.requireCategory(categoryId, false);
     const [saved] = await this.database
       .insert(schema.categoryTargets)
@@ -30,18 +30,18 @@ export class TargetsStore {
     return saved as CategoryTarget;
   }
 
-  async resetTarget(month: Month, categoryId: string): Promise<void> {
+  public async resetTarget(month: Month, categoryId: string): Promise<void> {
     await this.repository.categories.requireCategory(categoryId, false);
     await this.database
       .delete(schema.categoryTargets)
       .where(and(eq(schema.categoryTargets.categoryId, categoryId), eq(schema.categoryTargets.month, month)));
   }
 
-  async listSnoozes(): Promise<TargetSnooze[]> {
+  public async listSnoozes(): Promise<TargetSnooze[]> {
     return this.database.select().from(schema.targetSnoozes);
   }
 
-  async snoozeTarget({ month, categoryId, snoozed }: { month: Month; categoryId: string; snoozed: boolean }): Promise<void> {
+  public async snoozeTarget({ month, categoryId, snoozed }: { month: Month; categoryId: string; snoozed: boolean }): Promise<void> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (snoozed) {
       await this.database.insert(schema.targetSnoozes).values({ categoryId, month }).onConflictDoNothing();

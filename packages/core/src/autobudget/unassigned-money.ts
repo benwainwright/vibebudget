@@ -29,7 +29,7 @@ export class UnassignedMoney {
   private uncovered: Minor = 0;
   private readonly startMonth: Month;
 
-  constructor({ startMonth, assignments, toShareOut }: UnassignedMoneyParts) {
+  public constructor({ startMonth, assignments, toShareOut }: UnassignedMoneyParts) {
     this.startMonth = startMonth;
     const ahead = assignments.filter((assignment) => assignment.month > startMonth);
     const lastMonth = [startMonth, ...ahead.map(({ month }) => month)].toSorted(inTextOrder).at(-1) as Month;
@@ -43,29 +43,29 @@ export class UnassignedMoney {
     return this.months.at(-1) as Month;
   }
 
-  roomIn(month: Month): Minor {
+  public roomIn(month: Month): Minor {
     const from = Math.min(monthRange(this.startMonth, month).length, this.months.length) - 1;
     return Math.max(Math.min(...this.left.slice(from)) - (month > this.startMonth ? this.uncovered : 0), 0);
   }
 
-  roomInLastMonth(): Minor {
+  public roomInLastMonth(): Minor {
     return this.roomIn(this.lastMonth());
   }
 
-  hasAny(): boolean {
+  public hasAny(): boolean {
     return this.roomIn(addMonths(this.lastMonth(), 1)) > 0;
   }
 
-  take(month: Month, amount: Minor): void {
+  public take(month: Month, amount: Minor): void {
     const last = this.months.length - 1;
     this.left = this.left.map((left, index) => (index === last || (this.months.at(index) as Month) >= month ? left - amount : left));
   }
 
-  leaveUncovered(amount: Minor): void {
+  public leaveUncovered(amount: Minor): void {
     this.uncovered = amount;
   }
 
-  leastLeft(): Minor {
+  public leastLeft(): Minor {
     return Math.min(...this.left);
   }
 }

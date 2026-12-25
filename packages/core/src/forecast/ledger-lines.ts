@@ -31,28 +31,28 @@ function averageAge(spent: readonly Spent[]): number | null {
 }
 
 export class ForecastLedger {
-  readonly events: ForecastEvent[] = [];
-  readonly days: ForecastDay[] = [];
+  public readonly events: ForecastEvent[] = [];
+  public readonly days: ForecastDay[] = [];
 
-  constructor(
+  public constructor(
     private onHand: Minor,
     private readonly setAside: () => Minor,
   ) {}
 
-  enter(line: Line, spent: readonly Spent[]): void {
+  public enter(line: Line, spent: readonly Spent[]): void {
     this.onHand += line.amount;
 
     const short = Math.max(line.short, Math.min(-line.amount, -this.onHand));
     this.events.push({ ...line, short, balance: this.onHand, setAside: this.setAside(), age: averageAge(spent) });
   }
 
-  makeUpShare(categoryId: string, amount: Minor): void {
+  public makeUpShare(categoryId: string, amount: Minor): void {
     const isShortShare = (event: ForecastEvent) => event.kind === 'saving' && event.categoryId === categoryId && event.short > 0;
     const share = this.events.findLast((event) => isShortShare(event)) as ForecastEvent;
     share.short -= amount;
   }
 
-  closeDay(date: IsoDate): void {
+  public closeDay(date: IsoDate): void {
     this.days.push({ date, balance: this.onHand, setAside: this.setAside() });
   }
 }

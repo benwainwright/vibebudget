@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forecastRange, lastForecastDay } from '../src/forecastRange.ts';
+import { forecastRange, lastForecastDay } from '../src/lib/forecast-range.ts';
 
 const now = new Date('2026-12-24T12:00:00Z');
 const range = (query: string) => forecastRange(new URLSearchParams(query), now);

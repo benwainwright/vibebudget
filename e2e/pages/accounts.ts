@@ -4,26 +4,26 @@ import { Component } from './component.ts';
 type NewAccount = { name: string; balance?: string; type?: string; onBudget?: boolean };
 
 export class AccountsPage extends Component {
-  async goto() {
+  public async goto() {
     await this.page.goto('/accounts');
   }
 
-  account(name: string | RegExp): Locator {
+  public account(name: string | RegExp): Locator {
     return this.page.getByTestId(typeof name === 'string' ? `account-${name}` : new RegExp(`^account-.*${name.source}`));
   }
 
-  balanceCheck(name: string): Locator {
+  public balanceCheck(name: string): Locator {
     return this.account(name).getByTestId('balance-check');
   }
 
-  async menu(name: string, item: string | RegExp) {
+  public async menu(name: string, item: string | RegExp) {
     await this.account(name)
       .getByRole('button', { name: `More for ${name}` })
       .click();
     await this.page.getByRole('menuitem', { name: item }).click();
   }
 
-  async add({ name, balance, type, onBudget = true }: NewAccount) {
+  public async add({ name, balance, type, onBudget = true }: NewAccount) {
     await this.page.getByRole('button', { name: 'Add account' }).click();
     const dialog = this.dialog('Add account');
     await dialog.getByLabel('Account name').fill(name);
@@ -34,14 +34,14 @@ export class AccountsPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  async addCash(): Promise<Locator> {
+  public async addCash(): Promise<Locator> {
     await this.page.getByRole('button', { name: 'Add cash' }).click();
     const dialog = this.dialog('Add cash on hand');
     await dialog.getByRole('button', { name: 'Add account' }).click();
     return dialog;
   }
 
-  async edit(name: string, change: { name?: string; closed?: boolean }) {
+  public async edit(name: string, change: { name?: string; closed?: boolean }) {
     await this.menu(name, 'Edit account');
     const dialog = this.dialog(`Edit ${name}`);
     if (change.name) await dialog.getByLabel('Account name').fill(change.name);
@@ -50,34 +50,34 @@ export class AccountsPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  async unlink(name: string) {
+  public async unlink(name: string) {
     await this.menu(name, 'Unlink from Monzo');
     await this.dialog(`Unlink ${name}?`).getByRole('button', { name: 'Unlink' }).click();
   }
 
-  async delete(name: string) {
+  public async delete(name: string) {
     await this.menu(name, 'Delete account');
     await this.dialog(`Delete ${name}?`).getByRole('button', { name: 'Delete' }).click();
   }
 
-  async matchBank(name: string) {
+  public async matchBank(name: string) {
     await this.balanceCheck(name).getByRole('button', { name: 'Match bank' }).click();
   }
 
-  async sync(name?: string) {
+  public async sync(name?: string) {
     await (name ? this.account(name) : this.page).getByRole('button', { name: 'Sync' }).click();
   }
 
-  async reconnect(name: string) {
+  public async reconnect(name: string) {
     await this.account(name).getByRole('button', { name: 'Reconnect' }).click();
   }
 
-  async linkMonzo() {
+  public async linkMonzo() {
     await this.page.getByRole('button', { name: 'Link Monzo' }).click();
     await this.page.getByRole('button', { name: 'Continue to Monzo' }).click();
   }
 
-  async refuseAtMonzo() {
+  public async refuseAtMonzo() {
     await this.page.route(
       (url) => url.pathname === '/monzo/auth',
       (route) => route.continue({ url: `${route.request().url()}&deny=1` }),
@@ -85,12 +85,12 @@ export class AccountsPage extends Component {
     );
   }
 
-  async finishLinking() {
+  public async finishLinking() {
     await expect(this.page.getByText('Linked 1 account')).toBeVisible();
     await this.page.getByRole('link', { name: 'Go to accounts' }).click();
   }
 
-  async continueInMonzo() {
+  public async continueInMonzo() {
     await expect(this.page.getByText('Open the Monzo app and allow access to your account')).toBeVisible();
     await this.page.getByRole('button', { name: 'Continue' }).click();
   }

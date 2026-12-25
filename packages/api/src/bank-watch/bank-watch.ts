@@ -46,7 +46,7 @@ export class BankWatch {
   private readonly client: MonzoClient;
   private readonly now: () => number;
 
-  constructor({ store, secret, client, now = Date.now }: BankWatchParts) {
+  public constructor({ store, secret, client, now = Date.now }: BankWatchParts) {
     this.store = store;
     this.client = client;
     this.now = now;
@@ -83,7 +83,7 @@ export class BankWatch {
     await this.store.set(this.seal.close(JSON.stringify({ people })));
   }
 
-  async due(): Promise<Due | null> {
+  public async due(): Promise<Due | null> {
     const people = await this.kept();
     if (!people) return () => NOTHING_KEPT;
     const answers = await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const));
@@ -96,19 +96,19 @@ export class BankWatch {
     };
   }
 
-  async look(accounts: WatchedAccount[]): Promise<Seen> {
+  public async look(accounts: WatchedAccount[]): Promise<Seen> {
     const holding = await Promise.all(accounts.map((account) => this.held(account)));
     return { accounts, holding: JSON.stringify(holding) };
   }
 
-  async remember({ personId, seen, waitMs }: { personId: string; seen: Seen | null; waitMs: number }): Promise<void> {
+  public async remember({ personId, seen, waitMs }: { personId: string; seen: Seen | null; waitMs: number }): Promise<void> {
     await this.save({
       ...(await this.kept()),
       [personId]: { ...(seen ?? { accounts: [], holding: '[]' }), syncBy: this.now() + waitMs },
     });
   }
 
-  async keepOnly(personIds: readonly string[]): Promise<void> {
+  public async keepOnly(personIds: readonly string[]): Promise<void> {
     const people = (await this.kept()) ?? {};
     const left = Object.entries(people).filter(([id]) => personIds.includes(id));
     if (left.length < Object.keys(people).length) await this.save(Object.fromEntries(left));

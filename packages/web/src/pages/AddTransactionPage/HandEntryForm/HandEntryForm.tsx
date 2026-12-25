@@ -1,0 +1,317 @@
+import { type Minor, type Account, type Transaction, toDecimalString, toIsoDate } from '@budget/core';
+import { parseMoneyInput } from '../../../lib/money-input.ts';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { defaultAccount } from '../default-account.ts';
+import { money } from '../../../lib/format.ts';
+import { useOptimistic } from '../../../queries/useOptimistic.ts';
+import { unwrap } from '../../../api/unwrap.ts';
+import { client } from '../../../api/client.ts';
+import { HAND_ENTRY_AFFECTS } from '../hand-entry-affects.ts';
+import { notifySuccess } from '../../../notify/notify.ts';
+import { Flex, Alert, Segmented, Typography, Card, Button, Input } from 'antd';
+import { FocusOnceOpen } from '../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
+import { TextField } from '../../../components/TextField/TextField.tsx';
+import { PayeeField } from '../../../components/PayeeField/PayeeField.tsx';
+import { CategoryPicker } from '../../../components/CategoryPicker/CategoryPicker.tsx';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { Field } from '../../../components/Field/Field.tsx';
+import { SelectField } from '../../../components/SelectField/SelectField.tsx';
+import { Muted } from '../../../components/Muted/Muted.tsx';
+
+interface Part {
+  categoryId: string | null;
+  amount: string;
+  payee: string;
+}
+
+const emptyPart = (): Part => ({ categoryId: null, amount: '', payee: '' });
+
+const positive = (text: string): Minor | null => {
+  const amount = parseMoneyInput(text);
+  return amount !== null && amount > 0 ? amount : null;
+};
+
+interface Properties {
+  accounts: Account[];
+  onDone: () => void;
+  pairing?: { typed: Transaction; bank: Transaction };
+}
+
+export function HandEntryForm({ accounts, pairing, onDone }: Properties) {
+  const typed = pairing?.typed;
+  const [direction, setDirection] = useState<'out' | 'in'>(typed && typed.amount > 0 ? 'in' : 'out');
+  const [amount, setAmount] = useState(typed ? toDecimalString(Math.abs(pairing.bank.amount)) : '');
+  const [payee, setPayee] = useState(typed?.payee ?? '');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [date, setDate] = useState(toIsoDate(new Date()));
+  const [parameters] = useSearchParams();
+  const [accountId, setAccountId] = useState<string | null>(
+    accounts.find((account) => account.id === parameters.get('account'))?.id ?? defaultAccount(accounts)?.id ?? null,
+  );
+  const [note, setNote] = useState('');
+  const [parts, setParts] = useState<Part[]>(
+    typed?.splits.map((split) => ({ categoryId: split.categoryId, amount: toDecimalString(Math.abs(split.amount)), payee: split.payee })) ??
+      [],
+  );
+  const [tried, setTried] = useState(false);
+  const sign = direction === 'out' ? -1 : 1;
+  const isSplitting = parts.length > 0;
+
+  const total = positive(amount);
+  const partAmounts = parts.map((part) => positive(part.amount));
+  const split = partAmounts.reduce<number>((sum, part) => sum + (part ?? 0), 0);
+  const left = (total ?? 0) - split;
+
+  const problems = {
+    amount: total === null ? 'Enter how much it was' : undefined,
+    payee: payee.trim() === '' ? 'Who was it paid to?' : undefined,
+    category: !isSplitting && categoryId === null ? 'Choose a category' : undefined,
+    parts: parts.map((part, index) => ({
+      category: part.categoryId === null ? 'Choose a category' : undefined,
+      amount: partAmounts.at(index) === null ? 'Enter how much' : undefined,
+    })),
+    left:
+      isSplitting && total !== null && left !== 0 ? (left > 0 ? `${money(left)} still to split` : `${money(-left)} too much`) : undefined,
+    account: accountId === null ? 'Choose an account' : undefined,
+  };
+  const isValid =
+    !problems.amount &&
+    !problems.payee &&
+    !problems.category &&
+    !problems.left &&
+    !problems.account &&
+    problems.parts.every((part) => !part.category && !part.amount);
+
+  const add = useOptimistic({
+    mutationFn: () =>
+      unwrap(
+        client.transactions['by-hand'].$post({
+          json: {
+            accountId: accountId as string,
+            date,
+            amount: sign * (total as Minor),
+            payee: payee.trim(),
+            note: note.trim(),
+            categoryId: isSplitting ? null : categoryId,
+            splits: parts.map((part, index) => ({
+              categoryId: part.categoryId as string,
+              amount: sign * (partAmounts.at(index) as Minor),
+              payee: part.payee.trim(),
+            })),
+          },
+        }),
+      ),
+    affects: HAND_ENTRY_AFFECTS,
+    update: () => undefined,
+  });
+  const pair = useOptimistic({
+    mutationFn: () =>
+      unwrap(
+        client.transactions[':id'].pair.$post({
+          param: { id: (typed as Transaction).id },
+          json: {
+            bankTransactionId: (pairing as NonNullable<Properties['pairing']>).bank.id,
+            splits: parts.map((part, index) => ({
+              categoryId: part.categoryId as string,
+              amount: sign * (partAmounts.at(index) as Minor),
+              payee: part.payee.trim(),
+            })),
+          },
+        }),
+      ),
+    affects: HAND_ENTRY_AFFECTS,
+    update: () => undefined,
+  });
+  const isSaving = add.isPending || pair.isPending;
+
+  const submit = async () => {
+    setTried(true);
+    if (!isValid) return;
+    if (pairing) {
+      await pair.mutateAsync(undefined);
+      notifySuccess('Paired with the bank’s transaction');
+    } else {
+      const saved = await add.mutateAsync(undefined);
+      notifySuccess(
+        saved.pendingImportId
+          ? 'Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.'
+          : saved.awaitingBank
+            ? 'Added. It waits on the home page until the bank’s transaction pairs with it.'
+            : saved.source === 'bank'
+              ? 'Added, and paired with the bank’s transaction'
+              : 'Added',
+      );
+    }
+    onDone();
+  };
+
+  const show = (problem: string | undefined) => (tried ? problem : undefined);
+  const changePart = (index: number, change: Partial<Part>) => {
+    setParts(parts.map((part, at) => (at === index ? { ...part, ...change } : part)));
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit().catch(() => undefined);
+      }}
+    >
+      <Flex vertical gap={16}>
+        {pairing && (
+          <Alert
+            type="info"
+            showIcon
+            title={`The bank says ${money(Math.abs(pairing.bank.amount))}, not ${money(Math.abs(pairing.typed.amount))}`}
+            description="Change the parts so they add up to the bank’s amount, then pair them."
+          />
+        )}
+        {!pairing && (
+          <Segmented
+            block
+            aria-label="Money in or out"
+            value={direction}
+            onChange={(value) => {
+              setDirection(value as 'out' | 'in');
+            }}
+            options={[
+              { value: 'out', label: 'Paid out' },
+              { value: 'in', label: 'Paid in' },
+            ]}
+          />
+        )}
+        <div className="big-amount">
+          <FocusOnceOpen>
+            <TextField
+              label="Amount"
+              value={amount}
+              onChange={setAmount}
+              inputMode="decimal"
+              placeholder="0.00"
+              disabled={pairing !== undefined}
+              error={show(problems.amount)}
+            />
+          </FocusOnceOpen>
+        </div>
+        {pairing ? (
+          <TextField label="Paid to" value={payee} onChange={setPayee} disabled />
+        ) : (
+          <PayeeField label="Paid to" value={payee} onChange={setPayee} error={show(problems.payee)} />
+        )}
+        {!isSplitting && (
+          <CategoryPicker
+            label="Category"
+            value={categoryId}
+            onChange={setCategoryId}
+            income={direction === 'in'}
+            error={show(problems.category)}
+          />
+        )}
+        {isSplitting && (
+          <Flex vertical gap={12}>
+            <Typography.Text strong>Split between</Typography.Text>
+            {parts.map((part, index) => (
+              <Card key={index} size="small" data-testid={`part-${String(index + 1)}`}>
+                <Flex vertical gap={12}>
+                  <CategoryPicker
+                    label={`Category for part ${String(index + 1)}`}
+                    value={part.categoryId}
+                    onChange={(id) => {
+                      changePart(index, { categoryId: id });
+                    }}
+                    income={direction === 'in'}
+                    error={show(problems.parts.at(index)?.category)}
+                  />
+                  <Flex gap={8} align="flex-end">
+                    <div style={{ flex: 1 }}>
+                      <TextField
+                        label={`Amount for part ${String(index + 1)}`}
+                        value={part.amount}
+                        onChange={(value) => {
+                          changePart(index, { amount: value });
+                        }}
+                        inputMode="decimal"
+                        placeholder={left > 0 ? toDecimalString(left) : '0.00'}
+                        error={show(problems.parts.at(index)?.amount)}
+                      />
+                    </div>
+                    {!pairing && (
+                      <Button
+                        aria-label={`Remove part ${String(index + 1)}`}
+                        icon={<DeleteOutlined aria-hidden />}
+                        onClick={() => {
+                          setParts(parts.length <= 2 ? [] : parts.filter((_item, at) => at !== index));
+                        }}
+                      />
+                    )}
+                  </Flex>
+                  <TextField
+                    label={`Paid to, for part ${String(index + 1)}`}
+                    value={part.payee}
+                    onChange={(value) => {
+                      changePart(index, { payee: value });
+                    }}
+                    placeholder={payee || 'The same as above'}
+                  />
+                </Flex>
+              </Card>
+            ))}
+            <Typography.Text type={problems.left ? 'danger' : 'secondary'} data-testid="split-left">
+              {problems.left ?? 'The parts add up'}
+            </Typography.Text>
+          </Flex>
+        )}
+        {!pairing && (
+          <Button
+            icon={<PlusOutlined aria-hidden />}
+            onClick={() => {
+              setParts(
+                isSplitting
+                  ? [...parts, emptyPart()]
+                  : [{ categoryId, amount: total === null ? '' : toDecimalString(total), payee: '' }, emptyPart()],
+              );
+            }}
+          >
+            {isSplitting ? 'Add another part' : 'Split between categories or payees'}
+          </Button>
+        )}
+        {!pairing && (
+          <>
+            <Field label="Date">
+              {(id) => (
+                <Input
+                  id={id}
+                  type="date"
+                  value={date}
+                  max="9999-12-31"
+                  onChange={(event) => event.currentTarget.value && setDate(event.currentTarget.value)}
+                />
+              )}
+            </Field>
+            <SelectField
+              label="Account"
+              value={accountId}
+              onChange={setAccountId}
+              options={accounts
+                .filter((account) => !account.closed)
+                .toSorted((first, second) => Number(second.onBudget) - Number(first.onBudget))
+                .map((account) => ({ value: account.id, label: account.name }))}
+              error={show(problems.account)}
+            />
+            <TextField label="Note" value={note} onChange={setNote} placeholder="Optional" />
+          </>
+        )}
+        <Button type="primary" htmlType="submit" size="large" block loading={isSaving}>
+          {pairing ? 'Pair with the bank’s transaction' : 'Add transaction'}
+        </Button>
+        {!pairing && (
+          <Muted small>
+            In an account the bank sends transactions for, it waits on the home page until the bank’s one arrives, then the two become one:
+            the bank’s amount and date, with the payee and category you chose.
+          </Muted>
+        )}
+      </Flex>
+    </form>
+  );
+}

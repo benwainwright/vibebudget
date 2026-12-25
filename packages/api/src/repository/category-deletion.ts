@@ -5,7 +5,7 @@ import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
 export class CategoryDeletionStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -95,7 +95,7 @@ export class CategoryDeletionStore {
     }
   }
 
-  async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
+  public async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
     if (moveTo === undefined) await this.leaveUncategorised(categoryId);
     else await this.moveEverything(categoryId, moveTo);
     const deleted = await this.database

@@ -47,7 +47,7 @@ function chosenByHand(current: TransactionRow, changes: UpdateTransactionInput):
 }
 
 export class TransactionEditsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -111,7 +111,7 @@ export class TransactionEditsStore {
     return result;
   }
 
-  async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
+  public async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
     const { transferAccountId, ...fields } = input;
     await this.repository.accounts.getAccount(fields.accountId);
     await this.repository.categories.requireCategory(fields.categoryId, true);
@@ -131,7 +131,7 @@ export class TransactionEditsStore {
     return this.repository.transactions.getTransaction(row.id);
   }
 
-  async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
+  public async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
     const current = await this.repository.transactions.transactionRow(transactionId);
     await this.requireCanChange(current, changes);
@@ -146,7 +146,7 @@ export class TransactionEditsStore {
     return this.repository.transactions.getTransaction(transactionId);
   }
 
-  async bulkEdit({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
+  public async bulkEdit({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
     return this.eachOf(ids, async (transactionId) => {
       if (!addTags && !removeTags) {
@@ -159,11 +159,11 @@ export class TransactionEditsStore {
     });
   }
 
-  async bulkDelete(ids: string[]): Promise<BulkResult> {
+  public async bulkDelete(ids: string[]): Promise<BulkResult> {
     return this.eachOf(ids, (transactionId) => this.deleteTransaction(transactionId));
   }
 
-  async deleteTransaction(transactionId: string): Promise<void> {
+  public async deleteTransaction(transactionId: string): Promise<void> {
     const row = await this.repository.transactions.transactionRow(transactionId);
     await this.repository.transfers.breakTransfer(row);
     if (row.categoryId === SPLIT_CATEGORY_ID) await this.repository.splits.breakSplitTransfers(transactionId);
@@ -173,7 +173,7 @@ export class TransactionEditsStore {
     await this.database.delete(schema.transactions).where(eq(schema.transactions.id, transactionId));
   }
 
-  async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
+  public async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
     const deleted = await this.database
       .delete(schema.transactions)
       .where(

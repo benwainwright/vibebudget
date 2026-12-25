@@ -2,7 +2,7 @@ import { addMonths, currentMonth, monthRange } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { scale } from '../src/components/ForecastCharts.tsx';
+import { scale } from '../src/components/ForecastCharts/scale.ts';
 import { mockApi, renderApp } from './harness.tsx';
 
 const day = ({ date, balance, setAside = 0 }: { date: string; balance: number; setAside?: number }) => ({ date, balance, setAside });

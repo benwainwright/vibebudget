@@ -3,23 +3,23 @@ import { E2E_PASSWORD } from '../../playwright.config.ts';
 import { Component } from './component.ts';
 
 export class SignInPage extends Component {
-  get name(): Locator {
+  public get name(): Locator {
     return this.page.getByRole('textbox', { name: 'Name' });
   }
 
-  get password(): Locator {
+  public get password(): Locator {
     return this.page.getByRole('textbox', { name: 'Password' });
   }
 
-  get signInButton(): Locator {
+  public get signInButton(): Locator {
     return this.page.getByRole('button', { name: 'Sign in' });
   }
 
-  get wrongPassword(): Locator {
+  public get wrongPassword(): Locator {
     return this.page.getByText('Wrong name or password');
   }
 
-  async signIn(password = E2E_PASSWORD, name = 'admin') {
+  public async signIn(password = E2E_PASSWORD, name = 'admin') {
     await this.name.fill(name);
     await this.password.fill(password);
     await this.signInButton.click();
@@ -27,15 +27,15 @@ export class SignInPage extends Component {
 }
 
 export class Shell extends Component {
-  get sidebar(): Locator {
+  public get sidebar(): Locator {
     return this.page.getByRole('complementary');
   }
 
-  get mainMenu(): Locator {
+  public get mainMenu(): Locator {
     return this.page.getByRole('navigation', { name: 'Main' });
   }
 
-  async goToSetting(name: string) {
+  public async goToSetting(name: string) {
     await this.go('Settings');
     await this.page
       .getByRole('navigation', { name: 'Settings' })
@@ -44,43 +44,43 @@ export class Shell extends Component {
     await expect(this.page).toHaveURL(/\/settings\/./);
   }
 
-  async go(name: string) {
+  public async go(name: string) {
     await this.mainMenu.getByRole('link', { name, exact: true }).click();
   }
 
-  account(name: string): Locator {
+  public account(name: string): Locator {
     return this.sidebar.getByRole('link', { name: new RegExp(`^${escape(name)}`) });
   }
 
-  get pots(): Locator {
+  public get pots(): Locator {
     return this.page.getByTestId('pots-nav');
   }
 
-  pot(name: string): Locator {
+  public pot(name: string): Locator {
     return this.pots.getByRole('link', { name: new RegExp(`^${escape(name)}`) });
   }
 
-  async togglePot(name: string) {
+  public async togglePot(name: string) {
     await this.page.getByRole('button', { name: 'Choose which pots show' }).click();
     await this.page.getByRole('menuitem', { name }).click();
     await this.page.keyboard.press('Escape');
   }
 
-  async signOut() {
+  public async signOut() {
     await this.page.getByRole('button', { name: 'Sign out' }).click();
   }
 
-  get tabs(): Locator {
+  public get tabs(): Locator {
     return this.page.getByRole('navigation', { name: 'Tabs' });
   }
 
-  async tab(name: string, { more = false } = {}) {
+  public async tab(name: string, { more = false } = {}) {
     if (!more) return this.tabs.getByRole('link', { name }).click();
     await this.tabs.getByRole('button', { name: 'More' }).click();
     await this.page.getByRole('link', { name }).click();
   }
 
-  heading(name: string): Locator {
+  public heading(name: string): Locator {
     return this.page.getByRole('heading', { name });
   }
 }

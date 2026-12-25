@@ -1,0 +1,37 @@
+import { type TransactionSort, type SortOrder, TRANSACTION_SORTS, parseQuery, valueFor, withOrder } from '@budget/core';
+
+export const FIRST_ORDER: Record<TransactionSort, SortOrder> = {
+  date: 'desc',
+  account: 'asc',
+  payee: 'asc',
+  category: 'asc',
+  amount: 'asc',
+};
+
+const isSort = (value: string | null): value is TransactionSort => TRANSACTION_SORTS.includes(value as TransactionSort);
+
+const isOrder = (value: string | null): value is SortOrder => value === 'asc' || value === 'desc';
+
+interface ListOrderInput {
+  q: string;
+  sortParam: string | null;
+  orderParam: string | null;
+}
+
+export function listOrder({ q: query, sortParam, orderParam }: ListOrderInput): { sort: TransactionSort; order: SortOrder } {
+  const parsed = parseQuery(query);
+  const ordered = parsed.ok ? parsed.order : undefined;
+  const sort = ordered?.field ?? (isSort(sortParam) ? sortParam : 'date');
+  return { sort, order: ordered?.direction ?? (isOrder(orderParam) ? orderParam : valueFor(FIRST_ORDER, sort)) };
+}
+
+interface OrderedByInput {
+  q: string;
+  column: TransactionSort;
+  current: { sort: TransactionSort; order: SortOrder };
+}
+
+export function orderedBy({ q: query, column, current }: OrderedByInput): string {
+  const direction = column === current.sort ? (current.order === 'asc' ? 'desc' : 'asc') : valueFor(FIRST_ORDER, column);
+  return withOrder(query, column === 'date' && direction === 'desc' ? null : { field: column, direction });
+}

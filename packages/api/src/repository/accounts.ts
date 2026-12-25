@@ -31,7 +31,7 @@ const toAccount = ({ row, link, balance }: { row: AccountRow; link: BankLink | n
 });
 
 export class AccountsStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -53,7 +53,7 @@ export class AccountsStore {
     for (const row of split) await this.repository.splits.undoSplit(row.id);
   }
 
-  async listAccounts(): Promise<Account[]> {
+  public async listAccounts(): Promise<Account[]> {
     const rows = await this.database
       .select({
         account: schema.accounts,
@@ -66,7 +66,7 @@ export class AccountsStore {
     return rows.map(({ account, link, balance }) => toAccount({ row: account, link, balance: Number(balance) }));
   }
 
-  async budgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
+  public async budgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
     const rows = await this.database
       .select({ date: schema.transactions.date, amount: sql<string>`sum(${schema.transactions.amount})` })
       .from(schema.transactions)
@@ -77,19 +77,19 @@ export class AccountsStore {
     return rows.map((row) => ({ date: row.date, amount: Number(row.amount) }));
   }
 
-  async getAccount(accountId: string): Promise<Account> {
+  public async getAccount(accountId: string): Promise<Account> {
     const accounts = await this.listAccounts();
     const account = accounts.find((candidate) => candidate.id === accountId);
     if (!account) throw new NotFoundError('Account', accountId);
     return account;
   }
 
-  async requireTransferAccount(fromAccountId: string, toAccountId: string): Promise<void> {
+  public async requireTransferAccount(fromAccountId: string, toAccountId: string): Promise<void> {
     if (toAccountId === fromAccountId) throw new BadRequestError('A transfer needs two different accounts');
     await this.getAccount(toAccountId);
   }
 
-  async createAccount(input: CreateAccountInput, today: string): Promise<Account> {
+  public async createAccount(input: CreateAccountInput, today: string): Promise<Account> {
     const accountId = id();
     await this.database.insert(schema.accounts).values({
       id: accountId,
@@ -112,7 +112,7 @@ export class AccountsStore {
     return this.getAccount(accountId);
   }
 
-  async updateAccount(accountId: string, changes: UpdateAccountInput): Promise<Account> {
+  public async updateAccount(accountId: string, changes: UpdateAccountInput): Promise<Account> {
     if (changes.onBudget && (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
       throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
     }
@@ -125,7 +125,7 @@ export class AccountsStore {
     return this.getAccount(accountId);
   }
 
-  async deleteAccount(accountId: string): Promise<void> {
+  public async deleteAccount(accountId: string): Promise<void> {
     const potAccounts = await this.repository.pots.potAccounts(accountId);
     for (const pot of potAccounts.values()) await this.deleteAccount(pot.id);
     await this.forgetTransfersTo(accountId);
@@ -138,7 +138,7 @@ export class AccountsStore {
     await this.repository.bankLinks.dropUnusedLink(deleted.bankLinkId);
   }
 
-  async firstDate(accountId: string, otherwise: string): Promise<string> {
+  public async firstDate(accountId: string, otherwise: string): Promise<string> {
     const [earliest] = await this.database
       .select({ date: schema.transactions.date })
       .from(schema.transactions)
@@ -148,7 +148,7 @@ export class AccountsStore {
     return earliest?.date ?? otherwise;
   }
 
-  async reconcileAccount(accountId: string, today: string): Promise<Account> {
+  public async reconcileAccount(accountId: string, today: string): Promise<Account> {
     const account = await this.getAccount(accountId);
     if (account.bankBalance === null) throw new BadRequestError('The bank hasn’t reported a balance for this account');
     const difference = account.bankBalance - account.balance;

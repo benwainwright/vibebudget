@@ -2,33 +2,33 @@ import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class RulesPage extends Component {
-  async goto() {
+  public async goto() {
     await this.page.goto('/settings/rules');
   }
 
-  rule(name: string): Locator {
+  public rule(name: string): Locator {
     return this.page.getByTestId(`rule-${name}`);
   }
 
-  get rules(): Locator {
+  public get rules(): Locator {
     return this.page.getByTestId(/^rule-/);
   }
 
-  ruleNames() {
+  public ruleNames() {
     return this.names(this.page, 'rule-');
   }
 
-  async add() {
+  public async add() {
     await this.page.getByRole('button', { name: 'Add rule' }).click();
     return this.form('Add rule');
   }
 
-  async edit(name: string) {
+  public async edit(name: string) {
     await this.page.getByRole('button', { name: `Edit ${name}` }).click();
     return this.form('Edit rule');
   }
 
-  form(name: string) {
+  public form(name: string) {
     const dialog = this.dialog(name);
     return {
       dialog,
@@ -45,19 +45,19 @@ export class RulesPage extends Component {
     };
   }
 
-  isOn(name: string): Locator {
+  public isOn(name: string): Locator {
     return this.page.getByLabel(`${name} is on`);
   }
 
-  async moveUp(name: string) {
+  public async moveUp(name: string) {
     await this.dragUp(this.page, name);
   }
 
-  async applyRules() {
+  public async applyRules() {
     await this.page.getByRole('button', { name: 'Apply rules' }).click();
   }
 
-  async delete(name: string) {
+  public async delete(name: string) {
     await this.page.getByRole('button', { name: `Delete ${name}` }).click();
     await this.page.locator('.ant-popover').getByRole('button', { name: 'Delete' }).click();
   }

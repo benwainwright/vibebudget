@@ -28,10 +28,10 @@ class ForecastPlay {
   private readonly spentEarly: Map<string, Minor>;
   private readonly missed = new Map<string, Minor>();
 
-  readonly ledger: ForecastLedger;
-  readonly saved: Minor;
+  public readonly ledger: ForecastLedger;
+  public readonly saved: Minor;
 
-  constructor(
+  public constructor(
     private readonly input: ForecastInput,
     planned: readonly Planned[],
   ) {
@@ -178,7 +178,7 @@ class ForecastPlay {
     return this.ages.spend({ categoryId, date, amount, onHand });
   }
 
-  playUntil(to: IsoDate): void {
+  public playUntil(to: IsoDate): void {
     const { today } = this.input;
     this.shareOut(today);
     for (let date = today; date <= to; date = addDays(date, 1)) {

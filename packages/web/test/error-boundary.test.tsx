@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ErrorBoundary, Failed } from '../src/components/ErrorBoundary.tsx';
+import { ErrorBoundary } from '../src/components/ErrorBoundary/ErrorBoundary.tsx';
+import { Failed } from '../src/components/Failed/Failed.tsx';
 import { account, mockApi, renderApp } from './harness.tsx';
 
 function Broken(): never {

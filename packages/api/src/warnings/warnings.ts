@@ -34,7 +34,7 @@ export class Warnings {
   private readonly now: () => Date;
   private readonly send: PushSender;
 
-  constructor({ repository, now, send }: WarningsParts) {
+  public constructor({ repository, now, send }: WarningsParts) {
     this.repository = repository;
     this.now = now;
     this.send = send;
@@ -86,7 +86,7 @@ export class Warnings {
     return turned;
   }
 
-  async current(): Promise<Record<WarningCard, Warning>> {
+  public async current(): Promise<Record<WarningCard, Warning>> {
     const today = toIsoDate(this.now());
     const month = monthOf(today);
     const [input, recurring, matches, accounts, recent, toCategorise] = await Promise.all([
@@ -110,17 +110,17 @@ export class Warnings {
     };
   }
 
-  async subscriptions(): Promise<PushSubscriptionRecord[]> {
+  public async subscriptions(): Promise<PushSubscriptionRecord[]> {
     return (await this.repository.settings.getSetting<PushSubscriptionRecord[]>(SUBSCRIPTIONS_KEY)) ?? [];
   }
 
-  async subscribe(subscription: PushSubscriptionRecord): Promise<void> {
+  public async subscribe(subscription: PushSubscriptionRecord): Promise<void> {
     const subscriptionsResult = await this.subscriptions();
     const others = subscriptionsResult.filter((saved) => saved.endpoint !== subscription.endpoint);
     await this.repository.settings.setSetting(SUBSCRIPTIONS_KEY, [...others, subscription]);
   }
 
-  async unsubscribe(endpoint: string): Promise<void> {
+  public async unsubscribe(endpoint: string): Promise<void> {
     const subscriptionsResult = await this.subscriptions();
     await this.repository.settings.setSetting(
       SUBSCRIPTIONS_KEY,
@@ -128,11 +128,11 @@ export class Warnings {
     );
   }
 
-  async notify(message: PushMessage, origin: string): Promise<void> {
+  public async notify(message: PushMessage, origin: string): Promise<void> {
     await this.sendAll({ subscriptions: await this.subscriptions(), message, origin });
   }
 
-  async check(origin: string): Promise<WarningCard[]> {
+  public async check(origin: string): Promise<WarningCard[]> {
     try {
       return await withLock({
         repository: this.repository,

@@ -65,7 +65,7 @@ interface PairInput {
 }
 
 export class TypedInStore {
-  constructor(
+  public constructor(
     private readonly database: Database,
     private readonly repository: Repository,
   ) {}
@@ -111,7 +111,7 @@ export class TypedInStore {
       .where(eq(transactions.id, typed.id));
   }
 
-  async addByHand({ splits, ...fields }: HandEntryInput): Promise<Transaction> {
+  public async addByHand({ splits, ...fields }: HandEntryInput): Promise<Transaction> {
     const account = await this.repository.accounts.getAccount(fields.accountId);
     const isSplit = splits.length > 0;
     const created = await this.repository.transactionEdits.createTransaction({
@@ -134,7 +134,7 @@ export class TypedInStore {
     return this.repository.transactions.getTransaction(created.id);
   }
 
-  async awaitingBank(): Promise<Transaction[]> {
+  public async awaitingBank(): Promise<Transaction[]> {
     const rows = await this.database
       .select()
       .from(schema.transactions)
@@ -143,13 +143,13 @@ export class TypedInStore {
     return this.repository.splits.withSplits(rows.map((row) => toTransaction(row)));
   }
 
-  async awaitingRow(typedId: string): Promise<TransactionRow> {
+  public async awaitingRow(typedId: string): Promise<TransactionRow> {
     const typed = await this.repository.transactions.transactionRow(typedId);
     if (!typed.awaitingBank) throw new BadRequestError('That transaction isn’t waiting for the bank’s');
     return typed;
   }
 
-  async pairOptions(typedId: string): Promise<Transaction[]> {
+  public async pairOptions(typedId: string): Promise<Transaction[]> {
     const typed = await this.awaitingRow(typedId);
     const options = await this.pairable({ typedId, from: addDays(typed.date, -PAIR_PICK_DAYS), to: addDays(typed.date, PAIR_PICK_DAYS) });
     return options
@@ -158,7 +158,7 @@ export class TypedInStore {
       .map((row) => toTransaction(row));
   }
 
-  async pair({ typedId, bankId, splits }: PairInput): Promise<Transaction> {
+  public async pair({ typedId, bankId, splits }: PairInput): Promise<Transaction> {
     const typed = await this.awaitingRow(typedId);
     const pairableResult = await this.pairable({ typedId, from: FIRST_DAY, to: LAST_DAY });
     const bank = pairableResult.find((row) => row.id === bankId);
@@ -178,7 +178,7 @@ export class TypedInStore {
     return this.repository.transactions.getTransaction(typedId);
   }
 
-  async keepWithoutBank(typedId: string): Promise<Transaction> {
+  public async keepWithoutBank(typedId: string): Promise<Transaction> {
     await this.awaitingRow(typedId);
     await this.database
       .update(schema.transactions)
@@ -187,7 +187,7 @@ export class TypedInStore {
     return this.repository.transactions.getTransaction(typedId);
   }
 
-  async claimTypedIn(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
+  public async claimTypedIn(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const { transactions } = schema;
     const waiting = await this.database
       .select()

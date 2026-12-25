@@ -51,7 +51,7 @@ export class PotSync {
   private readonly bank: BankService;
   private readonly now: () => Date;
 
-  constructor({ repository, bank, now }: PotSyncParts) {
+  public constructor({ repository, bank, now }: PotSyncParts) {
     this.repository = repository;
     this.bank = bank;
     this.now = now;
@@ -143,7 +143,7 @@ export class PotSync {
     }
   }
 
-  async settings(): Promise<PotSettings> {
+  public async settings(): Promise<PotSettings> {
     const saved = (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
     const settings = { ...DEFAULT_POT_SETTINGS, ...saved };
     const accounts = await this.bank.potAccountIds();
@@ -151,14 +151,14 @@ export class PotSync {
     return settings;
   }
 
-  async updateSettings(changes: PotSettingsInput): Promise<PotSettings> {
+  public async updateSettings(changes: PotSettingsInput): Promise<PotSettings> {
     await this.repository.pots.requirePotToHold(changes.laterPotId);
     const saved = (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
     await this.repository.settings.setSetting(SETTINGS_KEY, { ...saved, ...changes });
     return this.settings();
   }
 
-  async spendOn(accountId: string, categoryId: string | null): Promise<Account> {
+  public async spendOn(accountId: string, categoryId: string | null): Promise<Account> {
     await this.repository.categories.requireCategory(categoryId, false);
     const { pot } = await this.repository.accounts.getAccount(accountId);
     const { laterPotId } = await this.settings();
@@ -169,7 +169,7 @@ export class PotSync {
     return this.repository.accounts.getAccount(accountId);
   }
 
-  async status(): Promise<PotStatus> {
+  public async status(): Promise<PotStatus> {
     const [settings, accounts, recent] = await Promise.all([
       this.settings(),
       this.repository.accounts.listAccounts(),
@@ -196,7 +196,7 @@ export class PotSync {
     return status;
   }
 
-  async list(): Promise<PotList> {
+  public async list(): Promise<PotList> {
     const [settings, accounts, potAccounts] = await Promise.all([
       this.settings(),
       this.repository.accounts.listAccounts(),
@@ -206,23 +206,23 @@ export class PotSync {
     return { accounts: groups, hiddenPotIds: settings.hiddenPotIds };
   }
 
-  async run({ justSynced = false } = {}): Promise<PotSyncResult> {
+  public async run({ justSynced = false } = {}): Promise<PotSyncResult> {
     return this.inTurn(undefined, justSynced);
   }
 
-  async newMonthDue(): Promise<boolean> {
+  public async newMonthDue(): Promise<boolean> {
     const { enabled, rolloverDays } = await this.settings();
     const now = this.now();
     const monthAt = (moment: Date) => potMonth(toIsoDate(moment), rolloverDays);
     return enabled && monthAt(now) !== monthAt(new Date(now.getTime() - MS_PER_HOUR));
   }
 
-  async bringInPayments(): Promise<number> {
+  public async bringInPayments(): Promise<number> {
     const { accountId } = await this.settings();
     return accountId === null ? 0 : this.bank.syncPotPayments(accountId);
   }
 
-  async repay({ accountId, importId, potId: paidFrom }: PaymentMade): Promise<PotSyncResult | null> {
+  public async repay({ accountId, importId, potId: paidFrom }: PaymentMade): Promise<PotSyncResult | null> {
     const { enabled } = await this.settings();
     if (!enabled) return null;
     const spent = await this.repository.pending.spentCategories(accountId, importId);

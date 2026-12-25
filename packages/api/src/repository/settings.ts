@@ -4,18 +4,18 @@ import { type DashboardLayout, DASHBOARD_SECTIONS, type DashboardSection } from 
 import type { Database } from '../db/client.ts';
 
 export class SettingsStore {
-  constructor(private readonly database: Database) {}
+  public constructor(private readonly database: Database) {}
 
-  async getSetting<T>(key: string): Promise<T | null> {
+  public async getSetting<T>(key: string): Promise<T | null> {
     const [row] = await this.database.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
     return (row?.value as T | undefined) ?? null;
   }
 
-  async setSetting(key: string, value: unknown): Promise<void> {
+  public async setSetting(key: string, value: unknown): Promise<void> {
     await this.database.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
   }
 
-  async dashboardLayout(): Promise<DashboardLayout> {
+  public async dashboardLayout(): Promise<DashboardLayout> {
     const saved = await this.getSetting<DashboardLayout>('dashboard');
     if (!saved) return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
     const known = (list: readonly string[]) =>
@@ -28,12 +28,12 @@ export class SettingsStore {
     };
   }
 
-  async setDashboardLayout(layout: DashboardLayout): Promise<DashboardLayout> {
+  public async setDashboardLayout(layout: DashboardLayout): Promise<DashboardLayout> {
     await this.setSetting('dashboard', layout);
     return this.dashboardLayout();
   }
 
-  async claimLock({ key, token, now, until }: { key: string; token: string; now: string; until: string }): Promise<boolean> {
+  public async claimLock({ key, token, now, until }: { key: string; token: string; now: string; until: string }): Promise<boolean> {
     const claimed = await this.database
       .insert(schema.settings)
       .values({ key, value: { token, until } })
@@ -46,7 +46,7 @@ export class SettingsStore {
     return claimed.length > 0;
   }
 
-  async releaseLock(key: string, token: string): Promise<void> {
+  public async releaseLock(key: string, token: string): Promise<void> {
     await this.database
       .delete(schema.settings)
       .where(and(eq(schema.settings.key, key), sql`${schema.settings.value}->>'token' = ${token}`));

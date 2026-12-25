@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { NumberField } from '../src/ui.tsx';
+import { NumberField } from '../src/components/NumberField/NumberField.tsx';
 
 let saved: (value: number) => void = () => undefined;
 

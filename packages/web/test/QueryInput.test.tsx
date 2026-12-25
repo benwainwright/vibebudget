@@ -3,8 +3,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { QueryInput, suggest, type ValueField } from '../src/components/QueryInput.tsx';
-import { searchValues } from '../src/queryValues.ts';
+import { QueryInput } from '../src/components/QueryInput/QueryInput.tsx';
+import { suggest, type ValueField } from '../src/components/QueryInput/suggest.ts';
+import { searchValues } from '../src/components/QueryInput/search-values.ts';
 import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 
 const values = (field: ValueField) =>

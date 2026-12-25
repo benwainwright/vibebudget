@@ -16,11 +16,19 @@ import { AccountPage, UsersPage } from './users.ts';
 import { AddTransactionPage, TransactionsPage } from './transactions.ts';
 
 export class App {
-  static async open(browser: Browser): Promise<App> {
+  public static async open(browser: Browser): Promise<App> {
     return new App(await browser.newPage());
   }
 
-  static async signedIn({ browser, api, options = {} }: { browser: Browser; api: Api; options?: BrowserContextOptions }): Promise<App> {
+  public static async signedIn({
+    browser,
+    api,
+    options = {},
+  }: {
+    browser: Browser;
+    api: Api;
+    options?: BrowserContextOptions;
+  }): Promise<App> {
     const context = await browser.newContext(options);
     await context.addInitScript((token) => {
       if (sessionStorage.getItem('e2e.started')) {
@@ -33,29 +41,29 @@ export class App {
     return new App(await context.newPage());
   }
 
-  readonly shell: Shell;
-  readonly signIn: SignInPage;
-  readonly home: HomePage;
-  readonly comingUp: ComingUpPage;
-  readonly cover: CoverPage;
-  readonly categorise: CategorisePage;
-  readonly autoBudget: AutoBudgetPage;
-  readonly budget: BudgetPage;
-  readonly accounts: AccountsPage;
-  readonly transactions: TransactionsPage;
-  readonly newTransactionPath: AddTransactionPage;
-  readonly rules: RulesPage;
-  readonly scheduled: ScheduledPage;
-  readonly reports: ReportsPage;
-  readonly scenario: ScenarioEditor;
-  readonly data: DataPage;
-  readonly payees: PayeesPage;
-  readonly pot: PotPage;
-  readonly potSettings: PotSettingsPage;
-  readonly users: UsersPage;
-  readonly account: AccountPage;
+  public readonly shell: Shell;
+  public readonly signIn: SignInPage;
+  public readonly home: HomePage;
+  public readonly comingUp: ComingUpPage;
+  public readonly cover: CoverPage;
+  public readonly categorise: CategorisePage;
+  public readonly autoBudget: AutoBudgetPage;
+  public readonly budget: BudgetPage;
+  public readonly accounts: AccountsPage;
+  public readonly transactions: TransactionsPage;
+  public readonly newTransactionPath: AddTransactionPage;
+  public readonly rules: RulesPage;
+  public readonly scheduled: ScheduledPage;
+  public readonly reports: ReportsPage;
+  public readonly scenario: ScenarioEditor;
+  public readonly data: DataPage;
+  public readonly payees: PayeesPage;
+  public readonly pot: PotPage;
+  public readonly potSettings: PotSettingsPage;
+  public readonly users: UsersPage;
+  public readonly account: AccountPage;
 
-  constructor(readonly page: Page) {
+  public constructor(public readonly page: Page) {
     this.shell = new Shell(page);
     this.users = new UsersPage(page);
     this.account = new AccountPage(page);
@@ -79,11 +87,11 @@ export class App {
     this.potSettings = new PotSettingsPage(page);
   }
 
-  async reload() {
+  public async reload() {
     await this.page.reload();
   }
 
-  async close() {
+  public async close() {
     await this.page.context().close();
   }
 }

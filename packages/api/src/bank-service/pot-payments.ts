@@ -40,7 +40,7 @@ export class PotPaymentsImport {
   private readonly automation: Automation;
   private readonly now: () => Date;
 
-  constructor({ repository, linked, automation, now }: PotPaymentsImportParts) {
+  public constructor({ repository, linked, automation, now }: PotPaymentsImportParts) {
     this.repository = repository;
     this.linked = linked;
     this.automation = automation;
@@ -74,7 +74,7 @@ export class PotPaymentsImport {
     return { imported: added.length, owed: sum(waiting.map((payment) => payment.amount)) };
   }
 
-  async rememberBankAccounts(fetched: readonly ImportedTransaction[]): Promise<void> {
+  public async rememberBankAccounts(fetched: readonly ImportedTransaction[]): Promise<void> {
     const known = await this.bankAccounts();
     const found = Object.fromEntries(
       fetched.flatMap(({ potId, potAccountId }) =>
@@ -84,7 +84,7 @@ export class PotPaymentsImport {
     if (Object.keys(found).length > 0) await this.repository.settings.setSetting(POT_BANK_ACCOUNTS_KEY, { ...known, ...found });
   }
 
-  async import(request: PotPaymentsRequest): Promise<{ imported: number; owed: Map<string, Minor> }> {
+  public async import(request: PotPaymentsRequest): Promise<{ imported: number; owed: Map<string, Minor> }> {
     const bankAccounts = await this.bankAccounts();
     const read = [...request.pots].flatMap(([, pot]) => {
       const potAccountId = bankAccounts[pot.potId];
