@@ -91,10 +91,10 @@ function readOrder(token: QueryToken, state: 'by' | 'order-field' | 'direction' 
   return { role: isDirection ? 'keyword' : 'error', moves: { state: 'end' } };
 }
 
-function readOperator(token: QueryToken): Reading | null {
-  if (token.kind === 'operator') return { role: 'operator', moves: { state: 'value' } };
-  return isKeyword(token, 'in') ? { role: 'operator', moves: { state: 'list' } } : null;
-}
+const readOperator = ({ kind }: QueryToken): Reading => ({
+  role: 'operator',
+  moves: { state: kind === 'operator' ? 'value' : 'list' },
+});
 
 const readValue = (token: QueryToken, state: QueryState): Reading | null =>
   isWordOrString(token) ? { role: token.unterminated ? 'error' : 'value', moves: { state } } : null;

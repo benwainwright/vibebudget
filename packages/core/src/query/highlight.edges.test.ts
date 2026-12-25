@@ -16,4 +16,12 @@ describe('highlighting what can’t be read yet', () => {
   it('reads on after two values in a list with no comma between them', () => {
     expect(rolesIn(highlightQuery('payee in [gym shop]')).slice(0, 4)).toEqual(['field', 'operator', 'bracket', 'value']);
   });
+
+  it('marks a value as an error when its list was never opened', () => {
+    expect(rolesIn(highlightQuery('payee in gym'))).toEqual(['field', 'operator', 'error']);
+  });
+
+  it('marks a comma as an error before a list’s first value', () => {
+    expect(rolesIn(highlightQuery('payee in [, gym]')).slice(0, 4)).toEqual(['field', 'operator', 'bracket', 'error']);
+  });
 });
