@@ -1,23 +1,11 @@
-import { useRoutePanel } from '../../components/SlideIn/usePanelRoute.ts';
-import { useSearchParams } from 'react-router';
-import { useAccounts, useAwaiting, usePairOptions } from '../../queries/use-queries.ts';
 import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
 import { Alert, Flex, Spin } from 'antd';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { HandEntryForm } from './HandEntryForm/HandEntryForm.tsx';
+import { useAddTransactionPage } from './useAddTransactionPage.ts';
 
 export function AddTransactionPage() {
-  const panel = useRoutePanel();
-  const [parameters] = useSearchParams();
-  const pairId = parameters.get('pair');
-  const bankId = parameters.get('with');
-  const accounts = useAccounts();
-  const awaiting = useAwaiting();
-  const options = usePairOptions(pairId);
-  const typed = awaiting.data?.find((transaction) => transaction.id === pairId);
-  const bank = options.data?.find((transaction) => transaction.id === bankId);
-  const isLoading = !accounts.data || (pairId !== null && (awaiting.isPending || options.isPending));
-  const error = accounts.error ?? (pairId === null ? null : (awaiting.error ?? options.error));
+  const { panel, pairId, accounts, typed, bank, isLoading, error } = useAddTransactionPage();
 
   return (
     <SlideIn {...panel} title={pairId ? 'Change the split' : 'Add a transaction'}>

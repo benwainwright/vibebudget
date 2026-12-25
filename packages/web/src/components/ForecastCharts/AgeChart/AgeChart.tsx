@@ -1,26 +1,27 @@
+import { DayDetails } from './DayDetails/DayDetails.tsx';
+import { AgeKeys } from './AgeKeys/AgeKeys.tsx';
 import { type ForecastEvent, type Forecast, type IsoDate, addDays } from '@budget/core';
 import { useLabelledDays } from '../useLabelled.ts';
 import { Chart } from '../Chart/Chart.tsx';
-import { Flex } from 'antd';
-import { Key } from '../Key/Key.tsx';
+
 import { AGE, MARGIN, GRID, X_AXIS, Y_AXIS, CROSSHAIR } from '../chart-style.ts';
 import { LineChart, CartesianGrid, XAxis, YAxis, Tooltip, Line } from 'recharts';
-import { monthLabel, days, formatDate } from '../../../lib/format.ts';
+import { monthLabel, days } from '../../../lib/format.ts';
 import { scale } from '../scale.ts';
 import { pointing } from '../pointing.tsx';
-import { Details } from '../Details/Details.tsx';
-import { Muted } from '../../Muted/Muted.tsx';
 
-const MOST_PAYMENTS = 6;
-
-type Paid = ForecastEvent & { age: number };
+export type Paid = ForecastEvent & { age: number };
 
 const averageAge = (paid: readonly Paid[]) =>
   paid.reduce((sum, event) => sum + event.age * event.amount, 0) / paid.reduce((sum, event) => sum + event.amount, 0);
 
-const AVERAGED_DAYS = 30;
+export const AVERAGED_DAYS = 30;
 
-export function AgeChart({ forecast }: { forecast: Forecast }) {
+interface AgeChartProperties {
+  readonly forecast: Forecast;
+}
+
+export function AgeChart({ forecast }: AgeChartProperties) {
   const ticks = useLabelledDays(forecast);
   const byDay = new Map<IsoDate, Paid[]>();
   for (const event of forecast.events) {
@@ -33,18 +34,7 @@ export function AgeChart({ forecast }: { forecast: Forecast }) {
     return { date, time: Date.parse(date), paid, age: averageAge(paid), average: averageAge(recent) };
   });
   return (
-    <Chart
-      title="Age of money"
-      note="Days between money being budgeted and spent"
-      legend={
-        <Flex gap={16} style={{ fontSize: 12 }}>
-          <Key colour={AGE}>Average over {AVERAGED_DAYS} days</Key>
-          <Key colour={AGE} dot>
-            Each day’s payments
-          </Key>
-        </Flex>
-      }
-    >
+    <Chart title="Age of money" note="Days between money being budgeted and spent" legend={<AgeKeys />}>
       <LineChart data={data} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis
@@ -67,15 +57,7 @@ export function AgeChart({ forecast }: { forecast: Forecast }) {
           cursor={CROSSHAIR}
           position={{ y: 0 }}
           content={pointing<(typeof data)[number]>(({ date, paid, age, average }) => (
-            <Details
-              title={`${formatDate(date)}: ${days(Math.round(age))} old`}
-              rows={paid.slice(0, MOST_PAYMENTS).map((event) => ({ name: event.name, value: days(event.age) }))}
-            >
-              {paid.length > MOST_PAYMENTS && <Muted small>and {paid.length - MOST_PAYMENTS} more</Muted>}
-              <Muted small>
-                Average over {AVERAGED_DAYS} days: {days(Math.round(average))}
-              </Muted>
-            </Details>
+            <DayDetails date={date} age={age} paid={paid} average={average} />
           ))}
         />
         <Line

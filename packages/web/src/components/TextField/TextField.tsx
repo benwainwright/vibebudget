@@ -2,24 +2,17 @@ import { type FieldProperties, Field } from '../Field/Field.tsx';
 import { Input } from 'antd';
 import { definedOnly } from '@budget/core';
 
-export function TextField({
-  value,
-  onChange,
-  type,
-  placeholder,
-  disabled,
-  inputMode,
-  maxLength,
-  ...field
-}: FieldProperties & {
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  placeholder?: string;
-  disabled?: boolean;
-  inputMode?: 'decimal' | 'text';
-  maxLength?: number;
-}) {
+interface TextFieldProperties extends FieldProperties {
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly type?: string;
+  readonly placeholder?: string;
+  readonly disabled?: boolean;
+  readonly inputMode?: 'decimal' | 'text';
+  readonly maxLength?: number;
+}
+
+export function TextField({ value, onChange, type, placeholder, disabled, inputMode, maxLength, ...field }: TextFieldProperties) {
   return (
     <Field {...field}>
       {(id) => (

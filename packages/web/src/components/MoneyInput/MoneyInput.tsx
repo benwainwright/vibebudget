@@ -1,33 +1,17 @@
-import { type Minor, toDecimalString, definedOnly } from '@budget/core';
-import { useState } from 'react';
-import { evaluateMoneyInput } from '../../lib/money-input.ts';
+import { useMoneyInput } from './useMoneyInput.ts';
+import { type Minor, definedOnly } from '@budget/core';
+
 import { Input } from 'antd';
 
-interface Properties {
-  label: string;
-  value: Minor;
-  onCommit: (value: Minor) => void;
-  disabled?: boolean;
+export interface Properties {
+  readonly label: string;
+  readonly value: Minor;
+  readonly onCommit: (value: Minor) => void;
+  readonly disabled?: boolean;
 }
 
 export function MoneyInput({ label, value, onCommit, disabled }: Properties) {
-  const [text, setText] = useState(toDecimalString(value));
-  const [lastValue, setLastValue] = useState(value);
-  if (value !== lastValue) {
-    setLastValue(value);
-    setText(toDecimalString(value));
-  }
-
-  const commit = () => {
-    if (text === toDecimalString(value)) return;
-    const parsed = evaluateMoneyInput(text, value);
-    if (parsed === null) {
-      setText(toDecimalString(value));
-      return;
-    }
-    setText(toDecimalString(parsed));
-    if (parsed !== value) onCommit(parsed);
-  };
+  const { text, setText, commit, onKeyDown } = useMoneyInput({ value, onCommit });
 
   return (
     <Input
@@ -44,10 +28,7 @@ export function MoneyInput({ label, value, onCommit, disabled }: Properties) {
         event.currentTarget.select();
       }}
       onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
-        if (event.key === 'Escape') setText(toDecimalString(value));
-      }}
+      onKeyDown={onKeyDown}
     />
   );
 }

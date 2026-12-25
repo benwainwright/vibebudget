@@ -6,7 +6,12 @@ import { ActivityTable } from '../../ActivityTable/ActivityTable.tsx';
 import { Link } from 'react-router';
 import { categoryMonthLink } from '../../../lib/search-link.ts';
 
-export function ActivityList({ month, category }: { month: Month; category: BudgetCategoryLine }) {
+interface ActivityListProperties {
+  readonly month: Month;
+  readonly category: BudgetCategoryLine;
+}
+
+export function ActivityList({ month, category }: ActivityListProperties) {
   const activity = useCategoryActivity(month, category.id);
   if (activity.error) return <Alert type="error" title={activity.error.message} />;
   if (!activity.data) return <Spin aria-label="Loading activity" />;

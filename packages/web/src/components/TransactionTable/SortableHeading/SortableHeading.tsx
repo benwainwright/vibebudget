@@ -1,48 +1,46 @@
-import type { TransactionSort, SortOrder } from '@budget/core';
+import { CaretDownOutlined, CaretUpOutlined } from '@ant-design/icons';
+import type { SortOrder, TransactionSort } from '@budget/core';
 import { PlainButton } from '../../PlainButton/PlainButton.tsx';
-import { CaretUpOutlined, CaretDownOutlined } from '@ant-design/icons';
 
 export interface Sorting {
-  sort: TransactionSort;
-  order: SortOrder;
-  onSort: (column: TransactionSort) => void;
+  readonly sort: TransactionSort;
+  readonly order: SortOrder;
+  readonly onSort: (column: TransactionSort) => void;
 }
 
-export function Sortable({
-  column,
-  label,
-  sort,
-  order,
-  onSort,
-  align,
-}: Sorting & { column: TransactionSort; label: string; align?: 'right' | undefined }) {
-  const isActive = column === sort;
+interface SortableHeadingProperties extends Sorting {
+  readonly column: TransactionSort;
+  readonly label: string;
+  readonly className: string;
+  readonly align?: 'right';
+}
+
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
+const FAINT = 0.3;
+
+export function SortableHeading({ column, label, className, align, sort, order, onSort }: SortableHeadingProperties) {
+  const direction = column === sort ? order : undefined;
   return (
-    <PlainButton
-      onClick={() => {
-        onSort(column);
-      }}
-      aria-label={`Sort by ${label.toLowerCase()}`}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 4,
-        fontWeight: 'inherit',
-        ...(align === 'right' && { width: '100%', justifyContent: 'flex-end' }),
-      }}
-    >
-      {label}
-      <span style={{ display: 'inline-flex', flexDirection: 'column', fontSize: 10, lineHeight: 0.8 }}>
-        <CaretUpOutlined aria-hidden style={{ opacity: isActive && order === 'asc' ? 1 : 0.3 }} />
-        <CaretDownOutlined aria-hidden style={{ opacity: isActive && order === 'desc' ? 1 : 0.3 }} />
-      </span>
-    </PlainButton>
+    <th className={className} aria-sort={direction && ARIA_SORT[direction]}>
+      <PlainButton
+        onClick={() => {
+          onSort(column);
+        }}
+        aria-label={`Sort by ${label.toLowerCase()}`}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 4,
+          fontWeight: 'inherit',
+          ...(align === 'right' && { width: '100%', justifyContent: 'flex-end' }),
+        }}
+      >
+        {label}
+        <span style={{ display: 'inline-flex', flexDirection: 'column', fontSize: 10, lineHeight: 0.8 }}>
+          <CaretUpOutlined aria-hidden style={{ opacity: direction === 'asc' ? 1 : FAINT }} />
+          <CaretDownOutlined aria-hidden style={{ opacity: direction === 'desc' ? 1 : FAINT }} />
+        </span>
+      </PlainButton>
+    </th>
   );
-}
-
-export interface HeadingInput {
-  column: TransactionSort;
-  label: string;
-  className: string;
-  align?: 'right';
 }

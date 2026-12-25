@@ -1,6 +1,18 @@
+import { ConfirmButtons } from './ConfirmButtons/ConfirmButtons.tsx';
 import type { ReactNode } from 'react';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
-import { Flex, Typography, Button } from 'antd';
+import { Flex, Typography } from 'antd';
+
+export interface ConfirmPanelProperties {
+  readonly open: boolean;
+  readonly title: ReactNode;
+  readonly confirmText: string;
+  readonly cancelText: string;
+  readonly danger?: boolean;
+  readonly onConfirm: () => void;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}
 
 export function ConfirmPanel({
   open,
@@ -11,33 +23,12 @@ export function ConfirmPanel({
   onConfirm,
   onClose,
   children,
-}: {
-  open: boolean;
-  title: ReactNode;
-  confirmText: string;
-  cancelText: string;
-  danger?: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-  children: ReactNode;
-}) {
+}: ConfirmPanelProperties) {
   return (
     <SlideIn open={open} onClose={onClose} title={title} short>
       <Flex vertical gap={16}>
         {children && <Typography.Text>{children}</Typography.Text>}
-        <Flex gap={8} justify="end">
-          <Button onClick={onClose}>{cancelText}</Button>
-          <Button
-            type="primary"
-            danger={danger}
-            onClick={() => {
-              onClose();
-              onConfirm();
-            }}
-          >
-            {confirmText}
-          </Button>
-        </Flex>
+        <ConfirmButtons onClose={onClose} cancelText={cancelText} onConfirm={onConfirm} confirmText={confirmText} danger={danger} />
       </Flex>
     </SlideIn>
   );

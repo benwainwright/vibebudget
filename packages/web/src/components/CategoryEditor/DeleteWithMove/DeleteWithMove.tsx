@@ -1,24 +1,20 @@
 import type { Category, CategoryGroup } from '@budget/core';
-import { useState } from 'react';
+
 import { DeleteButton } from '../../DeleteButton/DeleteButton.tsx';
 import { MoveToSelect } from '../MoveToSelect/MoveToSelect.tsx';
+import { useDeleteWithMove } from './useDeleteWithMove.ts';
 
-export function DeleteWithMove({
-  label,
-  warning,
-  exclude,
-  groups,
-  categories,
-  onConfirm,
-}: {
-  label: string;
-  warning: string;
-  exclude: (category: Category) => boolean;
-  groups: CategoryGroup[];
-  categories: Category[];
-  onConfirm: (moveTo: string | null) => void;
-}) {
-  const [moveTo, setMoveTo] = useState<string | null>(null);
+interface DeleteWithMoveProperties {
+  readonly label: string;
+  readonly warning: string;
+  readonly exclude: (category: Category) => boolean;
+  readonly groups: CategoryGroup[];
+  readonly categories: Category[];
+  readonly onConfirm: (moveTo: string | null) => void;
+}
+
+export function DeleteWithMove({ label, warning, exclude, groups, categories, onConfirm }: DeleteWithMoveProperties) {
+  const { moveTo, setMoveTo } = useDeleteWithMove();
   return (
     <DeleteButton
       label={label}

@@ -1,3 +1,4 @@
+import { logger } from '../../lib/logger.ts';
 import { type ReactNode, Component, type ErrorInfo } from 'react';
 
 interface Properties {
@@ -23,7 +24,7 @@ export class ErrorBoundary extends Component<Properties, State> {
   public override state: State = { failed: false, resetKey: this.props.resetKey };
 
   public override componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(error, info.componentStack);
+    logger.error({ err: error, componentStack: info.componentStack }, 'A part of the page couldn’t be shown');
   }
 
   public override render() {

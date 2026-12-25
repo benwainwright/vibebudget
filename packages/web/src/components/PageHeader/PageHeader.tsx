@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import { Typography } from 'antd';
 
-export function PageHeader({ title, extra }: { title: ReactNode; extra?: ReactNode }) {
+interface PageHeaderProperties {
+  readonly title: ReactNode;
+  readonly extra?: ReactNode;
+}
+
+export function PageHeader({ title, extra }: PageHeaderProperties) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <Typography.Title level={2} style={{ margin: 0 }}>

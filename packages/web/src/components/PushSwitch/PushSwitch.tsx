@@ -1,26 +1,10 @@
-import { useState, useEffect } from 'react';
-import { canPush } from '../../lib/push.ts';
-import { Muted } from '../Muted/Muted.tsx';
-import { notifyError } from '../../notify/notify.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
 import { Alert } from 'antd';
+import { Muted } from '../Muted/Muted.tsx';
 import { SwitchField } from '../SwitchField/SwitchField.tsx';
+import { usePushSwitch } from './usePushSwitch.ts';
 
 export function PushSwitch() {
-  const [subscribed, setSubscribed] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const isSupported = canPush();
-
-  useEffect(() => {
-    if (!isSupported) return;
-    void navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => {
-        setSubscribed(subscription !== null);
-      });
-  }, [isSupported]);
-
+  const { subscribed, busy, isSupported, change } = usePushSwitch();
   if (!isSupported) {
     return (
       <Muted small>
@@ -28,50 +12,14 @@ export function PushSwitch() {
       </Muted>
     );
   }
-
-  const change = async (isOn: boolean) => {
-    setBusy(true);
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      if (isOn) {
-        if ((await Notification.requestPermission()) !== 'granted') {
-          notifyError(new Error('Notifications are blocked for this app. Allow them in your settings, then try again.'));
-          return;
-        }
-        const { publicKey } = await unwrap(client.push.key.$get());
-        const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey });
-        const { endpoint, keys } = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-        try {
-          await unwrap(client.push.subscriptions.$post({ json: { endpoint, keys } }));
-        } catch (error) {
-          await subscription.unsubscribe();
-          throw error;
-        }
-        setSubscribed(true);
-      } else {
-        const subscription = await registration.pushManager.getSubscription();
-        if (subscription) {
-          await unwrap(client.push.subscriptions.$delete({ json: { endpoint: subscription.endpoint } }));
-          await subscription.unsubscribe();
-        }
-        setSubscribed(false);
-      }
-    } catch (error) {
-      notifyError(error as Error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return subscribed === null ? (
-    <Alert type="info" title="Checking notifications…" />
-  ) : (
+  if (subscribed === null) return <Alert type="info" title="Checking notifications…" />;
+  return (
     <SwitchField
       label="Notify me on this device"
       description="When a sync turns a warning red (an overspent category, a bill that might bounce, money running out, or a transaction no rule could categorise), even with the app closed. Tap it to open the home page."
       checked={subscribed}
       disabled={busy}
-      onChange={(on) => void change(on)}
+      onChange={(isOn) => void change(isOn)}
     />
   );
 }

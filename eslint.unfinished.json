@@ -66,649 +66,274 @@
   ],
   "e2e/users.spec.ts": ["max-statements"],
   "packages/api/src/test/database-snapshot.ts": ["security/detect-non-literal-fs-filename"],
+  "packages/core/src/lookup.ts": ["sonarjs/different-types-comparison"],
+  "packages/core/src/month.ts": ["@typescript-eslint/no-duplicate-type-constituents"],
   "packages/web/public/sw.js": [
     "max-lines-per-function",
     "unicorn/no-unnecessary-global-this",
     "unicorn/no-unreadable-for-of-expression",
     "unicorn/prefer-await"
   ],
-  "packages/web/src/api/api-error.ts": ["better-max-params/better-max-params"],
-  "packages/web/src/api/client.ts": ["no-magic-numbers", "unicorn/no-unnecessary-global-this", "unicorn/prefer-simple-condition-first"],
-  "packages/web/src/api/unwrap.ts": ["unicorn/prefer-await"],
-  "packages/web/src/app/AppRoutes/AppRoutes.tsx": ["max-lines-per-function", "unicorn/no-unnecessary-global-this"],
-  "packages/web/src/app/Moved/Moved.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/app/Providers/Providers.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/app/query-client.ts": ["@typescript-eslint/no-deprecated", "no-magic-numbers", "sonarjs/deprecation"],
-  "packages/web/src/auto-budget/run-text.ts": ["unicorn/no-declarations-before-early-exit", "unicorn/prefer-simple-condition-first"],
-  "packages/web/src/auto-budget/sections.ts": ["sonarjs/no-nested-conditional", "unicorn/no-unreadable-for-of-expression"],
-  "packages/web/src/auto-budget/step-row.ts": [
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/cognitive-complexity",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/no-nested-template-literals"
-  ],
-  "packages/web/src/auto-budget/target-dates.ts": ["no-magic-numbers", "unicorn/prefer-iterator-to-array"],
-  "packages/web/src/budget/assign-in-budget.ts": ["max-lines-per-function"],
-  "packages/web/src/budget/budget-groups.ts": ["unicorn/no-unnecessary-array-flat-map"],
-  "packages/web/src/budget/shown-groups.ts": ["unicorn/no-unnecessary-array-flat-map"],
-  "packages/web/src/budget/useCategoryEdits.ts": ["max-lines-per-function"],
+  "packages/web/src/app/AppRoutes/useSession.ts": ["max-lines-per-function"],
   "packages/web/src/cache/transaction-lists.ts": ["unicorn/no-unreadable-for-of-expression"],
-  "packages/web/src/components/AccessTokens/AccessTokens.tsx": ["max-lines-per-function"],
-  "packages/web/src/components/AccessTokens/TokenRow/TokenRow.tsx": ["no-magic-numbers", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ActivityPanel/Activity/Activity.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ActivityPanel/ActivityPanel.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ActivityTable/ActivityTable.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/Amount/Amount.tsx": ["sonarjs/prefer-read-only-props"],
+  "packages/web/src/components/ActivityPanel/Activity/Activity.tsx": ["max-lines-per-function"],
   "packages/web/src/components/AutoBudgetNotice/AutoBudgetNotice.tsx": ["@typescript-eslint/no-misused-promises", "max-lines-per-function"],
-  "packages/web/src/components/BillsShort/BillsShort.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/BudgetBalance/BudgetBalance.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/BudgetBalance/balance-text.ts": ["sonarjs/no-nested-template-literals", "unicorn/prefer-iterator-to-array"],
-  "packages/web/src/components/CardTitle/CardTitle.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategoryActivity/ActivityList/ActivityList.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategoryActivity/CategoryActivity.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategoryChoices/CategoryChoices.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
   "packages/web/src/components/CategoryEditor/CategoryEditor.tsx": ["complexity"],
+  "packages/web/src/components/CategoryEditor/CategoryForm/CategoryFields/CategoryFields.tsx": ["max-lines-per-function"],
   "packages/web/src/components/CategoryEditor/CategoryForm/CategoryForm.tsx": ["max-lines-per-function"],
-  "packages/web/src/components/CategoryEditor/DeleteWithMove/DeleteWithMove.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategoryEditor/GroupForm/GroupForm.tsx": ["max-lines-per-function", "sonarjs/no-nested-template-literals"],
-  "packages/web/src/components/CategoryEditor/HiddenCategories/HiddenCategories.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategoryEditor/MoveToSelect/MoveToSelect.tsx": [
-    "@typescript-eslint/no-unsafe-member-access",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/CategoryEditor/NameForm/NameForm.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategoryEditor/NewForm/NewForm.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategoryEditor/PotField/PotField.tsx": [
-    "max-lines-per-function",
-    "sonarjs/no-nested-template-literals",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/CategoryPicker/CategoryPicker.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/CategorySelect/CategorySelect.tsx": [
-    "@typescript-eslint/no-unused-expressions",
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional"
-  ],
+  "packages/web/src/components/CategoryEditor/GroupForm/GroupForm.tsx": ["sonarjs/no-nested-template-literals"],
+  "packages/web/src/components/CategoryEditor/MoveToSelect/MoveToSelect.tsx": ["@typescript-eslint/no-unsafe-member-access"],
+  "packages/web/src/components/CategoryEditor/PotField/PotField.tsx": ["sonarjs/no-nested-template-literals"],
+  "packages/web/src/components/CategorySelect/CategorySelect.tsx": ["max-lines-per-function"],
   "packages/web/src/components/CategorySummary/CategorySummary.tsx": [
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props",
+    "unicorn/consistent-function-scoping",
     "unicorn/prefer-simple-condition-first"
   ],
-  "packages/web/src/components/ChangePayment/ChangeForm/ChangeForm.tsx": [
-    "@typescript-eslint/no-deprecated",
+  "packages/web/src/components/ChangePayment/ChangeForm/ChangeForm.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/ChangePayment/ChangeForm/RestOfPayment/RestOfPayment.tsx": ["sonarjs/no-nested-conditional"],
+  "packages/web/src/components/ChangePayment/ChangeForm/useChangeForm.ts": [
     "complexity",
     "max-lines-per-function",
     "max-statements",
-    "sonarjs/cognitive-complexity",
-    "sonarjs/deprecation",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props",
     "unicorn/prefer-simple-condition-first"
   ],
-  "packages/web/src/components/ChangePayment/ChangePayment.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ChangedNote/ChangedNote.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ConfirmPanel/ConfirmPanel.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/DashboardCustomiser/DashboardCustomiser.tsx": [
+  "packages/web/src/components/DashboardCustomiser/SummaryCategories/SummaryCategories.tsx": [
     "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/deprecation"
   ],
-  "packages/web/src/components/DashboardCustomiser/SectionRow/SectionRow.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/DatePanel/DatePanel.tsx": [
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props",
-    "unicorn/no-unnecessary-parameters"
-  ],
-  "packages/web/src/components/DatesFields/DatesFields.tsx": [
-    "@typescript-eslint/no-confusing-void-expression",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/DeleteButton/DeleteButton.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/EditTransactionForm/EditTransactionForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/ErrorBoundary/ErrorBoundary.tsx": ["no-console"],
-  "packages/web/src/components/Failed/Failed.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/FindSchedules/FindSchedules.tsx": ["sonarjs/no-nested-conditional", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/FocusOnceOpen/FocusOnceOpen.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ForecastCharts/AgeChart/AgeChart.tsx": [
-    "id-length",
-    "max-lines-per-function",
-    "no-magic-numbers",
-    "sonarjs/prefer-read-only-props"
-  ],
+  "packages/web/src/components/DatePanel/DatePanel.tsx": ["max-lines-per-function", "unicorn/no-unnecessary-parameters"],
+  "packages/web/src/components/DatesFields/DatesFields.tsx": ["@typescript-eslint/no-confusing-void-expression"],
+  "packages/web/src/components/EditTransactionForm/EditTransactionForm.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/EditTransactionForm/useEditTransactionForm.ts": ["max-lines-per-function"],
+  "packages/web/src/components/FindSchedules/FindSchedules.tsx": ["sonarjs/no-nested-conditional"],
+  "packages/web/src/components/ForecastCharts/AgeChart/AgeChart.tsx": ["id-length", "max-lines-per-function", "no-magic-numbers"],
   "packages/web/src/components/ForecastCharts/BalanceChart/BalanceChart.tsx": [
     "id-length",
     "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-conditional"
   ],
-  "packages/web/src/components/ForecastCharts/Chart/Chart.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ForecastCharts/Details/Details.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ForecastCharts/ForecastCharts.tsx": ["sonarjs/prefer-read-only-props"],
+  "packages/web/src/components/ForecastCharts/BalanceChart/useBalanceChart.ts": ["sonarjs/no-nested-conditional"],
   "packages/web/src/components/ForecastCharts/Key/Key.tsx": ["no-magic-numbers"],
-  "packages/web/src/components/ForecastCharts/LowestChart/LowestChart.tsx": [
-    "max-lines-per-function",
-    "no-magic-numbers",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
-  ],
+  "packages/web/src/components/ForecastCharts/LowestChart/LowestChart.tsx": ["max-lines-per-function", "no-magic-numbers"],
+  "packages/web/src/components/ForecastCharts/LowestChart/LowestKeys/LowestKeys.tsx": ["sonarjs/no-nested-conditional"],
   "packages/web/src/components/ForecastCharts/chart-style.ts": ["no-magic-numbers"],
   "packages/web/src/components/ForecastCharts/pointing.tsx": ["@typescript-eslint/no-unnecessary-type-parameters"],
   "packages/web/src/components/ForecastCharts/scale.ts": ["no-magic-numbers"],
   "packages/web/src/components/ForecastCharts/useLabelled.ts": ["no-magic-numbers"],
-  "packages/web/src/components/ForecastReport/ForecastReport.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "no-magic-numbers",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/ForecastReport/LowestPoint/LowestPoint.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ForecastReport/SpentReason/SpentReason.tsx": [
-    "sonarjs/no-inverted-boolean-check",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/FrequencyField/FrequencyField.tsx": [
-    "@typescript-eslint/no-non-null-assertion",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/Layout/Layout.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "complexity",
-    "max-lines-per-function",
-    "no-magic-numbers",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props",
-    "unicorn/prefer-array-find"
-  ],
-  "packages/web/src/components/Layout/OnDark/OnDark.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/LazyCategorySelect/LazyCategorySelect.tsx": ["max-lines-per-function"],
-  "packages/web/src/components/MatchPreview/MatchPreview.tsx": ["id-length", "max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/MoneyInput/MoneyInput.tsx": [
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props",
-    "unicorn/prefer-else-if"
-  ],
-  "packages/web/src/components/MonzoClientForm/MonzoClientForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation"
-  ],
-  "packages/web/src/components/MoreRows/MoreRows.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/Muted/Muted.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/NumberField/NumberField.tsx": ["max-lines-per-function"],
-  "packages/web/src/components/OverduePayment/OverduePayment.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/OverduePayment/Settle/Settle.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/PageHeader/PageHeader.tsx": ["sonarjs/prefer-read-only-props"],
+  "packages/web/src/components/ForecastReport/EventRow/EventRow.tsx": ["no-magic-numbers"],
+  "packages/web/src/components/ForecastReport/LowestPoint/LowestPoint.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/ForecastReport/SpentReason/SpentReason.tsx": ["sonarjs/no-inverted-boolean-check"],
+  "packages/web/src/components/FrequencyField/CustomRepeat/CustomRepeat.tsx": ["@typescript-eslint/no-non-null-assertion"],
+  "packages/web/src/components/Layout/Layout.tsx": ["unicorn/consistent-compound-words"],
+  "packages/web/src/components/Layout/SideBar/SideBar.tsx": ["unicorn/consistent-compound-words"],
+  "packages/web/src/components/MatchPreview/MatchPreview.tsx": ["id-length"],
+  "packages/web/src/components/OverduePayment/Settle/useSettle.ts": ["max-lines-per-function"],
   "packages/web/src/components/PanelLink/PanelLink.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/PasswordField/PasswordField.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/PayeeReport/PayeeReport.tsx": ["complexity", "max-lines-per-function"],
-  "packages/web/src/components/PayeeReport/by-tag.ts": ["unicorn/no-unreadable-for-of-expression", "unicorn/prefer-iterator-to-array"],
-  "packages/web/src/components/PendingRow/PendingRow.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/PlainButton/PlainButton.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/PotSelect/PotSelect.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/PotSyncNotice/PotSyncNotice.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/PotsNav/PotsNav.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/PotsPanel/PotsPanel.tsx": [
-    "@typescript-eslint/no-misused-promises",
-    "complexity",
-    "max-lines-per-function",
-    "no-magic-numbers",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/no-nested-template-literals"
-  ],
-  "packages/web/src/components/PushSwitch/PushSwitch.tsx": ["max-lines-per-function", "max-statements"],
-  "packages/web/src/components/QueryEditor/QueryEditor.tsx": ["sonarjs/no-nested-conditional", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/QueryInput/QueryInput.tsx": [
-    "complexity",
-    "max-lines",
-    "max-lines-per-function",
-    "max-statements",
-    "sonarjs/prefer-read-only-props",
-    "unicorn/prefer-simple-condition-first"
-  ],
-  "packages/web/src/components/QueryInput/search-values.ts": ["complexity", "max-lines-per-function", "no-magic-numbers"],
-  "packages/web/src/components/QueryInput/suggest.ts": [
-    "complexity",
-    "max-lines-per-function",
-    "max-statements",
-    "unicorn/no-computed-property-existence-check"
-  ],
+  "packages/web/src/components/PayeeReport/usePayeeReport.ts": ["unicorn/prefer-smaller-scope"],
+  "packages/web/src/components/PotsPanel/KeepOutside/KeepOutside.tsx": ["no-magic-numbers"],
+  "packages/web/src/components/PotsPanel/MinimumField/MinimumField.tsx": ["no-magic-numbers"],
+  "packages/web/src/components/PotsPanel/PlanSummary/PlanSummary.tsx": ["sonarjs/no-nested-conditional"],
+  "packages/web/src/components/PotsPanel/PotControls/PotControls.tsx": ["sonarjs/no-nested-template-literals"],
+  "packages/web/src/components/PotsPanel/PotFields/PotFields.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/PotsPanel/PotHistory/PotHistory.tsx": ["no-magic-numbers"],
+  "packages/web/src/components/PotsPanel/PotsPanel.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/PotsPanel/SyncButton/SyncButton.tsx": ["@typescript-eslint/no-misused-promises"],
+  "packages/web/src/components/QueryEditor/QueryEditor.tsx": ["sonarjs/no-nested-conditional"],
+  "packages/web/src/components/QueryInput/Highlight/Highlight.tsx": ["unicorn/prefer-simple-condition-first"],
+  "packages/web/src/components/QueryInput/QueryBox/QueryBox.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/QueryInput/suggest-values.ts": ["unicorn/consistent-boolean-name"],
+  "packages/web/src/components/QueryInput/suggest.ts": ["unicorn/no-computed-property-existence-check"],
+  "packages/web/src/components/QueryInput/useQueryInput.ts": ["max-lines-per-function"],
   "packages/web/src/components/QueryInput/useQueryValues.ts": ["unicorn/prefer-options-parameter"],
-  "packages/web/src/components/QueryText/QueryText.tsx": ["sonarjs/prefer-read-only-props", "unicorn/no-unreadable-for-of-expression"],
-  "packages/web/src/components/RecentTransactions/CategoryPill/CategoryPill.tsx": [
+  "packages/web/src/components/QueryInput/useSearchText.ts": ["unicorn/prefer-simple-condition-first"],
+  "packages/web/src/components/QueryText/pieces.ts": ["unicorn/no-unreadable-for-of-expression"],
+  "packages/web/src/components/RecentTransactions/RecentEdit/RecentEdit.tsx": ["@typescript-eslint/no-unused-expressions"],
+  "packages/web/src/components/RecurringForm/NameAndDates/NameAndDates.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/RecurringForm/RecurringForm.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/RecurringForm/useRecurringForm.ts": [
+    "complexity",
     "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-conditional"
   ],
-  "packages/web/src/components/RecentTransactions/PendingForm/PendingForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/RecentTransactions/RecentDate/RecentDate.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/RecentTransactions/RecentTransactions.tsx": [
-    "@typescript-eslint/no-unused-expressions",
+  "packages/web/src/components/RuleForm/useRuleForm.ts": [
+    "@typescript-eslint/no-unnecessary-type-assertion",
+    "complexity",
     "max-lines-per-function"
   ],
-  "packages/web/src/components/RecurringForm/RecurringForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/ReportRangePicker/ReportRangePicker.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ReportTable/ReportHeading/ReportHeading.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ReportTable/totals.tsx": ["no-magic-numbers", "sonarjs/no-nested-conditional"],
-  "packages/web/src/components/RiskNote/RiskNote.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/RuleForm/RuleForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/RunDetails/RunDetails.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ScheduleSuggestions/ScheduleSuggestions.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/ScheduledPayments/ScheduledPayments.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/SelectField/SelectField.tsx": ["max-lines-per-function"],
-  "packages/web/src/components/SideLink/SideLink.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/SlideIn/SlideIn.tsx": [
-    "max-lines-per-function",
-    "no-magic-numbers",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/Sortable/DragHandle/DragHandle.tsx": [
-    "@typescript-eslint/no-non-null-assertion",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/Sortable/SortableBody/SortableBody.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/Sortable/SortableLane/SortableLane.tsx": [
-    "@typescript-eslint/no-non-null-assertion",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/Sortable/SortableLanes/SortableLanes.tsx": [
-    "@typescript-eslint/no-non-null-assertion",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/Sortable/SortableList/SortableList.tsx": ["sonarjs/prefer-read-only-props"],
+  "packages/web/src/components/SlideIn/SlideIn.tsx": ["no-magic-numbers", "sonarjs/no-nested-conditional"],
+  "packages/web/src/components/Sortable/DragHandle/DragHandle.tsx": ["@typescript-eslint/no-non-null-assertion"],
+  "packages/web/src/components/Sortable/DragHandle/useDragHandle.ts": ["@typescript-eslint/no-non-null-assertion"],
+  "packages/web/src/components/Sortable/SortableLane/SortableLane.tsx": ["@typescript-eslint/no-non-null-assertion"],
+  "packages/web/src/components/Sortable/SortableLane/useSortableLane.ts": ["@typescript-eslint/no-non-null-assertion"],
+  "packages/web/src/components/Sortable/SortableLanes/SortableLanes.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/Sortable/SortableLanes/useSortableLanes.ts": ["@typescript-eslint/no-non-null-assertion"],
+  "packages/web/src/components/Sortable/SortableRow/SortableRow.tsx": ["sonarjs/prefer-read-only-props"],
   "packages/web/src/components/Sortable/lanes.ts": ["@typescript-eslint/no-non-null-assertion"],
-  "packages/web/src/components/SplitEditor/SplitEditor.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/SwitchField/SwitchField.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TargetEditor/ModeField/ModeField.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TargetEditor/Snooze/Snooze.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TargetEditor/TargetEditor.tsx": [
+  "packages/web/src/components/SplitEditor/LeftToSplit/LeftToSplit.tsx": ["sonarjs/no-nested-conditional"],
+  "packages/web/src/components/SplitEditor/SplitPart/SplitPart.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/SplitEditor/useSplitEditor.ts": ["max-lines-per-function"],
+  "packages/web/src/components/TargetEditor/TargetEditor.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/TargetEditor/TargetForm/TargetForm.tsx": [
     "complexity",
     "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-conditional"
   ],
-  "packages/web/src/components/TargetEditor/TargetForm/TargetForm.tsx": [
-    "@typescript-eslint/no-deprecated",
+  "packages/web/src/components/TargetEditor/TargetForm/useTargetForm.ts": [
     "complexity",
     "max-lines-per-function",
     "no-magic-numbers",
-    "sonarjs/deprecation",
     "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props",
     "unicorn/prefer-simple-condition-first"
   ],
-  "packages/web/src/components/TargetEditor/target-dates.ts": ["no-magic-numbers"],
+  "packages/web/src/components/TargetEditor/TargetPanel/TargetPanel.tsx": ["max-lines-per-function"],
+  "packages/web/src/components/TargetEditor/target-dates.ts": ["unicorn/prefer-export-from"],
   "packages/web/src/components/TargetProgressBar/TargetProgressBar.tsx": [
     "max-lines-per-function",
     "no-magic-numbers",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-conditional"
   ],
-  "packages/web/src/components/TextField/TextField.tsx": ["max-lines-per-function"],
-  "packages/web/src/components/TransactionDialog/TransactionDialog.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/TransactionRow/AmountCells/AmountCells.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/CameAs/CameAs.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/CategoryCell/CategoryCell.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/DateCells/DateCells.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/PayeeCell/PayeeCell.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/PayeeName/PayeeName.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/RowMenu/RowMenu.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/ScheduleTag/ScheduleTag.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/TransactionRow/TransactionRow.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
+  "packages/web/src/components/TransactionDialog/EditDialog/EditDialog.tsx": ["unicorn/prefer-default-parameters"],
+  "packages/web/src/components/TransactionDialog/TransactionDialog.tsx": ["complexity"],
+  "packages/web/src/components/TransactionRow/CategoryCell/CategoryCell.tsx": ["max-lines-per-function"],
   "packages/web/src/components/TransactionRow/useTransactionActions.ts": [
     "max-lines-per-function",
     "unicorn/no-unreadable-for-of-expression"
   ],
-  "packages/web/src/components/TransactionTable/SortableHeading/SortableHeading.tsx": ["max-lines-per-function", "no-magic-numbers"],
-  "packages/web/src/components/TransactionTable/TransactionTable.tsx": ["max-lines-per-function", "sonarjs/no-nested-conditional"],
-  "packages/web/src/components/TransactionTable/list-order.ts": ["sonarjs/no-nested-conditional"],
-  "packages/web/src/components/TransfersRow/TransfersRow.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
+  "packages/web/src/components/TransactionTable/SortableHeading/SortableHeading.tsx": ["security/detect-object-injection"],
+  "packages/web/src/components/TransfersRow/TransfersRow.tsx": ["max-lines-per-function"],
   "packages/web/src/components/TransfersRow/transfer-groups.ts": ["unicorn/no-duplicate-loops"],
-  "packages/web/src/components/UpcomingPayments/UpcomingPayments.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/components/WaitingForBank/PairPicker/PairPicker.tsx": [
-    "@typescript-eslint/no-floating-promises",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/components/WaitingForBank/WaitingForBank.tsx": [
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "unicorn/prefer-simple-condition-first"
-  ],
-  "packages/web/src/components/WhyCategory/WhyCategory.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
+  "packages/web/src/components/WaitingForBank/PairPicker/usePairPicker.ts": ["max-lines-per-function"],
+  "packages/web/src/components/WaitingForBank/WaitingForBank.tsx": ["max-lines-per-function"],
   "packages/web/src/components/WhyCategory/verdict.tsx": ["complexity", "max-lines-per-function"],
-  "packages/web/src/lib/describe-target.ts": [
-    "no-magic-numbers",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/no-nested-template-literals",
-    "unicorn/prefer-simple-condition-first"
-  ],
-  "packages/web/src/lib/first-problem.ts": ["@typescript-eslint/no-non-null-assertion"],
-  "packages/web/src/lib/forecast-range.ts": ["complexity"],
-  "packages/web/src/lib/format.ts": ["no-magic-numbers"],
   "packages/web/src/lib/money-input.ts": [
     "no-magic-numbers",
     "security/detect-unsafe-regex",
     "sonarjs/slow-regex",
     "unicorn/no-array-reduce"
   ],
-  "packages/web/src/lib/pressable-row.ts": ["unicorn/no-unnecessary-global-this"],
-  "packages/web/src/lib/report-range.ts": ["complexity", "no-magic-numbers"],
   "packages/web/src/lib/rule-statements.ts": ["complexity", "max-lines-per-function"],
-  "packages/web/src/lib/updates.ts": ["unicorn/no-await-expression-member", "unicorn/prefer-logical-operator-over-ternary"],
-  "packages/web/src/pages/AccountsPage/AccountActions/AccountActions.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/AccountsPage/AccountsPage.tsx": [
-    "@typescript-eslint/no-misused-promises",
-    "complexity",
-    "id-length",
-    "max-lines-per-function"
-  ],
-  "packages/web/src/pages/AccountsPage/AddAccountForm/AddAccountForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/AccountsPage/BalanceCheck/BalanceCheck.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
+  "packages/web/src/pages/AccountsPage/AccountActions/AccountMenu/AccountMenu.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/AccountsPage/AccountActions/useAccountActions.ts": ["max-lines-per-function"],
+  "packages/web/src/pages/AccountsPage/AccountsPage.tsx": ["@typescript-eslint/no-misused-promises", "id-length", "max-lines-per-function"],
+  "packages/web/src/pages/AccountsPage/AddAccountForm/useAddAccountForm.ts": ["max-lines-per-function"],
+  "packages/web/src/pages/AccountsPage/AddButtons/AddButtons.tsx": ["@typescript-eslint/no-misused-promises"],
   "packages/web/src/pages/AccountsPage/BankStatus/BankStatus.tsx": ["sonarjs/no-nested-conditional"],
-  "packages/web/src/pages/AccountsPage/EditAccountForm/EditAccountForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/AccountsPage/StatementForm/StatementForm.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
   "packages/web/src/pages/AccountsPage/StatementForm/fill-summary.ts": ["sonarjs/no-nested-conditional"],
   "packages/web/src/pages/AccountsPage/WebhookStatusLine/WebhookStatusLine.tsx": [
     "max-lines-per-function",
     "sonarjs/no-nested-conditional",
-    "sonarjs/no-nested-template-literals",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-template-literals"
   ],
-  "packages/web/src/pages/AddTransactionPage/AddTransactionPage.tsx": [
-    "@typescript-eslint/no-unnecessary-condition",
+  "packages/web/src/pages/AddTransactionPage/AddTransactionPage.tsx": ["complexity"],
+  "packages/web/src/pages/AddTransactionPage/HandEntryForm/DateField/DateField.tsx": ["@typescript-eslint/no-confusing-void-expression"],
+  "packages/web/src/pages/AddTransactionPage/HandEntryForm/HandEntryForm.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/AddTransactionPage/HandEntryForm/PartCard/PartCard.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/AddTransactionPage/HandEntryForm/useHandEntryForm.ts": [
     "complexity",
-    "max-lines-per-function"
-  ],
-  "packages/web/src/pages/AddTransactionPage/HandEntryForm/HandEntryForm.tsx": [
-    "@typescript-eslint/no-confusing-void-expression",
-    "complexity",
-    "max-lines",
     "max-lines-per-function",
     "max-statements",
-    "sonarjs/cognitive-complexity",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-conditional"
   ],
-  "packages/web/src/pages/BankCallbackPage/BankCallbackPage.tsx": [
+  "packages/web/src/pages/BankCallbackPage/useBankCallbackPage.ts": [
     "@typescript-eslint/use-unknown-in-catch-callback-variable",
     "max-lines-per-function",
     "unicorn/prefer-await"
   ],
-  "packages/web/src/pages/BudgetPage/AvailableTag/AvailableTag.tsx": ["sonarjs/no-nested-conditional", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/BudgetPage/BudgetPage.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "@typescript-eslint/no-misused-promises",
-    "@typescript-eslint/no-non-null-assertion",
-    "complexity",
-    "max-lines",
-    "max-lines-per-function",
-    "max-statements",
-    "sonarjs/deprecation",
-    "unicorn/no-array-reduce"
-  ],
-  "packages/web/src/pages/BudgetPage/GroupRows/GroupRows.tsx": [
-    "@typescript-eslint/no-non-null-assertion",
-    "max-lines",
-    "max-lines-per-function",
-    "no-magic-numbers",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/BudgetPage/ReadyToAssign/ReadyToAssign.tsx": ["sonarjs/no-nested-conditional", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/BudgetPage/RowTool/RowTool.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/CategorisePage/CategorisePage.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "max-statements",
-    "unicorn/no-unnecessary-parameters"
-  ],
-  "packages/web/src/pages/CategorisePage/LeftNote/LeftNote.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/ComingUpPage/ComingUpPage.tsx": [
-    "@typescript-eslint/no-confusing-void-expression",
-    "complexity",
-    "max-lines-per-function",
-    "unicorn/no-unreadable-for-of-expression"
-  ],
-  "packages/web/src/pages/CoverPage/CoverPage.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "max-statements",
-    "sonarjs/cognitive-complexity",
-    "sonarjs/no-nested-conditional",
-    "unicorn/prefer-simple-condition-first"
-  ],
-  "packages/web/src/pages/DashboardPage/AllGood/AllGood.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/DashboardPage/Balances/Balances.tsx": ["max-lines-per-function", "unicorn/no-declarations-before-early-exit"],
-  "packages/web/src/pages/DashboardPage/BillsAtRisk/BillsAtRisk.tsx": ["max-lines-per-function"],
-  "packages/web/src/pages/DashboardPage/BudgetSummary/BudgetSummary.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/DashboardPage/DashboardPage.tsx": [
-    "@typescript-eslint/no-misused-promises",
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional"
-  ],
-  "packages/web/src/pages/DashboardPage/ForecastSummary/ForecastSummary.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "unicorn/no-declarations-before-early-exit"
-  ],
-  "packages/web/src/pages/DataPage/DataPage.tsx": ["max-lines-per-function", "no-magic-numbers"],
-  "packages/web/src/pages/ForecastPage/ForecastPage.tsx": ["complexity", "max-lines-per-function"],
+  "packages/web/src/pages/BudgetPage/BudgetTable/BudgetTable.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/BudgetPage/BudgetWarnings/BudgetWarnings.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/BudgetPage/useBudgetPage.ts": ["unicorn/max-nested-calls"],
+  "packages/web/src/pages/ComingUpPage/DatesShown/DatesShown.tsx": ["@typescript-eslint/no-confusing-void-expression"],
+  "packages/web/src/pages/ComingUpPage/useComingUpPage.ts": ["unicorn/no-unreadable-for-of-expression"],
   "packages/web/src/pages/ForecastPage/PaymentPanel/PaymentPanel.tsx": ["sonarjs/no-nested-conditional"],
-  "packages/web/src/pages/ForecastPage/ScenarioCell/PaymentRow/PaymentRow.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/ForecastPage/ScenarioCell/ScenarioCell.tsx": [
+  "packages/web/src/pages/ForecastPage/ScenarioCell/PaymentRow/PaymentRow.tsx": ["max-lines-per-function", "sonarjs/no-nested-conditional"],
+  "packages/web/src/pages/ForecastPage/ScenarioCell/ScenarioCell.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ForecastPage/ScenarioCell/ScenarioTarget/ScenarioTarget.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ForecastPage/ScenarioCell/ScenarioTarget/useScenarioTarget.ts": ["unicorn/prefer-simple-condition-first"],
+  "packages/web/src/pages/ForecastPage/ScenarioCell/TargetNote/TargetNote.tsx": ["sonarjs/no-nested-conditional"],
+  "packages/web/src/pages/ForecastPage/ScenarioCell/useScenarioCell.ts": [
     "@typescript-eslint/no-non-null-assertion",
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "unicorn/prefer-simple-condition-first"
-  ],
-  "packages/web/src/pages/ForecastPage/ScenarioCell/ScenarioTarget/ScenarioTarget.tsx": [
     "max-lines-per-function",
     "unicorn/prefer-simple-condition-first"
   ],
   "packages/web/src/pages/ForecastPage/ScenarioGrid/ScenarioGrid.tsx": [
     "@typescript-eslint/no-non-null-assertion",
     "max-lines-per-function",
-    "sonarjs/no-nested-template-literals",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-template-literals"
   ],
-  "packages/web/src/pages/ForecastPage/ScenarioIncome/Income/Income.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/ForecastPage/ScenarioIncome/ScenarioIncome.tsx": [
+  "packages/web/src/pages/ForecastPage/ScenarioIncome/Income/IncomeButtons/IncomeButtons.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ForecastPage/ScenarioIncome/RealIncome/RealIncome.tsx": [
     "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "unicorn/no-unnecessary-array-flat-map"
+    "sonarjs/no-nested-conditional"
   ],
-  "packages/web/src/pages/ForecastPage/ScenarioPanel/Loaded/Loaded.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/ForecastPage/ScenarioPanel/MonthPicker/MonthPicker.tsx": [
+  "packages/web/src/pages/ForecastPage/ScenarioIncome/ScenarioIncome.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ForecastPage/ScenarioIncome/useScenarioIncome.ts": ["unicorn/no-unnecessary-array-flat-map"],
+  "packages/web/src/pages/ForecastPage/ScenarioPanel/MonthPicker/MonthPicker.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/ScenarioEditor.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/ScenarioName/ScenarioName.tsx": ["no-magic-numbers"],
+  "packages/web/src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useScenarioEditor.ts": [
     "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/ScenarioEditor.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "no-magic-numbers",
     "unicorn/prefer-default-parameters"
   ],
   "packages/web/src/pages/ForecastPage/ScenarioPanel/ScenarioPanel.tsx": [
     "@typescript-eslint/no-unused-expressions",
-    "max-lines-per-function",
-    "sonarjs/prefer-read-only-props"
+    "max-lines-per-function"
   ],
-  "packages/web/src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx": [
-    "@typescript-eslint/no-deprecated",
+  "packages/web/src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ForecastPage/ScenarioPaymentForm/useScenarioPaymentForm.ts": [
     "complexity",
     "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props",
     "unicorn/no-declarations-before-early-exit"
   ],
-  "packages/web/src/pages/HistoryPage/Entry/Entry.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/HistoryPage/HistoryPage.tsx": ["complexity", "max-lines-per-function"],
+  "packages/web/src/pages/HistoryPage/HistoryPage.tsx": ["max-lines-per-function"],
   "packages/web/src/pages/HistoryPage/describe-entry.tsx": ["complexity", "max-lines-per-function", "sonarjs/no-nested-template-literals"],
-  "packages/web/src/pages/LinkBankPage/SignIn/SignIn.tsx": ["@typescript-eslint/no-misused-promises", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/LoginPage/LoginPage.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "@typescript-eslint/no-misused-promises",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/MovePage/MovePage.tsx": ["complexity", "max-lines-per-function", "max-statements"],
-  "packages/web/src/pages/PayeesPage/MergeForm/MergeForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/PayeesPage/PayeeTags/PayeeTags.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/PayeesPage/Payees/Payees.tsx": [
-    "@typescript-eslint/no-unused-expressions",
-    "complexity",
+  "packages/web/src/pages/LinkBankPage/SignIn/SignIn.tsx": ["@typescript-eslint/no-misused-promises"],
+  "packages/web/src/pages/LoginPage/LoginPage.tsx": ["@typescript-eslint/no-misused-promises"],
+  "packages/web/src/pages/PayeesPage/Payees/Duplicates/Duplicates.tsx": ["complexity"],
+  "packages/web/src/pages/PayeesPage/Payees/PayeeButtons/PayeeButtons.tsx": ["@typescript-eslint/no-unused-expressions"],
+  "packages/web/src/pages/PayeesPage/Payees/PayeeTable/PayeeTable.tsx": [
     "id-length",
     "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
+    "sonarjs/no-nested-conditional"
   ],
-  "packages/web/src/pages/PayeesPage/SimilarPayees/SimilarPayees.tsx": [
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/prefer-read-only-props"
-  ],
+  "packages/web/src/pages/PayeesPage/Payees/Payees.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/PayeesPage/Payees/usePayeeList.ts": ["max-lines-per-function"],
+  "packages/web/src/pages/PayeesPage/SimilarPayees/useSimilarPayees.ts": ["sonarjs/no-nested-conditional"],
   "packages/web/src/pages/PotPage/PotPage.tsx": [
     "complexity",
     "max-lines-per-function",
     "sonarjs/no-nested-conditional",
     "sonarjs/no-nested-template-literals"
   ],
-  "packages/web/src/pages/PotPage/PotSpending/PotSpending.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/RecurringPage/LastSeen/LastSeen.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/RecurringPage/NextDue/NextDue.tsx": ["sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/RecurringPage/RecurringPage.tsx": [
-    "better-max-params/better-max-params",
-    "complexity",
-    "id-length",
-    "max-lines",
-    "max-lines-per-function",
-    "max-statements"
-  ],
-  "packages/web/src/pages/RecurringPage/SettledByHand/SettledByHand.tsx": ["sonarjs/prefer-read-only-props"],
+  "packages/web/src/pages/RecurringPage/RecurringPage.tsx": ["complexity", "id-length", "max-lines-per-function"],
   "packages/web/src/pages/RecurringPage/sorting.ts": ["better-max-params/better-max-params", "id-length"],
-  "packages/web/src/pages/ReportsPage/ReportsPage.tsx": ["max-lines-per-function"],
-  "packages/web/src/pages/ReportsPage/SpendingTable/SpendingTable.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/no-nested-template-literals"
-  ],
-  "packages/web/src/pages/RulesPage/RulesPage.tsx": ["max-lines-per-function"],
-  "packages/web/src/pages/TransactionsPage/BulkActions/BulkActions.tsx": ["max-lines-per-function", "sonarjs/prefer-read-only-props"],
-  "packages/web/src/pages/TransactionsPage/BulkActions/BulkEditForm/BulkEditForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation"
-  ],
-  "packages/web/src/pages/TransactionsPage/TransactionsPage.tsx": [
-    "@typescript-eslint/no-misused-promises",
-    "@typescript-eslint/no-unused-expressions",
+  "packages/web/src/pages/RecurringPage/useRecurringPage.ts": [
     "better-max-params/better-max-params",
-    "complexity",
-    "id-length",
-    "max-lines",
     "max-lines-per-function",
     "max-statements"
   ],
-  "packages/web/src/pages/settings/AccountPage/NameForm/NameForm.tsx": [
-    "@typescript-eslint/no-deprecated",
+  "packages/web/src/pages/ReportsPage/ReportsPage.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/ReportsPage/SpendingTable/SpendingTable.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/RulesPage/RulesPage.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/RulesPage/useRulesPage.ts": ["max-lines-per-function"],
+  "packages/web/src/pages/TransactionsPage/BulkActions/BulkActions.tsx": ["sonarjs/prefer-read-only-props"],
+  "packages/web/src/pages/TransactionsPage/BulkActions/BulkEditForm/BulkEditForm.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/TransactionsPage/BulkActions/BulkEditForm/useBulkEditForm.ts": ["max-lines-per-function"],
+  "packages/web/src/pages/TransactionsPage/MoreTransactions/MoreTransactions.tsx": ["@typescript-eslint/no-unused-expressions"],
+  "packages/web/src/pages/TransactionsPage/TransactionList/TransactionList.tsx": ["max-lines-per-function"],
+  "packages/web/src/pages/TransactionsPage/TransactionsHeader/TransactionsHeader.tsx": ["@typescript-eslint/no-misused-promises"],
+  "packages/web/src/pages/TransactionsPage/TransactionsPage.tsx": ["complexity", "max-lines-per-function"],
+  "packages/web/src/pages/TransactionsPage/useTransactionsPage.ts": [
+    "better-max-params/better-max-params",
+    "complexity",
+    "id-length",
     "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
+    "max-statements"
   ],
-  "packages/web/src/pages/settings/AccountPage/PasswordForm/PasswordForm.tsx": ["@typescript-eslint/no-deprecated", "sonarjs/deprecation"],
-  "packages/web/src/pages/settings/UsersPage/AddUserForm/AddUserForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "max-lines-per-function",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/settings/UsersPage/ResetPasswordForm/ResetPasswordForm.tsx": [
-    "@typescript-eslint/no-deprecated",
-    "sonarjs/deprecation",
-    "sonarjs/prefer-read-only-props"
-  ],
-  "packages/web/src/pages/settings/UsersPage/UsersPage.tsx": ["max-lines-per-function", "no-magic-numbers"],
-  "packages/web/src/pot-sync/schedule-pot-sync.ts": [
-    "@typescript-eslint/no-deprecated",
-    "no-magic-numbers",
-    "sonarjs/deprecation",
-    "unicorn/prefer-await"
-  ],
-  "packages/web/src/queries/last-pots.ts": ["@typescript-eslint/no-unnecessary-type-parameters", "no-magic-numbers"],
+  "packages/web/src/pages/settings/UsersPage/UsersPage.tsx": ["max-lines-per-function"],
+  "packages/web/src/queries/last-pots.ts": ["@typescript-eslint/no-unnecessary-type-parameters"],
   "packages/web/src/queries/queries.ts": ["id-length"],
-  "packages/web/src/queries/route-data.ts": [
-    "@typescript-eslint/no-deprecated",
-    "sonarjs/deprecation",
-    "unicorn/max-nested-calls",
-    "unicorn/prefer-await"
-  ],
+  "packages/web/src/queries/route-data.ts": ["unicorn/max-nested-calls"],
   "packages/web/src/queries/transaction-filters.ts": ["id-length"],
-  "packages/web/src/queries/useOptimistic.ts": ["better-max-params/better-max-params", "unicorn/no-unreadable-for-of-expression"],
   "packages/web/test/AccountsPage.test.tsx": [
     "@typescript-eslint/no-invalid-void-type",
     "max-statements",

@@ -1,9 +1,9 @@
 import type { Scenario } from '@budget/core';
 
 export interface EditorProperties {
-  scenario: Scenario | null;
-  onChanged: () => void;
-  onClose: () => void;
-  onSaved: (id: string) => void;
-  onDeleted: () => void;
+  readonly scenario: Scenario | null;
+  readonly onChanged: () => void;
+  readonly onClose: () => void;
+  readonly onSaved: (id: string) => void;
+  readonly onDeleted: () => void;
 }

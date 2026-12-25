@@ -1,0 +1,24 @@
+import type { QueryField, RuleSetField } from '@budget/core';
+
+export interface QuerySuggestion {
+  kind: 'field' | 'operator' | 'keyword' | 'value';
+  label: string;
+  insert: string;
+  detail?: string;
+}
+
+export type ValueField = QueryField | RuleSetField;
+
+export type ValuesFor = (field: ValueField) => readonly string[];
+
+export const MAX_SUGGESTIONS = 8;
+
+export interface QueryInputProperties {
+  readonly value: string;
+  readonly onSearch?: (query: string) => void;
+  readonly onChange?: (text: string) => void;
+  readonly valuesFor: ValuesFor;
+  readonly label?: string;
+  readonly placeholder?: string;
+  readonly rule?: boolean;
+}

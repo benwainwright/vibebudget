@@ -18,7 +18,7 @@ describe('api client', () => {
     tokenStore.set('abc');
     const listener = vi.fn();
     globalThis.addEventListener(SIGNED_OUT_EVENT, listener);
-    await expect(unwrap(client.accounts.$get())).rejects.toEqual(new ApiError(401, 'Not signed in'));
+    await expect(unwrap(client.accounts.$get())).rejects.toEqual(new ApiError({ status: 401, message: 'Not signed in' }));
     expect(tokenStore.get()).toBeNull();
     expect(listener).toHaveBeenCalledOnce();
     globalThis.removeEventListener(SIGNED_OUT_EVENT, listener);

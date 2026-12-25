@@ -5,7 +5,12 @@ import { ChangePayment } from '../../../components/ChangePayment/ChangePayment.t
 import { CalendarOutlined } from '@ant-design/icons';
 import { ChangedNote } from '../../../components/ChangedNote/ChangedNote.tsx';
 
-export function NextDue({ series, today }: { series: RecurringSummary; today: string }) {
+interface NextDueProperties {
+  readonly series: RecurringSummary;
+  readonly today: string;
+}
+
+export function NextDue({ series, today }: NextDueProperties) {
   if (!series.nextDue) return null;
   return (
     <Flex vertical style={{ maxWidth: 260 }}>

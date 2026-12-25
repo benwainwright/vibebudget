@@ -1,49 +1,46 @@
-import type { Step } from './types.ts';
-import type { Section } from './sections.ts';
-import { money } from '../lib/format.ts';
+import { formatMonth, type Month } from '@budget/core';
 import { describeTarget } from '../lib/describe-target.ts';
-import { formatMonth } from '@budget/core';
+import { money } from '../lib/format.ts';
 import { day } from './run-text.ts';
-import { isDueAgainInMonth, describeMonth } from './target-dates.ts';
+import type { Section } from './sections.ts';
+import { describeMonth, isDueAgainInMonth } from './target-dates.ts';
+import type { Kind, Step } from './types.ts';
+
+type ReasonOf<Named extends Kind> = Extract<Step['reason'], { kind: Named }>;
+
+function overfundedDetail({ rule, had, goal }: ReasonOf<'overfunded'>): string {
+  if (rule) return `Had ${money(had)} towards ${describeTarget(rule)}`;
+  return goal > 0
+    ? `Had ${money(had)}, and its scheduled payments need ${money(goal)}`
+    : `Had ${money(had)}, with no target or scheduled payments that need it`;
+}
+
+function overspentDetail({ ahead, overspent }: ReasonOf<'overspend'>, month: Month): string {
+  return ahead ? `Had ${money(overspent)} less than nothing in ${formatMonth(month)}` : `Overspent by ${money(overspent)}`;
+}
+
+function targetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, month: Month): string {
+  const target = describeTarget(rule);
+  if (snoozed) return `${target}, snoozed. Got back what it already had.`;
+  if (goal === 0) return `${target}. Got back what had been taken out of it.`;
+  if (isDueAgainInMonth(rule)) return describeMonth(rule, month);
+  return date ? `${target}, due ${day(date)}` : target;
+}
 
 export function row(step: Step): Section['rows'][number] {
-  const { reason } = step;
+  const { reason, amount, month } = step;
   switch (reason.kind) {
     case 'overfunded': {
-      return {
-        step,
-        short: step.amount,
-        detail: reason.rule
-          ? `Had ${money(reason.had)} towards ${describeTarget(reason.rule)}`
-          : reason.goal > 0
-            ? `Had ${money(reason.had)}, and its scheduled payments need ${money(reason.goal)}`
-            : `Had ${money(reason.had)}, with no target or scheduled payments that need it`,
-      };
+      return { step, short: amount, detail: overfundedDetail(reason) };
     }
     case 'overspend': {
-      return {
-        step,
-        short: reason.overspent,
-        detail: reason.ahead
-          ? `Had ${money(reason.overspent)} less than nothing in ${formatMonth(step.month)}`
-          : `Overspent by ${money(reason.overspent)}`,
-      };
+      return { step, short: reason.overspent, detail: overspentDetail(reason, month) };
     }
     case 'payment': {
       return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${day(reason.date)}` };
     }
     case 'target': {
-      if (reason.snoozed)
-        return { step, short: reason.goal - reason.had, detail: `${describeTarget(reason.rule)}, snoozed. Got back what it already had.` };
-      if (reason.goal === 0)
-        return { step, short: -reason.had, detail: `${describeTarget(reason.rule)}. Got back what had been taken out of it.` };
-      return {
-        step,
-        short: reason.goal - reason.had,
-        detail: isDueAgainInMonth(reason.rule)
-          ? describeMonth(reason.rule, step.month)
-          : `${describeTarget(reason.rule)}${reason.date ? `, due ${day(reason.date)}` : ''}`,
-      };
+      return { step, short: reason.goal - reason.had, detail: targetDetail(reason, month) };
     }
   }
 }

@@ -1,20 +1,18 @@
 import type { FormProperties } from '../types.ts';
 import type { CategoryGroup } from '@budget/core';
-import { useState } from 'react';
+
 import { NameForm } from '../NameForm/NameForm.tsx';
 import { DeleteWithMove } from '../DeleteWithMove/DeleteWithMove.tsx';
 import { TextField } from '../../TextField/TextField.tsx';
 import { PotField } from '../PotField/PotField.tsx';
+import { useGroupForm } from './useGroupForm.ts';
 
-export function GroupForm({ group, data, edits, onClose }: FormProperties & { group: CategoryGroup }) {
-  const [name, setName] = useState(group.name);
-  const [potId, setPotId] = useState(group.potId);
-  const save = (newName: string) => {
-    const changes = { ...(newName !== group.name && { name: newName }), ...(potId !== group.potId && { potId }) };
-    if (Object.keys(changes).length > 0) edits.updateGroup.mutate({ id: group.id, ...changes });
-  };
-  const own = data.categories.filter((category) => category.groupId === group.id);
-  const hidden = own.filter((category) => category.hidden).length;
+export interface GroupFormProperties extends FormProperties {
+  readonly group: CategoryGroup;
+}
+
+export function GroupForm({ group, data, edits, onClose }: GroupFormProperties) {
+  const { name, setName, potId, setPotId, save, own, hidden } = useGroupForm({ group, data, edits });
   return (
     <NameForm
       name={name}

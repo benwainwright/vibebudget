@@ -1,6 +1,12 @@
 import { Flex, Typography, Button } from 'antd';
 
-export function PotSyncNotice({ moves, onMove, onCancel }: { moves: string; onMove: () => void; onCancel: () => void }) {
+interface PotSyncNoticeProperties {
+  readonly moves: string;
+  readonly onMove: () => void;
+  readonly onCancel: () => void;
+}
+
+export function PotSyncNotice({ moves, onMove, onCancel }: PotSyncNoticeProperties) {
   return (
     <Flex vertical gap={8} align="flex-start">
       <Typography.Text>{moves}</Typography.Text>

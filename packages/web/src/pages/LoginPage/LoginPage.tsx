@@ -1,30 +1,16 @@
-import { useState, type FormEvent } from 'react';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
-import { tokenStore } from '../../api/token-store.ts';
-import { Flex, Card, Typography, Alert, Input, Button } from 'antd';
+import { SignInPassword } from './SignInPassword/SignInPassword.tsx';
+import { NameField } from './NameField/NameField.tsx';
+import { Flex, Card, Typography, Alert, Button } from 'antd';
 import { Muted } from '../../components/Muted/Muted.tsx';
-import { Field } from '../../components/Field/Field.tsx';
 
-export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
-  const [name, setName] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+import { useLoginPage } from './useLoginPage.ts';
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const { token } = await unwrap(client.auth.login.$post({ json: { name, password } }));
-      tokenStore.set(token);
-      onSignedIn();
-    } catch (error_) {
-      setError((error_ as Error).message);
-      setBusy(false);
-    }
-  };
+export interface LoginPageProperties {
+  readonly onSignedIn: () => void;
+}
+
+export function LoginPage({ onSignedIn }: LoginPageProperties) {
+  const { name, setName, password, setPassword, error, busy, submit } = useLoginPage({ onSignedIn });
 
   return (
     <Flex justify="center" align="center" style={{ minHeight: '100vh', background: '#f5f5f5' }}>
@@ -38,34 +24,8 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
               <Muted>Give every pound a job.</Muted>
             </div>
             {error && <Alert type="error" title={error} />}
-            <Field label="Name" required>
-              {(id) => (
-                <Input
-                  id={id}
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.currentTarget.value);
-                  }}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  required
-                  autoFocus
-                />
-              )}
-            </Field>
-            <Field label="Password" required>
-              {(id) => (
-                <Input.Password
-                  id={id}
-                  value={password}
-                  onChange={(event) => {
-                    setPassword(event.currentTarget.value);
-                  }}
-                  autoComplete="current-password"
-                  required
-                />
-              )}
-            </Field>
+            <NameField name={name} setName={setName} />
+            <SignInPassword password={password} setPassword={setPassword} />
             <Button type="primary" htmlType="submit" loading={busy}>
               Sign in
             </Button>

@@ -1,5 +1,5 @@
-import { useWebhooks } from '../../../queries/use-queries.ts';
-import { useCheckWebhooks } from '../../../queries/useCheckWebhooks.ts';
+import { useWebhookStatusLine } from './useWebhookStatusLine.ts';
+
 import { Flex, Tag, Button } from 'antd';
 import { Muted } from '../../../components/Muted/Muted.tsx';
 import { money } from '../../../lib/format.ts';
@@ -7,10 +7,13 @@ import { money } from '../../../lib/format.ts';
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-export function WebhookStatusLine({ accountId }: { accountId: string }) {
-  const statuses = useWebhooks();
-  const check = useCheckWebhooks();
-  const status = statuses.data?.find((candidate) => candidate.accountId === accountId);
+export interface WebhookStatusLineProperties {
+  readonly accountId: string;
+}
+
+export function WebhookStatusLine({ accountId }: WebhookStatusLineProperties) {
+  const { check, status } = useWebhookStatusLine({ accountId });
+
   if (!status) return null;
   const last = status.lastMessage;
   return (

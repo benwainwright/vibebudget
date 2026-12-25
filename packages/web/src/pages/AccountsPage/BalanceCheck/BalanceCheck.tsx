@@ -1,25 +1,17 @@
+import { useBalanceCheck } from './useBalanceCheck.ts';
 import type { Account } from '@budget/core';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { client } from '../../../api/client.ts';
-import { updateList } from '../../../cache/lists.ts';
+
 import { Flex, Typography, Button } from 'antd';
 import { money } from '../../../lib/format.ts';
 
 export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export function BalanceCheck({ account }: { account: Account }) {
-  const reconcile = useOptimistic({
-    mutationFn: (id: string) => unwrap(client.accounts[':id'].reconcile.$post({ param: { id } })),
-    affects: [['accounts'], ['budget'], ['transactions']],
-    update: (queryClient, id) => {
-      updateList<Account>({
-        queryClient,
-        queryKey: ['accounts'],
-        change: (accounts) => accounts.map((item) => (item.id === id ? { ...item, balance: account.bankBalance as number } : item)),
-      });
-    },
-  });
+export interface BalanceCheckProperties {
+  readonly account: Account;
+}
+
+export function BalanceCheck({ account }: BalanceCheckProperties) {
+  const reconcile = useBalanceCheck({ account });
   if (account.bankBalance === null || account.bankBalance === account.balance) return null;
   return (
     <Flex vertical gap={2} align="flex-end" data-testid="balance-check">

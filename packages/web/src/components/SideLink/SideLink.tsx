@@ -1,23 +1,19 @@
 import type { ReactNode } from 'react';
-import { theme } from 'antd';
-import { Link } from 'react-router';
 
-export function SideLink({
-  to,
-  active,
-  label,
-  right,
-  onClick,
-  onMouseEnter,
-}: {
-  to: string;
-  active: boolean;
-  label: ReactNode;
-  right?: ReactNode;
-  onClick?: (() => void) | undefined;
-  onMouseEnter?: () => void;
-}) {
-  const { token } = theme.useToken();
+import { Link } from 'react-router';
+import { useSideLink } from './useSideLink.ts';
+
+interface SideLinkProperties {
+  readonly to: string;
+  readonly active: boolean;
+  readonly label: ReactNode;
+  readonly right?: ReactNode;
+  readonly onClick?: (() => void) | undefined;
+  readonly onMouseEnter?: () => void;
+}
+
+export function SideLink({ to, active, label, right, onClick, onMouseEnter }: SideLinkProperties) {
+  const { token } = useSideLink();
   return (
     <Link
       to={to}

@@ -1,14 +1,15 @@
+import { DeleteWarning } from './DeleteWarning/DeleteWarning.tsx';
 import { type ReactNode, useState, cloneElement } from 'react';
-import { Button, Popover, Flex, Typography } from 'antd';
+import { Button, Popover } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { definedOnly } from '@budget/core';
 
-interface Properties {
-  label: string;
-  warning: ReactNode;
-  onConfirm: () => void;
-  disabled?: boolean;
-  children?: ReactNode;
+export interface Properties {
+  readonly label: string;
+  readonly warning: ReactNode;
+  readonly onConfirm: () => void;
+  readonly disabled?: boolean;
+  readonly children?: ReactNode;
 }
 
 export function DeleteButton({ label, warning, onConfirm, disabled, children }: Properties) {
@@ -30,33 +31,7 @@ export function DeleteButton({ label, warning, onConfirm, disabled, children }: 
       trigger="click"
       destroyOnHidden
       placement="bottomRight"
-      content={
-        <Flex vertical gap={8} style={{ maxWidth: 280 }}>
-          <Typography.Text>{warning}</Typography.Text>
-          {children}
-          <Flex gap={8} justify="end">
-            <Button
-              size="small"
-              onClick={() => {
-                setOpened(false);
-              }}
-            >
-              Keep
-            </Button>
-            <Button
-              size="small"
-              danger
-              type="primary"
-              onClick={() => {
-                setOpened(false);
-                onConfirm();
-              }}
-            >
-              Delete
-            </Button>
-          </Flex>
-        </Flex>
-      }
+      content={<DeleteWarning warning={warning} children={children} onConfirm={onConfirm} setOpened={setOpened} />}
     >
       {button}
     </Popover>

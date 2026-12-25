@@ -1,0 +1,23 @@
+import type { Transaction } from '@budget/core';
+import { SplitEditor } from '../../SplitEditor/SplitEditor.tsx';
+import { transferTargets } from '../../TransactionRow/transfer-targets.ts';
+import type { TransactionDialogProperties } from '../TransactionDialog.tsx';
+
+interface SplitDialogProperties extends Pick<TransactionDialogProperties, 'groups' | 'categories' | 'accounts' | 'onSplit' | 'onClose'> {
+  readonly transaction: Transaction;
+}
+
+export function SplitDialog({ transaction, groups, categories, accounts, onSplit, onClose }: SplitDialogProperties) {
+  return (
+    <SplitEditor
+      transaction={transaction}
+      groups={groups}
+      categories={categories}
+      transferAccounts={transferTargets(accounts, transaction.accountId)}
+      onSave={(splits) => {
+        onSplit(transaction.id, splits);
+        onClose();
+      }}
+    />
+  );
+}

@@ -1,7 +1,13 @@
 import { useRef, useEffect } from 'react';
 import { Flex, Button } from 'antd';
 
-export function MoreRows({ more, loading = false, onMore }: { more: boolean; loading?: boolean; onMore: () => void }) {
+interface MoreRowsProperties {
+  readonly more: boolean;
+  readonly loading?: boolean;
+  readonly onMore: () => void;
+}
+
+export function MoreRows({ more, loading = false, onMore }: MoreRowsProperties) {
   const sentinel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

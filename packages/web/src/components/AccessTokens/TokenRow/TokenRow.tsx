@@ -1,9 +1,14 @@
-import type { AccessToken } from '@budget/core';
+import { type AccessToken, datePartOf } from '@budget/core';
 import { Flex, Typography, Tag, Popconfirm, Button } from 'antd';
 import { Muted } from '../../Muted/Muted.tsx';
 import { formatDate } from '../../../lib/format.ts';
 
-export function TokenRow({ token, onRevoke }: { token: AccessToken; onRevoke: () => void }) {
+interface TokenRowProperties {
+  readonly token: AccessToken;
+  readonly onRevoke: () => void;
+}
+
+export function TokenRow({ token, onRevoke }: TokenRowProperties) {
   return (
     <Flex justify="space-between" align="center" gap={12} wrap role="listitem" aria-label={token.name}>
       <Flex vertical gap={2}>
@@ -12,8 +17,8 @@ export function TokenRow({ token, onRevoke }: { token: AccessToken; onRevoke: ()
           <Tag color={token.canChange ? 'orange' : 'blue'}>{token.canChange ? 'Can change data' : 'Read only'}</Tag>
         </Flex>
         <Muted small>
-          Made {formatDate(token.createdAt.slice(0, 10))} ·{' '}
-          {token.lastUsedAt ? `last used ${formatDate(token.lastUsedAt.slice(0, 10))}` : 'never used'}
+          Made {formatDate(datePartOf(token.createdAt))} ·{' '}
+          {token.lastUsedAt ? `last used ${formatDate(datePartOf(token.lastUsedAt))}` : 'never used'}
         </Muted>
       </Flex>
       <Popconfirm

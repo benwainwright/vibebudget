@@ -2,7 +2,12 @@ import { Tag } from 'antd';
 import { WarningOutlined } from '@ant-design/icons';
 import { money } from '../../lib/format.ts';
 
-export function BillsShort({ name, short }: { name: string; short: number }) {
+interface BillsShortProperties {
+  readonly name: string;
+  readonly short: number;
+}
+
+export function BillsShort({ name, short }: BillsShortProperties) {
   if (short <= 0) return null;
   return (
     <Tag

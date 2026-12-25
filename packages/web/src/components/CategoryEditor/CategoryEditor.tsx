@@ -12,7 +12,11 @@ const title = (editing: Editing) => {
   return editing.kind === 'new-group' ? 'New category group' : 'Hidden categories';
 };
 
-export function CategoryEditor({ editing, ...properties }: FormProperties & { editing: Editing | null }) {
+interface CategoryEditorProperties extends FormProperties {
+  readonly editing: Editing | null;
+}
+
+export function CategoryEditor({ editing, ...properties }: CategoryEditorProperties) {
   const { edits, onClose } = properties;
   return (
     <SlideIn open={editing !== null} title={editing && title(editing)} onClose={onClose}>

@@ -3,7 +3,12 @@ import { type EditedPayment, ScenarioPaymentForm } from '../ScenarioPaymentForm/
 import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
 import { savePayment } from '@budget/core';
 
-export function PaymentPanel({ edited, base, overlay, onChange, onClose }: Change & { edited: EditedPayment | null; onClose: () => void }) {
+interface PaymentPanelProperties extends Change {
+  readonly edited: EditedPayment | null;
+  readonly onClose: () => void;
+}
+
+export function PaymentPanel({ edited, base, overlay, onChange, onClose }: PaymentPanelProperties) {
   const isNew = edited && edited.payment.name === '' && edited.replaces === null;
   const what = edited?.kind === 'income' ? 'income' : edited?.kind === 'one-off' ? 'one-off payment' : 'recurring payment';
   return (

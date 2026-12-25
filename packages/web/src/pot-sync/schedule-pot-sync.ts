@@ -1,3 +1,5 @@
+import { type Minor, MS_PER_SECOND } from '@budget/core';
+import { quietly } from '../lib/quietly.ts';
 import type { QueryClient } from '@tanstack/react-query';
 import { notices, notifySuccess } from '../notify/notify.ts';
 import { money } from '../lib/format.ts';
@@ -15,6 +17,11 @@ export const POT_CONFIRM_MS = 15_000;
 
 export const POT_NOTICE_ID = 'pot-sync';
 
+interface PotTransfer {
+  readonly name: string;
+  readonly amount: Minor;
+}
+
 const potTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
 
 export function stopWaitingPotSync(queryClient: QueryClient) {
@@ -30,20 +37,19 @@ export function schedulePotSync(queryClient: QueryClient) {
   );
 }
 
-export const describeMoves = (transfers: { name: string; amount: number }[]) =>
+export const describeMoves = (transfers: readonly PotTransfer[]) =>
   transfers
     .map((move) => (move.amount > 0 ? `${money(move.amount)} into ${move.name}` : `${money(-move.amount)} out of ${move.name}`))
     .join(', ');
 
-async function syncPotsIfOn(queryClient: QueryClient) {
-  if (queryClient.isMutating() > 0) {
-    schedulePotSync(queryClient);
-    return;
-  }
-  const paid = await unwrap(client.pots.payments.$post()).catch(() => null);
+async function plannedMoves(queryClient: QueryClient): Promise<PotTransfer[]> {
+  const paid = await quietly(unwrap(client.pots.payments.$post()));
   if (paid && paid.imported > 0) await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-  const status = await queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 }).catch(() => null);
-  if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;
+  const status = await quietly(queryClient.query({ ...queries.pots(), staleTime: 0 }));
+  return status?.settings.enabled ? (status.plan?.transfers ?? []) : [];
+}
+
+function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {
   let isSettled = false;
   const settle = (then: () => void) => () => {
     if (isSettled) return;
@@ -57,8 +63,17 @@ async function syncPotsIfOn(queryClient: QueryClient) {
   });
   notices.show({
     key: POT_NOTICE_ID,
-    title: `Moving money between pots in ${String(POT_CONFIRM_MS / 1000)} seconds`,
-    description: createElement(PotSyncNotice, { moves: describeMoves(status.plan.transfers), onMove: move, onCancel: cancel }),
+    title: `Moving money between pots in ${String(POT_CONFIRM_MS / MS_PER_SECOND)} seconds`,
+    description: createElement(PotSyncNotice, { moves: describeMoves(moves), onMove: move, onCancel: cancel }),
   });
   potTimers.set(queryClient, setTimeout(move, POT_CONFIRM_MS));
+}
+
+async function syncPotsIfOn(queryClient: QueryClient) {
+  if (queryClient.isMutating() > 0) {
+    schedulePotSync(queryClient);
+    return;
+  }
+  const moves = await plannedMoves(queryClient);
+  if (moves.length > 0) askBeforeMoving(queryClient, moves);
 }

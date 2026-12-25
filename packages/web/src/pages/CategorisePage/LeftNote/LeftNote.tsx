@@ -6,7 +6,12 @@ import { money } from '../../../lib/format.ts';
 import { RiskNote } from '../../../components/RiskNote/RiskNote.tsx';
 import { Muted } from '../../../components/Muted/Muted.tsx';
 
-export function LeftNote({ left, risk }: { left: Minor; risk: ReturnType<typeof billsLeft> }) {
+interface LeftNoteProperties {
+  readonly left: Minor;
+  readonly risk: ReturnType<typeof billsLeft>;
+}
+
+export function LeftNote({ left, risk }: LeftNoteProperties) {
   if (left < 0) {
     return (
       <Typography.Text type="danger" style={{ fontSize: 12 }}>

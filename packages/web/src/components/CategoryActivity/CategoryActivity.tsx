@@ -4,7 +4,13 @@ import { Popover, Flex, Typography } from 'antd';
 import { ActivityList } from './ActivityList/ActivityList.tsx';
 import { PlainButton } from '../PlainButton/PlainButton.tsx';
 
-export function CategoryActivity({ month, category, disabled }: { month: Month; category: BudgetCategoryLine; disabled: boolean }) {
+interface CategoryActivityProperties {
+  readonly month: Month;
+  readonly category: BudgetCategoryLine;
+  readonly disabled: boolean;
+}
+
+export function CategoryActivity({ month, category, disabled }: CategoryActivityProperties) {
   const amount = money(category.activity);
   return (
     <Popover

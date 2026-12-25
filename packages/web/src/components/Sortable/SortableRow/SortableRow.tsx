@@ -1,9 +1,14 @@
 import type { HTMLAttributes } from 'react';
-import { useItem } from '../useSortableItem.ts';
-import { HandleContext } from '../contexts.ts';
 
-export function SortableRow(row: HTMLAttributes<HTMLTableRowElement> & { 'data-row-key'?: string }) {
-  const { handle, ref, props } = useItem({ id: row['data-row-key'] ?? '', style: row.style });
+import { HandleContext } from '../contexts.ts';
+import { useSortableRow } from './useSortableRow.ts';
+
+export interface SortableRowProperties extends HTMLAttributes<HTMLTableRowElement> {
+  readonly 'data-row-key'?: string;
+}
+
+export function SortableRow(row: SortableRowProperties) {
+  const { handle, ref, props } = useSortableRow(row);
   return (
     <HandleContext.Provider value={handle}>
       <tr {...row} ref={ref} {...props} />

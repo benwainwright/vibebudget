@@ -1,43 +1,29 @@
-import { type Sorting, type HeadingInput, Sortable } from './SortableHeading/SortableHeading.tsx';
 import type { ReactNode } from 'react';
-import type { TransactionSort } from '@budget/core';
-import { tableWidth, COLUMN_WIDTHS } from './table-width.ts';
+import { SortableHeading, type Sorting } from './SortableHeading/SortableHeading.tsx';
+import { tableWidth } from './table-width.ts';
+import { TableColumns } from './TableColumns/TableColumns.tsx';
 
-export function TransactionTable({
-  showAccount,
-  showBalance,
-  children,
-  pickAll,
-  ...sorting
-}: Sorting & { showAccount: boolean; showBalance: boolean; children: ReactNode; pickAll: ReactNode }) {
-  const { sort, order } = sorting;
-  const ariaSort = (column: TransactionSort) => (column === sort ? (order === 'asc' ? 'ascending' : 'descending') : undefined);
-  const heading = ({ column, label, className, align }: HeadingInput) => (
-    <th className={className} aria-sort={ariaSort(column)}>
-      <Sortable column={column} label={label} align={align} {...sorting} />
-    </th>
-  );
+interface TransactionTableProperties extends Sorting {
+  readonly showAccount: boolean;
+  readonly showBalance: boolean;
+  readonly children: ReactNode;
+  readonly pickAll: ReactNode;
+}
+
+export function TransactionTable({ showAccount, showBalance, children, pickAll, sort, order, onSort }: TransactionTableProperties) {
+  const sorting = { sort, order, onSort };
   return (
     <div className="app-table-wrap">
       <table className="app-table tx-table" style={{ minWidth: tableWidth(showAccount, showBalance) }}>
-        <colgroup>
-          <col style={{ width: COLUMN_WIDTHS.pick }} />
-          <col style={{ width: COLUMN_WIDTHS.date }} />
-          {showAccount && <col style={{ width: COLUMN_WIDTHS.account }} />}
-          <col />
-          <col style={{ width: COLUMN_WIDTHS.category }} />
-          <col style={{ width: COLUMN_WIDTHS.amount }} />
-          {showBalance && <col style={{ width: COLUMN_WIDTHS.balance }} />}
-          <col style={{ width: COLUMN_WIDTHS.actions }} />
-        </colgroup>
+        <TableColumns showAccount={showAccount} showBalance={showBalance} />
         <thead>
           <tr>
             <th className="c-pick">{pickAll}</th>
-            {heading({ column: 'date', label: 'Date', className: 'c-date' })}
-            {showAccount && heading({ column: 'account', label: 'Account', className: 'hide-narrow' })}
-            {heading({ column: 'payee', label: 'Payee', className: 'c-payee' })}
-            {heading({ column: 'category', label: 'Category', className: 'c-cat' })}
-            {heading({ column: 'amount', label: 'Amount', className: 'num c-amt', align: 'right' })}
+            <SortableHeading column="date" label="Date" className="c-date" {...sorting} />
+            {showAccount && <SortableHeading column="account" label="Account" className="hide-narrow" {...sorting} />}
+            <SortableHeading column="payee" label="Payee" className="c-payee" {...sorting} />
+            <SortableHeading column="category" label="Category" className="c-cat" {...sorting} />
+            <SortableHeading column="amount" label="Amount" className="num c-amt" align="right" {...sorting} />
             {showBalance && <th className="num c-bal">Balance</th>}
             <th className="c-act" />
           </tr>

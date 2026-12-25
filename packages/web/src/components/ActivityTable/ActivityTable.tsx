@@ -4,7 +4,11 @@ import { Tag } from 'antd';
 import { Muted } from '../Muted/Muted.tsx';
 import { Amount } from '../Amount/Amount.tsx';
 
-export function ActivityTable({ items }: { items: CategoryActivityItem[] }) {
+interface ActivityTableProperties {
+  readonly items: CategoryActivityItem[];
+}
+
+export function ActivityTable({ items }: ActivityTableProperties) {
   return (
     <div style={{ maxHeight: 'min(400px, 50vh)', overflowY: 'auto' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%' }}>

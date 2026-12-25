@@ -3,23 +3,19 @@ import { Muted } from '../Muted/Muted.tsx';
 import { Typography } from 'antd';
 
 export interface FieldProperties {
-  label: ReactNode;
-  description?: ReactNode;
-  error?: ReactNode;
-  required?: boolean;
-  width?: number | string;
-  style?: CSSProperties;
+  readonly label: ReactNode;
+  readonly description?: ReactNode;
+  readonly error?: ReactNode;
+  readonly required?: boolean;
+  readonly width?: number | string;
+  readonly style?: CSSProperties;
 }
 
-export function Field({
-  label,
-  description,
-  error,
-  required,
-  width,
-  style,
-  children,
-}: FieldProperties & { children: (id: string) => ReactNode }) {
+interface FieldWithControl extends FieldProperties {
+  readonly children: (id: string) => ReactNode;
+}
+
+export function Field({ label, description, error, required, width, style, children }: FieldWithControl) {
   const id = useId();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width, ...style }}>

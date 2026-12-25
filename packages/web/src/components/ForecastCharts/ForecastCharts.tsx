@@ -3,7 +3,11 @@ import { BalanceChart } from './BalanceChart/BalanceChart.tsx';
 import { LowestChart } from './LowestChart/LowestChart.tsx';
 import { AgeChart } from './AgeChart/AgeChart.tsx';
 
-export default function ForecastCharts({ forecast }: { forecast: Forecast }) {
+interface ForecastChartsProperties {
+  readonly forecast: Forecast;
+}
+
+export default function ForecastCharts({ forecast }: ForecastChartsProperties) {
   return (
     <>
       <BalanceChart forecast={forecast} />

@@ -4,15 +4,13 @@ import { SortableItem } from '../../Sortable/SortableItem/SortableItem.tsx';
 import { DragHandle } from '../../Sortable/DragHandle/DragHandle.tsx';
 import { Typography, Switch } from 'antd';
 
-export function SectionRow({
-  id,
-  layout,
-  onChange,
-}: {
-  id: DashboardSection;
-  layout: DashboardLayout;
-  onChange: (layout: DashboardLayout) => void;
-}) {
+interface SectionRowProperties {
+  readonly id: DashboardSection;
+  readonly layout: DashboardLayout;
+  readonly onChange: (layout: DashboardLayout) => void;
+}
+
+export function SectionRow({ id, layout, onChange }: SectionRowProperties) {
   const name = valueFor(SECTION_NAMES, id);
   const isShown = !layout.hidden.includes(id);
   return (

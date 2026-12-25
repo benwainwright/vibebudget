@@ -1,40 +1,20 @@
 import type { Change } from '../ScenarioCell.tsx';
-import {
-  type ScenarioCell as Cell,
-  type Month,
-  scenarioTargetIn,
-  type TargetRule,
-  setScenarioTarget,
-  isShortTarget,
-  setScenarioSnooze,
-  formatMonth,
-} from '@budget/core';
-import { useState } from 'react';
+import { type ScenarioCell as Cell, type Month, setScenarioSnooze, formatMonth } from '@budget/core';
+
 import { Snooze } from '../../../../components/TargetEditor/Snooze/Snooze.tsx';
 import { TargetForm } from '../../../../components/TargetEditor/TargetForm/TargetForm.tsx';
 import { SwitchField } from '../../../../components/SwitchField/SwitchField.tsx';
+import { useScenarioTarget } from './useScenarioTarget.ts';
 
-export function ScenarioTarget({
-  base,
-  overlay,
-  cell: { line },
-  month,
-  onClose,
-  onChange,
-}: Change & { cell: Cell; month: Month; onClose: () => void }) {
-  const own = scenarioTargetIn({ overlay, categoryId: line.id, month });
-  const [just, setJust] = useState(own?.until === month);
-  const save = (rule: TargetRule | { amount: null }) => {
-    onChange(
-      setScenarioTarget(overlay, {
-        ...(line.targetRule ?? { kind: 'monthly', mode: 'refill', dueDate: null, repeat: true, every: 1, unit: 'month' }),
-        ...rule,
-        categoryId: line.id,
-        month,
-        until: rule.amount !== null && just && isShortTarget(rule) ? month : null,
-      }),
-    );
-  };
+export interface ScenarioTargetProperties extends Change {
+  readonly cell: Cell;
+  readonly month: Month;
+  readonly onClose: () => void;
+}
+
+export function ScenarioTarget({ base, overlay, cell, month, onClose, onChange }: ScenarioTargetProperties) {
+  const { own, just, setJust, save } = useScenarioTarget({ overlay, cell, month, onChange });
+  const { line } = cell;
   return (
     <>
       {line.targetRule && (

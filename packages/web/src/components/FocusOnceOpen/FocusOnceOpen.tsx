@@ -1,11 +1,12 @@
-import { type ReactNode, useContext, useRef, useEffect } from 'react';
-import { Settled } from '../SlideIn/useSettled.ts';
+import { type ReactNode } from 'react';
 
-export function FocusOnceOpen({ children }: { children: ReactNode }) {
-  const isSettled = useContext(Settled);
-  const field = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (isSettled) field.current?.querySelector('input')?.focus({ preventScroll: true });
-  }, [isSettled]);
+import { useFocusOnceOpen } from './useFocusOnceOpen.ts';
+
+interface FocusOnceOpenProperties {
+  readonly children: ReactNode;
+}
+
+export function FocusOnceOpen({ children }: FocusOnceOpenProperties) {
+  const { field } = useFocusOnceOpen();
   return <div ref={field}>{children}</div>;
 }

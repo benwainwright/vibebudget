@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryInput } from '../src/components/QueryInput/QueryInput.tsx';
-import { suggest, type ValueField } from '../src/components/QueryInput/suggest.ts';
+import { suggest } from '../src/components/QueryInput/suggest.ts';
+import type { ValueField } from '../src/components/QueryInput/types.ts';
 import { searchValues } from '../src/components/QueryInput/search-values.ts';
 import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
 

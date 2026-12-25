@@ -1,11 +1,10 @@
-import { useSettingsSections } from '../useSettingsSections.ts';
-import { Grid, Flex } from 'antd';
+import { Flex } from 'antd';
 import { Link, NavLink, Outlet } from 'react-router';
 import { LeftOutlined } from '@ant-design/icons';
+import { useSettingsLayout } from './useSettingsLayout.ts';
 
 export function SettingsLayout() {
-  const sections = useSettingsSections();
-  const isNarrow = Grid.useBreakpoint().md === false;
+  const { sections, isNarrow } = useSettingsLayout();
   return (
     <Flex vertical gap={16}>
       {isNarrow ? (

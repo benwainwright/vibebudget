@@ -1,21 +1,16 @@
 import type { ReactNode } from 'react';
 import { Flex, Button } from 'antd';
 
-export function NameForm({
-  name,
-  submit,
-  onSubmit,
-  onClose,
-  remove,
-  children,
-}: {
-  name: string;
-  submit: string;
-  onSubmit: (name: string) => void;
-  onClose: () => void;
-  remove?: ReactNode;
-  children: ReactNode;
-}) {
+interface NameFormProperties {
+  readonly name: string;
+  readonly submit: string;
+  readonly onSubmit: (name: string) => void;
+  readonly onClose: () => void;
+  readonly remove?: ReactNode;
+  readonly children: ReactNode;
+}
+
+export function NameForm({ name, submit, onSubmit, onClose, remove, children }: NameFormProperties) {
   return (
     <form
       onSubmit={(event) => {

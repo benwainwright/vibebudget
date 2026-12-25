@@ -1,11 +1,23 @@
+import type { Minor } from '@budget/core';
 import { Card, Typography } from 'antd';
-import { money } from '../../../lib/format.ts';
 import { Muted } from '../../../components/Muted/Muted.tsx';
+import { money } from '../../../lib/format.ts';
 
-export function ReadyToAssign({ amount }: { amount: number }) {
-  const type = amount > 0 ? 'success' : amount < 0 ? 'danger' : 'secondary';
-  const background = amount > 0 ? '#f6ffed' : amount < 0 ? '#fff5f5' : '#f5f5f5';
-  const caption = amount > 0 ? 'Give these pounds a job' : amount < 0 ? 'You have assigned more than you have' : 'All money assigned';
+const LEFT = { type: 'success', background: '#f6ffed', caption: 'Give these pounds a job' } as const;
+const TOO_MUCH = { type: 'danger', background: '#fff5f5', caption: 'You have assigned more than you have' } as const;
+const NOTHING_LEFT = { type: 'secondary', background: '#f5f5f5', caption: 'All money assigned' } as const;
+
+function lookOf(amount: Minor) {
+  if (amount === 0) return NOTHING_LEFT;
+  return amount > 0 ? LEFT : TOO_MUCH;
+}
+
+interface ReadyToAssignProperties {
+  readonly amount: Minor;
+}
+
+export function ReadyToAssign({ amount }: ReadyToAssignProperties) {
+  const { type, background, caption } = lookOf(amount);
   return (
     <Card size="small" style={{ background }} className="ready-to-assign" data-testid="ready-to-assign">
       <Typography.Text type={type} strong style={{ fontSize: 20, display: 'block' }}>

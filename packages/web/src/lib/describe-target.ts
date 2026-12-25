@@ -1,9 +1,12 @@
-import type { TargetRule } from '@budget/core';
+import { dayOfMonth, type TargetRule, valueFor } from '@budget/core';
 import { money, formatDate } from './format.ts';
 import { WEEKDAYS, weekday, LAST_DAY } from '../components/TargetEditor/target-dates.ts';
 
-export const ordinal = (day: number) =>
-  `${String(day)}${day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'}`;
+const ORDINALS = new Intl.PluralRules('en-GB', { type: 'ordinal' });
+
+const SUFFIXES: Record<Intl.LDMLPluralRule, string> = { zero: 'th', one: 'st', two: 'nd', few: 'rd', many: 'th', other: 'th' };
+
+export const ordinal = (day: number) => `${String(day)}${valueFor(SUFFIXES, ORDINALS.select(day))}`;
 
 export function describeTarget(rule: TargetRule): string {
   const amount = money(rule.amount);
@@ -13,7 +16,7 @@ export function describeTarget(rule: TargetRule): string {
       return `${amount} every ${String(WEEKDAYS[weekday(due as string)])}`;
     }
     case 'monthly': {
-      const day = due === null ? LAST_DAY : Number(due.slice(8));
+      const day = due === null ? LAST_DAY : dayOfMonth(due);
       return `${amount} by the ${day === LAST_DAY ? 'last day' : ordinal(day)} of each month`;
     }
     case 'yearly': {
@@ -21,8 +24,8 @@ export function describeTarget(rule: TargetRule): string {
     }
     case 'custom': {
       if (!rule.repeat) return `${amount} by ${formatDate(due as string)}`;
-      const unit = rule.unit + (rule.every === 1 ? '' : 's');
-      return `${amount} every ${rule.every === 1 ? '' : `${String(rule.every)} `}${unit} from ${formatDate(due as string)}`;
+      const interval = rule.every === 1 ? rule.unit : `${String(rule.every)} ${rule.unit}s`;
+      return `${amount} every ${interval} from ${formatDate(due as string)}`;
     }
   }
 }

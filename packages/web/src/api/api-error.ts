@@ -1,10 +1,17 @@
+interface Failure {
+  readonly status: number;
+  readonly message: string;
+  readonly code?: string | undefined;
+}
+
 export class ApiError extends Error {
-  public constructor(
-    public readonly status: number,
-    message: string,
-    public readonly code?: string,
-  ) {
+  public override readonly name = 'ApiError';
+  public readonly status: number;
+  public readonly code: string | undefined;
+
+  public constructor({ status, message, code }: Failure) {
     super(message);
-    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
   }
 }

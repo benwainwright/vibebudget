@@ -1,11 +1,16 @@
+import { MonthHeading } from './MonthHeading/MonthHeading.tsx';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
-import { Calendar, Flex, Button, Typography } from 'antd';
-import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { Calendar } from 'antd';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function DatePanel({ typed, onPick }: { typed: string; onPick: (date: string) => void }) {
+interface DatePanelProperties {
+  readonly typed: string;
+  readonly onPick: (date: string) => void;
+}
+
+export function DatePanel({ typed, onPick }: DatePanelProperties) {
   const date = (text: string) => (ISO_DATE.test(text) && dayjs(text).isValid() ? dayjs(text) : null);
   const [shown, setShown] = useState<Dayjs>(date(typed) ?? dayjs());
   const [lastTyped, setLastTyped] = useState(typed);
@@ -31,29 +36,7 @@ export function DatePanel({ typed, onPick }: { typed: string; onPick: (date: str
           setShown(date);
           if (source === 'date') onPick(date.format('YYYY-MM-DD'));
         }}
-        headerRender={({ value, onChange }) => (
-          <Flex justify="space-between" align="center" style={{ padding: '4px 8px' }}>
-            <Button
-              type="text"
-              size="small"
-              icon={<LeftOutlined aria-hidden />}
-              aria-label="Previous month"
-              onClick={() => {
-                onChange(value.subtract(1, 'month'));
-              }}
-            />
-            <Typography.Text strong>{value.format('MMMM YYYY')}</Typography.Text>
-            <Button
-              type="text"
-              size="small"
-              icon={<RightOutlined aria-hidden />}
-              aria-label="Next month"
-              onClick={() => {
-                onChange(value.add(1, 'month'));
-              }}
-            />
-          </Flex>
-        )}
+        headerRender={({ value, onChange }) => <MonthHeading onChange={onChange} value={value} />}
       />
     </div>
   );

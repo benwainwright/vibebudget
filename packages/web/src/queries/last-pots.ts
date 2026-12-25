@@ -1,6 +1,9 @@
+import { MS_PER_MINUTE } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 
-export const POTS_CACHE = { staleTime: 30 * 60_000, refetchOnWindowFocus: false } as const;
+const POTS_KEEP_MINUTES = 30;
+
+export const POTS_CACHE = { staleTime: POTS_KEEP_MINUTES * MS_PER_MINUTE, refetchOnWindowFocus: false } as const;
 
 export function lastPots<T>(cache: QueryClient, queryKey: readonly string[]): T | undefined {
   const saved = localStorage.getItem(`budget.last.${queryKey.join('.')}`);

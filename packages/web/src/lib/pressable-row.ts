@@ -10,7 +10,7 @@ export function pressableRow(onPress: () => void, except?: string) {
       if (
         !event.currentTarget.contains(target) ||
         target.closest(except ? `${CONTROLS}, ${except}` : CONTROLS) ||
-        String(globalThis.getSelection()) !== ''
+        String(getSelection()) !== ''
       )
         return;
       onPress();

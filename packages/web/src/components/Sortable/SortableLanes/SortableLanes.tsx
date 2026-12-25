@@ -1,35 +1,23 @@
-import { type Lane, steppedBy, laneCollisions, draggedOver, droppedOn } from '../lanes.ts';
-import { type ReactNode, useState } from 'react';
-import { useDragSensors } from '../useDragSensors.ts';
-import { type UniqueIdentifier, DndContext, MeasuringStrategy, DragOverlay } from '@dnd-kit/core';
+import { type Lane, laneCollisions, draggedOver, droppedOn } from '../lanes.ts';
+import { type ReactNode } from 'react';
+
+import { DndContext, MeasuringStrategy, DragOverlay } from '@dnd-kit/core';
 import { reordered } from '../reorder.ts';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ListContext, LanesContext } from '../contexts.ts';
 import { stepper } from '../stepper.ts';
+import { useSortableLanes } from './useSortableLanes.ts';
 
-export function SortableLanes({
-  lanes,
-  onReorderLanes,
-  onMoveItem,
-  overlay,
-  children,
-}: {
-  lanes: readonly Lane[];
-  overlay: (item: string) => ReactNode;
-  onReorderLanes: (ids: string[]) => void;
-  onMoveItem: (item: string, lanes: Lane[]) => void;
-  children: (lanes: readonly Lane[]) => ReactNode;
-}) {
-  const sensors = useDragSensors();
-  const [drag, setDrag] = useState<{ item: string; lanes: Lane[] } | null>(null);
-  const shown = drag?.lanes ?? lanes;
-  const laneIds = lanes.map((lane) => lane.id);
-  const isLane = (id: UniqueIdentifier) => laneIds.includes(String(id));
-  const isChanged = (next: readonly Lane[]) => next.some((lane, index) => lane.items.join(',') !== lanes.at(index)!.items.join(','));
-  const step = (item: string, by: -1 | 1) => {
-    const next = steppedBy({ lanes, item, by });
-    if (next) onMoveItem(item, next);
-  };
+export interface SortableLanesProperties {
+  readonly lanes: readonly Lane[];
+  readonly overlay: (item: string) => ReactNode;
+  readonly onReorderLanes: (ids: string[]) => void;
+  readonly onMoveItem: (item: string, lanes: Lane[]) => void;
+  readonly children: (lanes: readonly Lane[]) => ReactNode;
+}
+
+export function SortableLanes({ lanes, onReorderLanes, onMoveItem, overlay, children }: SortableLanesProperties) {
+  const { sensors, drag, setDrag, shown, laneIds, isLane, isChanged, step } = useSortableLanes({ lanes, onMoveItem });
   return (
     <DndContext
       sensors={sensors}

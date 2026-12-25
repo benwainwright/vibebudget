@@ -1,0 +1,18 @@
+import { useRoutePanel } from '../../components/SlideIn/usePanelRoute.ts';
+import { useSearchParams } from 'react-router';
+import { useAccounts, useAwaiting, usePairOptions } from '../../queries/use-queries.ts';
+
+export function useAddTransactionPage() {
+  const panel = useRoutePanel();
+  const [parameters] = useSearchParams();
+  const pairId = parameters.get('pair');
+  const bankId = parameters.get('with');
+  const accounts = useAccounts();
+  const awaiting = useAwaiting();
+  const options = usePairOptions(pairId);
+  const typed = awaiting.data?.find((transaction) => transaction.id === pairId);
+  const bank = options.data?.find((transaction) => transaction.id === bankId);
+  const isLoading = !accounts.data || (pairId !== null && (awaiting.isPending || options.isPending));
+  const error = accounts.error ?? (pairId === null ? null : (awaiting.error ?? options.error));
+  return { panel, pairId, accounts, typed, bank, isLoading, error };
+}

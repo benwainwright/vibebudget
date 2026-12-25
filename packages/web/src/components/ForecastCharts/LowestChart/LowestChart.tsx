@@ -1,19 +1,21 @@
-import { type LowestTrend, type Forecast, monthRange } from '@budget/core';
-import { whole, monthLabel, shortMonth, formatDate, money } from '../../../lib/format.ts';
-import { Grid, Flex } from 'antd';
+import { MonthDetails } from './MonthDetails/MonthDetails.tsx';
+import { LowestKeys } from './LowestKeys/LowestKeys.tsx';
+import { type Forecast, monthRange } from '@budget/core';
+import { whole, monthLabel } from '../../../lib/format.ts';
+import { Grid } from 'antd';
 import { useLabelled } from '../useLabelled.ts';
 import { BELOW_ZERO, ON_HAND, TREND, MARGIN, GRID, X_AXIS, POUND, Y_AXIS, pounds } from '../chart-style.ts';
 import { Chart } from '../Chart/Chart.tsx';
-import { Key } from '../Key/Key.tsx';
+
 import { ComposedChart, CartesianGrid, XAxis, YAxis, ReferenceLine, Tooltip, Bar, LabelList, Line } from 'recharts';
 import { scale } from '../scale.ts';
 import { pointing } from '../pointing.tsx';
-import { Details } from '../Details/Details.tsx';
 
-const direction = ({ perMonth }: LowestTrend) =>
-  perMonth === 0 ? 'flat' : `${perMonth > 0 ? 'up' : 'down'} ${whole(Math.abs(perMonth))} a month`;
+interface LowestChartProperties {
+  readonly forecast: Forecast;
+}
 
-export function LowestChart({ forecast }: { forecast: Forecast }) {
+export function LowestChart({ forecast }: LowestChartProperties) {
   const isNarrow = Grid.useBreakpoint().sm === false;
   const { trend, funding } = forecast;
   const ahead = forecast.months.filter(({ month }) => month >= funding.trend.from);
@@ -31,16 +33,7 @@ export function LowestChart({ forecast }: { forecast: Forecast }) {
     <Chart
       title="Lowest on hand each month"
       note="The least there’d be at the end of any day"
-      legend={
-        trend && (
-          <Flex gap={16} style={{ fontSize: 12 }}>
-            <Key colour={ON_HAND}>Lowest</Key>
-            <Key colour={TREND} dashed>
-              Trend, {direction(trend)}
-            </Key>
-          </Flex>
-        )
-      }
+      legend={trend && <LowestKeys trend={trend} />}
     >
       <ComposedChart data={months} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID} />
@@ -57,14 +50,7 @@ export function LowestChart({ forecast }: { forecast: Forecast }) {
         <Tooltip
           cursor={{ fill: 'rgba(0,0,0,0.04)' }}
           content={pointing<(typeof months)[number]>((month) => (
-            <Details
-              title={shortMonth(month.month)}
-              rows={[
-                { name: `Lowest, on ${formatDate(month.date)}`, value: money(month.balance) },
-                { name: 'Set aside then', value: money(month.setAside) },
-                ...(month.trend === null ? [] : [{ name: 'Trend', value: pounds(month.trend) }]),
-              ]}
-            />
+            <MonthDetails month={month} />
           ))}
         />
         <Bar dataKey="balance" maxBarSize={40} radius={[4, 4, 0, 0]} isAnimationActive={false}>

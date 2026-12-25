@@ -1,0 +1,38 @@
+import type { ToCategorise } from '@budget/core';
+import { useState } from 'react';
+import { type Location, useLocation, useNavigate } from 'react-router';
+import { notifySuccess } from '../../../notify/notify.ts';
+import { useAccounts } from '../../../queries/use-queries.ts';
+import { nextToCategorise } from '../to-categorise.ts';
+import { useCategorise } from '../useCategorise.ts';
+import type { CategoriseFormProperties } from './CategoriseForm.tsx';
+import { type CategoryOptionDetails, categoryOptionsFor } from './category-options.ts';
+
+export function useCategoriseForm({ dashboard, budget, list, item, onClose }: CategoriseFormProperties) {
+  const [find, setFind] = useState('');
+  const account = useAccounts().data?.find((candidate) => candidate.id === item.accountId);
+  const navigate = useNavigate();
+  const { state } = useLocation() as Location<unknown>;
+  const categorise = useCategorise();
+  const next = nextToCategorise(list, item);
+  const isOnBudget = account?.onBudget !== false;
+  const open = (other: ToCategorise) => {
+    void navigate(`/categorise/${encodeURIComponent(other.key)}`, { replace: true, state });
+  };
+  const choose = (option: CategoryOptionDetails) => {
+    categorise.mutate({ item, categoryId: option.id, isOnBudget });
+    notifySuccess(`Put ${item.payee} in ${option.name}`);
+    setFind('');
+    if (next) open(next);
+    else onClose();
+  };
+  return {
+    find,
+    setFind,
+    accountName: account?.name,
+    options: categoryOptionsFor({ budget, billsDue: dashboard.billsDue, item, isOnBudget, find }),
+    choose,
+    next,
+    open,
+  };
+}

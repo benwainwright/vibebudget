@@ -12,13 +12,12 @@ export function pickedRange(dates: [Dayjs | null, Dayjs | null] | null, before: 
   return from && to ? { from: from.format('YYYY-MM-DD'), to: to.format('YYYY-MM-DD') } : { from: before.from, to: before.to };
 }
 
-export function ReportRangePicker({
-  range,
-  onChange,
-}: {
-  range: ReturnType<typeof rangeFromParameters>;
-  onChange: ReturnType<typeof useReportRange>['change'];
-}) {
+interface ReportRangePickerProperties {
+  readonly range: ReturnType<typeof rangeFromParameters>;
+  readonly onChange: ReturnType<typeof useReportRange>['change'];
+}
+
+export function ReportRangePicker({ range, onChange }: ReportRangePickerProperties) {
   return (
     <Flex gap={8} align="center" wrap>
       <Button

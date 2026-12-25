@@ -9,7 +9,11 @@ import { Muted } from '../Muted/Muted.tsx';
 import { Amount } from '../Amount/Amount.tsx';
 import { ChangedNote } from '../ChangedNote/ChangedNote.tsx';
 
-export function UpcomingPayments({ payments }: { payments: readonly ExpectedPayment[] }) {
+interface UpcomingPaymentsProperties {
+  readonly payments: readonly ExpectedPayment[];
+}
+
+export function UpcomingPayments({ payments }: UpcomingPaymentsProperties) {
   return (
     <Flex vertical gap={6} data-testid="upcoming">
       {payments.map((payment) => (

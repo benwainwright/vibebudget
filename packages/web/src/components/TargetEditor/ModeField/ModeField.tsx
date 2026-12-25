@@ -3,17 +3,14 @@ import { Field } from '../../Field/Field.tsx';
 import { Select, Flex } from 'antd';
 import { Muted } from '../../Muted/Muted.tsx';
 
-export function ModeField({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: TargetMode;
-  onChange: (mode: TargetMode) => void;
-  options: { value: TargetMode; label: string; help: string }[];
-}) {
+interface ModeFieldProperties {
+  readonly label: string;
+  readonly value: TargetMode;
+  readonly onChange: (mode: TargetMode) => void;
+  readonly options: { readonly value: 'add' | 'refill'; readonly label: string; readonly help: string }[];
+}
+
+export function ModeField({ label, value, onChange, options }: ModeFieldProperties) {
   return (
     <Field label={label}>
       {(id) => (

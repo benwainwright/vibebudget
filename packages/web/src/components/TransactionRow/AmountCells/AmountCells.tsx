@@ -1,7 +1,13 @@
 import type { RowContext } from '../row-context.ts';
 import { Amount } from '../../Amount/Amount.tsx';
 
-export function AmountCells({ amount, balance, context }: { amount: number; balance: number | undefined; context: RowContext }) {
+interface AmountCellsProperties {
+  readonly amount: number;
+  readonly balance: number | undefined;
+  readonly context: RowContext;
+}
+
+export function AmountCells({ amount, balance, context }: AmountCellsProperties) {
   return (
     <>
       <td className="num c-amt">

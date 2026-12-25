@@ -1,4 +1,15 @@
-import { type IsoDate, lastDayOf, currentMonth, addMonths, toIsoDate, monthOf, monthRange, isIsoDate } from '@budget/core';
+import {
+  addDays,
+  addMonths,
+  currentMonth,
+  daysBetween,
+  type IsoDate,
+  isIsoDate,
+  lastDayOf,
+  monthOf,
+  monthRange,
+  yearOf,
+} from '@budget/core';
 
 export interface ReportRange {
   from: IsoDate;
@@ -24,7 +35,7 @@ const months = (first: string, last: string): ReportRange => ({ from: `${first}-
 
 export function presetRange(preset: RangePreset, now = new Date()): ReportRange {
   const month = currentMonth(now);
-  const year = month.slice(0, 4);
+  const year = yearOf(month);
   switch (preset) {
     case 'this-month': {
       return months(month, month);
@@ -44,26 +55,27 @@ export function presetRange(preset: RangePreset, now = new Date()): ReportRange 
   }
 }
 
-const shiftDay = (date: IsoDate, days: number) => toIsoDate(new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000));
-
 export function stepRange({ from, to }: ReportRange, direction: -1 | 1): ReportRange {
   if (from.endsWith('-01') && to === lastDayOf(monthOf(to))) {
     const count = monthRange(monthOf(from), monthOf(to)).length * direction;
     return months(addMonths(monthOf(from), count), addMonths(monthOf(to), count));
   }
-  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
-  return { from: shiftDay(from, days * direction), to: shiftDay(to, days * direction) };
+  const days = (daysBetween(from, to) + 1) * direction;
+  return { from: addDays(from, days), to: addDays(to, days) };
+}
+
+export function chosenRange(from: string | null, to: string | null): ReportRange | null {
+  return from && to && isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : null;
 }
 
 export function rangeFromParameters(parameters: URLSearchParams, now = new Date()): ReportRange & { preset: RangePreset | null } {
-  const from = parameters.get('from');
-  const to = parameters.get('to');
-  if (from && to && isIsoDate(from) && isIsoDate(to) && from <= to) {
+  const chosen = chosenRange(parameters.get('from'), parameters.get('to'));
+  if (chosen) {
     const preset = RANGE_PRESETS.find((option) => {
       const range = presetRange(option.value, now);
-      return range.from === from && range.to === to;
+      return range.from === chosen.from && range.to === chosen.to;
     });
-    return { from, to, preset: preset?.value ?? null };
+    return { ...chosen, preset: preset?.value ?? null };
   }
   const preset = RANGE_PRESETS.find((option) => option.value === parameters.get('range'))?.value ?? DEFAULT_PRESET;
   return { ...presetRange(preset, now), preset };

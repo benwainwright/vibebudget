@@ -1,4 +1,4 @@
-import { type Minor, formatMoney } from '@budget/core';
+import { formatMoney, type Minor, monthNumberOf } from '@budget/core';
 
 export const money = (amount: Minor, currency = 'GBP') => formatMoney({ amount, currency });
 
@@ -16,7 +16,7 @@ export const dayMonth = (isoDate: string) =>
 export const monthLabel = (isoDate: string) =>
   new Intl.DateTimeFormat('en-GB', {
     month: 'short',
-    ...(isoDate.slice(5, 7) === '01' && { year: 'numeric' }),
+    ...(monthNumberOf(isoDate) === 1 && { year: 'numeric' }),
     timeZone: 'UTC',
   }).format(new Date(`${isoDate}T00:00:00Z`));
 

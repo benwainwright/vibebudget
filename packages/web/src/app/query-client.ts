@@ -1,19 +1,20 @@
-import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
+import { MS_PER_DAY, MS_PER_MINUTE } from '@budget/core';
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { QueryClient } from '@tanstack/react-query';
-import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
+import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 
 export type PersistOptions = Omit<PersistQueryClientOptions, 'queryClient'>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const SAVE_AT_MOST_EVERY_MS = 500;
 
 export function createQueryClient() {
   return new QueryClient({
-    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true, staleTime: 60_000, gcTime: DAY_MS } },
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true, staleTime: MS_PER_MINUTE, gcTime: MS_PER_DAY } },
   });
 }
 
 export const browserCache = (storage: Storage, buster: string): PersistOptions => ({
-  persister: createSyncStoragePersister({ storage, key: 'budget.cache', throttleTime: 500 }),
-  maxAge: DAY_MS,
+  persister: createAsyncStoragePersister({ storage, key: 'budget.cache', throttleTime: SAVE_AT_MOST_EVERY_MS }),
+  maxAge: MS_PER_DAY,
   buster,
 });

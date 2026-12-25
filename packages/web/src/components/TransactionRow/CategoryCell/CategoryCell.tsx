@@ -6,7 +6,12 @@ import { LazyCategorySelect } from '../../LazyCategorySelect/LazyCategorySelect.
 import { toChoice, fromChoice } from '../../CategorySelect/category-options.tsx';
 import { transferTargets } from '../transfer-targets.ts';
 
-export function CategoryCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
+interface CategoryCellProperties {
+  readonly transaction: Transaction;
+  readonly context: RowContext;
+}
+
+export function CategoryCell({ transaction, context }: CategoryCellProperties) {
   const openSplit = () => {
     context.onDialog({ kind: 'split', transaction });
   };

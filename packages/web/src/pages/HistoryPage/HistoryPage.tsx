@@ -1,13 +1,13 @@
+import { DayEntries } from './DayEntries/DayEntries.tsx';
 import { type HistoryShow, HISTORY_SHOWS, valueFor } from '@budget/core';
-import { useSearchParams, Link } from 'react-router';
-import { useHistory } from '../../queries/useHistory.ts';
-import { useState } from 'react';
-import { useSeen } from './useSeen.ts';
-import { Flex, Segmented, Typography, Spin, Alert, Card, Button } from 'antd';
+import { Link } from 'react-router';
+
+import { Flex, Segmented, Typography, Spin, Alert, Button } from 'antd';
 import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
 import { Muted } from '../../components/Muted/Muted.tsx';
 import { byDay } from './describe-entry.tsx';
-import { Entry } from './Entry/Entry.tsx';
+
+import { useHistoryPage } from './useHistoryPage.ts';
 
 const LABELS: Record<HistoryShow, string> = { all: 'All', auto: 'Auto budget', budget: 'Budget', pots: 'Pots' };
 
@@ -19,15 +19,7 @@ const NOTHING: Record<HistoryShow, string> = {
 };
 
 export function HistoryPage() {
-  const [parameters, setParameters] = useSearchParams();
-  const show = HISTORY_SHOWS.find((candidate) => candidate === parameters.get('show')) ?? 'all';
-  const history = useHistory(show);
-  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
-  useSeen(show === 'all' || show === 'auto');
-
-  const entries = history.data?.pages.flatMap((page) => page.entries) ?? [];
-  const opened = parameters.get('run') ?? (show === 'auto' ? entries[0]?.id : null);
-  const isOpen = (id: string) => toggled.get(id) ?? id === opened;
+  const { setParameters, show, history, toggled, setToggled, entries, isOpen } = useHistoryPage();
 
   return (
     <Flex vertical gap={16}>
@@ -56,25 +48,7 @@ export function HistoryPage() {
       {history.error && <Alert type="error" title={history.error.message} />}
       {history.data && entries.length === 0 && <Muted>{valueFor(NOTHING, show)}</Muted>}
       {byDay(entries).map(({ day, entries: happened }) => (
-        <div key={day}>
-          <Typography.Title level={3} style={{ fontSize: 15, marginBottom: 8 }}>
-            {day}
-          </Typography.Title>
-          <Card styles={{ body: { padding: 0 } }}>
-            <ul className="history-list" aria-label={day}>
-              {happened.map((entry) => (
-                <Entry
-                  key={entry.id}
-                  entry={entry}
-                  open={isOpen(entry.id)}
-                  onToggle={() => {
-                    setToggled(new Map(toggled).set(entry.id, !isOpen(entry.id)));
-                  }}
-                />
-              ))}
-            </ul>
-          </Card>
-        </div>
+        <DayEntries key={day} isOpen={isOpen} setToggled={setToggled} toggled={toggled} day={day} happened={happened} />
       ))}
       {history.hasNextPage && (
         <Button style={{ alignSelf: 'center' }} loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>

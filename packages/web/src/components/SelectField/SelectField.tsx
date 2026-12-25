@@ -8,6 +8,15 @@ export interface Option<T extends string = string> {
   label: ReactNode;
 }
 
+interface SelectFieldProperties<T extends string> extends FieldProperties {
+  readonly value: T | null;
+  readonly onChange: (value: T | null) => void;
+  readonly options: (Option<T> | { label: ReactNode; options: Option<T>[] })[];
+  readonly placeholder?: string;
+  readonly disabled?: boolean;
+  readonly showSearch?: boolean;
+}
+
 export function SelectField<T extends string>({
   value,
   onChange,
@@ -16,14 +25,7 @@ export function SelectField<T extends string>({
   disabled,
   showSearch,
   ...field
-}: FieldProperties & {
-  value: T | null;
-  onChange: (value: T | null) => void;
-  options: (Option<T> | { label: ReactNode; options: Option<T>[] })[];
-  placeholder?: string;
-  disabled?: boolean;
-  showSearch?: boolean;
-}) {
+}: SelectFieldProperties<T>) {
   return (
     <Field {...field}>
       {(id) => (

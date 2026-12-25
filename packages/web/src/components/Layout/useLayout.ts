@@ -1,0 +1,32 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { Grid } from 'antd';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
+import { prefetchEverything, prefetchPage } from '../../queries/route-data.ts';
+import { PAGES } from './menu-pages.tsx';
+
+const isPageAt = (to: string, pathname: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
+
+export function useLayout() {
+  const isNarrow = Grid.useBreakpoint().md === false;
+  const [opened, setOpened] = useState(false);
+  const queryClient = useQueryClient();
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    void prefetchEverything(queryClient);
+  }, [queryClient]);
+  return {
+    isNarrow,
+    opened,
+    setOpened,
+    close: () => {
+      setOpened(false);
+    },
+    pathname,
+    shownAccount: pathname === '/transactions' ? new URLSearchParams(search).get('accountId') : null,
+    page: PAGES.find((item) => isPageAt(item.to, pathname)),
+    warm: (to: string) => () => {
+      void prefetchPage(queryClient, to);
+    },
+  };
+}

@@ -7,7 +7,11 @@ import { Amount } from '../../../components/Amount/Amount.tsx';
 import { Link } from 'react-router';
 import { searchLink, clause } from '../../../lib/search-link.ts';
 
-export function LastSeen({ series }: { series: RecurringSummary }) {
+interface LastSeenProperties {
+  readonly series: RecurringSummary;
+}
+
+export function LastSeen({ series }: LastSeenProperties) {
   if (series.lastDate === null || series.lastAmount === null) {
     return (
       <Flex vertical>

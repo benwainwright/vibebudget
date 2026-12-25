@@ -1,0 +1,12 @@
+import { useWebhooks } from '../../../queries/use-queries.ts';
+import { useCheckWebhooks } from '../../../queries/useCheckWebhooks.ts';
+import type { WebhookStatusLineProperties } from './WebhookStatusLine.tsx';
+
+type UseWebhookStatusLineInput = Readonly<Pick<WebhookStatusLineProperties, 'accountId'>>;
+
+export function useWebhookStatusLine({ accountId }: UseWebhookStatusLineInput) {
+  const statuses = useWebhooks();
+  const check = useCheckWebhooks();
+  const status = statuses.data?.find((candidate) => candidate.accountId === accountId);
+  return { check, status };
+}

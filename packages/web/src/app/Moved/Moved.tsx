@@ -1,6 +1,11 @@
-import { useLocation, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
+import { useMoved } from './useMoved.ts';
 
-export function Moved({ to }: { to: string }) {
-  const { search, hash } = useLocation();
+interface MovedProperties {
+  readonly to: string;
+}
+
+export function Moved({ to }: MovedProperties) {
+  const { search, hash } = useMoved();
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 }

@@ -265,7 +265,8 @@ describe('categorising from the home page', () => {
       'GET /api/budget/2026-12': budget(0, LINES),
     });
     renderApp('/categorise');
-    expect(await screen.findByText('Dashboard broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    const panel = await screen.findByRole('dialog');
+    expect(await within(panel).findByText('Dashboard broke', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('shows when the budget can’t be read', async () => {

@@ -1,12 +1,11 @@
-import { useMe } from '../../queries/use-queries.ts';
 import { Flex, Card, Button } from 'antd';
 import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
 import { MonzoClientForm } from '../../components/MonzoClientForm/MonzoClientForm.tsx';
 import { SignIn } from './SignIn/SignIn.tsx';
+import { useLinkBankPage } from './useLinkBankPage.ts';
 
 export function LinkBankPage() {
-  const me = useMe();
-  const isNeedsMonzoClient = me.data?.ownMonzoClient === false;
+  const { me, isNeedsMonzoClient } = useLinkBankPage();
   return (
     <Flex vertical gap={16}>
       <PageHeader title="Link Monzo" />

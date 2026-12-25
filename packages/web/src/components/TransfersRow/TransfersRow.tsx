@@ -1,26 +1,23 @@
+import { PickTransfers } from './PickTransfers/PickTransfers.tsx';
 import type { Transaction } from '@budget/core';
 import type { RowContext } from '../TransactionRow/row-context.ts';
 import { pressableRow } from '../../lib/pressable-row.ts';
-import { Checkbox } from 'antd';
+
 import { formatDate } from '../../lib/format.ts';
 import { PlainButton } from '../PlainButton/PlainButton.tsx';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { Amount } from '../Amount/Amount.tsx';
 import { TransactionRow } from '../TransactionRow/TransactionRow.tsx';
 
-export function TransfersRow({
-  date,
-  transfers,
-  open,
-  onToggle,
-  context,
-}: {
-  date: string;
-  transfers: Transaction[];
-  open: boolean;
-  onToggle: () => void;
-  context: RowContext;
-}) {
+export interface TransfersRowProperties {
+  readonly date: string;
+  readonly transfers: Transaction[];
+  readonly open: boolean;
+  readonly onToggle: () => void;
+  readonly context: RowContext;
+}
+
+export function TransfersRow({ date, transfers, open, onToggle, context }: TransfersRowProperties) {
   const label = `${String(transfers.length)} transfers`;
   const chosen = transfers.filter((transfer) => context.picked.has(transfer.id)).length;
   const isAllChosen = chosen === transfers.length;
@@ -39,16 +36,7 @@ export function TransfersRow({
           choose(!isAllChosen);
         })}
       >
-        <td className="c-pick">
-          <Checkbox
-            aria-label={`Choose ${label} on ${formatDate(date)}`}
-            checked={isAllChosen}
-            indeterminate={chosen > 0 && !isAllChosen}
-            onChange={(event) => {
-              choose(event.target.checked);
-            }}
-          />
-        </td>
+        <PickTransfers date={date} label={label} isAllChosen={isAllChosen} chosen={chosen} choose={choose} />
         <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
           {formatDate(date)}
         </td>

@@ -1,0 +1,24 @@
+import type { PotSettings } from '@budget/core';
+import { NumberField } from '../../NumberField/NumberField.tsx';
+import type { usePotsPanel } from '../usePotsPanel.ts';
+
+interface KeepOutsideProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save'> {
+  readonly settings: PotSettings;
+}
+
+export function KeepOutside({ save, settings }: Readonly<KeepOutsideProperties>) {
+  return (
+    <NumberField
+      label="Always keep this much outside the pots"
+      description="For card payments and direct debits. Pots are only topped up while the account keeps this much."
+      width={300}
+      min={0}
+      precision={2}
+      prefix="£"
+      value={settings.keepInAccount / 100}
+      onChange={(pounds) => {
+        save.mutate({ keepInAccount: Math.round(pounds * 100) });
+      }}
+    />
+  );
+}

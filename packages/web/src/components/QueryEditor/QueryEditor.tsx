@@ -1,13 +1,17 @@
-import { useQueryValues } from '../QueryInput/useQueryValues.ts';
-import { parseRuleStatement } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { Muted } from '../Muted/Muted.tsx';
 import { QueryInput } from '../QueryInput/QueryInput.tsx';
 import { MatchPreview } from '../MatchPreview/MatchPreview.tsx';
+import { useQueryEditor } from './useQueryEditor.ts';
 
-export function QueryEditor({ value, onChange, rule = false }: { value: string; onChange: (query: string) => void; rule?: boolean }) {
-  const valuesFor = useQueryValues([], { rule });
-  const statement = rule ? parseRuleStatement(value) : null;
+export interface QueryEditorProperties {
+  readonly value: string;
+  readonly onChange: (query: string) => void;
+  readonly rule?: boolean;
+}
+
+export function QueryEditor({ value, onChange, rule = false }: QueryEditorProperties) {
+  const { valuesFor, statement } = useQueryEditor({ value, rule });
   return (
     <Flex vertical gap={8}>
       <Typography.Text strong>{rule ? 'What it does' : 'Matches'}</Typography.Text>

@@ -1,11 +1,17 @@
+import { SummaryHeading } from './SummaryHeading/SummaryHeading.tsx';
 import { type BudgetCategoryLine, type Minor, definedOnly } from '@budget/core';
-import { Grid, Flex, Typography, Button } from 'antd';
-import { summarise } from './summarise.ts';
-import { money } from '../../lib/format.ts';
+import { Flex, Typography } from 'antd';
 
-export function CategorySummary({ categories, onClear }: { categories: readonly BudgetCategoryLine[]; onClear: () => void }) {
-  const isBeside = Grid.useBreakpoint().xl === true;
-  const { leftover, assigned, activity, available, toAdd } = summarise(categories);
+import { money } from '../../lib/format.ts';
+import { useCategorySummary } from './useCategorySummary.ts';
+
+export interface CategorySummaryProperties {
+  readonly categories: readonly BudgetCategoryLine[];
+  readonly onClear: () => void;
+}
+
+export function CategorySummary({ categories, onClear }: CategorySummaryProperties) {
+  const { isBeside, leftover, assigned, activity, available, toAdd } = useCategorySummary({ categories });
   const row = ({ label, amount, strong = false }: { label: string; amount: Minor; strong?: boolean }) => (
     <Flex justify="space-between" gap={12}>
       <dt>{label}</dt>
@@ -18,14 +24,7 @@ export function CategorySummary({ categories, onClear }: { categories: readonly 
   );
   return (
     <section aria-label="Summary" className={`category-summary ${isBeside ? 'beside' : 'below'}`}>
-      <Flex justify="space-between" align="center" gap={8}>
-        <Typography.Text strong>
-          {categories.length === 1 ? categories[0]?.name : `${String(categories.length)} categories`}
-        </Typography.Text>
-        <Button type="link" size="small" aria-label="Clear selection" onClick={onClear} style={{ paddingInline: 0 }}>
-          Clear
-        </Button>
-      </Flex>
+      <SummaryHeading categories={categories} onClear={onClear} />
       <dl>
         {row({ label: 'Left over from last month', amount: leftover })}
         {row({ label: 'Assigned', amount: assigned })}

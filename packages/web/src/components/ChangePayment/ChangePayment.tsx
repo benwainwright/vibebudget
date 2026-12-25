@@ -1,13 +1,19 @@
+import { ChangePanel } from './ChangePanel/ChangePanel.tsx';
 import { EditOutlined } from '@ant-design/icons';
 import type { ExpectedPayment } from '@budget/core';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from 'antd';
 import { formatDate } from '../../lib/format.ts';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
-import { ChangeForm } from './ChangeForm/ChangeForm.tsx';
 
-export function ChangePayment({ payment, icon = <EditOutlined aria-hidden /> }: { payment: ExpectedPayment; icon?: ReactNode }) {
-  const [open, setOpen] = useState(false);
+import { useChangePayment } from './useChangePayment.ts';
+
+export interface ChangePaymentProperties {
+  readonly payment: ExpectedPayment;
+  readonly icon?: ReactNode;
+}
+
+export function ChangePayment({ payment, icon = <EditOutlined aria-hidden /> }: ChangePaymentProperties) {
+  const { open, setOpen } = useChangePayment();
   return (
     <>
       <Button
@@ -20,20 +26,7 @@ export function ChangePayment({ payment, icon = <EditOutlined aria-hidden /> }: 
           setOpen(true);
         }}
       />
-      <SlideIn
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        title={`Change ${payment.name}`}
-      >
-        <ChangeForm
-          payment={payment}
-          onDone={() => {
-            setOpen(false);
-          }}
-        />
-      </SlideIn>
+      <ChangePanel open={open} setOpen={setOpen} payment={payment} />
     </>
   );
 }

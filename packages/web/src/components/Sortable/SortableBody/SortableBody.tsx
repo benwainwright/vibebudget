@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react';
-import { useItem } from '../useSortableItem.ts';
-import { HandleContext } from '../contexts.ts';
 
-export function SortableBody({ id, children }: { id: string; children: ReactNode }) {
-  const { handle, ref, props } = useItem({ id });
+import { HandleContext } from '../contexts.ts';
+import { useSortableBody } from './useSortableBody.ts';
+
+export interface SortableBodyProperties {
+  readonly id: string;
+  readonly children: ReactNode;
+}
+
+export function SortableBody({ id, children }: SortableBodyProperties) {
+  const { handle, ref, props } = useSortableBody({ id });
   return (
     <HandleContext.Provider value={handle}>
       <tbody ref={ref} {...props}>

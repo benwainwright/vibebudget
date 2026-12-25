@@ -1,7 +1,11 @@
 import { Alert, Button } from 'antd';
 import { reloadAfresh } from '../../lib/reload-afresh.ts';
 
-export function Failed({ title }: { title: string }) {
+interface FailedProperties {
+  readonly title: string;
+}
+
+export function Failed({ title }: FailedProperties) {
   return (
     <Alert
       type="error"

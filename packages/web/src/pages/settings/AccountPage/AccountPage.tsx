@@ -1,12 +1,12 @@
-import { useMe } from '../../../queries/use-queries.ts';
 import { Flex, Spin, Alert, Card } from 'antd';
 import { PageHeader } from '../../../components/PageHeader/PageHeader.tsx';
 import { NameForm } from './NameForm/NameForm.tsx';
 import { PasswordForm } from './PasswordForm/PasswordForm.tsx';
 import { MonzoClientForm } from '../../../components/MonzoClientForm/MonzoClientForm.tsx';
+import { useAccountPage } from './useAccountPage.ts';
 
 export function AccountPage() {
-  const me = useMe();
+  const { me } = useAccountPage();
   return (
     <Flex vertical gap={16} style={{ maxWidth: 720 }}>
       <PageHeader title="Your account" />

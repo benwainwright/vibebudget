@@ -1,12 +1,19 @@
-import { type Funding, byName, balanceTitle, balanceReason, LISTED } from './balance-text.ts';
-import { useState } from 'react';
-import { Alert, Flex, Button } from 'antd';
-import type { FundingGap } from '@budget/core';
-import { money, formatDate } from '../../lib/format.ts';
+import { ShowAllShort } from './ShowAllShort/ShowAllShort.tsx';
+import { ShortItem } from './ShortItem/ShortItem.tsx';
+import { type Funding, balanceTitle, balanceReason, LISTED } from './balance-text.ts';
 
-export function BudgetBalance({ funding, subject }: { funding: Funding; subject?: string | undefined }) {
-  const [all, setAll] = useState(false);
-  const short = byName(funding.gaps);
+import { Alert, Flex } from 'antd';
+import type { FundingGap } from '@budget/core';
+
+import { useBudgetBalance } from './useBudgetBalance.ts';
+
+export interface BudgetBalanceProperties {
+  readonly funding: Funding;
+  readonly subject?: string | undefined;
+}
+
+export function BudgetBalance({ funding, subject }: BudgetBalanceProperties) {
+  const { all, setAll, short } = useBudgetBalance({ funding });
   return (
     <Alert
       data-testid="budget-balance"
@@ -20,26 +27,11 @@ export function BudgetBalance({ funding, subject }: { funding: Funding; subject?
             <ul style={{ margin: 0, paddingInlineStart: 20 }} aria-label="Not fully funded">
               {(all ? short : short.slice(0, LISTED)).map((gaps) => {
                 const { kind, name, short: missing, date } = gaps[0] as FundingGap;
-                return (
-                  <li key={`${kind} ${name}`}>
-                    {name}
-                    {kind === 'saving' && ' (saving)'}: {money(missing)} short on {formatDate(date)}
-                    {gaps.length > 1 && `, and ${String(gaps.length - 1)} more ${gaps.length === 2 ? 'time' : 'times'}`}
-                  </li>
-                );
+                return <ShortItem key={`${kind} ${name}`} kind={kind} name={name} missing={missing} date={date} gaps={gaps} />;
               })}
             </ul>
           )}
-          {short.length > LISTED && (
-            <Button
-              size="small"
-              onClick={() => {
-                setAll(!all);
-              }}
-            >
-              {all ? 'Show fewer' : `Show all ${String(short.length)}`}
-            </Button>
-          )}
+          <ShowAllShort short={short} setAll={setAll} all={all} />
         </Flex>
       }
     />

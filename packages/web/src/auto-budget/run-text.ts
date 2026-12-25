@@ -23,14 +23,14 @@ export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
     const [only] = categories;
     const total = money(categories.reduce((sum, category) => sum + category.amount, 0));
     const over =
-      categories.length === 1 && only
+      only && categories.length === 1
         ? `${only.name} became overfunded by ${total}`
         : `${String(categories.length)} categories became overfunded, by ${total} in all,`;
     return `${over} ${trigger.via === 'webhook' ? 'as a payment arrived' : VIA[trigger.via]}`;
   }
   const [first] = trigger.income;
   const what =
-    trigger.income.length === 1 && first
+    first && trigger.income.length === 1
       ? `${first.payee} paid in ${money(first.amount)}`
       : `${String(trigger.income.length)} payments came in, ${money(trigger.income.reduce((total, income) => total + income.amount, 0))} in all`;
   return `${what} ${VIA[trigger.via]}`;
@@ -39,9 +39,8 @@ export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
 export function headline(run: AutoBudgetRunRecord): string {
   if (run.status === 'running') return 'Auto budget is running';
   if (run.status === 'failed' || !run.outcome) return 'Auto budget didn’t finish';
-  const { assigned } = run.outcome;
+  if (run.outcome.assigned > 0) return `Auto budget assigned ${money(run.outcome.assigned)}`;
   const freed = takenBack(run.outcome);
-  if (assigned > 0) return `Auto budget assigned ${money(assigned)}`;
   return freed > 0 ? `Auto budget put ${money(freed)} back in Ready to Assign` : 'Auto budget had nothing to assign';
 }
 

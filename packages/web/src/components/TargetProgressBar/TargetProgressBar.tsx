@@ -1,7 +1,13 @@
 import { type TargetRule, type TargetProgress, isShortTarget } from '@budget/core';
 import { money } from '../../lib/format.ts';
 
-export function TargetProgressBar({ name, rule, progress }: { name: string; rule: TargetRule; progress: TargetProgress }) {
+interface TargetProgressBarProperties {
+  readonly name: string;
+  readonly rule: TargetRule;
+  readonly progress: TargetProgress;
+}
+
+export function TargetProgressBar({ name, rule, progress }: TargetProgressBarProperties) {
   const { saved, total, steps, step, due } = progress;
   if (total <= 0) return null;
   const share = Math.min(Math.max(saved / total, 0), 1);

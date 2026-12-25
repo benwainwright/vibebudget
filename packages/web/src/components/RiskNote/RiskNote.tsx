@@ -3,7 +3,11 @@ import { Typography } from 'antd';
 import { WarningOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { formatDate, money } from '../../lib/format.ts';
 
-export function RiskNote({ risk }: { risk: NonNullable<ReturnType<typeof billRisk>> }) {
+interface RiskNoteProperties {
+  readonly risk: NonNullable<ReturnType<typeof billRisk>>;
+}
+
+export function RiskNote({ risk }: RiskNoteProperties) {
   if (risk.atRisk) {
     return (
       <Typography.Text type="danger" style={{ fontSize: 12 }}>

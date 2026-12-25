@@ -1,31 +1,26 @@
 import {
-  QUERY_FIELDS,
-  type QueryField,
-  valueFor,
-  type RuleSetField,
-  type QueryCompletion,
-  quoteValue,
   operatorsFor,
-  QUERY_OPERATORS,
   ORDER_FIELDS,
+  QUERY_FIELDS,
+  QUERY_OPERATORS,
   RULE_SET_FIELDS,
+  valueFor,
+  type QueryCompletion,
+  type QueryField,
+  type RuleSetField,
 } from '@budget/core';
-
-export interface QuerySuggestion {
-  kind: 'field' | 'operator' | 'keyword' | 'value';
-  label: string;
-  insert: string;
-  detail?: string;
-}
-
-const MAX_SUGGESTIONS = 8;
+import { suggestValues } from './suggest-values.ts';
+import { MAX_SUGGESTIONS, type QuerySuggestion, type ValueField, type ValuesFor } from './types.ts';
 
 const FIELDS = Object.keys(QUERY_FIELDS) as QueryField[];
+const SET_FIELDS = Object.keys(RULE_SET_FIELDS) as RuleSetField[];
 
-const fieldSuggestions = (): QuerySuggestion[] =>
-  FIELDS.map((field) => ({ kind: 'field', label: field, insert: `${field} `, detail: valueFor(QUERY_FIELDS, field).description }));
-
-export type ValueField = QueryField | RuleSetField;
+const FIELD_SUGGESTIONS: QuerySuggestion[] = FIELDS.map((field) => ({
+  kind: 'field',
+  label: field,
+  insert: `${field} `,
+  detail: valueFor(QUERY_FIELDS, field).description,
+}));
 
 export const isDateField = (field: ValueField | undefined) =>
   field !== undefined && field in QUERY_FIELDS && QUERY_FIELDS[field as QueryField].kind === 'date';
@@ -37,102 +32,59 @@ const keyword = ({ label, detail, insert = `${label} ` }: { label: string; detai
   detail,
 });
 
-export function suggest(completion: QueryCompletion, valuesFor: (field: ValueField) => readonly string[]): QuerySuggestion[] {
-  const { expect, field, prefix } = completion;
+const suggestOperators = (field: QueryField): QuerySuggestion[] =>
+  operatorsFor(field).map((operator) => ({
+    kind: 'operator',
+    label: operator,
+    insert: operator === 'in' ? 'in [' : `${operator} `,
+    detail: valueFor(QUERY_OPERATORS, operator),
+  }));
+
+const suggestNext = (openBrackets: number): QuerySuggestion[] => [
+  keyword({ label: 'and', detail: 'Both must match' }),
+  keyword({ label: 'or', detail: 'Either can match' }),
+  ...(openBrackets > 0 ? [keyword({ label: ')', detail: 'Closes the group', insert: ') ' })] : []),
+  keyword({ label: 'order by', detail: 'Sorts what matches', insert: 'order by ' }),
+  ...FIELD_SUGGESTIONS,
+];
+
+const SUGGESTIONS: Record<Exclude<QueryCompletion['expect'], 'value' | 'assigned'>, (completion: QueryCompletion) => QuerySuggestion[]> = {
+  term: () => [
+    ...FIELD_SUGGESTIONS,
+    keyword({ label: 'not', detail: 'Turns what follows around' }),
+    keyword({ label: '(', detail: 'Groups clauses', insert: '(' }),
+  ],
+  operator: ({ field }) => suggestOperators(field as QueryField),
+  list: () => [keyword({ label: '[', detail: 'Starts the list', insert: '[' })],
+  'list-next': () => [
+    keyword({ label: ',', detail: 'Another value', insert: ', ' }),
+    keyword({ label: ']', detail: 'Ends the list', insert: '] ' }),
+  ],
+  next: ({ open }) => suggestNext(open),
+  by: () => [keyword({ label: 'by', detail: 'Then the field to order by' })],
+  'order-field': () => ORDER_FIELDS.map((name) => ({ kind: 'field', label: name, insert: `${name} ` })),
+  direction: () => [
+    keyword({ label: 'asc', detail: 'Smallest, earliest or A first' }),
+    keyword({ label: 'desc', detail: 'Largest, latest or Z first' }),
+  ],
+  set: () => [keyword({ label: 'set', detail: 'What the rule does to what matches' })],
+  assign: () => SET_FIELDS.map((name) => ({ kind: 'field', label: name, insert: `${name} `, detail: valueFor(RULE_SET_FIELDS, name) })),
+  equals: () => [{ kind: 'operator', label: '=', insert: '= ', detail: 'Sets it to' }],
+  'assign-next': () => [
+    keyword({ label: 'and', detail: 'Sets something else too' }),
+    keyword({ label: 'where', detail: 'Then which transactions it applies to' }),
+  ],
+  end: () => [],
+};
+
+export function suggest(completion: QueryCompletion, valuesFor: ValuesFor): QuerySuggestion[] {
+  const { expect, prefix } = completion;
+  if (expect === 'value' || expect === 'assigned') return suggestValues(completion, valuesFor);
   const typed = prefix.toLowerCase();
-  if (expect === 'value' || expect === 'assigned') {
-    const values = [...new Set(valuesFor(field as ValueField))].filter((value) => value.toLowerCase().includes(typed));
-    values.sort((first, second) => Number(!first.toLowerCase().startsWith(typed)) - Number(!second.toLowerCase().startsWith(typed)));
-    return values
-      .filter((value) => value.toLowerCase() !== typed)
-      .slice(0, MAX_SUGGESTIONS)
-      .map((value) => {
-        const written = (field === 'date' || field === 'month') && value.includes(' ') ? value : quoteValue(value);
-        return { kind: 'value', label: value, insert: completion.inList ? written : `${written} ` };
-      });
-  }
-  let all: QuerySuggestion[];
-  switch (expect) {
-    case 'term': {
-      all = [
-        ...fieldSuggestions(),
-        keyword({ label: 'not', detail: 'Turns what follows around' }),
-        keyword({ label: '(', detail: 'Groups clauses', insert: '(' }),
-      ];
-      break;
-    }
-    case 'operator': {
-      all = operatorsFor(field as QueryField).map((operator) => ({
-        kind: 'operator',
-        label: operator,
-        insert: operator === 'in' ? 'in [' : `${operator} `,
-        detail: valueFor(QUERY_OPERATORS, operator),
-      }));
-      break;
-    }
-    case 'list': {
-      all = [keyword({ label: '[', detail: 'Starts the list', insert: '[' })];
-      break;
-    }
-    case 'list-next': {
-      all = [
-        keyword({ label: ',', detail: 'Another value', insert: ', ' }),
-        keyword({ label: ']', detail: 'Ends the list', insert: '] ' }),
-      ];
-      break;
-    }
-    case 'next': {
-      all = [
-        keyword({ label: 'and', detail: 'Both must match' }),
-        keyword({ label: 'or', detail: 'Either can match' }),
-        ...(completion.open > 0 ? [keyword({ label: ')', detail: 'Closes the group', insert: ') ' })] : []),
-        keyword({ label: 'order by', detail: 'Sorts what matches', insert: 'order by ' }),
-        ...fieldSuggestions(),
-      ];
-      break;
-    }
-    case 'by': {
-      all = [keyword({ label: 'by', detail: 'Then the field to order by' })];
-      break;
-    }
-    case 'order-field': {
-      all = ORDER_FIELDS.map((name) => ({ kind: 'field', label: name, insert: `${name} ` }));
-      break;
-    }
-    case 'direction': {
-      all = [
-        keyword({ label: 'asc', detail: 'Smallest, earliest or A first' }),
-        keyword({ label: 'desc', detail: 'Largest, latest or Z first' }),
-      ];
-      break;
-    }
-    case 'set': {
-      all = [keyword({ label: 'set', detail: 'What the rule does to what matches' })];
-      break;
-    }
-    case 'assign': {
-      all = (Object.keys(RULE_SET_FIELDS) as RuleSetField[]).map((name) => ({
-        kind: 'field',
-        label: name,
-        insert: `${name} `,
-        detail: valueFor(RULE_SET_FIELDS, name),
-      }));
-      break;
-    }
-    case 'equals': {
-      all = [{ kind: 'operator', label: '=', insert: '= ', detail: 'Sets it to' }];
-      break;
-    }
-    case 'assign-next': {
-      all = [
-        keyword({ label: 'and', detail: 'Sets something else too' }),
-        keyword({ label: 'where', detail: 'Then which transactions it applies to' }),
-      ];
-      break;
-    }
-    default: {
-      all = [];
-    }
-  }
-  return all.filter((item) => item.label.startsWith(typed) && item.label !== typed).slice(0, MAX_SUGGESTIONS);
+  return valueFor(
+    SUGGESTIONS,
+    expect,
+  )(completion)
+    .filter((item) => item.label.startsWith(typed) && item.label !== typed)
+    .slice(0, MAX_SUGGESTIONS);
 }

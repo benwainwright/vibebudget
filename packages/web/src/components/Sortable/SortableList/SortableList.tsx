@@ -6,15 +6,13 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { ListContext } from '../contexts.ts';
 import { stepper } from '../stepper.ts';
 
-export function SortableList<T extends string>({
-  ids,
-  onReorder,
-  children,
-}: {
-  ids: readonly T[];
-  onReorder: (ids: T[]) => void;
-  children: ReactNode;
-}) {
+interface SortableListProperties<T extends string> {
+  readonly ids: readonly T[];
+  readonly onReorder: (ids: T[]) => void;
+  readonly children: ReactNode;
+}
+
+export function SortableList<T extends string>({ ids, onReorder, children }: SortableListProperties<T>) {
   const sensors = useDragSensors();
   return (
     <DndContext

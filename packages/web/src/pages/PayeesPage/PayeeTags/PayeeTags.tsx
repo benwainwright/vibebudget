@@ -1,23 +1,17 @@
 import { type PayeeSummary, MAX_TAGS } from '@budget/core';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { client } from '../../../api/client.ts';
-import { updateList } from '../../../cache/lists.ts';
+
 import { Select } from 'antd';
 import { tidyTags } from '../../../components/EditTransactionForm/tidy-tags.ts';
+import { usePayeeTags } from './usePayeeTags.ts';
 
-export function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: string[]; autoFocus: boolean }) {
-  const save = useOptimistic({
-    mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } })),
-    affects: [['payees'], ['transactions']],
-    update: (queryClient, tags) => {
-      updateList<PayeeSummary>({
-        queryClient,
-        queryKey: ['payees'],
-        change: (list) => list.map((other) => (other.name === payee.name ? { ...other, tags } : other)),
-      });
-    },
-  });
+export interface PayeeTagsProperties {
+  readonly payee: PayeeSummary;
+  readonly known: string[];
+  readonly autoFocus: boolean;
+}
+
+export function PayeeTags({ payee, known, autoFocus }: PayeeTagsProperties) {
+  const { save } = usePayeeTags({ payee });
   return (
     <Select
       aria-label={`Tags for ${payee.name}`}

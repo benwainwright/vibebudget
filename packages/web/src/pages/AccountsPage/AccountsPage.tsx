@@ -1,35 +1,24 @@
-import { Grid, Button, Flex, Alert, Table, Tag } from 'antd';
-import { useAccounts, useBankStatus } from '../../queries/use-queries.ts';
-import { useNavigate, Link } from 'react-router';
-import { useState } from 'react';
-import { useSyncAccount, useSyncingAccounts } from '../../queries/useSyncAccount.ts';
+import { AddPanel } from './AddPanel/AddPanel.tsx';
+import { AccountName } from './AccountName/AccountName.tsx';
+import { AddButtons } from './AddButtons/AddButtons.tsx';
+import { Button, Flex, Alert, Table } from 'antd';
+
 import { type Account, definedOnly } from '@budget/core';
-import { ApiOutlined, SyncOutlined, WalletOutlined, PlusOutlined, BankOutlined } from '@ant-design/icons';
+import { ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import { wasSentToMonzo } from '../../lib/sent-to-monzo.ts';
 import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
 import { rowTestId } from '../../lib/row-test-id.ts';
-import { Muted } from '../../components/Muted/Muted.tsx';
-import { TYPE_LABELS } from './account-types.ts';
+
 import { BankStatus } from './BankStatus/BankStatus.tsx';
 import { Amount } from '../../components/Amount/Amount.tsx';
 import { BalanceCheck } from './BalanceCheck/BalanceCheck.tsx';
 import { isUnsaved } from '../../cache/temporary-id.ts';
 import { AccountActions } from './AccountActions/AccountActions.tsx';
-import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
-import { AddAccountForm } from './AddAccountForm/AddAccountForm.tsx';
+
+import { useAccountsPage } from './useAccountsPage.ts';
 
 export function AccountsPage() {
-  const isNarrow = Grid.useBreakpoint().sm === false;
-  const accounts = useAccounts();
-  const bank = useBankStatus();
-  const navigate = useNavigate();
-  const [adding, setAdding] = useState<'account' | 'cash' | null>(null);
-  const close = () => {
-    setAdding(null);
-  };
-  const sync = useSyncAccount();
-  const syncing = useSyncingAccounts();
-  const isExpired = (accounts.data ?? []).some((account) => account.bank?.status === 'expired');
+  const { isNarrow, accounts, bank, navigate, adding, setAdding, close, sync, syncing, isExpired } = useAccountsPage();
   const syncButtons = (account: Account) => (
     <>
       {account.bank?.status === 'expired' && (
@@ -55,37 +44,7 @@ export function AccountsPage() {
 
   return (
     <Flex vertical gap={16}>
-      <PageHeader
-        title="Accounts"
-        extra={
-          <>
-            <Button
-              icon={<WalletOutlined aria-hidden />}
-              onClick={() => {
-                setAdding('cash');
-              }}
-            >
-              Add cash
-            </Button>
-            <Button
-              icon={<PlusOutlined aria-hidden />}
-              onClick={() => {
-                setAdding('account');
-              }}
-            >
-              Add account
-            </Button>
-            <Button
-              type="primary"
-              icon={<BankOutlined aria-hidden />}
-              onClick={() => navigate('/accounts/link')}
-              disabled={!bank.data?.enabled}
-            >
-              Link Monzo
-            </Button>
-          </>
-        }
-      />
+      <PageHeader title="Accounts" extra={<AddButtons setAdding={setAdding} navigate={navigate} bank={bank} />} />
 
       {bank.data && !bank.data.enabled && (
         <Alert type="info" title="Syncing with Monzo is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET on the server to link it." />
@@ -111,22 +70,7 @@ export function AccountsPage() {
           {
             title: 'Account',
             key: 'account',
-            render: (_item, account) => (
-              <>
-                <Link to={`/transactions?accountId=${account.id}`}>{account.name}</Link>
-                <Flex gap={4} align="center" wrap>
-                  <Muted small>{TYPE_LABELS[account.type]}</Muted>
-                  {!account.onBudget && <Tag>Tracking</Tag>}
-                  {account.closed && <Tag>Closed</Tag>}
-                  {account.hidden && <Tag>Hidden</Tag>}
-                </Flex>
-                {isNarrow && (
-                  <div style={{ marginTop: 4 }}>
-                    <BankStatus account={account} />
-                  </div>
-                )}
-              </>
-            ),
+            render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} />,
           },
           {
             title: 'Bank',
@@ -160,16 +104,7 @@ export function AccountsPage() {
         ]}
       />
 
-      <SlideIn open={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}>
-        {adding === 'cash' && (
-          <div style={{ marginBottom: 12 }}>
-            <Muted>
-              Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by hand or with a rule.
-            </Muted>
-          </div>
-        )}
-        <AddAccountForm onDone={close} preset={adding === 'cash' ? { name: 'Cash', type: 'cash' } : undefined} />
-      </SlideIn>
+      <AddPanel adding={adding} close={close} />
     </Flex>
   );
 }

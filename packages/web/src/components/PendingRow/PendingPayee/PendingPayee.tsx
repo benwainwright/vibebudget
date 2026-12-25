@@ -1,0 +1,25 @@
+import { PayeeName } from '../../TransactionRow/PayeeName/PayeeName.tsx';
+import { CameAs } from '../../TransactionRow/CameAs/CameAs.tsx';
+import { Flex, Tag } from 'antd';
+import { ScheduleTag } from '../../TransactionRow/ScheduleTag/ScheduleTag.tsx';
+import type { PendingRowProperties } from '../PendingRow.tsx';
+
+type PendingPayeeProperties = Readonly<Pick<PendingRowProperties, 'payment' | 'context'>>;
+
+export function PendingPayee({ payment, context }: PendingPayeeProperties) {
+  return (
+    <td className="c-payee">
+      <PayeeName payee={payment.payee} listed={context.payees.has(payment.payee)} context={context} />
+      <CameAs item={payment} context={context} />
+      <Flex gap={4} wrap>
+        <Tag>Pending</Tag>
+        {payment.typedId && (
+          <Tag color="green" title="Paired with what you typed in, which it becomes when it settles">
+            Typed in
+          </Tag>
+        )}
+        {payment.recurringId && <ScheduleTag id={payment.recurringId} name={context.scheduleName.get(payment.recurringId)} />}
+      </Flex>
+    </td>
+  );
+}

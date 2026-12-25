@@ -1,7 +1,7 @@
-import { useLocation, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
+import { useOldAutoBudgetPage } from './useOldAutoBudgetPage.ts';
 
 export function OldAutoBudgetPage() {
-  const parameters = new URLSearchParams(useLocation().search);
-  parameters.set('show', 'auto');
+  const { parameters } = useOldAutoBudgetPage();
   return <Navigate to={`/history?${parameters}`} replace />;
 }

@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from 'react';
-import { type PersistOptions, createQueryClient } from '../query-client.ts';
+import { type ReactNode } from 'react';
+import { type PersistOptions } from '../query-client.ts';
 import { ConfigProvider, App as AntApp } from 'antd';
 import { valueFor } from '@budget/core';
 import { THEMES } from '../theme.ts';
@@ -7,15 +7,16 @@ import enGB from 'antd/locale/en_GB';
 import { NotificationHolder } from '../../notify/NotificationHolder/NotificationHolder.tsx';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useProviders } from './useProviders.ts';
 
 interface ProvidersProperties {
-  children: ReactNode;
-  env?: 'default' | 'test';
-  persist?: PersistOptions;
+  readonly children: ReactNode;
+  readonly env?: 'default' | 'test';
+  readonly persist?: PersistOptions;
 }
 
 export function Providers({ children, env: environment = 'default', persist }: ProvidersProperties) {
-  const [client] = useState(createQueryClient);
+  const { client } = useProviders();
   return (
     <ConfigProvider theme={valueFor(THEMES, environment)} locale={enGB} virtual={environment !== 'test'}>
       <AntApp>

@@ -32,6 +32,7 @@ interface OrderedByInput {
 }
 
 export function orderedBy({ q: query, column, current }: OrderedByInput): string {
-  const direction = column === current.sort ? (current.order === 'asc' ? 'desc' : 'asc') : valueFor(FIRST_ORDER, column);
+  const reversed = current.order === 'asc' ? 'desc' : 'asc';
+  const direction = column === current.sort ? reversed : valueFor(FIRST_ORDER, column);
   return withOrder(query, column === 'date' && direction === 'desc' ? null : { field: column, direction });
 }

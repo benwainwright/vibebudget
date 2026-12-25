@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { useScheduleSuggestions } from '../../queries/use-queries.ts';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
 import { Flex, Alert, Spin } from 'antd';
 import { Muted } from '../Muted/Muted.tsx';
 import { ScheduleSuggestions } from '../ScheduleSuggestions/ScheduleSuggestions.tsx';
+import { useFindSchedules } from './useFindSchedules.ts';
 
-export function FindSchedules({ onClosed }: { onClosed: () => void }) {
-  const [open, setOpen] = useState(true);
-  const suggestions = useScheduleSuggestions('all');
+interface FindSchedulesProperties {
+  readonly onClosed: () => void;
+}
+
+export function FindSchedules({ onClosed }: FindSchedulesProperties) {
+  const { open, setOpen, suggestions } = useFindSchedules();
   return (
     <SlideIn
       open={open}

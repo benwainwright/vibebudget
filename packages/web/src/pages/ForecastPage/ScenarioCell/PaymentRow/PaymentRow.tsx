@@ -1,27 +1,23 @@
+import { PaymentButtons } from './PaymentButtons/PaymentButtons.tsx';
 import type { CellPayment } from '../../scenario/scenario.ts';
-import { type Month, valueFor, formatMonth } from '@budget/core';
+import { type Month, valueFor } from '@budget/core';
 import { Flex, Typography, Button } from 'antd';
 import { Muted } from '../../../../components/Muted/Muted.tsx';
 import { frequencyLabel } from '../../../../lib/labels.ts';
 import { dayMonth, money } from '../../../../lib/format.ts';
 import { Amount } from '../../../../components/Amount/Amount.tsx';
-import { RollbackOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { RollbackOutlined } from '@ant-design/icons';
 
-export function PaymentRow({
-  item,
-  month,
-  today,
-  onEdit,
-  onRemove,
-  onPutBack,
-}: {
-  item: CellPayment;
-  month: Month;
-  today: string;
-  onEdit: () => void;
-  onRemove: () => void;
-  onPutBack: (recurringId: string) => void;
-}) {
+export interface PaymentRowProperties {
+  readonly item: CellPayment;
+  readonly month: Month;
+  readonly today: string;
+  readonly onEdit: () => void;
+  readonly onRemove: () => void;
+  readonly onPutBack: (recurringId: string) => void;
+}
+
+export function PaymentRow({ item, month, today, onEdit, onRemove, onPutBack }: PaymentRowProperties) {
   const { kind, payments } = item;
   const { name, frequency } = kind === 'own' ? item.payment : item.schedule;
   const replaced = kind === 'own' ? item.payment.recurringId : kind === 'real' ? null : item.schedule.id;
@@ -56,18 +52,7 @@ export function PaymentRow({
             }}
           />
         )}
-        {(kind === 'own' || kind === 'real') && !isPast && (
-          <>
-            <Button type="text" icon={<EditOutlined aria-hidden />} aria-label={`Change ${name}`} title="Change" onClick={onEdit} />
-            <Button
-              type="text"
-              icon={<DeleteOutlined aria-hidden />}
-              aria-label={`Remove ${name}`}
-              title={kind === 'own' || frequency === 'once' ? 'Remove' : `Remove from ${formatMonth(month)} on`}
-              onClick={onRemove}
-            />
-          </>
-        )}
+        <PaymentButtons onEdit={onEdit} month={month} onRemove={onRemove} kind={kind} isPast={isPast} name={name} frequency={frequency} />
       </Flex>
     </Flex>
   );

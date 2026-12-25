@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import { Typography } from 'antd';
 
-export function CardTitle({ children }: { children: ReactNode }) {
+interface CardTitleProperties {
+  readonly children: ReactNode;
+}
+
+export function CardTitle({ children }: CardTitleProperties) {
   return (
     <Typography.Title level={3} style={{ margin: 0, fontSize: 16 }}>
       {children}

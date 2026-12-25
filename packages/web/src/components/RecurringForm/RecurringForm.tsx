@@ -1,160 +1,67 @@
-import {
-  type RecurringSummary,
-  type Frequency,
-  addPeriod,
-  toDecimalString,
-  type RecurringInput as SavedSchedule,
-  recurringSchema,
-} from '@budget/core';
-import { type RecurringInput, blankSchedule } from './recurring-input.ts';
-import { useCategories } from '../../queries/use-queries.ts';
-import { useState, type FormEvent } from 'react';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
-import { updateList } from '../../cache/lists.ts';
-import { temporaryId } from '../../cache/temporary-id.ts';
-import { parseMoneyInput } from '../../lib/money-input.ts';
-import { notifyError } from '../../notify/notify.ts';
-import { firstProblem } from '../../lib/first-problem.ts';
-import { Flex, Segmented, Button } from 'antd';
-import { TextField } from '../TextField/TextField.tsx';
-import { FrequencyField } from '../FrequencyField/FrequencyField.tsx';
-import { SwitchField } from '../SwitchField/SwitchField.tsx';
+import { RecurringAmount } from './RecurringAmount/RecurringAmount.tsx';
+import { NameAndDates } from './NameAndDates/NameAndDates.tsx';
+import { type RecurringSummary } from '@budget/core';
+import { type RecurringInput } from './recurring-input.ts';
+
+import { Flex, Button } from 'antd';
+
 import { QueryEditor } from '../QueryEditor/QueryEditor.tsx';
 import { CategorySelect } from '../CategorySelect/CategorySelect.tsx';
+import { useRecurringForm } from './useRecurringForm.ts';
 
-export function RecurringForm({
-  series,
-  initial,
-  onDone,
-}: {
-  series: RecurringSummary | null;
-  initial?: RecurringInput;
-  onDone: () => void;
-}) {
-  const categories = useCategories();
-  const start = series ?? initial ?? blankSchedule();
-  const [name, setName] = useState(start.name);
-  const [frequency, setFrequency] = useState<Frequency>(start.frequency);
-  const [categoryId, setCategoryId] = useState<string | null>(start.categoryId);
-  const [query, setQuery] = useState(start.query);
-  const [anchorDate, setAnchorDate] = useState(start.anchorDate ?? '');
-  const [nextText, setNextText] = useState<string | null>(start.nextDate);
-  const followsOn = frequency !== 'once' && anchorDate ? addPeriod(anchorDate, frequency) : '';
-  const nextShown = frequency === 'once' ? '' : (nextText ?? followsOn);
-  const [direction, setDirection] = useState<'outflow' | 'inflow'>(start.amount !== null && start.amount > 0 ? 'inflow' : 'outflow');
-  const [amountText, setAmountText] = useState(start.amount === null ? '' : toDecimalString(Math.abs(start.amount)));
-  const [isSalary, setIsSalary] = useState(start.isSalary);
-  const [tried, setTried] = useState(series !== null);
-  const save = useOptimistic({
-    mutationFn: (input: SavedSchedule) =>
-      series
-        ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }))
-        : unwrap(client.recurring.$post({ json: input })),
-    affects: [['recurring'], ['transactions'], ['budget']],
-    update: (queryClient, input) => {
-      updateList<RecurringSummary>({
-        queryClient,
-        queryKey: ['recurring'],
-        change: (list) =>
-          series
-            ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
-            : [
-                ...list,
-                {
-                  id: temporaryId(),
-                  sortOrder: Number.MAX_SAFE_INTEGER,
-                  matched: 0,
-                  lastDate: null,
-                  lastAmount: null,
-                  nextDue: input.nextDate ?? input.anchorDate,
-                  next: null,
-                  settledByHand: null,
-                  ...input,
-                },
-              ],
-      });
-    },
-  });
+export interface RecurringFormProperties {
+  readonly series: RecurringSummary | null;
+  readonly initial?: RecurringInput | undefined;
+  readonly onDone: () => void;
+}
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const parsed = amountText.trim() === '' ? null : parseMoneyInput(amountText);
-    if (parsed === null && amountText.trim() !== '') {
-      notifyError(new Error('Enter the amount as a number, like 12.50'));
-      return;
-    }
-    const size = parsed === null ? null : Math.abs(parsed);
-    const amount = size === null ? null : direction === 'outflow' ? -size : size;
-    const input = {
-      name,
-      frequency,
-      categoryId,
-      query: query.trim(),
-      amount,
-      anchorDate: anchorDate || null,
-      nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
-      isSalary: direction === 'inflow' && isSalary,
-    };
-    setTried(true);
-    const checked = recurringSchema.safeParse(input);
-    if (!checked.success) {
-      notifyError(new Error(firstProblem(checked) as string));
-      return;
-    }
-    save.mutate(checked.data);
-    onDone();
-  };
+export function RecurringForm({ series, initial, onDone }: RecurringFormProperties) {
+  const {
+    categories,
+    name,
+    setName,
+    frequency,
+    setFrequency,
+    categoryId,
+    setCategoryId,
+    query,
+    setQuery,
+    anchorDate,
+    setAnchorDate,
+    setNextText,
+    nextShown,
+    direction,
+    setDirection,
+    amountText,
+    setAmountText,
+    isSalary,
+    setIsSalary,
+    tried,
+    submit,
+  } = useRecurringForm({ series, initial, onDone });
 
   return (
     <form onSubmit={submit} aria-label="Scheduled transaction">
       <Flex vertical gap={16}>
-        <Flex gap={12} align="flex-start" wrap>
-          <TextField label="Name" placeholder="e.g. Rent" value={name} onChange={setName} style={{ flex: 1, minWidth: 160 }} />
-          <FrequencyField value={frequency} onChange={setFrequency} once />
-          <TextField
-            label={frequency === 'once' ? 'Date' : 'Date of one payment'}
-            description={frequency === 'once' ? undefined : 'Such as the last one'}
-            error={tried && !anchorDate ? 'Needed for the budget and forecast to include it' : undefined}
-            type="date"
-            value={anchorDate}
-            onChange={setAnchorDate}
-            style={{ flex: 1, minWidth: 160 }}
-          />
-          {frequency !== 'once' && (
-            <TextField
-              label="Next payment"
-              description="The rest follow on from it. Change it if that payment was late"
-              type="date"
-              value={nextShown}
-              onChange={setNextText}
-              style={{ flex: 1, minWidth: 160 }}
-            />
-          )}
-        </Flex>
-        <Flex gap={12} align="flex-end" wrap>
-          <Segmented
-            aria-label="Direction"
-            value={direction}
-            onChange={(value) => {
-              setDirection(value as 'outflow' | 'inflow');
-            }}
-            options={[
-              { value: 'outflow', label: 'Payment' },
-              { value: 'inflow', label: 'Income' },
-            ]}
-          />
-          <TextField label="Amount" placeholder="Not set" value={amountText} onChange={setAmountText} width={130} />
-          {direction === 'inflow' && (
-            <SwitchField
-              label="This is my salary"
-              description="Pay days divide your budget into periods for auto budget"
-              checked={isSalary}
-              onChange={setIsSalary}
-            />
-          )}
-        </Flex>
+        <NameAndDates
+          name={name}
+          setName={setName}
+          frequency={frequency}
+          setFrequency={setFrequency}
+          tried={tried}
+          anchorDate={anchorDate}
+          setAnchorDate={setAnchorDate}
+          nextShown={nextShown}
+          setNextText={setNextText}
+        />
+        <RecurringAmount
+          direction={direction}
+          setDirection={setDirection}
+          amountText={amountText}
+          setAmountText={setAmountText}
+          isSalary={isSalary}
+          setIsSalary={setIsSalary}
+        />
         <QueryEditor value={query} onChange={setQuery} />
         <CategorySelect
           label="Category (optional)"

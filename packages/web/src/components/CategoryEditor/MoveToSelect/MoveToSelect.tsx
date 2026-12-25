@@ -4,19 +4,15 @@ import { isUnsaved } from '../../../cache/temporary-id.ts';
 import { Field } from '../../Field/Field.tsx';
 import { Select } from 'antd';
 
-export function MoveToSelect({
-  value,
-  onChange,
-  exclude,
-  groups,
-  categories,
-}: {
-  value: string | null;
-  onChange: (id: string | null) => void;
-  exclude: (category: Category) => boolean;
-  groups: CategoryGroup[];
-  categories: Category[];
-}) {
+interface MoveToSelectProperties {
+  readonly value: string | null;
+  readonly onChange: (id: string | null) => void;
+  readonly exclude: (category: Category) => boolean;
+  readonly groups: CategoryGroup[];
+  readonly categories: Category[];
+}
+
+export function MoveToSelect({ value, onChange, exclude, groups, categories }: MoveToSelectProperties) {
   const options = sorted(groups)
     .map((group) => ({
       label: group.name,

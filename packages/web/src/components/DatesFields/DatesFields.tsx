@@ -4,19 +4,15 @@ import { Select, DatePicker } from 'antd';
 import { CUSTOM, pickedRange } from '../ReportRangePicker/ReportRangePicker.tsx';
 import dayjs from 'dayjs';
 
-export function DatesFields<Preset extends string>({
-  range,
-  presets,
-  onChange,
-  first,
-  last,
-}: {
-  range: ReportRange & { preset: Preset | null };
-  presets: readonly { value: Preset; label: string }[];
-  onChange: (next: ReportRange | { preset: Preset }) => void;
-  first?: IsoDate;
-  last?: IsoDate;
-}) {
+interface DatesFieldsProperties<Preset extends string> {
+  readonly range: ReportRange & { preset: Preset | null };
+  readonly presets: readonly { readonly value: Preset; readonly label: string }[];
+  readonly onChange: (next: ReportRange | { preset: Preset }) => void;
+  readonly first?: IsoDate;
+  readonly last?: IsoDate;
+}
+
+export function DatesFields<Preset extends string>({ range, presets, onChange, first, last }: DatesFieldsProperties<Preset>) {
   return (
     <>
       <Select<Preset | typeof CUSTOM>

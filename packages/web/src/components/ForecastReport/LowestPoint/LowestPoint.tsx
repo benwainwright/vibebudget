@@ -3,7 +3,11 @@ import { Muted } from '../../Muted/Muted.tsx';
 import { formatDate, money, dayMonth } from '../../../lib/format.ts';
 import { Alert, Flex } from 'antd';
 
-export function LowestPoint({ forecast }: { forecast: Forecast }) {
+interface LowestPointProperties {
+  readonly forecast: Forecast;
+}
+
+export function LowestPoint({ forecast }: LowestPointProperties) {
   const { lowest, firstShortDay, firstEmptyDay } = forecast;
   if (firstShortDay === null) {
     return (

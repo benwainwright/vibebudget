@@ -1,6 +1,6 @@
 import type { Kind, Step } from './types.ts';
 import { datesIn, joinWeeks } from './target-dates.ts';
-import { valueFor, formatMonth } from '@budget/core';
+import { formatMonth, groupBy, inTextOrder, type Month, valueFor } from '@budget/core';
 import { row } from './step-row.ts';
 
 export interface Section {
@@ -30,32 +30,37 @@ const ORDER = { payment: 1, target: 2, savings: 3 };
 const groupOf = ({ month, reason }: Step) =>
   reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month).length === 0) ? 'savings' : reason.kind;
 
-export function sections(steps: Step[]): Section[] {
-  const rank = (step: Step) => {
-    const group = groupOf(step);
-    return group === 'overfunded' ? '0' : group === 'overspend' ? '1' : `${step.month}${String(valueFor(ORDER, group))}`;
+type Group = ReturnType<typeof groupOf>;
+
+function rankOf(step: Step): string {
+  const group = groupOf(step);
+  if (group === 'overfunded') return '0';
+  return group === 'overspend' ? '1' : `${step.month}${String(valueFor(ORDER, group))}`;
+}
+
+function titleOf(group: Group, month: Month): string {
+  const name = formatMonth(month);
+  const titles: Record<Group, string> = {
+    overfunded: 'Took back from overfunded categories',
+    overspend: 'Covered overspending',
+    payment: `Scheduled payments in ${name}`,
+    target: `Targets for ${name}`,
+    savings: `Savings targets in ${name}`,
   };
-  const found: Section[] = [];
-  for (const step of joinWeeks(steps).toSorted((first, second) => rank(first).localeCompare(rank(second)))) {
-    const group = groupOf(step);
-    const key = rank(step);
-    let section = found.at(-1);
-    if (section?.key !== key) {
-      const month = formatMonth(step.month);
-      const title = valueFor(
-        {
-          overfunded: 'Took back from overfunded categories',
-          overspend: 'Covered overspending',
-          payment: `Scheduled payments in ${month}`,
-          target: `Targets for ${month}`,
-          savings: `Savings targets in ${month}`,
-        },
-        group,
-      );
-      section = { key, kind: step.reason.kind, title, why: valueFor(WHY, group), rows: [] };
-      found.push(section);
-    }
-    section.rows.push(row(step));
-  }
-  return found;
+  return valueFor(titles, group);
+}
+
+export function sections(steps: Step[]): Section[] {
+  const ranked = joinWeeks(steps).toSorted((first, second) => inTextOrder(rankOf(first), rankOf(second)));
+  return [...groupBy(ranked, rankOf)].map(([key, own]) => {
+    const [first] = own as [Step, ...Step[]];
+    const group = groupOf(first);
+    return {
+      key,
+      kind: first.reason.kind,
+      title: titleOf(group, first.month),
+      why: valueFor(WHY, group),
+      rows: own.map((step) => row(step)),
+    };
+  });
 }

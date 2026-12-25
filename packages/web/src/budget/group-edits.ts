@@ -1,0 +1,55 @@
+import { client } from '../api/client.ts';
+import { unwrap } from '../api/unwrap.ts';
+import { inOrder } from '../cache/lists.ts';
+import { temporaryId } from '../cache/temporary-id.ts';
+import type { OptimisticOptions } from '../queries/useOptimistic.ts';
+import { changeCategories } from './arrange-budget.ts';
+import { AFFECTED_BY_EDITS, AFFECTED_BY_REMOVALS, type Removal } from './category-edits.ts';
+
+interface GroupChanges {
+  readonly id: string;
+  readonly name?: string;
+  readonly potId?: string | null;
+}
+
+export const GROUP_ADDITION: OptimisticOptions<string, unknown> = {
+  mutationFn: (name) => unwrap(client.groups.$post({ json: { name } })),
+  affects: AFFECTED_BY_EDITS,
+  update: (queryClient, name) => {
+    const group = { id: temporaryId(), name, sortOrder: Number.MAX_SAFE_INTEGER, potId: null };
+    changeCategories(queryClient, (data) => ({ ...data, groups: [...data.groups, group] }));
+  },
+};
+
+export const GROUP_CHANGE: OptimisticOptions<GroupChanges, unknown> = {
+  mutationFn: ({ id, ...changes }) => unwrap(client.groups[':id'].$patch({ param: { id }, json: changes })),
+  affects: [...AFFECTED_BY_EDITS, ['pots']],
+  update: (queryClient, { id, ...changes }) => {
+    changeCategories(queryClient, (data) => ({
+      ...data,
+      groups: data.groups.map((group) => (group.id === id ? { ...group, ...changes } : group)),
+    }));
+  },
+};
+
+export const GROUP_REMOVAL: OptimisticOptions<Removal, unknown> = {
+  mutationFn: ({ id, moveTo }) => unwrap(client.groups[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
+  affects: AFFECTED_BY_REMOVALS,
+  update: (queryClient, { id }) => {
+    changeCategories(queryClient, (data) => ({
+      groups: data.groups.filter((group) => group.id !== id),
+      categories: data.categories.filter((category) => category.groupId !== id),
+    }));
+  },
+};
+
+export const GROUP_ORDER: OptimisticOptions<string[], unknown> = {
+  mutationFn: (ids) => unwrap(client.groups.order.$put({ json: { ids } })),
+  affects: AFFECTED_BY_EDITS,
+  update: (queryClient, ids) => {
+    changeCategories(queryClient, (data) => ({
+      ...data,
+      groups: inOrder(data.groups, ids).map((group, index) => ({ ...group, sortOrder: index + 1 })),
+    }));
+  },
+};

@@ -1,8 +1,7 @@
-import { useSearchParams } from 'react-router';
 import { Payees } from './Payees/Payees.tsx';
+import { usePayeesPage } from './usePayeesPage.ts';
 
 export function PayeesPage() {
-  const [parameters] = useSearchParams();
-  const linked = parameters.get('payee') ?? '';
+  const { linked } = usePayeesPage();
   return <Payees key={linked} linked={linked} />;
 }

@@ -1,10 +1,11 @@
-import { type Minor, type ScenarioOverlay, type Month, scenarioMonth, EMPTY_OVERLAY, formatMonth } from '@budget/core';
+import { type Minor, type ScenarioOverlay, type Month, formatMonth } from '@budget/core';
 import { money, shortMonth } from '../../../lib/format.ts';
 import type { Base } from '../scenario/scenario.ts';
-import { useState, useMemo, Fragment } from 'react';
+import { Fragment } from 'react';
 import { PlainButton } from '../../../components/PlainButton/PlainButton.tsx';
 import { RightOutlined, DownOutlined } from '@ant-design/icons';
 import { Amount } from '../../../components/Amount/Amount.tsx';
+import { useScenarioGrid } from './useScenarioGrid.ts';
 
 const brief = (amount: Minor) => money(amount).replace(/\.00$/, '');
 
@@ -17,37 +18,15 @@ interface CellInput {
   asked: boolean;
 }
 
-const inOrder = <T extends { sortOrder: number; name: string }>(items: readonly T[]) =>
-  items.toSorted((first, second) => first.sortOrder - second.sortOrder || first.name.localeCompare(second.name));
+export interface ScenarioGridProperties {
+  readonly base: Base;
+  readonly overlay: ScenarioOverlay;
+  readonly months: Month[];
+  readonly onOpen: (categoryId: string | null, month: Month) => void;
+}
 
-export function ScenarioGrid({
-  base,
-  overlay,
-  months,
-  onOpen,
-}: {
-  base: Base;
-  overlay: ScenarioOverlay;
-  months: Month[];
-  onOpen: (categoryId: string | null, month: Month) => void;
-}) {
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const real = useMemo(
-    () => months.map((month) => scenarioMonth({ base, overlay: EMPTY_OVERLAY, month, today: base.today })),
-    [base, months],
-  );
-  const planned = useMemo(() => months.map((month) => scenarioMonth({ base, overlay, month, today: base.today })), [base, overlay, months]);
-  const groups = inOrder(base.budget.groups)
-    .map((group) => ({
-      ...group,
-      categories: inOrder(base.budget.categories.filter((category) => category.groupId === group.id)),
-    }))
-    .filter((group) => group.categories.length > 0);
-  const toggle = (id: string) => {
-    const next = new Set(closed);
-    if (!next.delete(id)) next.add(id);
-    setClosed(next);
-  };
+export function ScenarioGrid({ base, overlay, months, onOpen }: ScenarioGridProperties) {
+  const { closed, real, planned, groups, toggle } = useScenarioGrid({ base, overlay, months });
 
   const cell = ({ id, name, index, need, was, asked }: CellInput) => {
     const month = months.at(index) as Month;

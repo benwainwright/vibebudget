@@ -1,8 +1,8 @@
+import { EditDialog } from './EditDialog/EditDialog.tsx';
+import { SplitDialog } from './SplitDialog/SplitDialog.tsx';
 import type { Transaction, Account, CategoryGroup, Category, Split } from '@budget/core';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
-import { SplitEditor } from '../SplitEditor/SplitEditor.tsx';
-import { transferTargets } from '../TransactionRow/transfer-targets.ts';
-import { EditTransactionForm } from '../EditTransactionForm/EditTransactionForm.tsx';
+
 import { RuleForm } from '../RuleForm/RuleForm.tsx';
 import { ruleFrom, scheduleFrom } from '../../lib/from-transaction.ts';
 import { WhyCategory } from '../WhyCategory/WhyCategory.tsx';
@@ -18,47 +18,37 @@ const TITLES = {
 
 export type DialogChoice = { kind: keyof typeof TITLES; transaction: Transaction } | null;
 
-export function TransactionDialog({
-  dialog,
-  accounts,
-  groups,
-  categories,
-  onSplit,
-  onDialog,
-  onClose,
-}: {
-  dialog: DialogChoice;
-  accounts: Account[] | undefined;
-  groups: CategoryGroup[];
-  categories: Category[];
-  onSplit: (id: string, splits: Split[]) => void;
-  onDialog: (dialog: DialogChoice) => void;
-  onClose: () => void;
-}) {
+export interface TransactionDialogProperties {
+  readonly dialog: DialogChoice;
+  readonly accounts: Account[] | undefined;
+  readonly groups: CategoryGroup[];
+  readonly categories: Category[];
+  readonly onSplit: (id: string, splits: Split[]) => void;
+  readonly onDialog: (dialog: DialogChoice) => void;
+  readonly onClose: () => void;
+}
+
+export function TransactionDialog({ dialog, accounts, groups, categories, onSplit, onDialog, onClose }: TransactionDialogProperties) {
   return (
     <SlideIn open={dialog !== null} onClose={onClose} title={dialog ? TITLES[dialog.kind] : ''} width={560}>
       {dialog?.kind === 'split' && (
-        <SplitEditor
+        <SplitDialog
           transaction={dialog.transaction}
           groups={groups}
           categories={categories}
-          transferAccounts={transferTargets(accounts, dialog.transaction.accountId)}
-          onSave={(splits) => {
-            onSplit(dialog.transaction.id, splits);
-            onClose();
-          }}
+          accounts={accounts}
+          onSplit={onSplit}
+          onClose={onClose}
         />
       )}
       {dialog?.kind === 'edit' && (
-        <EditTransactionForm
+        <EditDialog
           transaction={dialog.transaction}
-          accounts={accounts ?? []}
+          accounts={accounts}
           groups={groups}
           categories={categories}
-          onSplit={() => {
-            onDialog({ kind: 'split', transaction: dialog.transaction });
-          }}
-          onDone={onClose}
+          onDialog={onDialog}
+          onClose={onClose}
         />
       )}
       {dialog?.kind === 'rule' && <RuleForm rule={null} initial={ruleFrom(dialog.transaction)} onDone={onClose} />}

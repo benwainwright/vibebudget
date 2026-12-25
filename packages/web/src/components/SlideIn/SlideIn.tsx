@@ -1,30 +1,23 @@
-import { type ReactNode, type CSSProperties, useState } from 'react';
-import { Grid, Drawer, Typography } from 'antd';
+import { type ReactNode, type CSSProperties } from 'react';
+import { Drawer, Typography } from 'antd';
 import { KeptWhileClosing } from './KeptWhileClosing/KeptWhileClosing.tsx';
 import { definedOnly } from '@budget/core';
 import { Settled } from './useSettled.ts';
+import { useSlideIn } from './useSlideIn.ts';
 
-export function SlideIn({
-  open,
-  title,
-  onClose,
-  onClosed,
-  width = 420,
-  short = false,
-  bodyStyle,
-  children,
-}: {
-  open: boolean;
-  title: ReactNode;
-  onClose: () => void;
-  onClosed?: () => void;
-  width?: number | string;
-  short?: boolean;
-  bodyStyle?: CSSProperties;
-  children: ReactNode;
-}) {
-  const [settled, setSettled] = useState(false);
-  const isNarrow = Grid.useBreakpoint().md === false;
+interface SlideInProperties {
+  readonly open: boolean;
+  readonly title: ReactNode;
+  readonly onClose: () => void;
+  readonly onClosed?: () => void;
+  readonly width?: number | string;
+  readonly short?: boolean;
+  readonly bodyStyle?: CSSProperties;
+  readonly children: ReactNode;
+}
+
+export function SlideIn({ open, title, onClose, onClosed, width = 420, short = false, bodyStyle, children }: SlideInProperties) {
+  const { settled, setSettled, isNarrow } = useSlideIn();
   return (
     <Drawer
       open={open}

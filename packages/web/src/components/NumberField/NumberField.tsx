@@ -1,25 +1,20 @@
 import { type FieldProperties, Field } from '../Field/Field.tsx';
-import { useState } from 'react';
+
 import { InputNumber } from 'antd';
 import { definedOnly } from '@budget/core';
+import { useNumberField } from './useNumberField.ts';
 
-export function NumberField({
-  value,
-  onChange,
-  min,
-  max,
-  precision,
-  prefix,
-  ...field
-}: FieldProperties & {
-  value: number;
-  onChange: (value: number) => void;
-  min?: number;
-  max?: number;
-  precision?: number;
-  prefix?: string;
-}) {
-  const [typed, setTyped] = useState<number | null>(null);
+interface NumberFieldProperties extends FieldProperties {
+  readonly value: number;
+  readonly onChange: (value: number) => void;
+  readonly min?: number;
+  readonly max?: number;
+  readonly precision?: number;
+  readonly prefix?: string;
+}
+
+export function NumberField({ value, onChange, min, max, precision, prefix, ...field }: NumberFieldProperties) {
+  const { typed, setTyped } = useNumberField();
   return (
     <Field {...field}>
       {(id) => (

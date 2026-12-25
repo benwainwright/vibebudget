@@ -4,7 +4,14 @@ import { Muted } from '../../Muted/Muted.tsx';
 import { ResponsiveContainer } from 'recharts';
 import { HEIGHT } from '../chart-style.ts';
 
-export function Chart({ title, note, legend, children }: { title: string; note: string; legend?: ReactNode; children: ReactNode }) {
+interface ChartProperties {
+  readonly title: string;
+  readonly note: string;
+  readonly legend?: ReactNode;
+  readonly children: ReactNode;
+}
+
+export function Chart({ title, note, legend, children }: ChartProperties) {
   return (
     <Card size="small" styles={{ body: { padding: 16 } }}>
       <Flex vertical gap={12}>

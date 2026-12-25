@@ -1,7 +1,13 @@
 import type { RowContext } from '../row-context.ts';
 import { formatDate } from '../../../lib/format.ts';
 
-export function DateCells({ date, accountId, context }: { date: string; accountId: string; context: RowContext }) {
+interface DateCellsProperties {
+  readonly date: string;
+  readonly accountId: string;
+  readonly context: RowContext;
+}
+
+export function DateCells({ date, accountId, context }: DateCellsProperties) {
   return (
     <>
       <td className="c-date" style={{ whiteSpace: 'nowrap' }}>

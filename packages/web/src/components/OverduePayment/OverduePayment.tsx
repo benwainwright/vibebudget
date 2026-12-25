@@ -1,13 +1,18 @@
+import { SettlePanel } from './SettlePanel/SettlePanel.tsx';
 import type { ScheduledPayment } from '@budget/core';
-import { useState } from 'react';
+
 import { Button } from 'antd';
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { formatDate } from '../../lib/format.ts';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
-import { Settle } from './Settle/Settle.tsx';
 
-export function OverduePayment({ payment }: { payment: ScheduledPayment }) {
-  const [open, setOpen] = useState(false);
+import { useOverduePayment } from './useOverduePayment.ts';
+
+export interface OverduePaymentProperties {
+  readonly payment: ScheduledPayment;
+}
+
+export function OverduePayment({ payment }: OverduePaymentProperties) {
+  const { open, setOpen } = useOverduePayment();
   return (
     <>
       <Button
@@ -20,20 +25,7 @@ export function OverduePayment({ payment }: { payment: ScheduledPayment }) {
           setOpen(true);
         }}
       />
-      <SlideIn
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        title={`Overdue: ${payment.name}`}
-      >
-        <Settle
-          payment={payment}
-          onDone={() => {
-            setOpen(false);
-          }}
-        />
-      </SlideIn>
+      <SettlePanel open={open} setOpen={setOpen} payment={payment} />
     </>
   );
 }

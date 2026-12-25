@@ -9,7 +9,13 @@ export const STATUS = {
   failed: <Tag color="warning">Didn’t finish</Tag>,
 };
 
-export function Entry({ entry, open, onToggle }: { entry: HistoryEntry; open: boolean; onToggle: () => void }) {
+interface EntryProperties {
+  readonly entry: HistoryEntry;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+}
+
+export function Entry({ entry, open, onToggle }: EntryProperties) {
   const { icon, title, more, tag, details } = describe(entry);
   const row = (
     <>

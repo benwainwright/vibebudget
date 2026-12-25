@@ -5,7 +5,11 @@ import { formatDate, money } from '../../lib/format.ts';
 import { categoryName } from '../../lib/labels.ts';
 import { Muted } from '../Muted/Muted.tsx';
 
-export function ChangedNote({ payment }: { payment: ExpectedPayment }) {
+interface ChangedNoteProperties {
+  readonly payment: ExpectedPayment;
+}
+
+export function ChangedNote({ payment }: ChangedNoteProperties) {
   const categories = useCategories();
   const { date, due, amount, usual, splits } = payment;
   if (!isChanged(payment)) return null;

@@ -9,7 +9,11 @@ import { Muted } from '../../../components/Muted/Muted.tsx';
 import { formatDate } from '../../../lib/format.ts';
 import { PlainButton } from '../../../components/PlainButton/PlainButton.tsx';
 
-export function SettledByHand({ series }: { series: RecurringSummary }) {
+interface SettledByHandProperties {
+  readonly series: RecurringSummary;
+}
+
+export function SettledByHand({ series }: SettledByHandProperties) {
   const undo = useOptimistic({
     mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id: series.id, date } })),
     affects: SETTLING_AFFECTS,

@@ -10,17 +10,14 @@ function snoozeEffect(rule: TargetRule, month: Month): string {
     : 'The other months up to when it’s due make up the difference.';
 }
 
-export function Snooze({
-  month,
-  rule,
-  snoozed,
-  onChange,
-}: {
-  month: Month;
-  rule: TargetRule;
-  snoozed: boolean;
-  onChange: (isSnoozed: boolean) => void;
-}) {
+interface SnoozeProperties {
+  readonly month: Month;
+  readonly rule: TargetRule;
+  readonly snoozed: boolean;
+  readonly onChange: (isSnoozed: boolean) => void;
+}
+
+export function Snooze({ month, rule, snoozed, onChange }: SnoozeProperties) {
   return (
     <Flex vertical gap={8} align="flex-start" className="target-action">
       <Button

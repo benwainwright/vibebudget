@@ -1,4 +1,14 @@
-import { type TargetRule, isShortTarget, type Month, type IsoDate, targetDates, addDays, addMonths, formatMonth } from '@budget/core';
+import {
+  type TargetRule,
+  isShortTarget,
+  type Month,
+  type IsoDate,
+  targetDates,
+  addDays,
+  addMonths,
+  dayOfMonth,
+  formatMonth,
+} from '@budget/core';
 import { ordinal } from '../lib/describe-target.ts';
 import { money } from '../lib/format.ts';
 import type { Step } from './types.ts';
@@ -16,7 +26,7 @@ export function describeMonth(rule: TargetRule, month: Month): string {
   const due =
     dates.length > MOST_DATES
       ? `${String(dates.length)} times in ${name}`
-      : `on ${dates.map((date) => ordinal(Number(date.slice(8)))).join(', ')} of ${name}`;
+      : `on ${dates.map((date) => ordinal(dayOfMonth(date))).join(', ')} of ${name}`;
   return `${money(rule.amount * dates.length)} by the 1st of each month, due ${due}`;
 }
 
@@ -33,5 +43,5 @@ export function joinWeeks(steps: Step[]): Step[] {
     const goal = reason.rule.amount * datesIn(reason.rule, month).length;
     joined.set(key, first ? { ...first, amount: first.amount + amount } : { ...step, reason: { ...reason, goal } });
   }
-  return [...joined.values()];
+  return Array.from(joined, ([, step]) => step);
 }

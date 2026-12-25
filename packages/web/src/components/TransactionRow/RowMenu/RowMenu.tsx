@@ -2,7 +2,12 @@ import { type MenuProps, Button, Dropdown } from 'antd';
 import { useState, cloneElement } from 'react';
 import { MoreOutlined } from '@ant-design/icons';
 
-export function RowMenu({ label, items }: { label: string; items: NonNullable<MenuProps['items']> }) {
+interface RowMenuProperties {
+  readonly label: string;
+  readonly items: NonNullable<MenuProps['items']>;
+}
+
+export function RowMenu({ label, items }: RowMenuProperties) {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
   const button = <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={label} />;

@@ -4,7 +4,13 @@ import { Link } from 'react-router';
 import { payeeLink } from '../../../lib/search-link.ts';
 import { TeamOutlined } from '@ant-design/icons';
 
-export function PayeeName({ payee, listed, context }: { payee: string; listed: boolean; context: RowContext }) {
+interface PayeeNameProperties {
+  readonly payee: string;
+  readonly listed: boolean;
+  readonly context: RowContext;
+}
+
+export function PayeeName({ payee, listed, context }: PayeeNameProperties) {
   if (payee === '') return null;
   return (
     <span>

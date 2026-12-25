@@ -1,12 +1,15 @@
-import { useContext } from 'react';
-import { HandleContext, ListContext } from '../contexts.ts';
 import { Button } from 'antd';
 import { definedOnly } from '@budget/core';
 import { HolderOutlined } from '@ant-design/icons';
+import { useDragHandle } from './useDragHandle.ts';
 
-export function DragHandle({ name, disabled }: { name: string; disabled?: boolean }) {
-  const { id, attributes, listeners, setActivatorNodeRef } = useContext(HandleContext);
-  const { step } = useContext(ListContext)!;
+interface DragHandleProperties {
+  readonly name: string;
+  readonly disabled?: boolean;
+}
+
+export function DragHandle({ name, disabled }: DragHandleProperties) {
+  const { id, attributes, listeners, setActivatorNodeRef, step } = useDragHandle();
   return (
     <Button
       {...definedOnly({ ref: setActivatorNodeRef, disabled })}

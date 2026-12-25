@@ -1,28 +1,22 @@
+import { ConfirmLeaving } from './ConfirmLeaving/ConfirmLeaving.tsx';
 import type { Scenario } from '@budget/core';
-import { useState } from 'react';
+
 import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
 import { Loaded } from './Loaded/Loaded.tsx';
-import { ConfirmPanel } from '../../../components/ConfirmPanel/ConfirmPanel.tsx';
+
+import { useScenarioPanel } from './useScenarioPanel.ts';
 
 export const DEFAULT_MONTHS = 12;
 
-export function ScenarioPanel({
-  editing,
-  onClose,
-  onSaved,
-  onDeleted,
-}: {
-  editing: { scenario: Scenario | null } | null;
-  onClose: () => void;
-  onSaved: (id: string) => void;
-  onDeleted: () => void;
-}) {
-  const [changed, setChanged] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const close = () => {
-    setChanged(false);
-    onClose();
-  };
+export interface ScenarioPanelProperties {
+  readonly editing: { scenario: Scenario | null } | null;
+  readonly onClose: () => void;
+  readonly onSaved: (id: string) => void;
+  readonly onDeleted: () => void;
+}
+
+export function ScenarioPanel({ editing, onClose, onSaved, onDeleted }: ScenarioPanelProperties) {
+  const { changed, setChanged, leaving, setLeaving, close } = useScenarioPanel({ onClose });
   return (
     <>
       <SlideIn
@@ -52,19 +46,7 @@ export function ScenarioPanel({
           }}
         />
       </SlideIn>
-      <ConfirmPanel
-        open={leaving}
-        title="Leave without saving?"
-        confirmText="Leave"
-        cancelText="Keep editing"
-        danger
-        onConfirm={close}
-        onClose={() => {
-          setLeaving(false);
-        }}
-      >
-        The changes you’ve made to this scenario will be lost.
-      </ConfirmPanel>
+      <ConfirmLeaving leaving={leaving} close={close} setLeaving={setLeaving} />
     </>
   );
 }

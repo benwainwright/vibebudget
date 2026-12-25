@@ -1,14 +1,18 @@
+import { TagButtons } from './TagButtons/TagButtons.tsx';
 import type { Transaction } from '@budget/core';
 import type { RowContext } from '../row-context.ts';
 import { PayeeName } from '../PayeeName/PayeeName.tsx';
 import { CameAs } from '../CameAs/CameAs.tsx';
 import { ScheduleTag } from '../ScheduleTag/ScheduleTag.tsx';
 import { Muted } from '../../Muted/Muted.tsx';
-import { Typography, Flex, Tag } from 'antd';
-import { PlainButton } from '../../PlainButton/PlainButton.tsx';
-import { TagOutlined } from '@ant-design/icons';
+import { Typography } from 'antd';
 
-export function PayeeCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
+export interface PayeeCellProperties {
+  readonly transaction: Transaction;
+  readonly context: RowContext;
+}
+
+export function PayeeCell({ transaction, context }: PayeeCellProperties) {
   return (
     <td className="c-payee">
       <PayeeName payee={transaction.payee} listed context={context} />
@@ -28,23 +32,7 @@ export function PayeeCell({ transaction, context }: { transaction: Transaction; 
           {transaction.note}
         </Typography.Text>
       )}
-      {transaction.tags.length > 0 && (
-        <Flex gap={4} wrap style={{ marginTop: 2 }}>
-          {transaction.tags.map((name) => (
-            <PlainButton
-              key={name}
-              aria-label={`Show transactions tagged ${name}`}
-              onClick={() => {
-                context.onTag(name);
-              }}
-            >
-              <Tag color="blue" icon={<TagOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
-                {name}
-              </Tag>
-            </PlainButton>
-          ))}
-        </Flex>
-      )}
+      <TagButtons transaction={transaction} context={context} />
     </td>
   );
 }

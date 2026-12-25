@@ -1,13 +1,16 @@
 import { type BudgetGroupLine, valueFor, type BudgetCategoryLine, currentMonth, billsShort } from '@budget/core';
 import { targetToGo } from './budget-groups.ts';
 
+function withoutHidden(group: BudgetGroupLine): BudgetGroupLine {
+  const categories = group.categories.filter((category) => !category.hidden);
+  const total = (of: 'assigned' | 'activity' | 'available') => categories.reduce((sum, category) => sum + valueFor(category, of), 0);
+  return { ...group, categories, assigned: total('assigned'), activity: total('activity'), available: total('available') };
+}
+
+const hasSomethingShown = ({ categories }: BudgetGroupLine) => categories.length === 0 || categories.some((category) => !category.hidden);
+
 export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
-  return groups.flatMap((group) => {
-    const categories = group.categories.filter((category) => !category.hidden);
-    if (categories.length === 0 && group.categories.length > 0) return [];
-    const total = (of: 'assigned' | 'activity' | 'available') => categories.reduce((sum, category) => sum + valueFor(category, of), 0);
-    return [{ ...group, categories, assigned: total('assigned'), activity: total('activity'), available: total('available') }];
-  });
+  return groups.filter((group) => hasSomethingShown(group)).map((group) => withoutHidden(group));
 }
 
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {

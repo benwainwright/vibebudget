@@ -3,17 +3,14 @@ import { Field } from '../../Field/Field.tsx';
 import { money } from '../../../lib/format.ts';
 import { PotSelect, potProblem } from '../../PotSelect/PotSelect.tsx';
 
-export function PotField({
-  name,
-  value,
-  groupPotId = null,
-  onChange,
-}: {
-  name: string;
-  value: string | null;
-  groupPotId?: string | null | undefined;
-  onChange: (potId: string | null) => void;
-}) {
+interface PotFieldProperties {
+  readonly name: string;
+  readonly value: string | null;
+  readonly groupPotId?: string | null | undefined;
+  readonly onChange: (potId: string | null) => void;
+}
+
+export function PotField({ name, value, groupPotId = null, onChange }: PotFieldProperties) {
   const status = usePots().data;
   if (!status?.settings.accountId) return null;
   const groupPot = status.pots.find((pot) => pot.id === groupPotId)?.name;

@@ -1,16 +1,16 @@
 import type { Month, TargetRule, Minor } from '@budget/core';
 
 export interface Properties {
-  name: string;
-  month: Month;
-  rule: TargetRule | null;
-  need: Minor | null;
-  funded: Minor;
-  setHere: boolean;
-  before: TargetRule | null;
-  snoozed: boolean;
-  disabled?: boolean;
-  onSave: (rule: TargetRule | null) => void;
-  onReset: (before: TargetRule) => void;
-  onSnooze: (isSnoozed: boolean) => void;
+  readonly name: string;
+  readonly month: Month;
+  readonly rule: TargetRule | null;
+  readonly need: Minor | null;
+  readonly funded: Minor;
+  readonly setHere: boolean;
+  readonly before: TargetRule | null;
+  readonly snoozed: boolean;
+  readonly disabled?: boolean | undefined;
+  readonly onSave: (rule: TargetRule | null) => void;
+  readonly onReset: (before: TargetRule) => void;
+  readonly onSnooze: (isSnoozed: boolean) => void;
 }

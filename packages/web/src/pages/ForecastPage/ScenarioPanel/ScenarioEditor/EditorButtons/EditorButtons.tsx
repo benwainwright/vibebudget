@@ -1,0 +1,29 @@
+import { Flex, Button } from 'antd';
+import type { useScenarioEditor } from '../useScenarioEditor.ts';
+import type { ScenarioEditorProperties } from '../ScenarioEditor.tsx';
+
+type EditorButtonsProperties = Readonly<
+  Pick<ReturnType<typeof useScenarioEditor>, 'setDeleting' | 'save' | 'submit'> & Pick<ScenarioEditorProperties, 'scenario' | 'onClose'>
+>;
+
+export function EditorButtons({ setDeleting, save, submit, scenario, onClose }: EditorButtonsProperties) {
+  return (
+    <Flex gap={8} justify="end" className="scenario-actions">
+      {scenario && (
+        <Button
+          danger
+          onClick={() => {
+            setDeleting(true);
+          }}
+          style={{ marginRight: 'auto' }}
+        >
+          Delete
+        </Button>
+      )}
+      <Button onClick={onClose}>Cancel</Button>
+      <Button type="primary" loading={save.isPending} onClick={submit}>
+        Save scenario
+      </Button>
+    </Flex>
+  );
+}

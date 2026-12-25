@@ -1,15 +1,17 @@
 import { type FieldProperties, Field } from '../Field/Field.tsx';
-import { usePayees } from '../../queries/use-queries.ts';
+
 import { AutoComplete } from 'antd';
 import { TRANSFER_PAYEE } from '@budget/core';
+import { usePayeeField } from './usePayeeField.ts';
 
-export function PayeeField({
-  value,
-  onChange,
-  placeholder,
-  ...field
-}: FieldProperties & { value: string; onChange: (value: string) => void; placeholder?: string }) {
-  const payees = usePayees();
+interface PayeeFieldProperties extends FieldProperties {
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly placeholder?: string;
+}
+
+export function PayeeField({ value, onChange, placeholder, ...field }: PayeeFieldProperties) {
+  const { payees } = usePayeeField();
   return (
     <Field {...field}>
       {(id) => (

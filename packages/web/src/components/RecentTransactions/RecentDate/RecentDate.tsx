@@ -1,6 +1,10 @@
 import { formatDate } from '../../../lib/format.ts';
 
-export function RecentDate({ date }: { date: string }) {
+interface RecentDateProperties {
+  readonly date: string;
+}
+
+export function RecentDate({ date }: RecentDateProperties) {
   const full = formatDate(date);
   const year = full.lastIndexOf(' ');
   return (

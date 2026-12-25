@@ -15,10 +15,9 @@ export const sortParameters = (filters: TransactionFilters) =>
   isNewestFirst(filters) ? {} : { sort: filters.sort ?? 'date', order: filters.order ?? 'desc' };
 
 export const normalise = (filters: TransactionFilters): TransactionFilters => {
-  const { accountId, q: query } = filters;
   return {
-    ...(accountId && { accountId }),
-    ...(query && { q: query }),
+    ...(filters.accountId && { accountId: filters.accountId }),
+    ...(filters.q && { q: filters.q }),
     ...sortParameters(filters),
   };
 };

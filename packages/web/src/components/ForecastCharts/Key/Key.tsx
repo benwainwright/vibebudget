@@ -1,17 +1,14 @@
 import type { ReactNode } from 'react';
 import { Flex } from 'antd';
 
-export const Key = ({
-  colour,
-  dot = false,
-  dashed = false,
-  children,
-}: {
-  colour: string;
-  dot?: boolean;
-  dashed?: boolean;
-  children: ReactNode;
-}) => (
+interface KeyProperties {
+  readonly colour: string;
+  readonly dot?: boolean;
+  readonly dashed?: boolean;
+  readonly children: ReactNode;
+}
+
+export const Key = ({ colour, dot = false, dashed = false, children }: KeyProperties) => (
   <Flex align="center" gap={6}>
     <span
       aria-hidden

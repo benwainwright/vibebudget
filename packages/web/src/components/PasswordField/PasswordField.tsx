@@ -2,17 +2,14 @@ import { Field } from '../Field/Field.tsx';
 import { MIN_PASSWORD_LENGTH } from '@budget/core';
 import { Input } from 'antd';
 
-export function PasswordField({
-  label,
-  value,
-  onChange,
-  isNew = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  isNew?: boolean;
-}) {
+interface PasswordFieldProperties {
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly isNew?: boolean;
+}
+
+export function PasswordField({ label, value, onChange, isNew = false }: PasswordFieldProperties) {
   return (
     <Field label={label} required description={isNew && `At least ${String(MIN_PASSWORD_LENGTH)} characters`}>
       {(id) => (

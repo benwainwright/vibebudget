@@ -1,6 +1,7 @@
+import { Loading } from '../../components/Loading/Loading.tsx';
 import { useParams } from 'react-router';
 import { useAccounts, useCategories } from '../../queries/use-queries.ts';
-import { Alert, Flex, Spin, Typography } from 'antd';
+import { Alert, Flex, Typography } from 'antd';
 import { Muted } from '../../components/Muted/Muted.tsx';
 import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
 import { Amount } from '../../components/Amount/Amount.tsx';
@@ -14,11 +15,7 @@ export function PotPage() {
 
   if (accounts.error) return <Alert type="error" title={accounts.error.message} />;
   if (!accounts.data) {
-    return (
-      <Flex justify="center">
-        <Spin size="small" />
-      </Flex>
-    );
+    return <Loading />;
   }
   const pot = accounts.data.find((account) => account.pot?.accountId === accountId && account.pot.potId === potId);
   if (!pot) return <Muted>This pot’s transactions show here after its account next syncs with the bank.</Muted>;

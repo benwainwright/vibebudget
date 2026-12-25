@@ -1,50 +1,33 @@
-import { type Properties, CategorySelect } from '../CategorySelect/CategorySelect.tsx';
-import type { Account } from '@budget/core';
-import { useState } from 'react';
-import { categoryName } from '../../lib/labels.ts';
+import { CategorySelect } from '../CategorySelect/CategorySelect.tsx';
+import { useLazyCategorySelect, type LazyCategorySelectProperties } from './useLazyCategorySelect.ts';
 
-export function LazyCategorySelect({
-  accounts,
-  ...properties
-}: Properties & {
-  accounts: Account[] | undefined;
-  onSplit?: () => void;
-}) {
-  const [active, setActive] = useState(false);
+export function LazyCategorySelect(properties: LazyCategorySelectProperties) {
+  const { active, name, open, close, change, split } = useLazyCategorySelect(properties);
+  const { label, value, groups, categories, transferAccounts } = properties;
   if (active) {
     return (
       <CategorySelect
-        {...properties}
-        onSplit={
-          properties.onSplit &&
-          (() => {
-            setActive(false);
-            properties.onSplit?.();
-          })
-        }
+        label={label}
+        value={value}
+        groups={groups}
+        categories={categories}
+        transferAccounts={transferAccounts}
+        onSplit={split}
         opened
         offerNone
-        onClose={() => {
-          setActive(false);
-        }}
-        onChange={(categoryId) => {
-          setActive(false);
-          properties.onChange(categoryId);
-        }}
+        onClose={close}
+        onChange={change}
       />
     );
   }
-  const name = properties.value === null ? '' : categoryName({ categoryId: properties.value, categories: properties.categories, accounts });
   return (
     <input
-      aria-label={properties.label}
+      aria-label={label}
       placeholder="Uncategorised"
       value={name}
       readOnly
-      className={properties.value === null ? 'cell-field cell-field-error' : 'cell-field'}
-      onFocus={() => {
-        setActive(true);
-      }}
+      className={value === null ? 'cell-field cell-field-error' : 'cell-field'}
+      onFocus={open}
     />
   );
 }

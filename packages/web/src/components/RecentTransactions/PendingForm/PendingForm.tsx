@@ -1,36 +1,25 @@
 import type { PendingTransaction, CategoryGroup, Category, Account } from '@budget/core';
 import type { TransactionActions } from '../../TransactionRow/useTransactionActions.ts';
-import { toChoice, fromChoice } from '../../CategorySelect/category-options.tsx';
-import { useState, type FormEvent } from 'react';
+
 import { Flex, Typography, Button } from 'antd';
 import { formatDate } from '../../../lib/format.ts';
 import { Amount } from '../../Amount/Amount.tsx';
 import { CategorySelect } from '../../CategorySelect/CategorySelect.tsx';
 import { transferTargets } from '../../TransactionRow/transfer-targets.ts';
 import { Muted } from '../../Muted/Muted.tsx';
+import { usePendingForm } from './usePendingForm.ts';
 
-export function PendingForm({
-  payment,
-  groups,
-  categories,
-  accounts,
-  actions,
-  onDone,
-}: {
-  payment: PendingTransaction;
-  groups: CategoryGroup[];
-  categories: Category[];
-  accounts: Account[] | undefined;
-  actions: TransactionActions;
-  onDone: () => void;
-}) {
-  const before = toChoice(payment.categoryId, payment.transferAccountId);
-  const [choice, setChoice] = useState(before);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (choice !== before) actions.categorisePending(payment, fromChoice(choice));
-    onDone();
-  };
+export interface PendingFormProperties {
+  readonly payment: PendingTransaction;
+  readonly groups: CategoryGroup[];
+  readonly categories: Category[];
+  readonly accounts: Account[] | undefined;
+  readonly actions: TransactionActions;
+  readonly onDone: () => void;
+}
+
+export function PendingForm({ payment, groups, categories, accounts, actions, onDone }: PendingFormProperties) {
+  const { choice, setChoice, submit } = usePendingForm({ payment, actions, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit pending payment">
       <Flex vertical gap={16}>

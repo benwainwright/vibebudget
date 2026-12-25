@@ -10,7 +10,7 @@ export type Editing =
   | { kind: 'hidden' };
 
 export interface FormProperties {
-  data: CategoriesData;
-  edits: CategoryEdits;
-  onClose: () => void;
+  readonly data: CategoriesData;
+  readonly edits: CategoryEdits;
+  readonly onClose: () => void;
 }

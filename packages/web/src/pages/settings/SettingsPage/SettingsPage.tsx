@@ -1,12 +1,12 @@
-import { useSettingsSections } from '../useSettingsSections.ts';
 import { Flex, Card, Typography } from 'antd';
 import { PageHeader } from '../../../components/PageHeader/PageHeader.tsx';
 import { Link } from 'react-router';
 import { Muted } from '../../../components/Muted/Muted.tsx';
 import { RightOutlined } from '@ant-design/icons';
+import { useSettingsPage } from './useSettingsPage.ts';
 
 export function SettingsPage() {
-  const sections = useSettingsSections();
+  const { sections } = useSettingsPage();
   return (
     <Flex vertical gap={16} style={{ maxWidth: 720 }}>
       <PageHeader title="Settings" />

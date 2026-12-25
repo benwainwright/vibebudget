@@ -1,5 +1,5 @@
 import type { Transaction } from '@budget/core';
-import type { ValueField } from './suggest.ts';
+import type { ValueField } from './types.ts';
 import { usePayees, useCategories, useAccounts, useTags, useRecurring } from '../../queries/use-queries.ts';
 import { searchValues } from './search-values.ts';
 

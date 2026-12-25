@@ -3,19 +3,15 @@ import { Switch } from 'antd';
 import { definedOnly } from '@budget/core';
 import { Muted } from '../Muted/Muted.tsx';
 
-export function SwitchField({
-  label,
-  description,
-  checked,
-  onChange,
-  disabled,
-}: {
-  label: ReactNode;
-  description?: ReactNode;
-  checked: boolean;
-  onChange: (isChecked: boolean) => void;
-  disabled?: boolean;
-}) {
+interface SwitchFieldProperties {
+  readonly label: ReactNode;
+  readonly description?: ReactNode;
+  readonly checked: boolean;
+  readonly onChange: (isChecked: boolean) => void;
+  readonly disabled?: boolean;
+}
+
+export function SwitchField({ label, description, checked, onChange, disabled }: SwitchFieldProperties) {
   const id = useId();
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>

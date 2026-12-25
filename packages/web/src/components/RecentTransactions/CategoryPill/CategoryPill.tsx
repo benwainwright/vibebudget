@@ -3,15 +3,13 @@ import { PanelLink } from '../../PanelLink/PanelLink.tsx';
 import { Tag } from 'antd';
 import { splitNames, categoryName } from '../../../lib/labels.ts';
 
-export function CategoryPill({
-  item,
-  categories,
-  accounts,
-}: {
-  item: RecentTransaction;
-  categories: Category[];
-  accounts: Account[] | undefined;
-}) {
+interface CategoryPillProperties {
+  readonly item: RecentTransaction;
+  readonly categories: Category[];
+  readonly accounts: Account[] | undefined;
+}
+
+export function CategoryPill({ item, categories, accounts }: CategoryPillProperties) {
   if (item.categoryId === null) {
     return (
       <PanelLink to={`/categorise/${encodeURIComponent(recentKey(item))}`} aria-label={`Categorise ${item.payee}`}>

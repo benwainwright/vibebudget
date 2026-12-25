@@ -4,7 +4,11 @@ import { Spin, Alert, Flex, Button } from 'antd';
 import { wasSentToMonzo } from '../../../lib/sent-to-monzo.ts';
 import { Muted } from '../../../components/Muted/Muted.tsx';
 
-export function SignIn({ quiet }: { quiet: boolean }) {
+interface SignInProperties {
+  readonly quiet: boolean;
+}
+
+export function SignIn({ quiet }: SignInProperties) {
   const status = useBankStatus();
   const [starting, setStarting] = useState(false);
   if (!status.data) return <Spin />;

@@ -1,223 +1,46 @@
-import { lazy, Suspense } from 'react';
-import { dayMonth, shortMonth, money, days } from '../../lib/format.ts';
-import { type Scenario, toIsoDate } from '@budget/core';
-import { useSearchParams } from 'react-router';
-import { forecastRange, type ForecastPreset, FORECAST_PRESETS, lastForecastDay } from '../../lib/forecast-range.ts';
-import { Grid, Flex, Alert, Spin, Tag } from 'antd';
-import { useForecast } from '../../queries/use-queries.ts';
-import type { ReportRange } from '../../lib/report-range.ts';
+import { Loading } from '../Loading/Loading.tsx';
+import { BalanceNote } from './BalanceNote/BalanceNote.tsx';
+import { Ledger } from './Ledger/Ledger.tsx';
+
+import { MonthTable } from './MonthTable/MonthTable.tsx';
+
+import { LazyCharts } from './LazyCharts/LazyCharts.tsx';
+import { ForecastDates } from './ForecastDates/ForecastDates.tsx';
+
+import { type Scenario } from '@budget/core';
+
+import { Flex, Alert } from 'antd';
+
 import { Muted } from '../Muted/Muted.tsx';
-import { DatesFields } from '../DatesFields/DatesFields.tsx';
+
 import { BudgetBalance } from '../BudgetBalance/BudgetBalance.tsx';
 import { LowestPoint } from './LowestPoint/LowestPoint.tsx';
-import { ErrorBoundary } from '../ErrorBoundary/ErrorBoundary.tsx';
-import { Failed } from '../Failed/Failed.tsx';
-import { Amount } from '../Amount/Amount.tsx';
-import { SetAside } from './SetAside/SetAside.tsx';
-import { SpentReason } from './SpentReason/SpentReason.tsx';
 
-const ForecastCharts = lazy(() => import('../ForecastCharts/ForecastCharts.tsx'));
+import { useForecastReport } from './useForecastReport.ts';
 
-const ledgerDay = (date: string, from: string) =>
-  date.slice(0, 4) === from.slice(0, 4) ? dayMonth(date) : `${dayMonth(date)} ${date.slice(2, 4)}`;
+export interface ForecastReportProperties {
+  readonly scenario: Scenario | null;
+}
 
-export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
-  const [parameters, setParameters] = useSearchParams();
-  const range = forecastRange(parameters);
-  const isNarrow = Grid.useBreakpoint().sm === false;
-  const report = useForecast({
-    ...(range.preset ? { months: range.preset } : { from: range.from, to: range.to }),
-    ...(scenario && { scenario: scenario.id }),
-  });
-  const data = report.data;
-  const show = (next: ReportRange | { preset: ForecastPreset }) => {
-    const updated = new URLSearchParams(parameters);
-    for (const key of ['months', 'start', 'end']) updated.delete(key);
-    if ('preset' in next) updated.set('months', next.preset);
-    else {
-      updated.set('start', next.from);
-      updated.set('end', next.to);
-    }
-    setParameters(updated, { replace: true });
-  };
+export function ForecastReport({ scenario }: ForecastReportProperties) {
+  const { range, isNarrow, report, data, show } = useForecastReport({ scenario });
   return (
     <Flex vertical gap={16}>
-      <Flex justify="space-between" align="center" gap={12} wrap>
-        <Muted>
-          What you’d have on hand each day if every scheduled payment in and out happens on time, each income is shared out with auto budget
-          when it comes in, and each target spends as much as it has by the day it’s due. Longer targets put away their share each month,
-          which counts as spent, so the target itself falling due isn’t listed.
-        </Muted>
-        <Flex gap={8} align="center" wrap>
-          <DatesFields range={range} presets={FORECAST_PRESETS} onChange={show} first={toIsoDate(new Date())} last={lastForecastDay()} />
-        </Flex>
-      </Flex>
+      <ForecastDates range={range} show={show} />
       {report.error && <Alert type="error" title={report.error.message} />}
-      {report.isPending && (
-        <Flex justify="center">
-          <Spin size="small" />
-        </Flex>
-      )}
+      {report.isPending && <Loading />}
       {data && (
         <>
           <BudgetBalance funding={data.funding} subject={scenario ? `“${scenario.name}”` : undefined} />
           <LowestPoint forecast={data} />
-          <ErrorBoundary fallback={<Failed title="The graphs couldn’t be shown" />}>
-            <Suspense
-              fallback={
-                <Flex justify="center">
-                  <Spin size="small" />
-                </Flex>
-              }
-            >
-              <ForecastCharts forecast={data} />
-            </Suspense>
-          </ErrorBoundary>
-          <div className="app-table-wrap">
-            <table className="app-table" style={{ minWidth: 720 }} aria-label="Forecast by month">
-              <thead>
-                <tr>
-                  <th className="sticky-left">Month</th>
-                  <th className="num">Start</th>
-                  <th className="num">Coming in</th>
-                  <th className="num">Going out</th>
-                  <th className="num">Not funded</th>
-                  <th className="num">End</th>
-                  <th className="num">Set aside</th>
-                  <th className="num">Lowest</th>
-                  <th className="num">Buffer built</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.months.map((month) => (
-                  <tr key={month.month} data-testid={`month-${month.month}`}>
-                    <td className="sticky-left">{shortMonth(month.month)}</td>
-                    <td className="num">
-                      <Amount value={month.opening} />
-                    </td>
-                    <td className="num">{money(month.income)}</td>
-                    <td className="num">{money(-month.bills)}</td>
-                    <td className="num">
-                      {month.unfunded > 0 ? money(month.unfunded) : '–'}
-                      {month.alreadySpent > 0 && (
-                        <>
-                          {' '}
-                          <Muted small>{money(month.alreadySpent)} already spent</Muted>
-                        </>
-                      )}
-                    </td>
-                    <td className="num">
-                      <Amount value={month.closing} strong />
-                    </td>
-                    <td className="num">{month.setAside > 0 ? money(month.setAside) : '–'}</td>
-                    <td className="num">
-                      <Amount value={month.lowest.balance} /> <Muted small>{dayMonth(month.lowest.date)}</Muted>
-                    </td>
-                    <td className="num">{month.growth === null ? '–' : <Amount value={month.growth} />}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <LazyCharts data={data} />
+          <MonthTable data={data} />
           {data.events.length === 0 ? (
             <Muted>Nothing is expected in or out in this time. Add schedules or targets to see them here.</Muted>
           ) : (
-            <div className="app-table-wrap">
-              <table className="app-table ledger" aria-label="Ledger">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Payment</th>
-                    <th className="num">Amount</th>
-                    {!isNarrow && <th className="num">Age of money</th>}
-                    <th className="num">On hand</th>
-                    {!isNarrow && <th className="num">Set aside</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr data-testid="ledger-opening">
-                    <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(data.from)}</td>
-                    <td>In your accounts</td>
-                    <td className="num" />
-                    {!isNarrow && <td />}
-                    <td className="num">
-                      <Amount value={data.opening} />
-                    </td>
-                    {!isNarrow && <td className="num">–</td>}
-                  </tr>
-                  {data.setAside > 0 && (
-                    <tr data-testid="ledger-set-aside">
-                      <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(data.from)}</td>
-                      <td>Already set aside for longer targets</td>
-                      <td className="num">
-                        <Amount value={-data.setAside} />
-                      </td>
-                      {!isNarrow && <td />}
-                      <td className="num">
-                        <Amount value={data.opening - data.setAside} />
-                        {isNarrow && <SetAside amount={data.setAside} />}
-                      </td>
-                      {!isNarrow && <td className="num">{money(data.setAside)}</td>}
-                    </tr>
-                  )}
-                  {data.events.map((event, index) => (
-                    <tr
-                      key={index}
-                      data-testid={`event-${event.name}-${event.date}`}
-                      style={
-                        data.shortPayments.some((short) => short.date === event.date && short.name === event.name)
-                          ? { background: '#fff1f0' }
-                          : undefined
-                      }
-                    >
-                      <td style={{ whiteSpace: 'nowrap' }}>{ledgerDay(event.date, data.from)}</td>
-                      <td>
-                        {event.name} {event.late && <Tag color="orange">Late</Tag>}
-                        {event.kind === 'target' && <Tag>Target</Tag>}
-                        {event.kind === 'saving' && <Tag color="blue">{event.amount > 0 ? 'Taken back from saving' : 'Saving'}</Tag>}
-                        {event.fromSetAside > 0 && <Tag color="blue">{money(event.fromSetAside)} more from set aside</Tag>}
-                        {event.target !== null && (event.funded as number) < -event.target && (
-                          <Tag color="orange">
-                            {money(event.funded as number)} of {money(-event.target)} funded
-                          </Tag>
-                        )}
-                        {event.kind === 'scheduled' && event.short > 0 && <Tag color="orange">{money(event.short)} not funded</Tag>}
-                        <SpentReason event={event} />
-                        {isNarrow && event.age !== null && (
-                          <div>
-                            <Muted small>{days(event.age)} old</Muted>
-                          </div>
-                        )}
-                      </td>
-                      <td className="num">
-                        <Amount value={event.amount} />
-                      </td>
-                      {!isNarrow && <td className="num">{event.age !== null && <Muted>{days(event.age)}</Muted>}</td>}
-                      <td className="num">
-                        <Amount value={event.balance} />
-                        {isNarrow && event.setAside > 0 && <SetAside amount={event.setAside} />}
-                      </td>
-                      {!isNarrow && <td className="num">{event.setAside > 0 ? money(event.setAside) : '–'}</td>}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Ledger isNarrow={isNarrow} data={data} />
           )}
-          <Muted small>
-            The budget balances when every target and payment in the next 12 months is funded by the day it’s due, and the trend in the
-            lowest on hand each month over those 12 months is flat or rising, to the nearest pound a month. That’s whichever dates are shown
-            here. The trend and its graph start next month, as part of this one has gone, and the trend leaves out a last month that’s only
-            partly shown. A longer target’s share still counts if it’s made up later the same month, and so does what a target has already
-            spent. Starts from the balances of your accounts on the budget, less what’s already set aside for longer targets: those that
-            come round less than monthly, or only once. Their share for each month goes on the day of the month they’re due. Once put away
-            it’s never on hand again, so a payment made with it is listed only for what it doesn’t cover. What’s set aside drops when a
-            longer target falls due, as that money is then spent. Scheduled payments that are overdue are expected today. A category with
-            schedules spends only those, so its target isn’t counted twice. Ready to Assign is shared out today, as auto budget would. A
-            target is short because of spending when its category has already spent money meant for that date. Money’s age counts from the
-            day it was budgeted, or put away for longer targets. For money budgeted before those days were recorded, it counts from the 1st
-            of the month it was for.
-          </Muted>
+          <BalanceNote />
         </>
       )}
     </Flex>

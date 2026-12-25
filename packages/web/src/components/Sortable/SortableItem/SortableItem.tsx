@@ -1,15 +1,16 @@
 import type { ReactNode, HTMLAttributes } from 'react';
-import { useItem } from '../useSortableItem.ts';
-import { HandleContext } from '../contexts.ts';
 
-export function SortableItem({
-  id,
-  disabled,
-  children,
-  style,
-  ...rest
-}: { id: string; disabled?: boolean; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {
-  const { handle, ref, props } = useItem({ id, style, disabled });
+import { HandleContext } from '../contexts.ts';
+import { useSortableItem } from './useSortableItem.ts';
+
+export interface SortableItemProperties extends HTMLAttributes<HTMLDivElement> {
+  readonly id: string;
+  readonly disabled?: boolean | undefined;
+  readonly children: ReactNode;
+}
+
+export function SortableItem({ id, disabled, children, style, ...rest }: Readonly<SortableItemProperties>) {
+  const { handle, ref, props } = useSortableItem({ id, disabled, style });
   return (
     <HandleContext.Provider value={handle}>
       <div ref={ref} {...rest} {...props}>

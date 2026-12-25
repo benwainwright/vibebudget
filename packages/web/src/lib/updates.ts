@@ -2,9 +2,8 @@ const FILES = /\/assets\/[^"' )]+\.js/g;
 
 function isBusy(): boolean {
   const field = document.activeElement;
-  return field instanceof HTMLElement && field.matches('input, textarea, select, [contenteditable]')
-    ? true
-    : document.querySelector('.ant-drawer-open') !== null;
+  const isTyping = field instanceof HTMLElement && field.matches('input, textarea, select, [contenteditable]');
+  return isTyping || document.querySelector('.ant-drawer-open') !== null;
 }
 
 async function fetchNewestPageOrNothingWhenOffline(): Promise<string> {
@@ -19,7 +18,8 @@ async function fetchNewestPageOrNothingWhenOffline(): Promise<string> {
 export function watchForUpdates(running: string, reload: () => void): () => void {
   const check = async () => {
     if (document.visibilityState !== 'visible' || isBusy()) return;
-    const files: string[] = (await fetchNewestPageOrNothingWhenOffline()).match(FILES) ?? [];
+    const page = await fetchNewestPageOrNothingWhenOffline();
+    const files: string[] = page.match(FILES) ?? [];
     if (files.length > 0 && !files.includes(running) && !isBusy()) reload();
   };
   const onVisible = () => void check();

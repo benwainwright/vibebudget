@@ -1,6 +1,7 @@
-import { usePots, useAccounts } from '../../queries/use-queries.ts';
+import { usePots } from '../../queries/use-queries.ts';
 import { Select } from 'antd';
 import { definedOnly } from '@budget/core';
+import { usePotSelect } from './usePotSelect.ts';
 
 export type PotStatus = NonNullable<ReturnType<typeof usePots>['data']>;
 
@@ -9,30 +10,19 @@ export function potProblem(status: PotStatus): string | null {
   return status.pots.length === 0 ? 'No pots found' : null;
 }
 
-export function PotSelect({
-  id,
-  label,
-  value,
-  placeholder,
-  pots,
-  problem = null,
-  size = 'small',
-  onChange,
-}: {
-  id?: string;
-  label: string;
-  value: string | null;
-  placeholder: string;
-  pots: PotStatus['pots'];
-  problem?: string | null;
-  size?: 'small' | 'middle';
-  onChange: (potId: string | null) => void;
-}) {
-  const spent = new Set(
-    useAccounts()
-      .data?.filter((account) => account.pot?.spentOn)
-      .map((account) => account.pot?.potId),
-  );
+interface PotSelectProperties {
+  readonly id?: string;
+  readonly label: string;
+  readonly value: string | null;
+  readonly placeholder: string;
+  readonly pots: PotStatus['pots'];
+  readonly problem?: string | null;
+  readonly size?: 'small' | 'middle';
+  readonly onChange: (potId: string | null) => void;
+}
+
+export function PotSelect({ id, label, value, placeholder, pots, problem = null, size = 'small', onChange }: PotSelectProperties) {
+  const { spent } = usePotSelect();
   return (
     <Select
       {...definedOnly({

@@ -1,0 +1,46 @@
+.query-input {
+  position: relative;
+}
+
+.query-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.query-box {
+  position: relative;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+}
+
+.query-popups {
+  position: absolute;
+  z-index: 1050;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.query-suggestions {
+  margin: 0;
+  list-style: none;
+  min-width: 280px;
+  max-width: 100%;
+}
+
+.query-suggestion {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 4px 8px;
+  cursor: pointer;
+}

@@ -4,7 +4,11 @@ import { Muted } from '../../../components/Muted/Muted.tsx';
 import { WebhookStatusLine } from '../WebhookStatusLine/WebhookStatusLine.tsx';
 import { formatDate } from '../BalanceCheck/BalanceCheck.tsx';
 
-export function BankStatus({ account }: { account: Account }) {
+interface BankStatusProperties {
+  readonly account: Account;
+}
+
+export function BankStatus({ account }: BankStatusProperties) {
   return account.bank ? (
     <Flex vertical align="flex-start">
       <Typography.Text>Monzo</Typography.Text>

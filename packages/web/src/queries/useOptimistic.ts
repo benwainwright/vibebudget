@@ -10,27 +10,35 @@ export interface OptimisticOptions<TInput, TResult> {
   update: (queryClient: QueryClient, input: TInput) => void;
 }
 
-export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput, TResult>) {
+type Snapshot = [QueryKey, unknown][];
+
+function restore(queryClient: QueryClient, snapshot: Snapshot = []) {
+  for (const [queryKey, data] of snapshot) queryClient.setQueryData(queryKey, data);
+}
+
+function refresh(queryClient: QueryClient, keys: QueryKey[]) {
+  const isBudgetChanged = keys.some(([key]) => key === 'budget');
+  if (isBudgetChanged) schedulePotSync(queryClient);
+  refreshOnceQuiet(queryClient, isBudgetChanged ? [...keys, ['history']] : keys);
+}
+
+export function useOptimistic<TInput, TResult>({ mutationFn, affects, scope, update }: OptimisticOptions<TInput, TResult>) {
   const queryClient = useQueryClient();
-  const keys = options.affects;
   return useMutation({
-    mutationFn: options.mutationFn,
-    ...(options.scope && { scope: { id: options.scope } }),
+    mutationFn,
+    ...(scope && { scope: { id: scope } }),
     onMutate: async (input: TInput) => {
-      await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
-      const snapshot = keys.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));
-      options.update(queryClient, input);
+      await Promise.all(affects.map((queryKey) => queryClient.cancelQueries({ queryKey })));
+      const snapshot: Snapshot = affects.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));
+      update(queryClient, input);
       return { snapshot };
     },
-    onError: (error, _input, context) => {
-      for (const [queryKey, data] of context?.snapshot ?? []) {
-        queryClient.setQueryData(queryKey, data);
-      }
+    onError: (...[error, , context]) => {
+      restore(queryClient, context?.snapshot);
       notifyError(error);
     },
     onSettled: () => {
-      if (keys.some(([key]) => key === 'budget')) schedulePotSync(queryClient);
-      refreshOnceQuiet(queryClient, keys.some(([key]) => key === 'budget') ? [...keys, ['history']] : keys);
+      refresh(queryClient, affects);
     },
   });
 }

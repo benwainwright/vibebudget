@@ -3,11 +3,9 @@ import type { BudgetGroupLine, BudgetCategoryLine, Minor } from '@budget/core';
 export function searchGroups(groups: BudgetGroupLine[], search: string): BudgetGroupLine[] {
   const wanted = search.trim().toLowerCase();
   const isMatch = (name: string) => name.toLowerCase().includes(wanted);
-  return groups.flatMap((group) => {
-    if (isMatch(group.name)) return [group];
-    const categories = group.categories.filter((category) => isMatch(category.name));
-    return categories.length > 0 ? [{ ...group, categories }] : [];
-  });
+  return groups
+    .map((group) => (isMatch(group.name) ? group : { ...group, categories: group.categories.filter(({ name }) => isMatch(name)) }))
+    .filter((group) => isMatch(group.name) || group.categories.length > 0);
 }
 
 export const targetAsks = (category: BudgetCategoryLine): Minor | null => category.targetLikely ?? category.target;

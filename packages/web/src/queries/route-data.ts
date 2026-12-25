@@ -1,44 +1,45 @@
+import { addMonths, currentMonth, valueIfKnown } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
+import { quietly } from '../lib/quietly.ts';
+import { DEFAULT_PRESET, presetRange } from '../lib/report-range.ts';
 import { queries } from './queries.ts';
-import { addMonths, currentMonth } from '@budget/core';
-import { presetRange, DEFAULT_PRESET } from '../lib/report-range.ts';
 
-export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
-  '/': (queryClient) => [queryClient.prefetchQuery(queries.dashboard()), queryClient.prefetchQuery(queries.accounts())],
+async function fetchAccountTransactions(queryClient: QueryClient) {
+  const accounts = await queryClient.query(queries.accounts());
+  const shown = accounts.filter((account) => !account.closed && !account.hidden);
+  await Promise.all(shown.map(({ id }) => quietly(queryClient.infiniteQuery(queries.transactions({ accountId: id })))));
+}
+
+const MONTHS_SHOWN = [-1, 0, 1];
+
+const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
+  '/': (queryClient) => [queryClient.query(queries.dashboard()), queryClient.query(queries.accounts())],
   '/budget': (queryClient) => [
-    ...[-1, 0, 1].map((delta) => queryClient.prefetchQuery(queries.budget(addMonths(currentMonth(), delta)))),
-    queryClient.prefetchQuery(queries.categories()),
+    ...MONTHS_SHOWN.map((delta) => queryClient.query(queries.budget(addMonths(currentMonth(), delta)))),
+    queryClient.query(queries.categories()),
   ],
-  '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
+  '/accounts': (queryClient) => [queryClient.query(queries.accounts()), queryClient.query(queries.bankStatus())],
   '/transactions': (queryClient) => [
-    queryClient
-      .fetchQuery(queries.accounts())
-      .then((accounts) =>
-        Promise.all(
-          accounts
-            .filter((account) => !account.closed && !account.hidden)
-            .map((account) => queryClient.prefetchInfiniteQuery(queries.transactions({ accountId: account.id }))),
-        ),
-      )
-      .catch(() => undefined),
-    queryClient.prefetchQuery(queries.pending()),
-    queryClient.prefetchQuery(queries.tags()),
-    queryClient.prefetchQuery(queries.categories()),
-    queryClient.prefetchQuery(queries.recurring()),
+    fetchAccountTransactions(queryClient),
+    queryClient.query(queries.pending()),
+    queryClient.query(queries.tags()),
+    queryClient.query(queries.categories()),
+    queryClient.query(queries.recurring()),
   ],
-  '/settings/rules': (queryClient) => [queryClient.prefetchQuery(queries.rules()), queryClient.prefetchQuery(queries.categories())],
-  '/settings/scheduled': (queryClient) => [queryClient.prefetchQuery(queries.recurring()), queryClient.prefetchQuery(queries.categories())],
-  '/settings': (queryClient) => [queryClient.prefetchQuery(queries.me())],
-  '/settings/pots': (queryClient) => [queryClient.prefetchQuery(queries.pots())],
+  '/settings/rules': (queryClient) => [queryClient.query(queries.rules()), queryClient.query(queries.categories())],
+  '/settings/scheduled': (queryClient) => [queryClient.query(queries.recurring()), queryClient.query(queries.categories())],
+  '/settings': (queryClient) => [queryClient.query(queries.me())],
+  '/settings/pots': (queryClient) => [queryClient.query(queries.pots())],
   '/reports': (queryClient) => {
     const { from, to } = presetRange(DEFAULT_PRESET);
-    return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
+    return [queryClient.query(queries.spending(from, to)), queryClient.query(queries.categories())];
   },
-  '/settings/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],
-  '/forecast': (queryClient) => [queryClient.prefetchQuery(queries.scenarios())],
-  '/history': () => [],
+  '/settings/payees': (queryClient) => [queryClient.query(queries.payees())],
+  '/forecast': (queryClient) => [queryClient.query(queries.scenarios())],
 };
 
-export function prefetchEverything(queryClient: QueryClient) {
-  return Promise.all(Object.values(ROUTE_DATA).flatMap((load) => load(queryClient)));
-}
+export const prefetchPage = (queryClient: QueryClient, path: string) =>
+  Promise.all((valueIfKnown(ROUTE_DATA, path)?.(queryClient) ?? []).map((work) => quietly(work)));
+
+export const prefetchEverything = (queryClient: QueryClient) =>
+  Promise.all(Object.keys(ROUTE_DATA).map((path) => prefetchPage(queryClient, path)));

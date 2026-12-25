@@ -1,0 +1,29 @@
+import { PlusOutlined, SettingOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
+import { PageHeader } from '../../../components/PageHeader/PageHeader.tsx';
+import { useHomeHeader } from './useHomeHeader.ts';
+
+interface HomeHeaderProperties {
+  readonly onCustomise: () => void;
+}
+
+export function HomeHeader({ onCustomise }: HomeHeaderProperties) {
+  const { isWide, addTransaction } = useHomeHeader();
+  return (
+    <PageHeader
+      title="Home"
+      extra={
+        <>
+          <Button icon={<SettingOutlined aria-hidden />} onClick={onCustomise}>
+            Customise
+          </Button>
+          {isWide && (
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={addTransaction}>
+              Add transaction
+            </Button>
+          )}
+        </>
+      }
+    />
+  );
+}
