@@ -1,11 +1,8 @@
 import { TextField } from '../../../components/TextField.tsx';
 import { PayeeField } from '../../../components/PayeeField/PayeeField.tsx';
-import type { useHandEntryForm } from './useHandEntryForm.ts';
-import type { Properties } from './HandEntryForm.tsx';
+import type { HandEntry } from './useHandEntryForm.ts';
 
-type PaidToProperties = Readonly<
-  Pick<ReturnType<typeof useHandEntryForm>, 'payee' | 'setPayee' | 'show' | 'problems'> & Pick<Properties, 'pairing'>
->;
+type PaidToProperties = Readonly<Pick<HandEntry, 'payee' | 'setPayee' | 'show' | 'problems' | 'pairing'>>;
 
 export function PaidTo({ payee, setPayee, show, problems, pairing }: PaidToProperties) {
   return pairing ? (

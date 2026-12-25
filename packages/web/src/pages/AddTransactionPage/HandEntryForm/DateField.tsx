@@ -1,8 +1,8 @@
 import { Field } from '../../../components/Field.tsx';
 import { Input } from 'antd';
-import type { useHandEntryForm } from './useHandEntryForm.ts';
+import type { HandEntry } from './useHandEntryForm.ts';
 
-type DateFieldProperties = Readonly<Pick<ReturnType<typeof useHandEntryForm>, 'date' | 'setDate'>>;
+type DateFieldProperties = Readonly<Pick<HandEntry, 'date' | 'setDate'>>;
 
 export function DateField({ date, setDate }: DateFieldProperties) {
   return (
@@ -13,7 +13,9 @@ export function DateField({ date, setDate }: DateFieldProperties) {
           type="date"
           value={date}
           max="9999-12-31"
-          onChange={(event) => event.currentTarget.value && setDate(event.currentTarget.value)}
+          onChange={(event) => {
+            if (event.currentTarget.value) setDate(event.currentTarget.value);
+          }}
         />
       )}
     </Field>

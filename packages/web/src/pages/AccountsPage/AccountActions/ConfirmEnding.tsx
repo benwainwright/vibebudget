@@ -16,7 +16,7 @@ export function ConfirmEnding({ confirming, unlink, remove, setConfirming, accou
       cancelText="Cancel"
       danger={confirming === 'delete'}
       onConfirm={() => {
-        (confirming === 'unlink' ? unlink : remove).mutate(account.id);
+        (confirming === 'unlink' ? unlink : remove).mutate(undefined);
       }}
       onClose={() => {
         setConfirming(null);

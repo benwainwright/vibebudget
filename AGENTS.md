@@ -17,6 +17,7 @@ Use npm workspaces and Node.js >=22.
   for user-facing functionality.
 - You can verify staged changes by attempting to commit; if the hook
   passes, you are free to push to the mainline
+- Do not hold up commit by manually running tests, typechecking or linting; the commit hook will do that
 - Keep changes focused. Avoid unrelated refactoring.
 
 ### Incremental Delivery

@@ -16,7 +16,7 @@ export function ApproveInApp({ complete, reference, state }: Readonly<ApproveInA
           <Button
             type="primary"
             onClick={() => {
-              complete(reference as string);
+              void complete(reference as string);
             }}
           >
             Continue

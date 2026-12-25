@@ -1,13 +1,10 @@
-import { Tag, Typography } from 'antd';
+import { Typography } from 'antd';
 import type { HistoryEntry } from '../../queries/useHistory.ts';
-import { describe, TIME } from './describe-entry.tsx';
+import { describe } from './describe-entry.tsx';
 import { Muted } from '../../components/Muted.tsx';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 
-export const STATUS = {
-  running: <Tag color="processing">Running</Tag>,
-  failed: <Tag color="warning">Didn’t finish</Tag>,
-};
+const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 interface EntryProperties {
   readonly entry: HistoryEntry;

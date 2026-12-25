@@ -1,7 +1,7 @@
 import { Segmented } from 'antd';
-import type { useHandEntryForm } from './useHandEntryForm.ts';
+import type { HandEntry } from './useHandEntryForm.ts';
 
-type DirectionChoiceProperties = Readonly<Pick<ReturnType<typeof useHandEntryForm>, 'direction' | 'setDirection'>>;
+type DirectionChoiceProperties = Readonly<Pick<HandEntry, 'direction' | 'setDirection'>>;
 
 export function DirectionChoice({ direction, setDirection }: DirectionChoiceProperties) {
   return (

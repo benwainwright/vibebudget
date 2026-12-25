@@ -1,11 +1,8 @@
-import { useWebhookStatusLine } from './useWebhookStatusLine.ts';
-
-import { Flex, Tag, Button } from 'antd';
+import { Button, Flex } from 'antd';
 import { Muted } from '../../../components/Muted.tsx';
-import { money } from '../../../lib/format.ts';
-
-const formatTime = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+import { describeMessage } from './describe-message.ts';
+import { LiveUpdates } from './LiveUpdates.tsx';
+import { useWebhookStatusLine } from './useWebhookStatusLine.ts';
 
 export interface WebhookStatusLineProperties {
   readonly accountId: string;
@@ -13,27 +10,11 @@ export interface WebhookStatusLineProperties {
 
 export function WebhookStatusLine({ accountId }: WebhookStatusLineProperties) {
   const { check, status } = useWebhookStatusLine({ accountId });
-
   if (!status) return null;
-  const last = status.lastMessage;
   return (
     <Flex vertical align="flex-start" data-testid={`webhook-${accountId}`}>
-      {status.error ? (
-        <Tag color="red" title={status.error}>
-          Live updates failing: {status.error}
-        </Tag>
-      ) : status.address ? (
-        <Muted small>
-          Live updates to {new URL(status.address).host}, checked {formatTime(status.checkedAt as string)}
-        </Muted>
-      ) : (
-        <Tag color="orange">Live updates not set up</Tag>
-      )}
-      <Muted small>
-        {last
-          ? `Last from the bank ${formatTime(last.at)}: ${last.outcome}${last.amount === null ? '' : `, ${money(last.amount)}`}`
-          : 'Nothing from the bank yet'}
-      </Muted>
+      <LiveUpdates status={status} />
+      <Muted small>{describeMessage(status.lastMessage)}</Muted>
       <Button
         size="small"
         type="link"

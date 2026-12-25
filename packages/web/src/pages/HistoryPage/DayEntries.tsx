@@ -3,12 +3,12 @@ import { Typography, Card } from 'antd';
 import { Entry } from './Entry.tsx';
 import type { useHistoryPage } from './useHistoryPage.ts';
 
-interface DayEntriesProperties extends Pick<ReturnType<typeof useHistoryPage>, 'isOpen' | 'setToggled' | 'toggled'> {
+interface DayEntriesProperties extends Pick<ReturnType<typeof useHistoryPage>, 'isOpen' | 'toggle'> {
   readonly day: string;
   readonly happened: readonly HistoryEntry[];
 }
 
-export function DayEntries({ isOpen, setToggled, toggled, day, happened }: Readonly<DayEntriesProperties>) {
+export function DayEntries({ isOpen, toggle, day, happened }: Readonly<DayEntriesProperties>) {
   return (
     <div>
       <Typography.Title level={3} style={{ fontSize: 15, marginBottom: 8 }}>
@@ -22,7 +22,7 @@ export function DayEntries({ isOpen, setToggled, toggled, day, happened }: Reado
               entry={entry}
               open={isOpen(entry.id)}
               onToggle={() => {
-                setToggled(new Map(toggled).set(entry.id, !isOpen(entry.id)));
+                toggle(entry.id);
               }}
             />
           ))}

@@ -23,7 +23,12 @@ export function AddButtons({ setAdding, navigate, bank }: AddButtonsProperties) 
       >
         Add account
       </Button>
-      <Button type="primary" icon={<BankOutlined aria-hidden />} onClick={() => navigate('/accounts/link')} disabled={!bank.data?.enabled}>
+      <Button
+        type="primary"
+        icon={<BankOutlined aria-hidden />}
+        onClick={() => void navigate('/accounts/link')}
+        disabled={!bank.data?.enabled}
+      >
         Link Monzo
       </Button>
     </>

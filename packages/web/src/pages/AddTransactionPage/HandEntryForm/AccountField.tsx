@@ -1,10 +1,7 @@
 import { SelectField } from '../../../components/SelectField.tsx';
-import type { useHandEntryForm } from './useHandEntryForm.ts';
-import type { Properties } from './HandEntryForm.tsx';
+import type { HandEntry } from './useHandEntryForm.ts';
 
-type AccountFieldProperties = Readonly<
-  Pick<ReturnType<typeof useHandEntryForm>, 'accountId' | 'setAccountId' | 'show' | 'problems'> & Pick<Properties, 'accounts'>
->;
+type AccountFieldProperties = Readonly<Pick<HandEntry, 'accountId' | 'setAccountId' | 'show' | 'problems' | 'accounts'>>;
 
 export function AccountField({ accountId, setAccountId, show, problems, accounts }: AccountFieldProperties) {
   return (

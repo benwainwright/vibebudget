@@ -1,8 +1,8 @@
 import { TextField } from '../../../components/TextField.tsx';
-import type { Part } from './HandEntryForm.tsx';
-import type { useHandEntryForm } from './useHandEntryForm.ts';
+import type { Part } from './types.ts';
+import type { HandEntry } from './useHandEntryForm.ts';
 
-interface PartPayeeProperties extends Pick<ReturnType<typeof useHandEntryForm>, 'changePart' | 'payee'> {
+interface PartPayeeProperties extends Pick<HandEntry, 'changePart' | 'payee'> {
   readonly index: number;
   readonly part: Part;
 }

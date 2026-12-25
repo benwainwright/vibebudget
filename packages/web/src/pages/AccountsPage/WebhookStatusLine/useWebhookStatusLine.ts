@@ -4,6 +4,8 @@ import type { WebhookStatusLineProperties } from './WebhookStatusLine.tsx';
 
 type UseWebhookStatusLineInput = Readonly<Pick<WebhookStatusLineProperties, 'accountId'>>;
 
+export type WebhookStatus = NonNullable<ReturnType<typeof useWebhooks>['data']>[number];
+
 export function useWebhookStatusLine({ accountId }: UseWebhookStatusLineInput) {
   const statuses = useWebhooks();
   const check = useCheckWebhooks();

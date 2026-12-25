@@ -11,11 +11,11 @@ export interface AccountActionsProperties {
 }
 
 export function AccountActions({ account }: AccountActionsProperties) {
-  const { confirming, setConfirming, hide, unlink, remove } = useAccountActions({ account });
+  const { confirming, setConfirming, choose, unlink, remove } = useAccountActions({ account });
 
   return (
     <>
-      <AccountMenu setConfirming={setConfirming} hide={hide} account={account} />
+      <AccountMenu choose={choose} account={account} />
       <StatementPanel confirming={confirming} setConfirming={setConfirming} account={account} />
       <EditPanel confirming={confirming} setConfirming={setConfirming} account={account} />
       <ConfirmEnding confirming={confirming} unlink={unlink} remove={remove} setConfirming={setConfirming} account={account} />

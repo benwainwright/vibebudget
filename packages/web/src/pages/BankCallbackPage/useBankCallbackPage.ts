@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { unwrap } from '../../api/unwrap.ts';
 import { client } from '../../api/client.ts';
 import { ApiError } from '../../api/api-error.ts';
@@ -18,36 +18,40 @@ function initialState({ reference, error, description }: InitialStateInput): Sta
   return { status: 'working' };
 }
 
+const failureState = (error: unknown): State => {
+  const { message } = error as Error;
+  const isWaiting = error instanceof ApiError && error.code === 'approval_pending';
+  return { status: isWaiting ? 'approve' : 'failed', message };
+};
+
+function useCompleteLink(code: string | undefined, setState: (state: State) => void) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (id: string) => {
+      setState({ status: 'working' });
+      try {
+        const { accountIds } = await unwrap(client.bank.links[':id'].complete.$post({ param: { id }, json: { code } }));
+        setState({ status: 'done', count: accountIds.length });
+        await queryClient.invalidateQueries();
+      } catch (error) {
+        setState(failureState(error));
+      }
+    },
+    [code, queryClient, setState],
+  );
+}
+
 export function useBankCallbackPage() {
   const [parameters] = useSearchParams();
   const reference = parameters.get('state');
-  const code = parameters.get('code') ?? undefined;
   const error = parameters.get('error');
-  const queryClient = useQueryClient();
   const [state, setState] = useState<State>(() => initialState({ reference, error, description: parameters.get('error_description') }));
   const started = useRef(false);
-  const complete = useCallback(
-    (id: string) => {
-      setState({ status: 'working' });
-      unwrap(client.bank.links[':id'].complete.$post({ param: { id }, json: { code } }))
-        .then(({ accountIds }) => {
-          setState({ status: 'done', count: accountIds.length });
-          return queryClient.invalidateQueries();
-        })
-        .catch((error: Error) => {
-          setState(
-            error instanceof ApiError && error.code === 'approval_pending'
-              ? { status: 'approve', message: error.message }
-              : { status: 'failed', message: error.message },
-          );
-        });
-    },
-    [code, queryClient],
-  );
+  const complete = useCompleteLink(parameters.get('code') ?? undefined, setState);
   useEffect(() => {
     if (!reference || error || started.current) return;
     started.current = true;
-    complete(reference);
+    void complete(reference);
   }, [reference, error, complete]);
   return { reference, state, complete };
 }

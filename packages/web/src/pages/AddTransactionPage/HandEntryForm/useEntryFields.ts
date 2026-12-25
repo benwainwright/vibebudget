@@ -1,0 +1,33 @@
+import { toDecimalString, toIsoDate, type Account } from '@budget/core';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { defaultAccount } from '../default-account.ts';
+import type { HandEntryFormProperties, Pairing } from './types.ts';
+
+const blankEntry = { direction: 'out', amount: '', payee: '' } as const;
+
+const pairedEntry = ({ typed, bank }: Pairing) =>
+  ({
+    direction: typed.amount > 0 ? 'in' : 'out',
+    amount: toDecimalString(Math.abs(bank.amount)),
+    payee: typed.payee,
+  }) as const;
+
+function useAccountChoice(accounts: readonly Account[]) {
+  const [parameters] = useSearchParams();
+  const asked = accounts.find((account) => account.id === parameters.get('account'));
+  const [accountId, setAccountId] = useState<string | null>((asked ?? defaultAccount(accounts))?.id ?? null);
+  return { accountId, setAccountId };
+}
+
+export function useEntryFields({ accounts, pairing }: Pick<HandEntryFormProperties, 'accounts' | 'pairing'>) {
+  const start = pairing ? pairedEntry(pairing) : blankEntry;
+  const [direction, setDirection] = useState<'out' | 'in'>(start.direction);
+  const [amount, setAmount] = useState(start.amount);
+  const [payee, setPayee] = useState(start.payee);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [date, setDate] = useState(toIsoDate(new Date()));
+  const [note, setNote] = useState('');
+  const what = { direction, setDirection, amount, setAmount, payee, setPayee };
+  return { ...what, ...useAccountChoice(accounts), categoryId, setCategoryId, date, setDate, note, setNote };
+}

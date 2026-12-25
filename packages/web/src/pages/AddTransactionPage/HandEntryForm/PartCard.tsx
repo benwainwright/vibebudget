@@ -2,54 +2,30 @@ import { Card, Flex } from 'antd';
 import { CategoryPicker } from '../../../components/CategoryPicker/CategoryPicker.tsx';
 import { PartAmount } from './PartAmount.tsx';
 import { PartPayee } from './PartPayee.tsx';
-import type { Part, Properties } from './HandEntryForm.tsx';
-import type { useHandEntryForm } from './useHandEntryForm.ts';
+import type { Part } from './types.ts';
+import type { HandEntry } from './useHandEntryForm.ts';
 
-interface PartCardProperties
-  extends
-    Pick<ReturnType<typeof useHandEntryForm>, 'changePart' | 'direction' | 'show' | 'problems' | 'left' | 'setParts' | 'parts' | 'payee'>,
-    Pick<Properties, 'pairing'> {
+interface PartCardProperties extends HandEntry {
   readonly index: number;
   readonly part: Part;
 }
 
-export function PartCard({
-  changePart,
-  direction,
-  show,
-  problems,
-  left,
-  setParts,
-  parts,
-  payee,
-  pairing,
-  index,
-  part,
-}: Readonly<PartCardProperties>) {
+export function PartCard(entry: Readonly<PartCardProperties>) {
+  const { index, part, changePart, direction, show, problems } = entry;
   return (
     <Card size="small" data-testid={`part-${String(index + 1)}`}>
       <Flex vertical gap={12}>
         <CategoryPicker
           label={`Category for part ${String(index + 1)}`}
           value={part.categoryId}
-          onChange={(id) => {
-            changePart(index, { categoryId: id });
+          onChange={(categoryId) => {
+            changePart(index, { categoryId });
           }}
           income={direction === 'in'}
           error={show(problems.parts.at(index)?.category)}
         />
-        <PartAmount
-          changePart={changePart}
-          left={left}
-          show={show}
-          problems={problems}
-          setParts={setParts}
-          parts={parts}
-          pairing={pairing}
-          index={index}
-          part={part}
-        />
-        <PartPayee changePart={changePart} payee={payee} index={index} part={part} />
+        <PartAmount {...entry} />
+        <PartPayee {...entry} />
       </Flex>
     </Card>
   );

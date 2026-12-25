@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router';
-import { HISTORY_SHOWS } from '@budget/core';
+import { HISTORY_SHOWS, type HistoryShow } from '@budget/core';
 import { useHistory } from '../../queries/useHistory.ts';
 import { useState } from 'react';
+import { byDay } from './by-day.ts';
 import { useSeen } from './useSeen.ts';
 
 export function useHistoryPage() {
@@ -13,5 +14,11 @@ export function useHistoryPage() {
   const entries = history.data?.pages.flatMap((page) => page.entries) ?? [];
   const opened = parameters.get('run') ?? (show === 'auto' ? entries[0]?.id : null);
   const isOpen = (id: string) => toggled.get(id) ?? id === opened;
-  return { setParameters, show, history, toggled, setToggled, entries, isOpen };
+  const toggle = (id: string) => {
+    setToggled(new Map(toggled).set(id, !isOpen(id)));
+  };
+  const choose = (value: HistoryShow) => {
+    setParameters(value === 'all' ? {} : { show: value }, { replace: true });
+  };
+  return { choose, show, history, days: byDay(entries), toggle, isOpen };
 }

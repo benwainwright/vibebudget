@@ -1,11 +1,8 @@
 import { FocusOnceOpen } from '../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
 import { TextField } from '../../../components/TextField.tsx';
-import type { useHandEntryForm } from './useHandEntryForm.ts';
-import type { Properties } from './HandEntryForm.tsx';
+import type { HandEntry } from './useHandEntryForm.ts';
 
-type BigAmountProperties = Readonly<
-  Pick<ReturnType<typeof useHandEntryForm>, 'amount' | 'setAmount' | 'show' | 'problems'> & Pick<Properties, 'pairing'>
->;
+type BigAmountProperties = Readonly<Pick<HandEntry, 'amount' | 'setAmount' | 'show' | 'problems' | 'pairing'>>;
 
 export function BigAmount({ amount, setAmount, show, problems, pairing }: BigAmountProperties) {
   return (

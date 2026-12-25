@@ -72,7 +72,6 @@
     "unicorn/no-unreadable-for-of-expression",
     "unicorn/prefer-await"
   ],
-  "packages/web/src/components/ErrorBoundary.tsx": ["unicorn/consistent-class-member-order"],
   "packages/web/src/components/ForecastCharts/AgeChart/AgeChart.tsx": ["id-length", "max-lines-per-function", "no-magic-numbers"],
   "packages/web/src/components/ForecastCharts/BalanceChart/BalanceChart.tsx": [
     "id-length",
@@ -87,33 +86,6 @@
   "packages/web/src/components/ForecastCharts/pointing.tsx": ["@typescript-eslint/no-unnecessary-type-parameters"],
   "packages/web/src/components/ForecastCharts/scale.ts": ["no-magic-numbers"],
   "packages/web/src/components/ForecastCharts/useLabelled.ts": ["no-magic-numbers"],
-  "packages/web/src/pages/AccountsPage/AccountActions/AccountMenu.tsx": ["max-lines-per-function"],
-  "packages/web/src/pages/AccountsPage/AccountActions/useAccountActions.ts": ["max-lines-per-function"],
-  "packages/web/src/pages/AccountsPage/AccountsPage.tsx": ["@typescript-eslint/no-misused-promises", "id-length", "max-lines-per-function"],
-  "packages/web/src/pages/AccountsPage/AddAccountForm/useAddAccountForm.ts": ["max-lines-per-function"],
-  "packages/web/src/pages/AccountsPage/AddButtons.tsx": ["@typescript-eslint/no-misused-promises"],
-  "packages/web/src/pages/AccountsPage/BankStatus.tsx": ["sonarjs/no-nested-conditional"],
-  "packages/web/src/pages/AccountsPage/StatementForm/fill-summary.ts": ["sonarjs/no-nested-conditional"],
-  "packages/web/src/pages/AccountsPage/WebhookStatusLine/WebhookStatusLine.tsx": [
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/no-nested-template-literals"
-  ],
-  "packages/web/src/pages/AddTransactionPage/AddTransactionPage.tsx": ["complexity"],
-  "packages/web/src/pages/AddTransactionPage/HandEntryForm/DateField.tsx": ["@typescript-eslint/no-confusing-void-expression"],
-  "packages/web/src/pages/AddTransactionPage/HandEntryForm/HandEntryForm.tsx": ["max-lines-per-function"],
-  "packages/web/src/pages/AddTransactionPage/HandEntryForm/PartCard.tsx": ["max-lines-per-function"],
-  "packages/web/src/pages/AddTransactionPage/HandEntryForm/useHandEntryForm.ts": [
-    "complexity",
-    "max-lines-per-function",
-    "max-statements",
-    "sonarjs/no-nested-conditional"
-  ],
-  "packages/web/src/pages/BankCallbackPage/useBankCallbackPage.ts": [
-    "@typescript-eslint/use-unknown-in-catch-callback-variable",
-    "max-lines-per-function",
-    "unicorn/prefer-await"
-  ],
   "packages/web/src/pages/ForecastPage/PaymentPanel.tsx": ["sonarjs/no-nested-conditional"],
   "packages/web/src/pages/ForecastPage/ScenarioCell/PaymentRow/PaymentRow.tsx": ["max-lines-per-function", "sonarjs/no-nested-conditional"],
   "packages/web/src/pages/ForecastPage/ScenarioCell/ScenarioCell.tsx": ["max-lines-per-function"],
@@ -151,20 +123,12 @@
     "max-lines-per-function",
     "unicorn/no-declarations-before-early-exit"
   ],
-  "packages/web/src/pages/HistoryPage/HistoryPage.tsx": ["max-lines-per-function"],
-  "packages/web/src/pages/HistoryPage/describe-entry.tsx": ["complexity", "max-lines-per-function", "sonarjs/no-nested-template-literals"],
   "packages/web/src/pages/PayeesPage/Payees/Duplicates.tsx": ["complexity"],
   "packages/web/src/pages/PayeesPage/Payees/PayeeButtons.tsx": ["@typescript-eslint/no-unused-expressions"],
   "packages/web/src/pages/PayeesPage/Payees/PayeeTable.tsx": ["id-length", "max-lines-per-function", "sonarjs/no-nested-conditional"],
   "packages/web/src/pages/PayeesPage/Payees/Payees.tsx": ["max-lines-per-function"],
   "packages/web/src/pages/PayeesPage/Payees/usePayeeList.ts": ["max-lines-per-function"],
   "packages/web/src/pages/PayeesPage/SimilarPayees/useSimilarPayees.ts": ["sonarjs/no-nested-conditional"],
-  "packages/web/src/pages/PotPage/PotPage.tsx": [
-    "complexity",
-    "max-lines-per-function",
-    "sonarjs/no-nested-conditional",
-    "sonarjs/no-nested-template-literals"
-  ],
   "packages/web/src/pages/RecurringPage/RecurringPage.tsx": ["complexity", "id-length", "max-lines-per-function"],
   "packages/web/src/pages/RecurringPage/sorting.ts": ["better-max-params/better-max-params", "id-length"],
   "packages/web/src/pages/RecurringPage/useRecurringPage.ts": [
