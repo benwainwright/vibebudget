@@ -17,7 +17,7 @@ let logs: string[];
 beforeEach(async () => {
   logs = [];
   vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
-  t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron', buildId: 'build' });
+  t = await createTestApp({ cronSecret: 'cron', buildId: 'build' });
 });
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -192,7 +192,7 @@ describe('adding people', () => {
 describe('each person’s bank', () => {
   /** Links the mock Monzo account, approving access on the second try as the app asks. */
   async function link(call: Call) {
-    const started = await call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'https://budget.test' });
+    const started = await call('POST', '/bank/links', { redirectOrigin: 'https://budget.test' });
     const url = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
     const path = `/bank/links/${callback.searchParams.get('state')}/complete`;
@@ -204,10 +204,10 @@ describe('each person’s bank', () => {
 
   it('needs a Monzo client of their own, which is kept encrypted', async () => {
     const sam = await add('Sam');
-    expect((await sam.call('GET', '/bank/status')).body).toEqual({ enabled: false, providers: [] });
+    expect((await sam.call('GET', '/bank/status')).body).toEqual({ enabled: false });
     expect((await sam.call('PUT', '/me/monzo-client', { clientId: ' ', clientSecret: 'x' })).status).toBe(400);
     expect((await sam.call('PUT', '/me/monzo-client', own)).body.ownMonzoClient).toBe(true);
-    expect((await sam.call('GET', '/bank/status')).body).toEqual({ enabled: true, providers: ['monzo'] });
+    expect((await sam.call('GET', '/bank/status')).body).toEqual({ enabled: true });
     const person = (await t.people.find(sam.id))!;
     expect(person.monzoClient).not.toContain('sams');
     expect(t.people.monzoClientOf(person)).toEqual(own);

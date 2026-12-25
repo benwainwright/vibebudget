@@ -4,14 +4,6 @@ import { BankService } from '../src/bank-service.ts';
 import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch.ts';
 import { sql } from 'drizzle-orm';
 import { openDatabase, type DatabaseHandle } from '../src/db/client.ts';
-import { generateKeyPairSync } from 'node:crypto';
-import type { BankProvider } from '../src/bank-provider.ts';
-import { EnableBankingClient } from '../src/enablebanking/client.ts';
-import { createEnableBankingMock } from '../src/enablebanking/mock-bank.ts';
-import { EnableBankingProvider } from '../src/enablebanking/provider.ts';
-import { GoCardlessClient } from '../src/gocardless/client.ts';
-import { createMockBank } from '../src/gocardless/mock-bank.ts';
-import { GoCardlessProvider } from '../src/gocardless/provider.ts';
 import { MonzoClient } from '../src/monzo/client.ts';
 import { createMonzoMock } from '../src/monzo/mock-bank.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
@@ -38,36 +30,6 @@ export async function createRepository() {
   return { repository: new Repository(database.db), database, close: async () => undefined };
 }
 
-/** A GoCardless client wired to the in-process mock bank. */
-export function mockGoCardless(today: () => Date = () => NOW) {
-  const bank = createMockBank({ publicUrl: 'http://mock-bank.test', today });
-  const client = new GoCardlessClient({
-    secretId: 'id',
-    secretKey: 'key',
-    baseUrl: 'http://mock-bank.test/',
-    fetch: (input, init) => Promise.resolve(bank.request(String(input), init)),
-  });
-  return { bank, client };
-}
-
-export const { privateKey: TEST_PRIVATE_KEY } = generateKeyPairSync('rsa', {
-  modulusLength: 2048,
-  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-  publicKeyEncoding: { type: 'spki', format: 'pem' },
-});
-
-/** An Enable Banking client wired to the in-process mock. */
-export function mockEnableBanking(today: () => Date = () => NOW) {
-  const bank = createEnableBankingMock({ publicUrl: 'http://eb.test', today });
-  const client = new EnableBankingClient({
-    applicationId: 'app-id',
-    privateKey: TEST_PRIVATE_KEY,
-    baseUrl: 'http://eb.test/',
-    fetch: (input, init) => Promise.resolve(bank.request(String(input).replace('http://eb.test', ''), init)),
-  });
-  return { bank, client };
-}
-
 /** A Monzo client wired to the in-process mock. */
 export function mockMonzo(today: () => Date = () => NOW, now: () => number = () => today().getTime()) {
   const bank = createMonzoMock({ today });
@@ -82,26 +44,18 @@ export function mockMonzo(today: () => Date = () => NOW, now: () => number = () 
   return { bank, client };
 }
 
-export async function createTestApp(
-  options: { providers?: ('monzo' | 'enablebanking' | 'gocardless')[]; cronSecret?: string; publicUrl?: string; buildId?: string } = {},
-) {
+/** The app with a mock of Monzo behind it, or with Monzo not set up when `monzo` is false. */
+export async function createTestApp(options: { monzo?: boolean; cronSecret?: string; publicUrl?: string; buildId?: string } = {}) {
   const { repository, database, close } = await createRepository();
-  const mock = mockGoCardless();
-  const eb = mockEnableBanking();
   const monzo = mockMonzo(
     () => NOW,
     () => now.getTime(),
   );
   let now = NOW;
-  const offered = options.providers ?? ['enablebanking', 'gocardless'];
+  const { monzo: setUp = true } = options;
   const bankFor = (store: Repository, withMonzo = true) => {
-    const available: Record<string, BankProvider> = {
-      monzo: new MonzoProvider(monzo.client, new EncryptedTokenStore(store, 'auth-secret'), () => now.getTime()),
-      enablebanking: new EnableBankingProvider(eb.client),
-      gocardless: new GoCardlessProvider(mock.client),
-    };
-    const providers = offered.filter((id) => withMonzo || id !== 'monzo').map((id) => available[id] as BankProvider);
-    return new BankService(store, providers, () => now);
+    const provider = new MonzoProvider(monzo.client, new EncryptedTokenStore(store, 'auth-secret'), () => now.getTime());
+    return new BankService(store, setUp && withMonzo ? provider : null, () => now);
   };
   const bank = bankFor(repository);
   const people = new People(database.db, 'secret', 'auth-secret');
@@ -109,7 +63,7 @@ export async function createTestApp(
   /** Push notifications sent, and what the next send does instead of succeeding. */
   const pushes: { endpoint: string; payload: Record<string, string>; origin: string }[] = [];
   const pushFailures: unknown[] = [];
-  const watch = offered.includes('monzo') ? new BankWatch(memoryStore(), 'auth-secret', monzo.client, () => now.getTime()) : null;
+  const watch = setUp ? new BankWatch(memoryStore(), 'auth-secret', monzo.client, () => now.getTime()) : null;
   const app = createApp({
     sendPush: async (subscription, payload, origin) => {
       if (pushFailures.length > 0) throw pushFailures.shift();
@@ -156,8 +110,6 @@ export async function createTestApp(
     cron,
     repository,
     bank,
-    mockBank: mock.bank,
-    enableBankingMock: eb.bank,
     monzoMock: monzo.bank,
     pushes,
     pushFailures,
@@ -172,6 +124,17 @@ export async function createTestApp(
     },
     close,
   };
+}
+
+/** Links the mock Monzo account, approving access in the Monzo app when it asks, and returns the linked account's id. */
+export async function linkMonzo(t: Awaited<ReturnType<typeof createTestApp>>, call = t.call): Promise<string> {
+  const started = await call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
+  const url = new URL(started.body.link);
+  const signedIn = await t.monzoMock.request(`${url.pathname}${url.search}`);
+  const back = new URL(signedIn.headers.get('location') as string).searchParams;
+  const complete = () => call('POST', `/bank/links/${back.get('state')}/complete`, { code: back.get('code') });
+  await complete();
+  return (await complete()).body.accountIds[0] as string;
 }
 
 /** What the daily sync did for the first person. */

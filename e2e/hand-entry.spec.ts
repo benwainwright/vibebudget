@@ -13,7 +13,7 @@ let monzo: string;
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   const ids = await api.categories({ Everyday: ['Groceries', 'Eating out', 'Fun money'] });
-  [monzo] = (await api.linkBank('monzo')) as [string];
+  [monzo] = (await api.linkMonzo()) as [string];
   await api.assign(ids.Groceries as string, 300);
   await api.assign(ids['Eating out'] as string, 80);
   await api.assign(ids['Fun money'] as string, 50);
@@ -76,7 +76,7 @@ test('adds a transaction from the round button, with a category found by searchi
 
 test('pairs by itself with the bank’s transaction when it arrives, taking the bank’s amount', async () => {
   const { home, transactions } = app;
-  await api.bankSends('monzo', '-12.80', 'Pret A Manger');
+  await api.bankSends('-12.80', 'Pret A Manger');
   await api.sync(monzo);
   await app.reload();
   await expect(home.waitingFor('Pret')).toHaveCount(0);
@@ -106,7 +106,7 @@ test('splits a transaction between categories and payees', async () => {
 test('pairs a split by hand, changing its parts to the bank’s amount first', async () => {
   const { home, addTransaction, transactions } = app;
   // Not the same amount, so a split waits to be paired by hand.
-  await api.bankSends('monzo', '-32.00', 'Tesco Stores');
+  await api.bankSends('-32.00', 'Tesco Stores');
   await api.sync(monzo);
   await app.reload();
   await home.openWaiting('Tesco');
@@ -153,10 +153,10 @@ test('pairs with a card payment the bank hasn’t settled yet, which it becomes 
   const { home, addTransaction, transactions } = app;
   await home.goto();
   await home.add();
-  await addTransaction.fill({ amount: '3.50', payee: 'Flat white', category: 'Eating out' });
+  await addTransaction.fill({ amount: '3.40', payee: 'Flat white', category: 'Eating out' });
   await addTransaction.submit();
   await addTransaction.closed();
-  // The mock bank's payment isn't dated today, so it's paired by hand.
+  // The bank's payment is for a little more, to a payee that looks different, so it's paired by hand.
   await home.openWaiting('Flat white');
   await home.pairWithPending('Coffee Cart');
   await expect(app.page.getByText('Paired with the pending payment. It counts once the payment settles.')).toBeVisible();
@@ -166,7 +166,7 @@ test('pairs with a card payment the bank hasn’t settled yet, which it becomes 
   await expect(transactions.pending('Flat white')).toContainText('Typed in');
   await expect(transactions.pendingCategory('Flat white')).toHaveValue('Eating out');
 
-  await api.settlePending('monzo');
+  await api.settlePending();
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.pending('Flat white')).toHaveCount(0);

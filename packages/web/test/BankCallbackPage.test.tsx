@@ -5,14 +5,14 @@ import { mockApi, renderApp } from './harness.tsx';
 describe('BankCallbackPage', () => {
   it('finishes linking and reports how many accounts were added', async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-1/complete': { accountIds: ['a', 'b'] } });
-    const { user } = renderApp('/bank/callback?ref=ref-1');
+    const { user } = renderApp('/bank/callback?state=ref-1&code=abc');
     expect(screen.getByText(/Importing your accounts/)).toBeInTheDocument();
     expect(await screen.findByText(/Linked 2 accounts/)).toBeInTheDocument();
-    expect(api.sent('POST', '/api/bank/links/ref-1/complete')).toHaveLength(1);
+    expect(api.sent('POST', '/api/bank/links/ref-1/complete').map((request) => request.body)).toEqual([{ code: 'abc' }]);
     await user.click(screen.getByRole('link', { name: 'Go to accounts' }));
   });
 
-  it('waits for approval in the banking app, then finishes', async () => {
+  it('waits for approval in the Monzo app, then finishes', async () => {
     let calls = 0;
     const api = mockApi({
       'GET /api/accounts': [],
@@ -31,27 +31,20 @@ describe('BankCallbackPage', () => {
 
   it('uses the singular for one account', async () => {
     mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-1/complete': { accountIds: ['a'] } });
-    renderApp('/bank/callback?ref=ref-1');
+    renderApp('/bank/callback?state=ref-1&code=abc');
     expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
   });
 
   it('explains failures', async () => {
     mockApi({
       'GET /api/accounts': [],
-      'POST /api/bank/links/ref-1/complete': { status: 400, body: { error: 'The bank did not finish linking (status RJ).' } },
+      'POST /api/bank/links/ref-1/complete': { status: 400, body: { error: 'Monzo did not send an authorisation code back.' } },
     });
-    renderApp('/bank/callback?ref=ref-1');
-    expect(await screen.findByText(/status RJ/)).toBeInTheDocument();
+    renderApp('/bank/callback?state=ref-1&code=abc');
+    expect(await screen.findByText(/did not send an authorisation code/)).toBeInTheDocument();
   });
 
-  it("sends Enable Banking's authorisation code back to the server", async () => {
-    const api = mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-2/complete': { accountIds: ['a'] } });
-    renderApp('/bank/callback?state=ref-2&code=abc');
-    expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
-    expect(api.sent('POST', '/api/bank/links/ref-2/complete')[0]?.body).toEqual({ code: 'abc' });
-  });
-
-  it('shows why the bank refused', async () => {
+  it('shows why Monzo refused', async () => {
     const api = mockApi({ 'GET /api/accounts': [] });
     renderApp('/bank/callback?state=ref-2&error=access_denied&error_description=You%20declined');
     expect(await screen.findByText('You declined')).toBeInTheDocument();
@@ -61,10 +54,10 @@ describe('BankCallbackPage', () => {
   it('describes a refusal without details', async () => {
     mockApi({ 'GET /api/accounts': [] });
     renderApp('/bank/callback?state=ref-2&error=access_denied');
-    expect(await screen.findByText('The bank refused access (access_denied).')).toBeInTheDocument();
+    expect(await screen.findByText('Monzo refused access (access_denied).')).toBeInTheDocument();
   });
 
-  it('needs a reference from the bank', async () => {
+  it('needs a reference from Monzo', async () => {
     mockApi({ 'GET /api/accounts': [] });
     renderApp('/bank/callback');
     expect(await screen.findByText(/did not send a reference/)).toBeInTheDocument();

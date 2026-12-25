@@ -12,10 +12,7 @@ beforeEach(async () => {
   t = await createTestApp();
   await t.repository.createBankLink({
     id: 'link',
-    provider: 'monzo',
-    requisitionId: 'req',
-    institutionId: 'monzo',
-    institutionName: 'Monzo',
+    externalId: 'user',
     status: 'linked',
     historyDays: 90,
     accessExpiresAt: '2027-03-14T12:00:00.000Z',
@@ -133,8 +130,8 @@ describe('settling a pending payment by hand', () => {
 describe('settling by hand with Monzo', () => {
   it('doesn’t list it as pending again, nor bring it in twice once Monzo settles it', async () => {
     await t.close();
-    t = await createTestApp({ providers: ['monzo'] });
-    const started = await t.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    t = await createTestApp();
+    const started = await t.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
     const url = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
     const reference = callback.searchParams.get('state') as string;

@@ -6,9 +6,7 @@ import { Automation } from './automation.ts';
 import { readSessionToken } from './auth.ts';
 import { bankJobs } from './bank-jobs.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
-import { EnableBankingError } from './enablebanking/client.ts';
 import { MonzoError } from './monzo/client.ts';
-import { GoCardlessError } from './gocardless/client.ts';
 import { AutoBudgeter } from './auto-budget.ts';
 import { PotSync } from './pot-sync.ts';
 import { Warnings, webPushSender } from './warnings.ts';
@@ -61,9 +59,7 @@ function answerError(error: Error, c: Context) {
   if (error instanceof BadRequestError) return c.json({ error: error.message }, 400);
   if (error instanceof ApprovalPendingError) return c.json({ error: error.message, code: 'approval_pending' }, 409);
   if (error instanceof ReconnectRequiredError) return c.json({ error: error.message, code: 'reconnect_required' }, 409);
-  if (error instanceof GoCardlessError || error instanceof EnableBankingError || error instanceof MonzoError) {
-    return c.json({ error: error.message }, 502);
-  }
+  if (error instanceof MonzoError) return c.json({ error: error.message }, 502);
   console.error(error);
   return c.json({ error: 'Something went wrong' }, 500);
 }

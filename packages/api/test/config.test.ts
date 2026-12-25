@@ -15,12 +15,6 @@ describe('loadConfig', () => {
         AUTH_SECRET: 's',
         DATABASE_URL: 'postgres://db',
         CRON_SECRET: 'c',
-        GOCARDLESS_SECRET_ID: 'id',
-        GOCARDLESS_SECRET_KEY: 'key',
-        GOCARDLESS_BASE_URL: 'http://localhost:4010',
-        ENABLE_BANKING_APPLICATION_ID: 'app',
-        ENABLE_BANKING_PRIVATE_KEY: '-----BEGIN KEY-----\\nabc\\n-----END KEY-----',
-        ENABLE_BANKING_BASE_URL: 'http://localhost:4010/enablebanking',
         MONZO_CLIENT_ID: 'oauth2client_1',
         ADMIN_NAME: 'ben',
         MONZO_CLIENT_SECRET: 'mnzconf.secret',
@@ -38,17 +32,11 @@ describe('loadConfig', () => {
         apiUrl: 'http://localhost:4010/monzo',
         authUrl: 'http://localhost:4010/monzo/auth',
       },
-      enableBanking: {
-        applicationId: 'app',
-        privateKey: '-----BEGIN KEY-----\nabc\n-----END KEY-----',
-        baseUrl: 'http://localhost:4010/enablebanking',
-      },
       appPassword: 'p',
       adminName: 'ben',
       authSecret: 's',
       databaseUrl: 'postgres://db',
       cronSecret: 'c',
-      gocardless: { secretId: 'id', secretKey: 'key', baseUrl: 'http://localhost:4010' },
     });
   });
 
@@ -67,8 +55,6 @@ describe('loadConfig', () => {
       buildId: undefined,
       cronSecret: undefined,
       monzo: null,
-      enableBanking: null,
-      gocardless: null,
     });
     expect(loadConfig({ MONZO_CLIENT_ID: 'id', MONZO_CLIENT_SECRET: 'secret' }, { development: true }).monzo).toEqual({
       clientId: 'id',
@@ -76,26 +62,7 @@ describe('loadConfig', () => {
       apiUrl: undefined,
       authUrl: undefined,
     });
-    expect(loadConfig({ GOCARDLESS_SECRET_ID: 'a', GOCARDLESS_SECRET_KEY: 'b' }, { development: true }).gocardless).toEqual({
-      secretId: 'a',
-      secretKey: 'b',
-      baseUrl: undefined,
-    });
-  });
-
-  it('reads the Enable Banking key from a file', () => {
-    const config = loadConfig(
-      { ENABLE_BANKING_APPLICATION_ID: 'app', ENABLE_BANKING_PRIVATE_KEY_FILE: '/keys/app.pem' },
-      { development: true, readFile: (path) => `key from ${path}` },
-    );
-    expect(config.enableBanking).toEqual({ applicationId: 'app', privateKey: 'key from /keys/app.pem', baseUrl: undefined });
-    expect(() =>
-      loadConfig(
-        { ENABLE_BANKING_APPLICATION_ID: 'app', ENABLE_BANKING_PRIVATE_KEY_FILE: '/definitely/missing.pem' },
-        { development: true },
-      ),
-    ).toThrow(/ENOENT/);
-    expect(loadConfig({ ENABLE_BANKING_APPLICATION_ID: 'app' }, { development: true }).enableBanking).toBeNull();
+    expect(loadConfig({ MONZO_CLIENT_ID: 'id' }, { development: true }).monzo).toBeNull();
   });
 });
 

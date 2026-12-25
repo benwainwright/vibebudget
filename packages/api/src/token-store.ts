@@ -6,7 +6,7 @@ export interface OAuthTokens {
   refreshToken: string;
   /** When the access token expires, in milliseconds since the epoch. */
   expiresAt: number;
-  /** The provider's id for the user who approved access. */
+  /** Monzo's id for the user who approved access. */
   userId: string;
 }
 
@@ -24,8 +24,8 @@ interface TokenRepository {
 /**
  * Keeps OAuth tokens in the database encrypted with AES-256-GCM, using a key
  * derived from AUTH_SECRET, so a copy of the database alone can't read your
- * bank. Changing AUTH_SECRET makes stored tokens unreadable: the affected
- * banks then ask to be reconnected.
+ * bank. Changing AUTH_SECRET makes stored tokens unreadable: Monzo then asks
+ * to be reconnected.
  */
 export class EncryptedTokenStore implements TokenStore {
   private readonly seal: Seal;

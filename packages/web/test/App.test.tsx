@@ -58,7 +58,7 @@ describe('layout', () => {
     mockApi({
       [`GET /api/budget/${month}`]: emptyBudget(month),
       'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Old', closed: true })],
-      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
+      'GET /api/bank/status': { enabled: true },
       'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/categories': { groups: [], categories: [] },
       'GET /api/dashboard': {
@@ -104,16 +104,13 @@ describe('layout', () => {
       'GET /api/accounts': [
         account({
           bank: {
-            provider: 'enablebanking',
             status: 'linked',
-            institutionId: 'MOCK',
-            institutionName: 'Mock Bank',
             lastSyncedAt: null,
             accessExpiresAt: null,
           },
         }),
       ],
-      'GET /api/bank/status': { enabled: true, providers: ['enablebanking'] },
+      'GET /api/bank/status': { enabled: true },
       'GET /api/categories': { groups: [], categories: [] },
       'GET /api/dashboard': {
         period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
@@ -138,7 +135,7 @@ describe('layout', () => {
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     // The bank and the sync button fold into the account's row.
     const row = await screen.findByTestId('account-Current');
-    expect(within(row).getByText('Mock Bank')).toBeInTheDocument();
+    expect(within(row).getByText('Monzo')).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Sync' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Bank' })).not.toBeInTheDocument();
   });

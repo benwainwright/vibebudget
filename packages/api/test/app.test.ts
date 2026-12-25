@@ -512,103 +512,7 @@ describe('transactions', () => {
   });
 });
 
-/** Follows the bank's consent page back to the app, returning the callback URL. */
-async function approveAtBank(link: string, query = '') {
-  const url = new URL(link);
-  const bank = url.hostname === 'eb.test' ? t.enableBankingMock : t.mockBank;
-  const consent = await bank.request(`${url.pathname}${query}`);
-  return new URL(consent.headers.get('location') as string);
-}
-
-const journeys = [
-  {
-    provider: 'enablebanking',
-    institutionId: 'GB:Mock Bank',
-    accountName: 'Mock Bank Current Account ••4321',
-    mock: () => t.enableBankingMock,
-    complete: (callback: URL) => ({ reference: callback.searchParams.get('state'), body: { code: callback.searchParams.get('code') } }),
-  },
-  {
-    provider: 'gocardless',
-    institutionId: 'MOCK_BANK',
-    accountName: 'Mock Bank Current Account ••5678',
-    mock: () => t.mockBank,
-    complete: (callback: URL) => ({ reference: callback.searchParams.get('ref'), body: {} }),
-  },
-] as const;
-
-describe('bank linking', () => {
-  it('reports which providers are set up, the default first', async () => {
-    expect((await t.call('GET', '/bank/status')).body).toEqual({ enabled: true, providers: ['enablebanking', 'gocardless'] });
-  });
-
-  for (const journey of journeys) {
-    it(`links a bank through ${journey.provider}, imports its history and syncs new transactions`, async () => {
-      const institutions = (await t.call('GET', `/bank/institutions?country=gb&provider=${journey.provider}`)).body;
-      expect(institutions).toEqual([{ id: journey.institutionId, name: 'Mock Bank', logo: '' }]);
-
-      const started = await t.call('POST', '/bank/links', {
-        institutionId: journey.institutionId,
-        redirectOrigin: 'http://localhost:5173',
-        provider: journey.provider,
-      });
-      expect(started.status).toBe(201);
-
-      // The user approves access at their bank, which redirects back to the app.
-      const callback = await approveAtBank(started.body.link);
-      expect(callback.pathname).toBe('/bank/callback');
-      const { reference, body } = journey.complete(callback);
-      const completed = await t.call('POST', `/bank/links/${reference}/complete`, body);
-      expect(completed.body.accountIds).toHaveLength(1);
-      const accountId = completed.body.accountIds[0];
-
-      const [account] = (await t.call('GET', '/accounts')).body;
-      expect(account).toMatchObject({
-        name: journey.accountName,
-        balance: 173281,
-        bank: { institutionName: 'Mock Bank', lastSyncedAt: '2026-12-14T12:00:00.000Z' },
-      });
-      expect(account.bank.accessExpiresAt).toMatch(/^2027-0[36]-1\dT12:00:00.000Z$/);
-      // Four booked transactions and the starting balance; pending ones wait until they book.
-      expect((await t.call('GET', '/transactions')).body.items).toHaveLength(5);
-
-      // Categorise the salary as income; future payments from the same payee follow suit.
-      const salary = (await t.call('GET', '/transactions')).body.items.find(
-        (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
-      );
-      await t.call('PATCH', `/transactions/${salary.id}`, { categoryId: INCOME_CATEGORY_ID });
-
-      await journey.mock().request('/mock/transactions', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amount: '100.00', name: 'ACME Payroll', date: '2026-12-14' }),
-      });
-      t.setNow(new Date('2026-12-15T06:00:00Z'));
-      const synced = await t.call('POST', `/accounts/${accountId}/sync`);
-      // The payee is remembered as income, so this counts as new income.
-      expect(synced.body).toEqual({
-        accountId,
-        imported: 1,
-        income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 10000 }],
-      });
-
-      const all = await t.call('POST', '/bank/sync');
-      expect(all.body.results).toEqual([{ accountId, imported: 0 }]);
-
-      const bonus = (await t.call('GET', '/transactions')).body.items.find(
-        (transaction: { amount: number }) => transaction.amount === 10000,
-      );
-      expect(bonus.categoryId).toBe(INCOME_CATEGORY_ID);
-      expect((await t.call('GET', '/accounts')).body[0].balance).toBe(183281);
-    });
-  }
-
-  it('links through the default provider when none is named', async () => {
-    const started = await t.call('POST', '/bank/links', { institutionId: 'GB:Mock Bank', redirectOrigin: 'http://x.test' });
-    expect(new URL(started.body.link).hostname).toBe('eb.test');
-    expect((await t.call('GET', '/bank/institutions?country=GB')).body[0].id).toBe('GB:Mock Bank');
-  });
-
+describe('syncing in the background, and errors', () => {
   it('runs the daily sync from Vercel Cron with the cron secret', async () => {
     expect((await t.app.request('/api/cron/sync')).status).toBe(403);
     expect((await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer wrong' } })).status).toBe(403);
@@ -617,45 +521,9 @@ describe('bank linking', () => {
     expect(await ownersReport(response)).toEqual({ results: [], pots: { live: false, plan: null, made: [] }, webhooks: [], warned: [] });
   });
 
-  it('reports a GoCardless link the user did not finish', async () => {
-    const started = await t.call('POST', '/bank/links', {
-      institutionId: 'MOCK_BANK',
-      redirectOrigin: 'http://x.test',
-      provider: 'gocardless',
-    });
-    expect(started.status).toBe(201);
-    const link = await t.repository['db'].query.bankLinks.findFirst();
-    const completed = await t.call('POST', `/bank/links/${link?.id}/complete`, {});
-    expect(completed).toEqual({ status: 400, body: { error: 'The bank did not finish linking (status CR).' } });
-    expect((await t.repository.getBankLink(link!.id)).status).toBe('failed');
-  });
-
-  it('reports an Enable Banking link the user refused', async () => {
-    const started = await t.call('POST', '/bank/links', { institutionId: 'GB:Mock Bank', redirectOrigin: 'http://x.test' });
-    const callback = await approveAtBank(started.body.link, '?deny=1');
-    expect(callback.searchParams.get('error')).toBe('access_denied');
-    const reference = callback.searchParams.get('state');
-    const completed = await t.call('POST', `/bank/links/${reference}/complete`, {});
-    expect(completed).toEqual({ status: 400, body: { error: 'The bank did not send an authorisation code back.' } });
-    const badCode = await t.call('POST', `/bank/links/${reference}/complete`, { code: 'forged' });
-    expect(badCode.status).toBe(502);
-  });
-
-  it('returns 404 for unknown links and accounts, and errors for unknown banks', async () => {
+  it('returns 404 for unknown links and accounts', async () => {
     expect((await t.call('POST', '/bank/links/missing/complete', {})).status).toBe(404);
     expect((await t.call('POST', '/accounts/missing/sync')).status).toBe(404);
-    const gocardless = await t.call('POST', '/bank/links', {
-      institutionId: 'NOPE',
-      redirectOrigin: 'http://x.test',
-      provider: 'gocardless',
-    });
-    expect(gocardless.status).toBe(502);
-    expect((await t.call('POST', '/bank/links', { institutionId: 'NOPE', redirectOrigin: 'http://x.test' })).body).toEqual({
-      error: 'Unknown bank "NOPE"',
-    });
-    expect((await t.call('POST', '/bank/links', { institutionId: 'GB:Nope', redirectOrigin: 'http://x.test' })).body).toEqual({
-      error: 'Unknown bank "Nope"',
-    });
   });
 
   it('turns unexpected errors into a 500', async () => {
@@ -665,25 +533,18 @@ describe('bank linking', () => {
   });
 });
 
-describe('with one provider or none', () => {
-  it('explains that bank syncing is off', async () => {
-    const app = await createTestApp({ providers: [] });
-    expect((await app.call('GET', '/bank/status')).body).toEqual({ enabled: false, providers: [] });
-    const response = await app.call('GET', '/bank/institutions?country=GB');
+describe('without Monzo set up', () => {
+  it('explains that syncing is off', async () => {
+    const app = await createTestApp({ monzo: false });
+    expect((await app.call('GET', '/bank/status')).body).toEqual({ enabled: false });
+    const response = await app.call('POST', '/bank/links', { redirectOrigin: 'http://x.test' });
     expect(response.status).toBe(400);
     expect(response.body.error).toMatch(/MONZO_CLIENT_ID/);
     await app.close();
   });
 
-  it('refuses a provider that is not set up', async () => {
-    const app = await createTestApp({ providers: ['gocardless'] });
-    const response = await app.call('GET', '/bank/institutions?country=GB&provider=enablebanking');
-    expect(response.body).toEqual({ error: 'Bank syncing through enablebanking is not set up.' });
-    await app.close();
-  });
-
   it('skips the cron sync', async () => {
-    const app = await createTestApp({ providers: [], cronSecret: 'c' });
+    const app = await createTestApp({ monzo: false, cronSecret: 'c' });
     const response = await app.app.request('/api/cron/sync', { headers: { authorization: 'Bearer c' } });
     expect(await ownersReport(response)).toEqual({ results: [] });
     await app.close();
@@ -693,7 +554,7 @@ describe('with one provider or none', () => {
 describe('Monzo', () => {
   let m: TestApp;
   beforeEach(async () => {
-    m = await createTestApp({ providers: ['monzo'] });
+    m = await createTestApp();
   });
   afterEach(async () => {
     await m.close();
@@ -707,7 +568,7 @@ describe('Monzo', () => {
   }
 
   async function link() {
-    const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
     expect(started.status).toBe(201);
     const url = new URL(started.body.link);
     expect(url.origin + url.pathname).toBe('http://monzo.test/auth');
@@ -732,13 +593,8 @@ describe('Monzo', () => {
     return { reference, accountIds: completed.body.accountIds as string[] };
   }
 
-  it('lists Monzo for the UK only', async () => {
-    expect((await m.call('GET', '/bank/status')).body).toEqual({ enabled: true, providers: ['monzo'] });
-    expect((await m.call('GET', '/bank/institutions?country=GB')).body).toEqual([{ id: 'monzo', name: 'Monzo', logo: '' }]);
-    expect((await m.call('GET', '/bank/institutions?country=DE')).body).toEqual([]);
-    expect((await m.call('POST', '/bank/links', { institutionId: 'barclays', redirectOrigin: 'http://x.test' })).body).toEqual({
-      error: 'Unknown bank "barclays"',
-    });
+  it('says that Monzo is set up', async () => {
+    expect((await m.call('GET', '/bank/status')).body).toEqual({ enabled: true });
   });
 
   it('links Monzo, imports its history and keeps its tokens encrypted', async () => {
@@ -752,8 +608,6 @@ describe('Monzo', () => {
       balance: 120790,
       pot: null,
       bank: {
-        provider: 'monzo',
-        institutionName: 'Monzo',
         status: 'linked',
         accessExpiresAt: '2027-03-14T12:00:00.000Z',
       },
@@ -775,7 +629,7 @@ describe('Monzo', () => {
       (transaction: { payee: string }) => transaction.payee,
     );
     expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Starting balance', 'Transfer']);
-    expect((await m.repository.getBankLink(reference)).requisitionId).toBe('user_mock');
+    expect((await m.repository.getBankLink(reference)).externalId).toBe('user_mock');
     const stored = await m.repository.getBankToken(reference);
     expect(stored).not.toContain('access_');
   });
@@ -790,6 +644,30 @@ describe('Monzo', () => {
     // Access tokens last six hours.
     m.setNow(new Date('2026-12-15T19:00:00Z'));
     expect((await m.call('POST', `/accounts/${accountIds[0]}/sync`)).body).toEqual({ accountId: accountIds[0], imported: 1 });
+  });
+
+  it('counts new money as income once its payee has been, and syncs every account at once', async () => {
+    const [accountId] = (await link()).accountIds;
+    const { items } = (await m.call('GET', '/transactions')).body;
+    const salary = items.find((transaction: { payee: string }) => transaction.payee === 'ACME Payroll');
+    await m.call('PATCH', `/transactions/${salary.id}`, { categoryId: INCOME_CATEGORY_ID });
+    await m.monzoMock.request('/mock/transactions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ amount: '100.00', name: 'ACME Payroll', date: '2026-12-14' }),
+    });
+    m.setNow(new Date('2026-12-15T06:00:00Z'));
+    expect((await m.call('POST', `/accounts/${accountId}/sync`)).body).toEqual({
+      accountId,
+      imported: 1,
+      income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 10000 }],
+    });
+    expect((await m.call('POST', '/bank/sync')).body.results).toEqual([{ accountId, imported: 0 }]);
+    const bonus = (await m.call('GET', '/transactions')).body.items.find(
+      (transaction: { amount: number; payee: string }) => transaction.amount === 10000 && transaction.payee === 'ACME Payroll',
+    );
+    expect(bonus.categoryId).toBe(INCOME_CATEGORY_ID);
+    expect((await m.call('GET', '/accounts')).body[0].balance).toBe(130790);
   });
 
   it('imports a large history in batches, skipping what it already has', async () => {
@@ -823,7 +701,7 @@ describe('Monzo', () => {
   });
 
   it('reports a Monzo sign-in the user refused', async () => {
-    const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://x.test' });
+    const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://x.test' });
     const callback = await signInAtMonzo(started.body.link, '&deny=1');
     expect(callback.searchParams.get('error')).toBe('access_denied');
     const reference = callback.searchParams.get('state');

@@ -16,10 +16,7 @@ beforeEach(async () => {
   t = await createTestApp();
   await t.repository.createBankLink({
     id: 'link',
-    provider: 'monzo',
-    requisitionId: 'req',
-    institutionId: 'monzo',
-    institutionName: 'Monzo',
+    externalId: 'user',
     status: 'linked',
     historyDays: 90,
     accessExpiresAt: '2027-03-14T12:00:00.000Z',
@@ -27,7 +24,7 @@ beforeEach(async () => {
   bank = await t.repository.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
   const group = (await t.call('POST', '/groups', { name: 'Everyday' })).body;
   food = (await t.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id;
-  // The mock bank has no account behind this link: syncing first changes nothing.
+  // The mock Monzo has no account behind this link: syncing first changes nothing.
   vi.spyOn(t.bank, 'syncAccount').mockImplementation(async (accountId) => ({ accountId, imported: 0 }));
 });
 afterEach(async () => {

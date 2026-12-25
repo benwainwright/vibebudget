@@ -142,14 +142,7 @@ describe('openDatabase', () => {
 describe('bootstrap', () => {
   it('builds a working app from configuration', async () => {
     const { bootstrap } = await import('../src/index.ts');
-    for (const [gocardless, enableBanking, monzo] of [
-      [null, null, null],
-      [
-        { secretId: 'a', secretKey: 'b', baseUrl: undefined },
-        { applicationId: 'app', privateKey: 'key', baseUrl: undefined },
-        { clientId: 'id', clientSecret: 'secret', apiUrl: undefined, authUrl: undefined },
-      ],
-    ] as const) {
+    for (const monzo of [null, { clientId: 'id', clientSecret: 'secret', apiUrl: undefined, authUrl: undefined }]) {
       const { app, close } = await bootstrap(
         {
           databaseUrl: 'memory://',
@@ -159,8 +152,6 @@ describe('bootstrap', () => {
           publicUrl: undefined,
           buildId: undefined,
           cronSecret: undefined,
-          gocardless,
-          enableBanking,
           monzo,
         },
         migrationsFolder,
@@ -181,15 +172,14 @@ describe('bootstrap', () => {
         return (await response.json()) as Record<string, unknown>;
       };
       const mine = ((await login.json()) as { token: string }).token;
-      const providers = [...(monzo ? ['monzo', 'enablebanking', 'gocardless'] : [])];
-      expect((await call(mine, 'GET', '/bank/status')).providers).toEqual(providers);
-      // Someone else brings their own Monzo client, and shares the rest.
+      expect(await call(mine, 'GET', '/bank/status')).toEqual({ enabled: monzo !== null });
+      // Someone else brings their own Monzo client.
       const them = { name: 'Sam', password: 'correct horse' };
       await call(mine, 'POST', '/users', them);
       const theirs = (await call('', 'POST', '/auth/login', them)).token as string;
-      expect((await call(theirs, 'GET', '/bank/status')).providers).toEqual(providers.filter((id) => id !== 'monzo'));
+      expect(await call(theirs, 'GET', '/bank/status')).toEqual({ enabled: false });
       await call(theirs, 'PUT', '/me/monzo-client', { clientId: 'theirs', clientSecret: 'secret' });
-      expect((await call(theirs, 'GET', '/bank/status')).providers).toEqual(monzo ? providers : ['monzo']);
+      expect(await call(theirs, 'GET', '/bank/status')).toEqual({ enabled: true });
       await close();
     }
   });

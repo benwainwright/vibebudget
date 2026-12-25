@@ -267,6 +267,13 @@
       "when": 1798137149664,
       "tag": "0037_scenarios",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798196364382,
+      "tag": "0038_monzo_only",
+      "breakpoints": true
     }
   ]
 }

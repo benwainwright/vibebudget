@@ -128,7 +128,7 @@ test('stops suggesting payees said not to be the same, or only the one left out'
 
 test('shows Monzo pots in the sidebar, each with its own page', async () => {
   const { shell, pot } = app;
-  await api.linkBank('monzo');
+  await api.linkMonzo();
   await app.reload();
   await expect(shell.pot('Holiday')).toContainText('£100.00');
   await shell.pot('Holiday').click();

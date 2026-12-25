@@ -20,7 +20,7 @@ describe('Monzo webhooks', () => {
   beforeEach(async () => {
     logs = [];
     vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
-    m = await createTestApp({ providers: ['monzo'], cronSecret: 'cron' });
+    m = await createTestApp({ cronSecret: 'cron' });
     const login = await m.app.request('/api/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -35,7 +35,7 @@ describe('Monzo webhooks', () => {
 
   /** Links Monzo from the app at `site`, approving access in the (mock) Monzo app. */
   async function link(site = SITE) {
-    const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: site });
+    const started = await m.call('POST', '/bank/links', { redirectOrigin: site });
     const url = new URL(started.body.link);
     const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
     const reference = callback.searchParams.get('state') as string;
@@ -94,7 +94,7 @@ describe('Monzo webhooks', () => {
 
   it('keeps the webhook at the app’s lasting address, whichever address the sync came in at', async () => {
     await m.close();
-    m = await createTestApp({ providers: ['monzo'], cronSecret: 'cron', publicUrl: 'https://lasting.test' });
+    m = await createTestApp({ cronSecret: 'cron', publicUrl: 'https://lasting.test' });
     await link('https://deployment-1.test');
     expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
     // A deployment's own address, as Vercel's cron uses, doesn't move it.
@@ -589,20 +589,8 @@ describe('Monzo webhooks', () => {
     expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Webhook checked \(checked by hand\)/));
   });
 
-  it('skips accounts whose bank has no webhooks', async () => {
-    await m.repository.createBankLink({
-      id: 'gc-link',
-      provider: 'gocardless',
-      requisitionId: 'req',
-      institutionId: 'MOCK_BANK',
-      institutionName: 'Mock Bank',
-      status: 'linked',
-      historyDays: 90,
-      accessExpiresAt: '2027-03-14T12:00:00.000Z',
-    });
-    await m.repository.createLinkedAccount({ name: 'Elsewhere', currency: 'GBP', bankLinkId: 'gc-link', externalId: 'gc-acc' });
-    expect(await m.bank.ensureWebhooks(`${SITE}${hookPath}`)).toEqual([]);
+  it('has none to register without a linked account', async () => {
     await m.app.request(`${SITE}/api/cron/sync`, { headers: { authorization: 'Bearer cron' } });
-    expect(logs).toContain('[webhook] No linked accounts can have webhooks (daily sync)');
+    expect(logs).toContain('[webhook] No linked accounts to have webhooks (daily sync)');
   });
 });

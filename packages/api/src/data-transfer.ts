@@ -18,7 +18,7 @@ const POT_SETTINGS_KEY = 'pots';
 /**
  * Everything the app keeps, in the order it can be put back so that what a
  * row points at is already there. Bank links and their tokens are left out:
- * they belong to one copy of the app, and banks are linked again by hand.
+ * they belong to one copy of the app, and Monzo is linked again by hand.
  */
 const TABLES = {
   accounts: schema.accounts,

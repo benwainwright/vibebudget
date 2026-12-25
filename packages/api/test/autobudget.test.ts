@@ -85,7 +85,7 @@ describe('auto budget', () => {
 
 describe('auto budget when income arrives', () => {
   async function link(): Promise<string> {
-    const started = await t.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    const started = await t.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
     const url = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
     const reference = callback.searchParams.get('state') as string;
@@ -101,7 +101,7 @@ describe('auto budget when income arrives', () => {
     });
 
   it('runs after a sync brings in income, when switched on', async () => {
-    t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+    t = await createTestApp({ cronSecret: 'cron-secret' });
     const accountId = await link();
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
@@ -156,7 +156,7 @@ describe('auto budget when income arrives', () => {
   });
 
   it('reports a pot sync that fails afterwards', async () => {
-    t = await createTestApp({ providers: ['monzo'] });
+    t = await createTestApp();
     await link();
     await t.monzoMock.request('/mock/expire', { method: 'POST' });
     expect((await t.call('POST', '/budget/auto')).body.pots.error).toMatch(/re-approve/);
@@ -165,7 +165,7 @@ describe('auto budget when income arrives', () => {
 
 describe('what auto budget did', () => {
   async function link(): Promise<string> {
-    const started = await t.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    const started = await t.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
     const url = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
     const reference = callback.searchParams.get('state') as string;
@@ -183,7 +183,7 @@ describe('what auto budget did', () => {
   const runs = async () => (await t.call('GET', '/budget/auto/runs')).body;
 
   it('keeps each run, what set it off, and each amount it gave and why', async () => {
-    t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+    t = await createTestApp({ cronSecret: 'cron-secret' });
     const accountId = await link();
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
@@ -267,7 +267,7 @@ describe('what auto budget did', () => {
   });
 
   it('tells your devices what one payment set off', async () => {
-    t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+    t = await createTestApp({ cronSecret: 'cron-secret' });
     await link();
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
@@ -287,7 +287,7 @@ describe('what auto budget did', () => {
   });
 
   it('takes money back from an overfunded category, saves it, and tells your devices', async () => {
-    t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+    t = await createTestApp({ cronSecret: 'cron-secret' });
     await link();
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
@@ -354,8 +354,8 @@ describe('auto budget when a sync leaves a category overfunded', () => {
 
   /** Gym and Phone each want £20 a month, but have the £35 their bills usually come to. */
   async function setUp() {
-    t = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
-    const started = await t.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    t = await createTestApp({ cronSecret: 'cron-secret' });
+    const started = await t.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
     const url = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
     const complete = () =>

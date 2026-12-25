@@ -55,7 +55,7 @@ describe('schemas', () => {
   });
 
   it('requires a URL redirect origin for bank links', () => {
-    expect(startBankLinkSchema.safeParse({ institutionId: 'x', redirectOrigin: 'nope' }).success).toBe(false);
-    expect(startBankLinkSchema.safeParse({ institutionId: 'x', redirectOrigin: 'http://localhost:5173' }).success).toBe(true);
+    expect(startBankLinkSchema.safeParse({ redirectOrigin: 'nope' }).success).toBe(false);
+    expect(startBankLinkSchema.safeParse({ redirectOrigin: 'http://localhost:5173' }).success).toBe(true);
   });
 });

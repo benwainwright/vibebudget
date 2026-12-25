@@ -28,7 +28,7 @@ const budget = { month: currentMonth(), groups: [{ categories: [line('food', 300
 const bankAccount = account({
   id: 'bank',
   name: 'Monzo',
-  bank: { provider: 'monzo', status: 'linked', institutionId: 'monzo', institutionName: 'Monzo' },
+  bank: { status: 'linked' },
 });
 const cash = account({ id: 'cash', name: 'Cash' });
 const tx = (id: string, extra: Record<string, unknown> = {}) => ({

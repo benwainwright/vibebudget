@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 export interface Config {
   /** postgres:// URL, a directory for embedded Postgres, or memory://. */
   databaseUrl: string | undefined;
@@ -20,22 +18,9 @@ export interface Config {
   /** Vercel sends this as a bearer token when it runs the daily sync cron job. */
   cronSecret: string | undefined;
   monzo: { clientId: string; clientSecret: string; apiUrl: string | undefined; authUrl: string | undefined } | null;
-  enableBanking: { applicationId: string; privateKey: string; baseUrl: string | undefined } | null;
-  gocardless: { secretId: string; secretKey: string; baseUrl: string | undefined } | null;
 }
 
 type Env = Record<string, string | undefined>;
-
-/**
- * The Enable Banking private key, from ENABLE_BANKING_PRIVATE_KEY (the PEM
- * text; "\n" escapes are allowed, as some hosts store values on one line) or
- * ENABLE_BANKING_PRIVATE_KEY_FILE (a path to the .pem file).
- */
-function enableBankingKey(source: Env, readFile: (path: string) => string): string | undefined {
-  if (source.ENABLE_BANKING_PRIVATE_KEY) return source.ENABLE_BANKING_PRIVATE_KEY.replace(/\\n/g, '\n');
-  if (source.ENABLE_BANKING_PRIVATE_KEY_FILE) return readFile(source.ENABLE_BANKING_PRIVATE_KEY_FILE);
-  return undefined;
-}
 
 const DEV_DEFAULTS = {
   APP_PASSWORD: 'budget',
@@ -48,19 +33,15 @@ const DEV_DEFAULTS = {
  * missing values fall back to safe local defaults so `npm run dev` works with
  * no setup; deployed environments must set them explicitly.
  */
-export function loadConfig(env: Env, { development = false, readFile = (path: string) => readFileSync(path, 'utf8') } = {}): Config {
+export function loadConfig(env: Env, { development = false } = {}): Config {
   const source: Env = development ? { ...DEV_DEFAULTS, ...env } : env;
   const required = (name: string): string => {
     const value = source[name];
     if (!value) throw new Error(`Missing required environment variable ${name}`);
     return value;
   };
-  const applicationId = source.ENABLE_BANKING_APPLICATION_ID;
-  const privateKey = enableBankingKey(source, readFile);
   const monzoClientId = source.MONZO_CLIENT_ID;
   const monzoClientSecret = source.MONZO_CLIENT_SECRET;
-  const secretId = source.GOCARDLESS_SECRET_ID;
-  const secretKey = source.GOCARDLESS_SECRET_KEY;
   return {
     databaseUrl: source.DATABASE_URL,
     appPassword: required('APP_PASSWORD'),
@@ -78,7 +59,5 @@ export function loadConfig(env: Env, { development = false, readFile = (path: st
             authUrl: source.MONZO_AUTH_URL || undefined,
           }
         : null,
-    enableBanking: applicationId && privateKey ? { applicationId, privateKey, baseUrl: source.ENABLE_BANKING_BASE_URL || undefined } : null,
-    gocardless: secretId && secretKey ? { secretId, secretKey, baseUrl: source.GOCARDLESS_BASE_URL || undefined } : null,
   };
 }

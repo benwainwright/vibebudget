@@ -67,10 +67,7 @@ export function bankJobs({ deps, person, repository, bank, pots, autoBudgeter, w
     lastMessage: null,
     ...(await repository.getSetting<Partial<WebhookStatus>>(statusKey(accountId))),
   });
-  const webhookStatuses = async () =>
-    Promise.all(
-      (await repository.linkedAccounts()).filter((account) => account.provider === 'monzo').map((account) => webhookStatus(account.id)),
-    );
+  const webhookStatuses = async () => Promise.all((await repository.linkedAccounts()).map((account) => webhookStatus(account.id)));
   /** Keeps what's new about an account's webhook, for the accounts page. */
   const noteWebhook = async (accountId: string, change: Partial<WebhookStatus>) =>
     repository.setSetting(statusKey(accountId), { ...(await webhookStatus(accountId)), ...change });
@@ -116,7 +113,7 @@ export function bankJobs({ deps, person, repository, bank, pots, autoBudgeter, w
           : { alreadyThere: masked(result.found), removed: masked(result.removed), added: result.added }),
       });
     }
-    if (results.length === 0) logEvent('webhook', `No linked accounts can have webhooks (${why})`);
+    if (results.length === 0) logEvent('webhook', `No linked accounts to have webhooks (${why})`);
     return results;
   };
 
@@ -193,9 +190,7 @@ export function bankJobs({ deps, person, repository, bank, pots, autoBudgeter, w
       amount: data.amount ?? null,
       settled: Boolean(data.settled),
     };
-    const account = (await repository.linkedAccounts()).find(
-      (candidate) => candidate.provider === 'monzo' && candidate.externalId === data.account_id,
-    );
+    const account = (await repository.linkedAccounts()).find((candidate) => candidate.externalId === data.account_id);
     if (!account) {
       logEvent('webhook', 'Ignored: no linked account has that Monzo id', { monzoAccount: data.account_id });
       return { ignored: true };

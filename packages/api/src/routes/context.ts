@@ -11,7 +11,7 @@ import { PotSync } from '../pot-sync.ts';
 import type { Repository } from '../repository/index.ts';
 import { Warnings, type PushSender } from '../warnings.ts';
 
-/** One person's budget, and the banks linked to it. */
+/** One person's budget, and the Monzo accounts linked to it. */
 export interface Budget {
   repository: Repository;
   bank: BankService;

@@ -9,7 +9,7 @@ type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
 
 beforeEach(async () => {
-  t = await createTestApp({ providers: ['monzo'] });
+  t = await createTestApp();
 });
 afterEach(async () => {
   await t.close();
@@ -373,7 +373,7 @@ describe('bank imports', () => {
     const cash = (await t.call('GET', '/accounts')).body[0];
     await t.call('POST', '/transactions', { accountId: cash.id, date: '2026-11-01', payee: 'Grocer & Co', amount: -1, categoryId: rent });
 
-    const started = await t.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+    const started = await t.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
     const auth = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${auth.pathname}${auth.search}`)).headers.get('location') as string);
     const reference = callback.searchParams.get('state') as string;

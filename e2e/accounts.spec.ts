@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// Accounts kept by hand and linked to a bank: adding, editing, hiding,
+// Accounts kept by hand and linked to Monzo: adding, editing, hiding,
 // matching the bank's balance, unlinking, combining and deleting.
 test.describe.configure({ mode: 'serial' });
 
@@ -20,8 +20,7 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-const ENABLE_BANKING = 'Mock Bank Current Account ••4321';
-const GOCARDLESS = 'Mock Bank Current Account ••5678';
+const MONZO = 'Monzo Current Account ••1234';
 
 test('adds an account kept by hand, on the budget', async () => {
   const { accounts, budget, shell } = app;
@@ -60,51 +59,49 @@ test('closes an account', async () => {
   await expect(app.accounts.account('Pension')).toContainText('Closed');
 });
 
+test('says so when access is refused at Monzo, linking nothing', async () => {
+  const { accounts, page } = app;
+  await accounts.goto();
+  await accounts.refuseAtMonzo();
+  await accounts.linkMonzo();
+  await expect(page.getByText('Linking failed')).toBeVisible();
+  await expect(page.getByText('You declined access in Monzo')).toBeVisible();
+  await page.getByRole('link', { name: 'Go to accounts' }).click();
+  await expect(accounts.account('Household')).toBeVisible();
+  await expect(accounts.account(/Monzo/)).toHaveCount(0);
+});
+
 test('matches the bank’s balance when the app’s differs', async () => {
   const { accounts, transactions } = app;
-  const [linked] = await api.linkBank('enablebanking');
+  const [linked] = await api.linkMonzo();
   await app.reload();
-  await expect(accounts.account(ENABLE_BANKING)).toContainText('£1,732.81');
+  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
   // Deleting one of the bank's transactions leaves the app short of what the bank says.
   await transactions.goto(linked);
   await transactions.delete('Grocer & Co');
   await expect(transactions.transaction('Grocer & Co')).toHaveCount(0);
 
   await accounts.goto();
-  await expect(accounts.balanceCheck(ENABLE_BANKING)).toContainText('Bank says £1,732.81');
-  await accounts.matchBank(ENABLE_BANKING);
-  await expect(accounts.balanceCheck(ENABLE_BANKING)).toHaveCount(0);
-  await expect(accounts.account(ENABLE_BANKING)).toContainText('£1,732.81');
+  await expect(accounts.balanceCheck(MONZO)).toContainText('Bank says £1,207.90');
+  await accounts.matchBank(MONZO);
+  await expect(accounts.balanceCheck(MONZO)).toHaveCount(0);
+  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
 });
 
 test('unlinks a bank account, keeping it and its transactions', async () => {
   const { accounts } = app;
-  await api.linkBank('gocardless');
-  await app.reload();
-  await accounts.unlink(GOCARDLESS, 'Mock Bank');
-  await expect(accounts.account(GOCARDLESS)).toContainText('Not linked');
-  await expect(accounts.account(GOCARDLESS)).toContainText('£1,732.81');
+  await accounts.unlink(MONZO);
+  await expect(accounts.account(MONZO)).toContainText('Not linked');
+  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
 });
 
 test('linking the same bank account again picks it back up', async () => {
   const { accounts } = app;
-  await api.linkBank('gocardless');
+  await api.linkMonzo();
   await app.reload();
-  await expect(accounts.account(GOCARDLESS)).toHaveCount(1);
-  await expect(accounts.account(GOCARDLESS)).toContainText('Synced');
-  await expect(accounts.account(GOCARDLESS)).toContainText('£1,732.81');
-});
-
-test('says so when access is refused at the bank, linking nothing', async () => {
-  const { accounts, page } = app;
-  await accounts.goto();
-  await accounts.refuseAtMonzo();
-  await accounts.linkBank('Monzo');
-  await expect(page.getByText('Linking failed')).toBeVisible();
-  await expect(page.getByText('You declined access in Monzo')).toBeVisible();
-  await page.getByRole('link', { name: 'Go to accounts' }).click();
-  await expect(accounts.account('Household')).toBeVisible();
-  await expect(accounts.account(/Monzo/)).toHaveCount(0);
+  await expect(accounts.account(MONZO)).toHaveCount(1);
+  await expect(accounts.account(MONZO)).toContainText('Synced');
+  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
 });
 
 test('deletes an account and its transactions', async () => {

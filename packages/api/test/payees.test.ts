@@ -9,7 +9,7 @@ type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let m: TestApp;
 
 beforeEach(async () => {
-  m = await createTestApp({ providers: ['monzo'] });
+  m = await createTestApp();
 });
 afterEach(async () => {
   await m.close();
@@ -18,7 +18,7 @@ afterEach(async () => {
 const is = (value: string) => ({ type: 'text', field: 'payee', operator: 'is', value });
 
 async function link(): Promise<string> {
-  const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+  const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
   const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
   const reference = callback.searchParams.get('state') as string;

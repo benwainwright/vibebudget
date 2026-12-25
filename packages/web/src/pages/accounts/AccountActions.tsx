@@ -6,37 +6,20 @@ import {
   EyeInvisibleOutlined,
   EyeOutlined,
   FileSearchOutlined,
-  MergeCellsOutlined,
   MoreOutlined,
 } from '@ant-design/icons';
 import { Button, Dropdown, Flex, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { client, unwrap } from '../../api.ts';
 import { money } from '../../format.ts';
-import { notifyError } from '../../notify.ts';
 import { updateList } from '../../cache.ts';
 import { useCheckWebhooks, useOptimistic, useWebhooks } from '../../queries.ts';
 import { Muted } from '../../ui.tsx';
 import { ConfirmPanel, SlideIn } from '../../components/SlideIn.tsx';
-import { browser } from '../LinkBankPage.tsx';
-import { EditAccountForm, CombineForm } from './AccountForms.tsx';
+import { EditAccountForm } from './AccountForms.tsx';
 import { StatementForm } from './StatementForm.tsx';
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-
-/** Sends you back through the bank's approval to renew access for a linked account. */
-export async function reconnect(bank: NonNullable<Account['bank']>) {
-  try {
-    const { link } = await unwrap(
-      client.bank.links.$post({
-        json: { institutionId: bank.institutionId, redirectOrigin: window.location.origin, provider: bank.provider },
-      }),
-    );
-    browser.go(link);
-  } catch (error) {
-    notifyError(error as Error);
-  }
-}
 
 /** When the bank's last balance and the app's differ: says by how much, and offers to match the bank. */
 export function BalanceCheck({ account }: { account: Account }) {
@@ -67,14 +50,9 @@ export function BalanceCheck({ account }: { account: Account }) {
   );
 }
 
-/**
- * Gives a newly linked account's bank link to an older copy of the account,
- * such as an imported one, for banks that don't recognise it as the same.
- */
-
 /** Editing, hiding, unlinking or deleting an account; the last two are confirmed first. */
-export function AccountActions({ account, older }: { account: Account; older: Account[] }) {
-  const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | 'combine' | 'statement' | null>(null);
+export function AccountActions({ account }: { account: Account }) {
+  const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | 'statement' | null>(null);
   const hide = useOptimistic({
     mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
     affects: [['accounts']],
@@ -105,17 +83,7 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
         menu={{
           items: [
             { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit account', onClick: () => setConfirming('edit') },
-            ...(account.bank && older.length > 0
-              ? [
-                  {
-                    key: 'combine',
-                    icon: <MergeCellsOutlined aria-hidden />,
-                    label: 'Combine with an older copy',
-                    onClick: () => setConfirming('combine'),
-                  },
-                ]
-              : []),
-            ...(account.bank?.provider === 'monzo'
+            ...(account.bank
               ? [
                   {
                     key: 'statement',
@@ -136,7 +104,7 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
                   {
                     key: 'unlink',
                     icon: <DisconnectOutlined aria-hidden />,
-                    label: `Unlink from ${account.bank.institutionName}`,
+                    label: 'Unlink from Monzo',
                     onClick: () => setConfirming('unlink'),
                   },
                 ]
@@ -153,9 +121,6 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
       >
         <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={`More for ${account.name}`} />
       </Dropdown>
-      <SlideIn open={confirming === 'combine'} onClose={() => setConfirming(null)} title={`Combine ${account.name}`}>
-        <CombineForm account={account} older={older} onDone={() => setConfirming(null)} />
-      </SlideIn>
       <SlideIn open={confirming === 'statement'} onClose={() => setConfirming(null)} title={`Fill gaps in ${account.name}`}>
         <StatementForm account={account} onDone={() => setConfirming(null)} />
       </SlideIn>
@@ -172,22 +137,22 @@ export function AccountActions({ account, older }: { account: Account; older: Ac
         onClose={() => setConfirming(null)}
       >
         {confirming === 'unlink'
-          ? 'It stops syncing and the app forgets its bank access. The account and its transactions stay, as a manual account. Linking the same bank account again picks it back up.'
+          ? 'It stops syncing and the app forgets its access to Monzo. The account and its transactions stay, as a manual account. Linking Monzo again picks it back up.'
           : 'The account and all its transactions are deleted, which changes your budget. This can’t be undone.'}
       </ConfirmPanel>
     </>
   );
 }
 
-/** Which bank an account syncs from, and when it last did, or that it's kept by hand. */
+/** Whether an account syncs from Monzo, and when it last did, or that it's kept by hand. */
 export function BankStatus({ account }: { account: Account }) {
   return account.bank ? (
     <Flex vertical align="flex-start">
-      <Typography.Text>{account.bank.institutionName}</Typography.Text>
+      <Typography.Text>Monzo</Typography.Text>
       <Muted small>
         {account.bank.lastSyncedAt ? `Synced ${new Date(account.bank.lastSyncedAt).toLocaleString('en-GB')}` : 'Not synced yet'}
       </Muted>
-      {account.bank.provider === 'monzo' && <WebhookStatusLine accountId={account.id} />}
+      <WebhookStatusLine accountId={account.id} />
       {account.bank.status === 'expired' ? (
         <Tag color="orange">Reconnect needed</Tag>
       ) : (
@@ -195,7 +160,7 @@ export function BankStatus({ account }: { account: Account }) {
       )}
     </Flex>
   ) : account.lastSyncedAt ? (
-    <span title="Link this bank again to carry on syncing from here">
+    <span title="Link Monzo again to carry on syncing from here">
       <Muted small>Not linked · synced to {formatDate(account.lastSyncedAt)}</Muted>
     </span>
   ) : (

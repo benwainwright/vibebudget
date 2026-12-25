@@ -1,10 +1,9 @@
 import { ACCOUNT_TYPES, type Account, type AccountType } from '@budget/core';
-import { Button, Flex, Typography } from 'antd';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button, Flex } from 'antd';
 import { useState, type FormEvent } from 'react';
 import { client, unwrap } from '../../api.ts';
 import { parseMoneyInput } from '../../format.ts';
-import { notifyError, notifySuccess } from '../../notify.ts';
+import { notifyError } from '../../notify.ts';
 import { tempId, updateList } from '../../cache.ts';
 import { useOptimistic } from '../../queries.ts';
 import { SelectField, SwitchField, TextField } from '../../ui.tsx';
@@ -149,43 +148,5 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
         </Button>
       </Flex>
     </form>
-  );
-}
-
-export function CombineForm({ account, older, onDone }: { account: Account; older: Account[]; onDone: () => void }) {
-  const queryClient = useQueryClient();
-  const [target, setTarget] = useState<string | null>(older.length === 1 ? (older[0] as Account).id : null);
-  const combine = useMutation({
-    mutationFn: (toAccountId: string) =>
-      unwrap(client.accounts[':id']['move-link'].$post({ param: { id: account.id }, json: { toAccountId } })),
-    onSuccess: async (result) => {
-      notifySuccess(
-        `${result.account.name} is linked to ${(account.bank as NonNullable<Account['bank']>).institutionName}` +
-          (result.imported > 0 ? `, with ${result.imported} new transaction${result.imported === 1 ? '' : 's'}` : ''),
-      );
-      onDone();
-      await queryClient.invalidateQueries();
-    },
-    onError: notifyError,
-  });
-  return (
-    <Flex vertical gap={16}>
-      <Typography.Text>
-        Use this bank link for an account you already have, such as one you imported. That account keeps its history and syncs on from where
-        it left off. {account.name} and the transactions it just brought in are deleted, so nothing is counted twice.
-      </Typography.Text>
-      <SelectField
-        label="Account to keep"
-        options={older.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
-        value={target}
-        onChange={setTarget}
-      />
-      <Flex justify="end" gap={8}>
-        <Button onClick={onDone}>Cancel</Button>
-        <Button type="primary" disabled={target === null} loading={combine.isPending} onClick={() => combine.mutate(target as string)}>
-          Combine
-        </Button>
-      </Flex>
-    </Flex>
   );
 }

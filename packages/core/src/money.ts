@@ -7,9 +7,9 @@ export type Minor = number;
 const DECIMAL = /^([+-])?(\d+)(?:\.(\d{1,2})\d*)?$/;
 
 /**
- * Converts a decimal string such as "-12.3" or "1500" (as returned by the
- * GoCardless API, or typed by a user) into minor units. Extra precision beyond
- * two decimal places is truncated.
+ * Converts a decimal string such as "-12.3" or "1500" (as typed
+ * by a user, or in a Monzo export) into minor units. Extra precision beyond two
+ * decimal places is truncated.
  */
 export function parseMoney(value: string): Minor {
   const match = DECIMAL.exec(value.trim().replace(/,/g, ''));

@@ -1,12 +1,4 @@
-import {
-  TRANSFER_CATEGORY_ID,
-  TRANSFER_PAYEE,
-  withShownPayee,
-  type BankProviderId,
-  type SortOrder,
-  type Transaction,
-  type TransactionSort,
-} from '@budget/core';
+import { TRANSFER_CATEGORY_ID, TRANSFER_PAYEE, withShownPayee, type SortOrder, type Transaction, type TransactionSort } from '@budget/core';
 import { desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError } from '../errors.ts';
@@ -112,7 +104,6 @@ export interface LinkedAccount {
   externalId: string;
   bankLinkId: string;
   lastSyncedAt: string | null;
-  provider: BankProviderId;
 }
 
 export interface PotAccountRow {

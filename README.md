@@ -2,9 +2,8 @@
 
 An envelope budgeting app in the style of YNAB: every pound of income goes into
 **Ready to Assign**, and each month you give it a job by assigning it to
-categories. Transactions come straight from your bank through
-[Enable Banking](https://enablebanking.com) (free for your own accounts) or the
-[GoCardless Bank Account Data API](https://developer.gocardless.com/bank-account-data/overview).
+categories. Transactions come straight from Monzo, through its own
+[Developer API](https://docs.monzo.com) (free for your own accounts).
 
 It is TypeScript end to end (TypeScript 7), fully serverless when deployed, and
 runs locally with one command and no database to install.
@@ -14,7 +13,7 @@ runs locally with one command and no database to install.
 | Frontend   | React 19, [Ant Design](https://ant.design) components, TanStack Query, React Router, Vite                                               |
 | API        | [Hono](https://hono.dev), with a typed RPC client shared with the frontend                                                              |
 | Data       | Postgres through Drizzle ORM: embedded [PGlite](https://pglite.dev) locally, [Neon](https://neon.com) serverless Postgres in production |
-| Hosting    | Vercel: static site, one Node.js function for `/api`, Vercel Cron for bank syncs                                                        |
+| Hosting    | Vercel: static site, one Node.js function for `/api`, Vercel Cron for syncing with Monzo                                                |
 | Deployment | [`vercel.json`](vercel.json) and the Vercel CLI, from GitHub Actions once the tests pass                                                |
 | Tests      | Vitest (100% line, branch and function coverage, enforced) and Playwright end to end                                                    |
 
@@ -38,7 +37,7 @@ runs locally with one command and no database to install.
   Transfers between budget accounts don't change the budget; one to a tracking
   account takes the money out of Ready to Assign. A rule can make transactions
   transfers too, for example "payee contains ATM → Transfer: Cash". When the
-  other account's bank later sends its side, that replaces the one the app made.
+  other account's side later comes from Monzo, that replaces the one the app made.
 - **Cash on hand** is an account like any other: **Add cash** on the Accounts page.
 - Under each category, the budget shows how many **scheduled payments** fall in
   the month (a weekly cleaner shows 4 or 5); click it to see each one and whether
@@ -74,8 +73,8 @@ runs locally with one command and no database to install.
   dates. Each can be changed there, however far off it is.
 - Imported transactions are categorised automatically when you've categorised
   the same payee before.
-- Linking a bank imports its full history (as far back as the bank allows), plus
-  a **Starting balance** for anything before that, so balances match your bank.
+- Linking Monzo imports its full history (as far back as Monzo allows), plus a
+  **Starting balance** for anything before that, so balances match Monzo's.
 - Tracking accounts (for example pensions) can be left out of the budget, and
   any account can be hidden from the sidebar.
 - Budgeting starts in the first month you assign anything (this month until
@@ -183,7 +182,7 @@ for the others.
 ```
 packages/
   core/   Budget maths, money and month helpers, and the API's input schemas (shared)
-  api/    Hono API, database schema and migrations, bank providers and mock banks
+  api/    Hono API, database schema and migrations, the link to Monzo and a mock of it
   web/    React app
 api/      Vercel Function entry point (re-exports packages/api's handler)
 e2e/      Playwright tests
@@ -204,61 +203,38 @@ in `packages/api/.data/budget` (embedded Postgres), so it survives restarts. Cop
 `.env.example` to `.env` (or `.env.local`, which wins over `.env`) to change the
 password or other settings.
 
-### Linking a bank
+### Linking Monzo
 
-The app talks to banks through an open-banking provider. Three are built in,
-and each linked account remembers which one it came through:
+The app syncs with Monzo through Monzo's own
+[Developer API](https://docs.monzo.com). It's free, for your own Monzo accounts
+only.
 
-- **Monzo**, through Monzo's own [Developer API](https://docs.monzo.com). Free,
-  for your own Monzo accounts only.
-  1. Sign in at [developers.monzo.com](https://developers.monzo.com) with your
-     Monzo email and create a client: **Confidential**, with redirect URLs
-     `http://localhost:5173/bank/callback` and your deployed URL plus
-     `/bank/callback`.
-  2. Put `MONZO_CLIENT_ID` and `MONZO_CLIENT_SECRET` in `.env` (and in Vercel).
-  3. Link Monzo in the app. After signing in, Monzo asks you to allow access in
-     the Monzo app; do that, then press Continue. The app imports your whole
-     history straight away (Monzo only allows that in the first five minutes;
-     after that it shares the last 90 days).
-  4. Monzo makes you approve access again every 90 days. Each account shows its
-     "Reconnect by" date, and when access lapses the account shows **Reconnect**:
-     press it and approve again. Nothing is lost if you reconnect within 90 days.
+1. Sign in at [developers.monzo.com](https://developers.monzo.com) with your
+   Monzo email and create a client: **Confidential**, with redirect URLs
+   `http://localhost:5173/bank/callback` and your deployed URL plus
+   `/bank/callback`.
+2. Put `MONZO_CLIENT_ID` and `MONZO_CLIENT_SECRET` in `.env` (and in Vercel).
+3. Link Monzo in the app. After signing in, Monzo asks you to allow access in
+   the Monzo app; do that, then press Continue. The app imports your whole
+   history straight away (Monzo only allows that in the first five minutes;
+   after that it shares the last 90 days).
+4. Monzo makes you approve access again every 90 days. Each account shows its
+   "Reconnect by" date, and when access lapses the account shows **Reconnect**:
+   press it and approve again. Nothing is lost if you reconnect within 90 days.
 
-  The access tokens are stored in the database, encrypted with a key derived
-  from `AUTH_SECRET` (changing it means reconnecting).
+The access tokens are stored in the database, encrypted with a key derived
+from `AUTH_SECRET` (changing it means reconnecting).
 
-- **Enable Banking** (recommended). Its free "restricted production" mode gives
-  real data for accounts you link yourself, across about 2,500 European banks.
-  Consents last up to 180 days.
-  1. Sign up at [enablebanking.com](https://enablebanking.com) and register an
-     application in the Production environment
-     ([control panel](https://enablebanking.com/cp/applications)). Let the
-     browser generate the key, and keep the `.pem` file it downloads.
-  2. Add the app's callback URLs to the application's allowed redirect URLs.
-     Enable Banking only accepts `https`, so for local use register
-     `https://localhost:5173/bank/callback` and run the app with
-     `npm run dev:https` (a self-signed certificate: accept the browser's
-     warning once). Add your deployed URL with `/bank/callback` too.
-  3. Link your own bank accounts to the application in the control panel, as
-     restricted mode only returns accounts linked there.
-  4. Put `ENABLE_BANKING_APPLICATION_ID` and `ENABLE_BANKING_PRIVATE_KEY_FILE`
-     in `.env` (see `.env.example`).
-- **GoCardless Bank Account Data**: closed to new sign-ups, but existing
-  credentials work. Set `GOCARDLESS_SECRET_ID` and `GOCARDLESS_SECRET_KEY`.
+To try the whole flow without an account, run `npm run dev:mock-bank`. It
+starts a fake Monzo API with an account and a few transactions
+(`POST http://localhost:4010/monzo/mock/expire` simulates the 90-day
+re-approval).
 
-If more than one is set up, the linking page lets you choose; the default is Monzo, then Enable Banking.
+The app syncs once a day automatically, looking back over five weeks, plus
+whenever you press Sync, which only asks for what's new and what was still
+pending.
 
-To try the whole flow without any accounts, run `npm run dev:mock-bank`. It
-starts fake Monzo, Enable Banking and GoCardless APIs, each with an account and
-a few transactions (`POST http://localhost:4010/monzo/mock/expire` simulates
-Monzo's 90-day re-approval).
-
-Banks limit how often each account can be fetched (often 4 times a day), so the
-app syncs once a day automatically, plus whenever you press Sync. That daily
-sync looks back over five weeks. The rest do too, except with Monzo, which is
-only asked for what's new and what was still pending.
-
-Monzo has no such limit, and doesn't say when a pot pays by card, so every
+Monzo doesn't say when a pot pays by card, so every
 minute the app asks it what your account and pots hold, and syncs if that has
 changed. What it saw last is kept, encrypted, in Vercel's Runtime Cache, and quiet
 minutes (when nobody's has changed) are answered without starting the rest of the app, so they leave the
@@ -273,10 +249,7 @@ away. The daily sync re-registers the webhook and picks up anything a lost
 webhook missed. Monzo can't reach `localhost`, so there are no webhooks while
 developing.
 
-Providers live in `packages/api/src/enablebanking` and
-`packages/api/src/gocardless`. Each implements the small `BankProvider`
-interface in [`bank-provider.ts`](packages/api/src/bank-provider.ts), so others
-can be added.
+The code that talks to Monzo is in [`packages/api/src/monzo`](packages/api/src/monzo).
 
 ## Tests
 
@@ -289,8 +262,8 @@ npm run test:e2e       # end-to-end tests
 ```
 
 The Playwright tests start the real API (in-memory database), the web app and
-the fake Enable Banking and GoCardless APIs, then walk through signing in,
-setting up categories, linking a bank through each provider, categorising
+the fake Monzo API, then walk through signing in,
+setting up categories, linking Monzo, categorising
 transactions, assigning money, rolling over to the next month, syncing new
 transactions and adding transactions by hand. Set
 `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome.
@@ -335,14 +308,10 @@ to build the app, and Vercel does the rest.
    | `APP_PASSWORD`                           | The password you'll sign in with, as `admin`                   |
    | `AUTH_SECRET`                            | A long random string, e.g. `openssl rand -hex 32`              |
    | `CRON_SECRET`                            | Another long random string; Vercel sends it with cron requests |
-   | `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | Your Monzo client, for Monzo                                   |
-
-   Add `ENABLE_BANKING_APPLICATION_ID` and `ENABLE_BANKING_PRIVATE_KEY` (the
-   `.pem` file's contents), or `GOCARDLESS_SECRET_ID` and
-   `GOCARDLESS_SECRET_KEY`, for other banks.
+   | `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | Your Monzo client                                              |
 
 4. After the first deploy, add `https://<your-app>.vercel.app/bank/callback`
-   to your Monzo client's (or Enable Banking application's) redirect URLs.
+   to your Monzo client's redirect URLs.
 
 ### Deploy from your machine
 
@@ -360,7 +329,7 @@ without deploying.
 1. **Static checks**, as three parallel jobs: typecheck, Vitest with the 100%
    coverage threshold, and a build.
 2. **End-to-end tests**, once all three pass: Playwright against the mock
-   banks. The report is uploaded as an artifact when a test fails.
+   Monzo. The report is uploaded as an artifact when a test fails.
 3. **Deploy**: only for pushes to `main` where everything passed. It follows
    [Vercel's guide for GitHub Actions](https://vercel.com/guides/how-can-i-use-github-actions-with-vercel):
    `vercel pull`, `vercel build --prod`, then `vercel deploy --prebuilt --prod`.
@@ -379,19 +348,15 @@ environment so every deploy waits for your approval.
 
 ## Configuration reference
 
-| Variable                                                          | Where | Purpose                                                                                     |
-| ----------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------- |
-| `APP_PASSWORD`                                                    | API   | The first person's password, until they choose another in the app                           |
-| `ADMIN_NAME`                                                      | API   | The first person's name to begin with (`admin`)                                             |
-| `AUTH_SECRET`                                                     | API   | Signs session tokens (30-day sessions)                                                      |
-| `DATABASE_URL`                                                    | API   | `postgres://…`, a folder for embedded Postgres, or `memory://`                              |
-| `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET`                          | API   | Monzo Developer API client                                                                  |
-| `MONZO_API_URL`, `MONZO_AUTH_URL`                                 | API   | Override Monzo's URLs (used for the mock bank)                                              |
-| `ENABLE_BANKING_APPLICATION_ID`                                   | API   | Enable Banking application id                                                               |
-| `ENABLE_BANKING_PRIVATE_KEY` or `ENABLE_BANKING_PRIVATE_KEY_FILE` | API   | The application's private key (PEM text, `\n` escapes allowed) or a path to the `.pem` file |
-| `GOCARDLESS_SECRET_ID`, `GOCARDLESS_SECRET_KEY`                   | API   | GoCardless credentials                                                                      |
-| `ENABLE_BANKING_BASE_URL`, `GOCARDLESS_BASE_URL`                  | API   | Override the providers' API URLs (used for the mock banks)                                  |
-| `CRON_SECRET`                                                     | API   | Vercel sends it with cron requests                                                          |
+| Variable                                 | Where | Purpose                                                           |
+| ---------------------------------------- | ----- | ----------------------------------------------------------------- |
+| `APP_PASSWORD`                           | API   | The first person's password, until they choose another in the app |
+| `ADMIN_NAME`                             | API   | The first person's name to begin with (`admin`)                   |
+| `AUTH_SECRET`                            | API   | Signs session tokens (30-day sessions)                            |
+| `DATABASE_URL`                           | API   | `postgres://…`, a folder for embedded Postgres, or `memory://`    |
+| `MONZO_CLIENT_ID`, `MONZO_CLIENT_SECRET` | API   | Monzo Developer API client                                        |
+| `MONZO_API_URL`, `MONZO_AUTH_URL`        | API   | Override Monzo's URLs (used for the mock Monzo)                   |
+| `CRON_SECRET`                            | API   | Vercel sends it with cron requests                                |
 
 ## Not built yet
 

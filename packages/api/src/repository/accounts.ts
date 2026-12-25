@@ -63,9 +63,6 @@ export class AccountStore extends CategoryStore {
       pot: row.potOf ? { accountId: row.potOf, potId: row.externalId as string, spentOn: row.spentOn } : null,
       bank: link
         ? {
-            provider: link.provider,
-            institutionId: link.institutionId,
-            institutionName: link.institutionName,
             status: link.status === 'expired' ? 'expired' : 'linked',
             lastSyncedAt: toIso(row.lastSyncedAt),
             accessExpiresAt: toIso(link.accessExpiresAt),
@@ -159,32 +156,6 @@ export class AccountStore extends CategoryStore {
     await this.dropUnusedLink((deleted[0] as { bankLinkId: string | null }).bankLinkId);
   }
 
-  /**
-   * Moves a newly linked bank account's link onto an account that synced
-   * before, such as one from an import, and deletes the new one with what it
-   * imported. The older account keeps its history and syncs on from its last
-   * sync, so nothing comes in twice. For banks that give an account a new id
-   * each time it's linked.
-   */
-  async moveBankLink(fromAccountId: string, toAccountId: string): Promise<void> {
-    if (fromAccountId === toAccountId) throw new BadRequestError('Choose another account');
-    const [from] = await this.db.select().from(schema.accounts).where(eq(schema.accounts.id, fromAccountId));
-    const [to] = await this.db.select().from(schema.accounts).where(eq(schema.accounts.id, toAccountId));
-    if (!from) throw new NotFoundError('Account', fromAccountId);
-    if (!to) throw new NotFoundError('Account', toAccountId);
-    if (from.bankLinkId === null) throw new BadRequestError('Only an account linked to a bank can be combined with another');
-    if (to.bankLinkId !== null || to.lastSyncedAt === null) {
-      throw new BadRequestError('Combine it with an account that synced with a bank before and isn’t linked now');
-    }
-    // The bank's account id is unique, so it comes off the new account first.
-    await this.db.update(schema.accounts).set({ externalId: null }).where(eq(schema.accounts.id, from.id));
-    await this.db
-      .update(schema.accounts)
-      .set({ bankLinkId: from.bankLinkId, externalId: from.externalId, closed: false })
-      .where(eq(schema.accounts.id, to.id));
-    await this.deleteAccount(from.id);
-  }
-
   /** Forgets a bank link, and its stored access, once no account uses it. */
   protected async dropUnusedLink(linkId: string | null): Promise<void> {
     if (linkId === null) return;
@@ -203,7 +174,6 @@ export class AccountStore extends CategoryStore {
         externalId: schema.accounts.externalId,
         bankLinkId: schema.bankLinks.id,
         lastSyncedAt: schema.accounts.lastSyncedAt,
-        provider: schema.bankLinks.provider,
       })
       .from(schema.accounts)
       .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))

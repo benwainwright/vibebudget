@@ -15,7 +15,7 @@ let ids: Record<string, string>;
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
-  [monzo] = (await api.linkBank('monzo')) as [string];
+  [monzo] = (await api.linkMonzo()) as [string];
   app = await App.signedIn(browser, api);
   await app.transactions.goto(monzo);
 });

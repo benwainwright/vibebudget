@@ -464,7 +464,7 @@ describe('accounts', () => {
   it('edits an account', async () => {
     const api = mockApi({
       'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
-      'GET /api/bank/status': { enabled: false, providers: [] },
+      'GET /api/bank/status': { enabled: false },
       'PATCH /api/accounts/acc-1': ({ body }: { body: Record<string, unknown> }) => account(body),
     });
     const { user } = renderApp('/accounts');
@@ -498,7 +498,7 @@ describe('accounts', () => {
     let saved = [account({ balance: 10000, bankBalance: 12500 }), account({ id: 'acc-2', name: 'Savings' })];
     const api = mockApi({
       'GET /api/accounts': () => saved,
-      'GET /api/bank/status': { enabled: false, providers: [] },
+      'GET /api/bank/status': { enabled: false },
       'POST /api/accounts/acc-1/reconcile': () => {
         saved = [account({ balance: 12500, bankBalance: 12500 }), saved[1]!];
         return saved[0];
@@ -513,7 +513,7 @@ describe('accounts', () => {
   });
 
   it('asks for a credit card’s balance as a negative amount', async () => {
-    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { enabled: false, providers: [] } });
+    mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { enabled: false } });
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Add account' }));
     const dialog = await screen.findByRole('dialog');

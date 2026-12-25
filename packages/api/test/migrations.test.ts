@@ -61,3 +61,30 @@ describe('noting which memos you typed', () => {
     await db.close();
   });
 });
+
+describe('linking only to Monzo', () => {
+  it('keeps Monzo’s links, and unlinks accounts linked through anything else without losing them', async () => {
+    const db = new PGlite();
+    const MONZO_ONLY = '0038_monzo_only.sql';
+    await run(db, (name) => name < MONZO_ONLY);
+    await db.exec(`insert into bank_links (id, provider, requisition_id, institution_id, institution_name, status, history_days) values
+      ('m', 'monzo', 'user_1', 'monzo', 'Monzo', 'linked', 90),
+      ('o', 'other', 'req', 'OTHER', 'Another bank', 'linked', 90);
+      insert into bank_tokens (bank_link_id, encrypted) values ('m', 'sealed');
+      insert into accounts (id, name, type, bank_link_id, external_id) values
+      ('a', 'Monzo', 'current', 'm', 'acc_1'),
+      ('b', 'Other', 'current', 'o', 'ext');
+      insert into transactions (id, account_id, date, amount, source) values
+      ('t', 'b', '2026-12-01', -100, 'bank')`);
+    await run(db, (name) => name >= MONZO_ONLY);
+    const rows = async (query: string) => (await db.query(query)).rows;
+    expect(await rows('select id, external_id, status from bank_links')).toEqual([{ id: 'm', external_id: 'user_1', status: 'linked' }]);
+    expect(await rows('select bank_link_id from bank_tokens')).toEqual([{ bank_link_id: 'm' }]);
+    expect(await rows('select id, bank_link_id from accounts order by id')).toEqual([
+      { id: 'a', bank_link_id: 'm' },
+      { id: 'b', bank_link_id: null },
+    ]);
+    expect(await rows('select id from transactions')).toEqual([{ id: 't' }]);
+    await db.close();
+  });
+});

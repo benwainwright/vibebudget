@@ -174,13 +174,13 @@ test('changes several transactions at once, then deletes them together', async (
 
 test('categorises a pending card payment, which keeps its category once it settles', async () => {
   const { transactions } = app;
-  const [monzo] = (await api.linkBank('monzo')) as [string];
+  const [monzo] = (await api.linkMonzo()) as [string];
   await transactions.goto(monzo);
   await expect(transactions.pending('Coffee Cart')).toContainText('Pending');
   await transactions.categorisePending('Coffee Cart', 'Fun');
   await expect(transactions.pendingCategory('Coffee Cart')).toHaveValue('Fun');
 
-  await api.settlePending('monzo');
+  await api.settlePending();
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.pending('Coffee Cart')).toHaveCount(0);
@@ -190,7 +190,7 @@ test('categorises a pending card payment, which keeps its category once it settl
 test('settles a pending payment by hand, and the bank’s settling it later doesn’t add it twice', async () => {
   const { transactions } = app;
   const monzo = new URL(app.page.url()).searchParams.get('accountId') as string;
-  await api.bankSendsPending('monzo', '-4.50', 'Deli');
+  await api.bankSendsPending('-4.50', 'Deli');
   await api.sync(monzo);
   await app.reload();
   await transactions.categorisePending('Deli', 'Fun');
@@ -203,7 +203,7 @@ test('settles a pending payment by hand, and the bank’s settling it later does
   await app.reload();
   await expect(transactions.transaction('Deli')).toHaveCount(1);
   await expect(transactions.pending('Deli')).toHaveCount(0);
-  await api.settlePending('monzo');
+  await api.settlePending();
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.transaction('Deli')).toHaveCount(1);

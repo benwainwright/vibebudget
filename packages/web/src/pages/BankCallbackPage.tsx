@@ -12,20 +12,19 @@ type State =
   | { status: 'failed'; message: string };
 
 function initialState(reference: string | null, error: string | null, description: string | null): State {
-  if (error) return { status: 'failed', message: description ?? `The bank refused access (${error}).` };
-  if (!reference) return { status: 'failed', message: 'The bank did not send a reference back.' };
+  if (error) return { status: 'failed', message: description ?? `Monzo refused access (${error}).` };
+  if (!reference) return { status: 'failed', message: 'Monzo did not send a reference back.' };
   return { status: 'working' };
 }
 
 /**
- * The bank sends the browser back here once access is approved. GoCardless
- * adds ?ref=..., Enable Banking and Monzo add ?state=...&code=... (or
- * ?error=...). Monzo then also wants you to approve access in its app, so the
- * page waits for you to do that and press Continue.
+ * Monzo sends the browser back here once you've signed in, with
+ * ?state=...&code=... (or ?error=...). It then also wants you to approve
+ * access in its app, so the page waits for you to do that and press Continue.
  */
 export function BankCallbackPage() {
   const [params] = useSearchParams();
-  const reference = params.get('ref') ?? params.get('state');
+  const reference = params.get('state');
   const code = params.get('code') ?? undefined;
   const error = params.get('error');
   const queryClient = useQueryClient();
@@ -60,7 +59,7 @@ export function BankCallbackPage() {
 
   return (
     <Flex vertical gap={16} style={{ maxWidth: 520 }}>
-      <PageHeader title="Linking your bank" />
+      <PageHeader title="Linking Monzo" />
       {state.status === 'working' && (
         <Flex gap={12} align="center">
           <Spin size="small" />
@@ -70,7 +69,7 @@ export function BankCallbackPage() {
       {state.status === 'approve' && (
         <Alert
           type="info"
-          title="Approve access in your banking app"
+          title="Approve access in the Monzo app"
           description={
             <Flex vertical gap={8} align="flex-start">
               <Typography.Text>{state.message}</Typography.Text>
@@ -84,7 +83,7 @@ export function BankCallbackPage() {
       {state.status === 'done' && (
         <Alert
           type="success"
-          title="Bank linked"
+          title="Monzo linked"
           description={`Linked ${state.count} account${state.count === 1 ? '' : 's'}. New transactions will sync every day. Give each one a category, and categorise income as “Ready to Assign”.`}
         />
       )}

@@ -1,7 +1,7 @@
 {
   "name": "Budget",
   "short_name": "Budget",
-  "description": "Zero-based budgeting with your bank accounts",
+  "description": "Zero-based budgeting with your Monzo accounts",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

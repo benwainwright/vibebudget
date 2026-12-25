@@ -22,7 +22,7 @@ beforeEach(async () => {
   time = NOW.getTime();
   logs = [];
   vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
-  m = await createTestApp({ providers: ['monzo'], cronSecret: 'cron' });
+  m = await createTestApp({ cronSecret: 'cron' });
 });
 
 afterEach(async () => {
@@ -32,7 +32,7 @@ afterEach(async () => {
 
 /** Links the mock Monzo account, approving access on the second try as the app asks. */
 async function link(): Promise<void> {
-  const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+  const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
   const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
   const path = `/bank/links/${callback.searchParams.get('state')}/complete`;
@@ -217,10 +217,10 @@ describe('what the bank held at the last sync', () => {
   });
 });
 
-it('has nothing to do every minute without a linked bank, or an account with pots', async () => {
+it('has nothing to do every minute without a linked account, or without Monzo', async () => {
   expect(await quickSync()).toEqual([]);
   await m.close();
-  m = await createTestApp({ providers: [], cronSecret: 'cron' });
+  m = await createTestApp({ monzo: false, cronSecret: 'cron' });
   expect(await quickSync()).toEqual([]);
 });
 

@@ -11,7 +11,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
-import { DAY_MS } from '../bank-provider.ts';
+import { DAY_MS } from '../monzo/provider.ts';
 import { BadRequestError } from '../errors.ts';
 import { type AppContext, appAddress, idParam } from './context.ts';
 
@@ -40,22 +40,6 @@ export function accountsRoutes({ deps, repository, bank, now, autoBudgeter, auto
       /** Stops syncing with the bank; the account and its transactions stay. */
       .post('/accounts/:id/unlink', zValidator('param', idParam), async (c) =>
         c.json(await repository.unlinkAccount(c.req.valid('param').id), 200),
-      )
-
-      /**
-       * Gives a newly linked bank account's link to an older copy of it, such as
-       * an imported account, so it syncs on from there without duplicates.
-       */
-      .post(
-        '/accounts/:id/move-link',
-        zValidator('param', idParam),
-        zValidator('json', z.object({ toAccountId: z.string().min(1) })),
-        async (c) => {
-          const { toAccountId } = c.req.valid('json');
-          await repository.moveBankLink(c.req.valid('param').id, toAccountId);
-          const { imported } = await bank.syncAccount(toAccountId);
-          return c.json({ account: await repository.getAccount(toAccountId), imported }, 200);
-        },
       )
 
       /**

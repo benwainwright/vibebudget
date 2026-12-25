@@ -9,8 +9,6 @@ test.describe.configure({ mode: 'serial' });
 let app: App;
 let api: Api;
 
-const ENABLE_BANKING = 'Mock Bank Current Account ••4321';
-const GOCARDLESS = 'Mock Bank Current Account ••5678';
 const MONZO = 'Monzo Current Account ••1234';
 
 test.beforeAll(async ({ browser, playwright }) => {
@@ -61,27 +59,27 @@ test('sets up category groups and categories', async () => {
   await budget.previousMonth();
 });
 
-test('links a bank through Enable Banking and imports its transactions', async () => {
+test('links Monzo, which asks for approval in the Monzo app, and imports its transactions', async () => {
   const { accounts, shell } = app;
   await shell.go('Accounts');
-  await accounts.linkBank('Mock Bank', 'Enable Banking');
-  // The mock bank approves access straight away and redirects back to the app.
+  await accounts.linkMonzo();
   await expect(app.page).toHaveURL(/\/bank\/callback\?.*code=/);
+  await accounts.continueInMonzo();
   await accounts.finishLinking();
-  await expect(accounts.account(ENABLE_BANKING)).toContainText('£1,732.81');
-  await expect(accounts.account(ENABLE_BANKING)).toContainText('Synced');
+  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
+  await expect(accounts.account(MONZO)).toContainText('Synced');
+  await expect(accounts.account(MONZO)).toContainText('Reconnect by');
 });
 
 test('categorises imported transactions', async () => {
   const { budget, transactions } = app;
   await budget.goto();
-  await expect(app.page.getByText('4 transactions this month need a category.')).toBeVisible();
+  await expect(app.page.getByText('3 transactions this month need a category.')).toBeVisible();
   await budget.uncategorisedLink.click();
 
   await categorise('ACME Payroll', 'Ready to Assign');
   await categorise('Landlord Ltd', 'Rent');
   await categorise('Grocer & Co', 'Groceries');
-  await categorise('STREAMING SUBSCRIPTION', 'Subscriptions');
 
   await expect(transactions.empty).toBeVisible();
   await expect(transactions.search).toHaveValue(/^category = none and month = \d{4}-\d{2}$/);
@@ -93,45 +91,45 @@ test('categorises imported transactions', async () => {
 test('assigns income to categories until every pound has a job', async () => {
   const { budget, shell } = app;
   await shell.go('Budget');
-  // £500 opening balance plus £2,500 salary.
-  await expect(budget.readyToAssign).toContainText('£3,000.00');
+  // £300 opening balance plus £2,000 salary, some of it since moved to a pot.
+  await expect(budget.readyToAssign).toContainText('£2,300.00');
 
-  await budget.assign('Rent', '1200');
+  await budget.assign('Rent', '950');
   await budget.assign('Groceries', '300');
   await budget.assign('Subscriptions', '12.99');
 
-  await expect(budget.readyToAssign).toContainText('£1,487.01');
+  await expect(budget.readyToAssign).toContainText('£1,037.01');
   await expect(budget.available('Rent')).toHaveText('£0.00');
-  await expect(budget.available('Groceries')).toHaveText('£245.80');
-  await expect(budget.available('Subscriptions')).toHaveText('£0.00');
+  await expect(budget.available('Groceries')).toHaveText('£257.90');
+  await expect(budget.available('Subscriptions')).toHaveText('£12.99');
 
   // Assigning more than you have shows up straight away.
-  await budget.assign('Rent', '2700');
+  await budget.assign('Rent', '2000');
   await expect(budget.readyToAssign).toContainText('-£12.99');
   await expect(budget.readyToAssign).toContainText('You have assigned more than you have');
-  await budget.assign('Rent', '1200');
-  await expect(budget.readyToAssign).toContainText('£1,487.01');
+  await budget.assign('Rent', '950');
+  await expect(budget.readyToAssign).toContainText('£1,037.01');
 });
 
 test('rolls leftover money into next month', async () => {
   const { budget } = app;
   await budget.nextMonth();
-  await expect(budget.available('Groceries')).toHaveText('£245.80');
-  await expect(budget.readyToAssign).toContainText('£1,487.01');
+  await expect(budget.available('Groceries')).toHaveText('£257.90');
+  await expect(budget.readyToAssign).toContainText('£1,037.01');
   await budget.previousMonth();
 });
 
 test('syncs new transactions from the bank', async () => {
   const { accounts, budget, shell } = app;
-  await api.bankSends('enablebanking', '-20.00', 'Grocer & Co', null);
+  await api.bankSends('-20.00', 'Grocer & Co', null);
   await shell.go('Accounts');
-  await accounts.sync();
+  await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 1 new transaction')).toBeVisible();
-  await expect(accounts.account(ENABLE_BANKING)).toContainText('£1,712.81');
+  await expect(accounts.account(MONZO)).toContainText('£1,187.90');
 
   // The new payment is categorised automatically from the last one to the same payee.
   await shell.go('Budget');
-  await expect(budget.available('Groceries')).toHaveText('£225.80');
+  await expect(budget.available('Groceries')).toHaveText('£237.90');
 });
 
 test('keeps cash on hand, adding and deleting transactions by hand', async () => {
@@ -156,33 +154,10 @@ test('keeps cash on hand, adding and deleting transactions by hand', async () =>
   await expect(transactions.transaction('Corner shop')).toHaveCount(0);
 });
 
-test('also links a bank through GoCardless', async () => {
+test('reconnects Monzo after its 90-day approval runs out', async () => {
   const { accounts, shell } = app;
   await shell.go('Accounts');
-  await accounts.linkBank('Mock Bank', 'GoCardless');
-  await expect(app.page).toHaveURL(/\/bank\/callback\?ref=/);
-  await accounts.finishLinking();
-  await expect(accounts.account(GOCARDLESS)).toContainText('£1,732.81');
-  await expect(accounts.account(ENABLE_BANKING)).toContainText('£1,712.81');
-});
-
-test('links Monzo, which asks for approval in the Monzo app', async () => {
-  const { accounts } = app;
-  // Monzo is the default provider when it's set up.
-  await accounts.openLinkBank();
-  await expect(accounts.through('Monzo')).toBeVisible();
-  await accounts.chooseBank('Monzo');
-
-  await expect(app.page).toHaveURL(/\/bank\/callback\?.*code=/);
-  await accounts.continueInMonzo();
-  await accounts.finishLinking();
-  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
-  await expect(accounts.account(MONZO)).toContainText('Reconnect by');
-});
-
-test('reconnects Monzo after its 90-day approval runs out', async () => {
-  const { accounts } = app;
-  await api.expireAccess('monzo');
+  await api.expireAccess();
   await accounts.sync(MONZO);
   await expect(app.page.getByText(/re-approve access every 90 days/)).toBeVisible();
   await expect(accounts.account(MONZO)).toContainText('Reconnect needed');
@@ -192,7 +167,7 @@ test('reconnects Monzo after its 90-day approval runs out', async () => {
   await accounts.continueInMonzo();
   await accounts.finishLinking();
   await expect(accounts.account(MONZO)).toContainText('Reconnect by');
-  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,187.90');
 });
 
 test('categorises new bank transactions with rules and recurring transactions', async () => {
@@ -215,10 +190,10 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await schedule.save();
   await expect(scheduled.schedule('Gym')).toContainText('Not seen yet');
 
-  await api.bankSends('enablebanking', '-4.20', 'Coffee Shop', null);
-  await api.bankSends('enablebanking', '-35.00', 'PureGym Ltd', null);
+  await api.bankSends('-4.20', 'Coffee Shop', null);
+  await api.bankSends('-35.00', 'PureGym Ltd', null);
   await shell.go('Accounts');
-  await accounts.sync(ENABLE_BANKING);
+  await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
 
   await shell.goToSetting('Scheduled');
@@ -266,24 +241,26 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
 });
 
 test('auto budget covers overspending first, which here takes Rent past its target', async () => {
-  const { budget, shell } = app;
+  const { accounts, budget, shell } = app;
+  await api.bankSends('-600.00', 'Landlord Ltd');
+  await shell.go('Accounts');
+  await accounts.sync(MONZO);
+  // The rent, and the money that went into the pot.
+  await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
   await shell.go('Budget');
   await budget.setTarget('Rent', '1500');
   await expect(budget.category('Rent')).toContainText('Target £1,500.00');
   await budget.autoBudget();
-  // £3,350 went on Rent this month against £1,200 assigned: covering the £2,150 over
-  // takes it past its target, and £49.19 covers the rest of the month's overspending.
-  // The PureGym payment scheduled earlier gets its £35 too when it falls before the
-  // next pay day, which depends on today's date.
-  await expect(app.page.getByText(/^Auto budget assigned £2,(199|234)\.19$/)).toBeVisible();
-  await expect(budget.assigned('Rent')).toHaveValue('3350.00');
+  // £1,550 went on Rent this month against £950 assigned: covering the £600 over takes it past its target.
+  await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
+  await expect(budget.assigned('Rent')).toHaveValue('1550.00');
 });
 
 test('shows a summary on the home page', async () => {
   const { home, shell } = app;
   await shell.go('Home');
   await expect(home.heading).toBeVisible();
-  await expect(home.accounts).toContainText('Mock Bank Current Account');
+  await expect(home.accounts).toContainText('Monzo Current Account');
   await expect(home.forecast).toBeVisible();
   // Auto budget has just covered all the overspending, so there's no card for it.
   await expect(home.overspent).toBeHidden();

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { addMonths, isIsoDate, isMonth, lastDayOf, monthOf, monthRange } from './month.ts';
 import { FREQUENCIES, MAX_REPEAT, REPEAT_UNITS, type CustomFrequency } from './matching.ts';
 import { parseQuery } from './query/index.ts';
-import { ACCOUNT_TYPES, BANK_PROVIDERS, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
+import { ACCOUNT_TYPES, DASHBOARD_SECTIONS, TRANSACTION_SORTS, TRANSFER_CATEGORY_ID } from './types.ts';
 import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from './targets.ts';
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
@@ -427,19 +427,12 @@ export const splitsSchema = z.object({
 
 export const previewMatchSchema = z.object({ query: querySchema });
 
-const bankProvider = z.enum(BANK_PROVIDERS);
-
-export const institutionsQuerySchema = z.object({ country: z.string().length(2), provider: bankProvider.optional() });
-
 export const startBankLinkSchema = z.object({
-  institutionId: z.string().min(1),
-  /** The origin of the web app, used to build the bank's redirect URL. */
+  /** The origin of the web app, used to build the redirect URL. */
   redirectOrigin: z.url(),
-  /** Which provider to link through. Defaults to the first one configured. */
-  provider: bankProvider.optional(),
 });
 
-/** What the bank sent back on the redirect. Enable Banking sends a code; GoCardless sends nothing extra. */
+/** What Monzo sent back on the redirect: a code, unless access was refused. */
 export const completeBankLinkSchema = z.object({ code: z.string().min(1).optional() });
 
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;

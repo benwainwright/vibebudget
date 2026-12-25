@@ -170,8 +170,7 @@ describe('linking Monzo with a client of your own', () => {
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/me': () => ({ ...sam, ownMonzoClient: state.set }),
-      'GET /api/bank/status': () => ({ enabled: state.set, providers: state.set ? ['monzo'] : [] }),
-      'GET /api/bank/institutions': [{ id: 'monzo', name: 'Monzo', logo: '' }],
+      'GET /api/bank/status': () => ({ enabled: state.set }),
       'PUT /api/me/monzo-client': ({ body }: ApiRequest) => {
         if (body.clientSecret === 'wrong') return { status: 400, body: { error: 'Not a secret' } };
         state.set = true;
@@ -189,7 +188,7 @@ describe('linking Monzo with a client of your own', () => {
     await user.clear(screen.getByLabelText(/^Client secret/));
     await user.type(screen.getByLabelText(/^Client secret/), 'right');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('button', { name: 'Monzo' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Continue to Monzo' })).toBeInTheDocument();
     expect(screen.queryByText('Set up Monzo')).not.toBeInTheDocument();
     expect(api.sent('PUT', '/api/me/monzo-client')[1]?.body).toEqual({ clientId: 'oauth2client_1', clientSecret: 'right' });
   });

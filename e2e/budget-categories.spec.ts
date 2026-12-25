@@ -11,7 +11,7 @@ let api: Api;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  await api.linkBank('monzo');
+  await api.linkMonzo();
   await api.categories({ Bills: ['Rent', 'Phone', 'Water'], Everyday: ['Groceries'] });
   app = await App.signedIn(browser, api);
   await app.budget.goto();

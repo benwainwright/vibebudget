@@ -13,10 +13,7 @@ beforeEach(async () => {
   t = await createTestApp();
   await t.repository.createBankLink({
     id: 'link',
-    provider: 'gocardless',
-    requisitionId: 'req',
-    institutionId: 'MOCK_BANK',
-    institutionName: 'Mock Bank',
+    externalId: 'user',
     status: 'linked',
     historyDays: 90,
     accessExpiresAt: '2027-03-14T12:00:00.000Z',

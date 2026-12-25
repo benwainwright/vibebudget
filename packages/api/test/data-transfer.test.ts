@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../src/data-transfer.ts';
 import { convertConditions } from '../src/db/convert-conditions.ts';
-import { createTestApp } from './helpers.ts';
+import { createTestApp, linkMonzo } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 let t: TestApp;
@@ -15,22 +15,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await t.close();
 });
-
-/** Links the Enable Banking mock bank, returning the new account's id. */
-async function linkBank() {
-  const started = await t.call('POST', '/bank/links', {
-    institutionId: 'GB:Mock Bank',
-    redirectOrigin: 'http://localhost:5173',
-    provider: 'enablebanking',
-  });
-  const url = new URL(started.body.link);
-  const consent = await t.enableBankingMock.request(url.pathname);
-  const callback = new URL(consent.headers.get('location') as string);
-  const completed = await t.call('POST', `/bank/links/${callback.searchParams.get('state')}/complete`, {
-    code: callback.searchParams.get('code'),
-  });
-  return completed.body.accountIds[0] as string;
-}
 
 const send = (body: string | Buffer, type = 'application/json') =>
   t.app.request('/api/import', { method: 'POST', headers: { authorization: `Bearer ${tokenOf()}`, 'content-type': type }, body });
@@ -49,7 +33,7 @@ async function signIn() {
 describe('exporting and importing', () => {
   it('puts back everything from an export, and relinking the bank brings in nothing twice', async () => {
     await signIn();
-    const bankAccount = await linkBank();
+    const bankAccount = await linkMonzo(t);
     const cash = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash', onBudget: true, startingBalance: 0 })).body.id;
     const group = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: group.id, name: 'Rent' })).body;
@@ -90,7 +74,8 @@ describe('exporting and importing', () => {
       tables: Record<string, unknown[]> & { accounts: unknown[] };
     };
     expect(file).toMatchObject({ format: EXPORT_FORMAT, version: EXPORT_VERSION });
-    expect(file.tables.accounts).toHaveLength(2);
+    // The bank account, its three pots, and the cash.
+    expect(file.tables.accounts).toHaveLength(5);
     expect(file.tables.accounts.every((account) => (account as { bankLinkId: unknown }).bankLinkId === null)).toBe(true);
 
     const before = {
@@ -111,7 +96,7 @@ describe('exporting and importing', () => {
     };
     const imported = await send(gzipSync(JSON.stringify(withOther)), 'application/gzip');
     expect(imported.status).toBe(200);
-    expect(await imported.json()).toMatchObject({ accounts: 2, transactions: before.transactions.length, deletedImports: 1, rules: 1 });
+    expect(await imported.json()).toMatchObject({ accounts: 5, transactions: before.transactions.length, deletedImports: 1, rules: 1 });
 
     const accounts = (await t.call('GET', '/accounts')).body;
     expect(accounts.map(({ bank: _bank, ...account }: Record<string, unknown>) => account)).toEqual(before.accounts);
@@ -139,7 +124,7 @@ describe('exporting and importing', () => {
     // Linking the same bank account again carries on from the export: nothing new, nothing twice,
     // and the transaction deleted before the export stays deleted.
     t.setNow(new Date('2026-12-15T12:00:00Z'));
-    expect(await linkBank()).toBe(bankAccount);
+    expect(await linkMonzo(t)).toBe(bankAccount);
     expect((await t.call('GET', '/transactions')).body.items).toHaveLength(before.transactions.length);
   });
 
@@ -246,39 +231,5 @@ describe('rules and schedules from before the query language', () => {
       ['Gym', 'payee = Gym and date <= 2026-07-03'],
       ['Pool', ''],
     ]);
-  });
-});
-
-describe('combining a new bank link with an older account', () => {
-  it('moves the link to the older account and syncs on from its last sync', async () => {
-    await signIn();
-    const old = await linkBank();
-    const history = (await t.call('GET', '/transactions')).body.items.length;
-    await t.call('POST', `/accounts/${old}/unlink`);
-    // Some banks give the account a new id when it's linked again, so it arrives as a new account.
-    await t.repository['db'].execute(sql`update accounts set external_id = 'old-id' where id = ${old}`);
-    t.setNow(new Date('2026-12-15T12:00:00Z'));
-    const fresh = await linkBank();
-    expect(fresh).not.toBe(old);
-
-    const moved = await t.call('POST', `/accounts/${fresh}/move-link`, { toAccountId: old });
-    expect(moved.status).toBe(200);
-    expect(moved.body).toMatchObject({ imported: 0, account: { id: old, bank: { institutionName: 'Mock Bank' } } });
-    const accounts = (await t.call('GET', '/accounts')).body;
-    expect(accounts.map((account: { id: string }) => account.id)).toEqual([old]);
-    expect((await t.call('GET', '/transactions')).body.items).toHaveLength(history);
-  });
-
-  it('refuses accounts that can’t be combined', async () => {
-    await signIn();
-    const linked = await linkBank();
-    const manual = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash', onBudget: true, startingBalance: 0 })).body.id;
-    const move = (from: string, to: string) => t.call('POST', `/accounts/${from}/move-link`, { toAccountId: to });
-    expect((await move(linked, linked)).status).toBe(400);
-    expect((await move('missing', manual)).status).toBe(404);
-    expect((await move(linked, 'missing')).status).toBe(404);
-    expect((await move(manual, linked)).body.error).toBe('Only an account linked to a bank can be combined with another');
-    // A manual account never synced, so it has nowhere to carry on from.
-    expect((await move(linked, manual)).body.error).toBe('Combine it with an account that synced with a bank before and isn’t linked now');
   });
 });

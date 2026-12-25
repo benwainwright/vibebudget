@@ -30,7 +30,7 @@ let moves = 0;
 
 /** Links the mock Monzo account, approving access on the second try as the app asks. */
 async function link(): Promise<string> {
-  const started = await m.call('POST', '/bank/links', { institutionId: 'monzo', redirectOrigin: 'http://localhost:5173' });
+  const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
   const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
   const path = `/bank/links/${callback.searchParams.get('state')}/complete`;
@@ -61,7 +61,7 @@ const activity = async (id: string): Promise<number> =>
     .find((category: { id: string }) => category.id === id).activity;
 
 beforeEach(async () => {
-  m = await createTestApp({ providers: ['monzo'], cronSecret: 'cron-secret' });
+  m = await createTestApp({ cronSecret: 'cron-secret' });
   monzo = await link();
   const group = (await m.call('POST', '/groups', { name: 'Savings' })).body;
   invest = (await m.call('POST', '/categories', { groupId: group.id, name: 'Investments' })).body.id;

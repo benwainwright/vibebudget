@@ -2,7 +2,7 @@ import { expect, type APIRequestContext, type PlaywrightWorkerArgs } from '@play
 import { webhookSecret } from '../packages/api/src/auth.ts';
 import { API_URL, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from '../playwright.config.ts';
 
-/** This month, as the app and the mock bank see it. */
+/** This month, as the app and the mock Monzo see it. */
 export const MONTH = new Date().toISOString().slice(0, 7);
 export const TODAY = new Date().toISOString().slice(0, 10);
 /** Pence, as the API takes them. */
@@ -11,11 +11,9 @@ export const pounds = (amount: number) => Math.round(amount * 100);
 /** A transaction as Monzo's webhook sends it. */
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
-type Provider = 'enablebanking' | 'gocardless' | 'monzo';
-
 /**
  * Talks to the API directly, to set up what a test needs without clicking
- * through it. Each test file starts from an empty app and fresh mock banks,
+ * through it. Each test file starts from an empty app and a fresh mock Monzo,
  * so files can run in any order, and on different machines.
  */
 export class Api {
@@ -24,7 +22,7 @@ export class Api {
     readonly token: string,
   ) {}
 
-  /** Empties the app and puts the mock banks back as they started. */
+  /** Empties the app and puts the mock Monzo back as it started. */
   static async fresh(playwright: PlaywrightWorkerArgs['playwright']): Promise<Api> {
     const request = await playwright.request.newContext();
     expect((await request.post(`${MOCK_BANK_URL}/mock/reset`)).ok()).toBe(true);
@@ -79,17 +77,12 @@ export class Api {
     return this.call<{ id: string }>('POST', '/recurring', { frequency: 'monthly', categoryId: null, query: 'payee = nothing', ...fields });
   }
 
-  /** Links a mock bank the way the app does, and returns the new accounts' ids. */
-  async linkBank(provider: Provider): Promise<string[]> {
-    const [institution] = await this.call<{ id: string }[]>('GET', `/bank/institutions?country=GB&provider=${provider}`);
-    const { link } = await this.call<{ link: string }>('POST', '/bank/links', {
-      institutionId: institution?.id,
-      redirectOrigin: 'http://localhost',
-      provider,
-    });
+  /** Links the mock Monzo account the way the app does, and returns the new accounts' ids. */
+  async linkMonzo(): Promise<string[]> {
+    const { link } = await this.call<{ link: string }>('POST', '/bank/links', { redirectOrigin: 'http://localhost' });
     const approved = await this.request.get(link, { maxRedirects: 0 });
     const back = new URL(approved.headers().location as string);
-    const id = back.searchParams.get('ref') ?? back.searchParams.get('state');
+    const id = back.searchParams.get('state');
     const code = back.searchParams.get('code') ?? undefined;
     const complete = () =>
       this.request.post(`${API_URL}/bank/links/${id}/complete`, { headers: { authorization: `Bearer ${this.token}` }, data: { code } });
@@ -101,11 +94,11 @@ export class Api {
   }
 
   /**
-   * Has the mock bank send a new transaction, which the next sync brings in.
-   * Dated today unless told otherwise, or the mock bank's own date with null.
+   * Has the mock Monzo send a new transaction, which the next sync brings in.
+   * Dated today unless told otherwise, or the mock Monzo's own date with null.
    */
-  async bankSends(provider: Provider, amount: string, name: string, date: string | null = TODAY) {
-    await this.mockBank(provider, 'transactions', { amount, name, ...(date ? { date } : {}) });
+  async bankSends(amount: string, name: string, date: string | null = TODAY) {
+    await this.mockMonzo('transactions', { amount, name, ...(date ? { date } : {}) });
   }
 
   /**
@@ -132,7 +125,7 @@ export class Api {
 
   /** Settles a payment Monzo had pending, which it also tells the app at once. */
   async monzoSettles(payment: MonzoPayment) {
-    await this.settlePending('monzo');
+    await this.settlePending();
     await this.monzoTells('transaction.updated', { ...payment, settled: new Date().toISOString() });
   }
 
@@ -147,24 +140,23 @@ export class Api {
     return this.call('PUT', '/payees/tags', { payee, tags });
   }
 
-  /** Has the mock bank send a card payment it hasn't settled yet. */
-  async bankSendsPending(provider: Provider, amount: string, name: string) {
-    await this.mockBank(provider, 'transactions', { amount, name, date: TODAY, pending: true });
+  /** Has the mock Monzo send a card payment it hasn't settled yet. */
+  async bankSendsPending(amount: string, name: string) {
+    await this.mockMonzo('transactions', { amount, name, date: TODAY, pending: true });
   }
 
-  /** Has the mock bank settle its pending card payments, which the next sync brings in. */
-  async settlePending(provider: Provider) {
-    await this.mockBank(provider, 'settle');
+  /** Has the mock Monzo settle its pending card payments, which the next sync brings in. */
+  async settlePending() {
+    await this.mockMonzo('settle');
   }
 
-  /** Has the mock bank stop sharing data, as Monzo does after 90 days. */
-  async expireAccess(provider: Provider) {
-    await this.mockBank(provider, 'expire');
+  /** Has the mock Monzo stop sharing data, as the real one does after 90 days. */
+  async expireAccess() {
+    await this.mockMonzo('expire');
   }
 
-  private async mockBank(provider: Provider, action: string, data?: unknown) {
-    const path = provider === 'gocardless' ? '' : `/${provider}`;
-    const response = await this.request.post(`${MOCK_BANK_URL}${path}/mock/${action}`, { data });
+  private async mockMonzo(action: string, data?: unknown) {
+    const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/${action}`, { data });
     expect(response.ok()).toBe(true);
   }
 

@@ -3,14 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fillSummary } from '../src/pages/accounts/StatementForm.tsx';
 import { account, mockApi, renderApp } from './harness.tsx';
 
-const bank = (provider: string) => ({
-  provider,
+const bank = {
   status: 'linked',
-  institutionId: provider,
-  institutionName: provider === 'monzo' ? 'Monzo' : 'Other bank',
   lastSyncedAt: '2026-12-16T08:00:00.000Z',
   accessExpiresAt: null,
-});
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -40,14 +37,11 @@ describe('filling gaps from a Monzo export', () => {
     ).toEqual(['Nothing was missing.', 'The balance is now £1.00.']);
   });
 
-  it('is offered for Monzo accounts, sends the export, and shows the result', async () => {
+  it('is offered for linked accounts, sends the export, and shows the result', async () => {
     vi.stubGlobal('CompressionStream', undefined);
     const api = mockApi({
-      'GET /api/accounts': [
-        account({ id: 'mz', name: 'Monzo', bank: bank('monzo') }),
-        account({ id: 'eb', name: 'Other', bank: bank('enablebanking') }),
-      ],
-      'GET /api/bank/status': { enabled: true, providers: ['monzo'] },
+      'GET /api/accounts': [account({ id: 'mz', name: 'Monzo', bank }), account({ id: 'other', name: 'Other' })],
+      'GET /api/bank/status': { enabled: true },
       'POST /api/accounts/mz/statement': {
         added: 2,
         addedTotal: -4220,
@@ -78,8 +72,8 @@ describe('filling gaps from a Monzo export', () => {
 
   it('says why it failed', async () => {
     const api = mockApi({
-      'GET /api/accounts': [account({ id: 'mz', name: 'Monzo', bank: bank('monzo') })],
-      'GET /api/bank/status': { enabled: true, providers: ['monzo'] },
+      'GET /api/accounts': [account({ id: 'mz', name: 'Monzo', bank })],
+      'GET /api/bank/status': { enabled: true },
       'POST /api/accounts/mz/statement': { status: 400, body: { error: 'That isn’t a Monzo export.' } },
     });
     const { user } = renderApp('/accounts');

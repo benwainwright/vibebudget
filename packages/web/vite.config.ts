@@ -1,11 +1,8 @@
-import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  // `npm run dev:https` serves https://localhost:5173 with a self-signed
-  // certificate, for bank providers that only redirect back to https URLs.
-  plugins: [react(), ...(process.env.DEV_HTTPS ? [basicSsl()] : [])],
+  plugins: [react()],
   // Each build gets its own id, so data cached by an older build is thrown away.
   define: { __BUILD_ID__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())) },
   build: {

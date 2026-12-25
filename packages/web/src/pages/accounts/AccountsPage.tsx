@@ -8,7 +8,8 @@ import { isUnsaved } from '../../cache.ts';
 import { useAccounts, useBankStatus, useSyncAccount, useSyncingAccounts } from '../../queries.ts';
 import { Amount, Muted, PageHeader, rowTestId } from '../../ui.tsx';
 import { TYPE_LABELS, AddAccountForm } from './AccountForms.tsx';
-import { reconnect, BalanceCheck, AccountActions, BankStatus } from './AccountActions.tsx';
+import { goToMonzo } from '../LinkBankPage.tsx';
+import { BalanceCheck, AccountActions, BankStatus } from './AccountActions.tsx';
 
 export function AccountsPage() {
   // On a phone the bank and sync columns fold into the account and balance ones.
@@ -20,20 +21,11 @@ export function AccountsPage() {
   const close = () => setAdding(null);
   const sync = useSyncAccount();
   const syncing = useSyncingAccounts();
-  // Accounts that synced before but aren't linked now, such as imported ones.
-  const older = (accounts.data ?? []).filter((account) => account.bank === null && account.lastSyncedAt !== null);
-  const expired = [
-    ...new Set((accounts.data ?? []).flatMap((account) => (account.bank?.status === 'expired' ? [account.bank.institutionName] : []))),
-  ];
+  const expired = (accounts.data ?? []).some((account) => account.bank?.status === 'expired');
   const syncButtons = (account: Account) => (
     <>
       {account.bank?.status === 'expired' && (
-        <Button
-          size="small"
-          type="primary"
-          icon={<ApiOutlined aria-hidden />}
-          onClick={() => reconnect(account.bank as NonNullable<Account['bank']>)}
-        >
+        <Button size="small" type="primary" icon={<ApiOutlined aria-hidden />} onClick={goToMonzo}>
           Reconnect
         </Button>
       )}
@@ -70,23 +62,20 @@ export function AccountsPage() {
               onClick={() => navigate('/accounts/link')}
               disabled={!bank.data?.enabled}
             >
-              Link bank account
+              Link Monzo
             </Button>
           </>
         }
       />
 
       {bank.data && !bank.data.enabled && (
-        <Alert
-          type="info"
-          title="Bank syncing is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY) on the server to link banks."
-        />
+        <Alert type="info" title="Syncing with Monzo is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET on the server to link it." />
       )}
-      {expired.length > 0 && (
+      {expired && (
         <Alert
           type="warning"
-          title="Bank access has lapsed"
-          description={`${expired.join(' and ')} stopped sharing data, so ${expired.length === 1 ? 'it isn’t' : 'they aren’t'} syncing. Press Reconnect next to the account and approve access again.`}
+          title="Access to Monzo has lapsed"
+          description="Monzo stopped sharing data, so it isn’t syncing. Press Reconnect next to the account and approve access again."
         />
       )}
       {accounts.error && <Alert type="error" title={accounts.error.message} />}
@@ -99,7 +88,7 @@ export function AccountsPage() {
         loading={accounts.isPending}
         pagination={false}
         onRow={rowTestId((account) => `account-${account.name}`)}
-        locale={{ emptyText: accounts.data ? 'No accounts yet. Link your bank or add one by hand.' : ' ' }}
+        locale={{ emptyText: accounts.data ? 'No accounts yet. Link Monzo or add one by hand.' : ' ' }}
         columns={[
           {
             title: 'Account',
@@ -148,7 +137,7 @@ export function AccountsPage() {
           {
             key: 'actions',
             width: 48,
-            render: (_, account) => !isUnsaved(account.id) && <AccountActions account={account} older={older} />,
+            render: (_, account) => !isUnsaved(account.id) && <AccountActions account={account} />,
           },
         ]}
       />

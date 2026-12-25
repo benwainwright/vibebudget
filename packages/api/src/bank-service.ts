@@ -1,18 +1,10 @@
 import { logEvent } from './log.ts';
-import {
-  INCOME_CATEGORY_ID,
-  sum,
-  toIsoDate,
-  type BankProviderId,
-  type Institution,
-  type Minor,
-  type Pot,
-  TRANSFER_CATEGORY_ID,
-} from '@budget/core';
+import { INCOME_CATEGORY_ID, sum, toIsoDate, type Minor, type Pot, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { Automation } from './automation.ts';
 import type { WatchedAccount } from './bank-watch.ts';
-import { DAY_MS, type BankProvider, type WebhookChanges } from './bank-provider.ts';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from './errors.ts';
+import { POT_TRANSFER_PAYEE } from './monzo/mapping.ts';
+import { DAY_MS, type MonzoProvider, type WebhookChanges } from './monzo/provider.ts';
 import {
   STARTING_BALANCE_ID,
   type ImportedTransaction,
@@ -23,7 +15,7 @@ import {
 
 /**
  * Re-fetch this far before the last sync to catch transactions that booked
- * late. Banks date a card payment when it was made, but only send it once it
+ * late. Monzo dates a card payment when it was made, but it's only imported once it
  * settles, which can take a couple of weeks (hotels, car hire); anything
  * already imported is skipped, so a long look-back costs nothing but time.
  */
@@ -56,8 +48,7 @@ export interface SyncOptions {
   /**
    * Looks back over the last few weeks for transactions the bank listed late.
    * Otherwise it's quick: only what's new, and what was pending. An account's
-   * first sync, one that finds a new pot, and any with a bank that can list
-   * payments late always go back.
+   * first sync and one that finds a new pot always go back.
    */
   full?: boolean;
 }
@@ -78,65 +69,43 @@ export interface SyncResult {
 }
 
 /**
- * Links bank accounts through an open-banking provider (Monzo, Enable Banking
- * or GoCardless) and imports their transactions. Each link remembers which
- * provider made it, so accounts keep syncing if you switch providers later.
+ * Links Monzo accounts and imports their transactions. Without Monzo, when no
+ * client for it is set up, nothing can be linked or synced.
  */
 export class BankService {
-  private readonly providers: Map<BankProviderId, BankProvider>;
   private readonly automation: Automation;
 
   constructor(
     private readonly repository: Repository,
-    providers: readonly BankProvider[],
+    private readonly monzo: MonzoProvider | null,
     private readonly now: () => Date = () => new Date(),
   ) {
-    this.providers = new Map(providers.map((provider) => [provider.id, provider]));
     this.automation = new Automation(repository);
   }
 
-  /** The configured providers, the default first. */
-  get providerIds(): BankProviderId[] {
-    return [...this.providers.keys()];
-  }
-
   get enabled(): boolean {
-    return this.providers.size > 0;
+    return this.monzo !== null;
   }
 
-  private provider(id?: BankProviderId): BankProvider {
-    const provider = id ? this.providers.get(id) : this.providers.values().next().value;
-    if (!provider) {
-      throw new BadRequestError(
-        id
-          ? `Bank syncing through ${id} is not set up.`
-          : 'Bank syncing is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (or the Enable Banking or GoCardless equivalents) to enable it.',
-      );
+  private requireMonzo(): MonzoProvider {
+    if (!this.monzo) {
+      throw new BadRequestError('Syncing with Monzo is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.');
     }
-    return provider;
+    return this.monzo;
   }
 
-  async institutions(country: string, providerId?: BankProviderId): Promise<Institution[]> {
-    const institutions = await this.provider(providerId).institutions(country);
-    return institutions.sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  /** Starts linking a bank. Returns the bank's consent page URL to send the user to. */
-  async startLink(institutionId: string, redirectOrigin: string, providerId?: BankProviderId): Promise<{ link: string }> {
-    const provider = this.provider(providerId);
+  /** Starts linking Monzo. Returns the address of its sign-in page to send the user to. */
+  async startLink(redirectOrigin: string): Promise<{ link: string }> {
+    const monzo = this.requireMonzo();
     const reference = crypto.randomUUID();
-    const started = await provider.startLink({
-      institutionId,
+    const started = monzo.startLink({
       reference,
       redirectUrl: new URL('/bank/callback', redirectOrigin).toString(),
       now: this.now(),
     });
     await this.repository.createBankLink({
       id: reference,
-      provider: provider.id,
-      requisitionId: started.externalId,
-      institutionId,
-      institutionName: started.institutionName,
+      externalId: started.externalId,
       status: 'pending',
       historyDays: started.historyDays,
       accessExpiresAt: started.accessExpiresAt,
@@ -145,22 +114,17 @@ export class BankService {
   }
 
   /**
-   * Called when the bank redirects back to us. Creates (or re-links) an
-   * account for every bank account the user shared, and imports its history.
+   * Called when Monzo redirects back to us. Creates (or re-links) an
+   * account for every one the user shared, and imports its history.
    */
   async completeLink(reference: string, code?: string): Promise<{ accountIds: string[] }> {
     const link = await this.repository.getBankLink(reference);
-    const provider = this.provider(link.provider);
+    const monzo = this.requireMonzo();
     let completed;
     try {
-      completed = await provider.completeLink({
-        reference,
-        externalId: link.requisitionId,
-        institutionName: link.institutionName,
-        code,
-      });
+      completed = await monzo.completeLink({ reference, externalId: link.externalId, code });
     } catch (error) {
-      // Waiting for approval in the banking app isn't a failure: the user retries.
+      // Waiting for approval in the Monzo app isn't a failure: the user retries.
       if (!(error instanceof ApprovalPendingError)) await this.repository.updateBankLink(reference, { status: 'failed' });
       throw error;
     }
@@ -168,29 +132,25 @@ export class BankService {
     for (const account of completed.accounts) {
       accountIds.push(await this.repository.createLinkedAccount({ ...account, bankLinkId: link.id }));
     }
-    await this.repository.updateBankLink(reference, { status: 'linked', requisitionId: completed.externalId });
+    await this.repository.updateBankLink(reference, { status: 'linked', externalId: completed.externalId });
     for (const accountId of accountIds) {
       await this.syncAccount(accountId);
     }
     return { accountIds };
   }
 
-  /** Imports new transactions for one linked account, and its pots' if its bank has them. */
+  /** Imports new transactions for one linked account, and its pots'. */
   async syncAccount(accountId: string, { full = false }: SyncOptions = {}): Promise<SyncResult> {
     const account = (await this.repository.linkedAccounts()).find((candidate) => candidate.id === accountId);
     if (!account) throw new NotFoundError('Linked account', accountId);
-    const provider = this.provider(account.provider);
+    const monzo = this.requireMonzo();
 
     const firstSync = account.lastSyncedAt === null;
-    const pots = provider.allPots
-      ? await this.whileLinked(account.bankLinkId, () =>
-          (provider.allPots as NonNullable<typeof provider.allPots>)(account.externalId, account.bankLinkId),
-        )
-      : [];
+    const pots = await this.whileLinked(account.bankLinkId, () => monzo.allPots(account.externalId, account.bankLinkId));
     const known = await this.repository.potAccounts(accountId);
     // A pot new to the app brings in as much of its history as the bank still shares.
     const newPot = pots.some((pot) => !pot.deleted && !known.has(pot.id));
-    const quick = !full && !firstSync && !newPot && provider.listsAtOnce === true;
+    const quick = !full && !firstSync && !newPot;
     const waiting = await this.oldestPending();
     let dateFrom: string | undefined;
     if (account.lastSyncedAt !== null) {
@@ -202,7 +162,7 @@ export class BankService {
       transactions: fetched,
       pending,
       balance,
-    } = await this.whileLinked(account.bankLinkId, () => provider.read(account.externalId, dateFrom, account.bankLinkId));
+    } = await this.whileLinked(account.bankLinkId, () => monzo.read(account.externalId, dateFrom, account.bankLinkId));
     const potAccounts = await this.savePotAccounts(accountId, account.bankLinkId, pots, fetched);
     // A bill whose move out of the pot the app already added doesn't take a move the bank lists.
     const covered = await this.repository.knownImports(
@@ -224,7 +184,7 @@ export class BankService {
     if (firstSync) {
       // Record what was in the account before the imported history began, so
       // the balance matches the bank and that money becomes Ready to Assign.
-      const opening = balance === null ? 0 : balance - sum(booked.map((transaction) => transaction.amount));
+      const opening = balance - sum(booked.map((transaction) => transaction.amount));
       if (opening !== 0) {
         const earliest = booked.map((transaction) => transaction.date).sort()[0] ?? toIsoDate(this.now());
         booked.push({
@@ -247,27 +207,23 @@ export class BankService {
     }
     const added = new Set(await this.repository.importNew(accountId, booked));
     if (dateFrom) await this.logDifferences(accountId, dateFrom, booked, balance);
-    let alreadyBooked = 0;
-    if (pending) {
-      // The bank's balance has pending payments added back, as they aren't in
-      // the ledger until they settle. One that is already, settled by hand or
-      // filled in from an export, mustn't be counted twice.
-      const inLedger = await this.repository.knownImports(
-        accountId,
-        pending.filter((payment) => payment.amount < 0).map((payment) => payment.importId),
-      );
-      alreadyBooked = sum(pending.filter((payment) => inLedger.has(payment.importId)).map((payment) => payment.amount));
-      // Rules, scheduled transactions and payee memory apply to them as they will once they settle.
-      await this.repository.replacePending(accountId, await this.automation.forImport(accountId, pending));
-    }
+    // The bank's balance has pending payments added back, as they aren't in
+    // the ledger until they settle. One that is already, settled by hand or
+    // filled in from an export, mustn't be counted twice.
+    const inLedger = await this.repository.knownImports(
+      accountId,
+      pending.filter((payment) => payment.amount < 0).map((payment) => payment.importId),
+    );
+    const alreadyBooked = sum(pending.filter((payment) => inLedger.has(payment.importId)).map((payment) => payment.amount));
+    // Rules, scheduled transactions and payee memory apply to them as they will once they settle.
+    await this.repository.replacePending(accountId, await this.automation.forImport(accountId, pending));
     await this.rememberPotBankAccounts(fetched);
     const potPayments = await this.importPotPayments(account, known, waiting, quick);
     const openings = await this.openPots(accountId, pots, potAccounts);
     // A new account's starting balance counted the money in its pots, which their opening moves have taken out.
     if (firstSync && openings !== 0) await this.repository.adjustStartingBalance(accountId, openings, toIsoDate(this.now()));
-    // Banks with retired payees (Monzo) always report a balance.
-    if (!firstSync && provider.retiredPayee) await this.removeRetired(account, provider.retiredPayee, balance as Minor);
-    await this.repository.markSynced(accountId, this.now().toISOString(), balance === null ? null : balance + alreadyBooked);
+    if (!firstSync) await this.removeRetired(account, balance);
+    await this.repository.markSynced(accountId, this.now().toISOString(), balance + alreadyBooked);
     for (const pot of pots) {
       // Its pending payments are added back, as the account's are.
       const owed = potPayments.owed.get(pot.id) ?? 0;
@@ -315,10 +271,9 @@ export class BankService {
     waiting: ReadonlyMap<string, string>,
     quick: boolean,
   ): Promise<{ imported: number; owed: Map<string, Minor> }> {
-    const provider = this.provider(account.provider);
+    const monzo = this.requireMonzo();
     const owed = new Map<string, Minor>();
     let imported = 0;
-    if (!provider.potPayments) return { imported, owed };
     const bankAccounts = (await this.repository.getSetting<Record<string, string>>(POT_BANK_ACCOUNTS_KEY)) ?? {};
     const oldest = this.now().getTime() - POT_HISTORY_DAYS * DAY_MS;
     const read = [...pots.values()]
@@ -328,7 +283,7 @@ export class BankService {
         const since = new Date(Math.max(oldest, Date.parse(pot.createdAt), from)).toISOString();
         const potAccountId = bankAccounts[pot.potId] as string;
         const payments = await this.whileLinked(account.bankLinkId, () =>
-          (provider.potPayments as NonNullable<typeof provider.potPayments>)({ id: pot.potId, potAccountId }, since, account.bankLinkId),
+          monzo.potPayments({ id: pot.potId, potAccountId }, since, account.bankLinkId),
         );
         return { pot, payments };
       });
@@ -367,7 +322,7 @@ export class BankService {
    * why their balances disagree: what's in one and not the other, or for a
    * different amount.
    */
-  private async logDifferences(accountId: string, since: string, booked: readonly ImportedTransaction[], bankBalance: Minor | null) {
+  private async logDifferences(accountId: string, since: string, booked: readonly ImportedTransaction[], bankBalance: Minor) {
     const ledger = await this.repository.ledgerSince(accountId, since);
     const bank = new Map(
       booked.filter((transaction) => transaction.date >= since).map((transaction) => [transaction.importId, transaction]),
@@ -505,40 +460,30 @@ export class BankService {
   }
 
   /**
-   * Removes transactions an earlier version imported that are now left out,
-   * then corrects the starting balance so the account matches the bank again.
+   * Removes the pot moves an earlier version imported as payments, which are
+   * now transfers, then corrects the starting balance so the account matches the bank again.
    */
-  private async removeRetired(account: LinkedAccount, payee: string, bankBalance: Minor): Promise<void> {
-    if ((await this.repository.deleteImportedByPayee(account.id, payee)) === 0) return;
+  private async removeRetired(account: LinkedAccount, bankBalance: Minor): Promise<void> {
+    if ((await this.repository.deleteImportedByPayee(account.id, POT_TRANSFER_PAYEE)) === 0) return;
     const { balance } = await this.repository.getAccount(account.id);
     if (bankBalance !== balance) await this.repository.adjustStartingBalance(account.id, bankBalance - balance, toIsoDate(this.now()));
   }
 
-  /** The linked account and bank behind an account with pots. */
+  /** The linked account behind an account with pots, and Monzo to ask about them. */
   private async withPots(accountId: string) {
     const account = (await this.repository.linkedAccounts()).find((candidate) => candidate.id === accountId);
-    const provider = account ? this.providers.get(account.provider) : undefined;
-    if (!account || !provider?.pots || !provider.movePot || !provider.mainBalance) {
-      throw new BadRequestError('That account has no pots the app can use.');
-    }
-    return {
-      account,
-      pots: provider.pots.bind(provider),
-      movePot: provider.movePot.bind(provider),
-      mainBalance: provider.mainBalance.bind(provider),
-    };
+    if (!account || !this.monzo) throw new BadRequestError('That account has no pots the app can use.');
+    return { account, monzo: this.monzo };
   }
 
-  /** Linked accounts whose bank has pots. */
+  /** The linked accounts, any of which can have pots. */
   async potAccountIds(): Promise<string[]> {
-    return (await this.repository.linkedAccounts())
-      .filter((account) => this.providers.get(account.provider)?.pots)
-      .map((account) => account.id);
+    return this.monzo ? (await this.repository.linkedAccounts()).map((account) => account.id) : [];
   }
 
   /** Linked accounts with pots of their own: the bank says when anything else is paid, but not when a pot pays by card. */
   async accountsWithPots(): Promise<LinkedAccount[]> {
-    const linked = (await this.repository.linkedAccounts()).filter((account) => this.providers.get(account.provider)?.pots);
+    const linked = this.monzo ? await this.repository.linkedAccounts() : [];
     const pots = await Promise.all(linked.map((account) => this.repository.potAccounts(account.id)));
     return linked.filter((_, index) => (pots[index] as Map<string, PotAccountRow>).size > 0);
   }
@@ -546,31 +491,31 @@ export class BankService {
   /** The bank's name for accounts and the access to ask about them, so the quick sync can without the database. */
   async watched(accounts: readonly LinkedAccount[]): Promise<WatchedAccount[]> {
     return Promise.all(
-      accounts.map(async ({ provider, externalId, bankLinkId }) => ({
+      accounts.map(async ({ externalId, bankLinkId }) => ({
         externalId,
-        accessToken: await (this.provider(provider) as Required<BankProvider>).accessToken(externalId, bankLinkId),
+        accessToken: await this.requireMonzo().accessToken(externalId, bankLinkId),
       })),
     );
   }
 
   async pots(accountId: string): Promise<Pot[]> {
-    const { account, pots } = await this.withPots(accountId);
-    return this.whileLinked(account.bankLinkId, () => pots(account.externalId, account.bankLinkId));
+    const { account, monzo } = await this.withPots(accountId);
+    return this.whileLinked(account.bankLinkId, () => monzo.pots(account.externalId, account.bankLinkId));
   }
 
   /** What is in an account with pots outside them, available to spend. */
   async mainBalance(accountId: string): Promise<Minor> {
-    const { account, mainBalance } = await this.withPots(accountId);
-    return this.whileLinked(account.bankLinkId, () => mainBalance(account.externalId, account.bankLinkId));
+    const { account, monzo } = await this.withPots(accountId);
+    return this.whileLinked(account.bankLinkId, () => monzo.mainBalance(account.externalId, account.bankLinkId));
   }
 
   /** Moves money into a pot (a positive amount) or out of it (negative). */
   async movePot(accountId: string, potId: string, amount: Minor, dedupeId: string): Promise<void> {
-    const { account, movePot } = await this.withPots(accountId);
-    await this.whileLinked(account.bankLinkId, () => movePot(account.externalId, account.bankLinkId, potId, amount, dedupeId));
+    const { account, monzo } = await this.withPots(accountId);
+    await this.whileLinked(account.bankLinkId, () => monzo.movePot(account.externalId, account.bankLinkId, potId, amount, dedupeId));
   }
 
-  /** Runs a provider call, marking the link expired if the provider says access has lapsed. */
+  /** Asks Monzo something, marking the link expired if it says access has lapsed. */
   private async whileLinked<T>(linkId: string, call: () => Promise<T>): Promise<T> {
     try {
       return await call();
@@ -580,7 +525,6 @@ export class BankService {
     }
   }
 
-  /** Syncs the linked account a bank knows as `externalId`, or does nothing when there's no such account. */
   /**
    * Records one transaction the bank sent with a webhook, categorised as a
    * sync would: as pending until it settles, then in the ledger, taking the
@@ -623,18 +567,16 @@ export class BankService {
   }
 
   /**
-   * Asks each bank that can to send new transactions to `url` as they happen.
+   * Asks Monzo to send each account's new transactions to `url` as they happen.
    * One account failing doesn't stop the rest; the daily sync catches up.
    */
   async ensureWebhooks(url: string): Promise<({ accountId: string; error?: string } & Partial<WebhookChanges>)[]> {
     const results: ({ accountId: string; error?: string } & Partial<WebhookChanges>)[] = [];
+    const { monzo } = this;
+    if (!monzo) return results;
     for (const account of await this.repository.linkedAccounts()) {
-      const provider = this.providers.get(account.provider);
-      if (!provider?.ensureWebhook) continue;
       try {
-        const changes = await this.whileLinked(account.bankLinkId, () =>
-          (provider.ensureWebhook as NonNullable<typeof provider.ensureWebhook>)(account.externalId, account.bankLinkId, url),
-        );
+        const changes = await this.whileLinked(account.bankLinkId, () => monzo.ensureWebhook(account.externalId, account.bankLinkId, url));
         results.push({ accountId: account.id, ...changes });
       } catch (error) {
         results.push({ accountId: account.id, error: (error as Error).message });

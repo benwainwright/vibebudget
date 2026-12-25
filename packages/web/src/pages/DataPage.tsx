@@ -70,7 +70,7 @@ export function DataPage() {
       <Card title={<CardTitle>1. Export from this copy</CardTitle>}>
         <Flex vertical gap={12} align="flex-start">
           <Typography.Text>
-            Saves a file with everything in this copy. Bank links aren’t included: you link your banks again after importing.
+            Saves a file with everything in this copy. Links to Monzo aren’t included: you link it again after importing.
           </Typography.Text>
           <Button type="primary" icon={<DownloadOutlined aria-hidden />} loading={exportData.isPending} onClick={() => exportData.mutate()}>
             Export everything
@@ -83,7 +83,7 @@ export function DataPage() {
           <Alert
             type="warning"
             title="Importing replaces everything"
-            description="Whatever is in this copy now, including its bank links, is replaced by what’s in the file."
+            description="Whatever is in this copy now, including its link to Monzo, is replaced by what’s in the file."
           />
           <Field label="Export file" description="Choose a budget-….json file">
             {(id) => (
@@ -107,15 +107,11 @@ export function DataPage() {
         </Flex>
       </Card>
 
-      <Card title={<CardTitle>3. Link your banks again</CardTitle>}>
+      <Card title={<CardTitle>3. Link Monzo again</CardTitle>}>
         <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <li>
-            On <Link to="/accounts">Accounts</Link>, link each bank again. An account the bank recognises picks up where the export left
-            off, so nothing comes in twice.
-          </li>
-          <li>
-            If a bank shows up as a new account instead, choose <b>Combine with an older copy</b> from that account’s menu and pick the
-            imported one.
+            On <Link to="/accounts">Accounts</Link>, link Monzo again. An account it recognises picks up where the export left off, so
+            nothing comes in twice.
           </li>
           <li>
             Moving money between Monzo pots is switched off by the import. Switch it back on in <Link to="/settings/pots">Monzo pots</Link>{' '}

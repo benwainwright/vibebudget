@@ -9,7 +9,7 @@ let name: string;
 
 test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
-  const [monzo] = (await api.linkBank('monzo')) as [string];
+  const [monzo] = (await api.linkMonzo()) as [string];
   const accounts = await api.call<{ id: string; name: string }[]>('GET', '/accounts');
   name = (accounts.find((account) => account.id === monzo) as { name: string }).name;
   app = await App.signedIn(browser, api);

@@ -1,35 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BankService } from '../src/bank-service.ts';
-import { GoCardlessProvider } from '../src/gocardless/provider.ts';
-import type { GoCardlessClient, GcRequisition, GcTransaction } from '../src/gocardless/client.ts';
+import type { AccountReading, MonzoProvider } from '../src/monzo/provider.ts';
 import type { Repository } from '../src/repository/index.ts';
 import { createRepository, NOW } from './helpers.ts';
 
-/** A hand-rolled GoCardless stub for the cases the mock bank doesn't cover. */
-function stubClient(overrides: Partial<Record<keyof GoCardlessClient, unknown>> = {}) {
-  const requisition: GcRequisition = { id: 'req', status: 'LN', link: 'https://bank.test/consent', reference: '', accounts: ['ext-1'] };
-  const booked: GcTransaction[] = [];
-  return {
-    booked,
-    client: {
-      listInstitutions: async () => [
-        { id: 'B', name: 'Zed Bank', logo: '', transaction_total_days: '90', countries: ['GB'] },
-        { id: 'A', name: 'Alpha Bank', logo: '', transaction_total_days: 540, countries: ['GB'] },
-      ],
-      getInstitution: async () => ({ id: 'A', name: 'Alpha Bank', logo: '', transaction_total_days: '', countries: ['GB'] }),
-      createAgreement: async (input: { maxHistoricalDays: number; accessValidForDays: number }) => ({
-        id: 'agr',
-        max_historical_days: input.maxHistoricalDays,
-        access_valid_for_days: input.accessValidForDays,
-      }),
-      createRequisition: async () => requisition,
-      getRequisition: async () => requisition,
-      getAccountDetails: async () => ({ account: {} }),
-      getBalances: async () => ({ balances: [] }),
-      getTransactions: async () => ({ transactions: { booked } }),
-      ...overrides,
-    } as unknown as GoCardlessClient,
+/** A hand-rolled Monzo for the cases the mock doesn't cover: one account, with nothing in it unless told otherwise. */
+function stubMonzo(reading: Partial<AccountReading> = {}) {
+  const asked: (string | undefined)[] = [];
+  const stub = {
+    startLink: () => ({ url: 'https://monzo.test', externalId: 'redirect', accessExpiresAt: '2027-03-14T12:00:00.000Z', historyDays: 90 }),
+    completeLink: async () => ({ externalId: 'user', accounts: [{ externalId: 'ext-1', name: 'Monzo Current Account', currency: 'GBP' }] }),
+    allPots: async () => [],
+    read: async (_id: string, dateFrom: string | undefined) => {
+      asked.push(dateFrom);
+      return { transactions: [], pending: [], balance: 0, ...reading };
+    },
   };
+  return { asked, stub, monzo: stub as unknown as MonzoProvider };
 }
 
 let repository: Repository;
@@ -37,101 +24,80 @@ beforeEach(async () => {
   ({ repository } = await createRepository());
 });
 
+/** Starts linking, and returns our reference for the link. */
+async function startLink(service: BankService): Promise<string> {
+  await service.startLink('https://budget.test');
+  const [link] = await repository['db'].query.bankLinks.findMany();
+  return link!.id;
+}
+
 describe('BankService', () => {
-  it('sorts institutions by name', async () => {
-    const service = new BankService(repository, [new GoCardlessProvider(stubClient().client)]);
-    expect((await service.institutions('GB')).map((institution) => institution.id)).toEqual(['A', 'B']);
-  });
-
-  it('falls back to 90 days of history and access when the bank does not say', async () => {
-    const service = new BankService(repository, [new GoCardlessProvider(stubClient().client)], () => NOW);
-    await service.startLink('A', 'https://budget.test');
-    const [link] = await repository['db'].query.bankLinks.findMany();
-    expect(link).toMatchObject({ historyDays: 90, institutionName: 'Alpha Bank' });
-  });
-
   it('imports an account with no balance or history, and re-links an existing account', async () => {
-    const stub = stubClient();
-    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => NOW);
-    await service.startLink('A', 'https://budget.test');
-    const [link] = await repository['db'].query.bankLinks.findMany();
-    const first = await service.completeLink(link!.id);
+    const service = new BankService(repository, stubMonzo().monzo, () => NOW);
+    const link = await startLink(service);
+    const first = await service.completeLink(link);
     const [account] = await repository.listAccounts();
-    expect(account).toMatchObject({ name: 'Alpha Bank Account', currency: 'GBP', balance: 0 });
+    expect(account).toMatchObject({ name: 'Monzo Current Account', currency: 'GBP', balance: 0 });
 
     await repository.updateAccount(account!.id, { closed: true });
-    const second = await service.completeLink(link!.id);
+    const second = await service.completeLink(link);
     expect(second.accountIds).toEqual(first.accountIds);
     expect((await repository.getAccount(account!.id)).closed).toBe(false);
   });
 
-  it('brings in a payment the bank lists days late', async () => {
+  it('looks back five weeks on a full sync, for payments listed late', async () => {
     let now = NOW;
-    const stub = stubClient();
-    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => now);
-    await service.startLink('A', 'https://budget.test');
-    const [link] = await repository['db'].query.bankLinks.findMany();
-    await service.completeLink(link!.id);
-    const [account] = await repository.listAccounts();
+    const { asked, monzo } = stubMonzo();
+    const service = new BankService(repository, monzo, () => now);
+    const { accountIds } = await service.completeLink(await startLink(service));
     now = new Date('2026-12-23T12:00:00Z');
-    await service.syncAccount(account!.id);
-
-    const asked: (string | undefined)[] = [];
-    stub.client.getTransactions = async (_id, dateFrom) => {
-      asked.push(dateFrom);
-      return { transactions: { booked: [] } };
-    };
-    await service.syncAccount(account!.id);
-    expect(asked).toEqual(['2026-11-18']);
+    await service.syncAccount(accountIds[0]!, { full: true });
+    await service.syncAccount(accountIds[0]!, { full: true });
+    expect(asked).toEqual([undefined, '2026-11-09', '2026-11-18']);
   });
 
   it('dates the starting balance today when there is no history', async () => {
-    const stub = stubClient({
-      getBalances: async () => ({ balances: [{ balanceType: 'expected', balanceAmount: { amount: '10.00', currency: 'GBP' } }] }),
-    });
-    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => NOW);
-    await service.startLink('A', 'https://budget.test');
-    const [link] = await repository['db'].query.bankLinks.findMany();
-    await service.completeLink(link!.id);
+    const service = new BankService(repository, stubMonzo({ balance: 1000 }).monzo, () => NOW);
+    await service.completeLink(await startLink(service));
     expect(await repository.listTransactions()).toEqual([
       expect.objectContaining({ date: '2026-12-14', amount: 1000, payee: 'Starting balance' }),
     ]);
   });
 
   it('keeps syncing other accounts when one fails', async () => {
-    const stub = stubClient({
-      getTransactions: async () => {
-        throw new Error('bank down');
-      },
-    });
-    const service = new BankService(repository, [new GoCardlessProvider(stub.client)], () => NOW);
-    const accountId = await repository.createLinkedAccount({
-      name: 'X',
-      currency: 'GBP',
-      bankLinkId: (
-        await repository.createBankLink({
-          id: 'l',
-          provider: 'gocardless',
-          requisitionId: 'r',
-          institutionId: 'A',
-          institutionName: 'A',
-          status: 'linked',
-          historyDays: 90,
-        })
-      ).id,
-      externalId: 'ext',
-    });
-    expect(await service.syncAll()).toEqual([{ accountId, imported: 0, error: 'bank down' }]);
+    const { stub, monzo } = stubMonzo();
+    const read = stub.read;
+    stub.read = async (id, dateFrom) => {
+      if (id === 'broken') throw new Error('Monzo is down');
+      return read(id, dateFrom);
+    };
+    const service = new BankService(repository, monzo, () => NOW);
+    await repository.createBankLink({ id: 'l', externalId: 'user', status: 'linked', historyDays: 90 });
+    const add = (externalId: string) => repository.createLinkedAccount({ name: externalId, currency: 'GBP', bankLinkId: 'l', externalId });
+    const broken = await add('broken');
+    const working = await add('working');
+    const results = await service.syncAll();
+    expect(results).toHaveLength(2);
+    expect(results).toContainEqual({ accountId: broken, imported: 0, error: 'Monzo is down' });
+    expect(results).toContainEqual({ accountId: working, imported: 0 });
   });
-});
 
-afterEach(() => undefined);
+  it('leaves linked accounts alone when Monzo is no longer set up', async () => {
+    const linked = new BankService(repository, stubMonzo().monzo, () => NOW);
+    const { accountIds } = await linked.completeLink(await startLink(linked));
+    const service = new BankService(repository, null);
+    expect(service.enabled).toBe(false);
+    expect(await service.ensureWebhooks('https://budget.test')).toEqual([]);
+    expect(await service.potAccountIds()).toEqual([]);
+    expect(await service.accountsWithPots()).toEqual([]);
+    await expect(service.pots(accountIds[0]!)).rejects.toThrow('That account has no pots the app can use.');
+    expect(await service.syncAll()).toEqual([{ accountId: accountIds[0], imported: 0, error: expect.stringMatching(/MONZO_CLIENT_ID/) }]);
+  });
 
-describe('BankService clock', () => {
   it('uses the current time by default', async () => {
-    const service = new BankService(repository, [new GoCardlessProvider(stubClient().client)]);
-    await service.startLink('A', 'https://budget.test');
-    const [link] = await repository['db'].query.bankLinks.findMany();
-    expect(new Date(link!.accessExpiresAt!.replace(' ', 'T') + ':00').getTime()).toBeGreaterThan(Date.now());
+    const service = new BankService(repository, stubMonzo().monzo);
+    const { accountIds } = await service.completeLink(await startLink(service));
+    const { lastSyncedAt } = await repository.getAccount(accountIds[0]!);
+    expect(Math.abs(Date.now() - Date.parse(lastSyncedAt!))).toBeLessThan(60_000);
   });
 });

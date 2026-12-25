@@ -13,20 +13,14 @@ import { sql } from 'drizzle-orm';
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const bankLinks = pgTable('bank_links', {
-  /** Our reference, sent to the provider and returned on the redirect. */
+  /** Our reference, sent to Monzo and returned on the redirect. */
   id: text('id').primaryKey(),
-  provider: text('provider', { enum: ['monzo', 'enablebanking', 'gocardless'] })
-    .notNull()
-    .default('gocardless'),
   /**
-   * The provider's id for this consent: a GoCardless requisition, an Enable
-   * Banking session or a Monzo user id. While a Monzo link is pending it holds
-   * the redirect URL, which Monzo needs again to issue the token.
+   * Monzo's id for the user who approved access. While a link is pending it
+   * holds the redirect URL, which Monzo needs again to issue the token.
    */
-  requisitionId: text('requisition_id').notNull(),
-  institutionId: text('institution_id').notNull(),
-  institutionName: text('institution_name').notNull(),
-  /** "expired" means the provider stopped sharing data (e.g. Monzo's 90-day re-approval). */
+  externalId: text('external_id').notNull(),
+  /** "expired" means Monzo stopped sharing data, as it does until you approve access again every 90 days. */
   status: text('status', { enum: ['pending', 'linked', 'failed', 'expired'] }).notNull(),
   accessExpiresAt: timestamp('access_expires_at', { withTimezone: true, mode: 'string' }),
   historyDays: integer('history_days').notNull(),
@@ -34,8 +28,8 @@ export const bankLinks = pgTable('bank_links', {
 });
 
 /**
- * OAuth tokens for providers that issue them per link (Monzo), encrypted with
- * a key derived from AUTH_SECRET.
+ * Monzo's OAuth tokens for each link, encrypted with a key derived from
+ * AUTH_SECRET.
  */
 export const bankTokens = pgTable('bank_tokens', {
   bankLinkId: text('bank_link_id')
@@ -55,10 +49,10 @@ export const accounts = pgTable('accounts', {
   hidden: boolean('hidden').notNull().default(false),
   currency: text('currency').notNull().default('GBP'),
   bankLinkId: text('bank_link_id').references(() => bankLinks.id, { onDelete: 'set null' }),
-  /** The provider's account id. */
+  /** Monzo's account id. */
   externalId: text('external_id').unique(),
   lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
-  /** The balance the bank reported at the last sync, to check the app's against. Null if the bank doesn't say. */
+  /** The balance the bank reported at the last sync, to check the app's against. Null if it never has. */
   bankBalance: integer('bank_balance'),
   /** For a savings pot (Monzo's), the account it belongs to; its external id is then the pot's id. */
   potOf: text('pot_of').references((): AnyPgColumn => accounts.id, { onDelete: 'cascade' }),

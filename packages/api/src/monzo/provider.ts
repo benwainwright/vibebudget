@@ -1,25 +1,48 @@
-import { sum, type Pot } from '@budget/core';
-import type { AccountReading, BankProvider, PotPayments, WebhookChanges } from '../bank-provider.ts';
-import { DAY_MS } from '../bank-provider.ts';
+import { sum, type Minor, type Pot } from '@budget/core';
 import { logEvent } from '../log.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
+import type { ImportedTransaction } from '../repository/index.ts';
 import type { OAuthTokens, TokenStore } from '../token-store.ts';
 import { MonzoError, type MonzoClient, type MonzoTokenResponse, type MonzoTransaction } from './client.ts';
-import {
-  accountName,
-  isBooked,
-  isCardPayment,
-  isPending,
-  isPotTransfer,
-  isStuckPending,
-  mapTransaction,
-  POT_TRANSFER_PAYEE,
-} from './mapping.ts';
+import { accountName, isBooked, isCardPayment, isPending, isPotTransfer, isStuckPending, mapTransaction } from './mapping.ts';
 
 /** Where Monzo's webhooks arrive in the app, before the secret that proves they're ours. */
 export const WEBHOOK_PATH = '/api/webhooks/monzo/';
 
-export const MONZO_INSTITUTION = { id: 'monzo', name: 'Monzo', logo: '' };
+/** What a finished sign-in at Monzo shared. */
+export interface LinkedMonzoAccount {
+  externalId: string;
+  name: string;
+  currency: string;
+}
+
+/** What making sure of a webhook found at Monzo and changed. */
+export interface WebhookChanges {
+  /** The addresses Monzo was sending to before. */
+  found: string[];
+  /** Old addresses of this app's that were taken off. */
+  removed: string[];
+  /** Whether the address had to be added. */
+  added: boolean;
+}
+
+/** Payments made straight from a pot, such as with a card of its own. */
+export interface PotPayments {
+  settled: ImportedTransaction[];
+  pending: ImportedTransaction[];
+}
+
+/** What Monzo says about an account. */
+export interface AccountReading {
+  /** Booked transactions. */
+  transactions: ImportedTransaction[];
+  /** Card payments not settled yet. */
+  pending: ImportedTransaction[];
+  /** The booked balance. */
+  balance: Minor;
+}
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Monzo makes you re-approve developer apps in the Monzo app every 90 days. */
 const ACCESS_DAYS = 90;
@@ -40,11 +63,7 @@ const isForbidden = (error: unknown) => error instanceof MonzoError && error.sta
  * that approval again; syncing then fails with ReconnectRequiredError and the
  * app shows a Reconnect button.
  */
-export class MonzoProvider implements BankProvider {
-  readonly id = 'monzo' as const;
-  readonly retiredPayee = POT_TRANSFER_PAYEE;
-  readonly listsAtOnce = true;
-
+export class MonzoProvider {
   constructor(
     private readonly client: MonzoClient,
     private readonly tokens: TokenStore,
@@ -56,15 +75,10 @@ export class MonzoProvider implements BankProvider {
   /** Refreshes under way: Monzo takes a refresh token once, so calls made together share one. */
   private readonly refreshing = new Map<string, Promise<OAuthTokens>>();
 
-  async institutions(country: string) {
-    return country.toUpperCase() === 'GB' ? [MONZO_INSTITUTION] : [];
-  }
-
-  async startLink(input: { institutionId: string; reference: string; redirectUrl: string; now: Date }) {
-    if (input.institutionId !== MONZO_INSTITUTION.id) throw new BadRequestError(`Unknown bank "${input.institutionId}"`);
+  /** Where to send someone to sign in at Monzo, and what to keep about the link until they're back. */
+  startLink(input: { reference: string; redirectUrl: string; now: Date }) {
     return {
       url: this.client.authorizeUrl({ redirectUri: input.redirectUrl, state: input.reference }),
-      institutionName: MONZO_INSTITUTION.name,
       // Monzo needs the redirect URL again to issue the token, so keep it until then.
       externalId: input.redirectUrl,
       accessExpiresAt: new Date(input.now.getTime() + ACCESS_DAYS * DAY_MS).toISOString(),
@@ -81,7 +95,13 @@ export class MonzoProvider implements BankProvider {
     };
   }
 
-  async completeLink(input: { reference: string; externalId: string; code: string | undefined }) {
+  /** Finishes linking once someone is back from Monzo, returning the accounts they shared. */
+  async completeLink(input: {
+    /** Our reference for the link. */
+    reference: string;
+    externalId: string;
+    code: string | undefined;
+  }): Promise<{ externalId: string; accounts: LinkedMonzoAccount[] }> {
     // A retry after approving in the app finds the tokens from the first attempt
     // (Monzo's codes only work once).
     let tokens = await this.tokens.load(input.reference);
@@ -108,7 +128,10 @@ export class MonzoProvider implements BankProvider {
   }
 
   /**
-   * Everything a sync needs, from one list of the account's transactions.
+   * Everything a sync needs, from one list of the account's transactions,
+   * optionally only from a date onwards, which has to be early enough to list
+   * every payment still pending. `linkId` is our reference for the link the
+   * account came from.
    *
    * The balance is the account's without its pots, which are accounts of their
    * own, as the app's ledger should have it. Monzo's already takes off pending

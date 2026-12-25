@@ -13,8 +13,8 @@ export class BadRequestError extends Error {
 }
 
 /**
- * The bank account owner still has to approve access in their banking app
- * (Monzo asks for this after you sign in). Retrying after they approve works.
+ * The account's owner still has to approve access in the Monzo app, which
+ * Monzo asks for after you sign in. Retrying after they approve works.
  */
 export class ApprovalPendingError extends Error {
   constructor(message: string) {
@@ -23,7 +23,7 @@ export class ApprovalPendingError extends Error {
   }
 }
 
-/** The provider stopped sharing data and the bank must be linked again. */
+/** Monzo stopped sharing data and must be linked again. */
 export class ReconnectRequiredError extends Error {
   constructor(message: string) {
     super(message);

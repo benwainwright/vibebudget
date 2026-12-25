@@ -1,25 +1,19 @@
-import { completeBankLinkSchema, institutionsQuerySchema, startBankLinkSchema } from '@budget/core';
+import { completeBankLinkSchema, startBankLinkSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { type Context, Hono } from 'hono';
 import { type AppContext, appAddress, idParam } from './context.ts';
 
-/** Linking and syncing your banks. What happens to them in the background is in routes/background.ts. */
+/** Linking and syncing Monzo. What happens in the background is in routes/background.ts. */
 export function bankRoutes({ deps, bank, autoBudgeter, jobs }: AppContext) {
   const { registerWebhooks, webhookStatuses } = jobs;
   const address = (c: Context) => appAddress(deps, c);
   return (
     new Hono()
-      .get('/bank/status', (c) => c.json({ enabled: bank.enabled, providers: bank.providerIds }, 200))
+      .get('/bank/status', (c) => c.json({ enabled: bank.enabled }, 200))
 
-      .get('/bank/institutions', zValidator('query', institutionsQuerySchema), async (c) => {
-        const { country, provider } = c.req.valid('query');
-        return c.json(await bank.institutions(country, provider), 200);
-      })
-
-      .post('/bank/links', zValidator('json', startBankLinkSchema), async (c) => {
-        const { institutionId, redirectOrigin, provider } = c.req.valid('json');
-        return c.json(await bank.startLink(institutionId, redirectOrigin, provider), 201);
-      })
+      .post('/bank/links', zValidator('json', startBankLinkSchema), async (c) =>
+        c.json(await bank.startLink(c.req.valid('json').redirectOrigin), 201),
+      )
 
       .post('/bank/links/:id/complete', zValidator('param', idParam), zValidator('json', completeBankLinkSchema), async (c) => {
         const linked = await bank.completeLink(c.req.valid('param').id, c.req.valid('json').code);

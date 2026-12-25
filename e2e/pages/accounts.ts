@@ -3,7 +3,7 @@ import { Component } from './component.ts';
 
 type NewAccount = { name: string; balance?: string; type?: string; onBudget?: boolean };
 
-/** Accounts: adding, editing and deleting them, and linking, syncing and unlinking banks. */
+/** Accounts: adding, editing and deleting them, and linking, syncing and unlinking Monzo. */
 export class AccountsPage extends Component {
   async goto() {
     await this.page.goto('/accounts');
@@ -54,8 +54,8 @@ export class AccountsPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  async unlink(name: string, bank: string) {
-    await this.menu(name, `Unlink from ${bank}`);
+  async unlink(name: string) {
+    await this.menu(name, 'Unlink from Monzo');
     await this.dialog(`Unlink ${name}?`).getByRole('button', { name: 'Unlink' }).click();
   }
 
@@ -77,29 +77,10 @@ export class AccountsPage extends Component {
     await this.account(name).getByRole('button', { name: 'Reconnect' }).click();
   }
 
-  /** Opens the dialog for linking a bank, which says which provider it will go through. */
-  async openLinkBank() {
-    await this.page.getByRole('button', { name: 'Link bank account' }).click();
-  }
-
-  /**
-   * Links a bank, through a provider chosen in the dialog or the default
-   * one. The mock bank approves it straight away and sends the browser back
-   * to the app.
-   */
-  async linkBank(bank: string, provider?: string) {
-    await this.openLinkBank();
-    if (provider) await this.page.getByText(provider, { exact: true }).click();
-    await this.chooseBank(bank);
-  }
-
-  async chooseBank(bank: string) {
-    await this.page.getByRole('button', { name: bank }).click();
-  }
-
-  /** The text that says which provider a bank will be linked through. */
-  through(provider: string): Locator {
-    return this.page.getByText(`through ${provider}`);
+  /** Goes to Monzo to link it. The mock signs you in straight away and sends the browser back to the app. */
+  async linkMonzo() {
+    await this.page.getByRole('button', { name: 'Link Monzo' }).click();
+    await this.page.getByRole('button', { name: 'Continue to Monzo' }).click();
   }
 
   /** Refuses access at Monzo rather than allowing it, the next time it asks. */
@@ -111,7 +92,7 @@ export class AccountsPage extends Component {
     );
   }
 
-  /** On the page the bank sends the browser back to, says it's done and goes back to the accounts. */
+  /** On the page Monzo sends the browser back to, says it's done and goes back to the accounts. */
   async finishLinking() {
     await expect(this.page.getByText('Linked 1 account')).toBeVisible();
     await this.page.getByRole('link', { name: 'Go to accounts' }).click();
