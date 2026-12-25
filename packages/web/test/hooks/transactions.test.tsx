@@ -1,12 +1,37 @@
-import { act, renderHook } from '@testing-library/react';
-import type { SubmitEvent } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { RowContext } from '../../src/components/TransactionRow/row-context.ts';
 import { useSplitEditor } from '../../src/components/SplitEditor/useSplitEditor.ts';
 import { useTransfersRow } from '../../src/components/TransfersRow/useTransfersRow.ts';
-import { transaction } from '../harness.tsx';
-
-const submitted = () => ({ preventDefault: vi.fn() }) as unknown as SubmitEvent;
+import { useBulk } from '../../src/pages/TransactionsPage/BulkActions/useBulk.ts';
+import { useBulkActions } from '../../src/pages/TransactionsPage/BulkActions/useBulkActions.ts';
+import { useBulkEditForm } from '../../src/pages/TransactionsPage/BulkActions/BulkEditForm/useBulkEditForm.ts';
+import { useBulkFields } from '../../src/pages/TransactionsPage/BulkActions/BulkEditForm/useBulkFields.ts';
+import { useCategorise, useSplit } from '../../src/components/TransactionRow/useSettledActions.ts';
+import { useCategorisePending } from '../../src/components/TransactionRow/usePendingActions.ts';
+import { useCollapseTransfers } from '../../src/components/TransfersRow/useCollapseTransfers.ts';
+import { useEditTransactionForm } from '../../src/components/EditTransactionForm/useEditTransactionForm.ts';
+import { useOpenDays } from '../../src/pages/TransactionsPage/useOpenDays.ts';
+import { usePendingForm } from '../../src/components/RecentTransactions/PendingForm/usePendingForm.ts';
+import { usePicked } from '../../src/pages/TransactionsPage/usePicked.ts';
+import { useRecentTransactions } from '../../src/components/RecentTransactions/useRecentTransactions.ts';
+import { useRemoveTransaction } from '../../src/components/TransactionRow/useSettledActions.ts';
+import { useRowContext } from '../../src/pages/TransactionsPage/useRowContext.ts';
+import { useSaveTransaction } from '../../src/components/EditTransactionForm/useSaveTransaction.ts';
+import { useSettlePending } from '../../src/components/TransactionRow/usePendingActions.ts';
+import { useShownAccount } from '../../src/pages/TransactionsPage/useShownAccount.ts';
+import { useShownEntries } from '../../src/pages/TransactionsPage/useShownEntries.ts';
+import { useTransactionActions } from '../../src/components/TransactionRow/useTransactionActions.ts';
+import { useTransactionFields } from '../../src/components/EditTransactionForm/useTransactionFields.ts';
+import { useTransactionList } from '../../src/pages/TransactionsPage/useTransactionList.ts';
+import { useTransactionNames } from '../../src/pages/TransactionsPage/useTransactionNames.ts';
+import { useTransactionSearch } from '../../src/pages/TransactionsPage/useTransactionSearch.ts';
+import { useTransactionsHeader } from '../../src/pages/TransactionsPage/TransactionsHeader/useTransactionsHeader.ts';
+import { useTransactionsPage } from '../../src/pages/TransactionsPage/useTransactionsPage.ts';
+import { KEEP } from '../../src/pages/TransactionsPage/BulkActions/BulkEditForm/bulk-choices.ts';
+import { account, page, pendingPayment, transaction } from '../harness.tsx';
+import { runHook, submitted } from './run-hook.tsx';
 
 function contextWith(picked: string[]) {
   const onPick = vi.fn();
@@ -69,5 +94,429 @@ describe('useTransfersRow', () => {
     const all = contextWith(['one', 'two', 'three']);
     renderHook(() => useTransfersRow({ transfers, context: all.context })).result.current.toggleAll();
     expect(all.onPick).toHaveBeenCalledWith('two', false);
+  });
+});
+
+const ok = { ok: true };
+const LIST = ['transactions', 'list', {}];
+type Runner = Pick<ReturnType<typeof runHook>, 'queryClient'>;
+const keepList = ({ queryClient }: Runner, ...items: Transaction[]) => {
+  queryClient.setQueryData(LIST, { pages: [{ items, nextCursor: null }], pageParams: [null] });
+};
+const listed = ({ queryClient }: Runner) =>
+  queryClient.getQueryData<{ pages: { items: Transaction[] }[] }>(LIST)?.pages.flatMap(({ items }) => items);
+const [first, second] = [transaction(), transaction({ id: 't2' })];
+const settlement = '/api/pending/acc-1/p1';
+
+describe('useCategorise', () => {
+  it('shows the category on that transaction at once', async () => {
+    const hook = runHook(useCategorise, { routes: { 'PATCH /api/transactions/t1': ok } });
+    keepList(hook, first, second);
+    await hook.act(({ mutateAsync }) => mutateAsync({ id: 't1', categoryId: 'food', transferAccountId: null }));
+    expect(listed(hook)).toMatchObject([{ categoryId: 'food' }, { categoryId: null }]);
+  });
+});
+
+describe('useSplit', () => {
+  it('shows it as split, or uncategorised once there are no parts', async () => {
+    const hook = runHook(useSplit, { routes: { 'PUT /api/transactions/t1/splits': ok } });
+    keepList(hook, first, second);
+    const splits = [{ categoryId: 'food', transferAccountId: null, amount: -450, payee: '' }] as Transaction['splits'];
+    await hook.act(({ mutateAsync }) => mutateAsync({ id: 't1', splits }));
+    expect(listed(hook)).toMatchObject([{ categoryId: SPLIT_CATEGORY_ID, splits }, { splits: [] }]);
+    await hook.act(({ mutateAsync }) => mutateAsync({ id: 't1', splits: [] }));
+    expect(listed(hook)).toMatchObject([{ categoryId: null }, {}]);
+  });
+});
+
+describe('useRemoveTransaction', () => {
+  it('drops the transaction and gives its amount back to the account', async () => {
+    const hook = runHook(useRemoveTransaction, { routes: { 'DELETE /api/transactions/t1': ok } });
+    keepList(hook, first, second);
+    hook.queryClient.setQueryData(['accounts'], [account()]);
+    await hook.act(({ mutateAsync }) => mutateAsync(first));
+    expect(listed(hook)?.map(({ id }) => id)).toEqual(['t2']);
+    expect(hook.queryClient.getQueryData(['accounts'])).toMatchObject([{ balance: 10_450 }]);
+  });
+});
+
+describe('useCategorisePending', () => {
+  it('shows the category on that payment alone', async () => {
+    const hook = runHook(useCategorisePending, { routes: { [`PUT ${settlement}`]: ok } });
+    hook.queryClient.setQueryData(['pending', 'all'], [pendingPayment(), pendingPayment({ importId: 'p2' })]);
+    await hook.act(({ mutateAsync }) => mutateAsync({ payment: pendingPayment(), categoryId: 'food', transferAccountId: null }));
+    expect(hook.queryClient.getQueryData(['pending', 'all'])).toMatchObject([{ categoryId: 'food' }, { categoryId: null }]);
+  });
+});
+
+describe('useSettlePending', () => {
+  it('takes the payment off the pending list', async () => {
+    const hook = runHook(useSettlePending, { routes: { [`POST ${settlement}/settle`]: ok } });
+    hook.queryClient.setQueryData(['pending', 'all'], [pendingPayment(), pendingPayment({ importId: 'p2' })]);
+    await hook.act(({ mutateAsync }) => mutateAsync(pendingPayment()));
+    expect(hook.queryClient.getQueryData(['pending', 'all'])).toMatchObject([{ importId: 'p2' }]);
+  });
+});
+
+describe('useTransactionActions', () => {
+  it('sends each action where it belongs', async () => {
+    const hook = runHook(useTransactionActions, {
+      routes: { 'PATCH /api/transactions/t1': ok, 'PUT /api/transactions/t1/splits': ok, [`PUT ${settlement}`]: ok },
+    });
+    const choice = { categoryId: 'food', transferAccountId: null };
+    await hook.act(({ categorise, split, categorisePending }) => {
+      categorise('t1', choice);
+      split('t1', []);
+      categorisePending(pendingPayment(), choice);
+    });
+    expect(hook.api.bodies('PATCH', '/api/transactions/t1')).toEqual([choice]);
+    expect(hook.api.bodies('PUT', '/api/transactions/t1/splits')).toEqual([{ splits: [] }]);
+    expect(hook.api.bodies('PUT', settlement)).toEqual([choice]);
+  });
+});
+
+describe('useCollapseTransfers', () => {
+  it('collapses them until told not to, and remembers', () => {
+    const { result } = renderHook(useCollapseTransfers);
+    expect(result.current[0]).toBe(true);
+    act(() => {
+      result.current[1](false);
+    });
+    expect(result.current[0]).toBe(false);
+    expect(renderHook(useCollapseTransfers).result.current[0]).toBe(false);
+    act(() => {
+      result.current[1](true);
+    });
+    expect(renderHook(useCollapseTransfers).result.current[0]).toBe(true);
+  });
+});
+
+describe('usePendingForm', () => {
+  it('saves only a new choice', () => {
+    const [categorisePending, onDone] = [vi.fn(), vi.fn()];
+    const { result } = renderHook(() => usePendingForm({ payment: pendingPayment(), actions: { categorisePending } as never, onDone }));
+    result.current.submit(submitted());
+    expect(categorisePending).not.toHaveBeenCalled();
+    act(() => {
+      result.current.setChoice('food');
+    });
+    result.current.submit(submitted());
+    expect(categorisePending).toHaveBeenCalledWith(pendingPayment(), { categoryId: 'food', transferAccountId: null });
+    expect(onDone).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useRecentTransactions', () => {
+  it('starts with nothing open', async () => {
+    const hook = runHook(useRecentTransactions, { routes: { 'GET /api/accounts': [account()] } });
+    expect(hook.current()).toMatchObject({ dialog: null, pending: null });
+    await waitFor(() => {
+      expect(hook.current().accounts).toHaveLength(1);
+    });
+    await hook.act(({ setPending }) => {
+      setPending(pendingPayment());
+    });
+    expect(hook.current().pending).toMatchObject({ importId: 'p1' });
+  });
+});
+
+const fields = (changes: Partial<Transaction>) => renderHook(() => useTransactionFields(transaction(changes))).result.current;
+
+describe('useTransactionFields', () => {
+  it('starts from the transaction', () => {
+    expect(fields({})).toMatchObject({ payee: 'Cafe', direction: 'outflow', amount: '4.50' });
+    expect(fields({ amount: 1200 })).toMatchObject({ direction: 'inflow', amount: '12.00' });
+  });
+});
+
+describe('useEditTransactionForm', () => {
+  it('refuses an amount it can’t read, then saves', async () => {
+    const onDone = vi.fn();
+    const hook = runHook(() => useEditTransactionForm({ transaction: first, accounts: [], onDone }), {
+      routes: { 'PATCH /api/transactions/t1': ok },
+    });
+    expect(hook.current()).toMatchObject({ isSplit: false, isTransfer: false, other: undefined });
+    for (const amount of ['lots', '6']) {
+      await hook.act(({ setAmount }) => {
+        setAmount(amount);
+      });
+      await hook.act(({ submit }) => {
+        submit(submitted());
+      });
+    }
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(hook.api.bodies('PATCH', '/api/transactions/t1')).toMatchObject([{ amount: -600 }]);
+  });
+});
+
+describe('useSaveTransaction', () => {
+  it('shows the change, and moves the account’s balance by the difference', async () => {
+    const hook = runHook(() => useSaveTransaction(first), { routes: { 'PATCH /api/transactions/t1': ok } });
+    keepList(hook, first, second);
+    hook.queryClient.setQueryData(['accounts'], [account()]);
+    await hook.act(({ mutateAsync }) => mutateAsync({ date: '2026-12-04', memo: '', note: 'cake', tags: [], amount: -500 }));
+    expect(listed(hook)).toMatchObject([{ note: 'cake', amount: -500 }, { note: '' }]);
+    expect(hook.queryClient.getQueryData(['accounts'])).toMatchObject([{ balance: 9950 }]);
+  });
+});
+
+describe('useBulk', () => {
+  it('says what was changed, and why some weren’t', async () => {
+    const onDone = vi.fn();
+    const skipped = [{ reason: 'Splits stay split.' }, { reason: 'Splits stay split.' }];
+    const mutationFunction = () => Promise.resolve({ changed: 1, skipped } as never);
+    const hook = runHook(() => useBulk({ mutationFn: mutationFunction, done: 'Changed', onDone }));
+    await hook.act(({ mutateAsync }) => mutateAsync(null));
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(document.body).toHaveTextContent('Changed 1 transaction; left 2 as they were: Splits stay split.');
+  });
+});
+
+describe('useBulkActions', () => {
+  it('opens and closes the editor, and deletes', async () => {
+    const onClear = vi.fn();
+    const hook = runHook(() => useBulkActions({ onClear }), {
+      routes: { 'POST /api/transactions/bulk-delete': { changed: 2, skipped: [] } },
+    });
+    await hook.act(({ openEditor }) => {
+      openEditor();
+    });
+    expect(hook.current().editing).toBe(true);
+    await hook.act(({ closeEditor, remove }) => {
+      closeEditor();
+      return remove.mutateAsync(['t1', 't2']);
+    });
+    expect(hook.current().editing).toBe(false);
+    expect(onClear).toHaveBeenCalledOnce();
+    expect(hook.api.bodies('POST', '/api/transactions/bulk-delete')).toEqual([{ ids: ['t1', 't2'] }]);
+  });
+});
+
+describe('useBulkFields', () => {
+  it('starts by changing nothing', () => {
+    expect(renderHook(useBulkFields).result.current).toMatchObject({ category: KEEP, payee: '', tagsToAdd: [], tagsToRemove: [] });
+  });
+});
+
+describe('useBulkEditForm', () => {
+  it('sends only what’s to change', async () => {
+    const selected = [transaction({ tags: ['pub', 'fun'] }), transaction({ id: 't2', tags: ['fun'] })];
+    const onDone = vi.fn();
+    const hook = runHook(() => useBulkEditForm({ selected, onDone }), {
+      routes: { 'POST /api/transactions/bulk': { changed: 2, skipped: [] } },
+    });
+    expect(hook.current()).toMatchObject({ isUnchanged: true, theirTags: ['fun', 'pub'] });
+    await hook.act(({ setPayee }) => {
+      setPayee(' Cafe ');
+    });
+    expect(hook.current().isUnchanged).toBe(false);
+    await hook.act(({ submit }) => {
+      submit(submitted());
+    });
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledOnce();
+    });
+    expect(hook.api.bodies('POST', '/api/transactions/bulk')).toEqual([{ ids: ['t1', 't2'], payee: 'Cafe' }]);
+  });
+});
+
+describe('useTransactionsHeader', () => {
+  it('adds to the account shown, once there are accounts', async () => {
+    const hook = runHook(() => useTransactionsHeader(account() as Account), { routes: { 'GET /api/accounts': [account()] } });
+    expect(hook.current().canAdd).toBe(false);
+    await waitFor(() => {
+      expect(hook.current().canAdd).toBe(true);
+    });
+    await hook.act(({ add }) => {
+      add();
+    });
+    expect(hook.address()).toBe('/add?account=acc-1');
+  });
+});
+
+describe('useOpenDays', () => {
+  it('opens a day, and closes it again', () => {
+    const { result } = renderHook(useOpenDays);
+    for (const date of ['2026-12-01', '2026-12-02', '2026-12-01']) {
+      act(() => {
+        result.current.toggleDay(date);
+      });
+    }
+    expect([...result.current.openDays]).toEqual(['2026-12-02']);
+  });
+});
+
+describe('usePicked', () => {
+  it('picks, unpicks and clears', () => {
+    const { result } = renderHook(usePicked);
+    act(() => {
+      result.current.pick(['t1', 't2'], true);
+      result.current.pick(['t1'], false);
+    });
+    expect([...result.current.picked]).toEqual(['t2']);
+    act(() => {
+      result.current.pickNone();
+    });
+    expect(result.current.picked.size).toBe(0);
+  });
+});
+
+describe('useRowContext', () => {
+  it('searches for a payee or tag, but not for the search already made', () => {
+    const [search, pick] = [vi.fn(), vi.fn()];
+    const known = {
+      accounts: [],
+      groups: [],
+      categories: [],
+      names: { accounts: new Map(), categories: new Map(), schedules: new Map(), payeeTags: new Map() },
+    };
+    const list = { queryText: 'payee = Cafe', search };
+    const row = runHook(() =>
+      useRowContext({ accountId: undefined, known, list, picked: new Set(), pick, showBalance: false, onDialog: vi.fn() }),
+    ).current();
+    expect(row.showAccount).toBe(true);
+    row.onPayee('Cafe');
+    expect(search).not.toHaveBeenCalled();
+    row.onPayee('Pub');
+    row.onTag('fun');
+    expect(search.mock.calls).toEqual([['payee = Pub'], ['tag = fun']]);
+    row.onPick('t1', true);
+    expect(pick).toHaveBeenCalledWith(['t1'], true);
+  });
+});
+
+describe('useShownAccount', () => {
+  const routes = { 'GET /api/accounts': [account({ id: 'shut', closed: true }), account(), account({ id: 'a2' })] };
+
+  it('goes to the first open account', async () => {
+    const hook = runHook(() => useShownAccount(undefined), { path: '/transactions', routes });
+    expect(hook.current().isReady).toBe(false);
+    await waitFor(() => {
+      expect(hook.address()).toBe('/transactions?accountId=acc-1');
+    });
+    expect(hook.current()).toMatchObject({ isReady: true, account: { id: 'acc-1' } });
+  });
+
+  it.each([
+    { path: '/transactions?accountId=all', pot: undefined, accountId: undefined },
+    { path: '/transactions?accountId=a2', pot: undefined, accountId: 'a2' },
+    { path: '/pots/acc-1/p1', pot: 'pot', accountId: 'pot' },
+  ])('stays at $path', async ({ path, pot, accountId }) => {
+    const hook = runHook(() => useShownAccount(pot), { path, routes });
+    await waitFor(() => {
+      expect(hook.current().accounts.data).toBeDefined();
+    });
+    expect(hook.current()).toMatchObject({ accountId, isReady: true });
+    expect(hook.address()).toBe(path);
+  });
+});
+
+const transferRows = [
+  transaction({ id: 'one', transferAccountId: 'savings', categoryId: TRANSFER_CATEGORY_ID }),
+  transaction({ id: 'two', transferAccountId: 'savings', categoryId: TRANSFER_CATEGORY_ID }),
+];
+
+const showing = (queryText: string) => renderHook(() => useShownEntries({ rows: transferRows, sort: 'date', queryText })).result.current;
+
+describe('useShownEntries', () => {
+  it('collapses a day’s transfers, but not among search results', () => {
+    expect(showing('')).toMatchObject({ canCollapse: true, shownEntries: [{ kind: 'transfers' }], isMoreDrawable: false });
+    expect(showing('').shownRows).toHaveLength(2);
+    expect(showing('payee = Cafe')).toMatchObject({ canCollapse: false, shownEntries: [{ kind: 'transaction' }, { kind: 'transaction' }] });
+  });
+});
+
+describe('useTransactionNames', () => {
+  it('names accounts, schedules and categories, including the app’s own', async () => {
+    const hook = runHook(useTransactionNames, {
+      routes: {
+        'GET /api/accounts': [account()],
+        'GET /api/categories': { groups: [], categories: [{ id: 'food', name: 'Food' }] },
+        'GET /api/recurring': [{ id: 's1', name: 'Rent' }],
+        'GET /api/payees': [{ name: 'Cafe', tags: ['treats'] }],
+      },
+    });
+    await waitFor(() => {
+      const { accounts, categories, schedules, payeeTags } = hook.current().names;
+      expect([accounts.get('acc-1'), categories.get('food'), schedules.get('s1'), payeeTags.get('Cafe')]).toEqual([
+        'Current',
+        'Food',
+        'Rent',
+        ['treats'],
+      ]);
+    });
+    expect(hook.current().names.categories.get(TRANSFER_CATEGORY_ID)).toBe('Transfer');
+  });
+});
+
+describe('useTransactionSearch', () => {
+  it('keeps the search and its order in the address', async () => {
+    const hook = runHook(useTransactionSearch, { path: '/transactions?accountId=a1&sort=amount&order=asc' });
+    expect(hook.current()).toMatchObject({ queryText: '', sort: 'amount', order: 'asc' });
+    await hook.act(({ sortBy }) => {
+      sortBy('payee');
+    });
+    expect(hook.current().sort).toBe('payee');
+    await hook.act(({ search }) => {
+      search('payee = Cafe');
+    });
+    expect(hook.current().queryText).toBe('payee = Cafe');
+    await hook.act(({ search }) => {
+      search('', true);
+    });
+    expect(hook.address()).toBe('/transactions?accountId=a1');
+  });
+});
+
+describe('useTransactionList', () => {
+  it('draws what it has before fetching more', async () => {
+    const items = Array.from({ length: 30 }, (_item, index) => transaction({ id: `t${String(index)}` }));
+    const hook = runHook(
+      () => {
+        const [shown, list, known] = [useShownAccount(undefined), useTransactionSearch(), useTransactionNames()];
+        return useTransactionList({ shown, list, known });
+      },
+      {
+        path: '/transactions?accountId=acc-1',
+        routes: { 'GET /api/accounts': [account()], 'GET /api/pending': [pendingPayment()], 'GET /api/transactions': page(items, 'more') },
+      },
+    );
+    await waitFor(() => {
+      expect(hook.current().rows).toHaveLength(30);
+    });
+    expect(hook.current().shownRows).toHaveLength(25);
+    await waitFor(() => {
+      expect(hook.current().pendingRows).toHaveLength(1);
+    });
+    const fetched = () => hook.api.sent('GET', '/api/transactions').length;
+    await hook.act(({ drawMore }) => {
+      drawMore();
+    });
+    expect([hook.current().shownRows.length, fetched()]).toEqual([30, 1]);
+    await hook.act(({ drawMore }) => {
+      drawMore();
+    });
+    expect(fetched()).toBe(2);
+  });
+});
+
+describe('useTransactionsPage', () => {
+  it('shows balances for one account in date order, and gives the rows picked', async () => {
+    const hook = runHook(() => useTransactionsPage({}), {
+      path: '/transactions?accountId=acc-1',
+      routes: { 'GET /api/accounts': [account()], 'GET /api/transactions': page([first, second]) },
+    });
+    await waitFor(() => {
+      expect(hook.current().rows).toHaveLength(2);
+    });
+    expect(hook.current().context.showBalance).toBe(true);
+    await hook.act(({ context }) => {
+      context.onPick('t2', true);
+    });
+    expect(hook.current().selected.map(({ id }) => id)).toEqual(['t2']);
+    await hook.act(({ sortBy }) => {
+      sortBy('payee');
+    });
+    expect(hook.current().context.showBalance).toBe(false);
   });
 });
