@@ -276,13 +276,18 @@ the unit tests of the features they belong to, which are listed in
 end-to-end tests are left to the pipeline.
 
 The hook skips a unit test file that has already passed today if nothing it runs
-has changed since. `npm run test:changes` runs the tests affected by everything
-changed since the last commit, using half the machine, so running it in the
-background while working leaves the hook less to do. For each file that passes,
-both remember which project files it ran, what the files it only loaded do as they
-load, and the settings, migrations and installed packages, in
-`node_modules/.cache/passed-tests`. Delete that folder to forget them. The pipeline
-always runs every test.
+has changed since. Those passes come from `scripts/watch-tests.sh`, which notices
+changes since the last commit and runs the tests they affect in the background, at
+low priority and on half the machine. It steps aside while a commit is being
+checked. `npm install`, every commit, pull and checkout, and the Claude Code hooks
+start it if it isn't already running, and it stops after an hour without changes.
+It never starts in the pipeline. Its output is in
+`node_modules/.cache/watch-tests.log`.
+
+For each file that passes, it remembers which project files the test ran, what the
+files it only loaded do as they load, and the settings, migrations and installed
+packages, in `node_modules/.cache/passed-tests`. Delete that folder to forget them.
+The pipeline always runs every test.
 
 `scripts/lint-edit.sh <file>` lints one file with every rule, quickly, by keeping
 ESLint running in the background. It's meant for checking a file after each edit,

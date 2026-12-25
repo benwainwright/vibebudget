@@ -1,2 +1,4 @@
 node scripts/check-node.mjs
+mkdir -p node_modules/.cache
+echo $$ >node_modules/.cache/committing
 tsx scripts/validate-change/src/cli/validate-change.ts

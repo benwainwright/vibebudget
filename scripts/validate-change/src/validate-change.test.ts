@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Pass } from './passed-tests.ts';
 import type { Command } from './run-command.ts';
-import { haveChangesPassedTests } from './test-changes.ts';
 import { isStagedChangeValid } from './validate-change.ts';
 
 const SOURCES = new Map(
@@ -17,23 +16,19 @@ const RULES_TEST = 'packages/web/src/RulesPage.test.tsx';
 interface Setup {
   staged: string;
   unstaged?: string;
-  untracked?: string;
   failing?: string[];
   passes?: Map<string, Pass>;
   sources?: Map<string, string>;
   editDuringTests?: string;
-  check?: typeof isStagedChangeValid;
 }
 
 const validate = async ({
   staged,
   unstaged = '',
-  untracked = '',
   failing = [],
   passes = new Map(),
   sources = new Map(SOURCES),
   editDuringTests,
-  check = isStagedChangeValid,
 }: Setup) => {
   const ran: string[] = [];
   const lines: string[] = [];
@@ -46,9 +41,8 @@ const validate = async ({
       output: failing.includes(command) ? `${command} is unhappy` : '',
     });
   };
-  const isValid = await check({
+  const isValid = await isStagedChangeValid({
     readGit: (options) => {
-      if (options.join(' ') === 'ls-files -z --others --exclude-standard') return Promise.resolve(untracked);
       if (options[0] === 'ls-files') return Promise.resolve([...sources.keys(), 'gone.ts', ''].join('\0'));
       return Promise.resolve(options.includes('--cached') ? staged : unstaged);
     },
@@ -136,17 +130,4 @@ test('forgets a pass when something it ran was edited meanwhile', async () => {
   const passes = new Map<string, Pass>();
   await validate({ staged: STAGED_PAGE, passes, editDuringTests: 'export const RulesPage = () => 2;' });
   expect(passes.size).toBe(0);
-});
-
-test('can run just the tests of everything changed since the last commit, leaving half the machine free', async () => {
-  const passes = new Map<string, Pass>();
-  const changes = { staged: '', passes, check: haveChangesPassedTests };
-  const first = await validate({ ...changes, unstaged: 'packages/web/src/RulesPage.tsx\0' });
-  expect(first).toMatchObject({ isValid: true, ran: [`${UNIT_TESTS} --maxWorkers=50%`] });
-  expect(first.printed).toContain(`Unit tests to run\n  ${RULES_TEST}`);
-
-  const untracked = `${RULES_TEST}\0`;
-  await expect(validate({ ...changes, untracked })).resolves.toMatchObject({ isValid: true, ran: [] });
-  const failed = await validate({ ...changes, untracked, passes: new Map(), failing: ['vitest'] });
-  expect(failed.isValid).toBe(false);
 });

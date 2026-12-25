@@ -12,9 +12,9 @@ export interface Outcome {
   output: string;
 }
 
-export const runQuietly = async ({ name, command, options }: Command): Promise<Outcome> =>
+export const runQuietly = async ({ name, command, options }: Command, signal?: AbortSignal): Promise<Outcome> =>
   new Promise((resolve) => {
-    const child = spawn(command, options, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, options, { stdio: ['ignore', 'pipe', 'pipe'], ...(signal && { signal }) });
     const chunks: string[] = [];
     const keep = (chunk: string) => {
       chunks.push(chunk);

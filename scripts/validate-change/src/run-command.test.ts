@@ -24,3 +24,10 @@ test('reads a command’s output, or throws if it fails', async () => {
   await expect(readOutput(node("process.stdout.write('£1')"))).resolves.toBe('£1');
   await expect(readOutput(node('process.exitCode = 1'))).rejects.toThrow('Script failed');
 });
+
+test('stops a command when told to', async () => {
+  const controller = new AbortController();
+  const stopped = runQuietly(node('setInterval(() => {}, 1000)'), controller.signal);
+  controller.abort();
+  await expect(stopped).resolves.toMatchObject({ isPassed: false });
+});

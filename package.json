@@ -10,7 +10,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "prepare": "husky",
+    "prepare": "husky && scripts/watch-tests.sh",
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @budget/api\" \"npm run dev -w @budget/web\"",
     "dev:mock-bank": "concurrently -n bank,api,web -c magenta,blue,green \"npm run mock-bank -w @budget/api\" \"MONZO_API_URL=http://localhost:4010/monzo MONZO_AUTH_URL=http://localhost:4010/monzo/auth MONZO_CLIENT_ID=mock MONZO_CLIENT_SECRET=mock DATABASE_URL=.data/mock-bank npm run dev -w @budget/api\" \"npm run dev -w @budget/web\"",
     "build": "npm run build -w @budget/web && npm run build:vercel -w @budget/api",
@@ -19,7 +19,6 @@
     "test": "vitest run",
     "pretest:coverage": "node scripts/check-node.mjs",
     "test:coverage": "vitest run --coverage",
-    "test:changes": "nice -n 10 tsx scripts/validate-change/src/cli/test-changes.ts",
     "test:e2e": "playwright test",
     "db:generate": "npm run db:generate -w @budget/api",
     "deploy": "vercel deploy --prod",
