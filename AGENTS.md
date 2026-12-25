@@ -1,74 +1,211 @@
 # Instructions for AI Agents
 
-This is a 'zero based' budgeting app in the style of YNAB. It has been built **entirely** using AI agents.
+## Project
 
-## Workflow
+Zero-based budgeting application inspired by YNAB, developed
+entirely by AI agents.
 
-- Use TDD (journey test and unit test) to determine whether your feature or change works as expected
-- When you believe the feature is complete, attempt to commit it without any further verification
-- if the pre-commit hook passes, you can push to the mainline without seeking approval
-- Do NOT run all checks and tests against the whole project, the pipeline will do that
-- When combining multiple threads that have already been validated, don't run any checks again - leave that for the pipeline
-- Once you have pushed to the mainline, monitor the pipeline and fix any failures that arise
-- If another thread is waiting for deploy, its ok to still push to the mainline - this will cancel your deploy and roll your change into theirs
-- If this happens, switch to monitoring the new CI run instead
+Use npm workspaces and Node.js >=22.
 
-## Trunk Based Delivery
+## Delivery Workflow
 
-- Try to deliver smaller changes to production where possible
-- Achieve this by breaking down each task/feature into smaller testable deliverables
-- A code change doesn't have to be _complete_ to be delivered to production, it just has to not break the application
-- If an incomplete experience would be jarring to the user, you can hide it in the UX until it is complete
-- Once you've pushed one part to production, you can get straight on with the next part, while monitoring the pipeline in another thread so you can fix what arises
-- Don't bother branching. All changes are made directly to the mainline
-- Don't forget to sync to the users mac when you push part of your feature to the mainline
+### Development
 
-## Design and Guidelines
+- Use test-driven development: write a failing test, implement
+  the change, then make the test pass.
+- Use unit tests for individual behaviours and journey tests
+  for user-facing functionality.
+- You can verify staged changes by attempting to commit; if the hook
+  passes, you are free to push to the mainline
+- Keep changes focused. Avoid unrelated refactoring.
 
-### Structure
+### Incremental Delivery
 
-- Unit test files live next to the unit under test
-- Identify repeated code and create useful abstractions
-- Avoid deep inheritance hierarchies
-- Favour composition over inheritance
+- Break features into small, independently testable and
+  deployable increments.
+- An increment does not need to complete the entire feature,
+  but must leave the application functional.
+- Hide incomplete functionality when exposing it would
+  negatively affect the user experience.
+- Continue developing subsequent increments while earlier
+  increments are being validated by CI.
+
+### Committing and Pushing
+
+- Work directly on mainline without feature branches.
+- When an increment is ready, attempt to commit immediately.
+  The pre-commit hook handles local validation.
+- Do not run additional validation before committing.
+- NEVER bypass the pre-commit hook or disable its checks.
+- Fix pre-commit failures and retry the commit.
+- Push successful commits to mainline without seeking approval.
+- Synchronise with remote changes before pushing.
+- Never force-push or discard another agent's changes.
+- Do not stage or commit unrelated changes.
+- When integrating previously validated work, do not manually
+  repeat validation. Leave regression testing to CI.
+- Do not bypass hooks when integrating changes.
+
+### Continuous Integration
+
+- CI is responsible for repository-wide validation.
+- Do not run repository-wide checks or test suites locally.
+- After pushing, monitor the CI run containing your commit.
+- Do not delay pushing because another agent's deployment
+  is in progress.
+- If your CI run is superseded, monitor the replacement run
+  containing your changes.
+- Investigate and resolve CI failures caused by your changes.
+- Coordinate with other agents when failures overlap.
+- Verify successful deployment.
+- Synchronise changes to the user's Mac after pushing,
+  without overwriting local work.
+
+Do not report work as deployed until deployment is verified.
+
+## Engineering Guidelines
+
+### Architecture
+
+- Co-locate unit tests with the units under test.
+- Extract useful abstractions from meaningful duplication.
+- Avoid speculative abstractions.
+- Prefer composition over inheritance.
+- Avoid deep inheritance hierarchies.
+- Follow existing architectural boundaries and conventions.
 
 ### TypeScript
 
-- Small, readable functions that do one thing
-- Prefer pure functions and avoid mutation where possible
-- Generally sections of code that can be easily explained in a short statement (where you might put a comment if they weren't disallowed) deserve to be moved into a function named after that statement
-- All code should be self documenting without comments
-- You should be able to look at function signatures and completely understand what the function does, without reading its implementation
-- Prefer long, explicit function names that make it clear what the function does than short vague names
-- If the name becomes too long though, maybe the function can be broken down further
+- Write small, readable, single-purpose functions.
+- Prefer pure functions and immutable data.
+- Extract operations into descriptively named functions when
+  their purpose can be expressed concisely in a function name.
+- Write self-documenting code. Do not add code comments.
+- Function names and signatures must communicate their intent
+  without requiring the caller to inspect the implementation.
+- Prefer explicit, descriptive names over short, vague names.
+- Consider decomposing functions whose names become unwieldy.
+- Preserve type safety. Do not weaken types or introduce
+  unsafe assertions merely to satisfy the compiler.
 
 ### React
 
-- Each component has its own custom hook that encapsulates the logic for that component, with the exception of purely presentational components
-- Each custom hook has its own test suite
-- The component itself should be mostly markup, with a call to its paired custom hook that owns behaviour
-- Components live in their own folder, containing their CSS, tests, and logic split out into a custom hook
-- Break large components down into smaller components
+- Every non-presentational component must have a corresponding
+  custom hook that encapsulates its behaviour.
+- Every custom hook must have its own test suite.
+- Components should primarily contain declarative markup,
+  consuming behaviour exposed by their associated hook.
+- Co-locate each component, its hook, styles and tests
+  in a dedicated directory.
+- Decompose large components into focused subcomponents.
+- Do not introduce unnecessary hooks for purely
+  presentational components.
 
 ### Testing
 
-- 100% unit test coverage (line, branch, function and statement)
-- Use mutation testing periodically to identify gaps in testing
-- Complete E2E coverage of all user journeys
-- When implementing new features ensure you write journey tests to cover them
-- As more tests get added, consider whether the number of shards (journey and E2E) needs changing to keep the duration of the test run down
+- Maintain 100% unit test coverage across lines, branches,
+  functions and statements.
+- Test observable behaviour rather than implementation details.
+- Do not weaken assertions, exclude code from coverage or
+  modify quality thresholds merely to make checks pass.
+- Use mutation testing periodically to identify ineffective
+  tests and missing assertions.
+- Maintain complete E2E coverage of supported user journeys.
+- Add or update journey tests when changing user-facing
+  behaviour.
+- Review test sharding as the suite grows to maintain
+  reasonable CI execution times.
 
-### Design
+### Financial Correctness
 
-- Design for responsiveness and performance. Aiming for a near-local feel
-  - Writes should be optimistic
-  - Reads should be cached and preloaded where possible
-  - Where transitions or actions cannot be instant, the UX should provide visual feedback that something is happening and the progress through that action if its going to take a long time
-- Try to be aware of how much data is being read and written from the database; avoid unnecessary queries
-- UX should be mobile first
+- Preserve existing financial and budgeting invariants.
+- Use the application's established monetary representation.
+- Maintain consistency across related financial operations.
+- Protect financial operations against unintended duplicate
+  execution.
+- Enforce authorisation at backend boundaries.
+- Never use real banking operations in automated tests.
+
+### UX and Performance
+
+- Design mobile-first and responsively.
+- Aim for a near-local application experience.
+- Prefer optimistic writes, with rollback or reconciliation
+  when requests fail.
+- Cache and preload reads wherever practical.
+- Provide immediate feedback for non-instant operations.
+- Show progress for long-running operations where measurable.
+- Avoid unnecessary database queries and data transfer.
+
+## Repository Layout
+
+- `packages/core` (`@budget/core`) - shared domain logic,
+  budgeting calculations and API contracts.
+- `packages/api` (`@budget/api`) - backend, persistence
+  and Monzo integration.
+- `packages/web` (`@budget/web`) - React frontend.
+- `e2e` - Playwright journey and end-to-end tests.
 
 ## Commands
 
-- `npm install <package> - install a dependency
-- `npm install -D <package> - install a development dependency
-- `npm install <package> -w <workspace>` - add a workspace dependency
+Run commands from the repository root unless otherwise specified.
+
+### Dependencies
+
+- `npm ci` - install dependencies from the lockfile.
+- `npm install <package>` - install a root dependency.
+- `npm install -D <package>` - install a root dev dependency.
+- `npm install <package> -w <workspace>` - install a workspace dependency.
+- `npm install -D <package> -w <workspace>` - install a workspace dev dependency.
+
+### Development
+
+- `npm run dev` - start the application.
+- `npm run dev:mock-bank` - start the application with a mock Monzo API.
+- `npm run dev -w @budget/api` - start the backend.
+- `npm run dev -w @budget/web` - start the frontend.
+
+Prefer the mock bank when developing Monzo functionality.
+
+### Unit Testing
+
+- `npm test -- <file>` - run a specific test file.
+- `npm test -- <directory>` - run tests matching a directory.
+- `npm test -- <file> -t "<name>"` - run a specific test.
+- `npm test -- --project <project> <file>` - run a test within a project.
+
+### Journey Testing
+
+- `npm run test:e2e -- <file>` - run a specific test file.
+- `npm run test:e2e -- -g "<name>"` - run a matching journey.
+- `npm run test:e2e -- <file> -g "<name>"` - run a journey within a file.
+- `npm run test:e2e -- <file> --debug` - debug a test.
+- `npm run test:e2e -- --list` - discover available tests.
+
+Playwright starts the application servers, mock bank and
+test database automatically.
+
+### Static Checks
+
+Use these commands only to investigate or resolve specific
+failures, not as a separate pre-commit validation step.
+
+- `npm exec -- eslint <files>` - lint specific files.
+- `npm exec -- eslint <files> --fix` - fix lint errors.
+- `npm exec -- prettier --check <files>` - check formatting.
+- `npm exec -- prettier --write <files>` - format specific files.
+- `npm run typecheck -w <workspace>` - type-check a workspace.
+
+Do not automatically fix or format unrelated files.
+
+### Database
+
+- `npm run db:generate` - generate database migrations.
+
+### CI
+
+- `gh run list --branch main --limit 5` - discover recent CI runs.
+- `gh run watch <run-id> --exit-status` - monitor a CI run.
+- `gh run view <run-id> --log-failed` - investigate failures.
+
+Production deployment is handled by CI. Do not manually deploy.
