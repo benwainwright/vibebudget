@@ -1,7 +1,10 @@
+import { captureLog } from './captured-log.ts';
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MonzoClient, MonzoError, type MonzoTransaction } from '../src/monzo/client.ts';
+import { MonzoClient } from '../src/monzo/client.ts';
+import { MonzoError } from '../src/monzo/monzo-error.ts';
+import type { MonzoTransaction } from '../src/monzo/types.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
 import { databaseOf, createTestApp, NOW } from './helpers.ts';
 
@@ -73,10 +76,10 @@ async function category(name: string, potId: string) {
 
 function onTheClock() {
   const { transactions } = MonzoClient.prototype;
-  vi.spyOn(MonzoClient.prototype, 'transactions').mockImplementation(async function (this: MonzoClient, token, accountId, since) {
-    if (!accountId.startsWith('acc_pot_')) return transactions.call(this, token, accountId, since);
-    const listed = await transactions.call(this, token, accountId, '2026-12-01T00:00:00Z');
-    return listed.map((payment) => ({ ...payment, created: paidAt })).filter((payment) => payment.created >= since);
+  vi.spyOn(MonzoClient.prototype, 'transactions').mockImplementation(async function (this: MonzoClient, asked) {
+    if (!asked.accountId.startsWith('acc_pot_')) return transactions.call(this, asked);
+    const listed = await transactions.call(this, { ...asked, since: '2026-12-01T00:00:00Z' });
+    return listed.map((payment) => ({ ...payment, created: paidAt })).filter((payment) => payment.created >= asked.since);
   });
 }
 
@@ -213,13 +216,13 @@ const payment = (id: string, changes: Partial<MonzoTransaction>): MonzoTransacti
 describe('when Monzo doesn’t play along', () => {
   it('syncs without a pot’s payments when Monzo refuses them, still linked', async () => {
     const { transactions } = MonzoClient.prototype;
-    vi.spyOn(MonzoClient.prototype, 'transactions').mockImplementation(async function (this: MonzoClient, token, accountId, since) {
-      if (accountId.startsWith('acc_pot_')) throw new MonzoError(403, '{"code":"forbidden.verification_required"}');
-      return transactions.call(this, token, accountId, since);
+    vi.spyOn(MonzoClient.prototype, 'transactions').mockImplementation(async function (this: MonzoClient, asked) {
+      if (asked.accountId.startsWith('acc_pot_')) throw new MonzoError(403, '{"code":"forbidden.verification_required"}');
+      return transactions.call(this, asked);
     });
-    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const info = captureLog();
     expect((await sync()).imported).toBe(0);
-    expect(info).toHaveBeenCalledWith(expect.stringContaining('forbidden.verification_required'));
+    expect(info).toContainEqual(expect.stringContaining('forbidden.verification_required'));
     expect((await monzoApp.call('GET', '/accounts')).body.find((item: { id: string }) => item.id === monzo).bank.status).toBe('linked');
   });
 
@@ -243,7 +246,7 @@ describe('when Monzo doesn’t play along', () => {
       ],
     } as unknown as MonzoClient;
     const tokens = { load: async () => ({ accessToken: 'a', refreshToken: 'r', expiresAt: Infinity, userId: 'u' }), save: async () => {} };
-    const provider = new MonzoProvider(client, tokens, () => Date.parse('2026-12-14T12:00:00Z'));
+    const provider = new MonzoProvider({ client, tokens, now: () => Date.parse('2026-12-14T12:00:00Z') });
     const read = await provider.potPayments({ pot: { id: 'pot_1', potAccountId: 'acc_1' }, since: '2026-11-01T00:00:00Z', linkId: 'link' });
     expect(read?.settled.map(({ importId, potId }) => [importId, potId])).toEqual([
       ['paid', 'pot_1'],
@@ -253,7 +256,7 @@ describe('when Monzo doesn’t play along', () => {
 
     const offline = { transactions: () => Promise.reject(new Error('offline')) } as unknown as MonzoClient;
     await expect(
-      new MonzoProvider(offline, tokens).potPayments({
+      new MonzoProvider({ client: offline, tokens }).potPayments({
         pot: { id: 'pot_1', potAccountId: 'acc_1' },
         since: '2026-11-01T00:00:00Z',
         linkId: 'link',

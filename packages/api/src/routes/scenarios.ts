@@ -1,15 +1,15 @@
-import { scenarioSchema, toIsoDate } from '@budget/core';
+import { scenarioSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { idParameter, type AppContext } from './context.ts';
 import { HttpStatus } from '../http-status.ts';
 
-export function scenariosRoutes({ repository, now }: AppContext) {
+export function scenariosRoutes({ repository, today: readToday }: AppContext) {
   return new Hono()
     .get('/scenarios', async (request) => request.json(await repository.scenarios.listScenarios(), HttpStatus.Ok))
 
     .get('/scenarios/base', async (request) => {
-      const today = toIsoDate(now());
+      const today = readToday();
       const [budget, recurring] = await Promise.all([repository.budget.budgetInput(today), repository.schedules.listRecurring()]);
       return request.json({ today, budget, recurring }, HttpStatus.Ok);
     })

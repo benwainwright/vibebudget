@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HttpStatus } from '../../http-status.ts';
 import type { AppContext } from '../context.ts';
-import { categoryMonthParameter } from './params.ts';
+import { categoryMonthParameter } from './category-month.ts';
 
 const TARGET_PATH = '/budget/:month/categories/:id/target';
 

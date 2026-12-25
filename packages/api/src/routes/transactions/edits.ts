@@ -21,8 +21,8 @@ const DEFAULT_PAGE_SIZE = 100;
 
 type TransactionSearch = z.infer<typeof transactionQuerySchema>;
 
-function readQuery(text: string | undefined) {
-  const parsed = parseQuery(text ?? '');
+function readQuery(text = '') {
+  const parsed = parseQuery(text);
   if (!parsed.ok) throw new BadRequestError(parsed.error.message);
   return parsed;
 }

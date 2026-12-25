@@ -1,6 +1,6 @@
 import { toIsoDate } from '@budget/core';
 import type { ImportedTransaction } from '../repository/index.ts';
-import type { MonzoAccount, MonzoTransaction } from './client.ts';
+import type { MonzoAccount, MonzoTransaction } from './types.ts';
 
 export function isBooked(transaction: MonzoTransaction): boolean {
   return !transaction.decline_reason && Boolean(transaction.settled) && transaction.amount !== 0;

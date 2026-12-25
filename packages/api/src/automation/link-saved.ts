@@ -36,7 +36,7 @@ const isTheirsToChange = (transaction: Transaction): boolean =>
     (!transaction.categoryByHand && transaction.categoryId !== SPLIT_CATEGORY_ID && transaction.categoryId !== TRANSFER_CATEGORY_ID));
 
 const newPayee = (transaction: Transaction, { payee }: Automation): string | undefined =>
-  transaction.categoryId === TRANSFER_CATEGORY_ID || payee === null || payee === transaction.payee ? undefined : payee;
+  payee === null || payee === transaction.payee || transaction.categoryId === TRANSFER_CATEGORY_ID ? undefined : payee;
 
 const newMemo = (transaction: Transaction, { memo }: Automation): string | undefined =>
   memo === null || transaction.memoByHand || memo === transaction.memo ? undefined : memo;
@@ -48,7 +48,7 @@ function changeTo(transaction: Transaction, { rules, recurring, names }: Automat
   const payee = newPayee(transaction, result);
   const memo = newMemo(transaction, result);
   const isRecategorised = categoryId !== transaction.categoryId;
-  if (!isRecategorised && recurringId === transaction.recurringId && payee === undefined && memo === undefined) return [];
+  if (!isRecategorised && payee === undefined && memo === undefined && recurringId === transaction.recurringId) return [];
   const transferAccountId = isRecategorised ? result.transferAccountId : null;
   return [{ before: transaction, after: { id: transaction.id, categoryId, recurringId, transferAccountId, payee, memo } }];
 }
@@ -57,14 +57,18 @@ export const changesToSaved = (transactions: readonly Transaction[], automations
   transactions.flatMap((transaction) => changeTo(transaction, automations));
 
 export function changesToPending(payments: readonly PendingTransaction[], { rules, recurring, names }: Automations): PendingLinks[] {
-  return payments
+  const suggested = payments
     .filter((payment) => !payment.chosen)
-    .flatMap((payment) => {
-      const { categoryId, recurringId, transferAccountId } = automate({ transaction: payment, rules, recurring, names });
-      if (categoryId === null || categoryId === payment.categoryId) return [];
-      const { accountId, importId } = payment;
-      return [{ accountId, importId, categoryId, recurringId: payment.recurringId ?? recurringId, transferAccountId }];
-    });
+    .map((payment) => ({ payment, result: automate({ transaction: payment, rules, recurring, names }) }));
+  return suggested
+    .filter(({ payment, result }) => result.categoryId !== null && result.categoryId !== payment.categoryId)
+    .map(({ payment: { accountId, importId, recurringId }, result }) => ({
+      accountId,
+      importId,
+      categoryId: result.categoryId as string,
+      recurringId: recurringId ?? result.recurringId,
+      transferAccountId: result.transferAccountId,
+    }));
 }
 
 export function countChanges(saved: readonly SavedChange[], pending: readonly PendingLinks[]): ApplyResult {

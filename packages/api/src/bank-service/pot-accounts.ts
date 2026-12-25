@@ -31,7 +31,8 @@ export class PotAccounts {
     const known = await this.repository.pots.potAccounts(id);
     const used = new Set(fetched.map((transaction) => transaction.potId));
     const saved = new Map<string, PotAccount>();
-    for (const pot of pots.filter((candidate) => !candidate.deleted || used.has(candidate.id) || known.has(candidate.id))) {
+    const wanted = pots.filter((candidate) => !candidate.deleted || used.has(candidate.id) || known.has(candidate.id));
+    for (const pot of wanted) {
       const accountId = await this.repository.pots.savePotAccount({ id, bankLinkId, currency }, pot);
       saved.set(pot.id, { accountId, name: pot.name });
     }

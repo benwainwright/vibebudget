@@ -135,7 +135,8 @@ export class People {
   }
 
   async summaries(): Promise<User[]> {
-    return (await this.list()).map((person) => this.summary(person));
+    const people = await this.list();
+    return people.map((person) => this.summary(person));
   }
 
   me(person: Person): Me {

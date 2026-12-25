@@ -98,7 +98,8 @@ export class TransactionEditsStore {
 
   private async eachOf(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
     const result: BulkResult = { changed: 0, skipped: [] };
-    for (const transactionId of new Set(ids)) {
+    const wanted = new Set(ids);
+    for (const transactionId of wanted) {
       try {
         await change(transactionId);
         result.changed++;
@@ -148,13 +149,13 @@ export class TransactionEditsStore {
   async bulkEdit({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
     return this.eachOf(ids, async (transactionId) => {
-      const tags =
-        addTags || removeTags
-          ? (await this.repository.transactions.transactionRow(transactionId)).tags
-              .filter((tag) => !removeTags?.includes(tag))
-              .concat(addTags ?? [])
-          : undefined;
-      await this.updateTransaction(transactionId, { ...changes, ...(tags && { tags: [...new Set(tags)] }) });
+      if (!addTags && !removeTags) {
+        await this.updateTransaction(transactionId, changes);
+        return;
+      }
+      const { tags } = await this.repository.transactions.transactionRow(transactionId);
+      const kept = tags.filter((tag) => !removeTags?.includes(tag));
+      await this.updateTransaction(transactionId, { ...changes, tags: [...new Set([...kept, ...(addTags ?? [])])] });
     });
   }
 

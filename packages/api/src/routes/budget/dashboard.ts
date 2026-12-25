@@ -6,7 +6,6 @@ import {
   dashboardLayoutSchema,
   monthOf,
   payPeriod,
-  toIsoDate,
   upcomingPayments,
   type Dashboard,
   type IsoDate,
@@ -39,9 +38,9 @@ async function readDashboard(repository: Repository, today: IsoDate): Promise<Da
   };
 }
 
-export function dashboardRoutes({ repository, now }: AppContext) {
+export function dashboardRoutes({ repository, today }: AppContext) {
   return new Hono()
-    .get('/dashboard', async (request) => request.json(await readDashboard(repository, toIsoDate(now())), HttpStatus.Ok))
+    .get('/dashboard', async (request) => request.json(await readDashboard(repository, today()), HttpStatus.Ok))
 
     .get('/settings/dashboard', async (request) => request.json(await repository.settings.dashboardLayout(), HttpStatus.Ok))
 

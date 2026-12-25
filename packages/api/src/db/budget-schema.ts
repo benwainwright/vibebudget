@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import type { PGlite, Transaction as PGliteTransaction } from '@electric-sql/pglite';
 import type { Pool, PoolClient } from 'pg';
+import { attempt } from '../attempt.ts';
 import type { Database } from './client.ts';
 
 const NAME = /^budget_[0-9a-f]{32}$/;
@@ -45,9 +46,13 @@ export class BudgetPool {
       await client.query('commit');
       return result;
     } catch (error) {
-      await client.query('rollback').catch((error_: unknown) => {
-        broken = error_ as Error;
-      });
+      broken = await attempt(
+        async () => {
+          await client.query('rollback');
+          return undefined;
+        },
+        (problem) => problem as Error,
+      );
       throw error;
     } finally {
       client.release(broken);
@@ -83,7 +88,8 @@ export async function migrateBudget({ database, name, migrationsFolder }: Migrat
     const applied: unknown = await tx.execute(sql`select max(created_at) as last from ${table}`);
     const [{ last: lastApplied }] = (applied as { rows: [{ last: string | null }] }).rows;
     const last = Number(lastApplied ?? 0);
-    for (const migration of readMigrationFiles({ migrationsFolder })) {
+    const migrations = readMigrationFiles({ migrationsFolder });
+    for (const migration of migrations) {
       if (migration.folderMillis <= last) continue;
       for (const statement of migration.sql) await tx.execute(sql.raw(statement.replaceAll('"public".', '')));
       await tx.execute(sql`insert into ${table} values (${migration.folderMillis})`);

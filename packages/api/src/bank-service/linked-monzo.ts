@@ -9,7 +9,8 @@ export class LinkedMonzo {
   ) {}
 
   private async find(accountId: string): Promise<LinkedAccount | undefined> {
-    return (await this.repository.bankLinks.linkedAccounts()).find((candidate) => candidate.id === accountId);
+    const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
+    return linkedAccounts.find((candidate) => candidate.id === accountId);
   }
 
   require(): MonzoProvider {

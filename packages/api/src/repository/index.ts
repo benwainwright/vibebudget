@@ -1,4 +1,4 @@
-import type { Database } from '../db/client.ts';
+import { OnDatabase } from './on-database.ts';
 import { AccountsStore } from './accounts.ts';
 import { BankLinksStore } from './bank-links.ts';
 import { PotsStore } from './pots.ts';
@@ -50,66 +50,35 @@ export type {
   TransactionPage,
 } from './shared.ts';
 
-export class Repository {
-  readonly accounts: AccountsStore;
-  readonly bankLinks: BankLinksStore;
-  readonly pots: PotsStore;
-  readonly categories: CategoriesStore;
-  readonly categoryDeletion: CategoryDeletionStore;
-  readonly targets: TargetsStore;
-  readonly assignments: AssignmentsStore;
-  readonly budget: BudgetStore;
-  readonly transactions: TransactionsStore;
-  readonly transactionEdits: TransactionEditsStore;
-  readonly transfers: TransfersStore;
-  readonly splits: SplitsStore;
-  readonly reports: ReportsStore;
-  readonly pending: PendingStore;
-  readonly pendingPairs: PendingPairsStore;
-  readonly typedIn: TypedInStore;
-  readonly imports: ImportsStore;
-  readonly statements: StatementsStore;
-  readonly rules: RulesStore;
-  readonly payees: PayeesStore;
-  readonly schedules: SchedulesStore;
-  readonly schedulePayments: SchedulePaymentsStore;
-  readonly settings: SettingsStore;
-  readonly copies: CopiesStore;
-  readonly autoBudgetRuns: AutoBudgetRunsStore;
-  readonly accessTokens: AccessTokensStore;
-  readonly history: HistoryStore;
-  readonly scenarios: ScenariosStore;
-
-  constructor(private readonly database: Database) {
-    this.accounts = new AccountsStore(database, this);
-    this.bankLinks = new BankLinksStore(database, this);
-    this.pots = new PotsStore(database);
-    this.categories = new CategoriesStore(database, this);
-    this.categoryDeletion = new CategoryDeletionStore(database, this);
-    this.targets = new TargetsStore(database, this);
-    this.assignments = new AssignmentsStore(database, this);
-    this.budget = new BudgetStore(database, this);
-    this.transactions = new TransactionsStore(database, this);
-    this.transactionEdits = new TransactionEditsStore(database, this);
-    this.transfers = new TransfersStore(database, this);
-    this.splits = new SplitsStore(database, this);
-    this.reports = new ReportsStore(database);
-    this.pending = new PendingStore(database, this);
-    this.pendingPairs = new PendingPairsStore(database, this);
-    this.typedIn = new TypedInStore(database, this);
-    this.imports = new ImportsStore(database, this);
-    this.statements = new StatementsStore(database, this);
-    this.rules = new RulesStore(database, this);
-    this.payees = new PayeesStore(database, this);
-    this.schedules = new SchedulesStore(database, this);
-    this.schedulePayments = new SchedulePaymentsStore(database, this);
-    this.settings = new SettingsStore(database);
-    this.copies = new CopiesStore(database);
-    this.autoBudgetRuns = new AutoBudgetRunsStore(database);
-    this.accessTokens = new AccessTokensStore(database);
-    this.history = new HistoryStore(database);
-    this.scenarios = new ScenariosStore(database);
-  }
+export class Repository extends OnDatabase {
+  readonly accounts = new AccountsStore(this.database, this);
+  readonly bankLinks = new BankLinksStore(this.database, this);
+  readonly pots = new PotsStore(this.database);
+  readonly categories = new CategoriesStore(this.database, this);
+  readonly categoryDeletion = new CategoryDeletionStore(this.database, this);
+  readonly targets = new TargetsStore(this.database, this);
+  readonly assignments = new AssignmentsStore(this.database, this);
+  readonly budget = new BudgetStore(this.database, this);
+  readonly transactions = new TransactionsStore(this.database, this);
+  readonly transactionEdits = new TransactionEditsStore(this.database, this);
+  readonly transfers = new TransfersStore(this.database, this);
+  readonly splits = new SplitsStore(this.database, this);
+  readonly reports = new ReportsStore(this.database);
+  readonly pending = new PendingStore(this.database, this);
+  readonly pendingPairs = new PendingPairsStore(this.database, this);
+  readonly typedIn = new TypedInStore(this.database, this);
+  readonly imports = new ImportsStore(this.database, this);
+  readonly statements = new StatementsStore(this.database, this);
+  readonly rules = new RulesStore(this.database, this);
+  readonly payees = new PayeesStore(this.database, this);
+  readonly schedules = new SchedulesStore(this.database, this);
+  readonly schedulePayments = new SchedulePaymentsStore(this.database, this);
+  readonly settings = new SettingsStore(this.database);
+  readonly copies = new CopiesStore(this.database);
+  readonly autoBudgetRuns = new AutoBudgetRunsStore(this.database);
+  readonly accessTokens = new AccessTokensStore(this.database);
+  readonly history = new HistoryStore(this.database);
+  readonly scenarios = new ScenariosStore(this.database);
 
   atOnce<T>(work: (repository: Repository) => Promise<T>): Promise<T> {
     return this.database.transaction((tx) => work(new Repository(tx)));

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BankService } from '../src/bank-service/index.ts';
-import type { AccountReading, MonzoProvider } from '../src/monzo/provider.ts';
+import type { AccountReading, MonzoProvider, ReadInput } from '../src/monzo/provider.ts';
 import type { Repository } from '../src/repository/index.ts';
 import { createRepository, NOW } from './helpers.ts';
 
@@ -10,7 +10,7 @@ function stubMonzo(reading: Partial<AccountReading> = {}) {
     startLink: () => ({ url: 'https://monzo.test', externalId: 'redirect', accessExpiresAt: '2027-03-14T12:00:00.000Z', historyDays: 90 }),
     completeLink: async () => ({ externalId: 'user', accounts: [{ externalId: 'ext-1', name: 'Monzo Current Account', currency: 'GBP' }] }),
     allPots: async () => [],
-    read: async (_id: string, dateFrom: string | undefined) => {
+    read: async ({ dateFrom }: ReadInput) => {
       asked.push(dateFrom);
       return { transactions: [], pending: [], balance: 0, ...reading };
     },
@@ -65,9 +65,9 @@ describe('BankService', () => {
   it('keeps syncing other accounts when one fails', async () => {
     const { stub, monzo } = stubMonzo();
     const read = stub.read;
-    stub.read = async (id, dateFrom) => {
-      if (id === 'broken') throw new Error('Monzo is down');
-      return read(id, dateFrom);
+    stub.read = async (input) => {
+      if (input.accountId === 'broken') throw new Error('Monzo is down');
+      return read(input);
     };
     const service = new BankService({ repository, monzo, now: () => NOW });
     await repository.bankLinks.createBankLink({ id: 'l', externalId: 'user', status: 'linked', historyDays: 90 });

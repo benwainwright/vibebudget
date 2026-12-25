@@ -65,199 +65,6 @@
     "unicorn/no-top-level-assignment-in-function"
   ],
   "e2e/users.spec.ts": ["max-statements"],
-  "packages/api/scripts/build-vercel.mjs": ["no-console"],
-  "packages/api/src/app.ts": ["unicorn/no-await-expression-member"],
-  "packages/api/src/app/answer-error.ts": ["no-console"],
-  "packages/api/src/app/open-budgets.ts": ["unicorn/prefer-await"],
-  "packages/api/src/auto-budget/auto-budgeter.ts": [
-    "better-max-params/better-max-params",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-await-expression-member",
-    "unicorn/prefer-await"
-  ],
-  "packages/api/src/automation/automation.ts": ["better-max-params/better-max-params", "unicorn/no-await-expression-member"],
-  "packages/api/src/automation/link-saved.ts": ["unicorn/no-unnecessary-array-flat-map", "unicorn/prefer-simple-condition-first"],
-  "packages/api/src/bank-jobs/bank-jobs.ts": ["better-max-params/better-max-params"],
-  "packages/api/src/bank-jobs/daily-sync.ts": ["unicorn/prefer-await"],
-  "packages/api/src/bank-jobs/webhook-message.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/bank-jobs/webhook-recorder.ts": ["unicorn/no-await-expression-member"],
-  "packages/api/src/bank-service/account-sync.ts": [
-    "sonarjs/no-alphabetical-sort",
-    "unicorn/no-array-sort",
-    "unicorn/require-array-sort-compare"
-  ],
-  "packages/api/src/bank-service/bank-service.ts": [
-    "unicorn/no-await-expression-member",
-    "unicorn/no-unreadable-for-of-expression",
-    "unicorn/prefer-await"
-  ],
-  "packages/api/src/bank-service/linked-monzo.ts": ["unicorn/no-await-expression-member"],
-  "packages/api/src/bank-service/log-differences.ts": ["unicorn/prefer-iterator-to-array"],
-  "packages/api/src/bank-service/look-back.ts": ["unicorn/no-array-reduce"],
-  "packages/api/src/bank-service/pot-accounts.ts": ["unicorn/no-duplicate-loops"],
-  "packages/api/src/bank-service/pot-moves.ts": ["sonarjs/no-unused-vars"],
-  "packages/api/src/bank-service/pot-payments.ts": [
-    "unicorn/no-await-expression-member",
-    "unicorn/no-unreadable-for-of-expression",
-    "unicorn/prefer-iterator-to-array"
-  ],
-  "packages/api/src/bank-service/webhook-payment.ts": ["unicorn/no-await-expression-member"],
-  "packages/api/src/bank-watch/bank-watch.ts": [
-    "unicorn/no-await-expression-member",
-    "unicorn/prefer-iterator-helpers",
-    "unicorn/prefer-iterator-to-array"
-  ],
-  "packages/api/src/bank-watch/quiet-minute.ts": ["unicorn/prefer-simple-condition-first"],
-  "packages/api/src/bank-watch/timing.ts": ["unicorn/prefer-export-from"],
-  "packages/api/src/bootstrap.ts": ["better-max-params/better-max-params"],
-  "packages/api/src/config.ts": ["complexity"],
-  "packages/api/src/data-transfer/data-transfer.ts": [
-    "max-lines-per-function",
-    "unicorn/max-nested-calls",
-    "unicorn/no-break-in-nested-loop",
-    "unicorn/no-duplicate-loops",
-    "unicorn/prefer-await"
-  ],
-  "packages/api/src/db/budget-schema.ts": ["unicorn/no-unreadable-for-of-expression", "unicorn/prefer-await"],
-  "packages/api/src/db/client.ts": [
-    "max-lines-per-function",
-    "max-statements",
-    "no-console",
-    "unicorn/import-style",
-    "unicorn/prefer-url-href"
-  ],
-  "packages/api/src/db/convert-conditions.ts": ["unicorn/no-await-expression-member"],
-  "packages/api/src/db/schema.ts": ["max-lines"],
-  "packages/api/src/dev.ts": ["security/detect-non-literal-fs-filename", "unicorn/name-replacements"],
-  "packages/api/src/errors.ts": ["max-classes-per-file"],
-  "packages/api/src/log.ts": ["no-console", "sonarjs/no-nested-template-literals"],
-  "packages/api/src/mock-bank-server.ts": ["no-console", "unicorn/no-top-level-assignment-in-function"],
-  "packages/api/src/monzo/client.ts": [
-    "better-max-params/better-max-params",
-    "max-classes-per-file",
-    "unicorn/no-await-expression-member",
-    "unicorn/no-break-in-nested-loop",
-    "unicorn/prefer-simple-condition-first",
-    "unicorn/prefer-url-href"
-  ],
-  "packages/api/src/monzo/mock-bank.ts": [
-    "max-lines-per-function",
-    "max-statements",
-    "no-magic-numbers",
-    "unicorn/max-nested-calls",
-    "unicorn/no-await-expression-member",
-    "unicorn/prefer-iterator-to-array",
-    "unicorn/prefer-url-href"
-  ],
-  "packages/api/src/monzo/provider.ts": [
-    "better-max-params/better-max-params",
-    "max-lines-per-function",
-    "no-console",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-await-expression-member",
-    "unicorn/prefer-await"
-  ],
-  "packages/api/src/passwords.ts": ["id-length"],
-  "packages/api/src/people.ts": ["unicorn/no-await-expression-member"],
-  "packages/api/src/pot-sync/pot-sync.ts": [
-    "better-max-params/better-max-params",
-    "max-lines-per-function",
-    "max-statements",
-    "no-console",
-    "unicorn/max-nested-calls",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-await-expression-member"
-  ],
-  "packages/api/src/repository/accounts.ts": ["unicorn/no-await-expression-member", "unicorn/no-unreadable-for-of-expression"],
-  "packages/api/src/repository/bank-links.ts": ["unicorn/no-await-expression-member", "unicorn/no-unreadable-for-of-expression"],
-  "packages/api/src/repository/budget.ts": ["unicorn/no-array-callback-reference", "unicorn/no-array-sort"],
-  "packages/api/src/repository/categories.ts": ["eqeqeq"],
-  "packages/api/src/repository/category-deletion.ts": ["unicorn/no-unreadable-for-of-expression"],
-  "packages/api/src/repository/imports.ts": [
-    "better-max-params/better-max-params",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-await-expression-member",
-    "unicorn/no-unnecessary-array-flat-map",
-    "unicorn/no-unreadable-for-of-expression"
-  ],
-  "packages/api/src/repository/index.ts": ["max-statements"],
-  "packages/api/src/repository/payees.ts": [
-    "sonarjs/no-alphabetical-sort",
-    "sonarjs/no-nested-template-literals",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-array-sort",
-    "unicorn/no-await-expression-member",
-    "unicorn/no-unreadable-for-of-expression",
-    "unicorn/require-array-sort-compare"
-  ],
-  "packages/api/src/repository/pending-pairs.ts": ["id-length", "unicorn/no-await-expression-member"],
-  "packages/api/src/repository/pending.ts": [
-    "unicorn/max-nested-calls",
-    "unicorn/no-await-expression-member",
-    "unicorn/no-unnecessary-array-flat-map",
-    "unicorn/no-unreadable-for-of-expression",
-    "unicorn/prefer-simple-condition-first"
-  ],
-  "packages/api/src/repository/pots.ts": ["eqeqeq"],
-  "packages/api/src/repository/reports.ts": ["unicorn/max-nested-calls", "unicorn/no-array-sort"],
-  "packages/api/src/repository/schedule-payments.ts": [
-    "unicorn/max-nested-calls",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-array-sort",
-    "unicorn/no-await-expression-member",
-    "unicorn/prefer-simple-condition-first"
-  ],
-  "packages/api/src/repository/schedules.ts": ["unicorn/max-nested-calls", "unicorn/prefer-simple-condition-first"],
-  "packages/api/src/repository/shared.ts": ["sonarjs/no-nested-template-literals", "sonarjs/no-unused-vars"],
-  "packages/api/src/repository/splits.ts": ["sonarjs/different-types-comparison", "unicorn/no-await-expression-member"],
-  "packages/api/src/repository/transaction-edits.ts": [
-    "unicorn/no-await-expression-member",
-    "unicorn/no-unreadable-for-of-expression",
-    "unicorn/prefer-spread"
-  ],
-  "packages/api/src/repository/transactions.ts": [
-    "sonarjs/no-nested-conditional",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-array-sort",
-    "unicorn/no-await-expression-member"
-  ],
-  "packages/api/src/repository/transfers.ts": ["sonarjs/no-misleading-array-reverse", "unicorn/max-nested-calls", "unicorn/no-array-sort"],
-  "packages/api/src/repository/typed-in.ts": [
-    "id-length",
-    "sonarjs/no-misleading-array-reverse",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-array-sort",
-    "unicorn/no-await-expression-member"
-  ],
-  "packages/api/src/routes/accounts/ledger.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/routes/accounts/sync.ts": ["max-lines-per-function", "unicorn/max-nested-calls"],
-  "packages/api/src/routes/background/cron.ts": ["unicorn/no-await-expression-member", "unicorn/no-unreadable-for-of-expression"],
-  "packages/api/src/routes/background/webhooks.ts": ["unicorn/no-await-expression-member"],
-  "packages/api/src/routes/budget/dashboard.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/routes/budget/month.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/routes/budget/moves.ts": ["unicorn/max-nested-calls", "unicorn/no-await-expression-member"],
-  "packages/api/src/routes/budget/params.ts": ["unicorn/name-replacements"],
-  "packages/api/src/routes/context.ts": ["unicorn/prefer-url-href"],
-  "packages/api/src/routes/data.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/routes/history.ts": ["unicorn/prefer-simple-condition-first"],
-  "packages/api/src/routes/people.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/routes/schedules/payments.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/routes/schedules/series.ts": ["unicorn/max-nested-calls", "unicorn/no-await-expression-member"],
-  "packages/api/src/routes/schedules/suggestions.ts": ["unicorn/max-nested-calls"],
-  "packages/api/src/routes/transactions/edits.ts": ["unicorn/prefer-default-parameters"],
-  "packages/api/src/server.ts": ["no-console", "security/detect-non-literal-fs-filename"],
-  "packages/api/src/vercel.ts": [
-    "no-console",
-    "unicorn/no-await-expression-member",
-    "unicorn/no-top-level-assignment-in-function",
-    "unicorn/prefer-await"
-  ],
-  "packages/api/src/warnings/warnings.ts": [
-    "better-max-params/better-max-params",
-    "max-lines-per-function",
-    "sonarjs/no-nested-template-literals",
-    "unicorn/no-await-expression-member"
-  ],
   "packages/api/test/access-tokens.test.ts": [
     "@typescript-eslint/no-unsafe-assignment",
     "@typescript-eslint/no-unsafe-member-access",
@@ -424,7 +231,6 @@
     "max-lines",
     "max-statements",
     "sonarjs/hooks-before-test-cases",
-    "sonarjs/void-use",
     "unicorn/max-nested-calls",
     "unicorn/no-await-expression-member",
     "unicorn/no-top-level-assignment-in-function",
@@ -465,7 +271,6 @@
     "@typescript-eslint/no-unsafe-member-access",
     "@typescript-eslint/unbound-method",
     "max-lines",
-    "sonarjs/void-use",
     "unicorn/no-await-expression-member",
     "unicorn/no-top-level-assignment-in-function",
     "unicorn/no-unnecessary-parameters"
@@ -542,6 +347,7 @@
     "unicorn/no-top-level-assignment-in-function",
     "unicorn/prefer-iterator-to-array"
   ],
+  "packages/api/test/start-once.test.ts": ["@typescript-eslint/require-await"],
   "packages/api/test/statement.test.ts": [
     "@typescript-eslint/no-unsafe-assignment",
     "@typescript-eslint/no-unsafe-call",
@@ -567,7 +373,6 @@
     "@typescript-eslint/no-unsafe-argument",
     "@typescript-eslint/no-unsafe-assignment",
     "@typescript-eslint/no-unsafe-member-access",
-    "sonarjs/void-use",
     "unicorn/no-await-expression-member",
     "unicorn/no-top-level-assignment-in-function"
   ],
@@ -582,7 +387,6 @@
     "max-lines",
     "max-statements",
     "security/detect-object-injection",
-    "sonarjs/void-use",
     "unicorn/no-await-expression-member",
     "unicorn/prefer-smaller-scope"
   ],
@@ -1253,5 +1057,7 @@
   "packages/web/vite.config.ts": ["@typescript-eslint/no-deprecated", "no-magic-numbers", "unicorn/max-nested-calls"],
   "playwright.config.ts": ["no-magic-numbers"],
   "scripts/check-node.mjs": ["no-console", "security/detect-non-literal-fs-filename", "unicorn/no-process-exit"],
+  "scripts/validate-change/src/feature-areas.test.ts": ["security/detect-non-literal-fs-filename"],
+  "scripts/validate-change/src/main.ts": ["security/detect-non-literal-fs-filename"],
   "vitest.config.ts": ["unicorn/consistent-conditional-object-spread"]
 }

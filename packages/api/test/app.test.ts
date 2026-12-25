@@ -1,3 +1,4 @@
+import { log } from '../src/log.ts';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, inTextOrder } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp, ownersReport } from './helpers.ts';
@@ -532,8 +533,9 @@ describe('syncing in the background, and errors', () => {
 
   it('turns unexpected errors into a 500', async () => {
     vi.spyOn(testApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('boom'));
-    vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+    const error = vi.spyOn(log, 'error').mockImplementationOnce(() => undefined);
     expect(await testApp.call('GET', '/accounts')).toEqual({ status: 500, body: { error: 'Something went wrong' } });
+    expect(error).toHaveBeenCalledWith(new Error('boom'));
   });
 });
 

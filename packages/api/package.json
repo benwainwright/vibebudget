@@ -8,8 +8,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "tsx watch src/dev.ts",
-    "start": "tsx src/server.ts",
+    "dev": "mkdir -p .data && tsx watch --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/server.ts",
+    "start": "mkdir -p .data && tsx src/server.ts",
     "mock-bank": "tsx src/mock-bank-server.ts",
     "db:generate": "drizzle-kit generate && drizzle-kit generate --config drizzle.shared.config.ts",
     "typecheck": "tsc -p tsconfig.json",
@@ -24,6 +24,7 @@
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.27",
     "pg": "^8.23.1",
+    "pino": "^10.4.0",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },

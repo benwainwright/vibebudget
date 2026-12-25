@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { captureLog } from './captured-log.ts';
 import { migrationsFolder } from './helpers.ts';
 
 const client = { query: vi.fn(async (_query: unknown) => ({ rows: [{ last: null }] as unknown[] })), release: vi.fn() };
@@ -22,14 +23,13 @@ const failed = (cause?: object) => Object.assign(new Error('Failed query: CREATE
 
 describe('openDatabase', () => {
   it('connects to Postgres for postgres:// URLs and applies migrations', async () => {
-    const { openDatabase } = await import('../src/db/client.ts');
+    const { openDatabase } = await import('../src/db/open-database.ts');
     const { Pool } = await import('pg');
     const handle = await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
     expect(Pool).toHaveBeenCalledWith({ connectionString: 'postgresql://user:pass@host/db', max: 5, idleTimeoutMillis: 10_000 });
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const logged = captureLog('error');
     (pool.on.mock.calls[0] as unknown as [string, (error: Error) => void])[1](new Error('Connection terminated unexpectedly'));
-    expect(logged).toHaveBeenCalledWith('A database connection dropped while idle:', 'Connection terminated unexpectedly');
-    logged.mockRestore();
+    expect(logged).toEqual(['[database] A database connection dropped while idle {"error":"Connection terminated unexpectedly"}']);
     expect(migrate).toHaveBeenCalledWith(expect.anything(), { migrationsFolder });
     expect(convertConditions).toHaveBeenCalledOnce();
     await handle.close();
@@ -37,7 +37,8 @@ describe('openDatabase', () => {
   });
 
   it('says verify-full for the SSL modes the driver treats as it, so it doesn’t warn', async () => {
-    const { openDatabase, withSslMode } = await import('../src/db/client.ts');
+    const { openDatabase } = await import('../src/db/open-database.ts');
+    const { withSslMode } = await import('../src/db/open-postgres.ts');
     const { Pool } = await import('pg');
     await openDatabase('postgresql://user:pass@host/db?sslmode=require&channel_binding=require', migrationsFolder);
     expect(Pool).toHaveBeenCalledWith(
@@ -55,7 +56,8 @@ describe('openDatabase', () => {
   });
 
   it('says why it couldn’t reach Postgres, and closes the pool', async () => {
-    const { openDatabase, databaseProblem } = await import('../src/db/client.ts');
+    const { openDatabase } = await import('../src/db/open-database.ts');
+    const { databaseProblem } = await import('../src/db/problems.ts');
     migrate.mockRejectedValueOnce(failed({ message: 'password authentication failed for user "budget"' }));
     await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(
       'Couldn’t connect to and set up the database (check DATABASE_URL): password authentication failed for user "budget"',
@@ -66,9 +68,11 @@ describe('openDatabase', () => {
   });
 
   it('tries again when the connection drops while setting up, a few times at most', async () => {
-    const { openDatabase, SETUP_RETRY_MS, isPassingProblem } = await import('../src/db/client.ts');
+    const { openDatabase } = await import('../src/db/open-database.ts');
+    const { SETUP_RETRY_MS } = await import('../src/db/open-postgres.ts');
+    const { isPassingProblem } = await import('../src/db/problems.ts');
     SETUP_RETRY_MS.splice(0, 3, 1, 1, 1);
-    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const info = captureLog();
     const reset = () =>
       Object.assign(new Error('Failed query: CREATE SCHEMA IF NOT EXISTS "drizzle"'), {
         cause: { message: 'read ECONNRESET', code: 'ECONNRESET' },
@@ -77,7 +81,7 @@ describe('openDatabase', () => {
     await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
     expect(migrate).toHaveBeenCalledTimes(4);
     expect(pool.end).not.toHaveBeenCalled();
-    expect(info).toHaveBeenCalledWith('The database wasn’t ready (read ECONNRESET); trying again in 1ms');
+    expect(info).toContain('[database] The database wasn’t ready, so trying again {"reason":"read ECONNRESET","waitMs":1}');
     migrate.mockClear();
     migrate.mockRejectedValue(reset());
     await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(': read ECONNRESET');
@@ -87,7 +91,6 @@ describe('openDatabase', () => {
     migrate.mockRejectedValueOnce(Object.assign(new Error('Failed query'), { cause: { message: 'duplicate key value', code: '23505' } }));
     await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
     expect(migrate).toHaveBeenCalledTimes(3);
-    info.mockRestore();
     expect(isPassingProblem(new Error('Connection terminated unexpectedly'))).toBe(true);
     expect(isPassingProblem({ cause: { code: '57P01' } })).toBe(true);
     expect(isPassingProblem(new Error('password authentication failed'))).toBe(false);
@@ -95,7 +98,7 @@ describe('openDatabase', () => {
   });
 
   it('opens other people’s budgets, each in a schema of its own', async () => {
-    const { openDatabase } = await import('../src/db/client.ts');
+    const { openDatabase } = await import('../src/db/open-database.ts');
     const { openBudget } = await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
     const name = `budget_${'a'.repeat(32)}`;
     const asked = () => client.query.mock.calls.map(([query]) => (typeof query === 'string' ? query : (query as { text: string }).text));
@@ -111,7 +114,7 @@ describe('openDatabase', () => {
   });
 
   it('stores embedded Postgres on disk when given a directory', async () => {
-    const { openDatabase } = await import('../src/db/client.ts');
+    const { openDatabase } = await import('../src/db/open-database.ts');
     const { Repository } = await import('../src/repository/index.ts');
     const directory = mkdtempSync(join(tmpdir(), 'budget-'));
     try {
@@ -127,7 +130,7 @@ describe('openDatabase', () => {
   });
 
   it('defaults to an in-memory database', async () => {
-    const { openDatabase } = await import('../src/db/client.ts');
+    const { openDatabase } = await import('../src/db/open-database.ts');
     const handle = await openDatabase(undefined, migrationsFolder);
     await handle.close();
   });
@@ -137,8 +140,8 @@ describe('bootstrap', () => {
   it('builds a working app from configuration', async () => {
     const { bootstrap } = await import('../src/index.ts');
     for (const monzo of [null, { clientId: 'id', clientSecret: 'secret', apiUrl: undefined, authUrl: undefined }]) {
-      const { app, close } = await bootstrap(
-        {
+      const { app, close } = await bootstrap({
+        config: {
           databaseUrl: 'memory://',
           appPassword: 'p',
           adminName: 'admin',
@@ -149,7 +152,7 @@ describe('bootstrap', () => {
           monzo,
         },
         migrationsFolder,
-      );
+      });
       expect((await app.request('/api/health')).status).toBe(200);
       const login = await app.request('/api/auth/login', {
         method: 'POST',

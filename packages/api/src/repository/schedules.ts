@@ -15,6 +15,8 @@ export interface RecurringMatch {
   byHand: boolean;
 }
 
+const LINKED = and(isNotNull(schema.transactions.recurringId), ON_BOOKS);
+
 export class SchedulesStore {
   constructor(
     private readonly database: Database,
@@ -54,7 +56,7 @@ export class SchedulesStore {
       .from(schema.recurringTransactions)
       .where(eq(schema.recurringTransactions.id, recurringId));
     const { anchorDate, nextDate } = { ...current, ...changes };
-    if ((changes.anchorDate || changes.nextDate) && anchorDate && nextDate && nextDate <= anchorDate) {
+    if (anchorDate && nextDate && (changes.anchorDate || changes.nextDate) && nextDate <= anchorDate) {
       throw new BadRequestError('The next payment must come after the first');
     }
     const [row] = await this.database
@@ -108,7 +110,7 @@ export class SchedulesStore {
         })
         .from(schema.transactions)
         .leftJoin(schema.settledPayments, eq(schema.settledPayments.transactionId, schema.transactions.id))
-        .where(and(isNotNull(schema.transactions.recurringId), ON_BOOKS))
+        .where(LINKED)
         .orderBy(desc(schema.transactions.date), desc(schema.transactions.createdAt)),
       this.database.select().from(schema.settledPayments).where(isNull(schema.settledPayments.transactionId)),
     ]);

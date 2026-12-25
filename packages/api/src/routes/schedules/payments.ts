@@ -1,4 +1,4 @@
-import { isoDateSchema, toIsoDate } from '@budget/core';
+import { isoDateSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -8,14 +8,11 @@ import { HttpStatus } from '../../http-status.ts';
 const paymentParameter = idParameter.extend({ date: isoDateSchema });
 const paidBySchema = z.object({ transactionId: z.string().min(1).nullable() });
 
-export function paymentRoutes({ repository, now, automation }: AppContext) {
+export function paymentRoutes({ repository, today, automation }: AppContext) {
   return new Hono()
     .get('/recurring/:id/payments/:date/options', zValidator('param', paymentParameter), async (request) => {
       const { id, date } = request.req.valid('param');
-      return request.json(
-        await repository.schedulePayments.overdueOptions({ recurringId: id, due: date, today: toIsoDate(now()) }),
-        HttpStatus.Ok,
-      );
+      return request.json(await repository.schedulePayments.overdueOptions({ recurringId: id, due: date, today: today() }), HttpStatus.Ok);
     })
 
     .post('/recurring/:id/payments/:date', zValidator('param', paymentParameter), zValidator('json', paidBySchema), async (request) => {
@@ -23,7 +20,7 @@ export function paymentRoutes({ repository, now, automation }: AppContext) {
       await repository.schedulePayments.settlePayment({
         recurringId: id,
         due: date,
-        today: toIsoDate(now()),
+        today: today(),
         transactionId: request.req.valid('json').transactionId,
       });
       return request.json({ ok: true }, HttpStatus.Ok);

@@ -39,16 +39,15 @@ export class Automation {
     return readQueryNames(this.repository);
   }
 
-  async forImport<T extends ImportedTransaction>(
-    accountId: string,
-    transactions: readonly T[],
-    { payeeMemory = true }: { payeeMemory?: boolean } = {},
-  ): Promise<T[]> {
-    const automations = await this.automations();
-    const prepared = transactions.map((transaction) => prepareImport({ accountId, original: transaction, automations }));
-    if (!payeeMemory) return prepared;
+  async forImport<T extends ImportedTransaction>(accountId: string, transactions: readonly T[]): Promise<T[]> {
+    const prepared = await this.forImportUnlessKnown(accountId, transactions);
     const lastUsed = await this.repository.payees.payeeCategories(payeesToLookUp(prepared));
     return prepared.map((transaction) => withPayeeCategory(transaction, lastUsed));
+  }
+
+  async forImportUnlessKnown<T extends ImportedTransaction>(accountId: string, transactions: readonly T[]): Promise<T[]> {
+    const automations = await this.automations();
+    return transactions.map((transaction) => prepareImport({ accountId, original: transaction, automations }));
   }
 
   async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
@@ -64,7 +63,8 @@ export class Automation {
   }
 
   async recategorise(ruleId: string): Promise<number> {
-    const rule = (await this.repository.rules.listRules()).find((candidate) => candidate.id === ruleId);
+    const rules = await this.repository.rules.listRules();
+    const rule = rules.find((candidate) => candidate.id === ruleId);
     if (!rule?.categoryId) return 0;
     const changes = recategorisedBy({
       rule,

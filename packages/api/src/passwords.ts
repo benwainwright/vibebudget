@@ -3,7 +3,9 @@ import { promisify } from 'node:util';
 
 const COST_FACTOR = 32_768;
 const MAX_MEMORY_BYTES = 67_108_864;
-const COST = { N: COST_FACTOR, r: 8, p: 3, maxmem: MAX_MEMORY_BYTES };
+const BLOCK_SIZE = 8;
+const PARALLELIZATION = 3;
+const COST = { cost: COST_FACTOR, blockSize: BLOCK_SIZE, parallelization: PARALLELIZATION, maxmem: MAX_MEMORY_BYTES };
 export const KEY_BYTES = 32;
 export const SALT_BYTES = 16;
 

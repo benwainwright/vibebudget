@@ -1,15 +1,15 @@
-import { newAccountSchema, toIsoDate, updateAccountSchema } from '@budget/core';
+import { newAccountSchema, updateAccountSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HttpStatus } from '../../http-status.ts';
 import { type AppContext, idParameter } from '../context.ts';
 
-export function ledgerRoutes({ repository, now }: AppContext) {
+export function ledgerRoutes({ repository, today }: AppContext) {
   return new Hono()
     .get('/accounts', async (request) => request.json(await repository.accounts.listAccounts(), HttpStatus.Ok))
 
     .post('/accounts', zValidator('json', newAccountSchema), async (request) =>
-      request.json(await repository.accounts.createAccount(request.req.valid('json'), toIsoDate(now())), HttpStatus.Created),
+      request.json(await repository.accounts.createAccount(request.req.valid('json'), today()), HttpStatus.Created),
     )
 
     .patch('/accounts/:id', zValidator('param', idParameter), zValidator('json', updateAccountSchema), async (request) =>

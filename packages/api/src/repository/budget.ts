@@ -118,7 +118,7 @@ export class BudgetStore {
       this.totalBefore(from),
     ]);
     const openingRows = opening === 0 ? [] : [{ month: start, categoryId: INCOME_CATEGORY_ID, amount: String(opening), count: '1' }];
-    const transactions = [...whole, ...parts, ...openingRows].map(toBudgetTransaction);
+    const transactions = [...whole, ...parts, ...openingRows].map((row) => toBudgetTransaction(row));
     return { groups, categories, assignments, targets, snoozes, transactions };
   }
 
@@ -127,7 +127,7 @@ export class BudgetStore {
     if (month < (await this.repository.assignments.budgetStart(today))) return [];
     const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
     return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
-      .sort((first, second) => second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt))
+      .toSorted((first, second) => second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt))
       .map(({ createdAt: _createdAt, ...item }) => item);
   }
 }

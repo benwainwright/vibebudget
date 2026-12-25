@@ -1,3 +1,4 @@
+import { attempt } from '../attempt.ts';
 import { messageOf } from '../errors.ts';
 import type { JobContext } from './context.ts';
 import type { WebhookRegistration } from './webhook-registration.ts';
@@ -20,4 +21,8 @@ export async function dailySync({ jobContext: { bank, autoBudgeter, pots, warnin
   return { results, pots: potResult, webhooks: registered, warned, ...(autoBudget && { autoBudget }) };
 }
 
-const syncPots = (pots: JobContext['pots']) => pots.run({ justSynced: true }).catch((error: unknown) => ({ error: messageOf(error) }));
+const syncPots = (pots: JobContext['pots']) =>
+  attempt(
+    () => pots.run({ justSynced: true }),
+    (error) => ({ error: messageOf(error) }),
+  );

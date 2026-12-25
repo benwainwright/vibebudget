@@ -87,7 +87,7 @@ export class PotsStore {
   }
 
   async requirePotToHold(potId: string | null | undefined): Promise<void> {
-    if (potId == null) return;
+    if (potId === null || potId === undefined) return;
     const [spent] = await this.database
       .select({ name: schema.accounts.name })
       .from(schema.accounts)

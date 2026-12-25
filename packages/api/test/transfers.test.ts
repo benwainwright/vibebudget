@@ -184,7 +184,7 @@ describe('transfer rules', () => {
       { importId: 'b2', date: '2026-12-12', amount: -900, payee: 'Cafe', memo: '' },
       { importId: 'b3', date: '2026-12-12', amount: -500, payee: 'ATM fee', memo: '', categoryId: 'income' },
     ];
-    const prepared = await automation.forImport(current, incoming, { payeeMemory: false });
+    const prepared = await automation.forImportUnlessKnown(current, incoming);
     expect(prepared.map((tx) => tx.transferAccountId)).toEqual([cash, null, null]);
     expect(await testApp.repository.imports.importTransactions(current, prepared)).toBe(3);
     const cashSides = await inAccount(cash);

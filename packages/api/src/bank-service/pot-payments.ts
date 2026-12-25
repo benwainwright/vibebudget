@@ -1,6 +1,6 @@
 import { MS_PER_DAY, sum, type IsoDate, type Minor } from '@budget/core';
 import type { Automation } from '../automation/index.ts';
-import type { PotPayments } from '../monzo/provider.ts';
+import type { PotPayments } from '../monzo/pot-payments.ts';
 import type { ImportedTransaction, LinkedAccount, PotAccountRow, Repository } from '../repository/index.ts';
 import type { LinkedMonzo } from './linked-monzo.ts';
 import { POT_HISTORY_DAYS, quickSyncFrom } from './look-back.ts';
@@ -64,8 +64,9 @@ export class PotPaymentsImport {
 
   private async record(pot: PotAccountRow, { settled, pending }: PotPayments): Promise<PotOutcome> {
     const chosen = await this.repository.pending.pendingChoices(pot.id);
-    const booked = (await this.automation.forImport(pot.id, settled)).map((payment) => ({ ...payment, ...chosen.get(payment.importId) }));
-    const added = await this.repository.imports.importNew(pot.id, booked, { spending: true });
+    const automated = await this.automation.forImport(pot.id, settled);
+    const booked = automated.map((payment) => ({ ...payment, ...chosen.get(payment.importId) }));
+    const added = await this.repository.imports.importSpending(pot.id, booked);
     await this.repository.pending.replacePending(pot.id, await this.automation.forImport(pot.id, pending));
     const pendingIds = pending.map((payment) => payment.importId);
     const inLedger = await this.repository.imports.knownImports(pot.id, pendingIds);
@@ -85,13 +86,14 @@ export class PotPaymentsImport {
 
   async import(request: PotPaymentsRequest): Promise<{ imported: number; owed: Map<string, Minor> }> {
     const bankAccounts = await this.bankAccounts();
-    const read = [...request.pots.values()].flatMap((pot) => {
+    const read = [...request.pots].flatMap(([, pot]) => {
       const potAccountId = bankAccounts[pot.potId];
       return potAccountId ? [this.read({ potPaymentsRequest: request, pot, potAccountId })] : [];
     });
     const owed = new Map<string, Minor>();
     let imported = 0;
-    for (const { pot, payments } of await Promise.all(read)) {
+    const answers = await Promise.all(read);
+    for (const { pot, payments } of answers) {
       if (!payments) continue;
       const outcome = await this.record(pot, payments);
       imported += outcome.imported;

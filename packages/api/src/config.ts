@@ -19,6 +19,19 @@ const DEV_DEFAULTS = {
   DATABASE_URL: '.data/budget',
 };
 
+function publicUrlIn(source: Environment): string | undefined {
+  const deployedTo = source['VERCEL_PROJECT_PRODUCTION_URL'];
+  return source['PUBLIC_URL'] || (deployedTo ? `https://${deployedTo}` : undefined);
+}
+
+function monzoIn(source: Environment): Config['monzo'] {
+  const clientId = source['MONZO_CLIENT_ID'];
+  const clientSecret = source['MONZO_CLIENT_SECRET'];
+  return clientId && clientSecret
+    ? { clientId, clientSecret, apiUrl: source['MONZO_API_URL'] || undefined, authUrl: source['MONZO_AUTH_URL'] || undefined }
+    : null;
+}
+
 export function loadConfig(environment: Environment, { development = false } = {}): Config {
   const source: Environment = development ? { ...DEV_DEFAULTS, ...environment } : environment;
   const required = (name: string): string => {
@@ -26,25 +39,14 @@ export function loadConfig(environment: Environment, { development = false } = {
     if (!value) throw new Error(`Missing required environment variable ${name}`);
     return value;
   };
-  const monzoClientId = source['MONZO_CLIENT_ID'];
-  const monzoClientSecret = source['MONZO_CLIENT_SECRET'];
   return {
     databaseUrl: source['DATABASE_URL'],
     appPassword: required('APP_PASSWORD'),
     adminName: source['ADMIN_NAME'] || 'admin',
     authSecret: required('AUTH_SECRET'),
-    publicUrl:
-      source['PUBLIC_URL'] || (source['VERCEL_PROJECT_PRODUCTION_URL'] ? `https://${source['VERCEL_PROJECT_PRODUCTION_URL']}` : undefined),
+    publicUrl: publicUrlIn(source),
     buildId: source['VERCEL_DEPLOYMENT_ID'] || undefined,
     cronSecret: source['CRON_SECRET'] || undefined,
-    monzo:
-      monzoClientId && monzoClientSecret
-        ? {
-            clientId: monzoClientId,
-            clientSecret: monzoClientSecret,
-            apiUrl: source['MONZO_API_URL'] || undefined,
-            authUrl: source['MONZO_AUTH_URL'] || undefined,
-          }
-        : null,
+    monzo: monzoIn(source),
   };
 }

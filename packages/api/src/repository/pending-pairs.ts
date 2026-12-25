@@ -24,21 +24,21 @@ export class PendingPairsStore {
   }
 
   async pairPendingByItself(accountId: string): Promise<void> {
-    const waiting = (
-      await this.database
-        .select()
-        .from(schema.transactions)
-        .where(
-          and(
-            eq(schema.transactions.accountId, accountId),
-            eq(schema.transactions.awaitingBank, true),
-            isNull(schema.transactions.pendingImportId),
-          ),
-        )
-    ).map((row) => ({ ...row, split: row.categoryId === SPLIT_CATEGORY_ID }));
+    const rows = await this.database
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          eq(schema.transactions.accountId, accountId),
+          eq(schema.transactions.awaitingBank, true),
+          isNull(schema.transactions.pendingImportId),
+        ),
+      );
+    const waiting = rows.map((row) => ({ ...row, split: row.categoryId === SPLIT_CATEGORY_ID }));
     if (waiting.length === 0) return;
     const taken = await this.pendingTaken();
-    const free = (await this.repository.pending.listPending(accountId))
+    const pending = await this.repository.pending.listPending(accountId);
+    const free = pending
       .filter((payment) => !taken.has(pendingKey(payment)))
       .map((payment) => ({ ...payment, payee: originalPayee(payment) }));
     for (const payment of free) {
@@ -58,18 +58,21 @@ export class PendingPairsStore {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const taken = await this.pendingTaken();
     const distance = (payment: PendingTransaction) => pairDistance(typed, { ...payment, payee: originalPayee(payment) });
-    return (await this.repository.pending.listPending())
+    const pending = await this.repository.pending.listPending();
+    return pending
       .filter((payment) => isSameDirection(payment, typed) && !taken.has(pendingKey(payment)))
-      .toSorted((first, second) => sameAccountFirst({ typed, a: first, b: second }) || distance(first) - distance(second))
+      .toSorted((first, second) => sameAccountFirst({ typed, first, second }) || distance(first) - distance(second))
       .slice(0, SHOWN_PAIR_OPTIONS);
   }
 
   async pairWithPending(typedId: string, { accountId, importId }: PendingKey): Promise<Transaction> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
-    const payment = (await this.repository.pending.listPending(accountId)).find((row) => row.importId === importId);
+    const pending = await this.repository.pending.listPending(accountId);
+    const payment = pending.find((row) => row.importId === importId);
     if (!payment) throw new NotFoundError('Pending payment', importId);
     if (!isSameDirection(payment, typed)) throw new BadRequestError('That payment goes the other way');
-    const holder = (await this.pendingTaken()).get(pendingKey(payment));
+    const takenPayments = await this.pendingTaken();
+    const holder = takenPayments.get(pendingKey(payment));
     if (holder && holder.id !== typedId) throw new BadRequestError('That pending payment is already paired');
     if (typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount) {
       throw new BadRequestError('A split can pair with the bank’s payment once the amounts match, or once it settles');

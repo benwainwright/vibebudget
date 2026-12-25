@@ -4,9 +4,10 @@ import { createApp } from '../src/app.ts';
 import { BankService } from '../src/bank-service/index.ts';
 import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch/index.ts';
 import { sql } from 'drizzle-orm';
-import { openDatabase, type Database, type DatabaseHandle } from '../src/db/client.ts';
+import type { Database, DatabaseHandle } from '../src/db/client.ts';
+import { openDatabase } from '../src/db/open-database.ts';
 import { MonzoClient } from '../src/monzo/client.ts';
-import { createMonzoMock } from '../src/monzo/mock-bank.ts';
+import { createMonzoMock } from '../src/monzo/mock-bank/index.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
 import { People } from '../src/people.ts';
 import { Repository } from '../src/repository/index.ts';
@@ -49,7 +50,11 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
   let now = NOW;
   const { monzo: hasSetUp = true } = options;
   const bankFor = (store: Repository, hasMonzo = true) => {
-    const provider = new MonzoProvider(monzo.client, new EncryptedTokenStore(store.bankLinks, 'auth-secret'), () => now.getTime());
+    const provider = new MonzoProvider({
+      client: monzo.client,
+      tokens: new EncryptedTokenStore(store.bankLinks, 'auth-secret'),
+      now: () => now.getTime(),
+    });
     return new BankService({ repository: store, monzo: hasSetUp && hasMonzo ? provider : null, now: () => now });
   };
   const bank = bankFor(repository);
@@ -61,7 +66,7 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
     ? new BankWatch({ store: memoryStore(), secret: 'auth-secret', client: monzo.client, now: () => now.getTime() })
     : null;
   const app = createApp({
-    sendPush: async (subscription, payload, origin) => {
+    sendPush: async ({ subscription, payload, origin }) => {
       if (pushFailures.length > 0) throw pushFailures.shift();
       pushes.push({ endpoint: subscription.endpoint, payload: JSON.parse(payload) as Record<string, string>, origin });
     },

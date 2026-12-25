@@ -1,4 +1,4 @@
-import { parseMonzoExport, toIsoDate, type StatementRow } from '@budget/core';
+import { parseMonzoExport, type StatementRow } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
@@ -21,18 +21,19 @@ async function uploadedStatement(request: Context): Promise<StatementRow[]> {
 interface SyncByHandInput {
   appContext: AppContext;
   accountId: string;
-  origin: string;
+  address: string;
 }
 
-async function syncByHand({ appContext: { bank, autoBudgeter }, accountId, origin }: SyncByHandInput) {
+async function syncByHand({ appContext: { bank, autoBudgeter }, accountId, address }: SyncByHandInput) {
+  const { origin } = new URL(address);
   const before = await autoBudgeter.beforeSync();
   const result = await bank.syncAccount(accountId);
   const autoBudget = await autoBudgeter.afterSync({ results: [result], via: 'sync', origin, before });
   return { ...result, ...(autoBudget && { autoBudget }) };
 }
 
-export function accountSyncRoutes(context: AppContext) {
-  const { deps, repository, now } = context;
+function historyRoutes(context: AppContext) {
+  const { repository, today } = context;
   return new Hono()
     .post('/accounts/:id/unlink', zValidator('param', idParameter), async (request) =>
       request.json(await repository.bankLinks.unlinkAccount(request.req.valid('param').id), HttpStatus.Ok),
@@ -52,15 +53,20 @@ export function accountSyncRoutes(context: AppContext) {
     })
 
     .post('/accounts/:id/reconcile', zValidator('param', idParameter), async (request) =>
-      request.json(await repository.accounts.reconcileAccount(request.req.valid('param').id, toIsoDate(now())), HttpStatus.Ok),
-    )
+      request.json(await repository.accounts.reconcileAccount(request.req.valid('param').id, today()), HttpStatus.Ok),
+    );
+}
+
+export function accountSyncRoutes(context: AppContext) {
+  return new Hono()
+    .route('/', historyRoutes(context))
 
     .post('/accounts/:id/sync', zValidator('param', idParameter), async (request) =>
       request.json(
         await syncByHand({
           appContext: context,
           accountId: request.req.valid('param').id,
-          origin: new URL(appAddress(deps, request)).origin,
+          address: appAddress(context.deps, request),
         }),
         HttpStatus.Ok,
       ),

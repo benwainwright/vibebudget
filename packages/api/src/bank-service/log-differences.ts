@@ -17,7 +17,8 @@ function differencesBetween(ledger: readonly LedgerRow[], booked: readonly Impor
     .map(({ importId, date, amount, payee }) => {
       return { in: 'ledger', importId, date, amount, payee, bank: bank.get(importId as string)?.amount ?? null };
     });
-  const inBank = [...bank.values()]
+  const inBank = [...bank]
+    .map(([, transaction]) => transaction)
     .filter((transaction) => !kept.has(transaction.importId))
     .map(({ importId, date, amount, payee }) => ({ in: 'bank', importId, date, amount, payee }));
   return [...inLedger, ...inBank];

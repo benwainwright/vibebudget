@@ -15,8 +15,10 @@ const logWebhook: MiddlewareHandler = async (request, next) => {
 };
 
 export function webhookRoutes(dependencies: AppDependencies, jobsOf: JobsOf) {
-  const personBySecret = async (secret: string) =>
-    (await dependencies.people.list()).find(({ id }) => areSecretsEqual(secret, webhookSecret(dependencies.authSecret, id)));
+  const personBySecret = async (secret: string) => {
+    const people = await dependencies.people.list();
+    return people.find(({ id }) => areSecretsEqual(secret, webhookSecret(dependencies.authSecret, id)));
+  };
   return new Hono().post('/webhooks/monzo/:secret', logWebhook, zValidator('json', monzoWebhookSchema), async (request) => {
     const person = await personBySecret(request.req.param('secret'));
     if (!person) {

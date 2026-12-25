@@ -16,12 +16,8 @@ export async function convertConditions(database: Database): Promise<number> {
       .from(table)
       .where(isNotNull(table.conditions));
     if (rows.length === 0) continue;
-    const accounts = new Map(
-      (await database.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts)).map((row) => [
-        row.id,
-        row.name,
-      ]),
-    );
+    const accountRows = await database.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts);
+    const accounts = new Map(accountRows.map((row) => [row.id, row.name]));
     for (const row of rows) {
       const fromConditions = conditionsToQuery(row.conditions as Condition[], (id) => accounts.get(id) ?? id);
       const query = row.query === '' ? fromConditions : `${bracketed(fromConditions)} and ${row.query}`;

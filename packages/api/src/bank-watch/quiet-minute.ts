@@ -12,9 +12,9 @@ interface QuietMinuteInput {
 
 export async function quietMinute({ request, cronSecret, watch }: QuietMinuteInput): Promise<Response | null> {
   if (
-    new URL(request.url).pathname !== QUICK_SYNC_PATH ||
     !watch ||
     !cronSecret ||
+    new URL(request.url).pathname !== QUICK_SYNC_PATH ||
     !areSecretsEqual(bearer(request.headers.get('authorization') ?? undefined), cronSecret)
   )
     return null;

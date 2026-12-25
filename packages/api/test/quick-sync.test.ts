@@ -1,8 +1,10 @@
+import { captureLog } from './captured-log.ts';
 import { inTextOrder, valueIfKnown } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch/index.ts';
-import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
+import { MonzoClient } from '../src/monzo/client.ts';
+import { MonzoError } from '../src/monzo/monzo-error.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
 import { databaseOf, createTestApp, NOW } from './helpers.ts';
 
@@ -21,8 +23,8 @@ const later = (ms: number) => {
 
 beforeEach(async () => {
   time = NOW.getTime();
-  logs = [];
-  vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
+  logs = captureLog();
+
   monzoApp = await createTestApp({ cronSecret: 'cron' });
 });
 
@@ -230,7 +232,7 @@ it('has nothing to do every minute without a linked account, or without Monzo', 
 async function asked(work: () => unknown): Promise<Record<string, string>> {
   const transactions = vi.spyOn(MonzoClient.prototype, 'transactions');
   await work();
-  const since = Object.fromEntries(transactions.mock.calls.map(([, account, from]) => [account, from.slice(0, 10)]));
+  const since = Object.fromEntries(transactions.mock.calls.map(([{ accountId, since: from }]) => [accountId, from.slice(0, 10)]));
   expect(Object.keys(since)).toHaveLength(transactions.mock.calls.length);
   transactions.mockRestore();
   return since;

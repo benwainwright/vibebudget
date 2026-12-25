@@ -1,3 +1,4 @@
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { type PendingTransaction, withShownPayee, RESERVED_CATEGORY_IDS, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID } from '@budget/core';
 import * as schema from '../db/schema.ts';
 import { eq, desc, asc, and, isNotNull, notInArray, inArray } from 'drizzle-orm';
@@ -64,6 +65,11 @@ interface CategoriseTypedInput {
   pendingCategoryChoice: PendingCategoryChoice;
 }
 
+const amongImports = (
+  table: { accountId: AnyPgColumn; importId: AnyPgColumn },
+  { accountId, importIds }: { accountId: string; importIds: string[] },
+) => and(eq(table.accountId, accountId), inArray(table.importId, importIds));
+
 export class PendingStore {
   constructor(
     private readonly database: Database,
@@ -92,11 +98,11 @@ export class PendingStore {
       this.database
         .select({ importId: schema.transactions.importId })
         .from(schema.transactions)
-        .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, importIds))),
+        .where(amongImports(schema.transactions, { accountId, importIds })),
       this.database
         .select({ importId: schema.deletedImports.importId })
         .from(schema.deletedImports)
-        .where(and(eq(schema.deletedImports.accountId, accountId), inArray(schema.deletedImports.importId, importIds))),
+        .where(amongImports(schema.deletedImports, { accountId, importIds })),
     ]);
     const known = new Set([...booked, ...deleted].map((row) => row.importId));
     return payments.filter((payment) => !known.has(payment.importId));
@@ -125,7 +131,8 @@ export class PendingStore {
       .update(schema.transactions)
       .set({ categoryId, categoryByHand: categoryId !== null })
       .where(eq(schema.transactions.id, typed.id));
-    return (await this.listPending(accountId)).find((payment) => payment.importId === importId) as PendingTransaction;
+    const pending = await this.listPending(accountId);
+    return pending.find((payment) => payment.importId === importId) as PendingTransaction;
   }
 
   async listPending(accountId?: string): Promise<PendingTransaction[]> {
@@ -146,11 +153,13 @@ export class PendingStore {
   }
 
   async pendingChoices(accountId: string): Promise<Map<string, PendingChoice>> {
-    const categoryIds = new Set((await this.repository.categories.listCategories()).map((category) => category.id));
+    const categories = await this.repository.categories.listCategories();
+    const categoryIds = new Set(categories.map((category) => category.id));
     const choices = new Map<string, PendingChoice>();
-    for (const row of await this.listPending(accountId)) {
+    const pending = await this.listPending(accountId);
+    for (const row of pending) {
       const { categoryId, transferAccountId } = row;
-      if (!row.chosen || categoryId === null) continue;
+      if (categoryId === null || !row.chosen) continue;
       const isKnown = categoryIds.has(categoryId) || (RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
       if (!isKnown || (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId)) continue;
       choices.set(row.importId, { categoryId, transferAccountId, categoryByHand: true });
@@ -159,13 +168,15 @@ export class PendingStore {
   }
 
   async oldestPending(): Promise<Map<string, IsoDate>> {
-    return new Map((await this.listPending()).map((payment) => [payment.accountId, payment.date]));
+    const pending = await this.listPending();
+    return new Map(pending.map((payment) => [payment.accountId, payment.date]));
   }
 
   async replacePending(accountId: string, incoming: readonly ImportedTransaction[]): Promise<void> {
     const { pendingTransactions } = schema;
     const pending = await this.notYetBooked(accountId, incoming);
-    const chosen = new Map((await this.listPending(accountId)).filter((row) => row.chosen).map((row) => [row.importId, row]));
+    const earlier = await this.listPending(accountId);
+    const chosen = new Map(earlier.filter((row) => row.chosen).map((row) => [row.importId, row]));
     await this.database.delete(pendingTransactions).where(eq(pendingTransactions.accountId, accountId));
     await this.waitAgainUnlessAmong(accountId, pending);
     if (pending.length === 0) return;
@@ -178,7 +189,8 @@ export class PendingStore {
 
   async savePending(accountId: string, payment: ImportedTransaction): Promise<void> {
     const { pendingTransactions } = schema;
-    if ((await this.notYetBooked(accountId, [payment])).length === 0) return;
+    const unbooked = await this.notYetBooked(accountId, [payment]);
+    if (unbooked.length === 0) return;
     const [existing] = await this.database
       .select()
       .from(pendingTransactions)
@@ -202,9 +214,9 @@ export class PendingStore {
     return spent.flatMap(({ accountId, importId, date, amount, categoryId, typedId }) => {
       const parts =
         categoryId === SPLIT_CATEGORY_ID ? splitParts.filter((part) => part.transactionId === typedId) : [{ categoryId, amount }];
-      return parts.flatMap((part) =>
-        isSpending(part.categoryId) ? [{ accountId, importId, date, amount: part.amount, categoryId: part.categoryId }] : [],
-      );
+      return parts
+        .filter((part) => isSpending(part.categoryId))
+        .map((part) => ({ accountId, importId, date, amount: part.amount, categoryId: part.categoryId as string }));
     });
   }
 
@@ -215,7 +227,7 @@ export class PendingStore {
         .select({ whole: transactions.categoryId, part: transactionSplits.categoryId })
         .from(transactions)
         .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
-        .where(and(eq(transactions.accountId, accountId), eq(transactions.importId, importId))),
+        .where(amongImports(transactions, { accountId, importIds: [importId] })),
       this.pendingSpending(),
     ]);
     return [
@@ -246,7 +258,8 @@ export class PendingStore {
     const [row] = await this.database.select().from(pendingTransactions).where(ofPayment(payment));
     if (!row) throw new NotFoundError('Pending payment', importId);
     await this.requireCanChoose(accountId, choice);
-    const typed = (await this.repository.pendingPairs.pendingTaken()).get(pendingKey(payment));
+    const takenPayments = await this.repository.pendingPairs.pendingTaken();
+    const typed = takenPayments.get(pendingKey(payment));
     if (typed) return this.categoriseTyped({ typed, pendingKey: payment, pendingCategoryChoice: choice });
     const [updated] = await this.database
       .update(pendingTransactions)

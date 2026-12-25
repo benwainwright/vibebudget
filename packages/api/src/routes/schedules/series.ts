@@ -1,19 +1,19 @@
-import { recurringSchema, reorderSchema, toIsoDate, upcomingPayments, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
+import { recurringSchema, reorderSchema, upcomingPayments, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from '../context.ts';
 import { HttpStatus } from '../../http-status.ts';
 
-const summariesOf = ({ automation, now }: AppContext) => automation.recurringSummaries(toIsoDate(now()));
+const summariesOf = ({ automation, today }: AppContext) => automation.recurringSummaries(today());
 
 export function seriesRoutes(context: AppContext) {
-  const { repository, now } = context;
+  const { repository, today } = context;
   return new Hono()
     .get('/recurring', async (request) => request.json(await summariesOf(context), HttpStatus.Ok))
 
     .get('/recurring/upcoming', zValidator('query', upcomingQuerySchema), async (request) => {
       const [recurring, matches] = await Promise.all([repository.schedules.listRecurring(), repository.schedules.recurringMatches()]);
-      return request.json(upcomingPayments({ recurring, matches, today: toIsoDate(now()), ...request.req.valid('query') }), HttpStatus.Ok);
+      return request.json(upcomingPayments({ recurring, matches, today: today(), ...request.req.valid('query') }), HttpStatus.Ok);
     })
 
     .put('/recurring/order', zValidator('json', reorderSchema), async (request) => {
@@ -29,7 +29,10 @@ export function seriesRoutes(context: AppContext) {
 
 export function seriesEditRoutes(context: AppContext) {
   const { repository, automation } = context;
-  const summaryOf = async (recurringId: string) => (await summariesOf(context)).find((summary) => summary.id === recurringId);
+  const summaryOf = async (recurringId: string) => {
+    const summariesOfResult = await summariesOf(context);
+    return summariesOfResult.find((summary) => summary.id === recurringId);
+  };
   return new Hono()
     .post('/recurring', zValidator('json', recurringSchema), async (request) => {
       const created = await repository.schedules.createRecurring(request.req.valid('json'));

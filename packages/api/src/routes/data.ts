@@ -1,4 +1,3 @@
-import { toIsoDate } from '@budget/core';
 import { type Context, Hono } from 'hono';
 import { parseExport } from '../data-transfer/index.ts';
 import { BadRequestError } from '../errors.ts';
@@ -14,15 +13,16 @@ async function uploadedExport(request: Context): Promise<string> {
   }
 }
 
-export function dataRoutes({ repository, now }: AppContext) {
+export function dataRoutes({ repository, now, today }: AppContext) {
   return new Hono()
     .get('/export', async (request) =>
       request.json(await repository.copies.exportAll(now()), HttpStatus.Ok, {
-        'content-disposition': `attachment; filename="budget-${toIsoDate(now())}.json"`,
+        'content-disposition': `attachment; filename="budget-${today()}.json"`,
       }),
     )
 
     .post('/import', async (request) => {
-      return request.json(await repository.copies.importAll(parseExport(await uploadedExport(request))), HttpStatus.Ok);
+      const file = parseExport(await uploadedExport(request));
+      return request.json(await repository.copies.importAll(file), HttpStatus.Ok);
     });
 }

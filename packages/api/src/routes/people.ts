@@ -15,9 +15,10 @@ function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
   return new Hono<SignedIn>()
     .get('/me', (request) => request.json(people.me(request.get('person')), HttpStatus.Ok))
 
-    .patch('/me', zValidator('json', updateMeSchema), async (request) =>
-      request.json(people.me(await people.rename(request.get('person').id, request.req.valid('json').name)), HttpStatus.Ok),
-    )
+    .patch('/me', zValidator('json', updateMeSchema), async (request) => {
+      const renamed = await people.rename(request.get('person').id, request.req.valid('json').name);
+      return request.json(people.me(renamed), HttpStatus.Ok);
+    })
 
     .post('/me/password', zValidator('json', changePasswordSchema), async (request) => {
       const { current, password } = request.req.valid('json');
@@ -32,7 +33,8 @@ function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
     .put('/me/monzo-client', zValidator('json', monzoClientSchema), async (request) => {
       const person = request.get('person');
       if (people.me(person).ownMonzoClient === null) throw new BadRequestError('Your Monzo client is set with MONZO_CLIENT_ID');
-      return request.json(people.me(await people.setMonzoClient(person.id, request.req.valid('json'))), HttpStatus.Ok);
+      const changed = await people.setMonzoClient(person.id, request.req.valid('json'));
+      return request.json(people.me(changed), HttpStatus.Ok);
     });
 }
 

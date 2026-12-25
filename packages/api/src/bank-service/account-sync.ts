@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, sum, toIsoDate, type IsoDate, type Minor } from '@budget/core';
+import { INCOME_CATEGORY_ID, sum, toIsoDate, type IsoDate, type Minor, inTextOrder } from '@budget/core';
 import type { Automation } from '../automation/index.ts';
 import { POT_TRANSFER_PAYEE } from '../monzo/mapping.ts';
 import type { AccountReading } from '../monzo/provider.ts';
@@ -134,7 +134,7 @@ export class AccountSync {
   private startingBalance(booked: readonly ImportedTransaction[], balance: Minor): ImportedTransaction[] {
     const amount = balance - sum(booked.map((transaction) => transaction.amount));
     if (amount === 0) return [];
-    const date = booked.map((transaction) => transaction.date).sort()[0] ?? toIsoDate(this.now());
+    const date = booked.map((transaction) => transaction.date).toSorted(inTextOrder)[0] ?? toIsoDate(this.now());
     const about = { payee: 'Starting balance', memo: '', categoryId: INCOME_CATEGORY_ID, recurringId: null };
     return [{ importId: STARTING_BALANCE_ID, date, amount, ...about }];
   }
@@ -182,7 +182,9 @@ export class AccountSync {
     const plan = await this.plan(accountId, options);
     const { account, pots, firstSync, dateFrom } = plan;
     const monzo = this.linked.require();
-    const reading = await this.linked.ask(account.bankLinkId, () => monzo.read(account.externalId, dateFrom, account.bankLinkId));
+    const reading = await this.linked.ask(account.bankLinkId, () =>
+      monzo.read({ accountId: account.externalId, dateFrom, linkId: account.bankLinkId }),
+    );
     const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
     const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
     const added = new Set(await this.repository.imports.importNew(accountId, booked));

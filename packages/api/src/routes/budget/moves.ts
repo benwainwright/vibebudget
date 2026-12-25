@@ -4,7 +4,6 @@ import {
   formatMoney,
   linesOf,
   moveMoneySchema,
-  toIsoDate,
   type BudgetMonth,
   type Minor,
   type Month,
@@ -16,15 +15,16 @@ import { BadRequestError } from '../../errors.ts';
 import { HttpStatus } from '../../http-status.ts';
 import { type AppContext, monthParameter } from '../context.ts';
 
-type BudgetWriter = Pick<AppContext, 'repository' | 'now'>;
+type BudgetWriter = Pick<AppContext, 'repository' | 'now' | 'today'>;
 type MoneyMove = z.infer<typeof moveMoneySchema>;
 
-async function readBudget({ repository, now }: BudgetWriter, month: Month): Promise<BudgetMonth> {
-  return computeBudget({ input: await repository.budget.budgetInput(toIsoDate(now())), month });
+async function readBudget({ repository, today }: BudgetWriter, month: Month): Promise<BudgetMonth> {
+  return computeBudget({ input: await repository.budget.budgetInput(today()), month });
 }
 
 async function resetAssigned({ repository, now }: BudgetWriter, month: Month): Promise<void> {
-  const assigned = (await repository.assignments.listAssignments()).filter((assignment) => assignment.month === month);
+  const assignments = await repository.assignments.listAssignments();
+  const assigned = assignments.filter((assignment) => assignment.month === month);
   await repository.assignments.clearAssignments(month);
   const changes = assigned.map(({ categoryId, amount }) => [categoryId, -amount] as const);
   await repository.history.recordBudgetMove({ month, how: 'reset assigned', sides: changes, now: now() });

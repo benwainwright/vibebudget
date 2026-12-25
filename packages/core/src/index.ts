@@ -2,6 +2,7 @@ export * from './units.ts';
 export * from './collections.ts';
 export * from './lookup.ts';
 export * from './defined.ts';
+export * from './omit.ts';
 export * from './budget/index.ts';
 export * from './conditions.ts';
 export * from './fuzzy.ts';

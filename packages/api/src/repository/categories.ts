@@ -83,7 +83,7 @@ export class CategoriesStore {
   }
 
   async requireCategory(categoryId: string | null | undefined, canUseReserved: boolean): Promise<void> {
-    if (categoryId == null) return;
+    if (categoryId === null || categoryId === undefined) return;
     if ((RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId)) {
       if (canUseReserved) return;
       throw new BadRequestError(`Money cannot be assigned to "${categoryId}"`);

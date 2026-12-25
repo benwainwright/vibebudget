@@ -10,7 +10,6 @@ export default defineConfig({
         '**/*.test.{ts,tsx}',
         '**/src/test/**',
         '**/src/server.ts',
-        '**/src/dev.ts',
         '**/src/vercel.ts',
         '**/src/main.{ts,tsx}',
         '**/src/mock-bank-server.ts',

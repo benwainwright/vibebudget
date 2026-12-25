@@ -19,4 +19,4 @@ await build({
   logLevel: 'warning',
 });
 await cp(fileURLToPath(new URL('../drizzle', import.meta.url)), `${out}drizzle`, { recursive: true });
-console.log('Bundled the API into api/_lib/server.mjs');
+process.stdout.write('Bundled the API into api/_lib/server.mjs\n');

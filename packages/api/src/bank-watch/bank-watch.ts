@@ -2,7 +2,8 @@ import { valueIfKnown } from '@budget/core';
 import { messageOf } from '../errors.ts';
 import { HttpStatus } from '../http-status.ts';
 import { logEvent } from '../log.ts';
-import { MonzoError, type MonzoClient } from '../monzo/client.ts';
+import { MonzoError } from '../monzo/monzo-error.ts';
+import type { MonzoClient } from '../monzo/client.ts';
 import { Seal } from '../seal.ts';
 import type { WatchStore } from './store.ts';
 import { SOON_MS } from './timing.ts';
@@ -61,7 +62,8 @@ export class BankWatch {
   private async why({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {
     if (this.now() >= syncBy) return 'none for a while';
     try {
-      return (await this.look(accounts)).holding === holding ? null : 'money moved';
+      const seen = await this.look(accounts);
+      return seen.holding === holding ? null : 'money moved';
     } catch (error) {
       if (hasAccessRunOut(error)) return 'access ran out';
       logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
@@ -84,8 +86,9 @@ export class BankWatch {
   async due(): Promise<Due | null> {
     const people = await this.kept();
     if (!people) return () => NOTHING_KEPT;
-    const reasons = new Map(await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const)));
-    if ([...reasons.values()].every((reason) => reason === null)) return null;
+    const answers = await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const));
+    if (answers.every(([, reason]) => reason === null)) return null;
+    const reasons = new Map(answers);
     return (personId) => {
       const kept = valueIfKnown(people, personId);
       if (!kept) return NOTHING_KEPT;

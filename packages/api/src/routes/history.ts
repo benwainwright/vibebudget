@@ -28,7 +28,7 @@ export function historyRoutes({ repository, now }: AppContext) {
     const rows = await repository.history.history({ show, limit: HISTORY_PAGE_SIZE + 1, after });
     const page = rows.slice(0, HISTORY_PAGE_SIZE);
     const last = page.at(-1);
-    const next: HistoryCursor | null = rows.length > page.length && last ? { before: last.at, beforeId: last.id } : null;
+    const next: HistoryCursor | null = last && rows.length > page.length ? { before: last.at, beforeId: last.id } : null;
     return request.json({ entries: page.map((row) => entry(row, now())), next }, HttpStatus.Ok);
   });
 }

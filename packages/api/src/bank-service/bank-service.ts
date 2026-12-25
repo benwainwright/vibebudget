@@ -1,3 +1,4 @@
+import { attempt } from '../attempt.ts';
 import type { Minor, Pot } from '@budget/core';
 import { Automation } from '../automation/index.ts';
 import type { WatchedAccount } from '../bank-watch/index.ts';
@@ -81,10 +82,14 @@ export class BankService {
 
   async syncAll({ only, ...options }: SyncOptions & { only?: readonly string[] } = {}): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
-    for (const { id } of await this.repository.bankLinks.linkedAccounts()) {
+    const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
+    for (const { id } of linkedAccounts) {
       if (only && !only.includes(id)) continue;
       results.push(
-        await this.syncAccount(id, options).catch((error: unknown) => ({ accountId: id, imported: 0, error: messageOf(error) })),
+        await attempt(
+          () => this.syncAccount(id, options),
+          (error) => ({ accountId: id, imported: 0, error: messageOf(error) }),
+        ),
       );
     }
     return results;
@@ -93,16 +98,23 @@ export class BankService {
   async syncPotPayments(accountId: string): Promise<number> {
     const { account } = await this.linked.withPots(accountId);
     const [pots, oldestPending] = await Promise.all([this.repository.pots.potAccounts(accountId), this.repository.pending.oldestPending()]);
-    return (await this.potPayments.import({ account, pots, oldestPending, quick: account.lastSyncedAt !== null })).imported;
+    const { imported } = await this.potPayments.import({ account, pots, oldestPending, quick: account.lastSyncedAt !== null });
+    return imported;
   }
 
   async potAccountIds(): Promise<string[]> {
-    return (await this.linked.accounts()).map((account) => account.id);
+    const linkedAccounts = await this.linked.accounts();
+    return linkedAccounts.map((account) => account.id);
   }
 
   async accountsWithPots(): Promise<LinkedAccount[]> {
     const accounts = await this.linked.accounts();
-    const potCounts = await Promise.all(accounts.map(async ({ id }) => (await this.repository.pots.potAccounts(id)).size));
+    const potCounts = await Promise.all(
+      accounts.map(async ({ id }) => {
+        const { size } = await this.repository.pots.potAccounts(id);
+        return size;
+      }),
+    );
     return accounts.filter((_item, index) => potCounts.at(index) !== 0);
   }
 
@@ -138,7 +150,8 @@ export class BankService {
 
   async ensureWebhooks(url: string): Promise<WebhookResult[]> {
     const results: WebhookResult[] = [];
-    for (const account of await this.linked.accounts()) results.push(await this.ensureWebhook(account, url));
+    const linkedAccounts = await this.linked.accounts();
+    for (const account of linkedAccounts) results.push(await this.ensureWebhook(account, url));
     return results;
   }
 }

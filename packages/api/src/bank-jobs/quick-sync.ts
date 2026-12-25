@@ -58,7 +58,7 @@ async function syncWhatsNew({ context, watch, address }: SyncWhatsNewInput): Pro
   return synced;
 }
 
-interface QuickSyncInput {
+export interface QuickSyncInput {
   context: JobContext;
   watch: BankWatch;
   why: string;

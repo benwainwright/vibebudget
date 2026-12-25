@@ -1,4 +1,4 @@
-import { MS_PER_DAY, toIsoDate, type IsoDate } from '@budget/core';
+import { MS_PER_DAY, toIsoDate, type IsoDate, inTextOrder } from '@budget/core';
 
 export const OVERLAP_DAYS = 35;
 
@@ -8,8 +8,7 @@ export const POT_HISTORY_DAYS = 89;
 
 export const daysBefore = (time: string, days: number): IsoDate => toIsoDate(new Date(new Date(time).getTime() - days * MS_PER_DAY));
 
-export const earliestOf = (...dates: [IsoDate, ...IsoDate[]]): IsoDate =>
-  dates.reduce((first, second) => (first < second ? first : second));
+export const earliestOf = (...dates: [IsoDate, ...IsoDate[]]): IsoDate => dates.toSorted(inTextOrder)[0] as IsoDate;
 
 export function quickSyncFrom(lastSyncedAt: string, oldestPending: IsoDate | undefined): IsoDate {
   const usual = daysBefore(lastSyncedAt, QUICK_OVERLAP_DAYS);

@@ -1,94 +1,26 @@
 import { MS_PER_DAY } from '@budget/core';
-import { HttpStatus } from '../http-status.ts';
+import type { MonzoConfig, MonzoTokenResponse, MonzoAccount, MonzoBalance, MonzoPot, MonzoWebhook, MonzoTransaction } from './types.ts';
+import { MonzoError } from './monzo-error.ts';
 
 export const MONZO_API_URL = 'https://api.monzo.com';
+
 export const MONZO_AUTH_URL = 'https://auth.monzo.com';
 
-export interface MonzoConfig {
-  clientId: string;
-  clientSecret: string;
-  apiUrl?: string | undefined;
-  authUrl?: string | undefined;
-  fetch?: typeof fetch;
-  now?: () => number;
-}
-
-export interface MonzoTokenResponse {
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  user_id: string;
-}
-
-export interface MonzoAccount {
-  id: string;
-  description: string;
-  created: string;
-  closed?: boolean;
-  type?: string;
-  currency?: string;
-  account_number?: string;
-}
-
-export interface MonzoTransaction {
-  id: string;
-  created: string;
-  amount: number;
-  currency: string;
-  description: string;
-  merchant?: string | { name?: string | null } | null;
-  counterparty?: { name?: string | null } | null;
-  notes?: string | null;
-  settled?: string | null | undefined;
-  scheme?: string | undefined;
-  decline_reason?: string | null;
-  metadata?: Record<string, string> | null;
-}
-
-export interface MonzoBalance {
-  balance: number;
-  total_balance?: number;
-  currency: string;
-}
-
-export interface MonzoPot {
-  id: string;
-  name: string;
-  balance: number;
-  currency: string;
-  deleted: boolean;
-}
-
-export interface MonzoWebhook {
-  id: string;
-  account_id: string;
-  url: string;
-}
-
-export class MonzoError extends Error {
-  readonly code: string | undefined;
-
-  constructor(
-    readonly status: number,
-    readonly body: string,
-  ) {
-    super(
-      status === HttpStatus.TooManyRequests
-        ? 'Monzo rate limit reached. Try again in a few minutes.'
-        : `Monzo request failed with status ${String(status)}: ${body}`,
-    );
-    this.name = 'MonzoError';
-    try {
-      this.code = (JSON.parse(body) as { code?: string }).code;
-    } catch {
-      this.code = undefined;
-    }
-  }
-}
-
 const PAGE_SIZE = 100;
+
 const WINDOW_DAYS = 360;
+
 const WINDOW_MS = WINDOW_DAYS * MS_PER_DAY;
+
+interface TransactionsPage {
+  transactions: MonzoTransaction[];
+}
+
+interface TransactionsInput {
+  accessToken: string;
+  accountId: string;
+  since: string;
+}
 
 export class MonzoClient {
   private readonly apiUrl: string;
@@ -124,13 +56,26 @@ export class MonzoClient {
     });
   }
 
+  private async transactionsBetween({ accessToken, accountId, since, before }: TransactionsInput & { before: string }) {
+    const transactions: MonzoTransaction[] = [];
+    let cursor: string | undefined = since;
+    while (cursor !== undefined) {
+      const query: URLSearchParams = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
+      query.append('expand[]', 'merchant');
+      const { transactions: page }: TransactionsPage = await this.get<TransactionsPage>({ accessToken, path: '/transactions', query });
+      transactions.push(...page);
+      cursor = page.length < PAGE_SIZE ? undefined : page.at(-1)?.id;
+    }
+    return transactions;
+  }
+
   authorizeUrl(input: { redirectUri: string; state: string }): string {
     const url = new URL(this.authUrl);
     url.searchParams.set('client_id', this.config.clientId);
     url.searchParams.set('redirect_uri', input.redirectUri);
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('state', input.state);
-    return url.toString();
+    return url.href;
   }
 
   exchangeCode(input: { code: string; redirectUri: string }): Promise<MonzoTokenResponse> {
@@ -142,7 +87,8 @@ export class MonzoClient {
   }
 
   async accounts(accessToken: string): Promise<MonzoAccount[]> {
-    return (await this.get<{ accounts: MonzoAccount[] }>({ accessToken, path: '/accounts', query: new URLSearchParams() })).accounts;
+    const { accounts } = await this.get<{ accounts: MonzoAccount[] }>({ accessToken, path: '/accounts', query: new URLSearchParams() });
+    return accounts;
   }
 
   balance(accessToken: string, accountId: string): Promise<MonzoBalance> {
@@ -150,9 +96,9 @@ export class MonzoClient {
   }
 
   async pots(accessToken: string, accountId: string): Promise<MonzoPot[]> {
-    return (
-      await this.get<{ pots: MonzoPot[] }>({ accessToken, path: '/pots', query: new URLSearchParams({ current_account_id: accountId }) })
-    ).pots;
+    const query = new URLSearchParams({ current_account_id: accountId });
+    const { pots } = await this.get<{ pots: MonzoPot[] }>({ accessToken, path: '/pots', query });
+    return pots;
   }
 
   async movePot(accessToken: string, input: { potId: string; accountId: string; amount: number; dedupeId: string }): Promise<MonzoPot> {
@@ -174,27 +120,22 @@ export class MonzoClient {
   }
 
   async webhooks(accessToken: string, accountId: string): Promise<MonzoWebhook[]> {
-    return (
-      await this.get<{ webhooks: MonzoWebhook[] }>({
-        accessToken,
-        path: '/webhooks',
-        query: new URLSearchParams({ account_id: accountId }),
-      })
-    ).webhooks;
+    const query = new URLSearchParams({ account_id: accountId });
+    const { webhooks } = await this.get<{ webhooks: MonzoWebhook[] }>({ accessToken, path: '/webhooks', query });
+    return webhooks;
   }
 
   async registerWebhook({ accessToken, accountId, url }: { accessToken: string; accountId: string; url: string }): Promise<MonzoWebhook> {
-    return (
-      await this.send<{ webhook: MonzoWebhook }>('/webhooks', {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${accessToken}`,
-          'content-type': 'application/x-www-form-urlencoded',
-          accept: 'application/json',
-        },
-        body: new URLSearchParams({ account_id: accountId, url }).toString(),
-      })
-    ).webhook;
+    const { webhook } = await this.send<{ webhook: MonzoWebhook }>('/webhooks', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/x-www-form-urlencoded',
+        accept: 'application/json',
+      },
+      body: new URLSearchParams({ account_id: accountId, url }).toString(),
+    });
+    return webhook;
   }
 
   async deleteWebhook(accessToken: string, webhookId: string): Promise<void> {
@@ -204,21 +145,12 @@ export class MonzoClient {
     });
   }
 
-  async transactions(accessToken: string, accountId: string, since: string): Promise<MonzoTransaction[]> {
+  async transactions({ accessToken, accountId, since }: TransactionsInput): Promise<MonzoTransaction[]> {
     const transactions: MonzoTransaction[] = [];
     const end = this.now() + MS_PER_DAY;
     for (let start = Date.parse(since); start < end; start += WINDOW_MS) {
       const before = new Date(Math.min(start + WINDOW_MS, end)).toISOString();
-      let cursor = new Date(start).toISOString();
-      for (;;) {
-        const query = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
-        query.append('expand[]', 'merchant');
-        const page = (await this.get<{ transactions: MonzoTransaction[] }>({ accessToken, path: '/transactions', query })).transactions;
-        transactions.push(...page);
-        const last = page.at(-1);
-        if (page.length < PAGE_SIZE || !last) break;
-        cursor = last.id;
-      }
+      transactions.push(...(await this.transactionsBetween({ accessToken, accountId, since: new Date(start).toISOString(), before })));
     }
     return transactions;
   }

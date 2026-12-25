@@ -5,6 +5,7 @@ import { getCache } from '@vercel/functions';
 import { quietMinute } from './bank-watch/index.ts';
 import { bootstrap, createWatch } from './bootstrap.ts';
 import { loadConfig } from './config.ts';
+import { startOnce } from './start-once.ts';
 
 const config = loadConfig(process.env);
 const WATCH_KEY = 'bank-watch-2';
@@ -13,14 +14,11 @@ const watch = createWatch(config, {
   set: (value) => getCache().set(WATCH_KEY, value, { ttl: SECONDS_PER_DAY }),
 });
 
-let ready: ReturnType<typeof bootstrap> | undefined;
-const start = () =>
-  (ready ??= bootstrap(config, fileURLToPath(new URL('drizzle', import.meta.url)), watch).catch((error: unknown) => {
-    ready = undefined;
-    console.error('The API couldn’t start:', error);
-    throw error;
-  }));
+const start = startOnce(() => bootstrap({ config, migrationsFolder: fileURLToPath(new URL('drizzle', import.meta.url)), watch }));
 
-export default getRequestListener(
-  async (request) => (await quietMinute({ request, cronSecret: config.cronSecret, watch })) ?? (await start()).app.fetch(request),
-);
+export default getRequestListener(async (request) => {
+  const quiet = await quietMinute({ request, cronSecret: config.cronSecret, watch });
+  if (quiet) return quiet;
+  const { app } = await start();
+  return app.fetch(request);
+});

@@ -1,5 +1,5 @@
 import * as schema from '../db/schema.ts';
-import { eq, and, isNull, sql, gte } from 'drizzle-orm';
+import { eq, and, isNull, sql, between } from 'drizzle-orm';
 import { TRANSFER_CATEGORY_ID, addDays, SPLIT_CATEGORY_ID } from '@budget/core';
 import { type TransactionRow, ON_BOOKS, TRANSFER_MATCH_DAYS, daysApart, id } from './shared.ts';
 import type { Database } from '../db/client.ts';
@@ -26,6 +26,8 @@ export class TransfersStore {
 
   private async importedSide({ row, amount, toAccountId }: ImportedSideInput): Promise<TransactionRow | undefined> {
     const { transactions, accounts } = schema;
+    const earliest = addDays(row.date, -TRANSFER_MATCH_DAYS);
+    const latest = addDays(row.date, TRANSFER_MATCH_DAYS);
     const candidates = await this.database
       .select()
       .from(transactions)
@@ -37,11 +39,10 @@ export class TransfersStore {
           isNull(transactions.transferId),
           sql`(${transactions.potId} is null or ${transactions.potId} is distinct from (select ${accounts.externalId} from ${accounts} where ${accounts.id} = ${toAccountId}))`,
           sql`(${transactions.categoryId} is null or ${transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
-          gte(transactions.date, addDays(row.date, -TRANSFER_MATCH_DAYS)),
-          sql`${transactions.date} <= ${addDays(row.date, TRANSFER_MATCH_DAYS)}`,
+          between(transactions.date, earliest, latest),
         ),
       );
-    return candidates.sort((first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date))[0];
+    return candidates.toSorted((first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date))[0];
   }
 
   async transferCategory(accountId: string): Promise<string> {

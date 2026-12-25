@@ -21,10 +21,14 @@ function arrivedPayments(
   inserted: readonly { id: string; importId: string }[],
 ): ArrivedPayment[] {
   const idByImport = new Map(inserted.map((row) => [row.importId, row.id]));
-  return imported.flatMap(({ importId, recurringId, categoryByHand, date, amount }) => {
-    const transactionId = idByImport.get(importId);
-    return transactionId && recurringId && !categoryByHand ? [{ id: transactionId, recurringId, date, amount }] : [];
-  });
+  return imported
+    .filter(({ importId, recurringId, categoryByHand }) => idByImport.has(importId) && recurringId && !categoryByHand)
+    .map(({ importId, recurringId, date, amount }) => ({
+      id: idByImport.get(importId) as string,
+      recurringId: recurringId as string,
+      date,
+      amount,
+    }));
 }
 
 function closestSide(transaction: ImportedTransaction, sides: readonly TransactionRow[]): TransactionRow | undefined {
@@ -53,7 +57,8 @@ export class ImportsStore {
     const added: string[] = [];
     for (const transfer of transfers) {
       await this.repository.atOnce(async (repository) => {
-        for (const row of await repository.imports.insertFromBank(accountId, [transfer])) {
+        const inserted = await repository.imports.insertFromBank(accountId, [transfer]);
+        for (const row of inserted) {
           added.push(row.importId);
           await repository.transfers.makeTransfer(row.id, transfer.transferAccountId as string);
         }
@@ -75,13 +80,19 @@ export class ImportsStore {
 
   private async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
     if (arrived.length === 0) return;
-    for (const { change, frequency } of await this.plannedSplits(arrived)) {
+    const planned = await this.plannedSplits(arrived);
+    for (const { change, frequency } of planned) {
       const isPaidBy = (transaction: { date: string }) => isPaid({ schedule: { frequency }, due: change.date, paid: [transaction.date] });
       const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && isPaidBy(transaction));
       const splits = payment && fitSplits(change.splits, payment.amount);
       if (!splits) continue;
       const earlier = await this.earlierPayments(change.recurringId, arrived);
-      if (!earlier.some(isPaidBy)) await this.repository.splits.splitTransaction(payment.id, splits.map(wholePart));
+      const isUnpaid = earlier.every((transaction) => !isPaidBy(transaction));
+      if (isUnpaid)
+        await this.repository.splits.splitTransaction(
+          payment.id,
+          splits.map((part) => wholePart(part)),
+        );
     }
   }
 
@@ -155,23 +166,13 @@ export class ImportsStore {
     return rest;
   }
 
-  async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
-    if (importIds.length === 0) return new Set();
-    const rows = await this.database
-      .select({ importId: schema.transactions.importId })
-      .from(schema.transactions)
-      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
-    return new Set(rows.map((row) => row.importId as string));
-  }
-
-  async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
-    return (await this.importNew(accountId, imported)).length;
-  }
-
-  async importNew(accountId: string, imported: readonly ImportedTransaction[], { spending = false } = {}): Promise<string[]> {
+  private async settle(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const wanted = await this.withoutDeleted(accountId, imported);
     await this.settleByBank(accountId, wanted);
-    const unclaimed = spending ? wanted : await this.claimTransferSides(accountId, wanted);
+    return wanted;
+  }
+
+  private async addNew(accountId: string, unclaimed: readonly ImportedTransaction[]): Promise<string[]> {
     const fresh = await this.repository.typedIn.claimTypedIn(accountId, unclaimed);
     return [
       ...(await this.importTransfers(
@@ -183,6 +184,29 @@ export class ImportsStore {
         fresh.filter((transaction) => !transaction.transferAccountId),
       )),
     ];
+  }
+
+  async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
+    if (importIds.length === 0) return new Set();
+    const rows = await this.database
+      .select({ importId: schema.transactions.importId })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
+    return new Set(rows.map((row) => row.importId as string));
+  }
+
+  async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
+    const added = await this.importNew(accountId, imported);
+    return added.length;
+  }
+
+  async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+    const wanted = await this.settle(accountId, imported);
+    return this.addNew(accountId, await this.claimTransferSides(accountId, wanted));
+  }
+
+  async importSpending(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+    return this.addNew(accountId, await this.settle(accountId, imported));
   }
 
   async insertFromBank(accountId: string, transactions: readonly ImportedTransaction[]): Promise<{ id: string; importId: string }[]> {
@@ -204,7 +228,8 @@ export class ImportsStore {
   }
 
   async settlePending(accountId: string, importId: string): Promise<Transaction> {
-    const payment = (await this.repository.pending.listPending(accountId)).find((candidate) => candidate.importId === importId);
+    const pending = await this.repository.pending.listPending(accountId);
+    const payment = pending.find((candidate) => candidate.importId === importId);
     if (!payment) throw new NotFoundError('Pending payment', importId);
     const { date, amount, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
     const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};

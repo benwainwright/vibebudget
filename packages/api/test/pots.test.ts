@@ -1,7 +1,9 @@
+import { captureLog } from './captured-log.ts';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
+import { MonzoClient } from '../src/monzo/client.ts';
+import { MonzoError } from '../src/monzo/monzo-error.ts';
 import { databaseOf, createTestApp, ownersReport } from './helpers.ts';
 
 const queryOf = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
@@ -232,14 +234,14 @@ describe('pots', () => {
     await monzoApp.call('PATCH', '/pots/settings', { hiddenPotIds: ['pot_mock_bills'] });
     expect((await monzoApp.call('GET', '/pots/all')).body.hiddenPotIds).toEqual(['pot_mock_bills']);
 
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const warn = captureLog('warn');
+    const error = captureLog('error');
     const none = vi.spyOn(MonzoClient.prototype, 'pots').mockResolvedValue([]);
     expect((await monzoApp.call('GET', '/pots/all')).body.accounts[0].pots).toEqual([]);
     expect((await monzoApp.call('GET', '/pots')).body.pots).toEqual([]);
-    expect(warn).toHaveBeenCalledTimes(4);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^The bank returned no pots for account .* \(Monzo Current Account/));
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^Monzo listed 0 pots for its account .*, 0 of them deleted$/));
+    expect(warn).toHaveLength(4);
+    expect(warn).toContainEqual(expect.stringMatching(/^\[pots\] The bank returned no pots .*"name":"Monzo Current Account/));
+    expect(warn).toContainEqual(expect.stringMatching(/^\[pots\] Monzo listed no pots in use .*"listed":0,"deleted":0/));
     none.mockRestore();
 
     await monzoApp.monzoMock.request('/mock/expire', { method: 'POST' });
@@ -250,9 +252,7 @@ describe('pots', () => {
     expect(status.plan).toBeNull();
     expect(status.error).toMatch(/re-approve/);
     expect((await cron()).pots.error).toMatch(/re-approve/);
-    expect(error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn’t read the pots for account .*re-approve/));
-    warn.mockRestore();
-    error.mockRestore();
+    expect(error).toContainEqual(expect.stringMatching(/^\[pots\] Couldn’t read the pots .*re-approve/));
   });
 
   it('moves a new month’s money at midnight in London, summer and winter, or that many days early', async () => {

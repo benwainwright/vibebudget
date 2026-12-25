@@ -1,6 +1,8 @@
 import { AutoBudgeter } from '../auto-budget/index.ts';
 import { Automation } from '../automation/index.ts';
 import { bankJobs, type BankJobs } from '../bank-jobs/index.ts';
+import { toIsoDate } from '@budget/core';
+import { attempt } from '../attempt.ts';
 import type { Person } from '../people.ts';
 import { PotSync } from '../pot-sync/index.ts';
 import type { Repository } from '../repository/index.ts';
@@ -23,15 +25,16 @@ interface OpenBudgetInput {
 
 async function openBudget({ dependencies, person, now }: OpenBudgetInput): Promise<OpenBudget> {
   const { repository, bank } = await dependencies.openBudget(person);
-  const pots = new PotSync(repository, bank, now);
+  const pots = new PotSync({ repository, bank, now });
   const warnings = new Warnings({ repository, now, send: dependencies.sendPush ?? webPushSender(dependencies.authSecret) });
-  const autoBudgeter = new AutoBudgeter(repository, pots, now, warnings);
+  const autoBudgeter = new AutoBudgeter({ repository, pots, now, warnings });
   const context = {
     deps: dependencies,
     person,
     repository,
     bank,
     now,
+    today: () => toIsoDate(now()),
     automation: new Automation(repository),
     pots,
     autoBudgeter,
@@ -46,9 +49,14 @@ export function openBudgets(dependencies: AppDependencies, now: () => Date): (pe
   return (person) => {
     const known = opened.get(person.id);
     if (known?.monzoClient === person.monzoClient) return known.budget;
-    const budget = openBudget({ dependencies, person, now });
+    const budget = attempt(
+      () => openBudget({ dependencies, person, now }),
+      (error) => {
+        opened.delete(person.id);
+        throw error;
+      },
+    );
     opened.set(person.id, { monzoClient: person.monzoClient, budget });
-    budget.catch(() => opened.delete(person.id));
     return budget;
   };
 }

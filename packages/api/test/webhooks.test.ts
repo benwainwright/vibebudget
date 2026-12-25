@@ -1,3 +1,4 @@
+import { captureLog } from './captured-log.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition, inTextOrder } from '@budget/core';
 import { webhookSecret } from '../src/auth.ts';
@@ -19,8 +20,8 @@ describe('Monzo webhooks', () => {
   let token: string;
   let logs: string[];
   beforeEach(async () => {
-    logs = [];
-    vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
+    logs = captureLog();
+
     monzoApp = await createTestApp({ cronSecret: 'cron' });
     const login = await monzoApp.app.request('/api/auth/login', {
       method: 'POST',

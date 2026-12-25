@@ -1,8 +1,9 @@
+import { log } from '../log.ts';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from '../errors.ts';
 import { HttpStatus } from '../http-status.ts';
-import { MonzoError } from '../monzo/client.ts';
+import { MonzoError } from '../monzo/monzo-error.ts';
 
 export function answerError(error: Error, context: Context) {
   if (error instanceof HTTPException) return error.getResponse();
@@ -12,6 +13,6 @@ export function answerError(error: Error, context: Context) {
   if (error instanceof ReconnectRequiredError)
     return context.json({ error: error.message, code: 'reconnect_required' }, HttpStatus.Conflict);
   if (error instanceof MonzoError) return context.json({ error: error.message }, HttpStatus.BadGateway);
-  console.error(error);
+  log.error(error);
   return context.json({ error: 'Something went wrong' }, HttpStatus.ServerError);
 }

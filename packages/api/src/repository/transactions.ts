@@ -1,5 +1,6 @@
 import { CURSOR_COLUMNS } from './shared.ts';
 import {
+  type Cursor,
   type TransactionRow,
   type TransactionFilter,
   ON_BOOKS,
@@ -85,7 +86,7 @@ export class TransactionsStore {
   private async withBalances(rows: readonly TransactionRow[]): Promise<Transaction[]> {
     const [balances, transactions] = await Promise.all([
       this.runningBalances(rows.map((row) => row.id)),
-      this.repository.splits.withSplits(rows.map(toTransaction)),
+      this.repository.splits.withSplits(rows.map((row) => toTransaction(row))),
     ]);
     return transactions.map((transaction) => ({ ...transaction, ...definedOnly({ balance: balances.get(transaction.id) }) }));
   }
@@ -171,7 +172,7 @@ export class TransactionsStore {
       .from(schema.transactions)
       .where(and(...conditions))
       .orderBy(...NEWEST_FIRST);
-    return rows.map(toTransaction);
+    return rows.map((row) => toTransaction(row));
   }
 
   async scheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {
@@ -192,7 +193,7 @@ export class TransactionsStore {
         ),
       )
       .orderBy(...NEWEST_FIRST);
-    return rows.map(toTransaction);
+    return rows.map((row) => toTransaction(row));
   }
 
   async pageTransactions({
@@ -213,12 +214,14 @@ export class TransactionsStore {
       .offset(offset);
     const items = rows.slice(0, limit);
     const last = rows.length > limit ? items.at(-1) : undefined;
-    const nextCursor = last ? encodeCursor(keyed ? [last.date, last.createdAt, last.id] : [offset + limit]) : null;
+    const nextPage: Cursor = keyed && last ? [last.date, last.createdAt, last.id] : [offset + limit];
+    const nextCursor = last ? encodeCursor(nextPage) : null;
     return { items: await this.withBalances(items), nextCursor };
   }
 
   async getTransaction(transactionId: string): Promise<Transaction> {
-    return (await this.repository.splits.withSplits([toTransaction(await this.transactionRow(transactionId))]))[0] as Transaction;
+    const [first] = await this.repository.splits.withSplits([toTransaction(await this.transactionRow(transactionId))]);
+    return first as Transaction;
   }
 
   async ledgerSince(accountId: string, date: string): Promise<{ importId: string | null; date: string; amount: number; payee: string }[]> {
@@ -253,9 +256,9 @@ export class TransactionsStore {
     const rows = [...latest, ...waiting.filter((row) => !listed.has(row.id))];
     return [
       ...pending.filter((payment) => payment.categoryId !== TRANSFER_CATEGORY_ID),
-      ...(await this.repository.splits.withSplits(rows.map(toTransaction))),
+      ...(await this.repository.splits.withSplits(rows.map((row) => toTransaction(row)))),
     ]
-      .sort((first, second) => second.date.localeCompare(first.date))
+      .toSorted((first, second) => second.date.localeCompare(first.date))
       .filter((item, index) => index < limit || (isPending(item) ? item.categoryId === null : stays.has(item.id)));
   }
 }

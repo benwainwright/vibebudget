@@ -35,7 +35,8 @@ interface RunForEveryoneInput {
 
 async function runForEveryone({ people, jobsOf, name, job }: RunForEveryoneInput) {
   const reports = [];
-  for (const person of await people.list()) {
+  const everyone = await people.list();
+  for (const person of everyone) {
     reports.push(await runFor({ person, name, job: async () => job(await jobsOf(person)) }));
   }
   return reports;
@@ -51,7 +52,8 @@ interface QuickSyncForInput {
 
 async function quickSyncFor({ person, jobsOf, watch, why, address }: QuickSyncForInput) {
   try {
-    return await (await jobsOf(person)).quickSync(watch, why, address);
+    const jobs = await jobsOf(person);
+    return await jobs.quickSync({ watch, why, address });
   } catch (error) {
     logEvent({ area: 'sync', message: 'Quick sync failed', details: { person: person.id, error: messageOf(error) } });
     await watch.remember({ personId: person.id, seen: null, waitMs: RETRY_MS });

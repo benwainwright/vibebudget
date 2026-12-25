@@ -1,3 +1,4 @@
+import { attempt } from '../attempt.ts';
 import { autoBudget, groupBy, newlyOverfunded, toIsoDate, type AutoBudgetInput, type AutoBudgetResult, type Category } from '@budget/core';
 import { randomUUID } from 'node:crypto';
 import type { IncomeArrived, SyncResult } from '../bank-service/index.ts';
@@ -63,13 +64,25 @@ interface RunForSyncInput {
   before: BeforeSync;
 }
 
+interface AutoBudgeterParts {
+  repository: Repository;
+  pots: PotSync;
+  now: () => Date;
+  warnings: Warnings;
+}
+
 export class AutoBudgeter {
-  constructor(
-    private readonly repository: Repository,
-    private readonly pots: PotSync,
-    private readonly now: () => Date,
-    private readonly warnings: Warnings,
-  ) {}
+  private readonly repository: Repository;
+  private readonly pots: PotSync;
+  private readonly now: () => Date;
+  private readonly warnings: Warnings;
+
+  constructor({ repository, pots, now, warnings }: AutoBudgeterParts) {
+    this.repository = repository;
+    this.pots = pots;
+    this.now = now;
+    this.warnings = warnings;
+  }
 
   private inTurn<T>(work: () => Promise<T>, busy: () => T): Promise<T> {
     return withLock({ repository: this.repository, key: LOCK_KEY, times: AUTO_BUDGET_LOCK, now: this.now, work, busy });
@@ -94,7 +107,10 @@ export class AutoBudgeter {
       const input = await this.input();
       const result = autoBudget(input);
       await this.assignAll(result);
-      const pots = await this.pots.run().catch((error: unknown) => ({ error: messageOf(error) }));
+      const pots = await attempt(
+        () => this.pots.run(),
+        (error) => ({ error: messageOf(error) }),
+      );
       await this.finish({ id, outcome: outcomeOf({ autoBudgetResult: result, categories: input.budget.categories, pots }), error: null });
       return { ...result, id, pots };
     } catch (error) {
@@ -144,7 +160,8 @@ export class AutoBudgeter {
   }
 
   async beforeSync(): Promise<BeforeSync | null> {
-    if (!(await this.pots.settings()).autoBudgetOnIncome) return null;
+    const { autoBudgetOnIncome } = await this.pots.settings();
+    if (!autoBudgetOnIncome) return null;
     const { budget, paid } = await this.input();
     return { transactions: budget.transactions, paid };
   }
@@ -152,7 +169,8 @@ export class AutoBudgeter {
   async afterSync({ results, via, origin, before }: AfterSyncInput): Promise<AutoBudgetRun | null> {
     if (!before) return null;
     const income = results.flatMap((result) => result.income ?? []);
-    if (income.length === 0 && (await this.overfundedSince(before)).length === 0) return null;
+    const overfunded = income.length === 0 ? await this.overfundedSince(before) : [];
+    if (income.length === 0 && overfunded.length === 0) return null;
     const done = await this.runForSync({ income, via, before });
     if (!done) return null;
     const { run, categories } = done;
@@ -167,7 +185,7 @@ export class AutoBudgeter {
     ]);
     const runs = rows.map((row) => runRecord(row, this.now()));
     const isUnseen = ({ trigger, startedAt }: AutoBudgetRunRecord) => trigger.kind !== 'manual' && (seen === null || startedAt > seen);
-    return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter(isUnseen).length };
+    return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter((run) => isUnseen(run)).length };
   }
 
   async markSeen(startedAt: string): Promise<void> {

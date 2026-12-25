@@ -1,3 +1,5 @@
+import { log } from '../src/log.ts';
+import { captureLog } from './captured-log.ts';
 import { sql } from 'drizzle-orm';
 import { sign } from 'hono/jwt';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,8 +17,8 @@ let testApp: TestApp;
 let logs: string[];
 
 beforeEach(async () => {
-  logs = [];
-  vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
+  logs = captureLog();
+
   testApp = await createTestApp({ cronSecret: 'cron', buildId: 'build' });
 });
 afterEach(async () => {
@@ -176,7 +178,7 @@ describe('adding people', () => {
 
   it('tries again to open a budget that couldn’t be', async () => {
     const sam = await add('Sam');
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
     vi.spyOn(testApp.database, 'openBudget').mockRejectedValueOnce(new Error('asleep'));
     expect((await sam.call('GET', '/accounts')).status).toBe(500);
     expect((await sam.call('GET', '/accounts')).status).toBe(200);

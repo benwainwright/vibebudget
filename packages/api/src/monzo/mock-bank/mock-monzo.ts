@@ -1,0 +1,119 @@
+import { MS_PER_DAY, sum, toIsoDate } from '@budget/core';
+import type { MonzoPot, MonzoTransaction, MonzoWebhook } from '../types.ts';
+import { potAccountId, potMove } from './pot-accounts.ts';
+import { startingPots, startingTransactions } from './starting-data.ts';
+
+export const ACCOUNT_ID = 'acc_mock_monzo';
+
+const STARTING_BALANCE = 30_000;
+const PENCE = 100;
+
+export type NewTransaction = Partial<MonzoTransaction> & Pick<MonzoTransaction, 'amount' | 'created' | 'description'>;
+
+export interface NewPotPayment {
+  pot: MonzoPot;
+  amount: number;
+  name: string;
+  created: string;
+  pending: boolean;
+}
+
+export const inPence = (pounds: string): number => Math.round(Number(pounds) * PENCE);
+
+export class MockMonzo {
+  private counter = 0;
+  private readonly today: () => Date;
+  private readonly minimums = new Map<string, number>();
+  private readonly dedupeIds = new Set<string>();
+  private readonly potPayments = new Map<string, MonzoTransaction[]>();
+  private readonly transactions: MonzoTransaction[] = [];
+  readonly pots: MonzoPot[] = startingPots();
+  balance = STARTING_BALANCE;
+  webhooks: MonzoWebhook[] = [];
+
+  constructor(today: () => Date) {
+    this.today = today;
+    const starting = startingTransactions((days) => this.daysFromNow(days));
+    for (const transaction of starting) this.add(transaction);
+  }
+
+  get totalBalance(): number {
+    return this.balance + sum(this.pots.map((pot) => pot.balance));
+  }
+
+  now(): string {
+    return this.today().toISOString();
+  }
+
+  daysFromNow(days: number): string {
+    return `${toIsoDate(new Date(this.today().getTime() + days * MS_PER_DAY))}T09:00:00.000Z`;
+  }
+
+  nextId(prefix: string): string {
+    this.counter += 1;
+    return `${prefix}_${String(this.counter)}`;
+  }
+
+  potWith(potId: string | undefined): MonzoPot | undefined {
+    return this.pots.find((pot) => pot.id === potId);
+  }
+
+  add(transaction: NewTransaction): MonzoTransaction {
+    const settled = 'settled' in transaction ? transaction.settled : transaction.created;
+    if (!transaction.decline_reason) this.balance += transaction.amount;
+    const added = { id: this.nextId('tx_mock'), currency: 'GBP', notes: '', ...transaction, settled };
+    this.transactions.push(added);
+    return added;
+  }
+
+  addPotMove(pot: MonzoPot, amount: number): void {
+    const created = this.daysFromNow(0);
+    this.add({ created, amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: potMove(pot.id) });
+  }
+
+  addPotPayment({ pot, amount, name, created, pending }: NewPotPayment): void {
+    pot.balance += amount;
+    const account = potAccountId(pot.id);
+    const payment: MonzoTransaction = {
+      id: this.nextId('tx_mock'),
+      created,
+      amount,
+      currency: 'GBP',
+      notes: '',
+      description: name.toUpperCase(),
+      merchant: { name },
+      scheme: 'mastercard',
+      settled: pending ? '' : created,
+    };
+    this.potPayments.set(account, [...(this.potPayments.get(account) ?? []), payment]);
+  }
+
+  settleAll(): void {
+    const fromPots = [...this.potPayments].flatMap(([, payments]) => payments);
+    for (const transaction of [...this.transactions, ...fromPots]) {
+      if (!transaction.settled && !transaction.decline_reason) transaction.settled = this.now();
+    }
+  }
+
+  setMinimum(potId: string, minimum: number): void {
+    this.minimums.set(potId, minimum);
+  }
+
+  isMovePossible(pot: MonzoPot, amount: number): boolean {
+    return this.balance >= amount && pot.balance + amount >= (this.minimums.get(pot.id) ?? 0);
+  }
+
+  hasMoved(dedupeId: string): boolean {
+    return this.dedupeIds.has(dedupeId);
+  }
+
+  moveOnce({ pot, amount, dedupeId }: { pot: MonzoPot; amount: number; dedupeId: string }): void {
+    this.dedupeIds.add(dedupeId);
+    pot.balance += amount;
+    this.addPotMove(pot, amount);
+  }
+
+  transactionsOf(accountId: string): readonly MonzoTransaction[] {
+    return accountId.startsWith(potAccountId('pot_')) ? (this.potPayments.get(accountId) ?? []) : this.transactions;
+  }
+}

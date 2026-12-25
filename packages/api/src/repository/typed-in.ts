@@ -74,7 +74,7 @@ export class TypedInStore {
     const candidates = await this.pairable({ typedId, from: typed.date, to: addDays(typed.date, PAIR_PICK_DAYS) });
     return candidates
       .filter((bank) => bank.accountId === typed.accountId && canPairByItself(typed, bank))
-      .sort((first, second) => pairDistance(typed, first) - pairDistance(typed, second))[0];
+      .toSorted((first, second) => pairDistance(typed, first) - pairDistance(typed, second))[0];
   }
 
   private async pairable({ typedId, from, to }: { typedId: string; from: IsoDate; to: IsoDate }): Promise<TransactionRow[]> {
@@ -121,7 +121,11 @@ export class TypedInStore {
       tags: [],
       transferAccountId: null,
     });
-    if (isSplit) await this.repository.splits.splitTransaction(created.id, splits.map(withoutTransfer));
+    if (isSplit)
+      await this.repository.splits.splitTransaction(
+        created.id,
+        splits.map((part) => withoutTransfer(part)),
+      );
     if (account.bank === null) return this.repository.transactions.getTransaction(created.id);
     await this.database.update(schema.transactions).set({ awaitingBank: true }).where(eq(schema.transactions.id, created.id));
     const match = await this.surelyTheBanks(created.id, { ...fields, split: isSplit });
@@ -136,7 +140,7 @@ export class TypedInStore {
       .from(schema.transactions)
       .where(and(eq(schema.transactions.awaitingBank, true), isNull(schema.transactions.pendingImportId)))
       .orderBy(...NEWEST_FIRST);
-    return this.repository.splits.withSplits(rows.map(toTransaction));
+    return this.repository.splits.withSplits(rows.map((row) => toTransaction(row)));
   }
 
   async awaitingRow(typedId: string): Promise<TransactionRow> {
@@ -149,22 +153,28 @@ export class TypedInStore {
     const typed = await this.awaitingRow(typedId);
     const options = await this.pairable({ typedId, from: addDays(typed.date, -PAIR_PICK_DAYS), to: addDays(typed.date, PAIR_PICK_DAYS) });
     return options
-      .sort((first, second) => sameAccountFirst({ typed, a: first, b: second }) || pairDistance(typed, first) - pairDistance(typed, second))
+      .toSorted((first, second) => sameAccountFirst({ typed, first, second }) || pairDistance(typed, first) - pairDistance(typed, second))
       .slice(0, SHOWN_PAIR_OPTIONS)
-      .map(toTransaction);
+      .map((row) => toTransaction(row));
   }
 
   async pair({ typedId, bankId, splits }: PairInput): Promise<Transaction> {
     const typed = await this.awaitingRow(typedId);
-    const bank = (await this.pairable({ typedId, from: FIRST_DAY, to: LAST_DAY })).find((row) => row.id === bankId);
+    const pairableResult = await this.pairable({ typedId, from: FIRST_DAY, to: LAST_DAY });
+    const bank = pairableResult.find((row) => row.id === bankId);
     if (!bank) throw new BadRequestError('That bank transaction can’t be paired: it may be paired already, or go the other way');
     const isSplit = typed.categoryId === SPLIT_CATEGORY_ID;
-    const parts = splits ?? (await this.repository.transactions.getTransaction(typedId)).splits;
+    const current = await this.repository.transactions.getTransaction(typedId);
+    const parts = splits ?? current.splits;
     if (isSplit && sum(parts.map((part) => part.amount)) !== bank.amount) {
       throw new BadRequestError('Change the parts of the split so they add up to the bank’s amount');
     }
     await this.replaceWithTyped(bank, typed);
-    if (isSplit) await this.repository.splits.splitTransaction(typedId, parts.map(withoutTransfer));
+    if (isSplit)
+      await this.repository.splits.splitTransaction(
+        typedId,
+        parts.map((part) => withoutTransfer(part)),
+      );
     return this.repository.transactions.getTransaction(typedId);
   }
 

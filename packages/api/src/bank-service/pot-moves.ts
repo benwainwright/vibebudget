@@ -1,4 +1,4 @@
-import { MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate } from '@budget/core';
+import { MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate, omit } from '@budget/core';
 import { claimEach, type ImportedTransaction } from '../repository/index.ts';
 
 export const POT_PAYMENT_DAYS = 3;
@@ -21,8 +21,13 @@ export interface PotMovesInput {
 }
 
 function asTransfer(move: ImportedTransaction, { accountId, name }: PotAccount): ImportedTransaction {
-  const { potTransfer: _potTransfer, potAccountId: __, ...rest } = move;
-  return { ...rest, payee: name, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: accountId, recurringId: null };
+  return {
+    ...omit(move, ['potTransfer', 'potAccountId']),
+    payee: name,
+    categoryId: TRANSFER_CATEGORY_ID,
+    transferAccountId: accountId,
+    recurringId: null,
+  };
 }
 
 const moveFor = ({ importId, date, amount, potId }: ImportedTransaction): ImportedTransaction => ({

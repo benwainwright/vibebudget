@@ -1,4 +1,4 @@
-import { monthSchema } from '@budget/core';
+import { monthSchema, type IsoDate } from '@budget/core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import type { Automation } from '../automation/index.ts';
@@ -32,6 +32,7 @@ export interface AppContext extends Budget {
   deps: AppDependencies;
   person: Person;
   now: () => Date;
+  today: () => IsoDate;
   automation: Automation;
   pots: PotSync;
   autoBudgeter: AutoBudgeter;
@@ -46,7 +47,7 @@ export function publicUrl(requestUrl: string, forwardedPrototype: string | undef
   const url = new URL(requestUrl);
   const prototype = forwardedPrototype?.split(',', 1)[0]?.trim();
   if (prototype === 'https' || prototype === 'http') url.protocol = `${prototype}:`;
-  return url.toString();
+  return url.href;
 }
 
 export const appAddress = (dependencies: AppDependencies, context: Context) =>

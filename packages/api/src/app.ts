@@ -24,12 +24,18 @@ export function createApp(dependencies: AppDependencies) {
     .route('/', authRoutes({ people, authSecret, now }))
     .route(
       '/',
-      backgroundRoutes(dependencies, async (person) => (await budgetOf(person)).jobs),
+      backgroundRoutes(dependencies, async (person) => {
+        const { jobs } = await budgetOf(person);
+        return jobs;
+      }),
     )
     .use('*', requireSignIn({ people, authSecret, now, budgetOf }))
     .route('/', peopleRoutes(dependencies, now));
   app.use('*', answerNotModified({ buildId, now, budgetOf }));
-  app.all('*', async (request) => (await budgetOf(request.get('person'))).routes.fetch(request.req.raw));
+  app.all('*', async (request) => {
+    const { routes } = await budgetOf(request.get('person'));
+    return routes.fetch(request.req.raw);
+  });
   return account;
 }
 

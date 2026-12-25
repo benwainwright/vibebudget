@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+const named = z.object({ name: z.string().nullish() });
+const namedOrId = named.or(z.string());
+const anything = z.record(z.string(), z.unknown());
+
 export const monzoWebhookSchema = z.object({
   type: z.string(),
   data: z
@@ -11,11 +15,11 @@ export const monzoWebhookSchema = z.object({
       decline_reason: z.string().nullable(),
       created: z.string(),
       description: z.string(),
-      merchant: z.union([z.object({ name: z.string().nullish() }), z.string()]).nullable(),
-      counterparty: z.object({ name: z.string().nullish() }).nullable(),
+      merchant: namedOrId.nullable(),
+      counterparty: named.nullable(),
       notes: z.string().nullable(),
       scheme: z.string(),
-      metadata: z.record(z.string(), z.unknown()),
+      metadata: anything,
     })
     .partial()
     .optional(),

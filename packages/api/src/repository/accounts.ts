@@ -78,7 +78,8 @@ export class AccountsStore {
   }
 
   async getAccount(accountId: string): Promise<Account> {
-    const account = (await this.listAccounts()).find((candidate) => candidate.id === accountId);
+    const accounts = await this.listAccounts();
+    const account = accounts.find((candidate) => candidate.id === accountId);
     if (!account) throw new NotFoundError('Account', accountId);
     return account;
   }
@@ -125,7 +126,8 @@ export class AccountsStore {
   }
 
   async deleteAccount(accountId: string): Promise<void> {
-    for (const pot of (await this.repository.pots.potAccounts(accountId)).values()) await this.deleteAccount(pot.id);
+    const potAccounts = await this.repository.pots.potAccounts(accountId);
+    for (const pot of potAccounts.values()) await this.deleteAccount(pot.id);
     await this.forgetTransfersTo(accountId);
     await this.database.delete(schema.rules).where(eq(schema.rules.transferAccountId, accountId));
     const [deleted] = await this.database

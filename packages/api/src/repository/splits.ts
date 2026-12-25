@@ -66,7 +66,7 @@ export class SplitsStore {
       .from(schema.transactionSplits)
       .where(and(eq(schema.transactionSplits.transactionId, transactionId), isNotNull(schema.transactionSplits.transferId)));
     for (const { transferId } of parts) {
-      if (transferId !== keep) await this.repository.transfers.dropSide(transferId as string);
+      if (transferId !== null && transferId !== keep) await this.repository.transfers.dropSide(transferId);
     }
   }
 
@@ -91,7 +91,8 @@ export class SplitsStore {
       .set({ categoryId: isSplit ? SPLIT_CATEGORY_ID : null, categoryByHand: isSplit })
       .where(eq(schema.transactions.id, transactionId))
       .returning()) as [TransactionRow];
-    return (await this.withSplits([toTransaction(row)]))[0] as Transaction;
+    const [first] = await this.withSplits([toTransaction(row)]);
+    return first as Transaction;
   }
 
   async clearSplits(transactionId: string): Promise<void> {

@@ -1,6 +1,6 @@
-import { MS_PER_HOUR, MS_PER_MINUTE } from '@budget/core';
+import { MS_PER_MINUTE } from '@budget/core';
 
-export const QUIET_MS = MS_PER_HOUR;
+export { MS_PER_HOUR as QUIET_MS } from '@budget/core';
 
 const HALF_HOUR_MINUTES = 30;
 const RETRY_MINUTES = 10;

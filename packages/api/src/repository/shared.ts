@@ -7,6 +7,7 @@ import {
   type SortOrder,
   type Transaction,
   type TransactionSort,
+  omit,
 } from '@budget/core';
 import { desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
@@ -80,8 +81,7 @@ export interface TransactionLinks {
 }
 
 export function withoutConditions<T extends { conditions: unknown }>(columns: T): Omit<T, 'conditions'> {
-  const { conditions: _conditions, ...rest } = columns;
-  return rest;
+  return omit(columns, ['conditions']);
 }
 export const RULE_COLUMNS = withoutConditions(getTableColumns(schema.rules));
 export const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurringTransactions));
@@ -118,7 +118,9 @@ export function toIso(value: string | null): string | null {
   return value === null ? null : new Date(value.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();
 }
 
-export const SHOWN_PAYEE = sql<string>`case when ${schema.transactions.categoryId} = ${sql.raw(`'${TRANSFER_CATEGORY_ID}'`)} then ${sql.raw(`'${TRANSFER_PAYEE}'`)} else ${schema.transactions.payee} end`;
+const asLiteral = (text: string): SQL => sql.raw(`'${text}'`);
+
+export const SHOWN_PAYEE = sql<string>`case when ${schema.transactions.categoryId} = ${asLiteral(TRANSFER_CATEGORY_ID)} then ${asLiteral(TRANSFER_PAYEE)} else ${schema.transactions.payee} end`;
 
 export function toTransaction(row: TransactionRow): Transaction {
   return withShownPayee({

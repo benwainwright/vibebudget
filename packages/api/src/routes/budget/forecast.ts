@@ -7,7 +7,6 @@ import {
   forecastQuerySchema,
   monthOf,
   onHand,
-  toIsoDate,
   type ForecastInput,
   type IsoDate,
 } from '@budget/core';
@@ -51,10 +50,10 @@ async function readForecastInput({
   return { today, months, between, opening: onHand(accounts), recurring, matches, budget: input, recent, budgeted };
 }
 
-export function forecastRoutes({ repository, now }: AppContext) {
+export function forecastRoutes({ repository, today: readToday }: AppContext) {
   return new Hono().get('/reports/forecast', zValidator('query', forecastQuerySchema), async (request) => {
     const query = request.req.valid('query');
-    const today = toIsoDate(now());
+    const today = readToday();
     requireWithinReach(query.to, today);
     const [scenario, real] = await Promise.all([
       query.scenario ? repository.scenarios.getScenario(query.scenario) : null,

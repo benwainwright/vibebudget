@@ -29,7 +29,8 @@ export class CategoryDeletionStore {
 
   private async moveAssignments(categoryId: string, moveTo: string): Promise<void> {
     const { assignments } = schema;
-    for (const { month, amount } of await this.database.select().from(assignments).where(eq(assignments.categoryId, categoryId))) {
+    const moving = await this.database.select().from(assignments).where(eq(assignments.categoryId, categoryId));
+    for (const { month, amount } of moving) {
       await this.database
         .insert(assignments)
         .values({ month, categoryId: moveTo, amount })
@@ -82,7 +83,8 @@ export class CategoryDeletionStore {
   }
 
   private async replanSplits(categoryId: string, moveTo: string | null): Promise<void> {
-    for (const { recurringId, due, splits } of await this.database.select().from(schema.paymentChanges)) {
+    const changed = await this.database.select().from(schema.paymentChanges);
+    for (const { recurringId, due, splits } of changed) {
       if (splits.every((part) => part.categoryId !== categoryId)) continue;
       await this.database
         .update(schema.paymentChanges)

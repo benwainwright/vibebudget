@@ -1,3 +1,4 @@
+import { captureLog } from './captured-log.ts';
 import { conditionsToQuery, type Condition } from '@budget/core';
 import { sendNotification } from 'web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,8 +15,7 @@ let logs: string[];
 
 beforeEach(async () => {
   monzoApp = await createTestApp({ cronSecret: 'cron' });
-  logs = [];
-  vi.spyOn(console, 'info').mockImplementation((line: string) => void logs.push(line));
+  logs = captureLog();
 });
 
 afterEach(async () => {
@@ -236,8 +236,8 @@ describe('sending with the Web Push protocol', () => {
   it('signs with the app’s keys, naming the app’s https address or else a placeholder', async () => {
     const send = vi.mocked(sendNotification);
     const sender = webPushSender('auth-secret');
-    await sender(phone, 'hello', 'https://budget.test');
-    await sender(phone, 'hello', 'http://localhost:5173');
+    await sender({ subscription: phone, payload: 'hello', origin: 'https://budget.test' });
+    await sender({ subscription: phone, payload: 'hello', origin: 'http://localhost:5173' });
     const { publicKey, privateKey } = vapidKeys('auth-secret');
     expect(send.mock.calls.map((call) => call[2]?.vapidDetails)).toEqual([
       { subject: 'https://budget.test', publicKey, privateKey },

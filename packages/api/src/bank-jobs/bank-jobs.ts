@@ -1,7 +1,6 @@
-import type { BankWatch } from '../bank-watch/index.ts';
 import type { JobContext } from './context.ts';
 import { dailySync } from './daily-sync.ts';
-import { quickSync } from './quick-sync.ts';
+import { quickSync, type QuickSyncInput } from './quick-sync.ts';
 import type { MonzoWebhookMessage } from './webhook-message.ts';
 import { WebhookRecorder } from './webhook-recorder.ts';
 import { WebhookRegistration } from './webhook-registration.ts';
@@ -15,7 +14,7 @@ export function bankJobs(context: JobContext) {
   return {
     webhookStatuses: () => statuses.list(),
     registerWebhooks: (requestUrl: string, why: string) => registration.register(requestUrl, why),
-    quickSync: (watch: BankWatch, why: string, address: string) => quickSync({ context, watch, why, address }),
+    quickSync: (request: Omit<QuickSyncInput, 'context'>) => quickSync({ context, ...request }),
     dailySync: daily,
     midnightSync: async (address: string) => ((await context.pots.newMonthDue()) ? daily(address) : { results: [] }),
     webhook: (message: MonzoWebhookMessage, address: string) => recorder.record(message, address),
