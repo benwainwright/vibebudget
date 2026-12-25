@@ -268,6 +268,14 @@ transactions, assigning money, rolling over to the next month, syncing new
 transactions and adding transactions by hand. Set
 `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome.
 
+Committing runs the checks that the staged files affect, from the
+[husky](https://typicode.github.io/husky) hook in `.husky/pre-commit`:
+typechecking the packages involved, ESLint on the staged files, then the unit
+and end-to-end tests of the features they belong to. Those features, and the
+end-to-end tests of each, are listed in
+[`feature-areas.ts`](scripts/validate-change/src/feature-areas.ts), so a new
+end-to-end test file needs adding there. `git commit --no-verify` skips it.
+
 Entry-point files that only read environment variables and start servers
 (`server.ts`, `vercel.ts`, `main.ts(x)`, `mock-bank-server.ts`, `cli/`) are left out
 of the coverage figures; the Playwright tests exercise them.

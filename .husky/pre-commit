@@ -1,0 +1,2 @@
+node scripts/check-node.mjs
+tsx scripts/validate-change/src/main.ts

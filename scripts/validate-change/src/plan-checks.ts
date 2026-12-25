@@ -1,0 +1,52 @@
+import { findPackage, isLintable } from './file-kinds.ts';
+import { findRelevantTests, type Codebase } from './find-relevant-tests.ts';
+import type { Command } from './run-command.ts';
+import type { StagedFile } from './staged-files.ts';
+
+export interface Plan {
+  quickChecks: Command[];
+  unitTests: string[];
+  specs: string[];
+  isShared: boolean;
+}
+
+const ROOT_PROJECT = 'tsconfig.json';
+const CORE_PROJECT = 'packages/core/tsconfig.json';
+const API_PROJECT = 'packages/api/tsconfig.json';
+const WEB_PROJECT = 'packages/web/tsconfig.json';
+const ALL_PROJECTS = [ROOT_PROJECT, CORE_PROJECT, API_PROJECT, WEB_PROJECT];
+
+const PROJECTS_BY_FOLDER = new Map([
+  ['packages/core', ALL_PROJECTS],
+  ['packages/api', [API_PROJECT, WEB_PROJECT, ROOT_PROJECT]],
+  ['packages/web', [WEB_PROJECT]],
+  ['e2e', [ROOT_PROJECT]],
+  ['scripts', [ROOT_PROJECT]],
+  ['playwright.config.ts', [ROOT_PROJECT]],
+  ['vitest.config.ts', [ROOT_PROJECT]],
+  ['tsconfig.json', [ROOT_PROJECT]],
+  ['tsconfig.base.json', ALL_PROJECTS],
+  ['package.json', ALL_PROJECTS],
+  ['package-lock.json', ALL_PROJECTS],
+]);
+
+const canAffectTypes = (file: string) => /\.(?:tsx?|json)$/.test(file);
+
+const planTypechecks = (paths: string[]): Command[] => {
+  const projects = new Set(paths.filter((file) => canAffectTypes(file)).flatMap((file) => PROJECTS_BY_FOLDER.get(findPackage(file)) ?? []));
+  return ALL_PROJECTS.filter((project) => projects.has(project)).map((project) => ({
+    name: `Typecheck ${project}`,
+    command: 'tsc',
+    options: ['--pretty', '-p', project],
+  }));
+};
+
+const planLint = (staged: StagedFile[]): Command[] => {
+  const files = staged.filter(({ path, isDeleted }) => !isDeleted && isLintable(path)).map(({ path }) => path);
+  return files.length === 0 ? [] : [{ name: 'ESLint', command: 'eslint', options: ['--color', '--no-warn-ignored', ...files] }];
+};
+
+export const planChecks = (staged: StagedFile[], codebase: Codebase): Plan => {
+  const paths = staged.map(({ path }) => path);
+  return { quickChecks: [...planTypechecks(paths), ...planLint(staged)], ...findRelevantTests(paths, codebase) };
+};
