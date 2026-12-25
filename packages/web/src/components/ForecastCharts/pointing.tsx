@@ -7,5 +7,5 @@ export const pointing =
   (render: (row: unknown) => ReactNode) =>
   ({ active, payload }: Pointed) => {
     const row: unknown = payload[0]?.payload;
-    return active && row ? render(row) : null;
+    return active && Boolean(row) ? render(row) : null;
   };

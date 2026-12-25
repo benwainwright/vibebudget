@@ -18,7 +18,7 @@ export function useCategorySelect(properties: FullCategorySelectProperties) {
   return {
     id: useId(),
     options: [
-      ...(offerNone && value !== null ? [NONE_GROUP] : []),
+      ...(offerNone === true && value !== null ? [NONE_GROUP] : []),
       ...categoryOptions({ groups, categories, transferAccounts }),
       ...(onSplit ? [SPLIT_GROUP] : []),
     ],

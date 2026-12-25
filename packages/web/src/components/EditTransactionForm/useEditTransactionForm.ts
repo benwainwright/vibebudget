@@ -1,4 +1,4 @@
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, hasText } from '@budget/core';
 import type { SubmitEvent } from 'react';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { notifyError } from '#src/notify/notify.ts';
@@ -15,11 +15,11 @@ export function useEditTransactionForm({ transaction, accounts, onDone }: EditIn
   const known = useTags();
   const save = useSaveTransaction(transaction);
   const { categoryId, transferAccountId } = transaction;
-  const other = transferAccountId ? accounts.find((account) => account.id === transferAccountId) : undefined;
+  const other = hasText(transferAccountId) ? accounts.find((account) => account.id === transferAccountId) : undefined;
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     const parsed = parseMoneyInput(fields.amount);
-    if (!parsed) {
+    if (parsed === null || parsed === 0) {
       notifyError(new Error('Enter an amount, like 12.50'));
       return;
     }

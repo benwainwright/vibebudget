@@ -29,6 +29,7 @@ import {
   type RecentTransaction,
   isPending,
   valueFor,
+  hasText,
 } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
@@ -42,10 +43,10 @@ function transactionConditions(filter: TransactionFilter): SQL[] {
   const { transactions } = schema;
   return [
     ON_BOOKS,
-    ...(filter.accountId ? [eq(transactions.accountId, filter.accountId)] : []),
-    ...(filter.uncategorised ? [isNull(transactions.categoryId)] : []),
-    ...(filter.tag ? [arrayContains(transactions.tags, [filter.tag])] : []),
-    ...(filter.potId ? [eq(transactions.potId, filter.potId)] : []),
+    ...(hasText(filter.accountId) ? [eq(transactions.accountId, filter.accountId)] : []),
+    ...(filter.uncategorised === true ? [isNull(transactions.categoryId)] : []),
+    ...(hasText(filter.tag) ? [arrayContains(transactions.tags, [filter.tag])] : []),
+    ...(hasText(filter.potId) ? [eq(transactions.potId, filter.potId)] : []),
     ...(filter.ids ? [sql`${transactions.id} = any(string_to_array(${filter.ids.join(',')}, ','))`] : []),
   ];
 }
@@ -53,7 +54,7 @@ function transactionConditions(filter: TransactionFilter): SQL[] {
 function pageStart(cursor: string | undefined, { sort, order }: Sorting) {
   const { transactions } = schema;
   const isKeyed = sort === 'date' && order === 'desc';
-  const parts = cursor ? decodeCursor(cursor, isKeyed) : null;
+  const parts = hasText(cursor) ? decodeCursor(cursor, isKeyed) : null;
   if (parts?.length === CURSOR_COLUMNS) {
     const [date, createdAt, rowId] = parts;
     const position = sql`(${transactions.date}, ${transactions.createdAt}, ${transactions.id}) < (${date}, ${createdAt}::timestamptz, ${rowId})`;

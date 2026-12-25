@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { areSecretsEqual } from '#src/auth.ts';
 import type { BankJobs } from '#src/bank-jobs/bank-jobs.ts';
@@ -13,7 +14,7 @@ import type { JobsOf } from './jobs-of.ts';
 const requireCronSecret =
   (cronSecret: string | undefined): MiddlewareHandler =>
   async (request, next) => {
-    return cronSecret && areSecretsEqual(bearer(request.req.header('authorization')), cronSecret)
+    return hasText(cronSecret) && areSecretsEqual(bearer(request.req.header('authorization')), cronSecret)
       ? next()
       : request.json({ error: 'Forbidden' }, HttpStatus.Forbidden);
   };
@@ -78,7 +79,7 @@ async function quickSyncDue({ appDependencies: { people, watch }, jobsOf, addres
   const results = [];
   for (const person of everyone) {
     const why = due(person.id);
-    if (why) {
+    if (hasText(why)) {
       results.push(...(await quickSyncFor({ person, jobsOf, watch, why, address })));
     }
   }

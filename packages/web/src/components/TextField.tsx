@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { hasContent } from '#src/lib/has-content.ts';
 import { type FieldProperties, Field } from './Field.tsx';
 import { Input } from 'antd';
 import { definedOnly } from '@budget/core';
@@ -12,6 +14,8 @@ interface TextFieldProperties extends FieldProperties {
   readonly maxLength?: number;
 }
 
+const problemStatus = (error: ReactNode) => (hasContent(error) ? 'error' : undefined);
+
 export function TextField({ value, onChange, type, placeholder, disabled, inputMode, maxLength, ...field }: TextFieldProperties) {
   return (
     <Field {...field}>
@@ -25,7 +29,7 @@ export function TextField({ value, onChange, type, placeholder, disabled, inputM
             inputMode,
             maxLength,
             required: field.required,
-            status: field.error ? 'error' : undefined,
+            status: problemStatus(field.error),
           })}
           value={value}
 

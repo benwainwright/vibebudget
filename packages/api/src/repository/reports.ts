@@ -1,4 +1,4 @@
-import { groupBy, sum, valueFor } from '@budget/core';
+import { groupBy, sum, valueFor, firstDifference } from '@budget/core';
 import { PART_PAYEE } from './shared.ts';
 import {
   type IsoDate,
@@ -54,7 +54,10 @@ function byMonth<R extends { month: string; amount: string }, K>({
   sign?: 1 | -1;
 }) {
   return [...groupBy(rows, keyOf)].map(([key, own]) => {
-    const amounts = months.map((month) => sign * sum(own.filter((row) => row.month === month).map((row) => Number(row.amount))) || 0);
+    const amounts = months.map((month) => {
+      const total = sum(own.filter((row) => row.month === month).map((row) => Number(row.amount)));
+      return total === 0 ? 0 : sign * total;
+    });
     return { key, amounts, total: sum(amounts) };
   });
 }
@@ -100,8 +103,8 @@ export class ReportsStore {
     const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
     return [...transactions, ...parts]
       .map((row) => ({ ...row, amount: row.amount * sign }))
-      .toSorted(
-        (first, second) => second.date.localeCompare(first.date) || second.amount - first.amount || first.id.localeCompare(second.id),
+      .toSorted((first, second) =>
+        firstDifference(second.date.localeCompare(first.date), second.amount - first.amount, first.id.localeCompare(second.id)),
       );
   }
 
@@ -114,7 +117,7 @@ export class ReportsStore {
     const countOf = (payee: string) => sum((byPayee.get(payee) as typeof sums).map((row) => row.count));
     const rows = byMonth({ months, rows: sums, keyOf: (row) => row.payee })
       .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: countOf(key) }))
-      .toSorted((first, second) => second.total - first.total || first.payee.localeCompare(second.payee));
+      .toSorted((first, second) => firstDifference(second.total - first.total, first.payee.localeCompare(second.payee)));
     return { months, rows };
   }
 

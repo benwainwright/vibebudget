@@ -8,7 +8,7 @@ type FromTargetProperties = Readonly<Pick<ReturnType<typeof useScenarioPaymentFo
 export function FromTarget({ target, fromTarget, setFromTarget }: FromTargetProperties) {
   return (
     <>
-      {target?.short && (
+      {target?.short === true && (
         <Muted small>
           Paid on top of the target, {describeTarget(target.rule)}. If the target already covers it, there’s no need to add it here.
         </Muted>

@@ -7,13 +7,15 @@ const FIRST_DAY_WITH_PAYMENTS = 5;
 const [year = '', month = '', day] = new Date().toISOString().split(/[-T]/, DATE_PARTS);
 const MOCK_TODAY = [year, month, String(Math.max(Number(day), FIRST_DAY_WITH_PAYMENTS)).padStart(2, '0')].join('-');
 
+const isCi = Boolean(process.env['CI']);
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
   workers: 1,
-  forbidOnly: !!process.env['CI'],
-  retries: process.env['CI'] ? 1 : 0,
-  reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+  forbidOnly: isCi,
+  retries: isCi ? 1 : 0,
+  reporter: isCi ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: `http://localhost:${String(WEB_PORT)}`,
     trace: 'retain-on-failure',
@@ -22,7 +24,10 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: process.env['PLAYWRIGHT_CHANNEL'] || undefined },
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: process.env['PLAYWRIGHT_CHANNEL'] === '' ? undefined : process.env['PLAYWRIGHT_CHANNEL'],
+      },
     },
   ],
   webServer: [

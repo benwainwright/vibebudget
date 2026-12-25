@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
@@ -41,7 +42,7 @@ export class AddTransactionPage extends Component {
   public async fill({ amount, payee, category, search }: Entry) {
     await this.amount.fill(amount);
     await this.payee.fill(payee);
-    await this.chooseCategory(category, search ? { search } : {});
+    await this.chooseCategory(category, hasText(search) ? { search } : {});
   }
 
   public async closed() {

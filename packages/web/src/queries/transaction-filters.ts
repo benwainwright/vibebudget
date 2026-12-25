@@ -1,4 +1,4 @@
-import type { TransactionSort, SortOrder } from '@budget/core';
+import { hasText, type TransactionSort, type SortOrder } from '@budget/core';
 
 export const TRANSACTION_PAGE_SIZE = 100;
 
@@ -18,8 +18,8 @@ export const sortParameters = (filters: TransactionFilters) =>
 
 export const normalise = (filters: TransactionFilters): TransactionFilters => {
   return {
-    ...(filters.accountId && { accountId: filters.accountId }),
-    ...(filters.query && { query: filters.query }),
+    ...(hasText(filters.accountId) && { accountId: filters.accountId }),
+    ...(hasText(filters.query) && { query: filters.query }),
     ...sortParameters(filters),
   };
 };

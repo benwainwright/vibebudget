@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { valueFor } from './lookup.ts';
 import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
@@ -233,7 +234,7 @@ export function automate({ transaction, rules, recurring, names = NO_NAMES }: Au
   const memo = memoFrom({ rules: enabled, versions: named, names });
   const versions = memo === null ? named : [{ ...(named[0] as Matchable), memo }, ...named];
   const series = recurring.find((schedule) => versions.some((version) => isRecognised({ schedule, transaction: version, names })));
-  const rule = series?.categoryId ? undefined : categoryRuleFrom({ rules: enabled, versions, names });
+  const rule = hasText(series?.categoryId) ? undefined : categoryRuleFrom({ rules: enabled, versions, names });
   return { payee, memo, recurringId: series?.id ?? null, ...categoryFrom(series, rule) };
 }
 

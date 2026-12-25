@@ -1,3 +1,4 @@
+import { hasContent } from '#src/lib/has-content.ts';
 import type { Minor } from '@budget/core';
 import type { ReactNode } from 'react';
 import { Flex } from 'antd';
@@ -27,17 +28,17 @@ export function CategoryChoices<T extends CategoryChoice>({ label, choices, disa
           {choices[index - 1]?.group !== choice.group && <div className="picker-group">{choice.group}</div>}
           <button
             type="button"
-            className={choice.warn ? 'picker-option picker-option-risk' : 'picker-option'}
+            className={choice.warn === true ? 'picker-option picker-option-risk' : 'picker-option'}
             disabled={disabled}
             aria-label={`${label} ${choice.name}`}
-            aria-describedby={choice.note ? `note-${choice.id}` : undefined}
+            aria-describedby={hasContent(choice.note) ? `note-${choice.id}` : undefined}
             onClick={() => {
               onChoose(choice);
             }}
           >
             <Flex vertical align="start" gap={2} style={{ textAlign: 'left' }}>
               <span>{choice.name}</span>
-              {choice.note && <span id={`note-${choice.id}`}>{choice.note}</span>}
+              {hasContent(choice.note) && <span id={`note-${choice.id}`}>{choice.note}</span>}
             </Flex>
             <Amount value={choice.available} />
           </button>

@@ -1,4 +1,4 @@
-import { formatMonth, type Month } from '@budget/core';
+import { formatMonth, type Month, hasText } from '@budget/core';
 import { describeTarget } from '#src/lib/describe-target.ts';
 import { money } from '#src/lib/format.ts';
 import { day } from './run-text.ts';
@@ -32,7 +32,7 @@ function targetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, month: 
   if (isDueAgainInMonth(rule)) {
     return describeMonth(rule, month);
   }
-  return date ? `${target}, due ${day(date)}` : target;
+  return hasText(date) ? `${target}, due ${day(date)}` : target;
 }
 
 export function row(step: Step): Section['rows'][number] {

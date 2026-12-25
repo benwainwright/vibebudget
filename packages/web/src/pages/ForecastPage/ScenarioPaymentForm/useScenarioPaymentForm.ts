@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { findProblem } from './find-problem.ts';
@@ -14,7 +15,7 @@ export function useScenarioPaymentForm({ edited, today, onSave }: Pick<ScenarioP
     const amount = Math.abs(parseMoneyInput(fields.text) ?? 0);
     const found = findProblem({ name, amount, date, until, isOnce, today });
     setProblem(found);
-    if (found) {
+    if (hasText(found)) {
       return;
     }
     const when = { frequency, date, until: isOnce || !until ? null : until };

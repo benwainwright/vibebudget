@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import styles from './QueryInput.module.css';
 import { theme, Typography } from 'antd';
 import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
@@ -28,7 +29,7 @@ export function SuggestionItem({ id, suggestion, isActive, onAccept, onActivate 
       style={{ borderRadius: token.borderRadiusSM, background: isActive ? token.controlItemBgActive : undefined }}
     >
       <span style={{ fontFamily: token.fontFamilyCode, color: colours[suggestion.kind] }}>{suggestion.label}</span>
-      {suggestion.detail && (
+      {hasText(suggestion.detail) && (
         <Typography.Text type="secondary" style={{ fontSize: 12 }} ellipsis>
           {suggestion.detail}
         </Typography.Text>

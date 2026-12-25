@@ -1,4 +1,4 @@
-import { type IsoDate, type BudgetCategoryLine, formatMoney, type BillAtRisk, type Forecast } from '@budget/core';
+import { type IsoDate, type BudgetCategoryLine, formatMoney, type BillAtRisk, type Forecast, hasText } from '@budget/core';
 import type { Warning } from './types.ts';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${String(names.at(-1))}`);
@@ -28,11 +28,11 @@ export function billsWarning(risks: readonly BillAtRisk[]): Warning {
 
 export function forecastWarning({ firstShortDay, firstEmptyDay }: Pick<Forecast, 'firstShortDay' | 'firstEmptyDay'>): Warning {
   const shortDay = firstShortDay === firstEmptyDay ? null : firstShortDay;
-  const dipping = shortDay ? `You’d be using money set aside for longer targets from ${day(shortDay)}. ` : '';
-  const emptying = firstEmptyDay ? `Your money drops below zero on ${day(firstEmptyDay)}. ` : '';
+  const dipping = hasText(shortDay) ? `You’d be using money set aside for longer targets from ${day(shortDay)}. ` : '';
+  const emptying = hasText(firstEmptyDay) ? `Your money drops below zero on ${day(firstEmptyDay)}. ` : '';
   return {
-    keys: [...(shortDay ? [`set-aside:${shortDay}`] : []), ...(firstEmptyDay ? [firstEmptyDay] : [])],
-    title: firstEmptyDay ? 'Money is forecast to run out' : 'Bills are forecast to need money you set aside',
+    keys: [...(hasText(shortDay) ? [`set-aside:${shortDay}`] : []), ...(hasText(firstEmptyDay) ? [firstEmptyDay] : [])],
+    title: hasText(firstEmptyDay) ? 'Money is forecast to run out' : 'Bills are forecast to need money you set aside',
     body: `${dipping}${emptying}Tap to see the forecast.`,
   };
 }

@@ -35,7 +35,7 @@ export class WebhookPayments {
   }
 
   private async categorise(accountId: string, payment: ImportedTransaction): Promise<ImportedTransaction | undefined> {
-    if (!payment.potTransfer) {
+    if (payment.potTransfer !== true) {
       const [automated] = await this.automation.forImport(accountId, [payment]);
       return automated;
     }

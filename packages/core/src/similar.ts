@@ -1,3 +1,4 @@
+import { firstDifference } from '#src/collections.ts';
 import { groupBy } from './collections.ts';
 import { allowedTypos } from './fuzzy.ts';
 import { sum } from './money.ts';
@@ -95,7 +96,8 @@ function groupNumbers(payees: readonly Counted[], notSame: ReadonlySet<string>):
   return groups;
 }
 
-const mostUsedFirst = (first: Counted, second: Counted) => second.count - first.count || first.name.localeCompare(second.name);
+const mostUsedFirst = (first: Counted, second: Counted) =>
+  firstDifference(second.count - first.count, first.name.localeCompare(second.name));
 
 const total = (group: readonly Counted[]) => sum(group.map(({ count }) => count));
 
@@ -104,5 +106,5 @@ export function similarPayees<T extends Counted>(payees: readonly T[], notSame: 
   const numbered = payees.map((payee, index) => ({ payee, number: numbers.at(index) as number }));
   return Array.from(groupBy(numbered, ({ number }) => number).values(), (group) => group.map(({ payee }) => payee).toSorted(mostUsedFirst))
     .filter((group) => group.length > 1)
-    .toSorted((first, second) => total(second) - total(first) || (first[0] as T).name.localeCompare((second[0] as T).name));
+    .toSorted((first, second) => firstDifference(total(second) - total(first), (first[0] as T).name.localeCompare((second[0] as T).name)));
 }

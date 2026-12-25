@@ -6,6 +6,7 @@ import {
   type RuleInput,
   type UpdateRuleInput,
   RULE_DOES_NOTHING,
+  hasText,
 } from '@budget/core';
 import { RULE_COLUMNS, id, type TransactionLinks, type PendingKey } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
@@ -86,7 +87,7 @@ export class RulesStore {
         })
         .where(eq(schema.transactions.id, transactionId))
         .returning({ transferId: schema.transactions.transferId })) as [{ transferId: string | null }];
-      if (transferAccountId && row.transferId === null) {
+      if (hasText(transferAccountId) && row.transferId === null) {
         await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
       }
     }
@@ -111,7 +112,7 @@ export class RulesStore {
     if (categoryId !== TRANSFER_CATEGORY_ID) {
       return null;
     }
-    if (!transferAccountId) {
+    if (!hasText(transferAccountId)) {
       throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
     }
     await this.repository.accounts.getAccount(transferAccountId);

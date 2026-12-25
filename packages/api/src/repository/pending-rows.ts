@@ -1,4 +1,4 @@
-import type { PendingTransaction } from '@budget/core';
+import { RESERVED_CATEGORY_IDS, type IsoDate, type Minor, type PendingTransaction } from '@budget/core';
 import { and, eq } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
 import type { ImportedTransaction, PendingKey } from './shared.ts';
@@ -28,4 +28,13 @@ interface PendingRowInput {
 export function pendingRow({ accountId, payment, chosen }: PendingRowInput) {
   const { categoryId, transferAccountId } = chosen ?? suggestedCategory(payment);
   return { ...bankDetails(payment), accountId, importId: payment.importId, categoryId, transferAccountId, chosen: chosen !== undefined };
+}
+
+export const isSpending = (categoryId: string | null): categoryId is string =>
+  categoryId !== null && !(RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
+
+export interface PendingSpending extends PendingKey {
+  date: IsoDate;
+  amount: Minor;
+  categoryId: string;
 }

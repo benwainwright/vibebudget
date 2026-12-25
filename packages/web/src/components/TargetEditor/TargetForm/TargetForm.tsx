@@ -5,7 +5,7 @@ import { MonthDayField } from './MonthDayField.tsx';
 import { WeekdayField } from './WeekdayField.tsx';
 import { TargetAmount } from './TargetAmount.tsx';
 import { KindChoice } from './KindChoice.tsx';
-import { type Month, type TargetRule } from '@budget/core';
+import { type Month, type TargetRule, hasText } from '@budget/core';
 import { type ReactNode } from 'react';
 
 import { Flex, Typography } from 'antd';
@@ -42,7 +42,7 @@ export function TargetForm({ month, rule, setHere, extra, onCancel, onDelete, on
         <ModeField label={modeLabel(form.kind)} value={form.mode} onChange={form.setMode} options={modes} />
         <CustomDates {...form} />
         {extra?.(isShort)}
-        {problem && (
+        {hasText(problem) && (
           <Typography.Text type="danger" style={{ fontSize: 12 }}>
             {problem}
           </Typography.Text>

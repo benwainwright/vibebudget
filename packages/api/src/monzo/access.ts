@@ -1,4 +1,4 @@
-import { MS_PER_SECOND } from '@budget/core';
+import { MS_PER_SECOND, hasText } from '@budget/core';
 import { BadRequestError, ReconnectRequiredError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import type { OAuthTokens, TokenStore } from '#src/token-store.ts';
@@ -40,7 +40,7 @@ export class MonzoAccess {
     if (known) {
       return known;
     }
-    if (!code) {
+    if (!hasText(code)) {
       throw new BadRequestError('Monzo did not send an authorisation code back.');
     }
     const tokens = this.toTokens(await this.client.exchangeCode({ code, redirectUri: externalId }));

@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Alert, Typography } from 'antd';
 import type { useAccessTokens } from './useAccessTokens.ts';
 
@@ -5,7 +6,7 @@ type NewTokenProperties = Readonly<Pick<ReturnType<typeof useAccessTokens>, 'mad
 
 export function NewToken({ made, setMade }: NewTokenProperties) {
   return (
-    made && (
+    hasText(made) && (
       <Alert
         type="success"
         title="Copy your new token now. It won’t be shown again."

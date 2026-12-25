@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
 import { statementOf } from '#src/lib/rule-statements.ts';
 import { notifyError } from '#src/notify/notify.ts';
@@ -19,7 +20,7 @@ export function useRuleForm({ rule, initial, onDone }: RuleFormProperties) {
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const { fields, problem } = readRule({ name, statement, enabled, categories, accounts, was: start.action });
-    if (problem) {
+    if (hasText(problem)) {
       notifyError(new Error(problem));
       return;
     }

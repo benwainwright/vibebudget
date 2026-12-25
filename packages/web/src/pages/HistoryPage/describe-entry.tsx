@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { BankOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { Tag } from 'antd';
 import { headline, triggerText } from '#src/auto-budget/run-text.ts';
@@ -22,11 +23,11 @@ const describeRun = ({ run }: Extract<HistoryEntry, { kind: 'auto' }>): Describe
 });
 
 function describePotMove({ amount, name, error }: Extract<HistoryEntry, { kind: 'pot' }>): DescribedEntry {
-  const pot = name ? `the ${name} pot` : 'a pot';
+  const pot = hasText(name) ? `the ${name} pot` : 'a pot';
   const what = `${money(Math.abs(amount))} ${amount > 0 ? 'into' : 'out of'} ${pot}`;
   return {
     icon: <BankOutlined aria-hidden />,
-    title: error ? `Couldn’t move ${what}` : `Moved ${what}`,
+    title: hasText(error) ? `Couldn’t move ${what}` : `Moved ${what}`,
     more: error?.replace(/\.$/, ''),
   };
 }

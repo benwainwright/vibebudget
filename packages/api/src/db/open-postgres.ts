@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
@@ -21,7 +22,7 @@ const IDLE_TIMEOUT_MS = 10_000;
 export function withSslMode(url: string): string {
   const parsed = new URL(url);
   const mode = parsed.searchParams.get('sslmode');
-  if (!mode || !['prefer', 'require', 'verify-ca'].includes(mode) || parsed.searchParams.has('uselibpqcompat')) {
+  if (!hasText(mode) || !['prefer', 'require', 'verify-ca'].includes(mode) || parsed.searchParams.has('uselibpqcompat')) {
     return url;
   }
   parsed.searchParams.set('sslmode', 'verify-full');

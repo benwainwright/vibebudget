@@ -1,4 +1,4 @@
-import { type Assignment, type Month, INCOME_CATEGORY_ID, type IsoDate, monthOf } from '@budget/core';
+import { type Assignment, type Month, INCOME_CATEGORY_ID, type IsoDate, monthOf, hasText } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
@@ -66,6 +66,6 @@ export class AssignmentsStore {
   public async budgetStart(today: IsoDate): Promise<Month> {
     const [row] = await this.database.select({ month: sql<string | null>`min(${schema.assignments.month})` }).from(schema.assignments);
     const current = monthOf(today);
-    return row?.month && row.month < current ? row.month : current;
+    return hasText(row?.month) && row.month < current ? row.month : current;
   }
 }

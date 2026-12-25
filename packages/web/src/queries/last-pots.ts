@@ -1,4 +1,4 @@
-import { MS_PER_MINUTE } from '@budget/core';
+import { MS_PER_MINUTE, hasText } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 
 const POTS_KEEP_MINUTES = 30;
@@ -7,7 +7,7 @@ export const POTS_CACHE = { staleTime: POTS_KEEP_MINUTES * MS_PER_MINUTE, refetc
 
 export function lastPots(cache: QueryClient, queryKey: readonly string[]): unknown {
   const saved = localStorage.getItem(`budget.last.${queryKey.join('.')}`);
-  return cache.getQueryData(queryKey) ?? (saved ? JSON.parse(saved) : undefined);
+  return cache.getQueryData(queryKey) ?? (hasText(saved) ? JSON.parse(saved) : undefined);
 }
 
 export function keepPots(queryKey: readonly string[], value: unknown) {

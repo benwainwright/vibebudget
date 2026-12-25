@@ -1,4 +1,4 @@
-import { type AccessToken, datePartOf } from '@budget/core';
+import { type AccessToken, datePartOf, hasText } from '@budget/core';
 import { Flex, Typography, Tag, Popconfirm, Button } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
@@ -18,7 +18,7 @@ export function TokenRow({ token, onRevoke }: TokenRowProperties) {
         </Flex>
         <Muted small>
           Made {formatDate(datePartOf(token.createdAt))} ·{' '}
-          {token.lastUsedAt ? `last used ${formatDate(datePartOf(token.lastUsedAt))}` : 'never used'}
+          {hasText(token.lastUsedAt) ? `last used ${formatDate(datePartOf(token.lastUsedAt))}` : 'never used'}
         </Muted>
       </Flex>
       <Popconfirm

@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Loading } from '#src/components/Loading.tsx';
 import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
 import { Muted } from '#src/components/Muted.tsx';
@@ -13,7 +14,7 @@ export function EndOfList({ transactions, rows, hasMore, drawMore, pot }: Readon
       {transactions.isPending && <Loading />}
       <MoreRows more={hasMore} loading={transactions.isFetchingNextPage} onMore={drawMore} />
       {transactions.data && rows.length === 0 && (
-        <Muted>{pot ? 'No money has moved in or out of this pot yet.' : 'No transactions.'}</Muted>
+        <Muted>{hasText(pot) ? 'No money has moved in or out of this pot yet.' : 'No transactions.'}</Muted>
       )}
     </>
   );

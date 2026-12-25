@@ -89,7 +89,7 @@ function readWord(token: QueryToken, next: QueryToken | undefined): Reading {
   if (field !== null) {
     return { role: 'field', moves: { state: 'operator', field } };
   }
-  if (token.kind === 'unknown' || token.unterminated) {
+  if (token.kind === 'unknown' || token.unterminated === true) {
     return { role: 'error', moves: { state: 'next' } };
   }
   return { role: isWordOrString(token) ? 'text' : 'bracket', moves: { state: 'next' } };
@@ -115,7 +115,7 @@ const readOperator = ({ kind }: QueryToken): Reading => ({
 });
 
 const readValue = (token: QueryToken, state: QueryState): Reading | null =>
-  isWordOrString(token) ? { role: token.unterminated ? 'error' : 'value', moves: { state } } : null;
+  isWordOrString(token) ? { role: token.unterminated === true ? 'error' : 'value', moves: { state } } : null;
 
 function readListMark({ kind }: QueryToken): Reading | null {
   if (kind === 'comma') {

@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
@@ -47,7 +48,7 @@ afterEach(() => {
 
 const panel = (isOpen: boolean, about: string | null) => (
   <SlideIn open={isOpen} title={about ?? 'Nothing'} onClose={() => undefined}>
-    {about && <p>All about {about}</p>}
+    {hasText(about) && <p>All about {about}</p>}
   </SlideIn>
 );
 

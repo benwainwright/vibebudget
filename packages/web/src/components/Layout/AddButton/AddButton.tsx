@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import styles from './AddButton.module.css';
 import { PanelLink } from '#src/components/PanelLink.tsx';
 import { PlusOutlined } from '@ant-design/icons';
@@ -8,7 +9,7 @@ type AddButtonProperties = Readonly<Pick<ReturnType<typeof useLayout>, 'shownAcc
 export function AddButton({ shownAccount, close }: AddButtonProperties) {
   return (
     <PanelLink
-      to={shownAccount ? `/add?account=${shownAccount}` : '/add'}
+      to={hasText(shownAccount) ? `/add?account=${shownAccount}` : '/add'}
       className={styles['fab']}
       aria-label="Add a transaction"
       onClick={close}

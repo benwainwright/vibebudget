@@ -1,4 +1,4 @@
-import type { PayeeSummary } from '@budget/core';
+import { hasText, type PayeeSummary } from '@budget/core';
 import { useState } from 'react';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -14,10 +14,10 @@ interface NotSame {
 
 const answerOf = ({ group, leaveOut }: NotSame) => {
   const names = group.map((payee) => payee.name);
-  return leaveOut ? { payee: leaveOut, others: names.filter((name) => name !== leaveOut) } : { payees: names };
+  return hasText(leaveOut) ? { payee: leaveOut, others: names.filter((name) => name !== leaveOut) } : { payees: names };
 };
 
-const remaining = ({ group, leaveOut }: NotSame) => (leaveOut ? group.filter((payee) => payee.name !== leaveOut) : []);
+const remaining = ({ group, leaveOut }: NotSame) => (hasText(leaveOut) ? group.filter((payee) => payee.name !== leaveOut) : []);
 
 export function useSimilarPayees() {
   const [all, setAll] = useState(false);
@@ -31,7 +31,7 @@ export function useSimilarPayees() {
         queryKey: SIMILAR,
         change: (list) =>
           list
-            .map((other) => (other[0]?.name === answered ? remaining({ group: other, ...(leaveOut && { leaveOut }) }) : other))
+            .map((other) => (other[0]?.name === answered ? remaining({ group: other, ...(hasText(leaveOut) && { leaveOut }) }) : other))
             .filter((other) => other.length > 1),
       });
     },

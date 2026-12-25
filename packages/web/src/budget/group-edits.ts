@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { inOrder } from '#src/cache/lists.ts';
@@ -33,7 +34,7 @@ export const GROUP_CHANGE: OptimisticOptions<GroupChanges, unknown> = {
 };
 
 export const GROUP_REMOVAL: OptimisticOptions<Removal, unknown> = {
-  mutationFn: ({ id, moveTo }) => unwrap(client.groups[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
+  mutationFn: ({ id, moveTo }) => unwrap(client.groups[':id'].$delete({ param: { id }, query: hasText(moveTo) ? { moveTo } : {} })),
   affects: AFFECTED_BY_REMOVALS,
   update: (queryClient, { id }) => {
     changeCategories(queryClient, (data) => ({

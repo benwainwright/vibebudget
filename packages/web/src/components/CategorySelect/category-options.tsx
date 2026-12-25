@@ -1,13 +1,13 @@
-import { TRANSFER_CATEGORY_ID, type CategoryGroup, type Category, type Account, INCOME_CATEGORY_ID } from '@budget/core';
+import { TRANSFER_CATEGORY_ID, type CategoryGroup, type Category, type Account, INCOME_CATEGORY_ID, hasText } from '@budget/core';
 
 const TRANSFER_PREFIX = `${TRANSFER_CATEGORY_ID}:`;
 
 export function toChoice(categoryId: string | null, transferAccountId: string | null): string | null {
-  return transferAccountId && categoryId === TRANSFER_CATEGORY_ID ? `${TRANSFER_PREFIX}${transferAccountId}` : categoryId;
+  return categoryId === TRANSFER_CATEGORY_ID && hasText(transferAccountId) ? `${TRANSFER_PREFIX}${transferAccountId}` : categoryId;
 }
 
 export function fromChoice(choice: string | null): { categoryId: string | null; transferAccountId: string | null } {
-  return choice?.startsWith(TRANSFER_PREFIX)
+  return choice?.startsWith(TRANSFER_PREFIX) === true
     ? { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: choice.slice(TRANSFER_PREFIX.length) }
     : { categoryId: choice, transferAccountId: null };
 }

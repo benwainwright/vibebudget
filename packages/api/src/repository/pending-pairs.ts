@@ -2,7 +2,15 @@ import { SHOWN_PAIR_OPTIONS, sameAccountFirst } from './pair-order.ts';
 import { type TransactionRow, pendingKey, type PendingKey } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
-import { SPLIT_CATEGORY_ID, originalPayee, canPairByItself, pairDistance, type PendingTransaction, type Transaction } from '@budget/core';
+import {
+  SPLIT_CATEGORY_ID,
+  originalPayee,
+  canPairByItself,
+  pairDistance,
+  type PendingTransaction,
+  type Transaction,
+  firstDifference,
+} from '@budget/core';
 import { NotFoundError, BadRequestError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
@@ -61,7 +69,7 @@ export class PendingPairsStore {
     const pending = await this.repository.pending.listPending();
     return pending
       .filter((payment) => isSameDirection(payment, typed) && !taken.has(pendingKey(payment)))
-      .toSorted((first, second) => sameAccountFirst({ typed, first, second }) || distance(first) - distance(second))
+      .toSorted((first, second) => firstDifference(sameAccountFirst({ typed, first, second }), distance(first) - distance(second)))
       .slice(0, SHOWN_PAIR_OPTIONS);
   }
 

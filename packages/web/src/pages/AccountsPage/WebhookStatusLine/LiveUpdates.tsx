@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Tag } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { formatTime } from './format-time.ts';
@@ -8,14 +9,14 @@ interface LiveUpdatesProperties {
 }
 
 export function LiveUpdates({ status }: LiveUpdatesProperties) {
-  if (status.error) {
+  if (hasText(status.error)) {
     return (
       <Tag color="red" title={status.error}>
         Live updates failing: {status.error}
       </Tag>
     );
   }
-  if (!status.address) {
+  if (!hasText(status.address)) {
     return <Tag color="orange">Live updates not set up</Tag>;
   }
   return (

@@ -10,7 +10,7 @@ const saving = (fields: { rent?: number; saved?: boolean; bill?: number } = {}) 
     recurring: [
       schedule({ id: 'Pay', isSalary: true, amount: 300_000, anchorDate: '2026-12-25', categoryId: INCOME_CATEGORY_ID }),
       schedule({ id: 'Rent', categoryId: 'rent', amount: -(fields.rent ?? 130_000), anchorDate: '2026-12-28' }),
-      ...(fields.bill ? [schedule({ id: 'Bill', amount: -fields.bill, anchorDate: '2026-12-23', frequency: 'once' })] : []),
+      ...(fields.bill === undefined ? [] : [schedule({ id: 'Bill', amount: -fields.bill, anchorDate: '2026-12-23', frequency: 'once' })]),
     ],
     matches: [],
     budget: {

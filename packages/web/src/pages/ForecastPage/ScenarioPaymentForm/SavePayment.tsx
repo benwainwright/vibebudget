@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Button, Flex, Typography } from 'antd';
 import type { ScenarioPaymentFormProperties } from './ScenarioPaymentForm.tsx';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
@@ -9,7 +10,7 @@ type SavePaymentProperties = Readonly<
 export function SavePayment({ kind, problem, onCancel }: SavePaymentProperties) {
   return (
     <>
-      {problem && (
+      {hasText(problem) && (
         <Typography.Text type="danger" style={{ fontSize: 12 }}>
           {problem}
         </Typography.Text>

@@ -1,4 +1,4 @@
-import type { RecurringSummary } from '@budget/core';
+import { hasText, type RecurringSummary } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
 import { ChangePayment } from '#src/components/ChangePayment/ChangePayment.tsx';
@@ -11,7 +11,7 @@ interface NextDueProperties {
 }
 
 export function NextDue({ series, today }: NextDueProperties) {
-  if (!series.nextDue) {
+  if (!hasText(series.nextDue)) {
     return null;
   }
   return (

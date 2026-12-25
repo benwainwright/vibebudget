@@ -1,3 +1,4 @@
+import { hasContent } from '#src/lib/has-content.ts';
 import { ConfirmButtons } from './ConfirmButtons.tsx';
 import type { ReactNode } from 'react';
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
@@ -27,7 +28,7 @@ export function ConfirmPanel({
   return (
     <SlideIn open={open} onClose={onClose} title={title} short>
       <Flex vertical gap={16}>
-        {children && <Typography.Text>{children}</Typography.Text>}
+        {hasContent(children) && <Typography.Text>{children}</Typography.Text>}
         <ConfirmButtons onClose={onClose} cancelText={cancelText} onConfirm={onConfirm} confirmText={confirmText} danger={danger} />
       </Flex>
     </SlideIn>

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { currentMonth } from '@budget/core';
+import { currentMonth, hasText } from '@budget/core';
 import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 import { notices } from '#src/notify/notify.ts';
 import { POT_NOTICE_ID } from '#src/pot-sync/schedule-pot-sync.ts';
@@ -61,7 +61,7 @@ const announce = (event: Event) => {
 };
 
 const elsewhere = (token: string | null, key: string | null = 'budget.token') => {
-  if (token) {
+  if (hasText(token)) {
     tokenStore.set(token);
   } else {
     tokenStore.clear();

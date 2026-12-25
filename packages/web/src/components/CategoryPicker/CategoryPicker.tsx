@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { CategoryChoices } from './CategoryChoices.tsx';
 
 import { CategorySearch } from './CategorySearch.tsx';
@@ -25,7 +26,7 @@ export function CategoryPicker({ label, value, onChange, income, error }: Catego
         {label}
       </span>
       <PickerButton id={id} setOpen={setOpen} chosen={chosen} error={error} />
-      {error && (
+      {hasText(error) && (
         <Typography.Text type="danger" style={{ fontSize: 12 }}>
           {error}
         </Typography.Text>

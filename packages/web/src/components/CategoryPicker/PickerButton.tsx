@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Muted } from '#src/components/Muted.tsx';
 import { Amount } from '#src/components/Amount.tsx';
 import { RightOutlined } from '@ant-design/icons';
@@ -12,7 +13,7 @@ export function PickerButton({ id, setOpen, chosen, error }: PickerButtonPropert
   return (
     <button
       type="button"
-      className={`picker-button${error ? ' picker-button-error' : ''}`}
+      className={`picker-button${hasText(error) ? ' picker-button-error' : ''}`}
       aria-labelledby={id}
       aria-haspopup="dialog"
       onClick={() => {

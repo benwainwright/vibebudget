@@ -1,3 +1,4 @@
+import { hasContent } from '#src/lib/has-content.ts';
 import type { ReactNode } from 'react';
 import { Flex, Button } from 'antd';
 
@@ -22,7 +23,7 @@ export function NameForm({ name, submit, onSubmit, onClose, remove, children }: 
       <Flex vertical gap={16}>
         {children}
         <Flex gap={8} justify="end">
-          {remove && <div style={{ marginInlineEnd: 'auto' }}>{remove}</div>}
+          {hasContent(remove) && <div style={{ marginInlineEnd: 'auto' }}>{remove}</div>}
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" disabled={name.trim() === ''}>
             {submit}

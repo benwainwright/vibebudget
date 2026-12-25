@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { z } from 'zod';
 import {
   idSchema,
@@ -69,6 +70,6 @@ export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export const pendingCategorySchema = z
   .object({ categoryId: nullableIdSchema, transferAccountId: nullableIdSchema })
   .refine(
-    ({ categoryId, transferAccountId }) => !transferAccountId || categoryId === TRANSFER_CATEGORY_ID,
+    ({ categoryId, transferAccountId }) => !hasText(transferAccountId) || categoryId === TRANSFER_CATEGORY_ID,
     'A transfer needs the transfer category',
   );

@@ -1,17 +1,21 @@
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { type PendingTransaction, withShownPayee, RESERVED_CATEGORY_IDS, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID } from '@budget/core';
+import {
+  type IsoDate,
+  type PendingTransaction,
+  RESERVED_CATEGORY_IDS,
+  withShownPayee,
+  TRANSFER_CATEGORY_ID,
+  SPLIT_CATEGORY_ID,
+  hasText,
+} from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { eq, desc, asc, and, isNotNull, notInArray, inArray } from 'drizzle-orm';
 import { pendingKey, type ImportedTransaction, type PendingKey } from './shared.ts';
-import { bankDetails, ofPayment, pendingRow, suggestedCategory } from './pending-rows.ts';
+import { bankDetails, isSpending, ofPayment, pendingRow, suggestedCategory, type PendingSpending } from './pending-rows.ts';
 import { NotFoundError, BadRequestError } from '#src/errors.ts';
-import type { IsoDate, Minor } from '@budget/core';
 import type { TransactionRow } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
-
-const isSpending = (categoryId: string | null): categoryId is string =>
-  categoryId !== null && !(RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
 
 interface PendingChoice {
   categoryId: string;
@@ -22,12 +26,6 @@ interface PendingChoice {
 interface PendingCategoryChoice {
   categoryId: string | null;
   transferAccountId: string | null;
-}
-
-interface PendingSpending extends PendingKey {
-  date: IsoDate;
-  amount: Minor;
-  categoryId: string;
 }
 
 interface CategorisePendingInput {
@@ -58,7 +56,7 @@ export class PendingStore {
       this.database
         .select()
         .from(schema.pendingTransactions)
-        .where(accountId ? eq(schema.pendingTransactions.accountId, accountId) : undefined)
+        .where(hasText(accountId) ? eq(schema.pendingTransactions.accountId, accountId) : undefined)
         .orderBy(desc(schema.pendingTransactions.date), asc(schema.pendingTransactions.importId)),
       this.repository.pendingPairs.pendingTaken(),
     ]);
@@ -81,7 +79,7 @@ export class PendingStore {
         continue;
       }
       const isKnown = categoryIds.has(categoryId) || (RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
-      if (!isKnown || (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId)) {
+      if (!isKnown || (categoryId === TRANSFER_CATEGORY_ID && !hasText(transferAccountId))) {
         continue;
       }
       choices.set(row.importId, { categoryId, transferAccountId, categoryByHand: true });
@@ -121,7 +119,7 @@ export class PendingStore {
       .select()
       .from(pendingTransactions)
       .where(ofPayment({ accountId, importId: payment.importId }));
-    const changes = { ...bankDetails(payment), ...(!existing?.chosen && suggestedCategory(payment)) };
+    const changes = { ...bankDetails(payment), ...(existing?.chosen !== true && suggestedCategory(payment)) };
     await this.database
       .insert(pendingTransactions)
       .values(pendingRow({ accountId, payment, chosen: undefined }))
@@ -244,7 +242,7 @@ export class PendingStore {
       throw new BadRequestError('A payment can be split once it settles');
     }
     await this.repository.categories.requireCategory(categoryId, true);
-    if (transferAccountId) {
+    if (hasText(transferAccountId)) {
       await this.repository.accounts.requireTransferAccount(accountId, transferAccountId);
     }
   }
@@ -257,7 +255,7 @@ export class PendingStore {
     if (typed.categoryId === SPLIT_CATEGORY_ID) {
       throw new BadRequestError('Change the split on the home page’s list, once it settles');
     }
-    if (transferAccountId) {
+    if (hasText(transferAccountId)) {
       throw new BadRequestError('A payment typed in can’t be a transfer');
     }
     await this.database

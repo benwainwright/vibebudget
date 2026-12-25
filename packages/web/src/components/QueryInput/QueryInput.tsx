@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import styles from './QueryInput.module.css';
 import { SearchOutlined } from '@ant-design/icons';
 import { theme, Typography } from 'antd';
@@ -13,7 +14,7 @@ export function QueryInput({ label = 'Search transactions', placeholder = EXAMPL
   const { token } = theme.useToken();
   const query = useQueryInput(properties);
   const { text, problem, mirror, listId, choices, accept, completion } = query;
-  const border = problem ? token.colorError : token.colorBorder;
+  const border = hasText(problem) ? token.colorError : token.colorBorder;
   return (
     <div className={styles['queryInput']}>
       <div
@@ -30,7 +31,7 @@ export function QueryInput({ label = 'Search transactions', placeholder = EXAMPL
         <QueryBox query={query} label={label} placeholder={placeholder} />
         <Suggestions listId={listId} choices={choices} accept={accept} completion={completion} />
       </div>
-      {problem && (
+      {hasText(problem) && (
         <Typography.Text type="danger" style={{ fontSize: 12 }} role="alert">
           {problem}
         </Typography.Text>

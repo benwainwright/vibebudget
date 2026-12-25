@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { z } from 'zod';
 
 const named = z.object({ name: z.string().nullish() });
@@ -34,7 +35,7 @@ export type AccountMessage = MessageData & { account_id: string };
 const TRANSACTION_MESSAGES = new Set(['transaction.created', 'transaction.updated']);
 
 export function transactionIn({ type, data }: MonzoWebhookMessage): AccountMessage | null {
-  return TRANSACTION_MESSAGES.has(type) && data?.account_id ? { ...data, account_id: data.account_id } : null;
+  return TRANSACTION_MESSAGES.has(type) && hasText(data?.account_id) ? { ...data, account_id: data.account_id } : null;
 }
 
 export const isLeftOut = ({ decline_reason, amount }: MessageData): boolean => Boolean(decline_reason) || amount === 0;
@@ -42,7 +43,7 @@ export const isLeftOut = ({ decline_reason, amount }: MessageData): boolean => B
 export type CompleteMessage = AccountMessage & Required<Pick<MessageData, 'id' | 'created' | 'description' | 'amount'>>;
 
 export const isComplete = (data: AccountMessage): data is CompleteMessage =>
-  Boolean(data.id && data.created && data.description) && data.amount !== undefined;
+  hasText(data.id) && hasText(data.created) && hasText(data.description) && data.amount !== undefined;
 
 export const loggedDetails = ({ account_id, id, amount, settled }: AccountMessage) => ({
   monzoAccount: account_id,

@@ -1,4 +1,4 @@
-import type { Month } from '@budget/core';
+import { hasText, type Month } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import type { CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
@@ -27,7 +27,7 @@ export function PaymentRow({ item, month, today, onEdit, onRemove, onPutBack }: 
       </Flex>
       <Flex align="center" gap={4}>
         <PaymentAmount amount={amount} isStopped={isStopped} />
-        {replaced && <PutBack name={name} recurringId={replaced} onPutBack={onPutBack} />}
+        {hasText(replaced) && <PutBack name={name} recurringId={replaced} onPutBack={onPutBack} />}
         <PaymentButtons
           onEdit={onEdit}
           month={month}

@@ -1,4 +1,4 @@
-import { recurringSchema, reorderSchema, upcomingPayments, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
+import { recurringSchema, reorderSchema, upcomingPayments, upcomingQuerySchema, updateRecurringSchema, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
@@ -44,7 +44,7 @@ export function seriesEditRoutes(context: AppContext) {
       const { id } = request.req.valid('param');
       const changes = request.req.valid('json');
       await repository.schedules.updateRecurring(id, changes);
-      if (changes.query || changes.categoryId) {
+      if (hasText(changes.query) || hasText(changes.categoryId)) {
         await automation.relink(id);
       }
       return request.json(await summaryOf(id), HttpStatus.Ok);

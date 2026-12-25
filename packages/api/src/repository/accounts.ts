@@ -1,5 +1,12 @@
 import { type AccountRow, type BankLink, toIso } from './shared.ts';
-import { type Account, type CreateAccountInput, INCOME_CATEGORY_ID, type UpdateAccountInput, TRANSFER_CATEGORY_ID } from '@budget/core';
+import {
+  type Account,
+  type CreateAccountInput,
+  INCOME_CATEGORY_ID,
+  type UpdateAccountInput,
+  TRANSFER_CATEGORY_ID,
+  hasText,
+} from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { sql, eq, asc, and, gte } from 'drizzle-orm';
 import { ON_BOOKS, id } from './shared.ts';
@@ -26,7 +33,7 @@ const toAccount = ({ row, link, balance }: { row: AccountRow; link: BankLink | n
   balance,
   bankBalance: row.bankBalance,
   lastSyncedAt: toIso(row.lastSyncedAt),
-  pot: row.potOf ? { accountId: row.potOf, potId: row.externalId as string, spentOn: row.spentOn } : null,
+  pot: hasText(row.potOf) ? { accountId: row.potOf, potId: row.externalId as string, spentOn: row.spentOn } : null,
   bank: link && toLinkedBank(row, link),
 });
 
@@ -100,7 +107,7 @@ export class AccountsStore {
   }
 
   public async updateAccount(accountId: string, changes: UpdateAccountInput): Promise<Account> {
-    if (changes.onBudget && (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
+    if (changes.onBudget === true && (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
       throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
     }
     const updated = await this.database

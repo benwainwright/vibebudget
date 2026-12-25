@@ -9,7 +9,7 @@ interface MutedProperties {
 
 export function Muted({ children, small }: MutedProperties) {
   return (
-    <Typography.Text type="secondary" {...definedOnly({ style: small ? { fontSize: 12 } : undefined })}>
+    <Typography.Text type="secondary" {...definedOnly({ style: small === true ? { fontSize: 12 } : undefined })}>
       {children}
     </Typography.Text>
   );

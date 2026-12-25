@@ -249,7 +249,7 @@ describe('searching the transactions page', () => {
       'GET /api/accounts': [account()],
       'GET /api/transactions': (request: ApiRequest) =>
         page(
-          request.query.get('q')?.startsWith('payee')
+          request.query.get('q')?.startsWith('payee') === true
             ? []
             : [
                 {

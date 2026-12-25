@@ -20,7 +20,7 @@ export function Suggestions({ listId, choices, accept, completion }: Suggestions
           <DatePanel
             typed={completion.prefix}
             onPick={(date) => {
-              accept({ kind: 'value', label: date, insert: completion.inList ? date : `${date} ` });
+              accept({ kind: 'value', label: date, insert: completion.inList === true ? date : `${date} ` });
             }}
           />
         </div>

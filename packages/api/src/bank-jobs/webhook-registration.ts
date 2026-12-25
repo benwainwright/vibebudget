@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { webhookSecret } from '#src/auth.ts';
 import type { WebhookResult } from '#src/bank-service/types.ts';
 import { logEvent, maskWebhookUrl } from '#src/log.ts';
@@ -22,7 +23,7 @@ interface LogResultInput {
 
 function logResult({ webhookResult: { accountId, error, found, removed, added }, url, why }: LogResultInput): void {
   const about = { account: accountId, url: maskWebhookUrl(url) };
-  if (error) {
+  if (hasText(error)) {
     logEvent({ area: 'webhook', message: `Couldn’t register the webhook (${why})`, details: { ...about, error } });
   } else {
     logEvent({
@@ -42,7 +43,7 @@ export class WebhookRegistration {
   public async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
     const { deps, person, bank } = this.context;
     const url = webhookUrl(requestUrl, webhookSecret(deps.authSecret, person.id));
-    if (!url) {
+    if (!hasText(url)) {
       logEvent({
         area: 'webhook',
         message: `Not registering webhooks (${why}): Monzo can only reach a public https address`,
@@ -66,7 +67,7 @@ export class WebhookRegistration {
   private async noteResult({ accountId, error }: WebhookResult, url: string): Promise<void> {
     await this.statuses.note(accountId, {
       checkedAt: this.context.now().toISOString(),
-      address: error ? null : maskWebhookUrl(url),
+      address: hasText(error) ? null : maskWebhookUrl(url),
       error: error ?? null,
     });
   }

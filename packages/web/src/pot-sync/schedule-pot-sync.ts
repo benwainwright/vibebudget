@@ -48,7 +48,7 @@ async function plannedMoves(queryClient: QueryClient): Promise<PotTransfer[]> {
     await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
   const status = await quietly(queryClient.query({ ...queries.pots(), staleTime: 0 }));
-  return status?.settings.enabled ? (status.plan?.transfers ?? []) : [];
+  return status?.settings.enabled === true ? (status.plan?.transfers ?? []) : [];
 }
 
 function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {

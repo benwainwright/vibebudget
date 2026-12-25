@@ -11,5 +11,5 @@ export function suggestValues({ field, prefix, inList }: QueryCompletion, values
     .filter((value) => value.toLowerCase().includes(typed) && value.toLowerCase() !== typed)
     .toSorted((first, second) => Number(isTypedStart(second)) - Number(isTypedStart(first)))
     .slice(0, MAX_SUGGESTIONS)
-    .map((value) => ({ kind: 'value', label: value, insert: inList ? written(value) : `${written(value)} ` }));
+    .map((value) => ({ kind: 'value', label: value, insert: inList === true ? written(value) : `${written(value)} ` }));
 }

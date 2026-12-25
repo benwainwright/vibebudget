@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, hasText } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 import { errorIn } from '#test/support/call-api.ts';
@@ -89,7 +89,7 @@ describe('transactions', () => {
     const seen: string[] = [];
     let cursor: string | null = null;
     do {
-      const after: string = cursor ? `&cursor=${cursor}` : '';
+      const after: string = hasText(cursor) ? `&cursor=${cursor}` : '';
       const page: { items: { payee: string }[]; nextCursor: string | null } = await testApp.call.body(
         'GET',
         `/transactions?limit=2${after}`,
@@ -97,7 +97,7 @@ describe('transactions', () => {
       expect(page.items.length).toBeLessThanOrEqual(2);
       seen.push(...page.items.map((transaction) => transaction.payee));
       cursor = page.nextCursor;
-    } while (cursor);
+    } while (hasText(cursor));
     expect(seen).toEqual(['d', 'b', 'e', 'c', 'a']);
 
     const all = await testApp.call.body('GET', '/transactions');

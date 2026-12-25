@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Flex } from 'antd';
 import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
@@ -21,7 +22,7 @@ export function TransactionsPage({ pot }: TransactionsPageProperties = {}) {
   };
   return (
     <Flex vertical gap={16}>
-      {pot ? collapseSwitch : <TransactionsHeader account={page.account}>{collapseSwitch}</TransactionsHeader>}
+      {hasText(pot) ? collapseSwitch : <TransactionsHeader account={page.account}>{collapseSwitch}</TransactionsHeader>}
       <QueryInput value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
       <ListNotes {...page} />
       <TransactionList {...page} />

@@ -7,7 +7,7 @@ export const monzoApp = perTest(() => createTestApp({ cronSecret: 'cron-secret' 
 
 export async function balances() {
   const accounts = (await monzoApp.call.body('GET', '/accounts')) as { name: string; balance: number; pot: unknown }[];
-  return Object.fromEntries(accounts.map((account) => [account.pot ? account.name : 'main', account.balance]));
+  return Object.fromEntries(accounts.map((account) => [account.pot === null ? 'main' : account.name, account.balance]));
 }
 
 export async function potBalances() {

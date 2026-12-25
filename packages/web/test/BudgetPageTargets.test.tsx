@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from './support/harness.tsx';
@@ -272,7 +273,7 @@ describe('BudgetPage', () => {
             ...bills,
             categories: bills!.categories.map((category) => ({
               ...category,
-              ...(due[category.id] && { target: 5000, targetRule: { ...yearly, dueDate: due[category.id] } }),
+              ...(hasText(due[category.id]) && { target: 5000, targetRule: { ...yearly, dueDate: due[category.id] } }),
             })),
           },
         ],

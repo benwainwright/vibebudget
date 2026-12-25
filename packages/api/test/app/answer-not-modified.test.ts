@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { testApp } from '#test/support/app-fixtures.ts';
 import { createTestApp, type TestApp } from '#test/support/test-app.ts';
@@ -10,7 +11,7 @@ async function signedIn(app: TestApp) {
   });
   const { token } = (await login.json()) as { token: string };
   return (path: string, etag?: string) =>
-    app.app.request(path, { headers: { authorization: `Bearer ${token}`, ...(etag && { 'if-none-match': etag }) } });
+    app.app.request(path, { headers: { authorization: `Bearer ${token}`, ...(hasText(etag) && { 'if-none-match': etag }) } });
 }
 
 const firstAnswer = async () => {

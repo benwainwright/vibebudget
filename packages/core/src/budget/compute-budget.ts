@@ -1,3 +1,4 @@
+import { firstDifference } from '#src/collections.ts';
 import { sum, type Minor } from '#src/money.ts';
 import type { Month } from '#src/month.ts';
 import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, CategoryGroup } from '#src/types.ts';
@@ -15,7 +16,7 @@ const totalsOf = (lines: readonly Totals[]): Totals => ({
 });
 
 const inSavedOrder = (first: { sortOrder: number; name: string }, second: { sortOrder: number; name: string }) =>
-  first.sortOrder - second.sortOrder || first.name.localeCompare(second.name);
+  firstDifference(first.sortOrder - second.sortOrder, first.name.localeCompare(second.name));
 
 function groupLine(view: MonthView, { id, name }: CategoryGroup): BudgetGroupLine {
   const categories = view.input.categories

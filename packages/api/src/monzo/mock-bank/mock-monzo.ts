@@ -1,4 +1,4 @@
-import { MS_PER_DAY, sum, toIsoDate } from '@budget/core';
+import { MS_PER_DAY, sum, toIsoDate, hasText } from '@budget/core';
 import type { MonzoPot, MonzoTransaction, MonzoWebhook } from '#src/monzo/types.ts';
 import { potAccountId, potMove } from './pot-accounts.ts';
 import { startingPots, startingTransactions } from './starting-data.ts';
@@ -62,7 +62,7 @@ export class MockMonzo {
 
   public add(transaction: NewTransaction): MonzoTransaction {
     const settled = 'settled' in transaction ? transaction.settled : transaction.created;
-    if (!transaction.decline_reason) {
+    if (!hasText(transaction.decline_reason)) {
       this.balance += transaction.amount;
     }
     const added = { id: this.nextId('tx_mock'), currency: 'GBP', notes: '', ...transaction, settled };
@@ -103,7 +103,7 @@ export class MockMonzo {
   public settleAll(): void {
     const fromPots = [...this.potPayments].flatMap(([, payments]) => payments);
     for (const transaction of [...this.transactions, ...fromPots]) {
-      if (!transaction.settled && !transaction.decline_reason) {
+      if (!hasText(transaction.settled) && !hasText(transaction.decline_reason)) {
         transaction.settled = this.now();
       }
     }

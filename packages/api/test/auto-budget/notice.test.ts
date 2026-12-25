@@ -1,10 +1,10 @@
-import type { PotPlan } from '@budget/core';
+import { hasText, type PotPlan } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { potMoves } from '#src/auto-budget/run-record.ts';
 import type { PotTransferRecord } from '#src/repository/shared.ts';
 
 const made = ({ potId, amount, error = null }: { potId: string; amount: number; error?: string | null }) =>
-  ({ potId, amount, error, status: error ? 'failed' : 'done' }) as PotTransferRecord;
+  ({ potId, amount, error, status: hasText(error) ? 'failed' : 'done' }) as PotTransferRecord;
 
 describe('the pots auto budget moved money between', () => {
   const plan = { pots: [{ potId: 'pot-1', name: 'Bills' }] } as unknown as PotPlan;

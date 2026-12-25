@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import path from 'node:path';
 import { readModule, type ImportedNames, type ModuleSummary } from './read-module.ts';
 
@@ -22,7 +23,7 @@ const PACKAGE_ROOT = /^packages\/[a-z-]+\//;
 
 const resolveSpecifier = (from: string, specifier: string) => {
   const workspacePackage = WORKSPACE_PACKAGE.exec(specifier)?.[1];
-  if (workspacePackage) {
+  if (hasText(workspacePackage)) {
     return `packages/${workspacePackage}/src/index.ts`;
   }
   if (specifier.startsWith('#')) {

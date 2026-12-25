@@ -1,4 +1,4 @@
-import { sum, valueFor } from '@budget/core';
+import { sum, valueFor, hasText } from '@budget/core';
 import { dayMonth } from '#src/lib/format.ts';
 import { frequencyLabel } from '#src/lib/labels.ts';
 import type { CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
@@ -16,7 +16,7 @@ const noteFor = ({ kind }: CellPayment, replaced: string | null) => {
   if (kind !== 'own') {
     return valueFor(NOTES, kind);
   }
-  return replaced ? ' · changed' : ' · only in this scenario';
+  return hasText(replaced) ? ' · changed' : ' · only in this scenario';
 };
 
 export function describePayment(item: CellPayment, today: string) {

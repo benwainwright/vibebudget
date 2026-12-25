@@ -1,4 +1,4 @@
-import { valueIfKnown } from '@budget/core';
+import { valueIfKnown, hasText } from '@budget/core';
 
 export interface Config {
   databaseUrl: string | undefined;
@@ -19,16 +19,23 @@ const DEV_DEFAULTS = {
   DATABASE_URL: '.data/budget',
 };
 
+const textIn = (value: string | undefined): string | undefined => (hasText(value) ? value : undefined);
+
 function publicUrlIn(source: Environment): string | undefined {
   const deployedTo = source['VERCEL_PROJECT_PRODUCTION_URL'];
-  return source['PUBLIC_URL'] || (deployedTo ? `https://${deployedTo}` : undefined);
+  return textIn(source['PUBLIC_URL']) ?? (hasText(deployedTo) ? `https://${deployedTo}` : undefined);
 }
 
 function monzoIn(source: Environment): Config['monzo'] {
   const clientId = source['MONZO_CLIENT_ID'];
   const clientSecret = source['MONZO_CLIENT_SECRET'];
-  return clientId && clientSecret
-    ? { clientId, clientSecret, apiUrl: source['MONZO_API_URL'] || undefined, authUrl: source['MONZO_AUTH_URL'] || undefined }
+  return hasText(clientId) && hasText(clientSecret)
+    ? {
+        clientId,
+        clientSecret,
+        apiUrl: textIn(source['MONZO_API_URL']),
+        authUrl: textIn(source['MONZO_AUTH_URL']),
+      }
     : null;
 }
 
@@ -36,7 +43,7 @@ export function loadConfig(environment: Environment, { development = false } = {
   const source: Environment = development ? { ...DEV_DEFAULTS, ...environment } : environment;
   const required = (name: string): string => {
     const value = valueIfKnown(source, name);
-    if (!value) {
+    if (!hasText(value)) {
       throw new Error(`Missing required environment variable ${name}`);
     }
     return value;
@@ -44,11 +51,11 @@ export function loadConfig(environment: Environment, { development = false } = {
   return {
     databaseUrl: source['DATABASE_URL'],
     appPassword: required('APP_PASSWORD'),
-    adminName: source['ADMIN_NAME'] || 'admin',
+    adminName: textIn(source['ADMIN_NAME']) ?? 'admin',
     authSecret: required('AUTH_SECRET'),
     publicUrl: publicUrlIn(source),
-    buildId: source['VERCEL_DEPLOYMENT_ID'] || undefined,
-    cronSecret: source['CRON_SECRET'] || undefined,
+    buildId: textIn(source['VERCEL_DEPLOYMENT_ID']),
+    cronSecret: textIn(source['CRON_SECRET']),
     monzo: monzoIn(source),
   };
 }

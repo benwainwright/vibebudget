@@ -17,11 +17,11 @@ export function claimEach<Arrival, Waiting>({
   let left = waiting;
   for (const transaction of arrived) {
     const row = findMatch(transaction, left);
-    if (row) {
+    if (row === undefined) {
+      rest.push(transaction);
+    } else {
       claimed.push({ transaction, row });
       left = left.filter((candidate) => candidate !== row);
-    } else {
-      rest.push(transaction);
     }
   }
   return { claimed, rest };

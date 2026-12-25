@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { expect, type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test';
 import { webhookSecret } from '#packages/api/src/auth.ts';
 import { API_URL, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './environment.ts';
@@ -145,7 +146,7 @@ export class Api {
   }
 
   public async bankSends({ amount, name, date = TODAY }: { amount: string; name: string; date?: string | null }) {
-    await this.mockMonzo('transactions', { amount, name, ...(date && { date }) });
+    await this.mockMonzo('transactions', { amount, name, ...(hasText(date) && { date }) });
   }
 
   public async monzoPayment({

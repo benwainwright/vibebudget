@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Seal } from './seal.ts';
 
 export interface OAuthTokens {
@@ -29,7 +30,7 @@ export class EncryptedTokenStore implements TokenStore {
 
   public async load(linkId: string): Promise<OAuthTokens | null> {
     const stored = await this.repository.getBankToken(linkId);
-    const opened = stored ? this.seal.open(stored) : null;
+    const opened = hasText(stored) ? this.seal.open(stored) : null;
     return opened === null ? null : (JSON.parse(opened) as OAuthTokens);
   }
 

@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { hasSimilarText } from '#src/fuzzy.ts';
 import { valueFor } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
@@ -106,7 +107,7 @@ const isInRange = ({ date, operator, range }: { date: IsoDate; operator: QueryOp
 const payees = (item: Searchable) => [
   item.payee,
   ...(item.originalPayee === undefined ? [] : [item.originalPayee]),
-  ...(item.splits ?? []).flatMap((split) => split.payee || []),
+  ...(item.splits ?? []).flatMap((split) => (hasText(split.payee) ? split.payee : [])),
 ];
 
 const isNoneTest = (operator: QueryOperator, value: QueryValue): boolean =>
@@ -199,7 +200,7 @@ const COMPARES: Record<QueryField, Compare> = {
   date: ({ item, operator, value, names }) => isDateMatch({ date: item.date, operator, value: value as string, names }),
   month: ({ item, operator, value, names }) => isMonthMatch({ date: item.date, operator, value: value as string, names }),
   day: ({ item, operator, value }) => isInOrder({ actual: dayOfMonth(item.date), operator, value: value as number }),
-  settled: ({ item, operator, value }) => isInOrder({ actual: !item.pending, operator, value: value as boolean }),
+  settled: ({ item, operator, value }) => isInOrder({ actual: item.pending !== true, operator, value: value as boolean }),
   split: ({ item, operator, value }) => isInOrder({ actual: (item.splits ?? []).length > 0, operator, value: value as boolean }),
 };
 

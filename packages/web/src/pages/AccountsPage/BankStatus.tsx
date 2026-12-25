@@ -1,4 +1,4 @@
-import type { Account } from '@budget/core';
+import { hasText, type Account } from '@budget/core';
 import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from './BalanceCheck/BalanceCheck.tsx';
 import { LinkedStatus } from './LinkedStatus.tsx';
@@ -11,7 +11,7 @@ export function BankStatus({ account }: BankStatusProperties) {
   if (account.bank) {
     return <LinkedStatus accountId={account.id} bank={account.bank} />;
   }
-  if (!account.lastSyncedAt) {
+  if (!hasText(account.lastSyncedAt)) {
     return <Muted>Manual</Muted>;
   }
   return (

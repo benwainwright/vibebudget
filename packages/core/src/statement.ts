@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { parseCsv } from './csv.ts';
 import { parseMoney, type Minor } from './money.ts';
 import { twoDigits, type IsoDate } from './month.ts';
@@ -46,7 +47,7 @@ export function parseMonzoExport(text: string): StatementRow[] {
   return rows.map((cells, line) => {
     const cell = (index: number) => (cells.at(index) ?? '').trim();
     const [day, month, year] = cell(column.Date).split('/', PARTS_IN_A_DATE);
-    if (!day || !month || !year) {
+    if (!hasText(day) || !hasText(month) || !hasText(year)) {
       throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);
     }
     return {

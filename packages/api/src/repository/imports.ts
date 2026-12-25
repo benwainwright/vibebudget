@@ -4,7 +4,7 @@ import { claimEach } from './claim-each.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, inArray, sql, notInArray } from 'drizzle-orm';
 import { type ImportedTransaction, IMPORT_BATCH, id, ON_BOOKS, daysApart, TRANSFER_MATCH_DAYS } from './shared.ts';
-import { isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID } from '@budget/core';
+import { isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID, hasText } from '@budget/core';
 import { NotFoundError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
@@ -22,7 +22,7 @@ function arrivedPayments(
 ): ArrivedPayment[] {
   const idByImport = new Map(inserted.map((row) => [row.importId, row.id]));
   return imported
-    .filter(({ importId, recurringId, categoryByHand }) => idByImport.has(importId) && recurringId && !categoryByHand)
+    .filter(({ importId, recurringId, categoryByHand }) => idByImport.has(importId) && hasText(recurringId) && categoryByHand !== true)
     .map(({ importId, recurringId, date, amount }) => ({
       id: idByImport.get(importId) as string,
       recurringId: recurringId as string,
@@ -252,11 +252,11 @@ export class ImportsStore {
     return [
       ...(await this.importTransfers(
         accountId,
-        fresh.filter((transaction) => transaction.transferAccountId),
+        fresh.filter((transaction) => hasText(transaction.transferAccountId)),
       )),
       ...(await this.importInBatches(
         accountId,
-        fresh.filter((transaction) => !transaction.transferAccountId),
+        fresh.filter((transaction) => !hasText(transaction.transferAccountId)),
       )),
     ];
   }

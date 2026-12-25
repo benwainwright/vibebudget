@@ -9,6 +9,7 @@ import {
   type RecurringSummary,
   type ScheduleSuggestion,
   type Transaction,
+  hasText,
 } from '@budget/core';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';
@@ -57,7 +58,7 @@ export class Automation {
   public async recategorise(ruleId: string): Promise<number> {
     const rules = await this.repository.rules.listRules();
     const rule = rules.find((candidate) => candidate.id === ruleId);
-    if (!rule?.categoryId) {
+    if (!hasText(rule?.categoryId)) {
       return 0;
     }
     const changes = recategorisedBy({

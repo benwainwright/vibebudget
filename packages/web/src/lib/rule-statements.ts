@@ -7,6 +7,7 @@ import {
   INCOME_CATEGORY_ID,
   formatRuleStatement,
   parseRuleStatement,
+  hasText,
 } from '@budget/core';
 
 type RuleAction = Pick<Rule, 'query' | 'categoryId' | 'transferAccountId' | 'payee' | 'memo'>;
@@ -26,7 +27,7 @@ interface StatementOfInput {
 
 function targetOf({ rule, categories, accounts }: StatementOfInput): RuleStatement['set'] {
   const { categoryId, transferAccountId } = rule;
-  if (transferAccountId && categoryId === TRANSFER_CATEGORY_ID) {
+  if (categoryId === TRANSFER_CATEGORY_ID && hasText(transferAccountId)) {
     return { transfer: accounts.find((account) => account.id === transferAccountId)?.name ?? transferAccountId };
   }
   if (categoryId === null) {
@@ -86,6 +87,7 @@ export function readStatement(input: ReadStatementInput): { ok: true; rule: Rule
   }
   const { set, where } = parsed.statement;
   const found = findTarget(set, input);
-  const rest = { payee: set.payee?.trim() || null, memo: set.memo?.trim() ?? null };
+  const payee = set.payee?.trim();
+  const rest = { payee: hasText(payee) ? payee : null, memo: set.memo?.trim() ?? null };
   return found.ok ? { ok: true, rule: { query: where, ...found.target, ...rest } } : found;
 }

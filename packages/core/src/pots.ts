@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { computeBudget, linesOf } from './budget/compute-budget.ts';
 import type { BudgetInput } from './budget/types.ts';
 import { groupBy } from './collections.ts';
@@ -105,12 +106,12 @@ function categorySources(budget: BudgetInput, month: Month): PotSource[] {
   return budget.categories.flatMap((category) => {
     const potId = potOf(category, budget.groups);
     const line = lines.get(category.id);
-    return potId && line ? { potId, amount: Math.max(line.available, 0), name: category.name } : [];
+    return line && hasText(potId) ? { potId, amount: Math.max(line.available, 0), name: category.name } : [];
   });
 }
 
 function laterSources({ budget, month, laterPotId }: { budget: BudgetInput; month: Month; laterPotId: string | null }): PotSource[] {
-  if (!laterPotId) {
+  if (!hasText(laterPotId)) {
     return [];
   }
   const later = sum(budget.assignments.filter((assignment) => assignment.month > month).map((assignment) => assignment.amount));

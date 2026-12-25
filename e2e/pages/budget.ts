@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { expect, type Locator } from '@playwright/test';
 import { boxOf, middleOf, spot } from './box.ts';
 import { Component } from './component.ts';
@@ -30,7 +31,7 @@ export class BudgetPage extends Component {
   }
 
   public async goto(month?: string) {
-    await this.page.goto(month ? `/budget/${month}` : '/budget');
+    await this.page.goto(hasText(month) ? `/budget/${month}` : '/budget');
   }
 
   public category(name: string): Locator {
@@ -110,7 +111,7 @@ export class BudgetPage extends Component {
     await this.settled();
     await panel.getByRole('button', { name: `Delete ${name}` }).click();
     const popover = this.popover(warning);
-    if (moveTo) {
+    if (hasText(moveTo)) {
       await this.pick({ within: popover, label: 'Move its transactions and money to', name: moveTo });
     }
     await popover.getByRole('button', { name: 'Delete' }).click();
@@ -189,13 +190,13 @@ export class BudgetPage extends Component {
       await dialog.getByText(kind, { exact: true }).click();
     }
     await dialog.getByLabel(kind === 'Custom' ? 'Amount' : 'I need').fill(amount);
-    if (refill) {
+    if (refill === true) {
       await this.pick({ within: dialog, label: 'Next month I want to', name: /^Refill up to/ });
     }
-    if (due) {
+    if (hasText(due)) {
       await dialog.getByLabel('Due on').fill(due);
     }
-    if (once) {
+    if (once === true) {
       await dialog.getByRole('switch', { name: 'Repeat' }).click();
     }
     await dialog.getByRole('button', { name: 'Save target' }).click();

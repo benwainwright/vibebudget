@@ -1,4 +1,4 @@
-import type { ToCategorise } from '@budget/core';
+import { hasText, type ToCategorise } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
 import { Amount } from '#src/components/Amount.tsx';
 import { Muted } from '#src/components/Muted.tsx';
@@ -24,7 +24,7 @@ export function ItemDetails({ item, position, count, accountName }: ItemDetailsP
       </Flex>
       <Flex gap={6} align="center" wrap>
         <Typography.Text>{formatDate(item.date)}</Typography.Text>
-        {accountName && <Muted>· {accountName}</Muted>}
+        {hasText(accountName) && <Muted>· {accountName}</Muted>}
         {item.importId !== null && <Tag>Pending</Tag>}
       </Flex>
       {item.memo && <Muted small>{item.memo}</Muted>}

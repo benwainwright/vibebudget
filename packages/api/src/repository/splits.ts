@@ -1,4 +1,4 @@
-import { sum } from '@budget/core';
+import { sum, hasText } from '@budget/core';
 import { requireOnBooks } from './shared.ts';
 import { type Transaction, SPLIT_CATEGORY_ID, type Split, TRANSFER_CATEGORY_ID } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
@@ -102,7 +102,7 @@ export class SplitsStore {
   private async addPart({ transaction, split, sortOrder }: AddPartInput): Promise<void> {
     const transferAccountId = split.categoryId === TRANSFER_CATEGORY_ID ? split.transferAccountId : null;
     const payee = split.payee || transaction.payee;
-    const transferId = transferAccountId
+    const transferId = hasText(transferAccountId)
       ? await this.repository.transfers.otherSide({ row: transaction, amount: split.amount, payee, toAccountId: transferAccountId })
       : null;
     await this.database

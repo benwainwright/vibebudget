@@ -12,7 +12,7 @@ export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetO
   if (!result.live) {
     return null;
   }
-  if (result.busy) {
+  if (result.busy === true) {
     return { moves: [], error: 'Another pot sync was still moving money' };
   }
   const name = (potId: string) => result.plan?.pots.find((pot) => pot.potId === potId)?.name ?? 'A pot';

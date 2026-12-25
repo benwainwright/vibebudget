@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { valueFor, valueIfKnown } from '#src/lookup.ts';
 import type { SortOrder, TransactionSort } from '#src/types.ts';
 
@@ -166,7 +167,7 @@ function readToken({ text, start, previous, inList }: ReadTokenInput): QueryToke
     return readString(text, start);
   }
   const operator = OPERATOR_TEXTS.find((candidate) => text.startsWith(candidate, start));
-  if (operator) {
+  if (hasText(operator)) {
     return tokenAt({ text, kind: 'operator', start, end: start + operator.length });
   }
   if (char === '!') {

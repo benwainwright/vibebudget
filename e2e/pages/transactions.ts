@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
@@ -35,7 +36,7 @@ export class TransactionsPage extends Component {
   }
 
   public async goto(accountId?: string) {
-    await this.page.goto(accountId ? `/transactions?accountId=${accountId}` : '/transactions');
+    await this.page.goto(hasText(accountId) ? `/transactions?accountId=${accountId}` : '/transactions');
   }
 
   public async typeSearch(text: string) {
@@ -138,7 +139,7 @@ export class TransactionsPage extends Component {
   public async editChosen({ category, tags = [] }: { category?: string; tags?: string[] }) {
     await this.chosen.getByRole('button', { name: 'Edit' }).click();
     const form = this.page.getByRole('form', { name: 'Edit transactions' });
-    if (category) {
+    if (hasText(category)) {
       await form.getByLabel('Category').pressSequentially(category.slice(0, 4));
       await this.option(category).click();
     }
@@ -161,13 +162,13 @@ export class TransactionsPage extends Component {
   public async edit(payee: string, { tags = [], ...change }: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
     await this.menu(payee, 'Edit');
     const form = this.page.getByRole('form', { name: 'Edit transaction' });
-    if (change.payee) {
+    if (hasText(change.payee)) {
       await form.getByLabel('Payee').fill(change.payee);
     }
-    if (change.amount) {
+    if (hasText(change.amount)) {
       await form.getByLabel('Amount').fill(change.amount);
     }
-    if (change.note) {
+    if (hasText(change.note)) {
       await form.getByPlaceholder('Anything you want to remember about this').fill(change.note);
     }
     for (const tag of tags) {
@@ -182,7 +183,7 @@ export class TransactionsPage extends Component {
     await this.menu(payee, 'Split across categories');
     const form = this.page.getByRole('form', { name: 'Split' });
     for (const [index, part] of parts.entries()) {
-      if (part.category) {
+      if (hasText(part.category)) {
         await this.pick({
           within: form.getByTestId(`split-${String(index)}`),
           label: `Category ${String(index + 1)}`,

@@ -1,4 +1,4 @@
-import type { Category } from '@budget/core';
+import { hasText, type Category } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { temporaryId } from '#src/cache/temporary-id.ts';
@@ -48,7 +48,7 @@ export const CATEGORY_CHANGE: OptimisticOptions<CategoryChanges, unknown> = {
 };
 
 export const CATEGORY_REMOVAL: OptimisticOptions<Removal, unknown> = {
-  mutationFn: ({ id, moveTo }) => unwrap(client.categories[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
+  mutationFn: ({ id, moveTo }) => unwrap(client.categories[':id'].$delete({ param: { id }, query: hasText(moveTo) ? { moveTo } : {} })),
   affects: AFFECTED_BY_REMOVALS,
   update: (queryClient, { id }) => {
     changeCategories(queryClient, (data) => ({ ...data, categories: data.categories.filter((category) => category.id !== id) }));
@@ -60,13 +60,13 @@ function moved(categories: readonly Category[], { id, groupId, ids }: CategoryMo
   return categories.map((category) => ({
     ...category,
     sortOrder: order.get(category.id) ?? category.sortOrder,
-    ...(groupId && category.id === id && { groupId }),
+    ...(hasText(groupId) && category.id === id && { groupId }),
   }));
 }
 
 export const CATEGORY_MOVE: OptimisticOptions<CategoryMove, unknown> = {
   mutationFn: async ({ id, groupId, ids }) => {
-    if (groupId) {
+    if (hasText(groupId)) {
       await unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId } }));
     }
     return unwrap(client.categories.order.$put({ json: { ids } }));

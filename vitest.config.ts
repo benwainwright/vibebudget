@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
+const isWholeRun = (process.env['VITEST_SHARD'] ?? '') === '';
+
 export default defineConfig({
   test: {
     projects: ['packages/core', 'packages/api', 'packages/web', 'scripts/validate-change'],
@@ -15,7 +17,7 @@ export default defineConfig({
         '**/src/cli/**',
         '**/*.d.ts',
       ],
-      ...(!process.env['VITEST_SHARD'] && { thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 } }),
+      ...(isWholeRun && { thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 } }),
       reporter: ['text', 'html', 'json-summary'],
     },
   },

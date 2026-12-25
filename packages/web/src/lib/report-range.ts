@@ -9,6 +9,7 @@ import {
   monthOf,
   monthRange,
   yearOf,
+  hasText,
 } from '@budget/core';
 
 export interface ReportRange {
@@ -68,7 +69,7 @@ export function stepRange({ from, to }: ReportRange, direction: -1 | 1): ReportR
 }
 
 export function chosenRange(from: string | null, to: string | null): ReportRange | null {
-  return from && to && isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : null;
+  return hasText(from) && hasText(to) && isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : null;
 }
 
 export function rangeFromParameters(parameters: URLSearchParams, now = new Date()): ReportRange & { preset: RangePreset | null } {

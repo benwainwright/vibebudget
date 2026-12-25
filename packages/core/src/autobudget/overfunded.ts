@@ -1,4 +1,5 @@
 import { monthBalances } from '#src/budget/balances.ts';
+import { hasText } from '#src/text.ts';
 import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { LATE_DAYS } from '#src/matching.ts';
@@ -67,7 +68,7 @@ export function overfunded(input: AutoBudgetInput, nextPayDay: IsoDate | undefin
   const { budget, today } = input;
   const month = monthOf(today);
   const monthEnd = lastDayOfMonthWith(today);
-  const owed = owedUntil(input, nextPayDay && nextPayDay > monthEnd ? addDays(nextPayDay, -1) : monthEnd);
+  const owed = owedUntil(input, hasText(nextPayDay) && nextPayDay > monthEnd ? addDays(nextPayDay, -1) : monthEnd);
   const lines = linesOf(computeBudget({ input: budget, month }));
   const needs = paymentsNeed(input, ownNextMonth({ budget, month, lines }));
   return lines.flatMap((line): OverfundedStep[] => {

@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BankWatch } from '#src/bank-watch/bank-watch.ts';
 import { quietMinute } from '#src/bank-watch/quiet-minute.ts';
@@ -11,7 +12,7 @@ afterEach(() => {
 });
 
 const request = (authorization?: string) =>
-  new Request('http://localhost/api/cron/quick-sync', { headers: authorization ? { authorization } : {} });
+  new Request('http://localhost/api/cron/quick-sync', { headers: hasText(authorization) ? { authorization } : {} });
 
 describe('what the bank held at the last sync', () => {
   const client = new MonzoClient({ clientId: 'id', clientSecret: 'secret', apiUrl: undefined, authUrl: undefined });

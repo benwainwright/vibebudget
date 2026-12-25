@@ -7,6 +7,7 @@ import {
   originalPayee,
   required,
   valueFor,
+  hasText,
 } from '@budget/core';
 
 export const SCHEDULE_OUTCOMES: Record<ScheduleOutcome, string> = {
@@ -36,12 +37,12 @@ interface Facts extends Pick<VerdictInput, 'why' | 'transaction' | 'name'> {
 }
 
 const uncategorised = ({ why, name }: Facts) =>
-  why.automaticCategoryId
+  hasText(why.automaticCategoryId)
     ? `It has no category. The rules and schedules would now give it ${name(why.automaticCategoryId)}: Apply rules on the Rules page fills it in.`
     : 'It has no category: no schedule or rule matches, and its payee had no earlier category when it came in.';
 
 const unexplained = ({ why, name, current }: Facts) =>
-  why.automaticCategoryId
+  hasText(why.automaticCategoryId)
     ? `${current} isn’t what the rules and schedules give it now (${name(why.automaticCategoryId)}): they have changed since it got it. Apply rules on the Rules page changes it.`
     : `No rule or schedule gives it ${current} now. It came from one that has since changed, from a move to or from a savings pot, or was chosen before the app noted who chose a category.`;
 
@@ -62,7 +63,7 @@ export function verdict({ why, transaction, name, accounts }: VerdictInput): str
   const current = name(why.categoryId, transaction.transferAccountId);
   const account = accounts?.find((candidate) => candidate.id === transaction.transferAccountId);
   const spentOn = account?.pot?.spentOn;
-  return spentOn && spentOn === why.categoryId
+  return account && hasText(spentOn) && spentOn === why.categoryId
     ? `Money put in ${account.name} counts as spent on ${current}. You can change that on the pot’s page.`
     : valueFor(VERDICTS, why.source)({ why, transaction, name, current });
 }

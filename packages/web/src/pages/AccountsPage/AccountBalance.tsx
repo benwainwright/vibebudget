@@ -1,3 +1,4 @@
+import { hasContent } from '#src/lib/has-content.ts';
 import type { Account } from '@budget/core';
 import type { ReactNode } from 'react';
 import { Amount } from '#src/components/Amount.tsx';
@@ -13,7 +14,7 @@ export function AccountBalance({ account, children }: AccountBalanceProperties) 
     <>
       <Amount value={account.balance} currency={account.currency} strong />
       <BalanceCheck account={account} />
-      {children && <div style={{ marginTop: 4 }}>{children}</div>}
+      {hasContent(children) && <div style={{ marginTop: 4 }}>{children}</div>}
     </>
   );
 }

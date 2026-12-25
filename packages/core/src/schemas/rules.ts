@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { z } from 'zod';
 import { parseQuery } from '#src/query/parse.ts';
 import { payeeSchema, memoSchema, nameSchema, nullableIdSchema, hasTransferAccount, TRANSFER_NEEDS_ACCOUNT, idSchema } from './fields.ts';
@@ -18,7 +19,7 @@ export const querySchema = z
 
 export const RULE_DOES_NOTHING = 'Choose a category or memo for the rule to set, or a name to rename the payee to';
 
-const rulePayee = payeeSchema.nullable().transform((value) => value || null);
+const rulePayee = payeeSchema.nullable().transform((value) => (hasText(value) ? value : null));
 
 const ruleMemo = memoSchema.nullable();
 

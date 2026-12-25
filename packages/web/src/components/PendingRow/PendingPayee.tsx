@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { PayeeName } from '#src/components/TransactionRow/PayeeName/PayeeName.tsx';
 import { CameAs } from '#src/components/TransactionRow/CameAs.tsx';
@@ -14,12 +15,12 @@ export function PendingPayee({ payment, context }: PendingPayeeProperties) {
       <CameAs item={payment} context={context} />
       <Flex gap={4} wrap>
         <Tag>Pending</Tag>
-        {payment.typedId && (
+        {hasText(payment.typedId) && (
           <Tag color="green" title="Paired with what you typed in, which it becomes when it settles">
             Typed in
           </Tag>
         )}
-        {payment.recurringId && <ScheduleTag id={payment.recurringId} name={context.scheduleName.get(payment.recurringId)} />}
+        {hasText(payment.recurringId) && <ScheduleTag id={payment.recurringId} name={context.scheduleName.get(payment.recurringId)} />}
       </Flex>
     </td>
   );

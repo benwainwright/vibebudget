@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { useTransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
 import { clause } from '#src/lib/search-link.ts';
@@ -15,7 +16,7 @@ export function useRowContext({ accountId, known, list, picked, pick, showBalanc
   const actions = useTransactionActions();
   const { names, ...lists } = known;
   return {
-    showAccount: !accountId,
+    showAccount: !hasText(accountId),
     showBalance,
     ...lists,
     accountName: names.accounts,

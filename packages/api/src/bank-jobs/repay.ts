@@ -19,7 +19,7 @@ export async function repayFromPot({ pots, accountId, importedTransaction: { imp
     if (!result) {
       return;
     }
-    const outcome = result.busy ? 'Didn’t repay a payment: another pot sync was still going' : 'Repaid a payment from its pot';
+    const outcome = result.busy === true ? 'Didn’t repay a payment: another pot sync was still going' : 'Repaid a payment from its pot';
     logEvent({ area: 'pots', message: outcome, details: { ...about, moves: movesIn(result) } });
   } catch (error) {
     logEvent({ area: 'pots', message: 'Couldn’t repay a payment from its pot', details: { ...about, error: messageOf(error) } });

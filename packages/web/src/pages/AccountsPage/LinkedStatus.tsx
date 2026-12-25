@@ -1,4 +1,4 @@
-import type { Account } from '@budget/core';
+import { hasText, type Account } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from './BalanceCheck/BalanceCheck.tsx';
@@ -14,10 +14,10 @@ export function LinkedStatus({ accountId, bank }: LinkedStatusProperties) {
   return (
     <Flex vertical align="flex-start">
       <Typography.Text>Monzo</Typography.Text>
-      <Muted small>{bank.lastSyncedAt ? `Synced ${new Date(bank.lastSyncedAt).toLocaleString('en-GB')}` : 'Not synced yet'}</Muted>
+      <Muted small>{hasText(bank.lastSyncedAt) ? `Synced ${new Date(bank.lastSyncedAt).toLocaleString('en-GB')}` : 'Not synced yet'}</Muted>
       <WebhookStatusLine accountId={accountId} />
       {isExpired && <Tag color="orange">Reconnect needed</Tag>}
-      {!isExpired && bank.accessExpiresAt && <Muted small>Reconnect by {formatDate(bank.accessExpiresAt)}</Muted>}
+      {!isExpired && hasText(bank.accessExpiresAt) && <Muted small>Reconnect by {formatDate(bank.accessExpiresAt)}</Muted>}
     </Flex>
   );
 }

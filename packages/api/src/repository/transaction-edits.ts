@@ -14,6 +14,7 @@ import {
   TRANSFER_PAYEE_FIXED,
   type BulkEditInput,
   type BulkResult,
+  hasText,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { id, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './shared.ts';
@@ -60,7 +61,7 @@ export class TransactionEditsStore {
     const { transferAccountId, ...fields } = input;
     await this.repository.accounts.getAccount(fields.accountId);
     await this.repository.categories.requireCategory(fields.categoryId, true);
-    if (transferAccountId) {
+    if (hasText(transferAccountId)) {
       await this.repository.accounts.requireTransferAccount(fields.accountId, transferAccountId);
     }
     const [row] = (await this.database
@@ -73,7 +74,7 @@ export class TransactionEditsStore {
         source: 'manual',
       })
       .returning()) as [TransactionRow];
-    if (!transferAccountId) {
+    if (!hasText(transferAccountId)) {
       return toTransaction(row);
     }
     await this.repository.transfers.makeTransfer(row.id, transferAccountId);
@@ -95,7 +96,7 @@ export class TransactionEditsStore {
       await this.repository.transfers.breakTransfer(current);
     }
     await this.save(transactionId, { ...fields, ...chosenByHand(current, changes) });
-    if (transferAccountId) {
+    if (hasText(transferAccountId)) {
       await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
     } else if (!isStopsTransfer) {
       await this.updateOtherSide(current, fields);
@@ -111,7 +112,7 @@ export class TransactionEditsStore {
         return;
       }
       const { tags } = await this.repository.transactions.transactionRow(transactionId);
-      const kept = tags.filter((tag) => !removeTags?.includes(tag));
+      const kept = tags.filter((tag) => removeTags?.includes(tag) !== true);
       await this.updateTransaction(transactionId, { ...changes, tags: [...new Set([...kept, ...(addTags ?? [])])] });
     });
   }
@@ -144,10 +145,10 @@ export class TransactionEditsStore {
 
   private async requireCanChange(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
     const { categoryId, transferAccountId, amount } = changes;
-    if (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId && current.transferAccountId === null) {
+    if (categoryId === TRANSFER_CATEGORY_ID && !hasText(transferAccountId) && current.transferAccountId === null) {
       throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
     }
-    if (transferAccountId) {
+    if (hasText(transferAccountId)) {
       requireOnBooks(current);
       await this.repository.accounts.requireTransferAccount(current.accountId, transferAccountId);
     }

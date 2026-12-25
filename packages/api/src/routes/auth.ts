@@ -1,4 +1,4 @@
-import { MS_PER_MINUTE, loginSchema } from '@budget/core';
+import { MS_PER_MINUTE, loginSchema, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { createSessionToken } from '#src/auth.ts';
@@ -9,7 +9,10 @@ export const SIGN_IN_ATTEMPTS = 10;
 const SIGN_IN_WINDOW_MINUTES = 15;
 export const SIGN_IN_WINDOW_MS = SIGN_IN_WINDOW_MINUTES * MS_PER_MINUTE;
 
-const clientAddress = (forwarded: string | undefined) => forwarded?.split(',', 1)[0]?.trim() || 'unknown';
+function clientAddress(forwarded: string | undefined): string {
+  const nearest = forwarded?.split(',', 1)[0]?.trim();
+  return hasText(nearest) ? nearest : 'unknown';
+}
 
 class SignInLimiter {
   private readonly failures = new Map<string, number[]>();

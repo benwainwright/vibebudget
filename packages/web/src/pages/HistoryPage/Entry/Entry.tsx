@@ -1,3 +1,5 @@
+import { hasContent } from '#src/lib/has-content.ts';
+import { hasText } from '@budget/core';
 import styles from './Entry.module.css';
 import { Typography } from 'antd';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
@@ -15,27 +17,28 @@ interface EntryProperties {
 
 export function Entry({ entry, open, onToggle }: EntryProperties) {
   const { icon, title, more, tag, details } = describe(entry);
+  const hasDetails = hasContent(details);
   const row = (
     <>
       <span className={styles['historyIcon']}>{icon}</span>
       <span className={styles['historyWhat']}>
         <Typography.Text strong={entry.kind === 'auto'}>{title}</Typography.Text>
-        <Muted small>{[TIME.format(new Date(entry.at)), ...(more ? [more] : [])].join('. ')}.</Muted>
+        <Muted small>{[TIME.format(new Date(entry.at)), ...(hasText(more) ? [more] : [])].join('. ')}.</Muted>
       </span>
       {tag}
-      {details && (open ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />)}
+      {hasDetails && (open ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />)}
     </>
   );
   return (
     <li>
-      {details ? (
+      {hasDetails ? (
         <button type="button" className={styles['historyRow']} aria-expanded={open} onClick={onToggle}>
           {row}
         </button>
       ) : (
         <div className={styles['historyRow']}>{row}</div>
       )}
-      {details && open && <div className={styles['historyDetails']}>{details}</div>}
+      {hasDetails && open && <div className={styles['historyDetails']}>{details}</div>}
     </li>
   );
 }

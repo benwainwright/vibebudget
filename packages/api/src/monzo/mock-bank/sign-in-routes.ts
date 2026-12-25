@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { MockSignIn } from './mock-sign-in.ts';
@@ -5,7 +6,7 @@ import type { MockSignIn } from './mock-sign-in.ts';
 function answerSignIn(context: Context, signIn: MockSignIn): URL {
   const redirect = new URL(context.req.query('redirect_uri') as string);
   redirect.searchParams.set('state', context.req.query('state') as string);
-  if (context.req.query('deny')) {
+  if (hasText(context.req.query('deny'))) {
     redirect.searchParams.set('error', 'access_denied');
     redirect.searchParams.set('error_description', 'You declined access in Monzo');
   } else {

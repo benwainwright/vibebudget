@@ -26,7 +26,7 @@ async function pay({ name, amount, pending = false }: { name: string; amount: st
 
 const holiday = async () => {
   const accountsResult = await accounts();
-  return accountsResult.find((candidate) => candidate.pot && candidate.name === 'Holiday')!;
+  return accountsResult.find((candidate) => Boolean(candidate.pot) && candidate.name === 'Holiday')!;
 };
 
 const ledger = async () => {

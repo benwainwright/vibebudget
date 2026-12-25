@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { messageOf } from '#src/errors.ts';
 import { logEvent } from '#src/log.ts';
 import { mapTransaction } from '#src/monzo/mapping.ts';
@@ -101,7 +102,7 @@ export class WebhookRecorder {
   }
 
   private async leaveOut({ account, data, type }: LeaveOutInput): Promise<WebhookOutcome> {
-    if (data.id) {
+    if (hasText(data.id)) {
       await this.context.repository.pending.removePending(account.id, data.id);
     }
     logEvent({ area: 'webhook', message: 'Ignored: a transaction the app leaves out', details: { type, ...loggedDetails(data) } });

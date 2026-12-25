@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import type { Minor } from '#src/money.ts';
@@ -80,7 +81,7 @@ export class AutoBudgetPlan {
     while (start !== undefined && this.unassigned.hasAny() && this.periods.length < maxPeriods) {
       const from: IsoDate = start;
       const next = payDays.find((day) => day > from);
-      const end = next ? addDays(next, -1) : lastDayOfMonthWith(from);
+      const end = hasText(next) ? addDays(next, -1) : lastDayOfMonthWith(from);
       const period = { start: from, end, month: periodMonth(from, end) };
       this.periods.push(period);
       this.fundBills(period);

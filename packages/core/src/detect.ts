@@ -1,3 +1,5 @@
+import { firstDifference } from '#src/collections.ts';
+import { hasText } from '#src/text.ts';
 import { valueFor } from './lookup.ts';
 import { addPeriod, toleranceDays, type NamedFrequency, type RecurringTransaction } from './matching.ts';
 import { addToTotal, groupBy } from './collections.ts';
@@ -91,7 +93,7 @@ function byAmount(transactions: readonly Transaction[]): Transaction[][] {
 function mostCommonCategory(payments: readonly Transaction[]): string | null {
   const counts = new Map<string, number>();
   for (const { categoryId } of payments) {
-    if (categoryId && categoryId !== SPLIT_CATEGORY_ID) {
+    if (categoryId !== SPLIT_CATEGORY_ID && hasText(categoryId)) {
       addToTotal({ totals: counts, key: categoryId, amount: 1 });
     }
   }
@@ -207,8 +209,7 @@ export function findSchedules({
   return [...byPayee]
     .flatMap(([key, payments]) => suggestForPayee({ payee: key.slice(1), payments, today }))
     .filter((suggestion) => !dismissed.includes(suggestion.key) && !isCovered(suggestion))
-    .toSorted(
-      (first, second) =>
-        second.lastDate.localeCompare(first.lastDate) || second.count - first.count || first.name.localeCompare(second.name),
+    .toSorted((first, second) =>
+      firstDifference(second.lastDate.localeCompare(first.lastDate), second.count - first.count, first.name.localeCompare(second.name)),
     );
 }

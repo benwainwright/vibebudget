@@ -1,4 +1,4 @@
-import type { Transaction } from '@budget/core';
+import { hasText, type Transaction } from '@budget/core';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { TransactionFilters } from '#src/queries/transaction-filters.ts';
 
@@ -12,7 +12,7 @@ interface TransactionPage {
 type TransactionPages = InfiniteData<TransactionPage, string | null>;
 
 function isListedWith(transaction: Transaction, filters: TransactionFilters): boolean {
-  return !filters.accountId || transaction.accountId === filters.accountId;
+  return !hasText(filters.accountId) || transaction.accountId === filters.accountId;
 }
 
 function eachTransactionList(queryClient: QueryClient, change: (pages: TransactionPages, filters: TransactionFilters) => TransactionPages) {

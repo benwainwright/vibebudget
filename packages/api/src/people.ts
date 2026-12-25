@@ -1,4 +1,4 @@
-import type { Me, User } from '@budget/core';
+import { hasText, type Me, type User } from '@budget/core';
 import { asc, eq, sql } from 'drizzle-orm';
 import { OWNER_ID, areSecretsEqual } from './auth.ts';
 import { budgetSchemaName, dropBudget } from './db/budget-schema.ts';
@@ -120,8 +120,8 @@ export class People {
   }
 
   public monzoClientOf(person: Person): MonzoCredentials | null {
-    const opened = person.monzoClient && this.seal.open(person.monzoClient);
-    return opened ? (JSON.parse(opened) as MonzoCredentials) : null;
+    const opened = hasText(person.monzoClient) ? this.seal.open(person.monzoClient) : null;
+    return hasText(opened) ? (JSON.parse(opened) as MonzoCredentials) : null;
   }
 
   public budgetOf(person: Person): string | null {

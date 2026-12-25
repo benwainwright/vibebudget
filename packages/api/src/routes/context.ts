@@ -57,5 +57,5 @@ export const appAddress = (dependencies: AppDependencies, context: Context) =>
   dependencies.publicUrl ?? publicUrl(context.req.url, context.req.header('x-forwarded-proto'));
 
 export function bearer(header: string | undefined): string {
-  return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
+  return header?.startsWith('Bearer ') === true ? header.slice('Bearer '.length) : '';
 }

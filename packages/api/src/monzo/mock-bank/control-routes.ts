@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { MonzoPot } from '#src/monzo/types.ts';
@@ -26,7 +27,7 @@ function payFromPot(monzo: MockMonzo, { potId, listMove, amount }: PaymentReques
     return;
   }
   pot.balance += inPence(amount);
-  if (listMove) {
+  if (listMove === true) {
     monzo.addPotMove(pot, inPence(amount));
   } else {
     monzo.takeFromBalance(inPence(amount));
@@ -37,12 +38,12 @@ function pay(monzo: MockMonzo, payment: PaymentRequest) {
   const { amount, name, date, potId, pending } = payment;
   payFromPot(monzo, payment);
   return monzo.add({
-    created: date ? `${date}T12:00:00.000Z` : monzo.daysFromNow(0),
+    created: hasText(date) ? `${date}T12:00:00.000Z` : monzo.daysFromNow(0),
     amount: inPence(amount),
     description: name.toUpperCase(),
     merchant: { name },
-    ...(potId && { scheme: 'bacs', metadata: { pot_id: potId } }),
-    ...(pending && { settled: '' }),
+    ...(hasText(potId) && { scheme: 'bacs', metadata: { pot_id: potId } }),
+    ...(pending === true && { settled: '' }),
   });
 }
 

@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { isRecognised, type Matchable, type RecurringTransaction, type Rule } from './matching.ts';
 import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
 import { SPLIT_CATEGORY_ID } from './types.ts';
@@ -52,7 +53,7 @@ function scheduleOutcome(index: number, categoryId: string | null): ScheduleOutc
   if (index > 0) {
     return 'earlier-schedule';
   }
-  return categoryId ? 'sets-category' : 'links-only';
+  return hasText(categoryId) ? 'sets-category' : 'links-only';
 }
 
 function scheduleSteps(matching: readonly RecurringTransaction[]): ScheduleStep[] {
@@ -86,7 +87,7 @@ function ruleOutcome({ rule, transaction, scheduleCategory, setter }: RuleOutcom
   if (rule.transferAccountId === transaction.accountId) {
     return 'same-account';
   }
-  if (scheduleCategory) {
+  if (hasText(scheduleCategory)) {
     return 'schedule-first';
   }
   return rule === setter ? 'sets-category' : 'earlier-rule';
@@ -167,7 +168,7 @@ export function explainCategory({
   const first = matchingSchedules[0];
   const scheduleCategory = first?.categoryId ?? null;
   const matchingRules = rules.filter((rule) => isQueryTextMatch({ text: rule.query, item: transaction, names }));
-  const setter = scheduleCategory ? undefined : matchingRules.find((rule) => canSetCategory(rule, transaction));
+  const setter = hasText(scheduleCategory) ? undefined : matchingRules.find((rule) => canSetCategory(rule, transaction));
   const automaticCategoryId = scheduleCategory ?? setter?.categoryId ?? null;
   return {
     categoryId: transaction.categoryId,
@@ -179,7 +180,7 @@ export function explainCategory({
     source: sourceOf({
       explainable: transaction,
       automaticCategoryId,
-      automaticSource: scheduleCategory ? 'schedule' : 'rule',
+      automaticSource: hasText(scheduleCategory) ? 'schedule' : 'rule',
       payeeCategoryId,
     }),
   };

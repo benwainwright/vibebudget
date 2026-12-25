@@ -1,4 +1,4 @@
-import type { Category, RecurringSummary } from '@budget/core';
+import { hasText, type Category, type RecurringSummary } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
 import { Amount } from '#src/components/Amount.tsx';
 import { QueryText } from '#src/components/QueryText/QueryText.tsx';
@@ -18,7 +18,7 @@ export function ScheduleName({ series, categories }: ScheduleNameProperties) {
         <Tag>{frequencyLabel(series.frequency)}</Tag>
         {series.isSalary && <Tag color="green">Salary</Tag>}
         {series.amount !== null && <Amount value={series.amount} />}
-        {categoryId && <Tag color="blue">{categoryName({ categoryId, categories })}</Tag>}
+        {hasText(categoryId) && <Tag color="blue">{categoryName({ categoryId, categories })}</Tag>}
       </Flex>
       <div>
         <QueryText query={series.query} />

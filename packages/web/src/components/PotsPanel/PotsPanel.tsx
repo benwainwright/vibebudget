@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { PotControls } from './PotControls.tsx';
 
 import { usePotsPanel } from './usePotsPanel.ts';
@@ -15,7 +16,7 @@ export function PotsPanel() {
   return (
     <Card data-testid="pots">
       <Flex vertical gap={12}>
-        {accountId && (
+        {hasText(accountId) && (
           <div>
             <Tag color={enabled ? 'green' : 'default'}>{enabled ? 'Moving money' : 'Preview only'}</Tag>
           </div>

@@ -1,3 +1,5 @@
+import { firstDifference } from '#src/collections.ts';
+import { hasText } from '#src/text.ts';
 import { isSnoozed, ruleFrom, targetIn } from '#src/budget/target-in.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '#src/matching.ts';
@@ -59,7 +61,7 @@ function lastPaymentByCategory(input: ForecastInput, to: IsoDate): Map<string, I
       continue;
     }
     const last = lastPaymentDate({ schedule, paid: paidDatesOf(input, schedule), today: input.today, to });
-    if (last) {
+    if (hasText(last)) {
       until.set(schedule.categoryId, later(last, until.get(schedule.categoryId) ?? ''));
     }
   }
@@ -151,8 +153,7 @@ export function planUntil(input: ForecastInput, to: IsoDate): Planned[] {
     plannedTargets({ budget, days: { month, start: later(`${month}-01`, today), end: earlier(lastDayOf(month), to) }, scheduledUntil }),
   );
 
-  return [...plannedPayments(input, to), ...targets].toSorted(
-    (first, second) =>
-      first.date.localeCompare(second.date) || orderInDay(first) - orderInDay(second) || first.name.localeCompare(second.name),
+  return [...plannedPayments(input, to), ...targets].toSorted((first, second) =>
+    firstDifference(first.date.localeCompare(second.date), orderInDay(first) - orderInDay(second), first.name.localeCompare(second.name)),
   );
 }

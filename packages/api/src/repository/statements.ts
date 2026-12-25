@@ -1,4 +1,4 @@
-import { sum, type IsoDate, type Minor, valueIfKnown } from '@budget/core';
+import { sum, type IsoDate, type Minor, valueIfKnown, hasText } from '@budget/core';
 import { type StatementRow, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { eq, and } from 'drizzle-orm';
@@ -121,7 +121,7 @@ export class StatementsStore {
   private async earlierPotsAccount(accountId: string): Promise<string> {
     const known = (await this.repository.settings.getSetting<Record<string, string>>(EARLIER_POTS)) ?? {};
     const knownId = valueIfKnown(known, accountId);
-    if (knownId) {
+    if (hasText(knownId)) {
       return knownId;
     }
     const { name, currency } = await this.repository.accounts.getAccount(accountId);

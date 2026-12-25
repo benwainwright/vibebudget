@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import type { Outcome } from '#src/auto-budget/types.ts';
 import { Typography, Alert } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
@@ -13,11 +14,11 @@ export function PotMoves({ pots }: PotMovesProperties) {
       <Typography.Title level={4} style={{ fontSize: 15 }}>
         Then it moved money between pots
       </Typography.Title>
-      {pots.error && <Alert type="warning" title={`Couldn’t move money between pots: ${pots.error}`} />}
-      {!pots.error && pots.moves.length === 0 && <Muted small>The pots already held the right amounts.</Muted>}
+      {hasText(pots.error) && <Alert type="warning" title={`Couldn’t move money between pots: ${pots.error}`} />}
+      {!hasText(pots.error) && pots.moves.length === 0 && <Muted small>The pots already held the right amounts.</Muted>}
       {pots.moves.map((move, index) => {
         const what = `${money(Math.abs(move.amount))} ${move.amount > 0 ? 'into' : 'out of'} ${move.name}`;
-        return <div key={index}>{move.error ? `Couldn’t move ${what}: ${move.error}` : what}</div>;
+        return <div key={index}>{hasText(move.error) ? `Couldn’t move ${what}: ${move.error}` : what}</div>;
       })}
     </section>
   );

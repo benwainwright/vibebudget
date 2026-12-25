@@ -45,8 +45,8 @@ const isPaidBy = (bill: ImportedTransaction, move: ImportedTransaction): boolean
 
 export function potMoves({ fetched, pots, covered = new Set(), billsFrom = '' }: PotMovesInput): ImportedTransaction[] {
   const throughPots = fetched.filter((transaction) => pots.has(transaction.potId as string));
-  const moves = throughPots.filter((transaction) => transaction.potTransfer);
-  const bills = throughPots.filter((transaction) => !transaction.potTransfer && !covered.has(fromPotId(transaction.importId)));
+  const moves = throughPots.filter((transaction) => transaction.potTransfer === true);
+  const bills = throughPots.filter((transaction) => transaction.potTransfer !== true && !covered.has(fromPotId(transaction.importId)));
   const { rest: unpaid } = claimEach({
     arrived: bills,
     waiting: moves,

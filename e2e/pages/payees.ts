@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
@@ -36,7 +37,7 @@ export class PayeesPage extends Component {
 
   public async notTheSame(name: string, leaveOut?: string) {
     await this.suggestion(name)
-      .getByRole('button', { name: leaveOut ? `Leave ${leaveOut} out` : 'Not the same' })
+      .getByRole('button', { name: hasText(leaveOut) ? `Leave ${leaveOut} out` : 'Not the same' })
       .click();
   }
 

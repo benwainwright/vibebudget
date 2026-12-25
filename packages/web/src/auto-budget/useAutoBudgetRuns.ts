@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
@@ -19,11 +20,11 @@ export function useAutoBudgetRuns() {
   const runs = useQuery({
     queryKey: ['auto-budget-runs'],
     queryFn: autoBudgetRunsRequest,
-    refetchInterval: (query) => (query.state.data?.running ? RUNNING_POLL_MS : false),
+    refetchInterval: (query) => (query.state.data?.running === true ? RUNNING_POLL_MS : false),
   });
   const newest = runs.data?.runs.find((run) => run.status !== 'running')?.id;
   useEffect(() => {
-    if (!newest) {
+    if (!hasText(newest)) {
       return;
     }
     const known = localStorage.getItem(LAST_RUN_KEY);

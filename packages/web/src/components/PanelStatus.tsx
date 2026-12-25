@@ -9,7 +9,7 @@ export function PanelStatus({ error, missing }: PanelStatusProperties) {
   if (error) {
     return <Alert type="error" title={error.message} />;
   }
-  if (missing) {
+  if (missing === true) {
     return <Alert type="warning" title="That category no longer exists." />;
   }
   return <Skeleton active />;

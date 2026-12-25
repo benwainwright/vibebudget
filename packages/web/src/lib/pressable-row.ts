@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import type { MouseEvent } from 'react';
 
 const CONTROLS = 'a, button, input, label, .ant-select';
@@ -9,7 +10,7 @@ export function pressableRow(onPress: () => void, except?: string) {
       const target = event.target as Element;
       if (
         !event.currentTarget.contains(target) ||
-        target.closest(except ? `${CONTROLS}, ${except}` : CONTROLS) ||
+        target.closest(hasText(except) ? `${CONTROLS}, ${except}` : CONTROLS) ||
         String(getSelection()) !== ''
       ) {
         return;

@@ -1,4 +1,4 @@
-import type { RecurringSummary } from '@budget/core';
+import { hasText, type RecurringSummary } from '@budget/core';
 import { Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { LastSeen } from './LastSeen.tsx';
@@ -15,7 +15,7 @@ export function NarrowDetails({ series, schedules }: NarrowDetailsProperties) {
   return (
     <Flex gap={16} wrap align="end" style={{ marginTop: 6 }}>
       <LastSeen series={series} />
-      {series.nextDue && (
+      {hasText(series.nextDue) && (
         <div>
           <Muted small>Next due</Muted>
           <NextDue series={series} today={schedules.today} />

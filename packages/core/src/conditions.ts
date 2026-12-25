@@ -111,7 +111,7 @@ export function conditionsToQuery(conditions: readonly Condition[], accountName:
     group
       .map((condition) => {
         const clause = conditionClause(condition, accountName);
-        if (!condition.not) {
+        if (condition.not !== true) {
           return clause;
         }
         return clause.includes(' ') && !clause.startsWith('(') && / (and|or) /.test(clause) ? `not (${clause})` : `not ${clause}`;

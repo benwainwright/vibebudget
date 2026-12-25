@@ -149,7 +149,7 @@ test('shows a day’s moves in and out of a pot as one entry, unless that’s tu
   const { app, api } = prepared();
   const { pot } = app;
   const accounts = await api.call<{ id: string; name: string; pot: { accountId: string } | null }[]>({ method: 'GET', path: '/accounts' });
-  const holiday = accounts.find((account) => account.pot && account.name === 'Holiday');
+  const holiday = accounts.find((account) => Boolean(account.pot) && account.name === 'Holiday');
   const parent = holiday?.pot?.accountId as string;
   const moves = await Array.fromAsync([-8, 3], (amount) =>
     api.transaction({ accountId: parent, payee: '', amount, fields: { categoryId: 'transfer', transferAccountId: holiday?.id } }),

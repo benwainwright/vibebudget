@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockApi, renderApp, type ApiRequest } from './support/harness.tsx';
@@ -131,7 +132,7 @@ describe('history', () => {
       if (query.get('show') === 'budget') {
         return { entries: [], next: null };
       }
-      if (query.get('beforeId')) {
+      if (hasText(query.get('beforeId'))) {
         return { entries: [pot({ id: 'p2', at: '2026-12-14T14:00:00Z', amount: 100 })], next: null };
       }
       return { entries: [pot({ id: 'p1', at: '2026-12-14T15:00:00Z', amount: 200 })], next };

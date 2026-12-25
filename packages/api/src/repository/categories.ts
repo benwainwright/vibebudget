@@ -1,4 +1,11 @@
-import { type CategoryGroup, type UpdateGroupInput, type Category, type UpdateCategoryInput, RESERVED_CATEGORY_IDS } from '@budget/core';
+import {
+  type CategoryGroup,
+  type UpdateGroupInput,
+  type Category,
+  type UpdateCategoryInput,
+  RESERVED_CATEGORY_IDS,
+  hasText,
+} from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq } from 'drizzle-orm';
 import { id } from './shared.ts';
@@ -40,7 +47,7 @@ export class CategoriesStore {
       .select({ id: schema.categories.id })
       .from(schema.categories)
       .where(eq(schema.categories.groupId, groupId));
-    if (moveTo && categories.some((category) => category.id === moveTo)) {
+    if (hasText(moveTo) && categories.some((category) => category.id === moveTo)) {
       throw new BadRequestError('Move the money to a category outside the group you’re deleting');
     }
     for (const category of categories) {
@@ -71,7 +78,7 @@ export class CategoriesStore {
   }
 
   public async updateCategory(categoryId: string, changes: UpdateCategoryInput): Promise<Category> {
-    if (changes.groupId) {
+    if (hasText(changes.groupId)) {
       await this.requireGroup(changes.groupId);
     }
     await this.repository.pots.requirePotToHold(changes.potId);

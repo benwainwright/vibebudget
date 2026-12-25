@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { areSecretsEqual } from '#src/auth.ts';
 import { bearer } from '#src/routes/context.ts';
 import type { BankWatch } from './bank-watch.ts';
@@ -13,7 +14,7 @@ interface QuietMinuteInput {
 export async function quietMinute({ request, cronSecret, watch }: QuietMinuteInput): Promise<Response | null> {
   if (
     !watch ||
-    !cronSecret ||
+    !hasText(cronSecret) ||
     new URL(request.url).pathname !== QUICK_SYNC_PATH ||
     !areSecretsEqual(bearer(request.headers.get('authorization') ?? undefined), cronSecret)
   ) {

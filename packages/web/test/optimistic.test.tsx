@@ -1,4 +1,4 @@
-import { type Transaction, inTextOrder } from '@budget/core';
+import { type Transaction, inTextOrder, hasText } from '@budget/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -297,7 +297,7 @@ describe('optimistic writes', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/transactions': (request: { query: URLSearchParams }) =>
-        request.query.get('cursor')
+        hasText(request.query.get('cursor'))
           ? page([tx({ id: 'Second', date: '2026-11-01' })])
           : page([tx({ id: 'First', date: '2026-12-01' })], 'next'),
     });

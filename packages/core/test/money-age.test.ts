@@ -36,7 +36,7 @@ const age = ({
   categoryId?: string;
 }) => {
   const spent = ages.spend({ categoryId, date, amount, onHand });
-  return [spent.amount, spent.amount && spent.pennyDays / spent.amount];
+  return [spent.amount, spent.amount === 0 ? 0 : spent.pennyDays / spent.amount];
 };
 
 const of = ({ assigned, budgeted = [] }: { assigned: Record<string, number>; budgeted?: Budgeted[] }) =>

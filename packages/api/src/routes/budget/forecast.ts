@@ -9,6 +9,7 @@ import {
   onHand,
   type ForecastInput,
   type IsoDate,
+  hasText,
 } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -24,7 +25,7 @@ const BUDGETED_MONTHS = 3;
 type ForecastQuery = z.infer<typeof forecastQuerySchema>;
 
 function requireWithinReach(to: IsoDate | undefined, today: IsoDate): void {
-  if (!to || monthOf(to) <= addMonths(monthOf(today), MAX_FORECAST_MONTHS)) {
+  if (!hasText(to) || monthOf(to) <= addMonths(monthOf(today), MAX_FORECAST_MONTHS)) {
     return;
   }
   throw new BadRequestError(`A forecast looks at most ${String(MAX_FORECAST_MONTHS / MONTHS_PER_YEAR)} years ahead`);
@@ -48,7 +49,7 @@ async function readForecastInput({
     repository.accounts.budgetChangesSince(`${addMonths(month, -1)}-01`),
     repository.history.budgetedSince(addMonths(month, -BUDGETED_MONTHS)),
   ]);
-  const between = from && to ? { from, to } : undefined;
+  const between = hasText(from) && hasText(to) ? { from, to } : undefined;
   return { today, months, between, opening: onHand(accounts), recurring, matches, budget: input, recent, budgeted };
 }
 
@@ -58,7 +59,7 @@ export function forecastRoutes({ repository, today: readToday }: AppContext) {
     const today = readToday();
     requireWithinReach(query.to, today);
     const [scenario, real] = await Promise.all([
-      query.scenario ? repository.scenarios.getScenario(query.scenario) : null,
+      hasText(query.scenario) ? repository.scenarios.getScenario(query.scenario) : null,
       readForecastInput({ repository, forecastQuery: query, today }),
     ]);
     return request.json(forecast(scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real), HttpStatus.Ok);

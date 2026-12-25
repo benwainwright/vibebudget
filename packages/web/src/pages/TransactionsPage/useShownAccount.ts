@@ -1,4 +1,4 @@
-import type { Account } from '@budget/core';
+import { hasText, type Account } from '@budget/core';
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { SEARCH_PARAMETER } from '#src/queries/transaction-filters.ts';
@@ -17,7 +17,7 @@ export function useShownAccount(pot: string | undefined) {
   const isNarrowed = pot !== undefined || isNarrowedBy(parameters);
   const firstAccount = isNarrowed ? undefined : accounts.data?.find((account) => isMain(account))?.id;
   useEffect(() => {
-    if (!firstAccount) {
+    if (!hasText(firstAccount)) {
       return;
     }
     const next = new URLSearchParams(parameters);

@@ -1,3 +1,4 @@
+import { hasContent } from '#src/lib/has-content.ts';
 import { type ReactNode, useId } from 'react';
 import { Switch } from 'antd';
 import { definedOnly } from '@budget/core';
@@ -18,7 +19,7 @@ export function SwitchField({ label, description, checked, onChange, disabled }:
       <Switch id={id} checked={checked} {...definedOnly({ disabled })} onChange={onChange} style={{ marginTop: 2 }} />
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <label htmlFor={id}>{label}</label>
-        {description && <Muted small>{description}</Muted>}
+        {hasContent(description) && <Muted small>{description}</Muted>}
       </div>
     </div>
   );

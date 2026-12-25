@@ -9,6 +9,7 @@ import {
   TRANSFER_CATEGORY_ID,
   INCOME_CATEGORY_ID,
   type Split,
+  hasText,
 } from '@budget/core';
 
 export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
@@ -62,7 +63,7 @@ export const splitNames = ({ splits, categories, accounts }: SplitNamesInput) =>
     .map(
       (part) =>
         categoryName({
-          categoryId: part.transferAccountId ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}` : part.categoryId,
+          categoryId: hasText(part.transferAccountId) ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}` : part.categoryId,
           categories,
           accounts,
         }) + (part.payee ? ` (${part.payee})` : ''),

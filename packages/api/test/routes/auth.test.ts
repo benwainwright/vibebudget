@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '#src/app.ts';
 import { NOW } from '#test/support/now.ts';
@@ -6,7 +7,7 @@ import { testApp } from '#test/support/review-fixes-fixtures.ts';
 const login = (password: string, address?: string) =>
   testApp.app.request('/api/auth/login', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(address && { 'x-forwarded-for': `${address}, 10.0.0.1` }) },
+    headers: { 'content-type': 'application/json', ...(hasText(address) && { 'x-forwarded-for': `${address}, 10.0.0.1` }) },
     body: JSON.stringify({ password }),
   });
 

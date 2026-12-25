@@ -1,4 +1,4 @@
-import { sum, type Minor } from '@budget/core';
+import { sum, type Minor, hasText, firstDifference } from '@budget/core';
 import { claimEach } from './claim-each.ts';
 import { SHOWN_PAIR_OPTIONS, sameAccountFirst } from './pair-order.ts';
 import {
@@ -51,7 +51,7 @@ function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
     memo: typed.memo || bank.memo,
     recurringId: typed.recurringId ?? bank.recurringId ?? null,
     potId: bank.potId ?? null,
-    ...(typed.categoryId === null && !bank.transferAccountId && { categoryId, categoryByHand }),
+    ...(typed.categoryId === null && !hasText(bank.transferAccountId) && { categoryId, categoryByHand }),
     awaitingBank: false,
     pendingImportId: null,
     paired: true,
@@ -119,7 +119,9 @@ export class TypedInStore {
     const typed = await this.awaitingRow(typedId);
     const options = await this.pairable({ typedId, from: addDays(typed.date, -PAIR_PICK_DAYS), to: addDays(typed.date, PAIR_PICK_DAYS) });
     return options
-      .toSorted((first, second) => sameAccountFirst({ typed, first, second }) || pairDistance(typed, first) - pairDistance(typed, second))
+      .toSorted((first, second) =>
+        firstDifference(sameAccountFirst({ typed, first, second }), pairDistance(typed, first) - pairDistance(typed, second)),
+      )
       .slice(0, SHOWN_PAIR_OPTIONS)
       .map((row) => toTransaction(row));
   }

@@ -1,4 +1,4 @@
-import type { HistoryShow, HistoryCursor } from '@budget/core';
+import { hasText, type HistoryShow, type HistoryCursor } from '@budget/core';
 import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
@@ -15,9 +15,9 @@ export const transactionQueries = {
           client.transactions.$get({
             query: {
               limit: String(TRANSACTION_PAGE_SIZE),
-              ...(pageParam && { cursor: pageParam }),
-              ...(filters.accountId && { accountId: filters.accountId }),
-              ...(filters.query && { [SEARCH_PARAMETER]: filters.query }),
+              ...(hasText(pageParam) && { cursor: pageParam }),
+              ...(hasText(filters.accountId) && { accountId: filters.accountId }),
+              ...(hasText(filters.query) && { [SEARCH_PARAMETER]: filters.query }),
               ...sortParameters(filters),
             },
           }),
@@ -28,7 +28,7 @@ export const transactionQueries = {
   pending: (accountId?: string) =>
     queryOptions({
       queryKey: ['pending', accountId ?? 'all'],
-      queryFn: () => unwrap(client.pending.$get({ query: accountId ? { accountId } : {} })),
+      queryFn: () => unwrap(client.pending.$get({ query: hasText(accountId) ? { accountId } : {} })),
     }),
   awaiting: () => queryOptions({ queryKey: ['awaiting'], queryFn: () => unwrap(client.transactions.awaiting.$get()), staleTime: 0 }),
   pairOptions: (id: string) =>

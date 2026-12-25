@@ -1,6 +1,6 @@
 import { isForbidden, MonzoAccess } from './access.ts';
 import { potPaymentsIn, type PotPayments } from './pot-payments.ts';
-import { MS_PER_DAY, sum, type Minor, type Pot } from '@budget/core';
+import { MS_PER_DAY, sum, type Minor, type Pot, hasText } from '@budget/core';
 import { log, logEvent } from '#src/log.ts';
 import { ApprovalPendingError } from '#src/errors.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
@@ -98,13 +98,13 @@ export class MonzoProvider {
     return {
       externalId: tokens.userId,
       accounts: accounts
-        .filter((account) => !account.closed)
+        .filter((account) => account.closed !== true)
         .map((account) => ({ externalId: account.id, name: accountName(account), currency: account.currency ?? 'GBP' })),
     };
   }
 
   public async read({ accountId, dateFrom, linkId }: ReadInput): Promise<AccountReading> {
-    const since = dateFrom ? `${dateFrom}T00:00:00Z` : BEGINNING;
+    const since = hasText(dateFrom) ? `${dateFrom}T00:00:00Z` : BEGINNING;
     const [{ balance }, listed] = await this.access.whileApproved(linkId, (token) =>
       Promise.all([this.client.balance(token, accountId), this.client.transactions({ accessToken: token, accountId, since })]),
     );

@@ -17,12 +17,12 @@ export function DragHandle({ name, disabled }: DragHandleProperties) {
       size="small"
       icon={<HolderOutlined aria-hidden />}
       {...attributes}
-      {...(disabled ? {} : listeners)}
+      {...(disabled === true ? {} : listeners)}
       aria-label={`Move ${name}`}
       aria-roledescription="drag handle"
       title="Drag to move, or use the arrow keys"
 
-      style={{ cursor: disabled ? undefined : 'grab', touchAction: 'none' }}
+      style={{ cursor: disabled === true ? undefined : 'grab', touchAction: 'none' }}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
           return;

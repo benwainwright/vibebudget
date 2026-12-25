@@ -31,7 +31,7 @@ export function coverSources({ budget, group: ownGroup, line, known, taking }: C
     const choices = group.categories
       .filter((candidate) => candidate.id !== line.id && candidate.available > 0)
       .map(({ id, name, available }) => choice({ id, name, group: group.name, available }));
-    const usualRank = choices.some((source) => source.warn) ? RANKS.atRisk : RANKS.others;
+    const usualRank = choices.some((source) => source.warn === true) ? RANKS.atRisk : RANKS.others;
     return { rank: group === ownGroup ? RANKS.sameGroup : usualRank, choices };
   });
   return [{ rank: RANKS.others, choices: budget.readyToAssign > 0 ? [unassigned] : [] }, ...groups]

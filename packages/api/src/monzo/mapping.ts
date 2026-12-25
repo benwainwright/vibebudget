@@ -1,9 +1,9 @@
-import { toIsoDate } from '@budget/core';
+import { toIsoDate, hasText } from '@budget/core';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { MonzoAccount, MonzoTransaction } from './types.ts';
 
 export function isBooked(transaction: MonzoTransaction): boolean {
-  return !transaction.decline_reason && Boolean(transaction.settled) && transaction.amount !== 0;
+  return !hasText(transaction.decline_reason) && Boolean(transaction.settled) && transaction.amount !== 0;
 }
 
 export function isStuckPending(transaction: MonzoTransaction, before: number): boolean {
@@ -11,7 +11,7 @@ export function isStuckPending(transaction: MonzoTransaction, before: number): b
 }
 
 export function isPending(transaction: MonzoTransaction): boolean {
-  return !transaction.decline_reason && !transaction.settled;
+  return !hasText(transaction.decline_reason) && !hasText(transaction.settled);
 }
 
 export function isPotTransfer(transaction: MonzoTransaction): boolean {
@@ -26,9 +26,9 @@ export function isCardPayment(transaction: MonzoTransaction): boolean {
 export const POT_TRANSFER_PAYEE = 'Monzo pot';
 
 function payee(transaction: MonzoTransaction): string {
-  return typeof transaction.merchant === 'object' && transaction.merchant?.name
-    ? transaction.merchant.name
-    : transaction.counterparty?.name || transaction.description;
+  const { merchant, counterparty, description } = transaction;
+  const merchantName = typeof merchant === 'object' ? merchant?.name : undefined;
+  return [merchantName, counterparty?.name].find((name) => hasText(name)) ?? description;
 }
 
 export function mapTransaction(transaction: MonzoTransaction): ImportedTransaction {
@@ -38,9 +38,10 @@ export function mapTransaction(transaction: MonzoTransaction): ImportedTransacti
     amount: transaction.amount,
     payee: payee(transaction),
     memo: transaction.notes ?? '',
-    ...(transaction.metadata?.['pot_id'] && { potId: transaction.metadata['pot_id'] }),
+    ...(hasText(transaction.metadata?.['pot_id']) && { potId: transaction.metadata['pot_id'] }),
     ...(isPotTransfer(transaction) && { potTransfer: true }),
-    ...(isPotTransfer(transaction) && transaction.metadata?.['pot_account_id'] && { potAccountId: transaction.metadata['pot_account_id'] }),
+    ...(isPotTransfer(transaction) &&
+      hasText(transaction.metadata?.['pot_account_id']) && { potAccountId: transaction.metadata['pot_account_id'] }),
   };
 }
 
@@ -48,5 +49,5 @@ const SHOWN_DIGITS = 4;
 
 export function accountName(account: MonzoAccount): string {
   const name = account.type === 'uk_retail_joint' ? 'Monzo Joint Account' : 'Monzo Current Account';
-  return account.account_number ? `${name} ••${account.account_number.slice(-SHOWN_DIGITS)}` : name;
+  return hasText(account.account_number) ? `${name} ••${account.account_number.slice(-SHOWN_DIGITS)}` : name;
 }

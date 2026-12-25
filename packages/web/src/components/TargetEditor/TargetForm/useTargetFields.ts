@@ -8,6 +8,7 @@ import {
   type TargetMode,
   type TargetRule,
   type TargetUnit,
+  hasText,
 } from '@budget/core';
 import { useState } from 'react';
 import { weekday } from '#src/components/TargetEditor/target-dates.ts';
@@ -32,8 +33,8 @@ export function useTargetFields(rule: TargetRule | null, month: Month) {
   const [kind, setKind] = useState<TargetKind>(start.kind);
   const [mode, setMode] = useState<TargetMode>(start.mode);
   const [text, setText] = useState(rule ? toDecimalString(rule.amount) : '');
-  const [day, setDay] = useState(due && start.kind === 'weekly' ? weekday(due) : SATURDAY);
-  const [dayOfMonth, setDayOfMonth] = useState(due && start.kind === 'monthly' ? dayOfMonthOf(due) : LAST_DAY);
+  const [day, setDay] = useState(hasText(due) && start.kind === 'weekly' ? weekday(due) : SATURDAY);
+  const [dayOfMonth, setDayOfMonth] = useState(hasText(due) && start.kind === 'monthly' ? dayOfMonthOf(due) : LAST_DAY);
   const [date, setDate] = useState(() => startingDate(start, month));
   const [repeat, setRepeat] = useState(start.repeat);
   const [every, setEvery] = useState(start.every);

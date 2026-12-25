@@ -78,6 +78,7 @@ export default tseslint.config(
       ],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/strict-boolean-expressions': ['error', { allowNumber: false }],
       'no-param-reassign': ['error', { props: true }],
       'import-x/no-cycle': 'error',
       eqeqeq: ['error', 'always'],

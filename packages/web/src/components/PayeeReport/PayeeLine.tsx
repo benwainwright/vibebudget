@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import type { Line } from './by-tag.ts';
 import { Link } from 'react-router';
 import { TotalCells } from '#src/components/ReportTable/TotalCells.tsx';
@@ -11,7 +12,7 @@ export function PayeeLine({ what, transactionsOf, line }: Readonly<PayeeLineProp
   return (
     <tr data-testid={`${what}-${line.name}`}>
       <td className="sticky-left">
-        {line.query ? (
+        {hasText(line.query) ? (
           <Link to={transactionsOf(line.query)} className="category-link">
             {line.name}
           </Link>

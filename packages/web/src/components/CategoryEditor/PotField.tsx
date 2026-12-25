@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { usePots } from '#src/queries/use-queries.ts';
 import { Field } from '#src/components/Field.tsx';
 import { money } from '#src/lib/format.ts';
@@ -12,7 +13,7 @@ interface PotFieldProperties {
 
 export function PotField({ name, value, groupPotId = null, onChange }: PotFieldProperties) {
   const status = usePots().data;
-  if (!status?.settings.accountId) {
+  if (!hasText(status?.settings.accountId)) {
     return null;
   }
   const groupPot = status.pots.find((pot) => pot.id === groupPotId)?.name;
@@ -24,7 +25,7 @@ export function PotField({ name, value, groupPotId = null, onChange }: PotFieldP
         <PotSelect
           id={id}
           label={`Pot for ${name}`}
-          placeholder={groupPot ? `${groupPot} (group’s pot)` : 'No pot'}
+          placeholder={hasText(groupPot) ? `${groupPot} (group’s pot)` : 'No pot'}
           value={value}
           pots={status.pots}
           problem={potProblem(status)}

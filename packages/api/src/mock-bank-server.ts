@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { log } from './log.ts';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
@@ -7,7 +8,7 @@ const DEFAULT_PORT = 4010;
 
 const port = Number(process.env['MOCK_BANK_PORT'] ?? DEFAULT_PORT);
 const pinned = process.env['MOCK_BANK_DATE'];
-const today = pinned ? () => new Date(`${pinned}T12:00:00Z`) : undefined;
+const today = hasText(pinned) ? () => new Date(`${pinned}T12:00:00Z`) : undefined;
 
 const monzo = () => new Hono().route('/monzo', createMonzoMock({ today }));
 

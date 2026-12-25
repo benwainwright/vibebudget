@@ -1,4 +1,4 @@
-import type { CategoryExplanation } from '@budget/core';
+import { hasText, type CategoryExplanation } from '@budget/core';
 import { Typography } from 'antd';
 import { SCHEDULE_OUTCOMES } from './verdict.tsx';
 import { Muted } from '#src/components/Muted.tsx';
@@ -20,7 +20,7 @@ export function ScheduleReasons({ name, why }: Readonly<ScheduleReasonsPropertie
           </li>
         ))}
       </ul>
-      {why.otherLinkedSchedule && (
+      {hasText(why.otherLinkedSchedule) && (
         <Muted small>It’s linked to “{why.otherLinkedSchedule}”, which doesn’t come first now. A link, once made, stays.</Muted>
       )}
     </li>

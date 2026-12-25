@@ -64,7 +64,7 @@ class StatementParser {
 
   private readSetValue(name: RuleSetField): string {
     const value = this.reader.peek();
-    if ((value?.kind !== 'word' && value?.kind !== 'string') || value.unterminated) {
+    if ((value?.kind !== 'word' && value?.kind !== 'string') || value.unterminated === true) {
       return this.reader.fail(`Expected a value for ${name}`, value);
     }
     this.reader.skip();
@@ -111,7 +111,7 @@ function setRole(token: QueryToken, previous: QueryToken | undefined): QueryRole
     return token.text === '=' ? 'operator' : 'error';
   }
   if (previous?.kind === 'operator') {
-    return token.unterminated ? 'error' : 'value';
+    return token.unterminated === true ? 'error' : 'value';
   }
   return Object.hasOwn(RULE_SET_FIELDS, lower(token.value)) ? 'field' : 'error';
 }

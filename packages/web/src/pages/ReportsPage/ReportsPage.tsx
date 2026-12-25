@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { ShopOutlined, TableOutlined } from '@ant-design/icons';
 import { Flex, Tabs } from 'antd';
 import { Navigate } from 'react-router';
@@ -13,7 +14,7 @@ const ITEMS = [
 
 export function ReportsPage() {
   const { tab, forecast, chooseTab } = useReportsPage();
-  if (forecast) {
+  if (hasText(forecast)) {
     return <Navigate to={forecast} replace />;
   }
   return (

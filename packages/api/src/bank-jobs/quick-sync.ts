@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { QUIET_MS, RETRY_MS } from '#src/bank-watch/timing.ts';
 import type { BankWatch, Seen } from '#src/bank-watch/bank-watch.ts';
 import type { LinkedAccount } from '#src/repository/shared.ts';
@@ -37,7 +38,7 @@ interface RememberForInput {
 async function rememberFor({ jobContext: { person }, watch, glanced, synced }: RememberForInput): Promise<void> {
   if (glanced.seen === null) {
     await watch.remember({ personId: person.id, seen: null, waitMs: glanced.waitMs });
-  } else if (synced.some((result) => result.error)) {
+  } else if (synced.some((result) => hasText(result.error))) {
     await watch.remember({ personId: person.id, seen: null, waitMs: RETRY_MS });
   } else {
     await watch.remember({ personId: person.id, seen: glanced.seen, waitMs: QUIET_MS });

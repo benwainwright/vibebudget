@@ -1,4 +1,4 @@
-import { inTextOrder } from '@budget/core';
+import { inTextOrder, hasText } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
 import type { AutoBudgetRun } from '#src/auto-budget/types.ts';
@@ -34,7 +34,7 @@ describe('Monzo webhooks', () => {
       const { id: groupId } = await monzoApp.call.body('POST', '/groups', { name: 'All' });
       const category = async (name: string, potId?: string) => {
         const { id } = await monzoApp.call.body('POST', '/categories', { groupId, name });
-        if (potId) {
+        if (hasText(potId)) {
           await monzoApp.call('PATCH', `/categories/${id}`, { potId });
         }
         return id;

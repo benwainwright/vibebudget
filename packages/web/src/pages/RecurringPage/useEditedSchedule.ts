@@ -1,4 +1,4 @@
-import type { RecurringSummary } from '@budget/core';
+import { hasText, type RecurringSummary } from '@budget/core';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -9,7 +9,7 @@ export function useEditedSchedule(schedules: readonly RecurringSummary[]) {
   const editing = chosen ?? schedules.find((series) => series.id === editId) ?? null;
   const closeEditor = () => {
     setEditing(null);
-    if (editId) {
+    if (hasText(editId)) {
       setParameters({}, { replace: true });
     }
   };

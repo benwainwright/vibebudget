@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, sum, toIsoDate, type IsoDate, type Minor, inTextOrder } from '@budget/core';
+import { INCOME_CATEGORY_ID, sum, toIsoDate, type IsoDate, type Minor, inTextOrder, hasText } from '@budget/core';
 import type { Automation } from '#src/automation/automation.ts';
 import { POT_TRANSFER_PAYEE } from '#src/monzo/mapping.ts';
 import type { AccountReading } from '#src/monzo/provider.ts';
@@ -90,7 +90,7 @@ export class AccountSync {
     const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
     const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
     const added = new Set(await this.repository.imports.importNew(accountId, booked));
-    if (dateFrom) {
+    if (hasText(dateFrom)) {
       await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance: reading.balance } });
     }
     const balance = reading.balance + (await this.alreadyBooked(accountId, reading.pending));
@@ -113,7 +113,8 @@ export class AccountSync {
     const isFirstSync = account.lastSyncedAt === null;
     const isQuick = !full && !isFirstSync && !isNewPot;
     const usualFrom = this.usualFrom({ linkedAccount: account, quick: isQuick, oldestPending: oldestPending.get(accountId) });
-    const dateFrom = usualFrom && isNewPot ? earliestOf(usualFrom, daysBefore(this.now().toISOString(), POT_HISTORY_DAYS)) : usualFrom;
+    const dateFrom =
+      isNewPot && hasText(usualFrom) ? earliestOf(usualFrom, daysBefore(this.now().toISOString(), POT_HISTORY_DAYS)) : usualFrom;
     return { account, pots, known, oldestPending, firstSync: isFirstSync, quick: isQuick, dateFrom };
   }
 
@@ -129,7 +130,7 @@ export class AccountSync {
     const moves = await this.movesThroughPots({ syncPlan: plan, fetched: transactions, pots: potAccounts });
     const others = await this.automation.forImport(
       accountId,
-      transactions.filter((transaction) => !transaction.potTransfer),
+      transactions.filter((transaction) => transaction.potTransfer !== true),
     );
     const booked = [...others, ...moves];
     const opening = plan.firstSync ? this.startingBalance(booked, balance) : [];
@@ -142,7 +143,7 @@ export class AccountSync {
     fetched,
     pots,
   }: MovesThroughPotsInput): Promise<ImportedTransaction[]> {
-    const bills = fetched.filter((transaction) => transaction.potId && !transaction.potTransfer);
+    const bills = fetched.filter((transaction) => hasText(transaction.potId) && transaction.potTransfer !== true);
     const covered = await this.repository.imports.knownImports(
       account.id,
       bills.map((bill) => fromPotId(bill.importId)),

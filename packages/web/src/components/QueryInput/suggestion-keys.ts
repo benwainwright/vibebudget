@@ -35,8 +35,9 @@ export const suggestionKeys = (actions: KeyActions) => (event: KeyboardEvent<HTM
     onDismiss();
     return;
   }
-  const act = event.key === 'Enter' ? onSearch : isShowing && showingActions(actions).get(event.key);
-  if (!act) {
+  const shownAct = isShowing ? showingActions(actions).get(event.key) : undefined;
+  const act = event.key === 'Enter' ? onSearch : shownAct;
+  if (act === undefined) {
     return;
   }
   event.preventDefault();

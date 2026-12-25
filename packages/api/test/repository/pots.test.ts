@@ -28,7 +28,7 @@ const moves = { made: 0 };
 
 const pot = async (name = 'Bills') => {
   const accounts = await monzoApp.call.body('GET', '/accounts');
-  return accounts.find((account) => account.pot && account.name === name) as Pot;
+  return accounts.find((account) => Boolean(account.pot) && account.name === name) as Pot;
 };
 
 const ledger = async (accountId: string) => {

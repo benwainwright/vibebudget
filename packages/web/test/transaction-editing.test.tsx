@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { deleteWarning } from '#src/components/TransactionRow/delete-warning.ts';
@@ -216,7 +217,7 @@ describe('notes and tags', () => {
         page(
           saved.filter((row) => {
             const tag = /^tag = (\w+)$/.exec(query.get('q') ?? '')?.[1];
-            return !tag || (row.tags as string[]).includes(tag);
+            return !hasText(tag) || (row.tags as string[]).includes(tag);
           }),
         ),
       'PATCH /api/transactions/Train': ({ body }: { body: Record<string, unknown> }) => {

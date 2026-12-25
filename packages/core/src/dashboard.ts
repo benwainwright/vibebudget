@@ -1,3 +1,5 @@
+import { firstDifference } from '#src/collections.ts';
+import { hasText } from '#src/text.ts';
 import { toleranceDays, type RecurringTransaction } from './matching.ts';
 import { linesOf } from './budget/compute-budget.ts';
 import { groupBy, inTextOrder } from './collections.ts';
@@ -28,7 +30,7 @@ export function payPeriod(recurring: readonly RecurringTransaction[], today: Iso
   const month = monthOf(today);
   return {
     from: last ?? `${month}-01`,
-    to: next ? addDays(next, -1) : lastDayOf(month),
+    to: hasText(next) ? addDays(next, -1) : lastDayOf(month),
     fromPay: last !== undefined || next !== undefined,
   };
 }
@@ -140,10 +142,11 @@ export function billsAtRisk({ budget, recurring, matches, period, today, later =
     }
     risks.push({ categoryId, name: line.name, available: line.available, needed, short, payments });
   }
-  return risks.toSorted(
-    (first, second) =>
-      (first.payments[0] as ScheduledPayment).date.localeCompare((second.payments[0] as ScheduledPayment).date) ||
+  return risks.toSorted((first, second) =>
+    firstDifference(
+      (first.payments[0] as ScheduledPayment).date.localeCompare((second.payments[0] as ScheduledPayment).date),
       first.name.localeCompare(second.name),
+    ),
   );
 }
 
@@ -152,7 +155,7 @@ export const UPCOMING_DAYS = 7;
 export const OVERDUE_DAYS = 31;
 
 export const soonestFirst = (first: Pick<ExpectedPayment, 'date' | 'name'>, second: Pick<ExpectedPayment, 'date' | 'name'>) =>
-  first.date.localeCompare(second.date) || first.name.localeCompare(second.name);
+  firstDifference(first.date.localeCompare(second.date), first.name.localeCompare(second.name));
 
 interface UpcomingPaymentsInput {
   recurring: readonly RecurringTransaction[];

@@ -13,7 +13,7 @@ export function reportPotSync(result: PotSyncResult | { error: string }) {
     notifyError(new Error(`Couldn’t sync pots: ${result.error}`));
     return;
   }
-  if (result.busy) {
+  if (result.busy === true) {
     notifyError(new Error('Another pot sync is still moving money. Try again in a minute.'));
     return;
   }

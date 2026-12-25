@@ -1,4 +1,4 @@
-import type { RecurringTransaction, RecurringInput, UpdateRecurringInput, IsoDate } from '@budget/core';
+import { hasText, type RecurringTransaction, type RecurringInput, type UpdateRecurringInput, type IsoDate } from '@budget/core';
 import { RECURRING_COLUMNS, id, ON_BOOKS } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq, isNotNull, and, notInArray, desc, isNull } from 'drizzle-orm';
@@ -56,7 +56,7 @@ export class SchedulesStore {
       .from(schema.recurringTransactions)
       .where(eq(schema.recurringTransactions.id, recurringId));
     const { anchorDate, nextDate } = { ...current, ...changes };
-    if (anchorDate && nextDate && (changes.anchorDate || changes.nextDate) && nextDate <= anchorDate) {
+    if (hasText(anchorDate) && hasText(nextDate) && (hasText(changes.anchorDate) || hasText(changes.nextDate)) && nextDate <= anchorDate) {
       throw new BadRequestError('The next payment must come after the first');
     }
     const [row] = await this.database

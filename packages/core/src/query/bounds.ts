@@ -1,3 +1,4 @@
+import { hasText } from '#src/text.ts';
 import { inTextOrder } from '#src/collections.ts';
 import { valueFor } from '#src/lookup.ts';
 import { addDays, type IsoDate } from '#src/month.ts';
@@ -66,7 +67,7 @@ export function dateBounds(query: string): DateBounds {
 }
 
 export function boundedQuery({ query, from, to }: { query: string; from: IsoDate | null; to: IsoDate | null }): string {
-  const clauses = [...(from ? [`date >= ${from}`] : []), ...(to ? [`date <= ${to}`] : [])];
+  const clauses = [...(hasText(from) ? [`date >= ${from}`] : []), ...(hasText(to) ? [`date <= ${to}`] : [])];
   if (clauses.length === 0) {
     return query;
   }

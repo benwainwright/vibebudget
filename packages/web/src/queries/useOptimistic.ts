@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { type QueryKey, type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
 import { notifyError } from '#src/notify/notify.ts';
 import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
@@ -30,7 +31,7 @@ export function useOptimistic<TInput, TResult>({ mutationFn, affects, scope, upd
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    ...(scope && { scope: { id: scope } }),
+    ...(hasText(scope) && { scope: { id: scope } }),
     onMutate: async (input: TInput) => {
       await Promise.all(affects.map((queryKey) => queryClient.cancelQueries({ queryKey })));
       const snapshot: Snapshot = affects.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));

@@ -32,7 +32,7 @@ function targetOf({ fields, month, amount }: TargetOfInput): TargetRule {
 
 export function readTarget(fields: TargetFields, month: Month): { target: TargetRule } | { problem: string } {
   const amount = parseMoneyInput(fields.text);
-  if (!amount) {
+  if (amount === null || amount === 0) {
     return { problem: 'Enter an amount, such as 46 or 12.50' };
   }
   const isDateNeeded = fields.kind === 'yearly' || fields.kind === 'custom';

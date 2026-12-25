@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { expect, test } from 'vitest';
 import type { Pass } from './passed-tests.ts';
 import type { Command } from './run-command.ts';
@@ -38,7 +39,7 @@ const validate = async ({
   const lines: string[] = [];
   const run = ({ name, command, options }: Command) => {
     ran.push([command, ...options.filter((option) => !option.startsWith('--coverage'))].join(' '));
-    if (command === 'vitest' && editDuringTests) {
+    if (command === 'vitest' && hasText(editDuringTests)) {
       sources.set('packages/web/src/RulesPage.tsx', editDuringTests);
     }
     return Promise.resolve({

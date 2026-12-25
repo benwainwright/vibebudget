@@ -1,4 +1,4 @@
-import { MS_PER_DAY, sum, type IsoDate, type Minor } from '@budget/core';
+import { MS_PER_DAY, sum, type IsoDate, type Minor, hasText } from '@budget/core';
 import type { Automation } from '#src/automation/automation.ts';
 import type { PotPayments } from '#src/monzo/pot-payments.ts';
 import type { ImportedTransaction, LinkedAccount, PotAccountRow } from '#src/repository/shared.ts';
@@ -52,7 +52,7 @@ export class PotPaymentsImport {
     const known = await this.bankAccounts();
     const found = Object.fromEntries(
       fetched.flatMap(({ potId, potAccountId }) =>
-        potAccountId && known[potId as string] !== potAccountId ? [[potId as string, potAccountId]] : [],
+        hasText(potAccountId) && known[potId as string] !== potAccountId ? [[potId as string, potAccountId]] : [],
       ),
     );
     if (Object.keys(found).length > 0) {
@@ -64,7 +64,7 @@ export class PotPaymentsImport {
     const bankAccounts = await this.bankAccounts();
     const read = [...request.pots].flatMap(([, pot]) => {
       const potAccountId = bankAccounts[pot.potId];
-      return potAccountId ? [this.read({ potPaymentsRequest: request, pot, potAccountId })] : [];
+      return hasText(potAccountId) ? [this.read({ potPaymentsRequest: request, pot, potAccountId })] : [];
     });
     const owed = new Map<string, Minor>();
     let imported = 0;

@@ -106,7 +106,7 @@ export class QueryParser {
   }
 
   private readText(token: QueryToken): QueryNode {
-    if (token.unterminated) {
+    if (token.unterminated === true) {
       this.reader.fail('Expected a closing "', token);
     }
     this.reader.skip();
@@ -158,7 +158,7 @@ export class QueryParser {
     if (value?.kind !== 'word' && value?.kind !== 'string') {
       this.reader.fail(`Expected a value for ${field} after ${after}`, value);
     }
-    if (value.unterminated) {
+    if (value.unterminated === true) {
       this.reader.fail('Expected a closing "', value);
     }
     return this.readRelativeDate(field, value) ?? this.readPlainValue(field, value);

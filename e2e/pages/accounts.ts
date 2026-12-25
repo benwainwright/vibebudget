@@ -1,3 +1,4 @@
+import { hasText } from '@budget/core';
 import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
@@ -31,10 +32,10 @@ export class AccountsPage extends Component {
     await this.page.getByRole('button', { name: 'Add account' }).click();
     const dialog = this.dialog('Add account');
     await dialog.getByLabel('Account name').fill(name);
-    if (type) {
+    if (hasText(type)) {
       await this.pick({ within: dialog, label: 'Type', name: type });
     }
-    if (balance) {
+    if (hasText(balance)) {
       await dialog.getByLabel('Current balance').fill(balance);
     }
     if (!onBudget) {
@@ -54,10 +55,10 @@ export class AccountsPage extends Component {
   public async edit(name: string, change: { name?: string; closed?: boolean }) {
     await this.menu(name, 'Edit account');
     const dialog = this.dialog(`Edit ${name}`);
-    if (change.name) {
+    if (hasText(change.name)) {
       await dialog.getByLabel('Account name').fill(change.name);
     }
-    if (change.closed) {
+    if (change.closed === true) {
       await dialog.getByLabel('Closed').click();
     }
     await dialog.getByRole('button', { name: 'Save' }).click();
@@ -79,7 +80,7 @@ export class AccountsPage extends Component {
   }
 
   public async sync(name?: string) {
-    await (name ? this.account(name) : this.page).getByRole('button', { name: 'Sync' }).click();
+    await (hasText(name) ? this.account(name) : this.page).getByRole('button', { name: 'Sync' }).click();
   }
 
   public async reconnect(name: string) {

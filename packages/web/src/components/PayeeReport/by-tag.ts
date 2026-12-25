@@ -1,4 +1,4 @@
-import { inTextOrder, type PayeeSpendingRow } from '@budget/core';
+import { inTextOrder, type PayeeSpendingRow, hasText, firstDifference } from '@budget/core';
 import { clause } from '#src/lib/search-link.ts';
 
 export interface Line extends Omit<PayeeSpendingRow, 'payee'> {
@@ -10,7 +10,7 @@ export const UNTAGGED = 'No tag';
 
 const emptyLine = (tag: string | null, months: number): Line => ({
   name: tag ?? UNTAGGED,
-  query: tag && clause('payee.tag', tag),
+  query: hasText(tag) ? clause('payee.tag', tag) : null,
   amounts: Array.from({ length: months }, () => 0),
   total: 0,
   count: 0,
@@ -33,7 +33,7 @@ export function byTag(rows: PayeeSpendingRow[], tagsOf: ReadonlyMap<string, stri
       lines.set(line.name, withRow(lines.get(line.name) ?? line, row));
     }
   }
-  return Array.from(lines, ([, line]) => line).toSorted(
-    (first, second) => second.total - first.total || inTextOrder(first.name, second.name),
+  return Array.from(lines, ([, line]) => line).toSorted((first, second) =>
+    firstDifference(second.total - first.total, inTextOrder(first.name, second.name)),
   );
 }

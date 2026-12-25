@@ -1,12 +1,12 @@
 import type { usePots } from '#src/queries/use-queries.ts';
 import { Select } from 'antd';
-import { definedOnly } from '@budget/core';
+import { definedOnly, hasText } from '@budget/core';
 import { usePotSelect } from './usePotSelect.ts';
 
 export type PotStatus = NonNullable<ReturnType<typeof usePots>['data']>;
 
 export function potProblem(status: PotStatus): string | null {
-  if (status.error) {
+  if (hasText(status.error)) {
     return 'Couldn’t load pots';
   }
   return status.pots.length === 0 ? 'No pots found' : null;

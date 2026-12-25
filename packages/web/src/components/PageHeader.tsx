@@ -1,3 +1,4 @@
+import { hasContent } from '#src/lib/has-content.ts';
 import type { ReactNode } from 'react';
 import { Typography } from 'antd';
 
@@ -12,7 +13,7 @@ export function PageHeader({ title, extra }: PageHeaderProperties) {
       <Typography.Title level={2} style={{ margin: 0 }}>
         {title}
       </Typography.Title>
-      {extra && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{extra}</div>}
+      {hasContent(extra) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{extra}</div>}
     </div>
   );
 }

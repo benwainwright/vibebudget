@@ -1,4 +1,4 @@
-import { addDays, boundedQuery, toleranceDays, valueFor, valueIfKnown, type Frequency } from '@budget/core';
+import { addDays, boundedQuery, toleranceDays, valueFor, valueIfKnown, type Frequency, hasText } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Database } from '#src/db/client.ts';
@@ -18,7 +18,9 @@ const withDatesInQuery = ({ matchFrom, endDate, ...schedule }: Row): Row => ({
   query: boundedQuery({
     query: (schedule['query'] as string | undefined) ?? '',
     from: (matchFrom as string | null) ?? null,
-    to: endDate ? addDays(endDate as string, toleranceDays(schedule['frequency'] as Frequency)) : null,
+    to: hasText(endDate as string | null | undefined)
+      ? addDays(endDate as string, toleranceDays(schedule['frequency'] as Frequency))
+      : null,
   }),
 });
 

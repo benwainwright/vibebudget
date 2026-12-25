@@ -35,7 +35,7 @@ export function SelectField<T extends string>({
             value: value ?? undefined,
             placeholder,
             disabled,
-            showSearch: showSearch ? { optionFilterProp: 'label' } : undefined,
+            showSearch: showSearch === true ? { optionFilterProp: 'label' } : undefined,
           })}
           options={options}
 

@@ -1,4 +1,4 @@
-import { valueIfKnown } from '@budget/core';
+import { valueIfKnown, hasText } from '@budget/core';
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import { BudgetPool, budgetSchemaName, dropBudget } from '#src/db/budget-schema.ts';
@@ -13,7 +13,7 @@ function fakePool(fails: Record<string, string> = {}) {
   const query = vi.fn((query: string | { text: string }) => {
     const text = typeof query === 'string' ? query : query.text;
     asked.push(text);
-    if (valueIfKnown(fails, text)) {
+    if (hasText(valueIfKnown(fails, text))) {
       throw new Error(valueIfKnown(fails, text));
     }
     return Promise.resolve({ rows: [text] });

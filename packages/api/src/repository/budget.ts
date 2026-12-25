@@ -1,6 +1,14 @@
 import { NEWEST_FIRST, PART_PAYEE } from './shared.ts';
 import type { Minor } from '@budget/core';
-import { type IsoDate, type BudgetInput, SPLIT_CATEGORY_ID, INCOME_CATEGORY_ID, type Month, type CategoryActivityItem } from '@budget/core';
+import {
+  type IsoDate,
+  type BudgetInput,
+  SPLIT_CATEGORY_ID,
+  INCOME_CATEGORY_ID,
+  type Month,
+  type CategoryActivityItem,
+  firstDifference,
+} from '@budget/core';
 import { and, eq, sql, gte, lt, asc } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
 import { ON_BOOKS } from './shared.ts';
@@ -67,7 +75,7 @@ export class BudgetStore {
     }
     const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
     return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
-      .toSorted((first, second) => second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt))
+      .toSorted((first, second) => firstDifference(second.date.localeCompare(first.date), second.createdAt.localeCompare(first.createdAt)))
       .map(({ createdAt: _createdAt, ...item }) => item);
   }
 

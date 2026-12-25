@@ -23,7 +23,7 @@ export const LONGEST_RELATIVE_WORDS = 3;
 
 function numberOf(word = ''): number | null {
   const number = /^\d{1,3}$/.test(word) ? Number(word) : valueIfKnown(NUMBER_WORDS, word);
-  return number || null;
+  return number === undefined || number === 0 ? null : number;
 }
 
 const unitOf = (word = ''): Unit | null => (/^(day|week|month|year)s?$/.exec(word)?.[1] as Unit | undefined) ?? null;

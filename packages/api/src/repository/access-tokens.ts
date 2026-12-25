@@ -1,4 +1,4 @@
-import type { CreateAccessTokenInput, AccessToken } from '@budget/core';
+import { hasText, type CreateAccessTokenInput, type AccessToken } from '@budget/core';
 import { randomBytes, createHash } from 'node:crypto';
 import * as schema from '#src/db/schema.ts';
 import { id } from './shared.ts';
@@ -20,7 +20,7 @@ const summary = (row: typeof schema.accessTokens.$inferSelect): AccessToken => (
   name: row.name,
   canChange: row.canChange,
   createdAt: new Date(row.createdAt).toISOString(),
-  lastUsedAt: row.lastUsedAt && new Date(row.lastUsedAt).toISOString(),
+  lastUsedAt: hasText(row.lastUsedAt) ? new Date(row.lastUsedAt).toISOString() : null,
 });
 
 interface CreateAccessTokenInput2 {
