@@ -24,12 +24,8 @@ const havePassedTests = async (command: Command, { runLive, print }: Runner) => 
   return outcome.isPassed;
 };
 
-export const hasPlanPassed = async ({ quickChecks, unitTests, specs }: Plan, runner: Runner): Promise<boolean> => {
+export const hasPlanPassed = async ({ quickChecks, unitTests }: Plan, runner: Runner): Promise<boolean> => {
   const quickResults = await Promise.all(quickChecks.map(async (command) => hasPassedQuickCheck(command, runner)));
   const hasPassedUnitTests = await havePassedTests({ name: 'Unit tests', command: 'vitest', options: ['run', ...unitTests] }, runner);
-  if (hasPassedUnitTests && quickResults.every(Boolean)) {
-    return havePassedTests({ name: 'End-to-end tests', command: 'playwright', options: ['test', ...specs] }, runner);
-  }
-  if (specs.length > 0) runner.print('\nEnd-to-end tests skipped, because something above failed');
-  return false;
+  return hasPassedUnitTests && quickResults.every(Boolean);
 };

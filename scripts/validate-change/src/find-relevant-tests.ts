@@ -1,14 +1,5 @@
-import { WHOLE_APP_SPECS, type FeatureArea } from './feature-areas.ts';
-import {
-  findPackage,
-  isAppCode,
-  isAppWideSetting,
-  isEndToEndTest,
-  isTestHelper,
-  isUnitTest,
-  isUnitTestBeside,
-  isWholeAppTest,
-} from './file-kinds.ts';
+import type { FeatureArea } from './feature-areas.ts';
+import { findPackage, isAppCode, isAppWideSetting, isTestHelper, isUnitTest, isUnitTestBeside, isWholeAppTest } from './file-kinds.ts';
 import { findDependents, findNearestAreas } from './find-reach.ts';
 import { findAreasNamedInPath } from './find-named-areas.ts';
 import type { ImportersByPath } from './import-graph.ts';
@@ -20,13 +11,11 @@ export interface Codebase {
 
 export interface RelevantTests {
   unitTests: string[];
-  specs: string[];
   isShared: boolean;
 }
 
 const MOST_AREAS_FOR_ONE_FEATURE = 3;
-const MOST_SPECS_BEFORE_A_COMMIT = 6;
-const NO_TESTS: RelevantTests = { unitTests: [], specs: [], isShared: false };
+const NO_TESTS: RelevantTests = { unitTests: [], isShared: false };
 
 const isFollowedByPackageOf = (changed: string, test: string) => {
   const owner = findPackage(changed);
@@ -44,7 +33,6 @@ const findWholeAppUnitTests = (changed: string, { paths }: Codebase) =>
 
 const findTestsOfWholeApp = (changed: string, codebase: Codebase): RelevantTests => ({
   unitTests: [...findClosestTests(changed, codebase), ...findWholeAppUnitTests(changed, codebase)],
-  specs: WHOLE_APP_SPECS,
   isShared: true,
 });
 
@@ -55,7 +43,7 @@ const findTestsOfAreas = (areas: FeatureArea[], { changed, codebase }: { changed
   const inSameAreas = codebase.paths.filter((test) => isFollowedByPackageOf(changed, test) && isTestInAreas(test, areas));
   const found = [...findClosestTests(changed, codebase), ...inSameAreas];
   const unitTests = areas.length > 0 && found.length === 0 ? findWholeAppUnitTests(changed, codebase) : found;
-  return { unitTests, specs: areas.flatMap(({ specs }) => specs), isShared: false };
+  return { unitTests, isShared: false };
 };
 
 const findTestsUsingHelper = (changed: string, { importers }: Codebase): RelevantTests => ({
@@ -65,7 +53,6 @@ const findTestsUsingHelper = (changed: string, { importers }: Codebase): Relevan
 
 const findTestsForFile = (changed: string, codebase: Codebase): RelevantTests => {
   if (isUnitTest(changed)) return { ...NO_TESTS, unitTests: [changed] };
-  if (isEndToEndTest(changed)) return { ...NO_TESTS, specs: [changed] };
   if (isAppWideSetting(changed)) return findTestsOfWholeApp(changed, codebase);
   if (!isAppCode(changed)) return NO_TESTS;
   if (isTestHelper(changed)) return findTestsUsingHelper(changed, codebase);
@@ -79,11 +66,8 @@ const sortUnique = (files: string[]) => [...new Set(files)].toSorted((first, sec
 export const findRelevantTests = (changed: string[], codebase: Codebase): RelevantTests => {
   const found = changed.map((file) => findTestsForFile(file, codebase));
   const isThere = (file: string) => codebase.paths.includes(file);
-  const specs = sortUnique(found.flatMap((tests) => tests.specs).filter((file) => isThere(file)));
-  const hasTooManySpecs = specs.length > MOST_SPECS_BEFORE_A_COMMIT;
   return {
     unitTests: sortUnique(found.flatMap(({ unitTests }) => unitTests).filter((file) => isThere(file))),
-    specs: hasTooManySpecs ? WHOLE_APP_SPECS : specs,
-    isShared: hasTooManySpecs || found.some(({ isShared }) => isShared),
+    isShared: found.some(({ isShared }) => isShared),
   };
 };

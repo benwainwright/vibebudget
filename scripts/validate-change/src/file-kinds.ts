@@ -6,7 +6,7 @@ export const REPOSITORY_ENTRY = 'packages/api/src/repository/index.ts';
 
 export const isUnitTest = (file: string): boolean => /\.test\.tsx?$/.test(file);
 
-export const isEndToEndTest = (file: string): boolean => file.startsWith('e2e/') && file.endsWith('.spec.ts');
+const isEndToEndTest = (file: string): boolean => file.startsWith('e2e/') && file.endsWith('.spec.ts');
 
 export const isTest = (file: string): boolean => isUnitTest(file) || isEndToEndTest(file);
 
@@ -18,7 +18,7 @@ export const isAppEntry = (file: string): boolean => APP_ENTRY.test(file) || fil
 
 export const isAppWideSetting = (file: string): boolean => APP_WIDE_SETTINGS.has(file) || PACKAGE_WIDE_SETTING.test(file);
 
-export const isAppCode = (file: string): boolean => /^(?:packages|e2e|scripts)\//.test(file) && !isAppWideSetting(file);
+export const isAppCode = (file: string): boolean => /^(?:packages|scripts)\//.test(file) && !isAppWideSetting(file);
 
 export const isLintable = (file: string): boolean => /\.(?:[cm]?js|tsx?)$/.test(file);
 

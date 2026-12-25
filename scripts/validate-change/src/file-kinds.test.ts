@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import {
   findPackage,
@@ -8,7 +9,10 @@ import {
   isTestHelper,
   isUnitTestBeside,
   isWholeAppTest,
+  REPOSITORY_ENTRY,
 } from './file-kinds.ts';
+
+const ROOT = new URL('../../../', import.meta.url);
 
 test.each([
   ['packages/api/src/app.ts', 'packages/api'],
@@ -26,12 +30,17 @@ test('knows the files that hold the app together', () => {
   expect(isAppEntry('packages/api/src/rules/index.ts')).toBe(false);
 });
 
+test('the repository entry is where it’s looked for', () => {
+  expect(existsSync(new URL(REPOSITORY_ENTRY, ROOT))).toBe(true);
+});
+
 test('knows settings from code', () => {
   expect(isAppWideSetting('package-lock.json')).toBe(true);
   expect(isAppWideSetting('packages/web/vite.config.ts')).toBe(true);
   expect(isAppCode('packages/web/vite.config.ts')).toBe(false);
   expect(isAppCode('packages/web/src/styles.css')).toBe(true);
   expect(isAppCode('README.md')).toBe(false);
+  expect(isAppCode('e2e/pages/rules.ts')).toBe(false);
 });
 
 test('knows a test helper from a test', () => {
