@@ -1,4 +1,3 @@
-import styles from './RecentTransactions.module.css';
 import { isPending, SPLIT_CATEGORY_ID } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
@@ -45,24 +44,23 @@ interface RecentEditProperties extends Pick<ReturnType<typeof useRecentTransacti
 }
 
 export function RecentEdit({ setPending, setDialog, item }: Readonly<RecentEditProperties>) {
+  if (isPending(item) && item.categoryId === SPLIT_CATEGORY_ID) {
+    return null;
+  }
   return (
-    <span className={styles['recentEdit']}>
-      {!(isPending(item) && item.categoryId === SPLIT_CATEGORY_ID) && (
-        <Button
-          type="text"
-          className="row-action"
-          icon={<EditOutlined aria-hidden />}
-          title="Edit"
-          aria-label={`Edit ${item.payee}, ${formatDate(item.date)}`}
-          onClick={() => {
-            if (isPending(item)) {
-              setPending(item);
-            } else {
-              setDialog({ kind: 'edit', transaction: item });
-            }
-          }}
-        />
-      )}
-    </span>
+    <Button
+      type="text"
+      className="row-action"
+      icon={<EditOutlined aria-hidden />}
+      title="Edit"
+      aria-label={`Edit ${item.payee}, ${formatDate(item.date)}`}
+      onClick={() => {
+        if (isPending(item)) {
+          setPending(item);
+        } else {
+          setDialog({ kind: 'edit', transaction: item });
+        }
+      }}
+    />
   );
 }

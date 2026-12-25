@@ -1,4 +1,4 @@
-import styles from './RecentTransactions.module.css';
+import { SlimList } from '#src/components/SlimRow/SlimList.tsx';
 import { PendingPanel } from './PendingPanel.tsx';
 import { RecentRow } from './RecentRow.tsx';
 
@@ -24,11 +24,11 @@ export function RecentTransactions() {
   const lists = { groups: categories.data.groups, categories: categories.data.categories, accounts };
   return (
     <>
-      <div className={styles['recentList']} data-testid="recent">
+      <SlimList testId="recent">
         {data.recent.map((item) => (
           <RecentRow key={recentKey(item)} accounts={accounts} setPending={setPending} setDialog={setDialog} item={item} lists={lists} />
         ))}
-      </div>
+      </SlimList>
       <TransactionDialog dialog={dialog} {...lists} onSplit={actions.split} onDialog={setDialog} onClose={closeDialog} />
       <PendingPanel pending={pending} setPending={setPending} actions={actions} lists={lists} />
     </>

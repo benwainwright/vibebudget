@@ -93,8 +93,12 @@ export class HomePage extends Component {
     return this.recent.getByTestId(`recent-${payee}`);
   }
 
-  public async recentHeight(payee: string): Promise<number | undefined> {
-    const box = await this.recentOne(payee).boundingBox();
+  public upcomingOne(name: string): Locator {
+    return this.upcoming.getByTestId(`upcoming-${name}`);
+  }
+
+  public async heightOf(row: Locator): Promise<number | undefined> {
+    const box = await row.boundingBox();
     return box?.height;
   }
 

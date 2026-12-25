@@ -1,7 +1,5 @@
-import styles from './RecentTransactions.module.css';
 import type { CategoryGroup, Category, Account } from '@budget/core';
-import { RecentDate } from './RecentDate.tsx';
-import { Link } from 'react-router';
+import { SlimRow } from '#src/components/SlimRow/SlimRow.tsx';
 import { searchLink, clause } from '#src/lib/search-link.ts';
 import { RecentCategory } from './RecentCategory.tsx';
 import { RecentEdit } from './RecentEdit.tsx';
@@ -50,16 +48,14 @@ interface RecentRowProperties extends Pick<ReturnType<typeof useRecentTransactio
 
 export function RecentRow({ accounts, setPending, setDialog, item, lists }: Readonly<RecentRowProperties>) {
   return (
-    <div className={styles['recentRow']} data-testid={`recent-${item.payee}`}>
-      <RecentDate date={item.date} />
-      <Link className={styles['recentPayee']} to={searchLink(clause('payee', item.payee))} title={item.payee}>
-        {item.payee}
-      </Link>
-      <RecentCategory accounts={accounts} item={item} lists={lists} />
-      <RecentEdit setPending={setPending} setDialog={setDialog} item={item} />
-      <span className={styles['recentAmount']}>
-        <Amount value={item.amount} />
-      </span>
-    </div>
+    <SlimRow
+      testId={`recent-${item.payee}`}
+      date={item.date}
+      name={item.payee}
+      to={searchLink(clause('payee', item.payee))}
+      category={<RecentCategory accounts={accounts} item={item} lists={lists} />}
+      edit={<RecentEdit setPending={setPending} setDialog={setDialog} item={item} />}
+      amount={<Amount value={item.amount} />}
+    />
   );
 }

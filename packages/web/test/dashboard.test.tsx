@@ -29,10 +29,10 @@ const suggestion = ({ name, lastDate, extra = {} }: { name: string; lastDate: st
 });
 
 const upcoming = (payment: { [field: string]: unknown; date: string; amount: number | null }) => ({
-  ...payment,
   due: payment.date,
   splits: [],
   usual: { amount: payment.amount, categoryId: null, isSalary: false },
+  ...payment,
 });
 
 describe('DashboardPage', () => {
@@ -133,10 +133,18 @@ describe('DashboardPage', () => {
   it('lists payments coming up in the next week, and overdue ones until they’re seen', async () => {
     mockApi({
       'GET /api/accounts': [],
+      'GET /api/categories': { groups: [], categories: [] },
       'GET /api/dashboard': dashboard({
         upcoming: [
           upcoming({ recurringId: 'gym', name: 'Gym', date: '2026-12-10', amount: -3500, status: 'late' }),
-          upcoming({ recurringId: 'pay', name: 'Pay', date: '2026-12-18', amount: 250_000, status: 'due' }),
+          upcoming({
+            recurringId: 'pay',
+            name: 'Pay',
+            date: '2026-12-18',
+            amount: 250_000,
+            status: 'due',
+            usual: { amount: 250_000, categoryId: 'income', isSalary: true },
+          }),
           upcoming({ recurringId: 'phone', name: 'Phone', date: '2026-12-20', amount: null, status: 'due' }),
         ],
       }),
@@ -144,7 +152,9 @@ describe('DashboardPage', () => {
     renderApp('/');
     const list = await screen.findByTestId('upcoming');
     expect(list).toHaveTextContent('10 Dec 2026GymOverdue-£35.00');
-    expect(list).toHaveTextContent('18 Dec 2026Pay£2,500.00');
+    await waitFor(() => {
+      expect(list).toHaveTextContent('18 Dec 2026PayReady to Assign£2,500.00');
+    });
     expect(list).toHaveTextContent('20 Dec 2026PhoneAny amount');
     expect(within(list).getAllByText('Overdue')).toHaveLength(1);
     expect(

@@ -1,0 +1,33 @@
+import type { ExpectedPayment } from '@budget/core';
+import { Amount } from '#src/components/Amount.tsx';
+import { ChangedNote } from '#src/components/ChangedNote.tsx';
+import { ChangePayment } from '#src/components/ChangePayment/ChangePayment.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { OverduePayment } from '#src/components/OverduePayment/OverduePayment.tsx';
+import { SlimPill } from '#src/components/SlimRow/SlimPill.tsx';
+import { SlimRow } from '#src/components/SlimRow/SlimRow.tsx';
+import { clause, searchLink } from '#src/lib/search-link.ts';
+import type { UpcomingCategory } from './useUpcomingPayments.ts';
+
+interface UpcomingRowProperties {
+  readonly payment: ExpectedPayment;
+  readonly category: UpcomingCategory | null;
+}
+
+export function UpcomingRow({ payment, category }: UpcomingRowProperties) {
+  const pill = category && <SlimPill {...category} />;
+  return (
+    <div>
+      <SlimRow
+        testId={`upcoming-${payment.name}`}
+        date={payment.date}
+        name={payment.name}
+        to={searchLink(clause('schedule', payment.name))}
+        category={payment.status === 'late' ? <OverduePayment payment={payment} /> : pill}
+        edit={<ChangePayment payment={payment} />}
+        amount={payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
+      />
+      <ChangedNote payment={payment} />
+    </div>
+  );
+}

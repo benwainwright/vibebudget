@@ -1,0 +1,112 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  container-type: inline-size;
+}
+
+.row {
+  display: grid;
+  grid-template: 'date name category edit amount' / 40px minmax(0, 1fr) fit-content(40%) auto minmax(58px, auto);
+  align-items: center;
+  column-gap: 6px;
+}
+
+.date {
+  grid-area: date;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.year,
+.pendingWord,
+.category > .pill {
+  display: none;
+}
+
+.name {
+  grid-area: name;
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category {
+  grid-area: category;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.category > a,
+.category > button {
+  display: flex;
+  min-width: 0;
+}
+
+.pill {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 999px;
+}
+
+:is(a, button) > .pill {
+  cursor: pointer;
+}
+
+.edit {
+  grid-area: edit;
+  justify-self: end;
+}
+
+.edit > :global(.ant-btn.ant-btn-icon-only) {
+  width: 28px;
+}
+
+.amount {
+  grid-area: amount;
+  justify-self: end;
+  white-space: nowrap;
+}
+
+@container (min-width: 270px) {
+  .category > .pill {
+    display: inline-block;
+    max-width: 27cqi;
+  }
+}
+
+@container (min-width: 370px) {
+  .row {
+    grid-template-columns: 40px minmax(0, 1fr) fit-content(40%) auto minmax(64px, auto);
+    column-gap: 8px;
+  }
+  .edit > :global(.ant-btn.ant-btn-icon-only) {
+    width: 32px;
+  }
+  .category > .pill {
+    max-width: 100%;
+  }
+  .pendingWord {
+    display: inline;
+  }
+  .pendingIcon {
+    display: none;
+  }
+}
+
+@container (min-width: 520px) {
+  .row {
+    grid-template-columns: 72px minmax(0, 1fr) fit-content(40%) auto minmax(64px, auto);
+  }
+  .year {
+    display: inline;
+  }
+}

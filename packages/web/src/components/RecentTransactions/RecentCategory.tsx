@@ -1,8 +1,6 @@
-import styles from './RecentTransactions.module.css';
 import { type CategoryGroup, type Category, type Account, isPending } from '@budget/core';
 import { CategoryPill } from './CategoryPill.tsx';
-import { Muted } from '#src/components/Muted.tsx';
-import { ClockCircleOutlined } from '@ant-design/icons';
+import { PendingMark } from '#src/components/SlimRow/PendingMark.tsx';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 
 interface RecentCategoryProperties extends Pick<ReturnType<typeof useRecentTransactions>, 'accounts'> {
@@ -47,14 +45,9 @@ interface RecentCategoryProperties extends Pick<ReturnType<typeof useRecentTrans
 
 export function RecentCategory({ accounts, item, lists }: Readonly<RecentCategoryProperties>) {
   return (
-    <span className={styles['recentCategory']}>
+    <>
       <CategoryPill item={item} categories={lists.categories} accounts={accounts} />
-      {isPending(item) && (
-        <Muted small>
-          <span className={styles['recentPendingWord']}>Pending</span>
-          <ClockCircleOutlined className={styles['recentPendingIcon']} title="Pending" aria-label="Pending" />
-        </Muted>
-      )}
-    </span>
+      {isPending(item) && <PendingMark />}
+    </>
   );
 }

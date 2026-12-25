@@ -10,7 +10,7 @@ import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
 import { CardTitle } from '#src/components/CardTitle.tsx';
-import { UpcomingPayments } from '#src/components/UpcomingPayments.tsx';
+import { UpcomingPayments } from '#src/components/UpcomingPayments/UpcomingPayments.tsx';
 import { useComingUpPage } from './useComingUpPage.ts';
 
 export function ComingUpPage() {
