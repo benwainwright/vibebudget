@@ -1,4 +1,4 @@
-import { Field } from '../../../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Input } from 'antd';
 import { TRANSFER_PAYEE } from '@budget/core';
 import type { useBulkEditForm } from './useBulkEditForm.ts';

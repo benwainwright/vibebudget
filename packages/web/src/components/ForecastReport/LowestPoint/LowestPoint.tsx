@@ -1,7 +1,7 @@
 import type { Forecast } from '@budget/core';
 import { Alert } from 'antd';
-import { formatDate, money } from '../../../lib/format.ts';
-import { Muted } from '../../Muted.tsx';
+import { formatDate, money } from '#src/lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
 import { ShortDetails } from './ShortDetails.tsx';
 
 interface LowestPointProperties {

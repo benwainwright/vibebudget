@@ -18,10 +18,15 @@ interface Lookup {
 
 const WORKSPACE_PACKAGE = /^@budget\/([a-z-]+)$/;
 
+const PACKAGE_ROOT = /^packages\/[a-z-]+\//;
+
 const resolveSpecifier = (from: string, specifier: string) => {
   const workspacePackage = WORKSPACE_PACKAGE.exec(specifier)?.[1];
   if (workspacePackage) {
     return `packages/${workspacePackage}/src/index.ts`;
+  }
+  if (specifier.startsWith('#')) {
+    return `${PACKAGE_ROOT.exec(from)?.[0] ?? ''}${specifier.slice(1)}`;
   }
   return specifier.startsWith('.') ? path.posix.join(path.posix.dirname(from), specifier) : specifier;
 };

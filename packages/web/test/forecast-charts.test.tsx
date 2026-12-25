@@ -1,7 +1,7 @@
 import { monthRange } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { scale } from '../src/components/ForecastCharts/scale.ts';
+import { scale } from '#src/components/ForecastCharts/scale.ts';
 import { mockApi, renderApp } from './harness.tsx';
 import { day, event, short, onPhone } from './forecast-fixtures.tsx';
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useOverdueOptions, useAccounts } from '../../../queries/use-queries.ts';
-import { money } from '../../../lib/format.ts';
+import { useOverdueOptions, useAccounts } from '#src/queries/use-queries.ts';
+import { money } from '#src/lib/format.ts';
 import { useSettlePayment } from './useSettlePayment.ts';
 import { type Transaction, originalPayee } from '@budget/core';
 import { type SettleProperties } from './Settle.tsx';

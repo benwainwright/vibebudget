@@ -1,5 +1,5 @@
 import type { BudgetCategoryLine, Minor } from '@budget/core';
-import { targetToGo } from '../../budget/budget-groups.ts';
+import { targetToGo } from '#src/budget/budget-groups.ts';
 
 export function summarise(categories: readonly BudgetCategoryLine[]) {
   const total = (of: (category: BudgetCategoryLine) => Minor) => categories.reduce((sum, category) => sum + of(category), 0);

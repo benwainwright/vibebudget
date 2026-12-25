@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { Providers } from '../../src/app/Providers/Providers.tsx';
+import { Providers } from '#src/app/Providers/Providers.tsx';
 import { mockApi } from '../harness.tsx';
 
 interface RunOptions {

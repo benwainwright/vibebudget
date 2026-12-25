@@ -1,4 +1,4 @@
-import { useMe } from '../../queries/use-queries.ts';
+import { useMe } from '#src/queries/use-queries.ts';
 import { SETTINGS, USERS } from './sections.tsx';
 
 export function useSettingsSections() {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useDrawnRows } from '../../../components/MoreRows/useDrawnRows.ts';
-import { usePayees } from '../../../queries/use-queries.ts';
+import { useDrawnRows } from '#src/components/MoreRows/useDrawnRows.ts';
+import { usePayees } from '#src/queries/use-queries.ts';
 import { matchingPayees, tagsOf } from './arrange-payees.ts';
 import type { PayeesProperties } from './Payees.tsx';
 import { useDuplicates } from './useDuplicates.ts';

@@ -1,7 +1,7 @@
 import type { Account } from '@budget/core';
 import { Link } from 'react-router';
 import { Flex, Tag } from 'antd';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { TYPE_LABELS } from './account-types.ts';
 import { BankStatus } from './BankStatus.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';

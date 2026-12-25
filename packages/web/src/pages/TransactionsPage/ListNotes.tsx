@@ -1,5 +1,5 @@
 import { Alert } from 'antd';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
 type ListNotesProperties = Readonly<Pick<ReturnType<typeof useTransactionsPage>, 'pendingRows' | 'transactions'>>;

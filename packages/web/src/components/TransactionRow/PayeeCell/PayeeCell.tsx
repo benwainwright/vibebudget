@@ -1,11 +1,11 @@
-import styles from '../../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { TagButtons } from './TagButtons.tsx';
 import type { Transaction } from '@budget/core';
 import type { RowContext } from '../row-context.ts';
 import { PayeeName } from '../PayeeName/PayeeName.tsx';
 import { CameAs } from '../CameAs.tsx';
 import { ScheduleTag } from '../ScheduleTag.tsx';
-import { Muted } from '../../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { Typography } from 'antd';
 
 export interface PayeeCellProperties {

@@ -1,4 +1,4 @@
-import { Field } from '../../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { AutoComplete } from 'antd';
 import type { useMergeForm } from './useMergeForm.ts';
 import type { MergeFormProperties } from './MergeForm.tsx';

@@ -1,14 +1,14 @@
 import { Route } from 'react-router';
-import { SettingsLayout } from '../../pages/settings/SettingsLayout/SettingsLayout.tsx';
-import { RecurringPage } from '../../pages/RecurringPage/RecurringPage.tsx';
-import { RulesPage } from '../../pages/RulesPage/RulesPage.tsx';
-import { PayeesPage } from '../../pages/PayeesPage/PayeesPage.tsx';
-import { PotsPage } from '../../pages/settings/PotsPage.tsx';
-import { NotificationsPage } from '../../pages/settings/NotificationsPage.tsx';
-import { DataPage } from '../../pages/DataPage/DataPage.tsx';
-import { AccessPage } from '../../pages/settings/AccessPage.tsx';
-import { AccountPage } from '../../pages/settings/AccountPage/AccountPage.tsx';
-import { UsersPage } from '../../pages/settings/UsersPage/UsersPage.tsx';
+import { SettingsLayout } from '#src/pages/settings/SettingsLayout/SettingsLayout.tsx';
+import { RecurringPage } from '#src/pages/RecurringPage/RecurringPage.tsx';
+import { RulesPage } from '#src/pages/RulesPage/RulesPage.tsx';
+import { PayeesPage } from '#src/pages/PayeesPage/PayeesPage.tsx';
+import { PotsPage } from '#src/pages/settings/PotsPage.tsx';
+import { NotificationsPage } from '#src/pages/settings/NotificationsPage.tsx';
+import { DataPage } from '#src/pages/DataPage/DataPage.tsx';
+import { AccessPage } from '#src/pages/settings/AccessPage.tsx';
+import { AccountPage } from '#src/pages/settings/AccountPage/AccountPage.tsx';
+import { UsersPage } from '#src/pages/settings/UsersPage/UsersPage.tsx';
 
 export const SETTINGS_ROUTES = (
   <Route path="settings" element={<SettingsLayout />}>

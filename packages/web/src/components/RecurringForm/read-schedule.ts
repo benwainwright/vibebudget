@@ -1,6 +1,6 @@
 import { recurringSchema } from '@budget/core';
-import { firstProblem } from '../../lib/first-problem.ts';
-import { parseMoneyInput } from '../../lib/money-input.ts';
+import { firstProblem } from '#src/lib/first-problem.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 import type { useRecurringFields } from './useRecurringFields.ts';
 
 type RecurringFields = ReturnType<typeof useRecurringFields>;

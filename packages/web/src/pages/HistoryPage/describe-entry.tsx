@@ -1,9 +1,9 @@
 import { BankOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { Tag } from 'antd';
-import { headline, triggerText } from '../../auto-budget/run-text.ts';
-import { RunDetails } from '../../components/RunDetails/RunDetails.tsx';
-import { money } from '../../lib/format.ts';
-import type { HistoryEntry } from '../../queries/useHistory.ts';
+import { headline, triggerText } from '#src/auto-budget/run-text.ts';
+import { RunDetails } from '#src/components/RunDetails/RunDetails.tsx';
+import { money } from '#src/lib/format.ts';
+import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { describeBudget } from './describe-budget.tsx';
 import type { DescribedEntry } from './described-entry.ts';
 

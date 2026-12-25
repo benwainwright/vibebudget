@@ -1,6 +1,6 @@
 import styles from './BigAmount.module.css';
-import { FocusOnceOpen } from '../../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '../../../../components/TextField.tsx';
+import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { HandEntry } from '../useHandEntryForm.ts';
 
 type BigAmountProperties = Readonly<Pick<HandEntry, 'amount' | 'setAmount' | 'show' | 'problems' | 'pairing'>>;

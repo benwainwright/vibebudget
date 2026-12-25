@@ -1,7 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 import type { AppContext } from '../context.ts';
 
 const autoBudgetSeenSchema = z.object({ startedAt: z.iso.datetime() });

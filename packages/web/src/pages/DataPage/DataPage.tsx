@@ -4,8 +4,8 @@ import { ImportCard } from './ImportCard.tsx';
 
 import { ExportCard } from './ExportCard.tsx';
 import { Flex } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
-import { Muted } from '../../components/Muted.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 import { useDataPage } from './useDataPage.ts';
 

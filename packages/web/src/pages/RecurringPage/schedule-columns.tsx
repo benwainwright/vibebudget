@@ -1,7 +1,7 @@
 import type { RecurringSummary } from '@budget/core';
 import type { TableProps } from 'antd';
-import { isUnsaved } from '../../cache/temporary-id.ts';
-import { DragHandle } from '../../components/Sortable/DragHandle/DragHandle.tsx';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
 import { LastSeen } from './LastSeen.tsx';
 import { NarrowDetails } from './NarrowDetails.tsx';
 import { NextDue } from './NextDue.tsx';

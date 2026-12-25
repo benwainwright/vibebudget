@@ -1,5 +1,5 @@
-import { FocusOnceOpen } from '../../FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '../../TextField.tsx';
+import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { useTargetForm } from './useTargetForm.ts';
 
 type TargetAmountProperties = Readonly<Pick<ReturnType<typeof useTargetForm>, 'kind' | 'text' | 'setText' | 'setProblem'>>;

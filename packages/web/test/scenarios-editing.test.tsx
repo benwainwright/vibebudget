@@ -1,7 +1,7 @@
 import { INCOME_CATEGORY_ID, type RecurringTransaction } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { standIn } from '../src/pages/ForecastPage/scenario/scenario.ts';
+import { standIn } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { closeDialog, choose, onPhone } from './harness.tsx';
 import { today, schedule, base, setUp, existing } from './scenarios-fixtures.tsx';
 

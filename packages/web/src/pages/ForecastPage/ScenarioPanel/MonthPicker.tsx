@@ -1,7 +1,7 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { addMonths, formatMonth, MAX_FORECAST_MONTHS, monthRange, type Month } from '@budget/core';
 import { Button, Flex } from 'antd';
-import { SelectField } from '../../../components/SelectField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 
 interface MonthPickerProperties {
   readonly first: Month;

@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { arrangeBudget } from '../src/budget/arrange-budget.ts';
+import { arrangeBudget } from '#src/budget/arrange-budget.ts';
 import { account, choose, emptyBudget, findOption, mockApi, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g', name: 'Savings', sortOrder: 0, potId: null }];

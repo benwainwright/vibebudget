@@ -1,5 +1,5 @@
 import { Flex, Button } from 'antd';
-import { TextField } from '../../../components/TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { toDecimalString } from '@budget/core';
 import { DeleteOutlined } from '@ant-design/icons';
 import type { Part } from './types.ts';

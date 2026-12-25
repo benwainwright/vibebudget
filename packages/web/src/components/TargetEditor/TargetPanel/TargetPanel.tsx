@@ -1,4 +1,4 @@
-import { SlideIn } from '../../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { Snooze } from '../Snooze.tsx';
 import { ResetTarget } from '../ResetTarget.tsx';
 import { TargetForm } from '../TargetForm/TargetForm.tsx';

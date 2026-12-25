@@ -1,6 +1,6 @@
 import { valueFor, type HistoryShow } from '@budget/core';
 import { Alert, Button, Flex, Spin } from 'antd';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { AutoBudgetNote } from './AutoBudgetNote.tsx';
 import { DayEntries } from './DayEntries/DayEntries.tsx';
 import { HistoryHeader } from './HistoryHeader.tsx';

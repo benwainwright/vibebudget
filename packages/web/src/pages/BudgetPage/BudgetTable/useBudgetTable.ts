@@ -1,9 +1,9 @@
 import { type BudgetGroupLine, required } from '@budget/core';
-import { sorted } from '../../../budget/arrange-budget.ts';
-import { moveAmongShown } from '../../../budget/move-among-shown.ts';
-import { useCollapsedGroups } from '../../../budget/useCollapsedGroups.ts';
-import { isUnsaved } from '../../../cache/temporary-id.ts';
-import { fillShown, type Lane } from '../../../components/Sortable/lanes.ts';
+import { sorted } from '#src/budget/arrange-budget.ts';
+import { moveAmongShown } from '#src/budget/move-among-shown.ts';
+import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { fillShown, type Lane } from '#src/components/Sortable/lanes.ts';
 import type { BudgetView } from '../useBudgetView.ts';
 
 export function useBudgetTable({ found, lines, list, edits, isSearching }: BudgetView) {

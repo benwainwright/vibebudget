@@ -1,11 +1,11 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { usePayeeField } from '../../src/components/PayeeField/usePayeeField.ts';
-import { usePotSelect } from '../../src/components/PotSelect/usePotSelect.ts';
-import { usePotsNav } from '../../src/components/PotsNav/usePotsNav.ts';
-import { usePotsPanel } from '../../src/components/PotsPanel/usePotsPanel.ts';
-import { usePotPage } from '../../src/pages/PotPage/usePotPage.ts';
-import { usePotSpending } from '../../src/pages/PotPage/PotSpending/usePotSpending.ts';
+import { usePayeeField } from '#src/components/PayeeField/usePayeeField.ts';
+import { usePotSelect } from '#src/components/PotSelect/usePotSelect.ts';
+import { usePotsNav } from '#src/components/PotsNav/usePotsNav.ts';
+import { usePotsPanel } from '#src/components/PotsPanel/usePotsPanel.ts';
+import { usePotPage } from '#src/pages/PotPage/usePotPage.ts';
+import { usePotSpending } from '#src/pages/PotPage/PotSpending/usePotSpending.ts';
 import type { Account } from '@budget/core';
 import { account } from '../harness.tsx';
 import { runHook } from './run-hook.tsx';

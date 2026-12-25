@@ -1,8 +1,8 @@
 import type { BudgetCategoryLine } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
-import { money } from '../../../lib/format.ts';
-import { Amount } from '../../../components/Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { money } from '#src/lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
 
 interface SummaryLineProperties {
   readonly line: BudgetCategoryLine;

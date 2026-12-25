@@ -1,9 +1,9 @@
-import styles from '../../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { type Transaction, SPLIT_CATEGORY_ID } from '@budget/core';
 import type { RowContext } from '../row-context.ts';
 import { SplitCell } from './SplitCell.tsx';
-import { LazyCategorySelect } from '../../LazyCategorySelect/LazyCategorySelect.tsx';
-import { toChoice, fromChoice } from '../../CategorySelect/category-options.tsx';
+import { LazyCategorySelect } from '#src/components/LazyCategorySelect/LazyCategorySelect.tsx';
+import { toChoice, fromChoice } from '#src/components/CategorySelect/category-options.tsx';
 import { transferTargets } from '../transfer-targets.ts';
 
 export interface CategoryCellProperties {

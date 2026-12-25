@@ -6,9 +6,9 @@ import {
   INCOME_CATEGORY_ID,
   type Minor,
 } from '@budget/core';
-import { billRisk } from '../../budget/bill-risk.ts';
-import type { CategoryChoice } from '../../components/CategoryChoices.tsx';
-import { RiskNote } from '../../components/RiskNote.tsx';
+import { billRisk } from '#src/budget/bill-risk.ts';
+import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
+import { RiskNote } from '#src/components/RiskNote.tsx';
 
 const RANKS = { sameGroup: 0, others: 1, atRisk: 2 };
 

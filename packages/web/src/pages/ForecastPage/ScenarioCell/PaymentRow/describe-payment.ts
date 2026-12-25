@@ -1,7 +1,7 @@
 import { sum, valueFor } from '@budget/core';
-import { dayMonth } from '../../../../lib/format.ts';
-import { frequencyLabel } from '../../../../lib/labels.ts';
-import type { CellPayment } from '../../scenario/scenario.ts';
+import { dayMonth } from '#src/lib/format.ts';
+import { frequencyLabel } from '#src/lib/labels.ts';
+import type { CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
 
 const NOTES = { real: '', stopping: ' · stops or changes later', stopped: ' · removed' };
 

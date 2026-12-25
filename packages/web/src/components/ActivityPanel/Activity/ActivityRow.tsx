@@ -1,8 +1,8 @@
 import type { ReportActivity } from '@budget/core';
-import { formatDate, money } from '../../../lib/format.ts';
+import { formatDate, money } from '#src/lib/format.ts';
 import { Link } from 'react-router';
-import { searchLink, clause } from '../../../lib/search-link.ts';
-import { Muted } from '../../Muted.tsx';
+import { searchLink, clause } from '#src/lib/search-link.ts';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface ActivityRowProperties {
   readonly item: ReportActivity;

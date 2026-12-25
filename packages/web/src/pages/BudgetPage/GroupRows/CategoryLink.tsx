@@ -2,7 +2,7 @@ import { EditOutlined } from '@ant-design/icons';
 import { required } from '@budget/core';
 import { Flex } from 'antd';
 import { Link } from 'react-router';
-import { categoryMonthLink } from '../../../lib/search-link.ts';
+import { categoryMonthLink } from '#src/lib/search-link.ts';
 import { RowTool } from '../RowTool.tsx';
 import type { RowProperties } from './row-tools.ts';
 

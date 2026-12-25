@@ -1,5 +1,5 @@
 import { sum, type Minor, type PaymentChangeInput } from '@budget/core';
-import { parseMoneyInput } from '../../../lib/money-input.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 import type { useChangeFields } from './useChangeFields.ts';
 
 type ChangeFields = ReturnType<typeof useChangeFields>;

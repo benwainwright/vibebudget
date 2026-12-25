@@ -1,4 +1,4 @@
-import { Field } from '../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import type { useDataPage } from './useDataPage.ts';
 
 type ExportFileProperties = Readonly<Pick<ReturnType<typeof useDataPage>, 'imports' | 'setFile'>>;

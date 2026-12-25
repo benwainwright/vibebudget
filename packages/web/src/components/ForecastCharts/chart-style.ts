@@ -1,4 +1,4 @@
-import { whole } from '../../lib/format.ts';
+import { whole } from '#src/lib/format.ts';
 
 export const ON_HAND = '#1677ff';
 

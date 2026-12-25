@@ -1,11 +1,11 @@
 import type { BudgetGroupLine } from '@budget/core';
 import { useState } from 'react';
-import { searchGroups } from '../../budget/budget-groups.ts';
-import { shownGroups } from '../../budget/shown-groups.ts';
-import { useCategoryEdits } from '../../budget/useCategoryEdits.ts';
-import { useTicked } from '../../budget/useTicked.ts';
-import type { Editing } from '../../components/CategoryEditor/types.ts';
-import { useCategories } from '../../queries/use-queries.ts';
+import { searchGroups } from '#src/budget/budget-groups.ts';
+import { shownGroups } from '#src/budget/shown-groups.ts';
+import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
+import { useTicked } from '#src/budget/useTicked.ts';
+import type { Editing } from '#src/components/CategoryEditor/types.ts';
+import { useCategories } from '#src/queries/use-queries.ts';
 
 export function useBudgetView(groups: BudgetGroupLine[]) {
   const [search, setSearch] = useState('');

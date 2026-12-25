@@ -1,4 +1,4 @@
-import { TransactionTable } from '../../components/TransactionTable/TransactionTable.tsx';
+import { TransactionTable } from '#src/components/TransactionTable/TransactionTable.tsx';
 import { PickAll } from './PickAll.tsx';
 import { TransactionEntries } from './TransactionEntries.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';

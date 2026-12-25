@@ -1,4 +1,4 @@
-import type { Section } from '../../auto-budget/sections.ts';
+import type { Section } from '#src/auto-budget/sections.ts';
 import { StepRow } from './StepRow.tsx';
 
 const COLUMN = { overfunded: 'Why', overspend: 'Why', payment: 'Payment', target: 'Target' } as const;

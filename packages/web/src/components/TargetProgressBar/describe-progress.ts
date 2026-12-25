@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import styles from './TargetProgressBar.module.css';
 import { isShortTarget, type TargetProgress, type TargetRule } from '@budget/core';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 const within = (value: number, most: number) => Math.min(Math.max(value, 0), most);
 

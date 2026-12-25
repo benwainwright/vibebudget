@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { TextField } from '../../TextField.tsx';
-import { formatDate } from '../../../lib/format.ts';
+import { TextField } from '#src/components/TextField.tsx';
+import { formatDate } from '#src/lib/format.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
 type DateAndAmountProperties = Readonly<

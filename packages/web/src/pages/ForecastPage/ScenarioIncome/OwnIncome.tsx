@@ -1,6 +1,6 @@
 import { removePayment, restoreSchedule, type PaymentChange, type ScenarioPayment } from '@budget/core';
-import { formatDate } from '../../../lib/format.ts';
-import { frequencyLabel } from '../../../lib/labels.ts';
+import { formatDate } from '#src/lib/format.ts';
+import { frequencyLabel } from '#src/lib/labels.ts';
 import { Income } from './Income/Income.tsx';
 import type { ScenarioIncomeProperties } from './ScenarioIncome.tsx';
 import type { useScenarioIncome } from './useScenarioIncome.ts';

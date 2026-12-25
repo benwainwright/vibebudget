@@ -1,6 +1,6 @@
 import type { StatementFill } from '@budget/core';
-import { counted } from '../../../lib/counted.ts';
-import { money } from '../../../lib/format.ts';
+import { counted } from '#src/lib/counted.ts';
+import { money } from '#src/lib/format.ts';
 
 export function fillSummary(fill: StatementFill, currency: string): string[] {
   const added = `Added ${counted(fill.added, 'transaction')} the app didn’t have, coming to ${money(fill.addedTotal, currency)}.`;

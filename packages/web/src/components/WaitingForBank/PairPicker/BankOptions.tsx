@@ -1,5 +1,5 @@
 import type { Transaction } from '@budget/core';
-import { formatDate } from '../../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { PairOption } from './PairOption.tsx';
 import type { usePairPicker } from './usePairPicker.ts';
 

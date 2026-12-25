@@ -1,8 +1,8 @@
-import { useBankStatus } from '../../queries/use-queries.ts';
+import { useBankStatus } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { Spin, Alert, Flex, Button } from 'antd';
-import { wasSentToMonzo } from '../../lib/sent-to-monzo.ts';
-import { Muted } from '../../components/Muted.tsx';
+import { wasSentToMonzo } from '#src/lib/sent-to-monzo.ts';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface SignInProperties {
   readonly quiet: boolean;

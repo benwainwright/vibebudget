@@ -2,8 +2,8 @@ import { useState, type SubmitEvent } from 'react';
 import type { AccountType } from '@budget/core';
 import type { AddAccountFormProperties } from './AddAccountForm.tsx';
 import { useCreateAccount } from './useCreateAccount.ts';
-import { parseMoneyInput } from '../../../lib/money-input.ts';
-import { notifyError } from '../../../notify/notify.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
+import { notifyError } from '#src/notify/notify.ts';
 
 export function useAddAccountForm({ onDone, preset }: AddAccountFormProperties) {
   const [name, setName] = useState(preset?.name ?? '');

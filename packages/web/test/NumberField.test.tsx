@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { NumberField } from '../src/components/NumberField/NumberField.tsx';
+import { NumberField } from '#src/components/NumberField/NumberField.tsx';
 
 describe('NumberField', () => {
   it('leaves an amount as it’s typed when its save shows between two digits, and tidies it when left', () => {

@@ -1,5 +1,5 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { fromChoice } from '../../../../components/CategorySelect/category-options.tsx';
+import { fromChoice } from '#src/components/CategorySelect/category-options.tsx';
 import { KEEP, NONE } from './bulk-choices.ts';
 import type { useBulkFields } from './useBulkFields.ts';
 

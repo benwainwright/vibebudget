@@ -11,8 +11,8 @@ import {
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import type { z } from 'zod';
-import { BadRequestError } from '../../errors.ts';
-import { HttpStatus } from '../../http-status.ts';
+import { BadRequestError } from '#src/errors.ts';
+import { HttpStatus } from '#src/http-status.ts';
 import { type AppContext, monthParameter } from '../context.ts';
 
 type BudgetWriter = Pick<AppContext, 'repository' | 'now' | 'today'>;

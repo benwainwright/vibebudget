@@ -1,4 +1,4 @@
-import type { HistoryEntry } from '../../queries/useHistory.ts';
+import type { HistoryEntry } from '#src/queries/useHistory.ts';
 
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 

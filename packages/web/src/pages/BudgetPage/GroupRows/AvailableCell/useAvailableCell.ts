@@ -1,6 +1,6 @@
 import type { BudgetCategoryLine, Month } from '@budget/core';
 import { useNavigate } from 'react-router';
-import { usePanelState } from '../../../../components/SlideIn/usePanelRoute.ts';
+import { usePanelState } from '#src/components/SlideIn/usePanelRoute.ts';
 
 export function useAvailableCell({ id, available }: BudgetCategoryLine, month: Month) {
   const navigate = useNavigate();

@@ -1,9 +1,9 @@
 import type { ScheduleSuggestion } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
-import { frequencyLabel } from '../../lib/labels.ts';
+import { frequencyLabel } from '#src/lib/labels.ts';
 import { Amount } from '../Amount.tsx';
 import { Muted } from '../Muted.tsx';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 interface SuggestionTextProperties {
   readonly suggestion: ScheduleSuggestion;

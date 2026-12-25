@@ -3,7 +3,7 @@ import { EditOutlined } from '@ant-design/icons';
 import type { ExpectedPayment } from '@budget/core';
 import type { ReactNode } from 'react';
 import { Button } from 'antd';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 import { useChangePayment } from './useChangePayment.ts';
 

@@ -1,5 +1,5 @@
 import type { Account } from '@budget/core';
-import { useAccounts, usePotList } from '../../../queries/use-queries.ts';
+import { useAccounts, usePotList } from '#src/queries/use-queries.ts';
 
 export interface AccountSection {
   readonly title: string;

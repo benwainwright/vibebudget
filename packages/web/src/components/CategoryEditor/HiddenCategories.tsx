@@ -1,6 +1,6 @@
 import type { FormProperties } from './types.ts';
 import type { CategoryGroup } from '@budget/core';
-import { sorted } from '../../budget/arrange-budget.ts';
+import { sorted } from '#src/budget/arrange-budget.ts';
 import { Flex, Typography, Button } from 'antd';
 
 export function HiddenCategories({ data, edits }: Omit<FormProperties, 'onClose'>) {

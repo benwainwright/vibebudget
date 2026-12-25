@@ -1,9 +1,9 @@
 import { DASHBOARD_SECTIONS, type DashboardLayout } from '@budget/core';
 import { useState } from 'react';
-import { client } from '../../api/client.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { useDashboard, useDashboardLayout } from '../../queries/use-queries.ts';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { useDashboard, useDashboardLayout } from '#src/queries/use-queries.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 const LAYOUT_KEY = ['dashboard-layout'];
 

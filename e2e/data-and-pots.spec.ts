@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { prepare } from './prepare.ts';
-import { API_URL } from '../playwright.config.ts';
+import { API_URL } from './environment.ts';
 import { signedIn } from './signed-in.ts';
 import { Api, MONTH, pounds } from './support.ts';
 

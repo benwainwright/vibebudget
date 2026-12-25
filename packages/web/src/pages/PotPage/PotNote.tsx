@@ -1,5 +1,5 @@
 import type { Account } from '@budget/core';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface PotNoteProperties {
   readonly pot: Account;

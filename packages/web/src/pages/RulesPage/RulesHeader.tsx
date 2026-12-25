@@ -1,6 +1,6 @@
 import { PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 import type { Rules } from './useRulesPage.ts';
 
 const WHAT_APPLYING_DOES =

@@ -1,6 +1,6 @@
 import { definedOnly, type Minor } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 interface SummaryLineProperties {
   readonly label: string;

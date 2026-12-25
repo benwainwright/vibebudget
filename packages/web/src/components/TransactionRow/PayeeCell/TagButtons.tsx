@@ -1,5 +1,5 @@
 import { Flex, Tag } from 'antd';
-import { PlainButton } from '../../PlainButton.tsx';
+import { PlainButton } from '#src/components/PlainButton.tsx';
 import { TagOutlined } from '@ant-design/icons';
 import type { PayeeCellProperties } from './PayeeCell.tsx';
 

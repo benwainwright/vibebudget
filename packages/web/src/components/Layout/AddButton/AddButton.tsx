@@ -1,5 +1,5 @@
 import styles from './AddButton.module.css';
-import { PanelLink } from '../../PanelLink.tsx';
+import { PanelLink } from '#src/components/PanelLink.tsx';
 import { PlusOutlined } from '@ant-design/icons';
 import type { useLayout } from '../useLayout.ts';
 

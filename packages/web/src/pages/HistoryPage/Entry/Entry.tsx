@@ -1,8 +1,8 @@
 import styles from './Entry.module.css';
 import { Typography } from 'antd';
-import type { HistoryEntry } from '../../../queries/useHistory.ts';
+import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { describe } from '../describe-entry.tsx';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 
 const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });

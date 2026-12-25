@@ -6,7 +6,7 @@ import type { Account } from '@budget/core';
 
 import { Flex, Button, Typography } from 'antd';
 
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 export interface StatementFormProperties {
   readonly account: Account;

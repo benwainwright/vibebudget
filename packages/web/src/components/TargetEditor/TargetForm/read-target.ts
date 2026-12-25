@@ -1,5 +1,5 @@
 import { twoDigits, type Minor, type Month, type TargetRule } from '@budget/core';
-import { parseMoneyInput } from '../../../lib/money-input.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { firstWeekday } from '../target-dates.ts';
 import type { useTargetFields } from './useTargetFields.ts';
 

@@ -1,4 +1,4 @@
-import { TextField } from '../../../components/TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { useAddAccountForm } from './useAddAccountForm.ts';
 
 type StartingBalanceProperties = Readonly<Pick<ReturnType<typeof useAddAccountForm>, 'type' | 'balance' | 'setBalance'>>;

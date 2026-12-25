@@ -1,5 +1,5 @@
 import { Alert, Flex, Spin } from 'antd';
-import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { ChosenForm } from './ChosenForm.tsx';
 import { useAddTransactionPage } from './useAddTransactionPage.ts';
 

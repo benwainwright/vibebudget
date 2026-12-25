@@ -1,8 +1,8 @@
 import type { ToCategorise } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
-import { Amount } from '../../../components/Amount.tsx';
-import { Muted } from '../../../components/Muted.tsx';
-import { formatDate } from '../../../lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { formatDate } from '#src/lib/format.ts';
 
 interface ItemDetailsProperties {
   readonly item: ToCategorise;

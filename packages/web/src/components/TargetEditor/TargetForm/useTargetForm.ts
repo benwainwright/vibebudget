@@ -1,6 +1,6 @@
 import { isShortTarget } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
-import { parseMoneyInput } from '../../../lib/money-input.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { modeOptions } from './mode-options.ts';
 import { readTarget } from './read-target.ts';
 import type { TargetFormProperties } from './TargetForm.tsx';

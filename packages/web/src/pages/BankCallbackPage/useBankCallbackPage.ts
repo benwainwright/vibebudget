@@ -1,9 +1,9 @@
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
-import { ApiError } from '../../api/api-error.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { ApiError } from '#src/api/api-error.ts';
 import { type InitialStateInput } from './BankCallbackPage.tsx';
 
 type State =

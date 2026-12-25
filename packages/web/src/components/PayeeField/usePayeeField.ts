@@ -1,4 +1,4 @@
-import { usePayees } from '../../queries/use-queries.ts';
+import { usePayees } from '#src/queries/use-queries.ts';
 
 export function usePayeeField() {
   const payees = usePayees();

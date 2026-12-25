@@ -1,5 +1,5 @@
 import type { BudgetCategoryLine, Dashboard, Minor } from '@budget/core';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 export interface Shortfall {
   readonly over: Minor;

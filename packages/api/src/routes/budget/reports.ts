@@ -1,7 +1,7 @@
 import { reportActivityQuerySchema, reportQuerySchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 import type { AppContext } from '../context.ts';
 
 export function reportRoutes({ repository }: AppContext) {

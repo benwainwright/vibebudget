@@ -2,7 +2,7 @@ import { SaveButtons } from './SaveButtons.tsx';
 import { type Rule } from '@budget/core';
 import type { RuleStart } from './types.ts';
 
-import { isSettingCategory } from '../../pages/RulesPage/apply-rules.ts';
+import { isSettingCategory } from '#src/pages/RulesPage/apply-rules.ts';
 
 import { Flex } from 'antd';
 import { TextField } from '../TextField.tsx';

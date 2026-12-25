@@ -1,4 +1,4 @@
-import { SelectField } from '../../../components/SelectField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 
 type AccountFieldProperties = Readonly<Pick<HandEntry, 'accountId' | 'setAccountId' | 'show' | 'problems' | 'accounts'>>;

@@ -1,5 +1,5 @@
 import type { Account } from '@budget/core';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from './BalanceCheck/BalanceCheck.tsx';
 import { LinkedStatus } from './LinkedStatus.tsx';
 

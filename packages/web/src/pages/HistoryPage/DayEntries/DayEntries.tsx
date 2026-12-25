@@ -1,5 +1,5 @@
 import styles from './DayEntries.module.css';
-import type { HistoryEntry } from '../../../queries/useHistory.ts';
+import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { Typography, Card } from 'antd';
 import { Entry } from '../Entry/Entry.tsx';
 import type { useHistoryPage } from '../useHistoryPage.ts';

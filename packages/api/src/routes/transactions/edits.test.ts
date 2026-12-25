@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID } from '@budget/core';
-import { errorIn } from '../../test/call-api.ts';
-import { testApp, seedBudget } from '../../test/app-fixtures.ts';
+import { errorIn } from '#src/test/call-api.ts';
+import { testApp, seedBudget } from '#src/test/app-fixtures.ts';
 
 const searchable = async () => {
   const { rent, power, account } = await seedBudget();

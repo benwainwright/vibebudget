@@ -1,4 +1,4 @@
-import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { AddUserForm } from './AddUserForm/AddUserForm.tsx';
 import type { useUsersPage } from './useUsersPage.ts';
 

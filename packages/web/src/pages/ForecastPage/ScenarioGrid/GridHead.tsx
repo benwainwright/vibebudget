@@ -1,5 +1,5 @@
 import type { Month } from '@budget/core';
-import { shortMonth } from '../../../lib/format.ts';
+import { shortMonth } from '#src/lib/format.ts';
 
 interface GridHeadProperties {
   readonly months: readonly Month[];

@@ -2,14 +2,14 @@ import { act, renderHook } from '@testing-library/react';
 import { App as AntApp } from 'antd';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { SIGNED_OUT_EVENT, tokenStore } from '../../src/api/token-store.ts';
-import { useSession } from '../../src/app/AppRoutes/useSession.ts';
-import { useSessionEvents } from '../../src/app/AppRoutes/useSessionEvents.ts';
-import { useMoved } from '../../src/app/Moved/useMoved.ts';
-import { useOldAutoBudgetPage } from '../../src/app/OldAutoBudgetPage/useOldAutoBudgetPage.ts';
-import { useProviders } from '../../src/app/Providers/useProviders.ts';
-import { useNotificationHolder } from '../../src/notify/NotificationHolder/useNotificationHolder.ts';
-import { notifySuccess } from '../../src/notify/notify.ts';
+import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
+import { useSession } from '#src/app/AppRoutes/useSession.ts';
+import { useSessionEvents } from '#src/app/AppRoutes/useSessionEvents.ts';
+import { useMoved } from '#src/app/Moved/useMoved.ts';
+import { useOldAutoBudgetPage } from '#src/app/OldAutoBudgetPage/useOldAutoBudgetPage.ts';
+import { useProviders } from '#src/app/Providers/useProviders.ts';
+import { useNotificationHolder } from '#src/notify/NotificationHolder/useNotificationHolder.ts';
+import { notifySuccess } from '#src/notify/notify.ts';
 import { runHook } from './run-hook.tsx';
 
 const announce = (event: Event) => {

@@ -1,6 +1,6 @@
 import { Details } from '../Details/Details.tsx';
-import { formatDate, days } from '../../../lib/format.ts';
-import { Muted } from '../../Muted.tsx';
+import { formatDate, days } from '#src/lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
 import { AVERAGED_DAYS, type AgeDay } from './useAgeChart.ts';
 
 const MOST_PAYMENTS = 6;

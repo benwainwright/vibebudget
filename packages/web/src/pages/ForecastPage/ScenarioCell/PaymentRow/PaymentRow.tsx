@@ -1,7 +1,7 @@
 import type { Month } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { Muted } from '../../../../components/Muted.tsx';
-import type { CellPayment } from '../../scenario/scenario.ts';
+import { Muted } from '#src/components/Muted.tsx';
+import type { CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { describePayment } from './describe-payment.ts';
 import { PaymentAmount } from './PaymentAmount.tsx';
 import { PaymentButtons } from './PaymentButtons.tsx';

@@ -1,6 +1,6 @@
-import { useRoutePanel } from '../../components/SlideIn/usePanelRoute.ts';
+import { useRoutePanel } from '#src/components/SlideIn/usePanelRoute.ts';
 import { useSearchParams } from 'react-router';
-import { useAccounts, useAwaiting, usePairOptions } from '../../queries/use-queries.ts';
+import { useAccounts, useAwaiting, usePairOptions } from '#src/queries/use-queries.ts';
 
 export function useAddTransactionPage() {
   const panel = useRoutePanel();

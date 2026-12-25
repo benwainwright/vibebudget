@@ -1,7 +1,7 @@
 import { currentMonth } from '@budget/core';
-import { usePanelCategory } from '../../budget/usePanelCategory.ts';
-import { useRoutePanel } from '../../components/SlideIn/usePanelRoute.ts';
-import { useDashboard } from '../../queries/use-queries.ts';
+import { usePanelCategory } from '#src/budget/usePanelCategory.ts';
+import { useRoutePanel } from '#src/components/SlideIn/usePanelRoute.ts';
+import { useDashboard } from '#src/queries/use-queries.ts';
 
 export function useCoverPage() {
   const { month, fromBudget, budget, error, group, line } = usePanelCategory();

@@ -2,7 +2,7 @@ import type { LowestTrend } from '@budget/core';
 import { Flex } from 'antd';
 import { Key } from '../Key.tsx';
 import { ON_HAND, TREND } from '../chart-style.ts';
-import { whole } from '../../../lib/format.ts';
+import { whole } from '#src/lib/format.ts';
 
 const direction = ({ perMonth }: LowestTrend) => {
   if (perMonth === 0) {

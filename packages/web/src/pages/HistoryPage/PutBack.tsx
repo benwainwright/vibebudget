@@ -1,4 +1,4 @@
-import { Amount } from '../../components/Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import type { BudgetEntry } from './describe-budget.tsx';
 
 interface PutBackProperties {

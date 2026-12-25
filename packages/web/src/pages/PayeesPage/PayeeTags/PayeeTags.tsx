@@ -1,7 +1,7 @@
 import { type PayeeSummary, MAX_TAGS } from '@budget/core';
 
 import { Select } from 'antd';
-import { tidyTags } from '../../../components/EditTransactionForm/tidy-tags.ts';
+import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
 import { usePayeeTags } from './usePayeeTags.ts';
 
 export interface PayeeTagsProperties {

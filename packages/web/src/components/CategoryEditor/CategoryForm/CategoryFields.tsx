@@ -1,7 +1,7 @@
-import { TextField } from '../../TextField.tsx';
-import { SelectField } from '../../SelectField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 import { PotField } from '../PotField.tsx';
-import { SwitchField } from '../../SwitchField.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import type { useCategoryForm } from './useCategoryForm.ts';
 import type { CategoryFormProperties } from './CategoryForm.tsx';
 

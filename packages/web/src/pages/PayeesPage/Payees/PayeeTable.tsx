@@ -1,8 +1,8 @@
 import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
 import { Table } from 'antd';
-import { pressableRow } from '../../../lib/pressable-row.ts';
-import { rowTestId } from '../../../lib/row-test-id.ts';
-import { SCROLL_SIDEWAYS } from '../../../lib/scroll-sideways.ts';
+import { pressableRow } from '#src/lib/pressable-row.ts';
+import { rowTestId } from '#src/lib/row-test-id.ts';
+import { SCROLL_SIDEWAYS } from '#src/lib/scroll-sideways.ts';
 import { payeeColumns } from './payee-columns.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 

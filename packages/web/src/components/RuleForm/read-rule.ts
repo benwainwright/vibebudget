@@ -1,6 +1,6 @@
 import { ruleSchema, type Account, type Category, type Rule } from '@budget/core';
-import { firstProblem } from '../../lib/first-problem.ts';
-import { readStatement } from '../../lib/rule-statements.ts';
+import { firstProblem } from '#src/lib/first-problem.ts';
+import { readStatement } from '#src/lib/rule-statements.ts';
 import type { RuleFields } from './types.ts';
 
 interface ReadRuleInput {

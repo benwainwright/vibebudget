@@ -1,7 +1,7 @@
 import { newAccountSchema, updateAccountSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 import { type AppContext, idParameter } from '../context.ts';
 
 export function ledgerRoutes({ repository, today }: AppContext) {

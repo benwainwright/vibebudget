@@ -1,6 +1,6 @@
 import type { BudgetMonth, Dashboard, ToCategorise } from '@budget/core';
 import { Alert, Flex } from 'antd';
-import { FindCategory } from '../../../components/FindCategory.tsx';
+import { FindCategory } from '#src/components/FindCategory.tsx';
 import { CategoryOptions } from './CategoryOptions.tsx';
 import { ItemDetails } from './ItemDetails.tsx';
 import { OtherWays } from './OtherWays.tsx';

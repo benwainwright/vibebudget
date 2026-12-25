@@ -59,6 +59,14 @@ export default tseslint.config(
       'max-classes-per-file': ['error', 1],
       'no-console': 'error',
       'id-length': ['error', { min: 2 }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { regex: String.raw`^\.\./(?:\.\./|src/)`, message: "Import from the package's root instead, such as '#src/lib/format.ts'." },
+          ],
+        },
+      ],
       eqeqeq: ['error', 'always'],
       'unicorn/no-null': 'off',
       'unicorn/consistent-class-member-order': ['error', { order: CLASS_MEMBER_ORDER }],

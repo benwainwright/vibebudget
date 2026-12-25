@@ -1,9 +1,9 @@
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { packFile } from '../../DataPage/export-file.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { client } from '../../../api/client.ts';
-import { notifyError } from '../../../notify/notify.ts';
+import { packFile } from '#src/pages/DataPage/export-file.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { notifyError } from '#src/notify/notify.ts';
 import type { StatementFormProperties } from './StatementForm.tsx';
 
 type UseStatementFormInput = Readonly<Pick<StatementFormProperties, 'account'>>;

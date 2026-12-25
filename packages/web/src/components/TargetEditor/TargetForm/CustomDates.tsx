@@ -1,5 +1,5 @@
-import { TextField } from '../../TextField.tsx';
-import { SwitchField } from '../../SwitchField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import { RepeatFields } from './RepeatFields.tsx';
 import type { useTargetForm } from './useTargetForm.ts';
 

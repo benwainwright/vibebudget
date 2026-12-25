@@ -1,4 +1,4 @@
-import { Field } from '../../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Input } from 'antd';
 import type { HandEntry } from './useHandEntryForm.ts';
 

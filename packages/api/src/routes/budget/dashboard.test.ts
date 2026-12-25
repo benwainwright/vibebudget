@@ -1,8 +1,8 @@
-import { anyList } from '../../test/matchers.ts';
-import { queryOf } from '../../test/query-of.ts';
+import { anyList } from '#src/test/matchers.ts';
+import { queryOf } from '#src/test/query-of.ts';
 import { describe, it, expect } from 'vitest';
 import { inTextOrder } from '@budget/core';
-import { monzoApp, seed } from '../../test/payees-fixtures.ts';
+import { monzoApp, seed } from '#src/test/payees-fixtures.ts';
 
 const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
 

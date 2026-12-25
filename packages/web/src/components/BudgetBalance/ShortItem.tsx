@@ -1,5 +1,5 @@
 import type { FundingGap } from '@budget/core';
-import { money, formatDate } from '../../lib/format.ts';
+import { money, formatDate } from '#src/lib/format.ts';
 
 interface ShortItemProperties {
   readonly kind: 'scheduled' | 'target' | 'saving';

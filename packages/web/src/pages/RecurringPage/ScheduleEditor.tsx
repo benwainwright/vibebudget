@@ -1,5 +1,5 @@
-import { RecurringForm } from '../../components/RecurringForm/RecurringForm.tsx';
-import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
+import { RecurringForm } from '#src/components/RecurringForm/RecurringForm.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import type { Schedules } from './useRecurringPage.ts';
 
 type ScheduleEditorProperties = Readonly<Pick<Schedules, 'editing' | 'closeEditor'>>;

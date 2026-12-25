@@ -1,8 +1,8 @@
-import { perTest } from '../../test/per-test.ts';
+import { perTest } from '#src/test/per-test.ts';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
-import type { BodyOf } from '../../test/response-types.ts';
-import { createTestApp } from '../../test/test-app.ts';
+import type { BodyOf } from '#src/test/response-types.ts';
+import { createTestApp } from '#src/test/test-app.ts';
 
 const HEADER =
   'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description';

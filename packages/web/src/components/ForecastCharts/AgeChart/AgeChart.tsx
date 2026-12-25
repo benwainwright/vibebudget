@@ -1,6 +1,6 @@
 import { utcDateOf, type Forecast } from '@budget/core';
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
-import { days, monthLabel } from '../../../lib/format.ts';
+import { days, monthLabel } from '#src/lib/format.ts';
 import { AGE, AT_TOP, CROSSHAIR, GRID, MARGIN, POINTED_AT, SMALL_DOT, SOLID_LINE, X_AXIS, Y_AXIS } from '../chart-style.ts';
 import { Chart } from '../Chart.tsx';
 import { pointing } from '../pointing.tsx';

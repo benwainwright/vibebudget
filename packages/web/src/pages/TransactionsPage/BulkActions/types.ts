@@ -1,5 +1,5 @@
 import type { Transaction } from '@budget/core';
-import type { RowContext } from '../../../components/TransactionRow/row-context.ts';
+import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 
 export interface BulkProperties {
   readonly selected: Transaction[];

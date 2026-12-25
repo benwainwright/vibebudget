@@ -1,6 +1,6 @@
 import styles from './ChangeForm.module.css';
 import { Flex } from 'antd';
-import { CategorySelect } from '../../CategorySelect/CategorySelect.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
 import { PartAmount } from './PartAmount.tsx';
 import type { Line } from './change-form-types.ts';
 import type { useChangeForm } from './useChangeForm.ts';

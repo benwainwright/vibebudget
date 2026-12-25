@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
-import { forgetEverything, tokenStore } from '../../api/token-store.ts';
-import { stopPush } from '../../lib/push.ts';
-import { stopWaitingPotSync } from '../../pot-sync/schedule-pot-sync.ts';
+import { forgetEverything, tokenStore } from '#src/api/token-store.ts';
+import { stopPush } from '#src/lib/push.ts';
+import { stopWaitingPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { useSessionEvents } from './useSessionEvents.ts';
 
 export function useSession() {

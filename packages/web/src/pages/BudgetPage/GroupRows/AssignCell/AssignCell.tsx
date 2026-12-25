@@ -1,6 +1,6 @@
 import styles from './AssignCell.module.css';
-import { isUnsaved } from '../../../../cache/temporary-id.ts';
-import { MoneyInput } from '../../../../components/MoneyInput/MoneyInput.tsx';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { MoneyInput } from '#src/components/MoneyInput/MoneyInput.tsx';
 import type { RowProperties } from '../row-tools.ts';
 
 export function AssignCell({ category, tools }: RowProperties) {

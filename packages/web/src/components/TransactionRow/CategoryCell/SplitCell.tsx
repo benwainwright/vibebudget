@@ -1,5 +1,5 @@
 import { Input } from 'antd';
-import { splitNames } from '../../../lib/labels.ts';
+import { splitNames } from '#src/lib/labels.ts';
 import type { CategoryCellProperties } from './CategoryCell.tsx';
 
 interface SplitCellProperties extends CategoryCellProperties {

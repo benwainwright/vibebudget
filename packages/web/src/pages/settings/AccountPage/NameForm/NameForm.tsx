@@ -1,7 +1,7 @@
 import type { Me } from '@budget/core';
 
 import { Flex, Button } from 'antd';
-import { TextField } from '../../../../components/TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { useNameForm } from './useNameForm.ts';
 
 export interface NameFormProperties {

@@ -1,4 +1,4 @@
-import { formatDate, money, shortMonth } from '../../../lib/format.ts';
+import { formatDate, money, shortMonth } from '#src/lib/format.ts';
 import { pounds } from '../chart-style.ts';
 import { Details } from '../Details/Details.tsx';
 import type { LowestMonth } from './useLowestChart.ts';

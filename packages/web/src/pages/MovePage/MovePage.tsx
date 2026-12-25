@@ -1,5 +1,5 @@
-import { PanelStatus } from '../../components/PanelStatus.tsx';
-import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
+import { PanelStatus } from '#src/components/PanelStatus.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { MoveForm } from './MoveForm/MoveForm.tsx';
 import { useMovePage } from './useMovePage.ts';
 

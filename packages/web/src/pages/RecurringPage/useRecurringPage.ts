@@ -1,7 +1,7 @@
 import { toIsoDate } from '@budget/core';
 import { Grid } from 'antd';
 import { useState } from 'react';
-import { useCategories, useRecurring } from '../../queries/use-queries.ts';
+import { useCategories, useRecurring } from '#src/queries/use-queries.ts';
 import { inSortedOrder, isInactive } from './sorting.ts';
 import { useEditedSchedule } from './useEditedSchedule.ts';
 import { useScheduleChanges } from './useScheduleChanges.ts';

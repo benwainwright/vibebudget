@@ -1,6 +1,6 @@
 import { Flex, Card, Button } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
-import { MonzoClientForm } from '../../components/MonzoClientForm/MonzoClientForm.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
+import { MonzoClientForm } from '#src/components/MonzoClientForm/MonzoClientForm.tsx';
 import { SignIn } from './SignIn.tsx';
 import { useLinkBankPage } from './useLinkBankPage.ts';
 

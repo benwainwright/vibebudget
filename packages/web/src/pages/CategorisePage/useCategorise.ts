@@ -1,10 +1,10 @@
 import { type BudgetMonth, currentMonth, type Dashboard, recentKey, type ToCategorise } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
-import { client } from '../../api/client.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { spendInBudget } from '../../budget/spend-in-budget.ts';
-import { updateRecent } from '../../cache/home-lists.ts';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { spendInBudget } from '#src/budget/spend-in-budget.ts';
+import { updateRecent } from '#src/cache/home-lists.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 interface Categorising {
   readonly item: ToCategorise;

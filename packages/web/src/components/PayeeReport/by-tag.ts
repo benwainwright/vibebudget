@@ -1,5 +1,5 @@
 import { inTextOrder, type PayeeSpendingRow } from '@budget/core';
-import { clause } from '../../lib/search-link.ts';
+import { clause } from '#src/lib/search-link.ts';
 
 export interface Line extends Omit<PayeeSpendingRow, 'payee'> {
   name: string;

@@ -1,4 +1,4 @@
-import { ConfirmPanel } from '../../../components/ConfirmPanel/ConfirmPanel.tsx';
+import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
 import type { useAccountActions } from './useAccountActions.ts';
 import type { AccountActionsProperties } from './AccountActions.tsx';
 

@@ -1,7 +1,7 @@
 import { Skeleton } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '../../../components/Muted.tsx';
-import { UpcomingPayments } from '../../../components/UpcomingPayments.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { UpcomingPayments } from '#src/components/UpcomingPayments.tsx';
 import { AllGood } from '../AllGood.tsx';
 import { DashboardCard } from '../DashboardCard.tsx';
 import { useUpcomingCard } from './useUpcomingCard.ts';

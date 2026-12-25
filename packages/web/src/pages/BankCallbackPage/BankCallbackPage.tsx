@@ -3,7 +3,7 @@ import { ApproveInApp } from './ApproveInApp.tsx';
 import { Link } from 'react-router';
 
 import { Flex, Spin, Typography, Alert } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 import { useBankCallbackPage } from './useBankCallbackPage.ts';
 
 export interface InitialStateInput {

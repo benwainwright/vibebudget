@@ -1,6 +1,6 @@
-import { targetAsks } from '../../../budget/budget-groups.ts';
-import { isUnsaved } from '../../../cache/temporary-id.ts';
-import { TargetEditor } from '../../../components/TargetEditor/TargetEditor.tsx';
+import { targetAsks } from '#src/budget/budget-groups.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { TargetEditor } from '#src/components/TargetEditor/TargetEditor.tsx';
 import type { RowProperties } from './row-tools.ts';
 
 export function CategoryTarget({ category, tools: { month, lineEdits } }: RowProperties) {

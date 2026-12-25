@@ -1,6 +1,6 @@
 import type { Account } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from './BalanceCheck/BalanceCheck.tsx';
 import { WebhookStatusLine } from './WebhookStatusLine/WebhookStatusLine.tsx';
 

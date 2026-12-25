@@ -1,6 +1,6 @@
-import type { RowContext } from '../../components/TransactionRow/row-context.ts';
-import { useTransactionActions } from '../../components/TransactionRow/useTransactionActions.ts';
-import { clause } from '../../lib/search-link.ts';
+import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
+import { useTransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
+import { clause } from '#src/lib/search-link.ts';
 import type { usePicked } from './usePicked.ts';
 import type { useTransactionNames } from './useTransactionNames.ts';
 import type { useTransactionSearch } from './useTransactionSearch.ts';

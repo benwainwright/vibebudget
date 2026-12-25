@@ -1,4 +1,4 @@
-import { SelectField } from '../../SelectField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 import type { PotFieldsProperties } from './PotFields.tsx';
 
 export function AccountField({ save, data, settings }: Readonly<PotFieldsProperties>) {

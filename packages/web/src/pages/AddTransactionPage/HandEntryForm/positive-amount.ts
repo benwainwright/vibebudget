@@ -1,5 +1,5 @@
 import type { Minor } from '@budget/core';
-import { parseMoneyInput } from '../../../lib/money-input.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 
 export const positiveAmount = (text: string): Minor | null => {
   const amount = parseMoneyInput(text);

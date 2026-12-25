@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { queries } from '../../../queries/queries.ts';
-import { useAccounts } from '../../../queries/use-queries.ts';
-import { quietly } from '../../../lib/quietly.ts';
+import { queries } from '#src/queries/queries.ts';
+import { useAccounts } from '#src/queries/use-queries.ts';
+import { quietly } from '#src/lib/quietly.ts';
 
 export function useAccountLinks() {
   const queryClient = useQueryClient();

@@ -99,6 +99,10 @@ Do not report work as deployed until deployment is verified.
 - Consider decomposing functions whose names become unwieldy.
 - Preserve type safety. Do not weaken types or introduce
   unsafe assertions merely to satisfy the compiler.
+- Import from the same or the parent directory with a relative path,
+  and from anywhere else in the package from its root, such as
+  `#src/lib/format.ts` or `#test/harness.tsx`. Never climb more
+  than one directory.
 
 ### React
 

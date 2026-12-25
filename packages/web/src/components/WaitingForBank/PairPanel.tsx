@@ -1,5 +1,5 @@
 import type { Transaction } from '@budget/core';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
 import { PairPicker } from './PairPicker/PairPicker.tsx';
 

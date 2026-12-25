@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
-import { AccessTokens } from '../../components/AccessTokens/AccessTokens.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
+import { AccessTokens } from '#src/components/AccessTokens/AccessTokens.tsx';
 
 export function AccessPage() {
   return (

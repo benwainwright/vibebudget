@@ -1,4 +1,4 @@
-import { shortMonth } from '../../lib/format.ts';
+import { shortMonth } from '#src/lib/format.ts';
 import { AmountCell } from './AmountCell/AmountCell.tsx';
 
 export interface DrillDown {

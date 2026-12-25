@@ -1,8 +1,8 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { SubmitEvent } from 'react';
-import { parseMoneyInput } from '../../lib/money-input.ts';
-import { notifyError } from '../../notify/notify.ts';
-import { useTags } from '../../queries/use-queries.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
+import { notifyError } from '#src/notify/notify.ts';
+import { useTags } from '#src/queries/use-queries.ts';
 import type { EditTransactionFormProperties } from './EditTransactionForm.tsx';
 import { transactionChanges } from './transaction-changes.ts';
 import { useSaveTransaction } from './useSaveTransaction.ts';

@@ -1,7 +1,7 @@
 import { EyeInvisibleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
-import type { CategoriesData } from '../../budget/arrange-budget.ts';
-import type { Editing } from '../../components/CategoryEditor/types.ts';
+import type { CategoriesData } from '#src/budget/arrange-budget.ts';
+import type { Editing } from '#src/components/CategoryEditor/types.ts';
 
 interface EditButtonsProperties {
   readonly list: CategoriesData | undefined;

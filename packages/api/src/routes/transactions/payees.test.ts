@@ -1,14 +1,14 @@
-import { queryOf } from '../../test/query-of.ts';
+import { queryOf } from '#src/test/query-of.ts';
 import { describe, it, expect } from 'vitest';
 import { inTextOrder } from '@budget/core';
-import { monzoApp, is, seed } from '../../test/payees-fixtures.ts';
+import { monzoApp, is, seed } from '#src/test/payees-fixtures.ts';
 
 const taggedPayees = async (
   spend: (
     payee: string,
     date?: string,
   ) => Promise<
-    import('../../test/call-api.ts').Answer<{
+    import('#src/test/call-api.ts').Answer<{
       id: string;
       accountId: string;
       date: import('@budget/core').IsoDate;

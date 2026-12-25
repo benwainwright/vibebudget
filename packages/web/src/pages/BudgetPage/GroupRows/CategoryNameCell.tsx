@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import styles from '../BudgetTable/BudgetTable.module.css';
 import { Flex } from 'antd';
-import { DragHandle } from '../../../components/Sortable/DragHandle/DragHandle.tsx';
+import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
 import { CategoryDetails } from './CategoryDetails.tsx';
 import { CategoryTick } from './CategoryTick.tsx';
 import type { RowProperties } from './row-tools.ts';

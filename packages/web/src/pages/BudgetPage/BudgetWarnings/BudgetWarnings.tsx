@@ -1,5 +1,5 @@
 import { Alert } from 'antd';
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { type BudgetMonth, currentMonth, type Minor, type Month, formatMonth, addMonths } from '@budget/core';
 import { Uncategorised } from './Uncategorised.tsx';
 

@@ -1,5 +1,5 @@
 import { Button, Flex } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { describeMessage } from './describe-message.ts';
 import { LiveUpdates } from './LiveUpdates.tsx';
 import { useWebhookStatusLine } from './useWebhookStatusLine.ts';

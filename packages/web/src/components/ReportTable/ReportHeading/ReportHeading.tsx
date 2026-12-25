@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 import { Flex } from 'antd';
-import { Muted } from '../../Muted.tsx';
-import { ReportRangePicker } from '../../ReportRangePicker/ReportRangePicker.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { ReportRangePicker } from '#src/components/ReportRangePicker/ReportRangePicker.tsx';
 import { useReportHeading } from './useReportHeading.ts';
 
 interface ReportHeadingProperties {

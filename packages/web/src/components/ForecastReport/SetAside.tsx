@@ -1,5 +1,5 @@
 import { Muted } from '../Muted.tsx';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 interface SetAsideProperties {
   readonly amount: number;

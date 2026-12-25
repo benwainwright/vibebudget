@@ -1,11 +1,11 @@
 import type { Rule } from '@budget/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { client } from '../../api/client.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { updateList } from '../../cache/lists.ts';
-import { temporaryId } from '../../cache/temporary-id.ts';
-import { applyRules } from '../../pages/RulesPage/apply-rules.ts';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateList } from '#src/cache/lists.ts';
+import { temporaryId } from '#src/cache/temporary-id.ts';
+import { applyRules } from '#src/pages/RulesPage/apply-rules.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { RuleFields } from './types.ts';
 
 interface SaveRuleInput {

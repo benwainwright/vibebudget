@@ -1,7 +1,7 @@
 import type { Account } from '@budget/core';
 import { Typography } from 'antd';
-import { Amount } from '../../components/Amount.tsx';
-import { PageHeader } from '../../components/PageHeader.tsx';
+import { Amount } from '#src/components/Amount.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 
 interface PotHeaderProperties {
   readonly pot: Account;

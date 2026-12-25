@@ -1,7 +1,7 @@
 import { Flex } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '../../../components/Muted.tsx';
-import { formatDate } from '../../../lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
+import { formatDate } from '#src/lib/format.ts';
 import { DashboardCard } from '../DashboardCard.tsx';
 import { BillRisk } from './BillRisk/BillRisk.tsx';
 import { useBillsAtRisk } from './useBillsAtRisk.ts';

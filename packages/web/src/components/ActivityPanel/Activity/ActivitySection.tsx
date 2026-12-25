@@ -1,5 +1,5 @@
 import type { ReportActivity } from '@budget/core';
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { ActivityRow } from './ActivityRow.tsx';
 import { sum } from './sum.ts';
 

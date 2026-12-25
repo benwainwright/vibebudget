@@ -1,7 +1,7 @@
 import { Route, Routes } from 'react-router';
-import { usePageLocation } from '../../components/SlideIn/usePanelRoute.ts';
-import { LoginPage } from '../../pages/LoginPage/LoginPage.tsx';
-import { Layout } from '../../components/Layout/Layout.tsx';
+import { usePageLocation } from '#src/components/SlideIn/usePanelRoute.ts';
+import { LoginPage } from '#src/pages/LoginPage/LoginPage.tsx';
+import { Layout } from '#src/components/Layout/Layout.tsx';
 import { PAGE_ROUTES } from './page-routes.tsx';
 import { PanelRoutes } from './PanelRoutes.tsx';
 import { useSession } from './useSession.ts';

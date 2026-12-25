@@ -4,9 +4,9 @@ import { UserRow } from './UserRow.tsx';
 
 import { Flex, Spin, Alert, Card } from 'antd';
 import { UsersHeader } from './UsersHeader.tsx';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
-import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 
 import { ResetPasswordForm } from './ResetPasswordForm/ResetPasswordForm.tsx';
 

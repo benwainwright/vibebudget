@@ -1,7 +1,7 @@
 import { Flex } from 'antd';
-import { SelectField } from '../../components/SelectField.tsx';
-import { type UpcomingPreset, UPCOMING_PRESETS } from '../../lib/upcoming-range.ts';
-import { CUSTOM, presetPicker } from '../../lib/custom-choice.ts';
+import { SelectField } from '#src/components/SelectField.tsx';
+import { type UpcomingPreset, UPCOMING_PRESETS } from '#src/lib/upcoming-range.ts';
+import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
 import { TypedDates } from './TypedDates.tsx';
 import type { useComingUpPage } from './useComingUpPage.ts';
 

@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { ScheduledPayments } from '../../../components/ScheduledPayments/ScheduledPayments.tsx';
-import { TargetProgressBar } from '../../../components/TargetProgressBar/TargetProgressBar.tsx';
+import { ScheduledPayments } from '#src/components/ScheduledPayments/ScheduledPayments.tsx';
+import { TargetProgressBar } from '#src/components/TargetProgressBar/TargetProgressBar.tsx';
 import { CategoryLink } from './CategoryLink.tsx';
 import { CategoryTarget } from './CategoryTarget.tsx';
 import type { RowProperties } from './row-tools.ts';

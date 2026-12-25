@@ -1,8 +1,8 @@
-import { type PotStatus, PotSelect } from '../../PotSelect/PotSelect.tsx';
+import { type PotStatus, PotSelect } from '#src/components/PotSelect/PotSelect.tsx';
 import type { PotSettings } from '@budget/core';
 import { Flex } from 'antd';
 import { AccountField } from './AccountField.tsx';
-import { NumberField } from '../../NumberField/NumberField.tsx';
+import { NumberField } from '#src/components/NumberField/NumberField.tsx';
 import type { usePotsPanel } from '../usePotsPanel.ts';
 
 export interface PotFieldsProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save'> {

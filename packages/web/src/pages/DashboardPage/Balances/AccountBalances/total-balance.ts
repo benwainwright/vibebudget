@@ -1,5 +1,5 @@
 import type { Account } from '@budget/core';
-import { money } from '../../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 export function totalBalance(accounts: readonly Account[]): string | null {
   const currencies = new Set(accounts.map((account) => account.currency));

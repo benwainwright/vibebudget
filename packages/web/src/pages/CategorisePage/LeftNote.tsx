@@ -1,10 +1,10 @@
 import type { Minor } from '@budget/core';
-import { billsLeft } from '../../budget/bill-risk.ts';
+import { billsLeft } from '#src/budget/bill-risk.ts';
 import { Typography } from 'antd';
 import { WarningOutlined } from '@ant-design/icons';
-import { money } from '../../lib/format.ts';
-import { RiskNote } from '../../components/RiskNote.tsx';
-import { Muted } from '../../components/Muted.tsx';
+import { money } from '#src/lib/format.ts';
+import { RiskNote } from '#src/components/RiskNote.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface LeftNoteProperties {
   readonly left: Minor;

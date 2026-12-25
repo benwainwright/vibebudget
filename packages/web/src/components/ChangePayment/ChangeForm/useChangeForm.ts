@@ -1,6 +1,6 @@
 import type { PaymentChangeInput } from '@budget/core';
 import type { SubmitEvent } from 'react';
-import { useCategories } from '../../../queries/use-queries.ts';
+import { useCategories } from '#src/queries/use-queries.ts';
 import type { ChangeFormProperties } from './change-form-types.ts';
 import { changeOf, changeSums, isChangeValid } from './change-sums.ts';
 import { isChanged } from './is-changed.ts';

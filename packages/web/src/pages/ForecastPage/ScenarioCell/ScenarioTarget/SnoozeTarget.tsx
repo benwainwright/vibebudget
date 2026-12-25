@@ -1,5 +1,5 @@
 import { setScenarioSnooze } from '@budget/core';
-import { Snooze } from '../../../../components/TargetEditor/Snooze.tsx';
+import { Snooze } from '#src/components/TargetEditor/Snooze.tsx';
 import type { ScenarioTargetProperties } from './ScenarioTarget.tsx';
 
 type SnoozeTargetProperties = Omit<ScenarioTargetProperties, 'onClose'>;

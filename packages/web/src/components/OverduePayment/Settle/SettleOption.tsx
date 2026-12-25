@@ -1,8 +1,8 @@
 import { type Transaction, originalPayee } from '@budget/core';
 import { Flex } from 'antd';
-import { Muted } from '../../Muted.tsx';
-import { formatDate } from '../../../lib/format.ts';
-import { Amount } from '../../Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { formatDate } from '#src/lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
 import type { useSettle } from './useSettle.ts';
 
 interface SettleOptionProperties extends Pick<ReturnType<typeof useSettle>, 'choose' | 'accountName'> {

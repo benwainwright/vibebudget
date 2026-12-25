@@ -1,10 +1,10 @@
 import { useState, type SubmitEvent } from 'react';
 import { type PayeeSummary } from '@budget/core';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { unwrap } from '../../../api/unwrap.ts';
-import { client } from '../../../api/client.ts';
-import { notifySuccess, notifyError } from '../../../notify/notify.ts';
-import { IMPORTED_DATA } from '../../../queries/imported-data.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { notifySuccess, notifyError } from '#src/notify/notify.ts';
+import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { type MergeFormProperties } from './MergeForm.tsx';
 
 export function useMergeForm({ payees, onDone }: MergeFormProperties) {

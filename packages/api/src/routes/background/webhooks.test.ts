@@ -1,8 +1,8 @@
-import { monzoApp, seeded, link, cron, send, SITE, hookPath } from '../../test/webhooks-fixtures.ts';
-import { anyText, textMatching } from '../../test/matchers.ts';
+import { monzoApp, seeded, link, cron, send, SITE, hookPath } from '#src/test/webhooks-fixtures.ts';
+import { anyText, textMatching } from '#src/test/matchers.ts';
 import { describe, afterEach, vi, expect, it } from 'vitest';
-import { ownersReport } from '../../test/owners-report.ts';
-import { NOW } from '../../test/now.ts';
+import { ownersReport } from '#src/test/owners-report.ts';
+import { NOW } from '#src/test/now.ts';
 
 describe('Monzo webhooks', () => {
   afterEach(() => {

@@ -1,6 +1,6 @@
 import styles from '../TransactionTable/TransactionTable.module.css';
 import type { RowContext } from './row-context.ts';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 interface DateCellsProperties {
   readonly date: string;

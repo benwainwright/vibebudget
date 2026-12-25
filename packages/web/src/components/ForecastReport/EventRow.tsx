@@ -1,7 +1,7 @@
 import { yearOf, type Forecast, type ForecastEvent } from '@budget/core';
 import { EventTags } from './EventTags.tsx';
 import { Muted } from '../Muted.tsx';
-import { days, money, dayMonth } from '../../lib/format.ts';
+import { days, money, dayMonth } from '#src/lib/format.ts';
 import { Amount } from '../Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 

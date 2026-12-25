@@ -1,6 +1,6 @@
-import { Loading } from '../../components/Loading.tsx';
-import { MoreRows } from '../../components/MoreRows/MoreRows.tsx';
-import { Muted } from '../../components/Muted.tsx';
+import { Loading } from '#src/components/Loading.tsx';
+import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
 interface EndOfListProperties extends Pick<ReturnType<typeof useTransactionsPage>, 'transactions' | 'rows' | 'hasMore' | 'drawMore'> {

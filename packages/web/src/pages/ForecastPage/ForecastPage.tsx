@@ -1,11 +1,11 @@
 import { ScenarioButtons } from './ScenarioButtons.tsx';
 import { ScenarioChoice } from './ScenarioChoice.tsx';
-import { Loading } from '../../components/Loading.tsx';
+import { Loading } from '#src/components/Loading.tsx';
 import { Flex, Alert } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 
-import { Muted } from '../../components/Muted.tsx';
-import { ForecastReport } from '../../components/ForecastReport/ForecastReport.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { ForecastReport } from '#src/components/ForecastReport/ForecastReport.tsx';
 import { ScenarioPanel } from './ScenarioPanel/ScenarioPanel.tsx';
 import { useForecastPage } from './useForecastPage.ts';
 

@@ -1,10 +1,10 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useCheckWebhooks } from '../../src/queries/useCheckWebhooks.ts';
-import { useHistory } from '../../src/queries/useHistory.ts';
-import { useOptimistic } from '../../src/queries/useOptimistic.ts';
-import { useSyncAccount, useSyncingAccounts } from '../../src/queries/useSyncAccount.ts';
-import * as useQueries from '../../src/queries/use-queries.ts';
+import { useCheckWebhooks } from '#src/queries/useCheckWebhooks.ts';
+import { useHistory } from '#src/queries/useHistory.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
+import { useSyncAccount, useSyncingAccounts } from '#src/queries/useSyncAccount.ts';
+import * as useQueries from '#src/queries/use-queries.ts';
 import { runHook } from './run-hook.tsx';
 
 const RANGE = ['2026-12-01', '2026-12-31'] as const;

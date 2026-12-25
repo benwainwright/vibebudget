@@ -1,9 +1,9 @@
 import styles from './ChangeForm.module.css';
 import type { Minor } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { CategorySelect } from '../../CategorySelect/CategorySelect.tsx';
-import { Amount } from '../../Amount.tsx';
-import { Muted } from '../../Muted.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
+import { Amount } from '#src/components/Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useChangeForm } from './useChangeForm.ts';
 
 type RestOfPaymentProperties = Readonly<

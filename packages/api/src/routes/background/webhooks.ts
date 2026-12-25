@@ -1,9 +1,9 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono, type MiddlewareHandler } from 'hono';
-import { areSecretsEqual, webhookSecret } from '../../auth.ts';
-import { monzoWebhookSchema } from '../../bank-jobs/webhook-message.ts';
-import { HttpStatus } from '../../http-status.ts';
-import { logEvent } from '../../log.ts';
+import { areSecretsEqual, webhookSecret } from '#src/auth.ts';
+import { monzoWebhookSchema } from '#src/bank-jobs/webhook-message.ts';
+import { HttpStatus } from '#src/http-status.ts';
+import { logEvent } from '#src/log.ts';
 import { type AppDependencies, appAddress } from '../context.ts';
 import type { JobsOf } from './jobs-of.ts';
 

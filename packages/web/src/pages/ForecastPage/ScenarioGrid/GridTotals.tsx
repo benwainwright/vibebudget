@@ -1,5 +1,5 @@
-import { Amount } from '../../../components/Amount.tsx';
-import { whole } from '../../../lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
+import { whole } from '#src/lib/format.ts';
 import type { PlannedMonth } from './useScenarioGrid.ts';
 
 interface GridTotalsProperties {

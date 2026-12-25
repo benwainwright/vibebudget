@@ -1,4 +1,4 @@
-import { useDashboard } from '../../../queries/use-queries.ts';
+import { useDashboard } from '#src/queries/use-queries.ts';
 
 export function useUpcomingCard() {
   return { upcoming: useDashboard().data?.upcoming };

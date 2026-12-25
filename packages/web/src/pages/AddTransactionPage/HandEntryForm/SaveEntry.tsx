@@ -1,5 +1,5 @@
 import { Button } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 
 type SaveEntryProperties = Readonly<Pick<HandEntry, 'pairing' | 'isSaving'>>;

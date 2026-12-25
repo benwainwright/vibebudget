@@ -2,8 +2,8 @@ import { clsx } from 'clsx';
 import styles from './ReadyToAssign.module.css';
 import type { Minor } from '@budget/core';
 import { Card, Typography } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
-import { money } from '../../../lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
+import { money } from '#src/lib/format.ts';
 
 const LEFT = { type: 'success', background: '#f6ffed', caption: 'Give these pounds a job' } as const;
 const TOO_MUCH = { type: 'danger', background: '#fff5f5', caption: 'You have assigned more than you have' } as const;

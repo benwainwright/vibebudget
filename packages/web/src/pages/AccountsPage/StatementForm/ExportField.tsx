@@ -1,4 +1,4 @@
-import { Field } from '../../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import type { useStatementForm } from './useStatementForm.ts';
 
 type ExportFieldProperties = Readonly<Pick<ReturnType<typeof useStatementForm>, 'setFile'>>;

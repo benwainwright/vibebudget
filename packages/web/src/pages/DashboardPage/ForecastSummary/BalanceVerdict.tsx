@@ -1,7 +1,7 @@
 import { CheckCircleTwoTone, CloseCircleTwoTone } from '@ant-design/icons';
 import { definedOnly, type Forecast } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { balanceReason, balanceTitle, firstShort } from '../../../components/BudgetBalance/balance-text.ts';
+import { balanceReason, balanceTitle, firstShort } from '#src/components/BudgetBalance/balance-text.ts';
 
 interface BalanceVerdictProperties {
   readonly funding: Forecast['funding'];

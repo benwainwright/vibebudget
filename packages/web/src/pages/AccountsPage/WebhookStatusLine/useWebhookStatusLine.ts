@@ -1,5 +1,5 @@
-import { useWebhooks } from '../../../queries/use-queries.ts';
-import { useCheckWebhooks } from '../../../queries/useCheckWebhooks.ts';
+import { useWebhooks } from '#src/queries/use-queries.ts';
+import { useCheckWebhooks } from '#src/queries/useCheckWebhooks.ts';
 import type { WebhookStatusLineProperties } from './WebhookStatusLine.tsx';
 
 type UseWebhookStatusLineInput = Readonly<Pick<WebhookStatusLineProperties, 'accountId'>>;

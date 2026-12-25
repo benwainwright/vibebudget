@@ -1,5 +1,5 @@
 import { sum, type Minor } from '@budget/core';
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { positiveAmount } from './positive-amount.ts';
 import type { Part } from './types.ts';
 

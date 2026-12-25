@@ -1,5 +1,5 @@
-import { Amount } from '../../Amount.tsx';
-import { SideLink } from '../../SideLink/SideLink.tsx';
+import { Amount } from '#src/components/Amount.tsx';
+import { SideLink } from '#src/components/SideLink/SideLink.tsx';
 import { useAccountLinks } from './useAccountLinks.ts';
 
 interface AccountLinksProperties {

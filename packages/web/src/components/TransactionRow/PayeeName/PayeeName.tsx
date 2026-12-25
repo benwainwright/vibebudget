@@ -1,8 +1,8 @@
 import styles from './PayeeName.module.css';
 import type { RowContext } from '../row-context.ts';
-import { PlainButton } from '../../PlainButton.tsx';
+import { PlainButton } from '#src/components/PlainButton.tsx';
 import { Link } from 'react-router';
-import { payeeLink } from '../../../lib/search-link.ts';
+import { payeeLink } from '#src/lib/search-link.ts';
 import { TeamOutlined } from '@ant-design/icons';
 
 interface PayeeNameProperties {

@@ -1,8 +1,8 @@
 import { Alert, Flex } from 'antd';
-import { ActivityPanel } from '../../../components/ActivityPanel/ActivityPanel.tsx';
-import { Loading } from '../../../components/Loading.tsx';
-import { Muted } from '../../../components/Muted.tsx';
-import { ReportHeading } from '../../../components/ReportTable/ReportHeading/ReportHeading.tsx';
+import { ActivityPanel } from '#src/components/ActivityPanel/ActivityPanel.tsx';
+import { Loading } from '#src/components/Loading.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { ReportHeading } from '#src/components/ReportTable/ReportHeading/ReportHeading.tsx';
 import { SpendingRows } from './SpendingRows.tsx';
 import { useSpendingTable } from './useSpendingTable.ts';
 

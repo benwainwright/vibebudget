@@ -1,11 +1,11 @@
 import type { PotSettings } from '@budget/core';
 import { useState } from 'react';
 import { useLocation } from 'react-router';
-import { client } from '../../api/client.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { queries } from '../../queries/queries.ts';
-import { useAccounts, usePotList } from '../../queries/use-queries.ts';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { queries } from '#src/queries/queries.ts';
+import { useAccounts, usePotList } from '#src/queries/use-queries.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 export function usePotsNav() {
   const list = usePotList();

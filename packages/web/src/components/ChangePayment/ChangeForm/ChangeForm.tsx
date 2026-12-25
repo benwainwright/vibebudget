@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { Muted } from '../../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { ChangeFormProperties } from './change-form-types.ts';
 import { DateAndAmount } from './DateAndAmount.tsx';
 import { FormButtons } from './FormButtons.tsx';

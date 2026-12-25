@@ -1,6 +1,6 @@
 import type { Forecast } from '@budget/core';
 import { Flex } from 'antd';
-import { dayMonth, formatDate, money } from '../../../lib/format.ts';
+import { dayMonth, formatDate, money } from '#src/lib/format.ts';
 
 interface ShortDetailsProperties {
   readonly forecast: Forecast;

@@ -1,6 +1,6 @@
 import { Button } from 'antd';
 import { toDecimalString } from '@budget/core';
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
 type OnTopButtonProperties = Readonly<Pick<ReturnType<typeof useChangeForm>, 'onTop' | 'setAmountText'>>;

@@ -1,7 +1,7 @@
 import { SignInPassword } from './SignInPassword.tsx';
 import { NameField } from './NameField.tsx';
 import { Flex, Card, Typography, Alert, Button } from 'antd';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 import { useLoginPage } from './useLoginPage.ts';
 

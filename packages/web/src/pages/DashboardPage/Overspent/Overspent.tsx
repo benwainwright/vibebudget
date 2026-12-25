@@ -1,5 +1,5 @@
 import { Alert, Flex } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { DashboardCard } from '../DashboardCard.tsx';
 import { OverspentLine } from './OverspentLine.tsx';
 import { useOverspent } from './useOverspent.ts';

@@ -1,5 +1,5 @@
 import type { Minor, TargetKind } from '@budget/core';
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 export function modeOptions(kind: TargetKind, amount: Minor | null) {
   const shown = amount === null ? '' : money(Math.abs(amount));

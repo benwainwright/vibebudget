@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { prefetchPage } from '../src/queries/route-data.ts';
+import { prefetchPage } from '#src/queries/route-data.ts';
 import { mockApi } from './harness.tsx';
 
 describe('fetching a page’s data before it opens', () => {

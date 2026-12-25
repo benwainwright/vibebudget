@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CUSTOM, presetPicker } from '../src/lib/custom-choice.ts';
+import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
 
 describe('picking from presets and “your own dates”', () => {
   it('passes a preset on, but not the entry that stands for your own dates', () => {

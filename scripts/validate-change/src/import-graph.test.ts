@@ -19,6 +19,17 @@ test('finds who imports a file, stylesheets included, but not packages or missin
   ).toEqual({ 'src/page.css': ['src/page.ts'], 'hooks/thing.ts': ['src/page.ts'] });
 });
 
+test('follows an import from the root of its own package', () => {
+  expect(
+    findImportersIn({
+      'packages/web/src/pages/page.ts': "import { useThing } from '#src/hooks/thing.ts';",
+      'packages/web/src/hooks/thing.ts': 'export const useThing = () => 1;',
+      'packages/api/src/hooks/thing.ts': 'export const useThing = () => 2;',
+      'scripts/run.ts': "import { useThing } from '#src/hooks/thing.ts';",
+    }),
+  ).toEqual({ 'packages/web/src/hooks/thing.ts': ['packages/web/src/pages/page.ts'] });
+});
+
 test('sees through an index to the file each name comes from', () => {
   expect(
     findImportersIn({

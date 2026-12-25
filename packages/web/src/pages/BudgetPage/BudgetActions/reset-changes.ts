@@ -1,8 +1,8 @@
 import type { Month } from '@budget/core';
-import { client } from '../../../api/client.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { assignEach } from '../../../budget/assign-in-budget.ts';
-import type { BudgetChange } from '../../../budget/useBudgetChange.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { assignEach } from '#src/budget/assign-in-budget.ts';
+import type { BudgetChange } from '#src/budget/useBudgetChange.ts';
 
 export const assignedReset = (month: Month): BudgetChange<void> => ({
   save: () => unwrap(client.budget[':month'].reset.$post({ param: { month } })),

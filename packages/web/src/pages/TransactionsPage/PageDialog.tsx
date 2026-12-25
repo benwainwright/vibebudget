@@ -1,4 +1,4 @@
-import { TransactionDialog } from '../../components/TransactionDialog/TransactionDialog.tsx';
+import { TransactionDialog } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
 type PageDialogProperties = Readonly<Pick<ReturnType<typeof useTransactionsPage>, 'dialog' | 'setDialog' | 'context'>>;

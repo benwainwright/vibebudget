@@ -2,7 +2,7 @@ import type { Rule } from '@budget/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Grid } from 'antd';
 import { useState } from 'react';
-import { useAccounts, useCategories, useRules } from '../../queries/use-queries.ts';
+import { useAccounts, useCategories, useRules } from '#src/queries/use-queries.ts';
 import { applyRules } from './apply-rules.ts';
 import { useRuleChanges } from './useRuleChanges.ts';
 

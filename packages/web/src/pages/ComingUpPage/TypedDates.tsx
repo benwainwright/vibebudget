@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { TextField } from '../../components/TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { useComingUpPage } from './useComingUpPage.ts';
 
 type TypedDatesProperties = Readonly<Pick<ReturnType<typeof useComingUpPage>, 'shown' | 'pickDates'>>;

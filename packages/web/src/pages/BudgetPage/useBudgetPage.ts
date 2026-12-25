@@ -2,9 +2,9 @@ import { addMonths, currentMonth } from '@budget/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useParams } from 'react-router';
-import { quietly } from '../../lib/quietly.ts';
-import { queries } from '../../queries/queries.ts';
-import { useBudget } from '../../queries/use-queries.ts';
+import { quietly } from '#src/lib/quietly.ts';
+import { queries } from '#src/queries/queries.ts';
+import { useBudget } from '#src/queries/use-queries.ts';
 import { useBudgetView } from './useBudgetView.ts';
 
 export function useBudgetPage() {

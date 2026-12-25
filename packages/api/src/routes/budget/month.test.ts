@@ -1,7 +1,7 @@
-import { anyText } from '../../test/matchers.ts';
+import { anyText } from '#src/test/matchers.ts';
 import { describe, it, expect } from 'vitest';
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { testApp, seedBudget } from '../../test/app-fixtures.ts';
+import { testApp, seedBudget } from '#src/test/app-fixtures.ts';
 
 const spendingAroundPower = async ({
   account,

@@ -1,8 +1,8 @@
 import type { Rule } from '@budget/core';
 import { Table } from 'antd';
-import { SortableList } from '../../components/Sortable/SortableList.tsx';
-import { SortableRow } from '../../components/Sortable/SortableRow/SortableRow.tsx';
-import { rowTestId } from '../../lib/row-test-id.ts';
+import { SortableList } from '#src/components/Sortable/SortableList.tsx';
+import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
+import { rowTestId } from '#src/lib/row-test-id.ts';
 import { ruleColumns } from './rule-columns.tsx';
 import type { Rules } from './useRulesPage.ts';
 

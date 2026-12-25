@@ -1,11 +1,11 @@
 import type { RecurringSummary } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { SettledByHand } from './SettledByHand.tsx';
-import { formatDate } from '../../lib/format.ts';
-import { Amount } from '../../components/Amount.tsx';
+import { formatDate } from '#src/lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
 import { Link } from 'react-router';
-import { searchLink, clause } from '../../lib/search-link.ts';
+import { searchLink, clause } from '#src/lib/search-link.ts';
 
 interface LastSeenProperties {
   readonly series: RecurringSummary;

@@ -3,9 +3,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import { AppRoutes } from '../src/app/AppRoutes/AppRoutes.tsx';
-import { Providers } from '../src/app/Providers/Providers.tsx';
-import { tokenStore } from '../src/api/token-store.ts';
+import { AppRoutes } from '#src/app/AppRoutes/AppRoutes.tsx';
+import { Providers } from '#src/app/Providers/Providers.tsx';
+import { tokenStore } from '#src/api/token-store.ts';
 
 export interface ApiRequest<Body = any> {
   method: string;

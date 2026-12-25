@@ -1,5 +1,5 @@
 import { Flex, Typography } from 'antd';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { LeftToSplit } from './LeftToSplit.tsx';
 import { SplitButtons } from './SplitButtons.tsx';
 import { SplitPart } from './SplitPart.tsx';

@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import { useAccounts, useCategories } from '../../queries/use-queries.ts';
+import { useAccounts, useCategories } from '#src/queries/use-queries.ts';
 
 interface InPot {
   name: string;

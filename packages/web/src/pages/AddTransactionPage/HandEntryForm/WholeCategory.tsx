@@ -1,4 +1,4 @@
-import { CategoryPicker } from '../../../components/CategoryPicker/CategoryPicker.tsx';
+import { CategoryPicker } from '#src/components/CategoryPicker/CategoryPicker.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 
 type WholeCategoryProperties = Readonly<Pick<HandEntry, 'categoryId' | 'setCategoryId' | 'direction' | 'show' | 'problems'>>;

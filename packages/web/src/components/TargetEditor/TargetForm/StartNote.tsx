@@ -1,5 +1,5 @@
 import { formatMonth } from '@budget/core';
-import { Muted } from '../../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { TargetFormProperties } from './TargetForm.tsx';
 
 type StartNoteProperties = Readonly<Pick<TargetFormProperties, 'month' | 'rule' | 'setHere'>>;

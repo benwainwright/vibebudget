@@ -1,4 +1,4 @@
-import { dayOf } from '../../lib/format.ts';
+import { dayOf } from '#src/lib/format.ts';
 import { Muted } from '../Muted.tsx';
 import { Amount } from '../Amount.tsx';
 import { Tag } from 'antd';

@@ -1,12 +1,12 @@
 import type { PendingTransaction, CategoryGroup, Category, Account } from '@budget/core';
-import type { TransactionActions } from '../../TransactionRow/useTransactionActions.ts';
+import type { TransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
 
 import { Flex, Typography, Button } from 'antd';
-import { formatDate } from '../../../lib/format.ts';
-import { Amount } from '../../Amount.tsx';
-import { CategorySelect } from '../../CategorySelect/CategorySelect.tsx';
-import { transferTargets } from '../../TransactionRow/transfer-targets.ts';
-import { Muted } from '../../Muted.tsx';
+import { formatDate } from '#src/lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
+import { transferTargets } from '#src/components/TransactionRow/transfer-targets.ts';
+import { Muted } from '#src/components/Muted.tsx';
 import { usePendingForm } from './usePendingForm.ts';
 
 export interface PendingFormProperties {

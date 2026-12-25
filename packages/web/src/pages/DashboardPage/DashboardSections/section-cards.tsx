@@ -1,8 +1,8 @@
 import type { DashboardSection } from '@budget/core';
 import type { ReactNode } from 'react';
-import { Muted } from '../../../components/Muted.tsx';
-import { RecentTransactions } from '../../../components/RecentTransactions/RecentTransactions.tsx';
-import { WaitingForBank } from '../../../components/WaitingForBank/WaitingForBank.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { RecentTransactions } from '#src/components/RecentTransactions/RecentTransactions.tsx';
+import { WaitingForBank } from '#src/components/WaitingForBank/WaitingForBank.tsx';
 import { Balances } from '../Balances/Balances.tsx';
 import { BillsAtRisk } from '../BillsAtRisk/BillsAtRisk.tsx';
 import type { BudgetSummaryProperties } from '../BudgetSummary/BudgetSummary.tsx';

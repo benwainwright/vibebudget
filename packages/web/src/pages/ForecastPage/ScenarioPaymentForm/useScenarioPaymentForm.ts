@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { parseMoneyInput } from '../../../lib/money-input.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { findProblem } from './find-problem.ts';
 import type { ScenarioPaymentFormProperties } from './ScenarioPaymentForm.tsx';
 import { usePaymentFields } from './usePaymentFields.ts';

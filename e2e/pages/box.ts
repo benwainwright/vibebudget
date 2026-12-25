@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { required } from '../../packages/core/src/index.ts';
+import { required } from '@budget/core';
 
 export type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 

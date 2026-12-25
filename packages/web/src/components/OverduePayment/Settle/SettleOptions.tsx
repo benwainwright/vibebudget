@@ -1,6 +1,6 @@
 import { Flex, Input } from 'antd';
 import { SettleOption } from './SettleOption.tsx';
-import { Muted } from '../../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useSettle } from './useSettle.ts';
 
 const SHOWN = 10;

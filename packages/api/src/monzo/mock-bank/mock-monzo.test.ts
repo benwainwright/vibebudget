@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createMonzoMock } from './create-monzo-mock.ts';
-import { mockMonzo } from '../../test/mock-monzo.ts';
+import { mockMonzo } from '#src/test/mock-monzo.ts';
 import type { MonzoTransaction } from '../types.ts';
 import { MonzoProvider } from '../provider.ts';
-import { NOW } from '../../test/now.ts';
-import { memoryStore, tokens } from '../../test/monzo-fixtures.ts';
+import { NOW } from '#src/test/now.ts';
+import { memoryStore, tokens } from '#src/test/monzo-fixtures.ts';
 
 describe('Monzo mock', () => {
   it('dates its transactions from today by default', async () => {

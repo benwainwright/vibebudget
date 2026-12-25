@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { categoryName } from '../src/lib/labels.ts';
-import { firstProblem } from '../src/lib/first-problem.ts';
+import { categoryName } from '#src/lib/labels.ts';
+import { firstProblem } from '#src/lib/first-problem.ts';
 import { ruleSchema } from '@budget/core';
 
 describe('labels and forms', () => {

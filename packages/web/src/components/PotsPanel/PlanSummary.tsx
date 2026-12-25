@@ -1,6 +1,6 @@
 import type { PotPlan, PotSettings } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { PlanLines } from './PlanLines.tsx';
 
 interface PlanSummaryProperties {

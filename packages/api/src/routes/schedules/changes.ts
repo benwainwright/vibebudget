@@ -2,7 +2,7 @@ import { isoDateSchema, paymentChangeSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from '../context.ts';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 const changeParameter = idParameter.extend({ due: isoDateSchema });
 

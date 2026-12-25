@@ -1,4 +1,4 @@
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { BudgetSummary, type BudgetSummaryProperties } from './BudgetSummary/BudgetSummary.tsx';
 import { DashboardCard } from './DashboardCard.tsx';
 

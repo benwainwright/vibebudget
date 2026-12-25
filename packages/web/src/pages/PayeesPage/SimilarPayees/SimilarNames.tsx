@@ -1,7 +1,7 @@
 import type { PayeeSummary } from '@budget/core';
 import { Flex, Tag } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useSimilarPayees } from './useSimilarPayees.ts';
 
 interface SimilarNamesProperties extends Pick<ReturnType<typeof useSimilarPayees>, 'notSame'> {

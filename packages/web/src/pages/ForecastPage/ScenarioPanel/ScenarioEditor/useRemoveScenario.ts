@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { client } from '../../../../api/client.ts';
-import { unwrap } from '../../../../api/unwrap.ts';
-import { notifyError } from '../../../../notify/notify.ts';
-import { queries } from '../../../../queries/queries.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { notifyError } from '#src/notify/notify.ts';
+import { queries } from '#src/queries/queries.ts';
 
 export function useRemoveScenario(onDeleted: () => void) {
   const queryClient = useQueryClient();

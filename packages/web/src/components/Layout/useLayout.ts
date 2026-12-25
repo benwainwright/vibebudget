@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Grid } from 'antd';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { prefetchEverything, prefetchPage } from '../../queries/route-data.ts';
+import { prefetchEverything, prefetchPage } from '#src/queries/route-data.ts';
 import { PAGES } from './menu-pages.tsx';
 
 const isPageAt = (to: string, pathname: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));

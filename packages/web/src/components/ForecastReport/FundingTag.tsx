@@ -1,6 +1,6 @@
 import type { ForecastEvent } from '@budget/core';
 import { Tag } from 'antd';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 interface FundingTagProperties {
   readonly event: ForecastEvent;

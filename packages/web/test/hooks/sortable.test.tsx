@@ -4,16 +4,16 @@ import { SortableContext } from '@dnd-kit/sortable';
 import type { ReactNode } from 'react';
 import { valueFor } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { HandleContext, LanesContext, ListContext } from '../../src/components/Sortable/contexts.ts';
-import { useDragHandle } from '../../src/components/Sortable/DragHandle/useDragHandle.ts';
-import { useSortableBody } from '../../src/components/Sortable/SortableBody/useSortableBody.ts';
-import { useSortableItem } from '../../src/components/Sortable/SortableItem/useSortableItem.ts';
-import { useSortableLane } from '../../src/components/Sortable/SortableLane/useSortableLane.ts';
-import { useLaneDragging } from '../../src/components/Sortable/SortableLanes/useLaneDragging.ts';
-import { useSortableLanes } from '../../src/components/Sortable/SortableLanes/useSortableLanes.ts';
-import { useSortableRow } from '../../src/components/Sortable/SortableRow/useSortableRow.ts';
-import { useDragSensors } from '../../src/components/Sortable/useDragSensors.ts';
-import { useItem } from '../../src/components/Sortable/useSortableItem.ts';
+import { HandleContext, LanesContext, ListContext } from '#src/components/Sortable/contexts.ts';
+import { useDragHandle } from '#src/components/Sortable/DragHandle/useDragHandle.ts';
+import { useSortableBody } from '#src/components/Sortable/SortableBody/useSortableBody.ts';
+import { useSortableItem } from '#src/components/Sortable/SortableItem/useSortableItem.ts';
+import { useSortableLane } from '#src/components/Sortable/SortableLane/useSortableLane.ts';
+import { useLaneDragging } from '#src/components/Sortable/SortableLanes/useLaneDragging.ts';
+import { useSortableLanes } from '#src/components/Sortable/SortableLanes/useSortableLanes.ts';
+import { useSortableRow } from '#src/components/Sortable/SortableRow/useSortableRow.ts';
+import { useDragSensors } from '#src/components/Sortable/useDragSensors.ts';
+import { useItem } from '#src/components/Sortable/useSortableItem.ts';
 
 const lanes = [
   { id: 'bills', items: ['rent', 'power'] },

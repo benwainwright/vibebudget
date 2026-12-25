@@ -1,7 +1,7 @@
 import { WalletOutlined } from '@ant-design/icons';
 import { formatMonth, required } from '@budget/core';
-import { money } from '../../lib/format.ts';
-import type { HistoryEntry } from '../../queries/useHistory.ts';
+import { money } from '#src/lib/format.ts';
+import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import type { DescribedEntry } from './described-entry.ts';
 import { PutBack } from './PutBack.tsx';
 

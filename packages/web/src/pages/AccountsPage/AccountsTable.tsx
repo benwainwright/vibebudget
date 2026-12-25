@@ -1,7 +1,7 @@
 import type { Account } from '@budget/core';
 import { Table } from 'antd';
-import { SCROLL_SIDEWAYS } from '../../lib/scroll-sideways.ts';
-import { rowTestId } from '../../lib/row-test-id.ts';
+import { SCROLL_SIDEWAYS } from '#src/lib/scroll-sideways.ts';
+import { rowTestId } from '#src/lib/row-test-id.ts';
 import { accountColumns } from './account-columns.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';
 

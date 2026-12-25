@@ -1,5 +1,5 @@
-import { FocusOnceOpen } from '../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '../../../components/TextField.tsx';
+import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
 type PaymentNameProperties = Readonly<Pick<ReturnType<typeof useScenarioPaymentForm>, 'kind' | 'name' | 'setName'>>;

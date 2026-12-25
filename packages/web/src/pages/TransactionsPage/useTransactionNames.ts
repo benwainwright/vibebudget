@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type QueryNames } from '@budget/core';
-import { useAccounts, useCategories, usePayees, useRecurring } from '../../queries/use-queries.ts';
+import { useAccounts, useCategories, usePayees, useRecurring } from '#src/queries/use-queries.ts';
 
 const OWN_CATEGORIES = [
   [INCOME_CATEGORY_ID, 'Ready to Assign'],

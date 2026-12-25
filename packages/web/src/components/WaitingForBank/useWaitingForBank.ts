@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
 import { useState } from 'react';
-import { useAccounts, useAwaiting, useCategories } from '../../queries/use-queries.ts';
+import { useAccounts, useAwaiting, useCategories } from '#src/queries/use-queries.ts';
 
 const NAMES = new Map([
   [SPLIT_CATEGORY_ID, 'Split'],

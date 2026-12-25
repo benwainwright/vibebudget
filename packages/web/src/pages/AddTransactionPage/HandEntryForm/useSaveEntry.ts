@@ -1,8 +1,8 @@
 import type { Minor } from '@budget/core';
-import { client } from '../../../api/client.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { notifySuccess } from '../../../notify/notify.ts';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { notifySuccess } from '#src/notify/notify.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { HAND_ENTRY_AFFECTS } from '../hand-entry-affects.ts';
 import { positiveAmount } from './positive-amount.ts';
 import { savedText } from './saved-text.ts';

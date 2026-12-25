@@ -1,4 +1,4 @@
-import { useCategories } from '../../queries/use-queries.ts';
+import { useCategories } from '#src/queries/use-queries.ts';
 
 export function useDashboardCustomiser() {
   const categories = useCategories();

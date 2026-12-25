@@ -1,4 +1,4 @@
-import { ConfirmPanel } from '../../../components/ConfirmPanel/ConfirmPanel.tsx';
+import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
 import type { User } from '@budget/core';
 import type { useUsersPage } from './useUsersPage.ts';
 

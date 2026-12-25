@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isTokenChange, SIGNED_OUT_EVENT, tokenStore } from '../../api/token-store.ts';
+import { isTokenChange, SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 
 interface SessionEvents {
   readonly onSignedIn: () => void;

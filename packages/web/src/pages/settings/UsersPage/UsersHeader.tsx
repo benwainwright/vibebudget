@@ -1,6 +1,6 @@
 import { UserAddOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { PageHeader } from '../../../components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 import type { useUsersPage } from './useUsersPage.ts';
 
 type UsersHeaderProperties = Readonly<Pick<ReturnType<typeof useUsersPage>, 'setAdding'>>;

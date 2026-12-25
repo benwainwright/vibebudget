@@ -1,8 +1,8 @@
 import { Button, Flex, Popconfirm, Typography } from 'antd';
-import { formatDate } from '../../../lib/format.ts';
-import { Amount } from '../../Amount.tsx';
-import { Loading } from '../../Loading.tsx';
-import { Muted } from '../../Muted.tsx';
+import { formatDate } from '#src/lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
+import { Loading } from '#src/components/Loading.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { BankOptions } from './BankOptions.tsx';
 import { PendingOptions } from './PendingOptions.tsx';
 import { usePairPicker, type PairPickerProperties } from './usePairPicker.ts';

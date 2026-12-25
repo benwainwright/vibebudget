@@ -1,7 +1,7 @@
 import { monthOf, type ToCategorise } from '@budget/core';
 import { Button, Flex } from 'antd';
 import { Link } from 'react-router';
-import { searchLink } from '../../../lib/search-link.ts';
+import { searchLink } from '#src/lib/search-link.ts';
 
 interface OtherWaysProperties {
   readonly item: ToCategorise;

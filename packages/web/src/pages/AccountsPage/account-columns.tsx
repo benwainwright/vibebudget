@@ -1,6 +1,6 @@
 import type { Account } from '@budget/core';
 import type { TableProps } from 'antd';
-import { isUnsaved } from '../../cache/temporary-id.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { AccountActions } from './AccountActions/AccountActions.tsx';
 import { AccountBalance } from './AccountBalance.tsx';
 import { AccountName } from './AccountName.tsx';

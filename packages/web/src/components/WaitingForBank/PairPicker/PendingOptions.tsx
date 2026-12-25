@@ -1,6 +1,6 @@
 import { originalPayee } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
-import { formatDate } from '../../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { PairOption } from './PairOption.tsx';
 import type { usePairPicker } from './usePairPicker.ts';
 

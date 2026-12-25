@@ -1,5 +1,5 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 import type { MockSignIn } from './mock-sign-in.ts';
 
 function answerSignIn(context: Context, signIn: MockSignIn): URL {

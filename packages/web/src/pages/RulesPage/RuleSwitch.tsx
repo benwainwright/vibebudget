@@ -1,6 +1,6 @@
 import type { Rule } from '@budget/core';
 import { Switch } from 'antd';
-import { isUnsaved } from '../../cache/temporary-id.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
 import type { Rules } from './useRulesPage.ts';
 
 interface RuleSwitchProperties extends Pick<Rules, 'toggle'> {

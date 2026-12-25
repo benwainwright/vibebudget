@@ -1,5 +1,5 @@
 import { Card, Flex } from 'antd';
-import { CategoryPicker } from '../../../components/CategoryPicker/CategoryPicker.tsx';
+import { CategoryPicker } from '#src/components/CategoryPicker/CategoryPicker.tsx';
 import { PartAmount } from './PartAmount.tsx';
 import { PartPayee } from './PartPayee.tsx';
 import type { Part } from './types.ts';

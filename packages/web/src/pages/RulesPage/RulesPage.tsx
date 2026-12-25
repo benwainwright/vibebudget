@@ -1,5 +1,5 @@
 import { Alert, Flex } from 'antd';
-import { Muted } from '../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { RuleEditor } from './RuleEditor.tsx';
 import { RulesHeader } from './RulesHeader.tsx';
 import { RuleTable } from './RuleTable.tsx';

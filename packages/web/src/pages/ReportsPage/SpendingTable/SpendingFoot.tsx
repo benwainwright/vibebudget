@@ -1,4 +1,4 @@
-import { TotalCells } from '../../../components/ReportTable/TotalCells.tsx';
+import { TotalCells } from '#src/components/ReportTable/TotalCells.tsx';
 import type { useSpendingTable } from './useSpendingTable.ts';
 
 type SpendingFootProperties = Readonly<Pick<ReturnType<typeof useSpendingTable>, 'spent' | 'left'>>;

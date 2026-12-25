@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DASHBOARD_SECTIONS } from '@budget/core';
-import { testApp } from '../../test/review-fixes-fixtures.ts';
+import { testApp } from '#src/test/review-fixes-fixtures.ts';
 
 describe('home page layout', () => {
   it('starts with every section, saves a new order, and adds sections it didn’t know about at the end', async () => {

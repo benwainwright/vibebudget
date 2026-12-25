@@ -1,7 +1,7 @@
 import styles from './DashboardSections.module.css';
 import { type DashboardLayout, valueFor } from '@budget/core';
-import { ErrorBoundary } from '../../../components/ErrorBoundary.tsx';
-import { Failed } from '../../../components/Failed.tsx';
+import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
+import { Failed } from '#src/components/Failed.tsx';
 import { SECTION_CARDS } from './section-cards.tsx';
 
 interface DashboardSectionsProperties {

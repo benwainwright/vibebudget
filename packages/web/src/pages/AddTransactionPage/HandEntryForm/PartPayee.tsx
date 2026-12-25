@@ -1,4 +1,4 @@
-import { TextField } from '../../../components/TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { Part } from './types.ts';
 import type { HandEntry } from './useHandEntryForm.ts';
 

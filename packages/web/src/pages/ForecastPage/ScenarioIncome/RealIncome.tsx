@@ -1,6 +1,6 @@
 import { restoreSchedule, stopSchedule } from '@budget/core';
-import { formatDate } from '../../../lib/format.ts';
-import { frequencyLabel } from '../../../lib/labels.ts';
+import { formatDate } from '#src/lib/format.ts';
+import { frequencyLabel } from '#src/lib/labels.ts';
 import { standIn } from '../scenario/scenario.ts';
 import { Income } from './Income/Income.tsx';
 import type { ScenarioIncomeProperties } from './ScenarioIncome.tsx';

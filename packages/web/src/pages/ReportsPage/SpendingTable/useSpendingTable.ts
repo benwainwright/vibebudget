@@ -1,10 +1,10 @@
-import { useReportRange } from '../../../components/ReportRangePicker/useReportRange.ts';
-import { useSpending, useCategories } from '../../../queries/use-queries.ts';
+import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
+import { useSpending, useCategories } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
-import { type ActivityOf } from '../../../components/ActivityPanel/ActivityPanel.tsx';
+import { type ActivityOf } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 import { incomeRows, arrange, add, type Section } from './arrange.ts';
 import { formatMonth, lastDayOf, type Month, type ReportKind } from '@budget/core';
-import { formatDate } from '../../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 interface Drilled {
   kind: ReportKind;

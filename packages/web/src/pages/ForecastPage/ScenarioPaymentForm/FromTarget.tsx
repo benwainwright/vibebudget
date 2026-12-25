@@ -1,6 +1,6 @@
-import { Muted } from '../../../components/Muted.tsx';
-import { describeTarget } from '../../../lib/describe-target.ts';
-import { SwitchField } from '../../../components/SwitchField.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { describeTarget } from '#src/lib/describe-target.ts';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
 type FromTargetProperties = Readonly<Pick<ReturnType<typeof useScenarioPaymentForm>, 'target' | 'fromTarget' | 'setFromTarget'>>;

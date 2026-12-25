@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
-import { tokenStore } from '../../api/token-store.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { tokenStore } from '#src/api/token-store.ts';
 import { type LoginPageProperties } from './LoginPage.tsx';
 
 export function useLoginPage({ onSignedIn }: LoginPageProperties) {

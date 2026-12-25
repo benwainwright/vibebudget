@@ -1,4 +1,4 @@
-import { SwitchField } from '../../../components/SwitchField.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import type { useEditAccountForm } from './useEditAccountForm.ts';
 
 type AccountSwitchesProperties = Readonly<Pick<ReturnType<typeof useEditAccountForm>, 'onBudget' | 'setOnBudget' | 'closed' | 'setClosed'>>;

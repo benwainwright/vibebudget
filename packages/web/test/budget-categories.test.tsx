@@ -3,9 +3,9 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { arrangeBudget } from '../src/budget/arrange-budget.ts';
-import { moveAmongShown } from '../src/budget/move-among-shown.ts';
-import { fillShown } from '../src/components/Sortable/lanes.ts';
+import { arrangeBudget } from '#src/budget/arrange-budget.ts';
+import { moveAmongShown } from '#src/budget/move-among-shown.ts';
+import { fillShown } from '#src/components/Sortable/lanes.ts';
 import { choose, clearSelect, emptyBudget, mockApi, moveItem, placeholderOf, renderApp } from './harness.tsx';
 
 const lanes = vi.hoisted(() => ({ current: null as Record<string, (event: unknown) => void> | null }));

@@ -1,9 +1,9 @@
 import type { RecurringSummary } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
-import { formatDate } from '../../lib/format.ts';
-import { ChangePayment } from '../../components/ChangePayment/ChangePayment.tsx';
+import { formatDate } from '#src/lib/format.ts';
+import { ChangePayment } from '#src/components/ChangePayment/ChangePayment.tsx';
 import { CalendarOutlined } from '@ant-design/icons';
-import { ChangedNote } from '../../components/ChangedNote.tsx';
+import { ChangedNote } from '#src/components/ChangedNote.tsx';
 
 interface NextDueProperties {
   readonly series: RecurringSummary;

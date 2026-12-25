@@ -1,5 +1,5 @@
 import { type Forecast, type FundingGap, BALANCE_MONTHS, groupBy } from '@budget/core';
-import { whole, formatDate, money } from '../../lib/format.ts';
+import { whole, formatDate, money } from '#src/lib/format.ts';
 
 export type Funding = Forecast['funding'];
 

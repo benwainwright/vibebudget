@@ -1,4 +1,4 @@
-import { toChoice, fromChoice } from '../../CategorySelect/category-options.tsx';
+import { toChoice, fromChoice } from '#src/components/CategorySelect/category-options.tsx';
 import { useState, type SubmitEvent } from 'react';
 import { type PendingFormProperties } from './PendingForm.tsx';
 

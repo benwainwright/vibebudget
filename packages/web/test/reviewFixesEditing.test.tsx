@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { deleteWarning } from '../src/components/TransactionRow/delete-warning.ts';
+import { deleteWarning } from '#src/components/TransactionRow/delete-warning.ts';
 import { account, choose, closeDialog, mockApi, page, renderApp } from './harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];

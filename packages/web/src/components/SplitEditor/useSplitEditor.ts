@@ -1,6 +1,6 @@
 import { sum } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
-import { parseMoneyInput } from '../../lib/money-input.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { splitOf, startingLines } from './split-lines.ts';
 import type { Line, Properties } from './types.ts';
 

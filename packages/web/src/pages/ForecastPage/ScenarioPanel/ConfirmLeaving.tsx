@@ -1,4 +1,4 @@
-import { ConfirmPanel } from '../../../components/ConfirmPanel/ConfirmPanel.tsx';
+import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
 import type { useScenarioPanel } from './useScenarioPanel.ts';
 
 type ConfirmLeavingProperties = Readonly<Pick<ReturnType<typeof useScenarioPanel>, 'leaving' | 'close' | 'setLeaving'>>;

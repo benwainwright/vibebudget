@@ -1,15 +1,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { completeQuery } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useMatchPreview } from '../../src/components/MatchPreview/useMatchPreview.ts';
-import { useQueryEditor } from '../../src/components/QueryEditor/useQueryEditor.ts';
-import { useCursor } from '../../src/components/QueryInput/useCursor.ts';
-import { useQueryInput } from '../../src/components/QueryInput/useQueryInput.ts';
-import { useQueryValues } from '../../src/components/QueryInput/useQueryValues.ts';
-import { useSearchText } from '../../src/components/QueryInput/useSearchText.ts';
-import { useSuggestions } from '../../src/components/QueryInput/useSuggestions.ts';
-import { useQueryColours } from '../../src/components/QueryText/useQueryColours.ts';
-import { useQueryText } from '../../src/components/QueryText/useQueryText.ts';
+import { useMatchPreview } from '#src/components/MatchPreview/useMatchPreview.ts';
+import { useQueryEditor } from '#src/components/QueryEditor/useQueryEditor.ts';
+import { useCursor } from '#src/components/QueryInput/useCursor.ts';
+import { useQueryInput } from '#src/components/QueryInput/useQueryInput.ts';
+import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
+import { useSearchText } from '#src/components/QueryInput/useSearchText.ts';
+import { useSuggestions } from '#src/components/QueryInput/useSuggestions.ts';
+import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
+import { useQueryText } from '#src/components/QueryText/useQueryText.ts';
 import { account, transaction } from '../harness.tsx';
 import { runHook } from './run-hook.tsx';
 

@@ -1,6 +1,6 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 import type { Schedules } from './useRecurringPage.ts';
 
 type ScheduleHeaderProperties = Readonly<Pick<Schedules, 'setIsFinding' | 'setEditing'>>;

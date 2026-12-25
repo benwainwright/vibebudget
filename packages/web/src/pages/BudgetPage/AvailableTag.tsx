@@ -1,7 +1,7 @@
 import type { BudgetCategoryLine, Minor } from '@budget/core';
-import { partlyFundedBy } from '../../budget/shown-groups.ts';
+import { partlyFundedBy } from '#src/budget/shown-groups.ts';
 import { Tag } from 'antd';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 function colourOf(available: Minor, needs: Minor): string {
   if (available < 0) {

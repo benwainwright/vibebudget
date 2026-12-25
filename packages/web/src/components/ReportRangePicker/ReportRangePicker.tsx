@@ -1,5 +1,5 @@
 import type { Dayjs } from 'dayjs';
-import { type ReportRange, rangeFromParameters, stepRange, RANGE_PRESETS } from '../../lib/report-range.ts';
+import { type ReportRange, rangeFromParameters, stepRange, RANGE_PRESETS } from '#src/lib/report-range.ts';
 import { useReportRange } from './useReportRange.ts';
 import { Flex, Button } from 'antd';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';

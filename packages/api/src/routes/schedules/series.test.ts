@@ -1,7 +1,7 @@
-import { queryOf } from '../../test/query-of.ts';
+import { queryOf } from '#src/test/query-of.ts';
 import { describe, it, expect } from 'vitest';
 import { INCOME_CATEGORY_ID, type RecurringInput } from '@budget/core';
-import { testApp, fuzzy, between, seed } from '../../test/automation-fixtures.ts';
+import { testApp, fuzzy, between, seed } from '#src/test/automation-fixtures.ts';
 
 describe('recurring transactions', () => {
   it('links past matches, works out the next due date and filters transactions by it', async () => {

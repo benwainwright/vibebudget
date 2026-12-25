@@ -1,8 +1,8 @@
 import { Grid } from 'antd';
-import { useAccounts, useBankStatus } from '../../queries/use-queries.ts';
+import { useAccounts, useBankStatus } from '#src/queries/use-queries.ts';
 import { useNavigate } from 'react-router';
 import { useState } from 'react';
-import { useSyncAccount, useSyncingAccounts } from '../../queries/useSyncAccount.ts';
+import { useSyncAccount, useSyncingAccounts } from '#src/queries/useSyncAccount.ts';
 
 export function useAccountsPage() {
   const isNarrow = Grid.useBreakpoint().sm === false;

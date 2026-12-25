@@ -1,5 +1,5 @@
 import { Checkbox } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useStatementForm } from './useStatementForm.ts';
 
 type PotMovesChoiceProperties = Readonly<Pick<ReturnType<typeof useStatementForm>, 'potMoves' | 'setPotMoves'>>;

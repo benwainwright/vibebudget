@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
-import { notifyError } from '../../notify/notify.ts';
-import { useCategories } from '../../queries/use-queries.ts';
+import { notifyError } from '#src/notify/notify.ts';
+import { useCategories } from '#src/queries/use-queries.ts';
 import { readSchedule } from './read-schedule.ts';
 import { blankSchedule } from './recurring-input.ts';
 import type { RecurringFormProperties } from './RecurringForm.tsx';

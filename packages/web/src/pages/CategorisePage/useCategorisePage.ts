@@ -1,7 +1,7 @@
 import { currentMonth } from '@budget/core';
 import { useParams } from 'react-router';
-import { useRoutePanel } from '../../components/SlideIn/usePanelRoute.ts';
-import { useBudget, useDashboard } from '../../queries/use-queries.ts';
+import { useRoutePanel } from '#src/components/SlideIn/usePanelRoute.ts';
+import { useBudget, useDashboard } from '#src/queries/use-queries.ts';
 import { toCategorise } from './to-categorise.ts';
 
 export function useCategorisePage() {

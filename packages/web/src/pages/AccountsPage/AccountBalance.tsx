@@ -1,6 +1,6 @@
 import type { Account } from '@budget/core';
 import type { ReactNode } from 'react';
-import { Amount } from '../../components/Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { BalanceCheck } from './BalanceCheck/BalanceCheck.tsx';
 
 interface AccountBalanceProperties {

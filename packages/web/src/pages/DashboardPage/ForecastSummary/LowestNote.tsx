@@ -1,7 +1,7 @@
 import type { Forecast } from '@budget/core';
-import { Amount } from '../../../components/Amount.tsx';
-import { Muted } from '../../../components/Muted.tsx';
-import { formatDate, money } from '../../../lib/format.ts';
+import { Amount } from '#src/components/Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { formatDate, money } from '#src/lib/format.ts';
 
 interface LowestNoteProperties {
   readonly lowest: Forecast['lowest'];

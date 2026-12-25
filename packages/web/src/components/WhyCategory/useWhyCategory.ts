@@ -1,6 +1,6 @@
 import { TRANSFER_CATEGORY_ID, type Account, type Category, type Transaction } from '@budget/core';
-import { categoryName } from '../../lib/labels.ts';
-import { useCategoryExplanation } from '../../queries/use-queries.ts';
+import { categoryName } from '#src/lib/labels.ts';
+import { useCategoryExplanation } from '#src/queries/use-queries.ts';
 
 export interface WhyCategoryProperties {
   readonly transaction: Transaction;

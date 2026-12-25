@@ -1,7 +1,7 @@
 import { Flex } from 'antd';
 import type { ReactNode } from 'react';
-import { Amount } from '../../Amount.tsx';
-import { Muted } from '../../Muted.tsx';
+import { Amount } from '#src/components/Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface PairOptionProperties {
   readonly name: ReactNode;

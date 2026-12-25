@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { HISTORY_SHOWS, type HistoryShow } from '@budget/core';
-import { useHistory } from '../../queries/useHistory.ts';
+import { useHistory } from '#src/queries/useHistory.ts';
 import { useState } from 'react';
 import { byDay } from './by-day.ts';
 import { useSeen } from './useSeen.ts';

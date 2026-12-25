@@ -1,4 +1,4 @@
-import { shortMonth } from '../../lib/format.ts';
+import { shortMonth } from '#src/lib/format.ts';
 import { PayeeLine } from './PayeeLine.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 

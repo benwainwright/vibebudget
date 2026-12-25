@@ -1,7 +1,7 @@
 import { datePartOf, type User } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
-import { formatDate } from '../../../lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
+import { formatDate } from '#src/lib/format.ts';
 import { UserButtons } from './UserButtons.tsx';
 import type { useUsersPage } from './useUsersPage.ts';
 

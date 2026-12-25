@@ -1,4 +1,4 @@
-import { TextField } from '../../../components/TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { AccountField } from './AccountField.tsx';
 import { AddPartButton } from './AddPartButton.tsx';
 import { DateField } from './DateField.tsx';

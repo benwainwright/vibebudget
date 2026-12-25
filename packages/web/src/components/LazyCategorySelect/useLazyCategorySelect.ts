@@ -1,6 +1,6 @@
 import type { Account } from '@budget/core';
 import { useState } from 'react';
-import { categoryName } from '../../lib/labels.ts';
+import { categoryName } from '#src/lib/labels.ts';
 import type { CategorySelectProperties } from '../CategorySelect/types.ts';
 
 export interface LazyCategorySelectProperties extends CategorySelectProperties {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { NOW } from '../../test/now.ts';
-import { testApp, seeded, spend, inAccount } from '../../test/review-fixes-fixtures.ts';
+import { NOW } from '#src/test/now.ts';
+import { testApp, seeded, spend, inAccount } from '#src/test/review-fixes-fixtures.ts';
 
 describe('matching the bank balance', () => {
   it('adds an adjustment for the difference, and refuses when the bank gave no balance', async () => {

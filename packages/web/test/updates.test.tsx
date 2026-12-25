@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { watchForUpdates } from '../src/lib/updates.ts';
+import { watchForUpdates } from '#src/lib/updates.ts';
 
 const page = (script: string) => `<html><script type="module" crossorigin src="/assets/${script}"></script></html>`;
 const RUNNING = '/assets/index-old.js';

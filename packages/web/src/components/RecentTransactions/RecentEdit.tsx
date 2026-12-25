@@ -2,7 +2,7 @@ import styles from './RecentTransactions.module.css';
 import { isPending, SPLIT_CATEGORY_ID } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 
 interface RecentEditProperties extends Pick<ReturnType<typeof useRecentTransactions>, 'setPending' | 'setDialog'> {

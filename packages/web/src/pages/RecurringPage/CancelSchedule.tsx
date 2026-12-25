@@ -1,7 +1,7 @@
 import { StopOutlined } from '@ant-design/icons';
 import type { RecurringSummary } from '@budget/core';
 import { Button, Popconfirm } from 'antd';
-import { isUnsaved } from '../../cache/temporary-id.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
 import type { Schedules } from './useRecurringPage.ts';
 
 interface CancelScheduleProperties extends Pick<Schedules, 'cancel'> {

@@ -1,11 +1,11 @@
 import { Route, Routes, useLocation } from 'react-router';
-import { ErrorBoundary } from '../../components/ErrorBoundary.tsx';
-import { FailedPanel } from '../../components/FailedPanel.tsx';
-import { PANEL_PATHS } from '../../components/SlideIn/panel-paths.ts';
-import { CoverPage } from '../../pages/CoverPage/CoverPage.tsx';
-import { MovePage } from '../../pages/MovePage/MovePage.tsx';
-import { CategorisePage } from '../../pages/CategorisePage/CategorisePage.tsx';
-import { AddTransactionPage } from '../../pages/AddTransactionPage/AddTransactionPage.tsx';
+import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
+import { FailedPanel } from '#src/components/FailedPanel.tsx';
+import { PANEL_PATHS } from '#src/components/SlideIn/panel-paths.ts';
+import { CoverPage } from '#src/pages/CoverPage/CoverPage.tsx';
+import { MovePage } from '#src/pages/MovePage/MovePage.tsx';
+import { CategorisePage } from '#src/pages/CategorisePage/CategorisePage.tsx';
+import { AddTransactionPage } from '#src/pages/AddTransactionPage/AddTransactionPage.tsx';
 
 export function PanelRoutes() {
   const { pathname } = useLocation();

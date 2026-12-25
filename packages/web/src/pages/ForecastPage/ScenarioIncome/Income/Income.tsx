@@ -2,8 +2,8 @@ import { clsx } from 'clsx';
 import styles from './Income.module.css';
 import { IncomeButtons } from './IncomeButtons.tsx';
 import { Flex, Typography } from 'antd';
-import { money } from '../../../../lib/format.ts';
-import { Muted } from '../../../../components/Muted.tsx';
+import { money } from '#src/lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
 
 export interface IncomeProperties {
   readonly name: string;

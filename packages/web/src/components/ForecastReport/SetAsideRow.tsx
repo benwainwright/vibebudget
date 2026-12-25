@@ -1,5 +1,5 @@
 import type { Forecast } from '@budget/core';
-import { dayMonth, money } from '../../lib/format.ts';
+import { dayMonth, money } from '#src/lib/format.ts';
 import { Amount } from '../Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 

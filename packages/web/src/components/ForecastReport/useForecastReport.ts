@@ -1,8 +1,8 @@
 import { useSearchParams } from 'react-router';
-import { forecastRange, type ForecastPreset } from '../../lib/forecast-range.ts';
+import { forecastRange, type ForecastPreset } from '#src/lib/forecast-range.ts';
 import { Grid } from 'antd';
-import { useForecast } from '../../queries/use-queries.ts';
-import { type ReportRange } from '../../lib/report-range.ts';
+import { useForecast } from '#src/queries/use-queries.ts';
+import { type ReportRange } from '#src/lib/report-range.ts';
 import { type ForecastReportProperties } from './ForecastReport.tsx';
 
 export function useForecastReport({ scenario }: ForecastReportProperties) {

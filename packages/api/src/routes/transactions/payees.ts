@@ -2,7 +2,7 @@ import { mergePayeesSchema, notSamePayeesSchema, payeeTagsSchema } from '@budget
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import type { AppContext } from '../context.ts';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 export function payeeRoutes({ repository }: AppContext) {
   return new Hono()

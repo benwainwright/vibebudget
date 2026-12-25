@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { rangeFromParameters, type ReportRange, type RangePreset } from '../../lib/report-range.ts';
+import { rangeFromParameters, type ReportRange, type RangePreset } from '#src/lib/report-range.ts';
 
 export function useReportRange() {
   const [parameters, setParameters] = useSearchParams();

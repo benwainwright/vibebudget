@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addedPayment } from '../src/pages/ForecastPage/ScenarioCell/edited-payment.ts';
-import type { Base } from '../src/pages/ForecastPage/scenario/scenario.ts';
+import { addedPayment } from '#src/pages/ForecastPage/ScenarioCell/edited-payment.ts';
+import type { Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 
 describe('adding a payment to a scenario', () => {
   const base = { today: '2026-12-17', recurring: [] } as unknown as Base;

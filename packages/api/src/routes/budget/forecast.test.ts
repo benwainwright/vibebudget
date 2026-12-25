@@ -1,6 +1,6 @@
-import { queryOf } from '../../test/query-of.ts';
+import { queryOf } from '#src/test/query-of.ts';
 import { describe, it, expect } from 'vitest';
-import { testApp, seeded, category } from '../../test/review-fixes-fixtures.ts';
+import { testApp, seeded, category } from '#src/test/review-fixes-fixtures.ts';
 
 describe('forecast report', () => {
   it('starts from the money in accounts on the budget and plays out the schedules', async () => {

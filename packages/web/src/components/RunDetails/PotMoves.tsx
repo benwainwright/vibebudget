@@ -1,7 +1,7 @@
-import type { Outcome } from '../../auto-budget/types.ts';
+import type { Outcome } from '#src/auto-budget/types.ts';
 import { Typography, Alert } from 'antd';
 import { Muted } from '../Muted.tsx';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 interface PotMovesProperties {
   readonly pots: NonNullable<Outcome['pots']>;

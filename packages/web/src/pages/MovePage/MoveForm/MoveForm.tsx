@@ -1,9 +1,9 @@
 import type { BudgetCategoryLine, BudgetMonth, Month } from '@budget/core';
 import { Alert, Flex, Typography } from 'antd';
-import { AmountToMove } from '../../../components/AmountToMove.tsx';
-import { CategoryChoices } from '../../../components/CategoryChoices.tsx';
-import { FindCategory } from '../../../components/FindCategory.tsx';
-import { money } from '../../../lib/format.ts';
+import { AmountToMove } from '#src/components/AmountToMove.tsx';
+import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
+import { FindCategory } from '#src/components/FindCategory.tsx';
+import { money } from '#src/lib/format.ts';
 import { useMoveForm } from './useMoveForm.ts';
 
 export interface MoveFormProperties {

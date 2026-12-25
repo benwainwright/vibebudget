@@ -1,10 +1,10 @@
 import { type Minor, toDecimalString } from '@budget/core';
 import { useState } from 'react';
-import { useMoveMoney } from '../../../budget/useMoveMoney.ts';
-import type { CategoryChoice } from '../../../components/CategoryChoices.tsx';
-import { money } from '../../../lib/format.ts';
-import { parseMoneyInput } from '../../../lib/money-input.ts';
-import { notifySuccess } from '../../../notify/notify.ts';
+import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
+import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
+import { money } from '#src/lib/format.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
+import { notifySuccess } from '#src/notify/notify.ts';
 import { movePlaces } from './move-places.ts';
 import type { MoveFormProperties } from './MoveForm.tsx';
 

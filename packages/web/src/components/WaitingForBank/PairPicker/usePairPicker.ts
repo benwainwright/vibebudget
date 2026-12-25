@@ -1,7 +1,7 @@
 import { SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
 import { useNavigate } from 'react-router';
-import { useAccounts, usePairOptions, usePendingPairOptions } from '../../../queries/use-queries.ts';
-import { usePanelState } from '../../SlideIn/usePanelRoute.ts';
+import { useAccounts, usePairOptions, usePendingPairOptions } from '#src/queries/use-queries.ts';
+import { usePanelState } from '#src/components/SlideIn/usePanelRoute.ts';
 import { usePairing } from './usePairing.ts';
 
 export interface PairPickerProperties {

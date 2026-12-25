@@ -1,5 +1,5 @@
-import { useReportActivity } from '../../../queries/use-queries.ts';
-import { useDrawnRows } from '../../MoreRows/useDrawnRows.ts';
+import { useReportActivity } from '#src/queries/use-queries.ts';
+import { useDrawnRows } from '#src/components/MoreRows/useDrawnRows.ts';
 import type { ActivityOf } from '../ActivityPanel.tsx';
 
 export function useActivity({ kind, from, to, title, categories }: ActivityOf) {

@@ -1,5 +1,5 @@
 import type { ForecastMonth } from '@budget/core';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { Muted } from '../Muted.tsx';
 
 interface NotFundedCellProperties {

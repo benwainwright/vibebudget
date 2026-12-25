@@ -1,9 +1,9 @@
 import type { RecurringSummary } from '@budget/core';
 import { Table } from 'antd';
-import { SortableList } from '../../components/Sortable/SortableList.tsx';
-import { SortableRow } from '../../components/Sortable/SortableRow/SortableRow.tsx';
-import { rowTestId } from '../../lib/row-test-id.ts';
-import { scrollBeyond } from '../../lib/scroll-sideways.ts';
+import { SortableList } from '#src/components/Sortable/SortableList.tsx';
+import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
+import { rowTestId } from '#src/lib/row-test-id.ts';
+import { scrollBeyond } from '#src/lib/scroll-sideways.ts';
 import { scheduleColumns } from './schedule-columns.tsx';
 import type { Schedules } from './useRecurringPage.ts';
 

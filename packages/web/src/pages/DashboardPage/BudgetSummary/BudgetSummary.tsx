@@ -1,5 +1,5 @@
 import { Alert, Button, Flex, Skeleton } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { SummaryLine } from './SummaryLine.tsx';
 import { useBudgetSummary } from './useBudgetSummary.ts';
 

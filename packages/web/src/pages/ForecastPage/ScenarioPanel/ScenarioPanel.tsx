@@ -1,7 +1,7 @@
 import { ConfirmLeaving } from './ConfirmLeaving.tsx';
 import type { Scenario } from '@budget/core';
 
-import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { Loaded } from './Loaded.tsx';
 
 import { useScenarioPanel } from './useScenarioPanel.ts';

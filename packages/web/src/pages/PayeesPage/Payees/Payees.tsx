@@ -1,6 +1,6 @@
 import { Alert, Flex } from 'antd';
-import { MoreRows } from '../../../components/MoreRows/MoreRows.tsx';
-import { PageHeader } from '../../../components/PageHeader.tsx';
+import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 import { Duplicates } from './Duplicates.tsx';
 import { MergePanel } from './MergePanel.tsx';
 import { PayeeButtons } from './PayeeButtons.tsx';

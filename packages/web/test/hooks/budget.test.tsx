@@ -1,14 +1,14 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { currentMonth, type BudgetMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { useBudgetChange } from '../../src/budget/useBudgetChange.ts';
-import { useCategoryEdits } from '../../src/budget/useCategoryEdits.ts';
-import { useCollapsedGroups } from '../../src/budget/useCollapsedGroups.ts';
-import { useLineEdits } from '../../src/budget/useLineEdits.ts';
-import { useMoveMoney } from '../../src/budget/useMoveMoney.ts';
-import { usePanelCategory } from '../../src/budget/usePanelCategory.ts';
-import { usePanelMonth } from '../../src/budget/usePanelMonth.ts';
-import { useTicked } from '../../src/budget/useTicked.ts';
+import { useBudgetChange } from '#src/budget/useBudgetChange.ts';
+import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
+import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
+import { useLineEdits } from '#src/budget/useLineEdits.ts';
+import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
+import { usePanelCategory } from '#src/budget/usePanelCategory.ts';
+import { usePanelMonth } from '#src/budget/usePanelMonth.ts';
+import { useTicked } from '#src/budget/useTicked.ts';
 import { budget, month } from '../BudgetPageFixtures.tsx';
 import { runHook } from './run-hook.tsx';
 

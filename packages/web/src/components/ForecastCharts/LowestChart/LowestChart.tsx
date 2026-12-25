@@ -1,6 +1,6 @@
 import type { Forecast, Month } from '@budget/core';
 import { Bar, CartesianGrid, ComposedChart, LabelList, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
-import { monthLabel, whole } from '../../../lib/format.ts';
+import { monthLabel, whole } from '#src/lib/format.ts';
 import { GRID, MARGIN, pounds, SOLID_LINE, TREND, X_AXIS, Y_AXIS, ZERO_LINE } from '../chart-style.ts';
 import { Chart } from '../Chart.tsx';
 import { pointing } from '../pointing.tsx';

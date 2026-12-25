@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSimilarPayees } from '../../../queries/use-queries.ts';
+import { useSimilarPayees } from '#src/queries/use-queries.ts';
 
 export function useDuplicates() {
   const [isChecking, setIsChecking] = useState(false);

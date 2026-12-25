@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
 import { type MatchPreviewProperties } from './MatchPreview.tsx';
 
 export function useMatchPreview({ query }: MatchPreviewProperties) {

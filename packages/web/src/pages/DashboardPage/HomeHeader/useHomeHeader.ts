@@ -1,6 +1,6 @@
 import { Grid } from 'antd';
 import { useNavigate } from 'react-router';
-import { usePanelState } from '../../../components/SlideIn/usePanelRoute.ts';
+import { usePanelState } from '#src/components/SlideIn/usePanelRoute.ts';
 
 export function useHomeHeader() {
   const navigate = useNavigate();

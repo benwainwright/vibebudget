@@ -1,8 +1,8 @@
-import { perTest } from '../../test/per-test.ts';
-import { errorIn } from '../../test/call-api.ts';
+import { perTest } from '#src/test/per-test.ts';
+import { errorIn } from '#src/test/call-api.ts';
 import { inTextOrder } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { createTestApp } from '../../test/test-app.ts';
+import { createTestApp } from '#src/test/test-app.ts';
 
 const testApp = perTest(() => createTestApp());
 

@@ -12,7 +12,7 @@ import { Flex, Typography } from 'antd';
 import { StartNote } from './StartNote.tsx';
 import { modeLabel } from './mode-options.ts';
 
-import { TextField } from '../../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 
 import { ModeField } from '../ModeField.tsx';
 

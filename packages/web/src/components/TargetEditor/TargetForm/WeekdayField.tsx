@@ -1,4 +1,4 @@
-import { SelectField } from '../../SelectField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 import { WEEKDAYS } from '../target-dates.ts';
 import type { useTargetForm } from './useTargetForm.ts';
 

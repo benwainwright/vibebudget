@@ -1,5 +1,5 @@
 import type { IsoDate } from '@budget/core';
-import type { Repository } from '../../repository/repository.ts';
+import type { Repository } from '#src/repository/repository.ts';
 
 export async function readBudgetData(repository: Repository, today: IsoDate) {
   const [input, recurring, matches] = await Promise.all([

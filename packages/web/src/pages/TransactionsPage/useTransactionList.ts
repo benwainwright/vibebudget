@@ -1,5 +1,5 @@
 import type { Transaction } from '@budget/core';
-import { usePending, useTransactions } from '../../queries/use-queries.ts';
+import { usePending, useTransactions } from '#src/queries/use-queries.ts';
 import { pendingRows } from './pending-rows.ts';
 import { useOpenDays } from './useOpenDays.ts';
 import type { useShownAccount } from './useShownAccount.ts';

@@ -1,5 +1,5 @@
 import { Alert, Flex } from 'antd';
-import { DashboardCustomiser } from '../../components/DashboardCustomiser/DashboardCustomiser.tsx';
+import { DashboardCustomiser } from '#src/components/DashboardCustomiser/DashboardCustomiser.tsx';
 import { DashboardSections } from './DashboardSections/DashboardSections.tsx';
 import { HomeHeader } from './HomeHeader/HomeHeader.tsx';
 import { useDashboardPage } from './useDashboardPage.ts';

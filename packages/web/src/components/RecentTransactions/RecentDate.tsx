@@ -1,5 +1,5 @@
 import styles from './RecentTransactions.module.css';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 interface RecentDateProperties {
   readonly date: string;

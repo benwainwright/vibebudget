@@ -2,7 +2,7 @@ import styles from './RecentTransactions.module.css';
 import type { CategoryGroup, Category, Account } from '@budget/core';
 import { RecentDate } from './RecentDate.tsx';
 import { Link } from 'react-router';
-import { searchLink, clause } from '../../lib/search-link.ts';
+import { searchLink, clause } from '#src/lib/search-link.ts';
 import { RecentCategory } from './RecentCategory.tsx';
 import { RecentEdit } from './RecentEdit.tsx';
 import { Amount } from '../Amount.tsx';

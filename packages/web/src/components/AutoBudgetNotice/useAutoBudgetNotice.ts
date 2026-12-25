@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router';
-import { useAutoBudgetRuns } from '../../auto-budget/useAutoBudgetRuns.ts';
-import { useMarkAutoBudgetSeen } from '../../auto-budget/useMarkAutoBudgetSeen.ts';
+import { useAutoBudgetRuns } from '#src/auto-budget/useAutoBudgetRuns.ts';
+import { useMarkAutoBudgetSeen } from '#src/auto-budget/useMarkAutoBudgetSeen.ts';
 
 const NO_RUNS = { runs: [], unseen: 0 };
 

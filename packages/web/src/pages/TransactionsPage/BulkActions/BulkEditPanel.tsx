@@ -1,4 +1,4 @@
-import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { BulkEditForm } from './BulkEditForm/BulkEditForm.tsx';
 import { plural } from './plural.ts';
 import type { BulkProperties } from './types.ts';

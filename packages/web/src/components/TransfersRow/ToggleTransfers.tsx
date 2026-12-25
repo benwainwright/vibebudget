@@ -1,5 +1,5 @@
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { PlainButton } from '../PlainButton.tsx';
 import type { TransfersRowProperties } from './TransfersRow.tsx';
 

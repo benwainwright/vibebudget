@@ -1,7 +1,7 @@
-import { isUnsaved } from '../../../cache/temporary-id.ts';
-import { CategoryActivity } from '../../../components/CategoryActivity/CategoryActivity.tsx';
-import { SortableRow } from '../../../components/Sortable/SortableRow/SortableRow.tsx';
-import { pressableRow } from '../../../lib/pressable-row.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { CategoryActivity } from '#src/components/CategoryActivity/CategoryActivity.tsx';
+import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
+import { pressableRow } from '#src/lib/pressable-row.ts';
 import { AssignCell } from './AssignCell/AssignCell.tsx';
 import { AvailableCell } from './AvailableCell/AvailableCell.tsx';
 import { CategoryNameCell } from './CategoryNameCell.tsx';

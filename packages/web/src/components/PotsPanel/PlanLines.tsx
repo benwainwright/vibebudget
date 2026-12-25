@@ -1,6 +1,6 @@
 import type { PotPlan } from '@budget/core';
 import { Typography } from 'antd';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 interface PlanLinesProperties {
   readonly plan: PotPlan;

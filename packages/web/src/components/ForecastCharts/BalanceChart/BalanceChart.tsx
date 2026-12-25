@@ -1,6 +1,6 @@
 import type { Forecast, ForecastDay } from '@budget/core';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
-import { monthLabel, whole } from '../../../lib/format.ts';
+import { monthLabel, whole } from '#src/lib/format.ts';
 import {
   AT_TOP,
   BELOW_ZERO,

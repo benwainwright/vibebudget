@@ -1,8 +1,8 @@
-import { including } from '../../test/matchers.ts';
+import { including } from '#src/test/matchers.ts';
 import { describe, it, expect, vi } from 'vitest';
-import { linkMonzo } from '../../test/link-monzo.ts';
+import { linkMonzo } from '#src/test/link-monzo.ts';
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { testApp, assigned, cron, runs } from '../../test/autobudget-fixtures.ts';
+import { testApp, assigned, cron, runs } from '#src/test/autobudget-fixtures.ts';
 
 const pay = (amount: string) =>
   testApp.monzoMock.request('/mock/transactions', {

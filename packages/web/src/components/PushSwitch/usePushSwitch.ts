@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { canPush, isPushOn, subscribePush, unsubscribePush } from '../../lib/push.ts';
-import { notifyError } from '../../notify/notify.ts';
+import { canPush, isPushOn, subscribePush, unsubscribePush } from '#src/lib/push.ts';
+import { notifyError } from '#src/notify/notify.ts';
 
 export function usePushSwitch() {
   const [subscribed, setSubscribed] = useState<boolean | null>(null);

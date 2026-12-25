@@ -1,8 +1,8 @@
 import { useState, type SubmitEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { unwrap } from '../../../../api/unwrap.ts';
-import { client } from '../../../../api/client.ts';
-import { notifySuccess, notifyError } from '../../../../notify/notify.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { notifySuccess, notifyError } from '#src/notify/notify.ts';
 import { type ResetPasswordFormProperties } from './ResetPasswordForm.tsx';
 
 export function useResetPasswordForm({ user, onDone }: ResetPasswordFormProperties) {

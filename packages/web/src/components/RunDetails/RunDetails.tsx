@@ -1,11 +1,11 @@
 import { PotMoves } from './PotMoves.tsx';
 import { StepSection } from './StepSection.tsx';
 
-import type { AutoBudgetRunRecord } from '../../auto-budget/useAutoBudgetRuns.ts';
+import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 import { Muted } from '../Muted.tsx';
 import { Alert, Flex, Typography } from 'antd';
-import { summary, periodsText } from '../../auto-budget/run-text.ts';
-import { sections } from '../../auto-budget/sections.ts';
+import { summary, periodsText } from '#src/auto-budget/run-text.ts';
+import { sections } from '#src/auto-budget/sections.ts';
 
 interface RunDetailsProperties {
   readonly run: AutoBudgetRunRecord;

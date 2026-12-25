@@ -4,12 +4,12 @@ import { ConfirmDeleting } from './ConfirmDeleting.tsx';
 import { EditorButtons } from './EditorButtons/EditorButtons.tsx';
 import { ScenarioName } from './ScenarioName.tsx';
 import type { EditorProperties } from './types.ts';
-import type { Base } from '../../scenario/scenario.ts';
+import type { Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 
-import { ScenarioIncome } from '../../ScenarioIncome/ScenarioIncome.tsx';
+import { ScenarioIncome } from '#src/pages/ForecastPage/ScenarioIncome/ScenarioIncome.tsx';
 import { MonthPicker } from '../MonthPicker.tsx';
-import { Muted } from '../../../../components/Muted.tsx';
-import { ScenarioGrid } from '../../ScenarioGrid/ScenarioGrid.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { ScenarioGrid } from '#src/pages/ForecastPage/ScenarioGrid/ScenarioGrid.tsx';
 
 import { useScenarioEditor } from './useScenarioEditor.ts';
 

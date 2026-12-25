@@ -1,9 +1,9 @@
 import { datePartOf } from '@budget/core';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { client } from '../../api/client.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { notifyError, notifySuccess } from '../../notify/notify.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { notifyError, notifySuccess } from '#src/notify/notify.ts';
 import { download, packFile } from './export-file.ts';
 
 async function exportEverything() {

@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { toDecimalString } from '@budget/core';
-import { evaluateMoneyInput } from '../../lib/money-input.ts';
+import { evaluateMoneyInput } from '#src/lib/money-input.ts';
 import type { Properties } from './MoneyInput.tsx';
 
 type UseMoneyInputInput = Readonly<Pick<Properties, 'value' | 'onCommit'>>;

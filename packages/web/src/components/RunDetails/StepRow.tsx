@@ -1,7 +1,7 @@
-import type { Step } from '../../auto-budget/types.ts';
+import type { Step } from '#src/auto-budget/types.ts';
 import { Amount } from '../Amount.tsx';
 import { Typography } from 'antd';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 interface StepRowProperties {
   readonly step: Step;

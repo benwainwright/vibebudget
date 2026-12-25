@@ -1,4 +1,4 @@
-import { useDashboard, useCategories, useAccounts } from '../../queries/use-queries.ts';
+import { useDashboard, useCategories, useAccounts } from '#src/queries/use-queries.ts';
 import { useTransactionActions } from '../TransactionRow/useTransactionActions.ts';
 import { useState } from 'react';
 import type { DialogChoice } from '../TransactionDialog/TransactionDialog.tsx';

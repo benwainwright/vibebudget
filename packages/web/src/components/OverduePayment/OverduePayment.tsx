@@ -3,7 +3,7 @@ import type { ScheduledPayment } from '@budget/core';
 
 import { Button } from 'antd';
 import { CheckCircleOutlined } from '@ant-design/icons';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 import { useOverduePayment } from './useOverduePayment.ts';
 

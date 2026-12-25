@@ -1,5 +1,5 @@
 import { Card, Flex, Alert, Button } from 'antd';
-import { CardTitle } from '../../components/CardTitle.tsx';
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { ExportFile } from './ExportFile.tsx';
 import { UploadOutlined } from '@ant-design/icons';
 import type { useDataPage } from './useDataPage.ts';

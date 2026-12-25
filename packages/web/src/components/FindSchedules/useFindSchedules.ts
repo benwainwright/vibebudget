@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useScheduleSuggestions } from '../../queries/use-queries.ts';
+import { useScheduleSuggestions } from '#src/queries/use-queries.ts';
 
 export function useFindSchedules() {
   const [open, setOpen] = useState(true);

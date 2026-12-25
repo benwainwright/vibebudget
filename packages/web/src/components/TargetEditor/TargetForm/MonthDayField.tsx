@@ -1,6 +1,6 @@
-import { SelectField } from '../../SelectField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 import { LONGEST_MONTH_DAYS as LAST_DAY } from '@budget/core';
-import { ordinal } from '../../../lib/describe-target.ts';
+import { ordinal } from '#src/lib/describe-target.ts';
 import type { useTargetForm } from './useTargetForm.ts';
 
 type MonthDayFieldProperties = Readonly<Pick<ReturnType<typeof useTargetForm>, 'kind' | 'dayOfMonth' | 'setDayOfMonth'>>;

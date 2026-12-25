@@ -1,7 +1,7 @@
-import { perTest } from '../../test/per-test.ts';
+import { perTest } from '#src/test/per-test.ts';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { createTestApp } from '../../test/test-app.ts';
+import { createTestApp } from '#src/test/test-app.ts';
 
 const testApp = perTest(() => createTestApp());
 

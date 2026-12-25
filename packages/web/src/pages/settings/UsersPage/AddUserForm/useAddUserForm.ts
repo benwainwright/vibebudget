@@ -1,9 +1,9 @@
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
-import { unwrap } from '../../../../api/unwrap.ts';
-import { client } from '../../../../api/client.ts';
-import { notifySuccess, notifyError } from '../../../../notify/notify.ts';
-import { queries } from '../../../../queries/queries.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { notifySuccess, notifyError } from '#src/notify/notify.ts';
+import { queries } from '#src/queries/queries.ts';
 import { type AddUserFormProperties } from './AddUserForm.tsx';
 
 export function useAddUserForm({ onDone }: AddUserFormProperties) {

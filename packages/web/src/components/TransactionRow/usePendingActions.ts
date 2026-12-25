@@ -1,9 +1,9 @@
 import { isPending, withShownPayee, type PendingTransaction } from '@budget/core';
-import { client } from '../../api/client.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { updateRecent } from '../../cache/home-lists.ts';
-import { isSamePayment, updatePending } from '../../cache/pending.ts';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateRecent } from '#src/cache/home-lists.ts';
+import { isSamePayment, updatePending } from '#src/cache/pending.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { CategoryChange } from './category-change.ts';
 
 const parametersOf = ({ accountId, importId }: PendingTransaction) => ({ param: { accountId, importId } });

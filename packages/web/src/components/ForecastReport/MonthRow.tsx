@@ -1,5 +1,5 @@
 import type { ForecastMonth } from '@budget/core';
-import { shortMonth, money, dayMonth } from '../../lib/format.ts';
+import { shortMonth, money, dayMonth } from '#src/lib/format.ts';
 import { Amount } from '../Amount.tsx';
 import { NotFundedCell } from './NotFundedCell.tsx';
 import { Muted } from '../Muted.tsx';

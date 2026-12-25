@@ -1,7 +1,7 @@
 import { Flex, Button, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { toDecimalString, type Minor } from '@budget/core';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import type { useSplitEditor } from './useSplitEditor.ts';
 
 type LeftToSplitProperties = Readonly<Pick<ReturnType<typeof useSplitEditor>, 'setLines' | 'lines' | 'left'>>;

@@ -1,5 +1,5 @@
 import { Tag } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { formatTime } from './format-time.ts';
 import type { WebhookStatus } from './useWebhookStatusLine.ts';
 

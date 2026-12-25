@@ -1,7 +1,7 @@
 import { Alert, Flex } from 'antd';
-import { FindSchedules } from '../../components/FindSchedules/FindSchedules.tsx';
-import { Muted } from '../../components/Muted.tsx';
-import { SwitchField } from '../../components/SwitchField.tsx';
+import { FindSchedules } from '#src/components/FindSchedules/FindSchedules.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import { ScheduleEditor } from './ScheduleEditor.tsx';
 import { ScheduleHeader } from './ScheduleHeader.tsx';
 import { ScheduleTable } from './ScheduleTable.tsx';

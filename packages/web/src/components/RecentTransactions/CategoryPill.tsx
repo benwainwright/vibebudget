@@ -3,7 +3,7 @@ import styles from './RecentTransactions.module.css';
 import { type RecentTransaction, type Category, type Account, recentKey, SPLIT_CATEGORY_ID, isPending } from '@budget/core';
 import { PanelLink } from '../PanelLink.tsx';
 import { Tag } from 'antd';
-import { splitNames, categoryName } from '../../lib/labels.ts';
+import { splitNames, categoryName } from '#src/lib/labels.ts';
 
 interface CategoryPillProperties {
   readonly item: RecentTransaction;

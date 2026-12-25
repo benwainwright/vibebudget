@@ -1,5 +1,5 @@
 import type { ScenarioCell as Cell } from '@budget/core';
-import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { ScenarioTarget } from './ScenarioTarget/ScenarioTarget.tsx';
 import type { ScenarioCellProperties } from './ScenarioCell.tsx';
 import type { useScenarioCell } from './useScenarioCell.ts';

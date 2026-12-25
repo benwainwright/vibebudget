@@ -1,4 +1,4 @@
-import { Loading } from '../../Loading.tsx';
+import { Loading } from '#src/components/Loading.tsx';
 import { ActivitySection } from './ActivitySection.tsx';
 
 import { sum } from './sum.ts';
@@ -6,9 +6,9 @@ import type { ActivityOf } from '../ActivityPanel.tsx';
 import { useActivity } from './useActivity.ts';
 import { Alert, Flex } from 'antd';
 
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
-import { MoreRows } from '../../MoreRows/MoreRows.tsx';
+import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
 
 interface ActivityProperties {
   readonly of: ActivityOf;

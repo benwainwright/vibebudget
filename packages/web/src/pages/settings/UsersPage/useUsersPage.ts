@@ -1,10 +1,10 @@
 import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
-import { queries } from '../../../queries/queries.ts';
+import { queries } from '#src/queries/queries.ts';
 import { useState } from 'react';
 import { type User } from '@budget/core';
-import { unwrap } from '../../../api/unwrap.ts';
-import { client } from '../../../api/client.ts';
-import { notifySuccess, notifyError } from '../../../notify/notify.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { notifySuccess, notifyError } from '#src/notify/notify.ts';
 
 export function useUsersPage() {
   const queryClient = useQueryClient();

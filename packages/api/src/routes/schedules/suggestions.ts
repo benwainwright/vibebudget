@@ -2,7 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppContext } from '../context.ts';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 const MAX_KEY_LENGTH = 500;
 const scopeQuery = z.object({ scope: z.enum(['recent', 'all']).optional() });

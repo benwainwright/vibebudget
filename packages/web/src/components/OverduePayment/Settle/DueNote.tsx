@@ -1,7 +1,7 @@
 import { Flex, Typography } from 'antd';
-import { Amount } from '../../Amount.tsx';
-import { formatDate } from '../../../lib/format.ts';
-import { Muted } from '../../Muted.tsx';
+import { Amount } from '#src/components/Amount.tsx';
+import { formatDate } from '#src/lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
 import type { SettleProperties } from './Settle.tsx';
 
 type DueNoteProperties = Readonly<Pick<SettleProperties, 'payment'>>;

@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AppContext, idParameter } from '../context.ts';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 const paymentParameter = idParameter.extend({ date: isoDateSchema });
 const paidBySchema = z.object({ transactionId: z.string().min(1).nullable() });

@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#drizzle/*": "./drizzle/*"
+  },
   "description": "Budget API: Hono app that runs locally on Node and on Vercel Functions",
   "exports": {
     ".": "./src/index.ts"

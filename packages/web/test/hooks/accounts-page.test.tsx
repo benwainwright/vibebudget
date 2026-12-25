@@ -1,17 +1,17 @@
 import { waitFor } from '@testing-library/react';
 import type { Account } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { useAccountActions } from '../../src/pages/AccountsPage/AccountActions/useAccountActions.ts';
-import { useAccountChanges } from '../../src/pages/AccountsPage/AccountActions/useAccountChanges.ts';
-import { useAccountsPage } from '../../src/pages/AccountsPage/useAccountsPage.ts';
-import { useAddAccountForm } from '../../src/pages/AccountsPage/AddAccountForm/useAddAccountForm.ts';
-import { useCreateAccount } from '../../src/pages/AccountsPage/AddAccountForm/useCreateAccount.ts';
-import { useBalanceCheck } from '../../src/pages/AccountsPage/BalanceCheck/useBalanceCheck.ts';
-import { useEditAccountForm } from '../../src/pages/AccountsPage/EditAccountForm/useEditAccountForm.ts';
-import { useStatementForm } from '../../src/pages/AccountsPage/StatementForm/useStatementForm.ts';
-import { useWebhookStatusLine } from '../../src/pages/AccountsPage/WebhookStatusLine/useWebhookStatusLine.ts';
-import { useBankCallbackPage } from '../../src/pages/BankCallbackPage/useBankCallbackPage.ts';
-import { useLinkBankPage } from '../../src/pages/LinkBankPage/useLinkBankPage.ts';
+import { useAccountActions } from '#src/pages/AccountsPage/AccountActions/useAccountActions.ts';
+import { useAccountChanges } from '#src/pages/AccountsPage/AccountActions/useAccountChanges.ts';
+import { useAccountsPage } from '#src/pages/AccountsPage/useAccountsPage.ts';
+import { useAddAccountForm } from '#src/pages/AccountsPage/AddAccountForm/useAddAccountForm.ts';
+import { useCreateAccount } from '#src/pages/AccountsPage/AddAccountForm/useCreateAccount.ts';
+import { useBalanceCheck } from '#src/pages/AccountsPage/BalanceCheck/useBalanceCheck.ts';
+import { useEditAccountForm } from '#src/pages/AccountsPage/EditAccountForm/useEditAccountForm.ts';
+import { useStatementForm } from '#src/pages/AccountsPage/StatementForm/useStatementForm.ts';
+import { useWebhookStatusLine } from '#src/pages/AccountsPage/WebhookStatusLine/useWebhookStatusLine.ts';
+import { useBankCallbackPage } from '#src/pages/BankCallbackPage/useBankCallbackPage.ts';
+import { useLinkBankPage } from '#src/pages/LinkBankPage/useLinkBankPage.ts';
 import { account } from '../harness.tsx';
 import { runHook, submitted } from './run-hook.tsx';
 

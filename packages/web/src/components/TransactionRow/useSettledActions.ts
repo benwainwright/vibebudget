@@ -1,10 +1,10 @@
 import { isPending, SPLIT_CATEGORY_ID, withShownPayee, type Split, type Transaction } from '@budget/core';
-import { client } from '../../api/client.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { updateRecent } from '../../cache/home-lists.ts';
-import { adjustBalance } from '../../cache/lists.ts';
-import { updateTransactions } from '../../cache/transaction-lists.ts';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateRecent } from '#src/cache/home-lists.ts';
+import { adjustBalance } from '#src/cache/lists.ts';
+import { updateTransactions } from '#src/cache/transaction-lists.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { CategoryChange } from './category-change.ts';
 
 export function useCategorise() {

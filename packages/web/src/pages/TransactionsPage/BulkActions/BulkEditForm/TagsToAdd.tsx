@@ -1,6 +1,6 @@
-import { Field } from '../../../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Select } from 'antd';
-import { tidyTags } from '../../../../components/EditTransactionForm/tidy-tags.ts';
+import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
 import { MAX_TAGS } from '@budget/core';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
 

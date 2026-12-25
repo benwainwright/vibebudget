@@ -1,10 +1,10 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { queries } from '../src/queries/queries.ts';
-import { DEFAULT_PRESET, presetRange } from '../src/lib/report-range.ts';
-import { arrange } from '../src/pages/ReportsPage/SpendingTable/arrange.ts';
-import { shortMonth } from '../src/lib/format.ts';
+import { queries } from '#src/queries/queries.ts';
+import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
+import { arrange } from '#src/pages/ReportsPage/SpendingTable/arrange.ts';
+import { shortMonth } from '#src/lib/format.ts';
 import { account, choose, closeDialog, mockApi, page, renderApp } from './harness.tsx';
 
 const groups = [

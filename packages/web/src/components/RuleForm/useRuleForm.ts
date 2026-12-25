@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
-import { statementOf } from '../../lib/rule-statements.ts';
-import { notifyError } from '../../notify/notify.ts';
-import { useAccounts, useCategories } from '../../queries/use-queries.ts';
+import { statementOf } from '#src/lib/rule-statements.ts';
+import { notifyError } from '#src/notify/notify.ts';
+import { useAccounts, useCategories } from '#src/queries/use-queries.ts';
 import { readRule } from './read-rule.ts';
 import type { RuleFormProperties } from './RuleForm.tsx';
 import { startOf } from './start-of.ts';

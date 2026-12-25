@@ -1,9 +1,9 @@
 import type { CategoryExplanation, Transaction } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Providers } from '../src/app/Providers/Providers.tsx';
-import { tokenStore } from '../src/api/token-store.ts';
-import { WhyCategory } from '../src/components/WhyCategory/WhyCategory.tsx';
+import { Providers } from '#src/app/Providers/Providers.tsx';
+import { tokenStore } from '#src/api/token-store.ts';
+import { WhyCategory } from '#src/components/WhyCategory/WhyCategory.tsx';
 import { account, closeDialog, mockApi, page, renderApp } from './harness.tsx';
 
 const categories = [

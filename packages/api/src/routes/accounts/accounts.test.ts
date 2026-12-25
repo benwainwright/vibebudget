@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { testApp } from '../../test/app-fixtures.ts';
+import { testApp } from '#src/test/app-fixtures.ts';
 
 describe('accounts', () => {
   it('creates accounts with a starting balance and computes balances', async () => {

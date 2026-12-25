@@ -1,6 +1,6 @@
 import { Alert, Button } from 'antd';
-import { formatRunTime, headline, triggerText } from '../../auto-budget/run-text.ts';
-import type { AutoBudgetRunRecord } from '../../auto-budget/useAutoBudgetRuns.ts';
+import { formatRunTime, headline, triggerText } from '#src/auto-budget/run-text.ts';
+import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 
 interface RanNoticeProperties {
   readonly newest: AutoBudgetRunRecord;

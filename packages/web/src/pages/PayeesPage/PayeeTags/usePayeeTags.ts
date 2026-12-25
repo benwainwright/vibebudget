@@ -1,7 +1,7 @@
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { client } from '../../../api/client.ts';
-import { updateList } from '../../../cache/lists.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { updateList } from '#src/cache/lists.ts';
 import { type PayeeSummary } from '@budget/core';
 import { type PayeeTagsProperties } from './PayeeTags.tsx';
 

@@ -1,5 +1,5 @@
 import { Flex, Button } from 'antd';
-import { TextField } from '../../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { CloseOutlined } from '@ant-design/icons';
 import type { Line } from './change-form-types.ts';
 import type { useChangeForm } from './useChangeForm.ts';

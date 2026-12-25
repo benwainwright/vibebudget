@@ -1,8 +1,8 @@
 import { EditOutlined } from '@ant-design/icons';
 import type { RecurringSummary } from '@budget/core';
 import { Button, Flex } from 'antd';
-import { isUnsaved } from '../../cache/temporary-id.ts';
-import { DeleteButton } from '../../components/DeleteButton/DeleteButton.tsx';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
 import { CancelSchedule } from './CancelSchedule.tsx';
 import { isInactive } from './sorting.ts';
 import type { Schedules } from './useRecurringPage.ts';

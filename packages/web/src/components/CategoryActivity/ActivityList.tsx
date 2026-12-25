@@ -1,10 +1,10 @@
 import type { Month, BudgetCategoryLine } from '@budget/core';
-import { useCategoryActivity } from '../../queries/use-queries.ts';
+import { useCategoryActivity } from '#src/queries/use-queries.ts';
 import { Alert, Spin } from 'antd';
 import { Muted } from '../Muted.tsx';
 import { ActivityTable } from '../ActivityTable.tsx';
 import { Link } from 'react-router';
-import { categoryMonthLink } from '../../lib/search-link.ts';
+import { categoryMonthLink } from '#src/lib/search-link.ts';
 
 interface ActivityListProperties {
   readonly month: Month;

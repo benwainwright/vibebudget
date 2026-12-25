@@ -1,8 +1,8 @@
 import { clsx } from 'clsx';
 import styles from '../TransactionTable/TransactionTable.module.css';
 import type { Transaction } from '@budget/core';
-import { formatDate } from '../../lib/format.ts';
-import { pressableRow } from '../../lib/pressable-row.ts';
+import { formatDate } from '#src/lib/format.ts';
+import { pressableRow } from '#src/lib/pressable-row.ts';
 import { Amount } from '../Amount.tsx';
 import type { RowContext } from '../TransactionRow/row-context.ts';
 import { TransactionRow } from '../TransactionRow/TransactionRow.tsx';

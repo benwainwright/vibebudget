@@ -1,8 +1,8 @@
 import { WarningTwoTone } from '@ant-design/icons';
 import type { BudgetCategoryLine } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { PanelLink } from '../../../components/PanelLink.tsx';
-import { money } from '../../../lib/format.ts';
+import { PanelLink } from '#src/components/PanelLink.tsx';
+import { money } from '#src/lib/format.ts';
 
 interface OverspentLineProperties {
   readonly line: BudgetCategoryLine;

@@ -1,9 +1,9 @@
-import styles from '../../components/CategorySummary/CategorySummary.module.css';
+import styles from '#src/components/CategorySummary/CategorySummary.module.css';
 import type { Month } from '@budget/core';
 import { Flex } from 'antd';
-import { CategoryEditor } from '../../components/CategoryEditor/CategoryEditor.tsx';
-import { CategorySummary } from '../../components/CategorySummary/CategorySummary.tsx';
-import { Muted } from '../../components/Muted.tsx';
+import { CategoryEditor } from '#src/components/CategoryEditor/CategoryEditor.tsx';
+import { CategorySummary } from '#src/components/CategorySummary/CategorySummary.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { BudgetTable } from './BudgetTable/BudgetTable.tsx';
 import { CategorySearch } from './CategorySearch.tsx';
 import { EditButtons } from './EditButtons.tsx';

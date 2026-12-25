@@ -1,10 +1,10 @@
 import type { PendingTransaction, Transaction } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
-import { client } from '../../../api/client.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { notifySuccess } from '../../../notify/notify.ts';
-import { HAND_ENTRY_AFFECTS } from '../../../pages/AddTransactionPage/hand-entry-affects.ts';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { notifySuccess } from '#src/notify/notify.ts';
+import { HAND_ENTRY_AFFECTS } from '#src/pages/AddTransactionPage/hand-entry-affects.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 const pairWith = async (id: string, bankTransactionId: string) => {
   const paired = await unwrap(client.transactions[':id'].pair.$post({ param: { id }, json: { bankTransactionId } }));

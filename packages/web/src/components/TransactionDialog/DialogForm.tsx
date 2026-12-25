@@ -1,4 +1,4 @@
-import { ruleFrom, scheduleFrom } from '../../lib/from-transaction.ts';
+import { ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
 import { RecurringForm } from '../RecurringForm/RecurringForm.tsx';
 import { RuleForm } from '../RuleForm/RuleForm.tsx';
 import { WhyCategory } from '../WhyCategory/WhyCategory.tsx';

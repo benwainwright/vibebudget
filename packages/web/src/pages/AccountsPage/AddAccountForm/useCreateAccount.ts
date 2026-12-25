@@ -1,9 +1,9 @@
 import type { Account } from '@budget/core';
-import { client } from '../../../api/client.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { updateList } from '../../../cache/lists.ts';
-import { temporaryId } from '../../../cache/temporary-id.ts';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateList } from '#src/cache/lists.ts';
+import { temporaryId } from '#src/cache/temporary-id.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { NewAccount } from './AddAccountForm.tsx';
 
 const UNLINKED = { closed: false, hidden: false, currency: 'GBP', bankBalance: null, lastSyncedAt: null, bank: null, pot: null };

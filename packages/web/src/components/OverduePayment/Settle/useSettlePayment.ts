@@ -1,10 +1,10 @@
 import type { ScheduledPayment } from '@budget/core';
-import { client } from '../../../api/client.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { updateUpcoming } from '../../../cache/home-lists.ts';
-import { formatDate } from '../../../lib/format.ts';
-import { notifySuccess } from '../../../notify/notify.ts';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateUpcoming } from '#src/cache/home-lists.ts';
+import { formatDate } from '#src/lib/format.ts';
+import { notifySuccess } from '#src/notify/notify.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { SETTLING_AFFECTS } from '../settling-affects.ts';
 
 export function useSettlePayment({ recurringId, date, name }: ScheduledPayment) {

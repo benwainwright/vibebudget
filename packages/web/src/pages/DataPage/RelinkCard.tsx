@@ -1,5 +1,5 @@
 import { Card } from 'antd';
-import { CardTitle } from '../../components/CardTitle.tsx';
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { Link } from 'react-router';
 
 export function RelinkCard() {

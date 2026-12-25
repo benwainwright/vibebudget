@@ -1,9 +1,9 @@
 import { type Account, type CategoryGroup, type Category, INCOME_CATEGORY_ID } from '@budget/core';
 
 import { Flex } from 'antd';
-import { SwitchField } from '../../../components/SwitchField.tsx';
-import { SelectField } from '../../../components/SelectField.tsx';
-import { categoryOptions } from '../../../components/CategorySelect/category-options.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
+import { categoryOptions } from '#src/components/CategorySelect/category-options.tsx';
 import { usePotSpending } from './usePotSpending.ts';
 
 export interface PotSpendingProperties {

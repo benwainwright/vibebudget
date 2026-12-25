@@ -1,5 +1,5 @@
 import { type Minor, currentMonth, INCOME_CATEGORY_ID } from '@budget/core';
-import { useCategories, useBudget } from '../../queries/use-queries.ts';
+import { useCategories, useBudget } from '#src/queries/use-queries.ts';
 import { useMemo } from 'react';
 
 export interface Choice {

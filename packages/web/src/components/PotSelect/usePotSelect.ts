@@ -1,4 +1,4 @@
-import { useAccounts } from '../../queries/use-queries.ts';
+import { useAccounts } from '#src/queries/use-queries.ts';
 
 export function usePotSelect() {
   const spent = new Set(

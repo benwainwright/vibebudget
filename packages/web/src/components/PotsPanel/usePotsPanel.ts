@@ -1,12 +1,12 @@
-import { usePots } from '../../queries/use-queries.ts';
+import { usePots } from '#src/queries/use-queries.ts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { PotSettings } from '@budget/core';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
-import { syncPots } from '../../pot-sync/sync-pots.ts';
-import { queries } from '../../queries/queries.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { syncPots } from '#src/pot-sync/sync-pots.ts';
+import { queries } from '#src/queries/queries.ts';
 import type { PotStatus } from '../PotSelect/PotSelect.tsx';
 
 export function usePotsPanel() {

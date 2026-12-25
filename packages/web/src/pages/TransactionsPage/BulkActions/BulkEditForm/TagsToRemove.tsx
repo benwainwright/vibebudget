@@ -1,4 +1,4 @@
-import { Field } from '../../../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Select } from 'antd';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
 

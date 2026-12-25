@@ -1,6 +1,6 @@
 import styles from './AmountCell.module.css';
-import { money } from '../../../lib/format.ts';
-import { PlainButton } from '../../PlainButton.tsx';
+import { money } from '#src/lib/format.ts';
+import { PlainButton } from '#src/components/PlainButton.tsx';
 
 const STRONG_WEIGHT = 600;
 

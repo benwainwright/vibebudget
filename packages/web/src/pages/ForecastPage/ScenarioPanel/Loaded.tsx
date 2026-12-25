@@ -1,6 +1,6 @@
 import type { EditorProperties } from './ScenarioEditor/types.ts';
-import { useScenarioBase } from '../../../queries/use-queries.ts';
-import { Failed } from '../../../components/Failed.tsx';
+import { useScenarioBase } from '#src/queries/use-queries.ts';
+import { Failed } from '#src/components/Failed.tsx';
 import { Flex, Spin } from 'antd';
 import { ScenarioEditor } from './ScenarioEditor/ScenarioEditor.tsx';
 

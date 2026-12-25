@@ -1,5 +1,5 @@
 import { addDays, toIsoDate } from '@budget/core';
-import { useScheduleSuggestions } from '../../../queries/use-queries.ts';
+import { useScheduleSuggestions } from '#src/queries/use-queries.ts';
 
 const NEW_DAYS = 14;
 

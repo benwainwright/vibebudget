@@ -1,5 +1,5 @@
 import { Flex, Button } from 'antd';
-import { PasswordField } from '../../../../components/PasswordField.tsx';
+import { PasswordField } from '#src/components/PasswordField.tsx';
 import { usePasswordForm } from './usePasswordForm.ts';
 
 export function PasswordForm() {

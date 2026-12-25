@@ -1,10 +1,10 @@
 import { useState, type SubmitEvent } from 'react';
 import { type AccountType, type Account } from '@budget/core';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { type AccountChanges, type EditAccountFormProperties } from './EditAccountForm.tsx';
-import { unwrap } from '../../../api/unwrap.ts';
-import { client } from '../../../api/client.ts';
-import { updateList } from '../../../cache/lists.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { updateList } from '#src/cache/lists.ts';
 
 export function useEditAccountForm({ account, onDone }: EditAccountFormProperties) {
   const [name, setName] = useState(account.name);

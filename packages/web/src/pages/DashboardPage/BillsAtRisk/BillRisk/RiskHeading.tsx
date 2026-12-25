@@ -1,7 +1,7 @@
 import { WarningTwoTone } from '@ant-design/icons';
 import { Flex, Typography } from 'antd';
-import { PanelLink } from '../../../../components/PanelLink.tsx';
-import { money } from '../../../../lib/format.ts';
+import { PanelLink } from '#src/components/PanelLink.tsx';
+import { money } from '#src/lib/format.ts';
 import type { BillRiskProperties } from './BillRisk.tsx';
 
 export function RiskHeading({ risk }: BillRiskProperties) {

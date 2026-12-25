@@ -1,6 +1,6 @@
 import type { ScheduledPayment } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
-import { formatDate, money } from '../../../../lib/format.ts';
+import { formatDate, money } from '#src/lib/format.ts';
 
 interface BillPaymentProperties {
   readonly payment: ScheduledPayment;

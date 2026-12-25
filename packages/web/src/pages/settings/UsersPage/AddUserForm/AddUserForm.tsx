@@ -1,8 +1,8 @@
 import { Flex, Button } from 'antd';
-import { FocusOnceOpen } from '../../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '../../../../components/TextField.tsx';
-import { PasswordField } from '../../../../components/PasswordField.tsx';
-import { Muted } from '../../../../components/Muted.tsx';
+import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
+import { TextField } from '#src/components/TextField.tsx';
+import { PasswordField } from '#src/components/PasswordField.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { useAddUserForm } from './useAddUserForm.ts';
 
 export interface AddUserFormProperties {

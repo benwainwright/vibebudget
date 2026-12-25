@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { PageHeader } from '../../components/PageHeader.tsx';
-import { PotsPanel } from '../../components/PotsPanel/PotsPanel.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PotsPanel } from '#src/components/PotsPanel/PotsPanel.tsx';
 
 export function PotsPage() {
   return (

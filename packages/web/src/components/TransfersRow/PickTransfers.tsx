@@ -1,6 +1,6 @@
 import styles from '../TransactionTable/TransactionTable.module.css';
 import { Checkbox } from 'antd';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import type { TransfersRowProperties } from './TransfersRow.tsx';
 
 interface PickTransfersProperties extends Pick<TransfersRowProperties, 'date'> {

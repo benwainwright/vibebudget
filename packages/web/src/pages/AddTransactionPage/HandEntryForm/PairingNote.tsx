@@ -1,5 +1,5 @@
 import { Alert } from 'antd';
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import type { Pairing } from './types.ts';
 
 interface PairingNoteProperties {

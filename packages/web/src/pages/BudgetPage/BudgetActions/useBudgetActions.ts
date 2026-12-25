@@ -1,7 +1,7 @@
 import { currentMonth, type Month, valueFor } from '@budget/core';
 import { useState } from 'react';
-import { useAutoBudget, useRebudget } from '../../../auto-budget/useAutoBudget.ts';
-import { useBudgetChange } from '../../../budget/useBudgetChange.ts';
+import { useAutoBudget, useRebudget } from '#src/auto-budget/useAutoBudget.ts';
+import { useBudgetChange } from '#src/budget/useBudgetChange.ts';
 import { type Confirming, confirmations } from './confirmations.ts';
 import { assignedReset, availableReset } from './reset-changes.ts';
 

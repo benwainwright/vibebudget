@@ -1,7 +1,7 @@
 import { WarningTwoTone } from '@ant-design/icons';
 import type { IsoDate } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { formatDate } from '../../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 interface ShortWarningProperties {
   readonly shortDay: IsoDate;

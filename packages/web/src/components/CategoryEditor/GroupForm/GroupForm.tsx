@@ -3,7 +3,7 @@ import type { CategoryGroup } from '@budget/core';
 
 import { NameForm } from '../NameForm.tsx';
 import { DeleteWithMove } from '../DeleteWithMove/DeleteWithMove.tsx';
-import { TextField } from '../../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { PotField } from '../PotField.tsx';
 import { useGroupForm } from './useGroupForm.ts';
 

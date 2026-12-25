@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MoreRowsProperties } from '../../src/components/MoreRows/MoreRows.tsx';
-import { useLoadWhenNear } from '../../src/components/MoreRows/useLoadWhenNear.ts';
+import type { MoreRowsProperties } from '#src/components/MoreRows/MoreRows.tsx';
+import { useLoadWhenNear } from '#src/components/MoreRows/useLoadWhenNear.ts';
 
 type Report = (entries: { isIntersecting: boolean }[]) => void;
 

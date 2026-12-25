@@ -1,8 +1,8 @@
 import styles from './ScenarioIncome.module.css';
 import type { RecurringTransaction } from '@budget/core';
 import { Flex } from 'antd';
-import { CardTitle } from '../../../components/CardTitle.tsx';
-import { Muted } from '../../../components/Muted.tsx';
+import { CardTitle } from '#src/components/CardTitle.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { PaymentPanel } from '../PaymentPanel.tsx';
 import type { Change } from '../ScenarioCell/ScenarioCell.tsx';
 import { AddIncome } from './AddIncome.tsx';

@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { NumberField } from '../../NumberField/NumberField.tsx';
-import { SelectField } from '../../SelectField.tsx';
+import { NumberField } from '#src/components/NumberField/NumberField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 import type { TargetUnit } from '@budget/core';
 import { UNITS } from '../target-dates.ts';
 import type { useTargetForm } from './useTargetForm.ts';

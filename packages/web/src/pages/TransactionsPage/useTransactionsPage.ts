@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { DialogChoice } from '../../components/TransactionDialog/TransactionDialog.tsx';
-import { useQueryValues } from '../../components/QueryInput/useQueryValues.ts';
+import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
+import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
 import type { TransactionsPageProperties } from './TransactionsPage.tsx';
 import { usePicked } from './usePicked.ts';
 import { useRowContext } from './useRowContext.ts';

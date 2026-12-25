@@ -1,9 +1,9 @@
 import type { BulkResult } from '@budget/core';
-import { notifySuccess, notifyError } from '../../../notify/notify.ts';
+import { notifySuccess, notifyError } from '#src/notify/notify.ts';
 import { plural } from './plural.ts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { schedulePotSync } from '../../../pot-sync/schedule-pot-sync.ts';
-import { IMPORTED_DATA } from '../../../queries/imported-data.ts';
+import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 
 function report(done: string, { changed, skipped }: BulkResult) {
   const reasons = [...new Set(skipped.map((skip) => skip.reason))];

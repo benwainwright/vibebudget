@@ -1,7 +1,7 @@
 import styles from './ScenarioGrid.module.css';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { required, sum } from '@budget/core';
-import { whole } from '../../../lib/format.ts';
+import { whole } from '#src/lib/format.ts';
 import { GridRow } from './GridRow.tsx';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 import type { Grid, GridGroup } from './useScenarioGrid.ts';

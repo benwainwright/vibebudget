@@ -1,7 +1,7 @@
 import { LoadingOutlined } from '@ant-design/icons';
 import { Alert } from 'antd';
-import { triggerText } from '../../auto-budget/run-text.ts';
-import type { AutoBudgetRunRecord } from '../../auto-budget/useAutoBudgetRuns.ts';
+import { triggerText } from '#src/auto-budget/run-text.ts';
+import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 
 type RunningNoticeProperties = Readonly<Pick<AutoBudgetRunRecord, 'trigger'>>;
 

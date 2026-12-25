@@ -1,8 +1,8 @@
 import type { Account } from '@budget/core';
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
-import { SEARCH_PARAMETER } from '../../queries/transaction-filters.ts';
-import { useAccounts } from '../../queries/use-queries.ts';
+import { SEARCH_PARAMETER } from '#src/queries/transaction-filters.ts';
+import { useAccounts } from '#src/queries/use-queries.ts';
 
 const ALL_ACCOUNTS = 'all';
 const ACCOUNT_PARAMETER = 'accountId';

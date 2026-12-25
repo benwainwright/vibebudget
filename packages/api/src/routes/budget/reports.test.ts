@@ -1,7 +1,7 @@
-import { anyText } from '../../test/matchers.ts';
+import { anyText } from '#src/test/matchers.ts';
 import { describe, it, expect } from 'vitest';
 import { INCOME_CATEGORY_ID as INCOME, inTextOrder } from '@budget/core';
-import { testApp, seeded, split, category } from '../../test/review-fixes-fixtures.ts';
+import { testApp, seeded, split, category } from '#src/test/review-fixes-fixtures.ts';
 
 const addShop = ({
   accountId,

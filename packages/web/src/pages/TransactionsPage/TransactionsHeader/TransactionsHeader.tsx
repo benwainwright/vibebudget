@@ -2,7 +2,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import type { Account } from '@budget/core';
 import { Button, Flex } from 'antd';
 import type { ReactNode } from 'react';
-import { PageHeader } from '../../../components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader.tsx';
 import { useTransactionsHeader } from './useTransactionsHeader.ts';
 
 interface TransactionsHeaderProperties {

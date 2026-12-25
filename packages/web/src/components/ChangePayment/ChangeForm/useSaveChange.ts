@@ -1,10 +1,10 @@
 import type { ExpectedPayment, PaymentChangeInput, RecurringSummary } from '@budget/core';
-import { client } from '../../../api/client.ts';
-import { unwrap } from '../../../api/unwrap.ts';
-import { updateUpcoming } from '../../../cache/home-lists.ts';
-import { updateList } from '../../../cache/lists.ts';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
-import { SETTLING_AFFECTS } from '../../OverduePayment/settling-affects.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateUpcoming } from '#src/cache/home-lists.ts';
+import { updateList } from '#src/cache/lists.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
+import { SETTLING_AFFECTS } from '#src/components/OverduePayment/settling-affects.ts';
 
 const withNext = (list: readonly RecurringSummary[], changed: ExpectedPayment) =>
   list.map((series) =>

@@ -1,5 +1,5 @@
-import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
-import { Muted } from '../../components/Muted.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { AddAccountForm } from './AddAccountForm/AddAccountForm.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';
 

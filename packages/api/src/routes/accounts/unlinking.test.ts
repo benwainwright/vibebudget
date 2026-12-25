@@ -1,8 +1,8 @@
-import { anyText } from '../../test/matchers.ts';
+import { anyText } from '#src/test/matchers.ts';
 import { describe, it, expect } from 'vitest';
-import { linkMonzo } from '../../test/link-monzo.ts';
+import { linkMonzo } from '#src/test/link-monzo.ts';
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { monzoApp } from '../../test/pots-fixtures.ts';
+import { monzoApp } from '#src/test/pots-fixtures.ts';
 
 const linkedWithPending = async () => {
   const accountId = await linkMonzo(monzoApp);

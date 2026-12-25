@@ -1,5 +1,5 @@
-import { useAutoBudgetRuns } from '../../auto-budget/useAutoBudgetRuns.ts';
-import { useMarkAutoBudgetSeen } from '../../auto-budget/useMarkAutoBudgetSeen.ts';
+import { useAutoBudgetRuns } from '#src/auto-budget/useAutoBudgetRuns.ts';
+import { useMarkAutoBudgetSeen } from '#src/auto-budget/useMarkAutoBudgetSeen.ts';
 import { useEffect } from 'react';
 
 export function useSeen(isListed: boolean) {

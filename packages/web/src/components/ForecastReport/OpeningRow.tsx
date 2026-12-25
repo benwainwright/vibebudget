@@ -1,5 +1,5 @@
 import type { Forecast } from '@budget/core';
-import { dayMonth } from '../../lib/format.ts';
+import { dayMonth } from '#src/lib/format.ts';
 import { Amount } from '../Amount.tsx';
 
 interface OpeningRowProperties {

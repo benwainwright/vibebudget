@@ -1,6 +1,6 @@
 import type { Category, CategoryGroup } from '@budget/core';
-import type { CategoriesData } from '../../budget/arrange-budget.ts';
-import type { CategoryEdits } from '../../budget/useCategoryEdits.ts';
+import type { CategoriesData } from '#src/budget/arrange-budget.ts';
+import type { CategoryEdits } from '#src/budget/useCategoryEdits.ts';
 
 export type Editing =
   | { kind: 'category'; category: Category }

@@ -1,5 +1,5 @@
 import { type BillsDue, type BudgetMonth, INCOME_CATEGORY_ID, type Minor, type ToCategorise } from '@budget/core';
-import { billsLeft } from '../../../budget/bill-risk.ts';
+import { billsLeft } from '#src/budget/bill-risk.ts';
 
 export interface CategoryOptionDetails {
   readonly id: string;

@@ -3,14 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { browserCache } from '../src/app/query-client.ts';
-import { Providers } from '../src/app/Providers/Providers.tsx';
-import { adjustBalance, inOrder, updateList } from '../src/cache/lists.ts';
-import { isUnsaved, temporaryId } from '../src/cache/temporary-id.ts';
-import { updateTransactions } from '../src/cache/transaction-lists.ts';
-import { assignInBudget } from '../src/budget/assign-in-budget.ts';
-import { queries } from '../src/queries/queries.ts';
-import { useOptimistic } from '../src/queries/useOptimistic.ts';
+import { browserCache } from '#src/app/query-client.ts';
+import { Providers } from '#src/app/Providers/Providers.tsx';
+import { adjustBalance, inOrder, updateList } from '#src/cache/lists.ts';
+import { isUnsaved, temporaryId } from '#src/cache/temporary-id.ts';
+import { updateTransactions } from '#src/cache/transaction-lists.ts';
+import { assignInBudget } from '#src/budget/assign-in-budget.ts';
+import { queries } from '#src/queries/queries.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { account, emptyBudget, mockApi, page, renderApp } from './harness.tsx';
 
 const tx = ({ id, date, extra = {} }: { id: string; date: string; extra?: Partial<Transaction> }): Transaction => ({

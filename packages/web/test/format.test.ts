@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { amountType, formatDate, money } from '../src/lib/format.ts';
-import { parseMoneyInput } from '../src/lib/money-input.ts';
+import { amountType, formatDate, money } from '#src/lib/format.ts';
+import { parseMoneyInput } from '#src/lib/money-input.ts';
 
 describe('format', () => {
   it('formats money and dates', () => {

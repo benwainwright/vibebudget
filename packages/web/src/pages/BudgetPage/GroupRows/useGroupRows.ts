@@ -1,5 +1,5 @@
-import { useLineEdits } from '../../../budget/useLineEdits.ts';
-import { isUnsaved } from '../../../cache/temporary-id.ts';
+import { useLineEdits } from '#src/budget/useLineEdits.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
 import type { GroupRowsProperties } from './GroupRows.tsx';
 import type { RowTools } from './row-tools.ts';
 

@@ -1,7 +1,7 @@
 import type { Rule } from '@budget/core';
 import type { TableProps } from 'antd';
-import { isUnsaved } from '../../cache/temporary-id.ts';
-import { DragHandle } from '../../components/Sortable/DragHandle/DragHandle.tsx';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
 import { RuleButtons } from './RuleButtons.tsx';
 import { RuleSummary } from './RuleSummary.tsx';
 import { RuleSwitch } from './RuleSwitch.tsx';

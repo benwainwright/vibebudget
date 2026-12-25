@@ -1,5 +1,5 @@
 import type { ReportKind } from '@budget/core';
-import { TotalCells } from '../../../components/ReportTable/TotalCells.tsx';
+import { TotalCells } from '#src/components/ReportTable/TotalCells.tsx';
 import { add, type Section } from './arrange.ts';
 import type { useSpendingTable } from './useSpendingTable.ts';
 

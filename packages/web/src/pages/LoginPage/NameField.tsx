@@ -1,4 +1,4 @@
-import { Field } from '../../components/Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Input } from 'antd';
 import type { useLoginPage } from './useLoginPage.ts';
 

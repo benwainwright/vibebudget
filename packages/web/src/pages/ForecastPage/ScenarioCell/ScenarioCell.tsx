@@ -7,8 +7,8 @@ import { type Base } from '../scenario/scenario.ts';
 import { type ScenarioOverlay, type RecurringTransaction, type Month, formatMonth } from '@budget/core';
 
 import { Flex } from 'antd';
-import { Muted } from '../../../components/Muted.tsx';
-import { money } from '../../../lib/format.ts';
+import { Muted } from '#src/components/Muted.tsx';
+import { money } from '#src/lib/format.ts';
 
 import { PaymentPanel } from '../PaymentPanel.tsx';
 import { useScenarioCell } from './useScenarioCell.ts';

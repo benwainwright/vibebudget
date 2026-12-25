@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { categoryOptions } from '../src/components/CategorySelect/category-options.tsx';
+import { categoryOptions } from '#src/components/CategorySelect/category-options.tsx';
 import { account, page, renderApp } from './harness.tsx';
 import { groups, categories, transactions, setup } from './TransactionsPageFixtures.tsx';
 

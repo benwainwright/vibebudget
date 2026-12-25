@@ -1,8 +1,8 @@
 import { EditOutlined } from '@ant-design/icons';
 import type { Rule } from '@budget/core';
 import { Button, Flex } from 'antd';
-import { isUnsaved } from '../../cache/temporary-id.ts';
-import { DeleteButton } from '../../components/DeleteButton/DeleteButton.tsx';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
 import type { Rules } from './useRulesPage.ts';
 
 interface RuleButtonsProperties extends Pick<Rules, 'setEditing' | 'remove'> {

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { HttpStatus } from '../../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 import type { MonzoPot } from '../types.ts';
 import { ACCOUNT_ID, inPence, type MockMonzo } from './mock-monzo.ts';
 import type { MockSignIn } from './mock-sign-in.ts';

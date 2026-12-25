@@ -1,6 +1,6 @@
-import { SlideIn } from '../../../../components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { formatMonth } from '@budget/core';
-import { ScenarioCell } from '../../ScenarioCell/ScenarioCell.tsx';
+import { ScenarioCell } from '#src/pages/ForecastPage/ScenarioCell/ScenarioCell.tsx';
 import type { useScenarioEditor } from './useScenarioEditor.ts';
 import type { ScenarioEditorProperties } from './ScenarioEditor.tsx';
 

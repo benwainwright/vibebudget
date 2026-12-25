@@ -1,6 +1,6 @@
 import { isShortTarget, type Minor, type TargetRule } from '@budget/core';
-import { describeTarget } from '../../../lib/describe-target.ts';
-import { money } from '../../../lib/format.ts';
+import { describeTarget } from '#src/lib/describe-target.ts';
+import { money } from '#src/lib/format.ts';
 
 interface TargetTextInput {
   readonly rule: TargetRule | null;

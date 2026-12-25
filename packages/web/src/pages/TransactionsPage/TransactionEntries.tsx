@@ -1,6 +1,6 @@
-import { PendingRow } from '../../components/PendingRow/PendingRow.tsx';
-import { TransactionRow } from '../../components/TransactionRow/TransactionRow.tsx';
-import { TransfersRow } from '../../components/TransfersRow/TransfersRow.tsx';
+import { PendingRow } from '#src/components/PendingRow/PendingRow.tsx';
+import { TransactionRow } from '#src/components/TransactionRow/TransactionRow.tsx';
+import { TransfersRow } from '#src/components/TransfersRow/TransfersRow.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
 type TransactionEntriesProperties = Readonly<

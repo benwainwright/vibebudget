@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { QueryInput } from '../../components/QueryInput/QueryInput.tsx';
-import { SwitchField } from '../../components/SwitchField.tsx';
+import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import { BulkActions } from './BulkActions/BulkActions.tsx';
 import { EndOfList } from './EndOfList.tsx';
 import { ListNotes } from './ListNotes.tsx';

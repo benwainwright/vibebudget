@@ -1,6 +1,6 @@
-import { usePots } from '../../queries/use-queries.ts';
+import { usePots } from '#src/queries/use-queries.ts';
 import { Field } from '../Field.tsx';
-import { money } from '../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { PotSelect, potProblem } from '../PotSelect/PotSelect.tsx';
 
 interface PotFieldProperties {

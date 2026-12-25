@@ -1,12 +1,12 @@
 import { waitFor } from '@testing-library/react';
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { usePairing } from '../../src/components/WaitingForBank/PairPicker/usePairing.ts';
-import { usePairPicker } from '../../src/components/WaitingForBank/PairPicker/usePairPicker.ts';
-import { useWaitingForBank } from '../../src/components/WaitingForBank/useWaitingForBank.ts';
-import { useWhyCategory } from '../../src/components/WhyCategory/useWhyCategory.ts';
-import { useReportsPage } from '../../src/pages/ReportsPage/useReportsPage.ts';
-import { useSpendingTable } from '../../src/pages/ReportsPage/SpendingTable/useSpendingTable.ts';
+import { usePairing } from '#src/components/WaitingForBank/PairPicker/usePairing.ts';
+import { usePairPicker } from '#src/components/WaitingForBank/PairPicker/usePairPicker.ts';
+import { useWaitingForBank } from '#src/components/WaitingForBank/useWaitingForBank.ts';
+import { useWhyCategory } from '#src/components/WhyCategory/useWhyCategory.ts';
+import { useReportsPage } from '#src/pages/ReportsPage/useReportsPage.ts';
+import { useSpendingTable } from '#src/pages/ReportsPage/SpendingTable/useSpendingTable.ts';
 import { account, pendingPayment, transaction } from '../harness.tsx';
 import { runHook } from './run-hook.tsx';
 

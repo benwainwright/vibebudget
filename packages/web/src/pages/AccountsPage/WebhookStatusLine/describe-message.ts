@@ -1,4 +1,4 @@
-import { money } from '../../../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { formatTime } from './format-time.ts';
 import type { WebhookStatus } from './useWebhookStatusLine.ts';
 

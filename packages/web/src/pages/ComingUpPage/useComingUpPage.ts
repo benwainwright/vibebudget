@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
-import { upcomingRange, type UpcomingRange, type UpcomingPreset, rangeProblem } from '../../lib/upcoming-range.ts';
+import { upcomingRange, type UpcomingRange, type UpcomingPreset, rangeProblem } from '#src/lib/upcoming-range.ts';
 import { useState } from 'react';
-import { useUpcoming } from '../../queries/use-queries.ts';
+import { useUpcoming } from '#src/queries/use-queries.ts';
 import { toIsoDate, groupBy, monthOf } from '@budget/core';
 
 export function useComingUpPage() {

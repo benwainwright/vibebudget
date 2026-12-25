@@ -1,7 +1,7 @@
 import { type AccessToken, datePartOf } from '@budget/core';
 import { Flex, Typography, Tag, Popconfirm, Button } from 'antd';
 import { Muted } from '../Muted.tsx';
-import { formatDate } from '../../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 
 interface TokenRowProperties {
   readonly token: AccessToken;
