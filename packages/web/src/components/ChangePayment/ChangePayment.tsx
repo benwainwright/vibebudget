@@ -12,14 +12,14 @@ export interface ChangePaymentProperties {
   readonly icon?: ReactNode;
 }
 
-export function ChangePayment({ payment, icon = <EditOutlined aria-hidden /> }: ChangePaymentProperties) {
+export function ChangePayment({ payment, icon }: ChangePaymentProperties) {
   const { open, setOpen } = useChangePayment();
   return (
     <>
       <Button
         type="text"
         className="row-action"
-        icon={icon}
+        icon={icon ?? <EditOutlined aria-hidden />}
         title="Change just this payment"
         aria-label={`Change ${payment.name}, due ${formatDate(payment.date)}`}
         onClick={() => {

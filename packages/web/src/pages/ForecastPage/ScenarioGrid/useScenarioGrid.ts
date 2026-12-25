@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { scenarioMonth, EMPTY_OVERLAY } from '@budget/core';
 import { type ScenarioGridProperties } from './ScenarioGrid.tsx';
 
@@ -7,11 +7,8 @@ const inOrder = <T extends { sortOrder: number; name: string }>(items: readonly 
 
 export function useScenarioGrid({ base, overlay, months }: Pick<ScenarioGridProperties, 'base' | 'overlay' | 'months'>) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const real = useMemo(
-    () => months.map((month) => scenarioMonth({ base, overlay: EMPTY_OVERLAY, month, today: base.today })),
-    [base, months],
-  );
-  const planned = useMemo(() => months.map((month) => scenarioMonth({ base, overlay, month, today: base.today })), [base, overlay, months]);
+  const real = months.map((month) => scenarioMonth({ base, overlay: EMPTY_OVERLAY, month, today: base.today }));
+  const planned = months.map((month) => scenarioMonth({ base, overlay, month, today: base.today }));
   const groups = inOrder(base.budget.groups)
     .map((group) => ({
       ...group,

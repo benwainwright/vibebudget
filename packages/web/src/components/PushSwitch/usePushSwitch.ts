@@ -14,15 +14,15 @@ export function usePushSwitch() {
   }, [isSupported]);
 
   const change = async (isOn: boolean) => {
+    const save = isOn ? subscribePush : unsubscribePush;
     setBusy(true);
     try {
-      await (isOn ? subscribePush() : unsubscribePush());
+      await save();
       setSubscribed(isOn);
     } catch (error) {
       notifyError(error as Error);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return { subscribed, busy, isSupported, change };
 }

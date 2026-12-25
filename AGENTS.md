@@ -124,11 +124,24 @@ Do not report work as deployed until deployment is verified.
 - Decompose large components into focused subcomponents.
 - Do not introduce unnecessary hooks for purely
   presentational components.
+- Do not memoise by hand. React Compiler does it, so leave out
+  `useMemo`, `useCallback` and `memo` except for:
+  - an effect dependency that must stay the same until its
+    inputs change, where re-running the effect would do harm;
+  - expensive work outside components and hooks, which the
+    compiler does not cover;
+  - a component the compiler skips and that cannot be corrected.
+    Correct the component first where possible;
+  - `KeptWhileClosing`, which uses `memo` to hold a closing
+    panel's contents still rather than to save work.
 
 ### Testing
 
 - Maintain 100% unit test coverage across lines, branches,
   functions and statements.
+- React Compiler is off while coverage is measured, as the
+  branches it adds would count as untested. It is on in every
+  other unit test run and in journey tests.
 - Keep each package's unit tests in its `test` folder, laid out like
   `src`, and shared helpers in `test/support`.
 - Test observable behaviour rather than implementation details.

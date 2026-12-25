@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { ApiError } from '#src/api/api-error.ts';
@@ -30,19 +30,16 @@ const failureState = (error: unknown): State => {
 
 function useCompleteLink(code: string | undefined, setState: (state: State) => void) {
   const queryClient = useQueryClient();
-  return useCallback(
-    async (id: string) => {
-      setState({ status: 'working' });
-      try {
-        const { accountIds } = await unwrap(client.bank.links[':id'].complete.$post({ param: { id }, json: { code } }));
-        setState({ status: 'done', count: accountIds.length });
-        await queryClient.invalidateQueries();
-      } catch (error) {
-        setState(failureState(error));
-      }
-    },
-    [code, queryClient, setState],
-  );
+  return async (id: string) => {
+    setState({ status: 'working' });
+    try {
+      const { accountIds } = await unwrap(client.bank.links[':id'].complete.$post({ param: { id }, json: { code } }));
+      setState({ status: 'done', count: accountIds.length });
+      await queryClient.invalidateQueries();
+    } catch (error) {
+      setState(failureState(error));
+    }
+  };
 }
 
 export function useBankCallbackPage() {

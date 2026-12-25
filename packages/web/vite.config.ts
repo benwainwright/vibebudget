@@ -1,10 +1,13 @@
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const buildId = process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now());
+const isMeasuringCoverage = process.argv.includes('--coverage');
+const reactCompiler = isMeasuringCoverage ? [] : [babel({ presets: [reactCompilerPreset()] })];
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), ...reactCompiler],
   define: { __BUILD_ID__: JSON.stringify(buildId) },
   build: {
     sourcemap: true,
