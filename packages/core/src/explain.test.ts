@@ -97,7 +97,6 @@ describe('explaining a category', () => {
 
   it('falls back on the payee’s last category only when nothing else gives one', () => {
     expect(explainCategory(tx({ categoryId: 'fun' }), [], [], 'fun').source).toBe('payee');
-    // A rule now gives another category, so the payee's can't have been used.
     expect(explainCategory(tx({ categoryId: 'fun' }), [rule('r1', { categoryId: 'misc' })], [], 'fun').source).toBe('other');
   });
 

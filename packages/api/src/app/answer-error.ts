@@ -4,7 +4,6 @@ import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequired
 import { HttpStatus } from '../http-status.ts';
 import { MonzoError } from '../monzo/client.ts';
 
-/** Says what went wrong, for a person to read. */
 export function answerError(error: Error, c: Context) {
   if (error instanceof HTTPException) return error.getResponse();
   if (error instanceof NotFoundError) return c.json({ error: error.message }, HttpStatus.NotFound);

@@ -13,7 +13,6 @@ export interface Bill {
   cost: Minor;
 }
 
-/** Every unpaid payment out of a known category, by the day it needs its money: late ones need it today. */
 export function unpaidBillsByDay(
   { schedules, paid, today }: AutoBudgetInput,
   knownCategories: ReadonlySet<string>,

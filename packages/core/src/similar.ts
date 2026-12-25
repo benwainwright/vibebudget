@@ -1,10 +1,5 @@
 import { allowedTypos } from './fuzzy.ts';
 
-/**
- * What card terminals and banks put around a shop's name, which says nothing
- * about which shop it is: payment companies' prefixes, company endings, and
- * places.
- */
 const PREFIXES = /^(sq|sumup|sum up|zettle|izettle|iz|pp|paypal|crv|sp|tst|ccbill|gc|dd)\s*[*_]+\s*/i;
 const NOISE = new Set([
   'ltd',
@@ -31,33 +26,19 @@ const NOISE = new Set([
   'card',
 ]);
 
-/**
- * A payee's name reduced to what tells it apart: lower case, without
- * terminal prefixes, reference numbers, punctuation or words like "Ltd", so
- * "SQ *FOX & HOUND LTD 4471" and "Fox and Hound" become "foxhound".
- */
 export function similarityKey(name: string): string {
-  return (
-    name
-      .replace(PREFIXES, '')
-      .toLowerCase()
-      .replace(/&/g, ' and ')
-      .replace(/['’]/g, '')
-      .split(/[^\p{L}\p{N}]+/u)
-      // Numbers are references and branch numbers, not names; so are words of one letter.
-      .filter((word) => word.length > 1 && !/\d/.test(word) && !NOISE.has(word))
-      .join('')
-  );
+  return name
+    .replace(PREFIXES, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’]/g, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 1 && !/\d/.test(word) && !NOISE.has(word))
+    .join('');
 }
 
-/** Keys shorter than this have to match exactly. */
 const MIN_LOOSE_LENGTH = 4;
 
-/**
- * True when two keys look like one payee: the same, one the start of the
- * other ("tesco" and "tescoexpress"), or a typo or two apart. Short keys
- * have to match exactly, as short names turn up inside too many others.
- */
 function alike(a: string, b: string): boolean {
   if (a === b) return a.length > 0;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
@@ -67,7 +48,6 @@ function alike(a: string, b: string): boolean {
   return editDistance(long, short) <= allowedTypos(short.length);
 }
 
-/** The fewest characters to add, take away or change to turn one into the other. */
 function editDistance(a: string, b: string): number {
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (let i = 1; i <= a.length; i++) {
@@ -84,15 +64,8 @@ function editDistance(a: string, b: string): number {
   return previous[b.length] as number;
 }
 
-/** Names that were said not to be the same, as `notSame` keeps them. */
 export const pairKey = (a: string, b: string) => JSON.stringify(a < b ? [a, b] : [b, a]);
 
-/**
- * Payees that look like one payee under several names, to merge. Each group
- * comes most used first; the groups come with the most transactions first.
- * Two names said not to be the same are never put together by themselves,
- * though another name like both can still join them.
- */
 export function similarPayees<T extends { name: string; count: number }>(
   payees: readonly T[],
   notSame: ReadonlySet<string> = new Set(),

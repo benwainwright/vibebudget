@@ -24,7 +24,6 @@ describe('openDatabase', () => {
     const { Pool } = await import('pg');
     const handle = await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
     expect(Pool).toHaveBeenCalledWith({ connectionString: 'postgresql://user:pass@host/db', max: 5, idleTimeoutMillis: 10_000 });
-    // A connection dropping while idle is logged, not thrown.
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     (pool.on.mock.calls[0] as unknown as [string, (error: Error) => void])[1](new Error('Connection terminated unexpectedly'));
     expect(logged).toHaveBeenCalledWith('A database connection dropped while idle:', 'Connection terminated unexpectedly');
@@ -61,7 +60,6 @@ describe('openDatabase', () => {
       'Couldn’t connect to and set up the database (check DATABASE_URL): password authentication failed for user "budget"',
     );
     expect(pool.end).toHaveBeenCalled();
-    // A refused connection has a code but no message; with no cause, Drizzle's own message is all there is.
     expect(databaseProblem(failed({ message: '', code: 'ECONNREFUSED' })).message).toMatch(/: ECONNREFUSED$/);
     expect(databaseProblem(failed()).message).toMatch(/: Failed query: CREATE SCHEMA/);
   });
@@ -76,17 +74,14 @@ describe('openDatabase', () => {
       });
     migrate.mockRejectedValueOnce(reset()).mockRejectedValueOnce(reset());
     await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
-    // The last go does the budget's, then what's shared.
     expect(migrate).toHaveBeenCalledTimes(4);
     expect(pool.end).not.toHaveBeenCalled();
-    // The database's own reason, not Drizzle's query.
     expect(info).toHaveBeenCalledWith('The database wasn’t ready (read ECONNRESET); trying again in 1ms');
     migrate.mockClear();
     migrate.mockRejectedValue(reset());
     await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(': read ECONNRESET');
     expect(migrate).toHaveBeenCalledTimes(4);
     expect(pool.end).toHaveBeenCalled();
-    // Another copy of the app that started at the same moment applied them first.
     migrate.mockReset();
     migrate.mockRejectedValueOnce(Object.assign(new Error('Failed query'), { cause: { message: 'duplicate key value', code: '23505' } }));
     await openDatabase('postgresql://user:pass@host/db', migrationsFolder);
@@ -106,10 +101,8 @@ describe('openDatabase', () => {
     await openBudget(name);
     expect(asked()[0]).toBe(`begin; set local search_path to "${name}"`);
     expect(asked()).toContain(`create schema if not exists "${name}"`);
-    // The foreign keys in the migrations name the first person's schema.
     expect(asked().filter((text) => text.includes('REFERENCES')).length).toBeGreaterThan(10);
     expect(asked().filter((text) => text.includes('"public"'))).toEqual([]);
-    // One that's up to date isn't touched.
     client.query.mockClear();
     client.query.mockResolvedValue({ rows: [{ last: '9999999999999' }] });
     await openBudget(name);
@@ -173,7 +166,6 @@ describe('bootstrap', () => {
       };
       const mine = ((await login.json()) as { token: string }).token;
       expect(await call(mine, 'GET', '/bank/status')).toEqual({ enabled: monzo !== null });
-      // Someone else brings their own Monzo client.
       const them = { name: 'Sam', password: 'correct horse' };
       await call(mine, 'POST', '/users', them);
       const theirs = (await call('', 'POST', '/auth/login', them)).token as string;

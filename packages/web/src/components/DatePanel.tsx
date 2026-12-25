@@ -5,15 +5,9 @@ import { useState } from 'react';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * A month of days to pick a date from, for the query box's suggestions. It
- * opens on the date typed so far, if it's one, and keeps the query box's
- * focus, so typing carries on.
- */
 export function DatePanel({ typed, onPick }: { typed: string; onPick: (date: string) => void }) {
   const date = (text: string) => (ISO_DATE.test(text) && dayjs(text).isValid() ? dayjs(text) : null);
   const [shown, setShown] = useState<Dayjs>(date(typed) ?? dayjs());
-  // Typing a whole date shows its month.
   const [lastTyped, setLastTyped] = useState(typed);
   if (typed !== lastTyped) {
     setLastTyped(typed);
@@ -24,7 +18,6 @@ export function DatePanel({ typed, onPick }: { typed: string; onPick: (date: str
     <div
       role="group"
       aria-label="Pick a date"
-      // Clicking in it mustn't take the focus from the query box.
       onMouseDown={(event) => {
         event.preventDefault();
       }}

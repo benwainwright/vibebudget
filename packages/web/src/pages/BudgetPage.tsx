@@ -60,10 +60,6 @@ function ReadyToAssign({ amount }: { amount: number }) {
   );
 }
 
-/**
- * Shows a new amount assigned to a category straight away: the category, its
- * group, the month's totals and Ready to Assign all move by the difference.
- */
 export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: number): BudgetMonth {
   const old = budget.groups.flatMap((group) => group.categories).find((category) => category.id === categoryId);
   if (!old) return budget;
@@ -86,7 +82,6 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
                     assigned: amount,
                     available: category.available + delta,
                     targetFunded: category.target === null ? category.targetFunded : category.targetFunded + delta,
-                    // A month that's over has no bills still to come.
                     billsShort:
                       budget.month < currentMonth()
                         ? 0
@@ -100,10 +95,6 @@ export function assignInBudget(budget: BudgetMonth, categoryId: string, amount: 
   };
 }
 
-/**
- * Shows a category's new target straight away. What it asks of the month
- * comes from the server; until then a monthly one's amount stands in.
- */
 export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: TargetRule | null): BudgetMonth {
   return {
     ...budget,
@@ -117,7 +108,6 @@ export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: Ta
               targetLikely: null,
               targetRule: rule,
               targetSetHere: true,
-              // Setting it again this month still goes back to the earlier month's.
               targetBefore: category.targetSetHere ? category.targetBefore : category.targetRule,
             }
           : category,
@@ -126,7 +116,6 @@ export function targetInBudget(budget: BudgetMonth, categoryId: string, rule: Ta
   };
 }
 
-/** Shows a category's target back as the earlier month's straight away. What it asks of the month comes from the server. */
 export function resetTargetInBudget(budget: BudgetMonth, categoryId: string, before: TargetRule): BudgetMonth {
   return {
     ...budget,
@@ -148,7 +137,6 @@ export function resetTargetInBudget(budget: BudgetMonth, categoryId: string, bef
   };
 }
 
-/** Shows a category's target snoozed this month, or awake again, straight away. What it then asks for comes from the server. */
 export function snoozeInBudget(budget: BudgetMonth, categoryId: string, snoozed: boolean): BudgetMonth {
   return {
     ...budget,
@@ -159,18 +147,12 @@ export function snoozeInBudget(budget: BudgetMonth, categoryId: string, snoozed:
   };
 }
 
-/** Shows assigned money moving between two categories straight away. */
 export function moveInBudget(budget: BudgetMonth, move: { fromCategoryId: string; toCategoryId: string; amount: number }): BudgetMonth {
   const assigned = (id: string) => budget.groups.flatMap((group) => group.categories).find((category) => category.id === id)?.assigned ?? 0;
   const taken = assignInBudget(budget, move.fromCategoryId, assigned(move.fromCategoryId) - move.amount);
   return assignInBudget(taken, move.toCategoryId, assigned(move.toCategoryId) + move.amount);
 }
 
-/**
- * The groups as the budget lists them: without hidden categories, whatever
- * they hold, and with totals that add up to the rows shown. A group with
- * nothing but hidden categories goes too; one with no categories yet stays.
- */
 export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
   return groups.flatMap((group) => {
     const categories = group.categories.filter((category) => !category.hidden);
@@ -180,15 +162,8 @@ export function shownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
   });
 }
 
-/**
- * How much more a category that holds some money needs to be fully funded
- * for the month: to meet its target, or to cover the scheduled payments
- * still to come, on either side of pay day. Money that's still for an
- * earlier month doesn't count. 0 when it's fully funded, or holds nothing.
- */
 export function partlyFundedBy(category: BudgetCategoryLine, month: string): number {
   if (category.available <= 0) return 0;
-  // A month that's over has no bills still to come.
   const toBills = month < currentMonth() ? 0 : billsShort(category.scheduled, category.available - (category.leftoverNotCounted ?? 0));
   return Math.max(targetToGo(category), toBills);
 }
@@ -207,7 +182,6 @@ function AvailableTag({ category, month }: { category: BudgetCategoryLine; month
   );
 }
 
-/** A small button on a row, kept out of the way until the row is pointed at where there's a mouse. */
 function RowTool({ label, icon, disabled, onClick }: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }) {
   return (
     <span className="row-tool">
@@ -228,13 +202,10 @@ function GroupRows({
 }: {
   month: string;
   group: BudgetGroupLine;
-  /** The category list, once it has loaded: nothing can be edited before. */
   list: CategoriesData | undefined;
   onEdit: (editing: Editing) => void;
   expanded: boolean;
-  /** Expands or collapses the group. Missing while searching, when every group shown is expanded. */
   onToggle?: () => void;
-  /** The categories ticked, to total up. */
   ticked: ReadonlySet<string>;
   onTick: (ids: readonly string[], on: boolean) => void;
 }) {
@@ -249,7 +220,6 @@ function GroupRows({
           json: { amount: input.amount },
         }),
       ),
-    // Later months carry the change forward, so every month is refreshed.
     affects: [['budget']],
     update: (queryClient, { categoryId, amount }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && assignInBudget(budget, categoryId, amount)),
@@ -264,7 +234,6 @@ function GroupRows({
           json: input.rule ?? { amount: null },
         }),
       ),
-    // A target carries on into later months, so every month is refreshed.
     affects: [['budget']],
     update: (queryClient, { categoryId, rule }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && targetInBudget(budget, categoryId, rule)),
@@ -284,14 +253,12 @@ function GroupRows({
           json: { snoozed: input.snoozed },
         }),
       ),
-    // A longer target asks the other months for more or less, so every month is refreshed.
     affects: [['budget']],
     update: (queryClient, { categoryId, snoozed }) =>
       queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && snoozeInBudget(budget, categoryId, snoozed)),
   });
   const saved = list?.groups.find((candidate) => candidate.id === group.id && !isUnsaved(candidate.id));
   const savedCategory = (id: string) => list?.categories.find((candidate) => candidate.id === id && !isUnsaved(id));
-  // While searching, some of what an item would be moved past isn't shown.
   const fixed = !onToggle;
   return (
     <SortableBody id={group.id}>
@@ -369,7 +336,6 @@ function GroupRows({
                 />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <Flex gap={4} align="center">
-                    {/* Its transactions this month. */}
                     <Link
                       to={categoryMonthLink(category.name, month)}
                       aria-label={`Activity in ${category.name}`}
@@ -449,7 +415,6 @@ function GroupRows({
   );
 }
 
-/** What the page is asking you to confirm. */
 type Confirming = 'rebudget' | 'assigned' | 'available';
 
 export function BudgetPage() {
@@ -458,7 +423,6 @@ export function BudgetPage() {
   const month = params.month ?? currentMonth();
   const budget = useBudget(month);
   const queryClient = useQueryClient();
-  // Have the months either side ready, so stepping between months is instant.
   useEffect(() => {
     for (const delta of [-1, 1]) void queryClient.prefetchQuery(queries.budget(addMonths(month, delta)));
   }, [month, queryClient]);
@@ -468,7 +432,6 @@ export function BudgetPage() {
   const rebudget = useRebudget();
   const reset = useOptimistic({
     mutationFn: () => unwrap(client.budget[':month'].reset.$post({ param: { month } })),
-    // Later months carry the change forward.
     affects: [['budget']],
     update: (queryClient) =>
       queryClient.setQueryData<BudgetMonth>(
@@ -494,7 +457,6 @@ export function BudgetPage() {
       ),
   });
 
-  // Hidden categories count too: their overspending comes out of next month all the same.
   const overspent = (budget.data?.groups ?? [])
     .flatMap((group) => group.categories)
     .reduce((total, category) => total + Math.max(-category.available, 0), 0);
@@ -512,12 +474,10 @@ export function BudgetPage() {
   const hiddenCount = list?.categories.filter((category) => category.hidden).length ?? 0;
   const lines = new Map(visible.flatMap((group) => group.categories).map((category) => [category.id, category]));
   const lanes: Lane[] = found.map((group) => ({ id: group.id, items: group.categories.map((category) => category.id) }));
-  // Nothing has a handle to be moved by until the category list has loaded.
   const reorderGroups = (order: string[]) => {
     const all = sorted(list!.groups).map((group) => group.id);
     edits.reorderGroups.mutate(fillShown(all, order).filter((id) => !isUnsaved(id)));
   };
-  // Whatever the search shows or a collapsed group doesn't, all that's ticked counts.
   const chosen = visible.flatMap((group) => group.categories).filter((category) => ticked.has(category.id));
 
   const [confirming, setConfirming] = useState<Confirming | null>(null);

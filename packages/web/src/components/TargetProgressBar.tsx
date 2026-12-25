@@ -1,19 +1,11 @@
 import { isShortTarget, type TargetProgress, type TargetRule } from '@budget/core';
 import { money } from '../format.ts';
 
-/**
- * A bar for how far through funding a target is, marked where each even
- * step falls: a month for a yearly or one-off target, which shows the whole
- * amount, or each time a weekly one falls due in the month. For a longer
- * target, a darker mark shows where it should be by the end of this month,
- * and the bar turns amber when it's behind.
- */
 export function TargetProgressBar({ name, rule, progress }: { name: string; rule: TargetRule; progress: TargetProgress }) {
   const { saved, total, steps, step, due } = progress;
   if (total <= 0) return null;
   const share = Math.min(Math.max(saved / total, 0), 1);
   const whole = !isShortTarget(rule);
-  // Only a longer target can fall behind: a shorter one is simply funded or not yet.
   const behind = whole && saved < due;
   const summary = whole
     ? `${money(saved)} of ${money(total)} found. ${money(due)} by the end of this month.`

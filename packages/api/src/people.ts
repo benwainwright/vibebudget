@@ -16,30 +16,25 @@ export interface MonzoCredentials {
   clientSecret: string;
 }
 
-/** No password's hash. Checked when nobody has the name given, so that takes as long as a wrong password. */
 const NOBODY = savedPassword(Buffer.alloc(SALT_BYTES), Buffer.alloc(KEY_BYTES));
 
 const isOwner = (person: Person) => person.id === OWNER_ID;
 
-/** The people who can sign in, and which budget is whose. */
 export class People {
   private readonly seal: Seal;
 
   constructor(
     private readonly db: Database,
-    /** The first person's password until they choose one in the app. */
     private readonly appPassword: string,
     authSecret: string,
   ) {
     this.seal = new Seal('monzo-client', authSecret);
   }
 
-  /** Makes sure the first person is there, as the admin. Their budget is the one the app already had. */
   async ensureOwner(name: string): Promise<void> {
     await this.db.insert(users).values({ id: OWNER_ID, name, isAdmin: true }).onConflictDoNothing();
   }
 
-  /** Everyone, the first person first. */
   list(): Promise<Person[]> {
     return this.db
       .select()
@@ -52,7 +47,6 @@ export class People {
     return person ?? null;
   }
 
-  /** Whose name and password these are, or null. Without a name it's the first person, as when they were the only one. */
   async signIn(name: string | undefined, password: string): Promise<Person | null> {
     const [person] = await this.db
       .select()
@@ -65,7 +59,6 @@ export class People {
     return (await this.hasPassword(person, password)) ? person : null;
   }
 
-  /** Only the first person can be without a password of their own. */
   async hasPassword(person: Person, password: string): Promise<boolean> {
     if (person.passwordHash !== null) return passwordMatches(password, person.passwordHash);
     return isOwner(person) && secretsMatch(password, this.appPassword);
@@ -79,7 +72,6 @@ export class People {
     if (taken && taken.id !== id) throw new BadRequestError(`Someone is already called ${name}`);
   }
 
-  /** Adds someone, whose budget starts empty. */
   async add(name: string, password: string, now: Date): Promise<Person> {
     await this.nameIsFree(name);
     const [person] = await this.db
@@ -95,7 +87,6 @@ export class People {
     return person as Person;
   }
 
-  /** Changes someone's password, which signs them out everywhere. */
   async setPassword(id: string, password: string): Promise<Person> {
     const passwordHash = await hashPassword(password);
     const [person] = await this.db
@@ -107,7 +98,6 @@ export class People {
     return person;
   }
 
-  /** Removes someone and everything in their budget, for good. */
   async remove(id: string): Promise<void> {
     const person = await this.find(id);
     if (!person) throw new NotFoundError('User', id);
@@ -124,18 +114,15 @@ export class People {
     return person as Person;
   }
 
-  /** Someone's own Monzo client; null if they have none, or it was kept with another AUTH_SECRET. */
   monzoClientOf(person: Person): MonzoCredentials | null {
     const opened = person.monzoClient && this.seal.open(person.monzoClient);
     return opened ? (JSON.parse(opened) as MonzoCredentials) : null;
   }
 
-  /** The schema someone's budget is in; null for the first person, whose budget is where it always was. */
   budgetOf(person: Person): string | null {
     return isOwner(person) ? null : budgetSchemaName(person.id);
   }
 
-  /** Someone as the admin sees them: nothing about their budget. */
   summary(person: Person): User {
     return { id: person.id, name: person.name, isAdmin: person.isAdmin, createdAt: toIso(person.createdAt) as string };
   }
@@ -147,7 +134,6 @@ export class People {
   me(person: Person): Me {
     return {
       ...this.summary(person),
-      // Monzo only lets a client reach the accounts of whoever made it, and the app's is the first person's.
       ownMonzoClient: isOwner(person) ? null : this.monzoClientOf(person) !== null,
     };
   }

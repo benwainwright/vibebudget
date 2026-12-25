@@ -10,25 +10,15 @@ interface Props {
   categories: Category[];
   onChange: (categoryId: string | null) => void;
   hideLabel?: boolean;
-  /**
-   * Accounts a transfer can go to or come from. Given these, the picker
-   * offers "Transfer: <account>" choices, whose values `fromChoice` reads.
-   * Without them it offers no transfer, which would have nowhere to go.
-   */
   transferAccounts?: Account[];
 }
 
 const TRANSFER_PREFIX = `${TRANSFER_CATEGORY_ID}:`;
 
-/**
- * The picker's value for a category, or for a transfer to or from an account.
- * Money spent by going into a pot has both, and shows its category.
- */
 export function toChoice(categoryId: string | null, transferAccountId: string | null): string | null {
   return transferAccountId && categoryId === TRANSFER_CATEGORY_ID ? `${TRANSFER_PREFIX}${transferAccountId}` : categoryId;
 }
 
-/** What a picker's value means: a category, or a transfer and its other account. */
 export function fromChoice(choice: string | null): { categoryId: string | null; transferAccountId: string | null } {
   return choice?.startsWith(TRANSFER_PREFIX)
     ? { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: choice.slice(TRANSFER_PREFIX.length) }
@@ -76,7 +66,6 @@ export function CategorySelect({
   offerNone,
 }: Props & { opened?: boolean; onClose?: () => void; onSplit?: () => void; offerNone?: boolean }) {
   const options = [
-    // A way back to no category, as the clear button only shows while pointing at the field.
     ...(offerNone && value !== null ? [{ label: 'None', title: 'None', options: [{ value: NONE_OPTION, label: 'Uncategorised' }] }] : []),
     ...categoryOptions(groups, categories, transferAccounts),
   ];
@@ -117,16 +106,10 @@ export function CategorySelect({
   );
 }
 
-/**
- * Looks like a category picker but is a plain field until you use it. A list
- * of transactions has one per row, and full pickers for hundreds of rows
- * make the page slow to draw.
- */
 export function LazyCategorySelect({
   accounts,
   ...props
 }: Props & {
-  /** Every account, to name a transfer's other one by, closed or not. */
   accounts: Account[] | undefined;
   onSplit?: () => void;
 }) {
@@ -155,7 +138,6 @@ export function LazyCategorySelect({
     );
   }
   const name = props.value === null ? '' : categoryName(props.value, props.categories, accounts);
-  // A plain input, as an Ant Design one costs too much to draw a hundred times.
   return (
     <input
       aria-label={props.label}

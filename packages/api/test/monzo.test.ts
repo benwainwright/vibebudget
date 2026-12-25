@@ -20,7 +20,6 @@ const tx = (overrides: Partial<MonzoTransaction> = {}): MonzoTransaction => ({
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-/** An in-memory token store. */
 function memoryStore(initial: Record<string, OAuthTokens> = {}): TokenStore & { data: Record<string, OAuthTokens> } {
   const data = { ...initial };
   return {
@@ -66,7 +65,6 @@ describe('Monzo mapping', () => {
     expect(isPotTransfer(tx({ scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }))).toBe(true);
     expect(isPotTransfer(tx({ description: 'pot_1', metadata: { pot_id: 'pot_1' } }))).toBe(true);
     expect(isPotTransfer(tx({ metadata: {} }))).toBe(false);
-    // A bill paid from a pot is spending, and remembers the pot.
     const bill = tx({ scheme: 'bacs', description: 'WATER CO', metadata: { pot_id: 'pot_1' } });
     expect(isPotTransfer(bill)).toBe(false);
     expect(mapTransaction(bill).potId).toBe('pot_1');
@@ -209,23 +207,20 @@ describe('MonzoProvider', () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider(client, memoryStore({ link: tokens() }), now);
     vi.spyOn(client, 'balance').mockResolvedValueOnce({ balance: 10000, currency: 'GBP' });
-    const transactions = vi
-      .spyOn(client, 'transactions')
-      // Money on its way in isn't in Monzo's balance yet: imported if Monzo says it's settled, later.
-      .mockResolvedValueOnce([
-        tx({ settled: '', amount: -500 }),
-        tx({ settled: '', amount: 21598 }),
-        tx({ settled: '2026-12-19T09:00:00Z', amount: 14 }),
-        tx({
-          created: NOW.toISOString(),
-          scheme: 'uk_retail_pot',
-          metadata: { pot_id: 'pot_1' },
-          settled: '2026-12-19T09:00:00Z',
-          amount: 300,
-        }),
-        tx({ created: NOW.toISOString(), scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' }, settled: undefined, amount: 50 }),
-        tx({ amount: -200 }),
-      ]);
+    const transactions = vi.spyOn(client, 'transactions').mockResolvedValueOnce([
+      tx({ settled: '', amount: -500 }),
+      tx({ settled: '', amount: 21598 }),
+      tx({ settled: '2026-12-19T09:00:00Z', amount: 14 }),
+      tx({
+        created: NOW.toISOString(),
+        scheme: 'uk_retail_pot',
+        metadata: { pot_id: 'pot_1' },
+        settled: '2026-12-19T09:00:00Z',
+        amount: 300,
+      }),
+      tx({ created: NOW.toISOString(), scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' }, settled: undefined, amount: 50 }),
+      tx({ amount: -200 }),
+    ]);
     expect((await provider.read('acc', '2026-12-07', 'link')).balance).toBe(10814);
     expect(transactions.mock.calls).toEqual([['access', 'acc', '2026-12-07T00:00:00Z']]);
   });

@@ -23,9 +23,7 @@ import { DatePanel } from './DatePanel.tsx';
 
 export interface QuerySuggestion {
   kind: 'field' | 'operator' | 'keyword' | 'value';
-  /** What the list shows. */
   label: string;
-  /** What goes in the query. */
   insert: string;
   detail?: string;
 }
@@ -36,7 +34,6 @@ const FIELDS = Object.keys(QUERY_FIELDS) as QueryField[];
 const fieldSuggestions = (): QuerySuggestion[] =>
   FIELDS.map((field) => ({ kind: 'field', label: field, insert: `${field} `, detail: QUERY_FIELDS[field].description }));
 
-/** A field, or what a rule can set: what values are suggested for. */
 export type ValueField = QueryField | RuleSetField;
 
 const isDateField = (field: ValueField | undefined) =>
@@ -44,25 +41,17 @@ const isDateField = (field: ValueField | undefined) =>
 
 const keyword = (label: string, detail: string, insert = `${label} `): QuerySuggestion => ({ kind: 'keyword', label, insert, detail });
 
-/**
- * What can go at the cursor, given what's typed so far: fields, NOT and a
- * bracket to start a clause; the field's operators after it; the field's own
- * values after an operator or in a list; and AND, OR, a closing bracket or
- * ORDER BY after a clause. In a rule, SET and what it can set come first.
- */
 export function suggest(completion: QueryCompletion, valuesFor: (field: ValueField) => readonly string[]): QuerySuggestion[] {
   const { expect, field, prefix } = completion;
   const typed = prefix.toLowerCase();
   let all: QuerySuggestion[];
   if (expect === 'value' || expect === 'assigned') {
-    // Starting with what's typed first, then containing it.
     const values = [...new Set(valuesFor(field as ValueField))].filter((value) => value.toLowerCase().includes(typed));
     values.sort((a, b) => Number(!a.toLowerCase().startsWith(typed)) - Number(!b.toLowerCase().startsWith(typed)));
     return values
       .filter((value) => value.toLowerCase() !== typed)
       .slice(0, MAX_SUGGESTIONS)
       .map((value) => {
-        // A relative date, such as last week, goes in as words.
         const written = (field === 'date' || field === 'month') && value.includes(' ') ? value : quoteValue(value);
         return { kind: 'value', label: value, insert: completion.inList ? written : `${written} ` };
       });
@@ -127,27 +116,20 @@ export function suggest(completion: QueryCompletion, valuesFor: (field: ValueFie
 }
 
 interface Props {
-  /** The query last searched for, or to start with. */
   value: string;
-  /** Called with a query that reads correctly, as you pause typing or press Enter. */
   onSearch?: (query: string) => void;
-  /** Called with what's typed as it changes, for a form that saves a query. */
   onChange?: (text: string) => void;
-  /** The values a field has, to suggest after its operator. */
   valuesFor: (field: ValueField) => readonly string[];
   label?: string;
   placeholder?: string;
-  /** A rule, `set … where …`, rather than a search. */
   rule?: boolean;
 }
 
-/** How a search or a rule reads, colours and completes. */
 const GRAMMARS = {
   search: { parse: parseQuery, highlight: highlightQuery, complete: completeQuery },
   rule: { parse: parseRuleStatement, highlight: highlightStatement, complete: completeStatement },
 };
 
-/** The colour of each part of a query. */
 function useQueryColours(): Record<QueryRole, string> {
   const { token } = theme.useToken();
   return {
@@ -161,7 +143,6 @@ function useQueryColours(): Record<QueryRole, string> {
   };
 }
 
-/** A query split into its parts, each with what it is. */
 function pieces(text: string, rule = false): { text: string; role: QueryRole }[] {
   const parts: { text: string; role: QueryRole }[] = [];
   let at = 0;
@@ -173,7 +154,6 @@ function pieces(text: string, rule = false): { text: string; role: QueryRole }[]
   return parts;
 }
 
-/** A query shown, coloured as the search box colours it, such as a rule's in a list. */
 export function QueryText({ query, rule = false }: { query: string; rule?: boolean }) {
   const colours = useQueryColours();
   const { token } = theme.useToken();
@@ -190,7 +170,6 @@ export function QueryText({ query, rule = false }: { query: string; rule?: boole
 
 const PAUSE_MS = 400;
 
-/** A search box for the query language, coloured as you type, with suggestions for what can come next. */
 export function QueryInput({
   value,
   onSearch,
@@ -215,26 +194,22 @@ export function QueryInput({
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [active, setActive] = useState(0);
-  // Where to put the cursor once a suggestion is in.
   const [moveTo, setMoveTo] = useState<number | null>(null);
 
   const parsed = grammar.parse(text);
   const completion = grammar.complete(text, cursor);
   const open = focused && !dismissed;
-  // A date gets a calendar to pick it from, in place of suggestions.
   const picking = open && (completion.expect === 'value' || completion.expect === 'assigned') && isDateField(completion.field);
   const suggestions = open ? suggest(completion, valuesFor) : [];
   const showing = suggestions.length > 0;
 
   const [paused, setPaused] = useState(true);
-  // A search set from elsewhere, such as going back, replaces what's typed.
   const [searched, setSearched] = useState(value);
   if (value !== searched) {
     setSearched(value);
     if (value !== text.trim()) setTyped(value);
   }
 
-  // Searches once you pause, if the query reads correctly; otherwise says what's wrong.
   useEffect(() => {
     const timer = setTimeout(() => {
       setPaused(true);
@@ -259,7 +234,6 @@ export function QueryInput({
   };
 
   const accept = (suggestion: QuerySuggestion) => {
-    // A space between it and what's before, unless that opens a group or a list, or it closes one.
     const joined = completion.from === 0 || /[\s([]/.test(text[completion.from - 1] as string) || /^[,\])]/.test(suggestion.insert);
     const insert = joined ? suggestion.insert : ` ${suggestion.insert}`;
     const next = text.slice(0, completion.from) + insert + text.slice(completion.to).trimStart();
@@ -276,11 +250,9 @@ export function QueryInput({
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive((current) => (current + step + suggestions.length) % suggestions.length);
     } else if (showing && event.key === 'Tab') {
-      // Tab takes the suggestion; Enter is always for searching.
       event.preventDefault();
       accept(suggestions[Math.min(active, suggestions.length - 1)] as QuerySuggestion);
     } else if (event.key === 'Escape') {
-      // Closes the suggestions or the calendar, not a panel the box is in.
       if (showing || picking) event.stopPropagation();
       setDismissed(true);
     } else if (event.key === 'Enter') {
@@ -392,7 +364,6 @@ export function QueryInput({
               alignItems: 'flex-start',
             }}
           >
-            {/* The suggestions first, so a phone shows them above the calendar. */}
             {showing && (
               <ul
                 id={listId}
@@ -415,7 +386,6 @@ export function QueryInput({
                     id={`${listId}-${String(index)}`}
                     role="option"
                     aria-selected={index === activeIndex}
-                    // Before the input loses focus.
                     onMouseDown={(event) => {
                       event.preventDefault();
                       accept(suggestion);

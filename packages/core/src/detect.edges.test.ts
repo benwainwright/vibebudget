@@ -42,7 +42,6 @@ describe('finding schedules', () => {
     const back = dates.map((date) => tx(date.replace('-05', '-06'), 2000));
     const out = dates.map((date) => tx(date, -2000));
     expect(findSchedules([...back, ...out], [], today).map(({ key }) => key)).toEqual(['in:gym:monthly:20', 'out:gym:monthly:20']);
-    // Two of each is too few, though it's four in all.
     expect(findSchedules([...back.slice(1), ...out.slice(1)], [], today)).toEqual([]);
   });
 
@@ -73,7 +72,6 @@ describe('finding schedules', () => {
   it('counts one from today, and expects one until its days of grace are over', () => {
     const monthly = ['2026-10-16', '2026-11-16', today].map((date) => tx(date, -2000));
     expect(findSchedules(monthly, [], today)).toHaveLength(1);
-    // The next was due on 5 January.
     const found = (on: string) =>
       findSchedules(
         dates.map((date) => tx(date, -2000)),

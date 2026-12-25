@@ -45,7 +45,6 @@ function setup(recent: RecentTransaction[], extra: Record<string, unknown> = {})
   });
 }
 
-/** Never answers, so what shows is what was changed on screen. */
 const waiting = () => new Promise(() => undefined);
 
 const row = (payee: string) => screen.findByTestId(`recent-${payee}`);
@@ -75,7 +74,6 @@ describe('the Recent card', () => {
     expect(list).toHaveTextContent('3 Dec 2026CafeFood-£4.50');
     expect(within(await row('Big shop')).getByText('Split')).toHaveAttribute('title', 'Food, Fun (Toys), Transfer: Savings');
     expect(within(list).getByRole('link', { name: 'Cafe' })).toHaveAttribute('href', '/transactions?q=payee%20%3D%20Cafe');
-    // One with no category opens the panel for choosing it, as does a pending one.
     expect(within(list).getByRole('link', { name: 'Categorise Mystery' })).toHaveAttribute('href', '/categorise/odd');
     expect(within(list).getByRole('link', { name: 'Categorise Card shop' })).toHaveAttribute(
       'href',
@@ -129,7 +127,6 @@ describe('the Recent card', () => {
       await user.click(await screen.findByRole('button', { name: 'Edit Cafe, 3 Dec 2026' }));
       return screen.findByRole('form', { name: 'Edit transaction' });
     };
-    // Closed without saving, nothing is sent.
     await edit();
     await closeDialog(user);
     await closed();
@@ -172,7 +169,6 @@ describe('the Recent card', () => {
     await edit();
     await closeDialog(user);
     await closed();
-    // Saved as it was, nothing is sent.
     await user.click(within(await edit()).getByRole('button', { name: 'Save' }));
     await closed();
     expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(0);

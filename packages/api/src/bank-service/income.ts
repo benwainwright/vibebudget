@@ -2,7 +2,6 @@ import { INCOME_CATEGORY_ID } from '@budget/core';
 import type { ImportedTransaction, Repository } from '../repository/index.ts';
 import type { IncomeArrived } from './types.ts';
 
-/** The transactions just added that are income: categorised as income, or matched to your salary. */
 export async function incomeIn(
   repository: Repository,
   booked: readonly ImportedTransaction[],
@@ -17,5 +16,4 @@ export async function incomeIn(
     .map(({ date, payee, amount }) => ({ date, payee, amount }));
 }
 
-/** Income as a sync's result gives it: left out when there's none. */
 export const incomeResult = (income: IncomeArrived[]): { income?: IncomeArrived[] } => (income.length > 0 ? { income } : {});

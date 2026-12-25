@@ -19,10 +19,8 @@ import { nextIn, PaymentPanel, type Change } from './ScenarioCell.tsx';
 import { blankPayment, isIncome, standIn } from './scenario.ts';
 import type { EditedPayment } from './ScenarioPaymentForm.tsx';
 
-/** How far ahead to look for an income's next payment: enough for one that comes round every five years. */
 const AHEAD_MONTHS = 60;
 
-/** The money coming in to a scenario: the budget's own, and what the scenario adds or changes. */
 export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { applied: readonly RecurringTransaction[] }) {
   const [edited, setEdited] = useState<EditedPayment | null>(null);
   const { today } = base;
@@ -36,7 +34,6 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
     const stop = overlay.stopped.find((each) => each.recurringId === schedule.id);
     const left = nextIn(applied.find((each) => each.id === schedule.id) as RecurringTransaction, months, today);
     const replaced = overlay.payments.some((payment) => payment.recurringId === schedule.id);
-    // Once something else has taken its place from the start, only that shows.
     return replaced && !left ? [] : [{ schedule, next, stop, left }];
   });
   const own = overlay.payments.filter((payment) => payment.amount > 0);
@@ -132,7 +129,6 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
   );
 }
 
-/** One income, with what can be done to it. */
 function Income({
   name,
   amount,

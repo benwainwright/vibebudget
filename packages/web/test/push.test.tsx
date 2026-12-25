@@ -8,7 +8,6 @@ import { mockApi } from './harness.tsx';
 
 const json = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };
 
-/** A browser that can take push notifications, already subscribed or not. */
 function browser({ subscribed = false, permission = 'granted', subscribe = undefined as (() => Promise<unknown>) | undefined } = {}) {
   const subscription = { endpoint: json.endpoint, toJSON: () => json, unsubscribe: vi.fn(async () => true) };
   let current: typeof subscription | null = subscribed ? subscription : null;

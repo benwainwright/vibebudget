@@ -1,8 +1,3 @@
-// Budget's service worker. It keeps the app's own files so the app opens fast
-// and works as an installed app. Pages are always fetched fresh when online,
-// so a new version shows at once; the API is never cached.
-// A new name drops what older versions kept, which once included a page kept
-// in place of a script, so the app showed nothing.
 const CACHE = 'budget-shell-2';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -15,16 +10,8 @@ self.addEventListener('activate', (event) =>
   ),
 );
 
-/**
- * A built file worth keeping. While a new version rolls out, asking for one
- * can be answered with the page instead, which mustn't be kept as the file.
- */
 const isBuiltFile = (response) => response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
 
-/**
- * Keeps the page. When it's a new version, drops the older version's files;
- * the new one's are kept as they load.
- */
 async function remember(response) {
   const cache = await caches.open(CACHE);
   const kept = await cache.match('/');
@@ -53,14 +40,12 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  // Built files have a hash in their name, so a kept copy never goes stale.
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(request).then(
         (kept) =>
           (kept && isBuiltFile(kept) ? kept : null) ??
           fetch(request)
-            // The browser's own cache may hold the page under the file's name: ask the server.
             .then((response) => (isBuiltFile(response) ? response : fetch(request, { cache: 'reload' })))
             .then((response) => {
               if (isBuiltFile(response)) {
@@ -74,8 +59,6 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// A warning on the home page turned red while the app was closed. Each card has
-// its own tag, so a newer message for the same card replaces the older one.
 self.addEventListener('push', (event) => {
   const message = event.data ? event.data.json() : {};
   event.waitUntil(
@@ -90,7 +73,6 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// Opens the app at the home page, in the window already open if there is one.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url ?? '/', self.location.origin).href;

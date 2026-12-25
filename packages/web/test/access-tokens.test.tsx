@@ -63,7 +63,6 @@ describe('access tokens', () => {
     });
     const old = screen.getByRole('listitem', { name: 'Old script' });
     await user.click(within(old).getByRole('button', { name: 'Revoke' }));
-    // The confirmation's own Revoke button.
     await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Revoke' }));
     expect(await screen.findByText('Revoked Old script')).toBeInTheDocument();
     await waitFor(() => {

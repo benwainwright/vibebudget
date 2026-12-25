@@ -7,7 +7,6 @@ import { categoryMonthLink } from '../searchLink.ts';
 import { Muted, PlainButton } from '../ui.tsx';
 import { ActivityTable } from './ActivityTable.tsx';
 
-/** The transactions themselves. Only drawn while open, so they're only fetched then. */
 function ActivityList({ month, category }: { month: Month; category: BudgetCategoryLine }) {
   const activity = useCategoryActivity(month, category.id);
   if (activity.error) return <Alert type="error" title={activity.error.message} />;
@@ -21,7 +20,6 @@ function ActivityList({ month, category }: { month: Month; category: BudgetCateg
   );
 }
 
-/** A category's activity on the budget, opening to list the transactions it's made of. */
 export function CategoryActivity({ month, category, disabled }: { month: Month; category: BudgetCategoryLine; disabled: boolean }) {
   const amount = money(category.activity);
   return (

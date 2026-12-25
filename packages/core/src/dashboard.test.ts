@@ -76,7 +76,6 @@ describe('billsAtRisk', () => {
       schedule({ id: `${id} Dec`, categoryId: id, amount: -1000, anchorDate: '2026-12-29', frequency: 'once' }),
       schedule({ id: `${id} Jan`, categoryId: id, amount: -5000, anchorDate: '2027-01-08', frequency: 'once' }),
     ]);
-    // December's is paid, or it only has January's.
     recurring.push(schedule({ id: 'paid Jan', categoryId: 'paid', amount: -5000, anchorDate: '2027-01-08', frequency: 'once' }));
     const risks = billsAtRisk(
       month({ covered: 1000, part: 1000, over: -9000, leftover: 6000, taken: 1000, paid: 0 }),
@@ -84,11 +83,9 @@ describe('billsAtRisk', () => {
       [],
       { from: '2026-12-23', to: '2027-01-21', fromPay: true },
       '2026-12-23',
-      // Each has what's left over from December in it, but not the overspending.
       month({ covered: 6000, part: 4000, over: 5000, leftover: 6000, taken: 500, paid: 5000 }),
     );
     expect(risks.map((risk) => [risk.name, risk.needed, risk.short, risk.payments.map((payment) => payment.amount)])).toEqual([
-      // December's bill is still short, though January's money covers January's.
       ['over', 1000, 1000, [-1000]],
       ['part', 3000, 2000, [-1000, -2000]],
       ['taken', 6000, 5000, [-1000, -5000]],
@@ -125,7 +122,6 @@ describe('upcomingPayments', () => {
       schedule({ id: 'Bins', amount: -1000, anchorDate: '2026-11-18', frequency: 'once' }),
       schedule({ id: 'Rent', amount: -100000, anchorDate: '2026-10-01' }),
       schedule({ id: 'Phone', anchorDate: '2026-10-21' }),
-      // Starts later, or only matches from later: nothing earlier is overdue.
       schedule({ id: 'New', amount: -100, anchorDate: '2026-12-12', frequency: 'weekly' }),
       schedule({ id: 'Moved', amount: -100, anchorDate: '2026-01-10', query: 'date >= 2026-12-11' }),
       schedule({ id: 'Unscheduled', amount: -100 }),
@@ -135,7 +131,6 @@ describe('upcomingPayments', () => {
       { recurringId: 'Phone', date: '2026-11-20' },
     ];
     expect(upcomingPayments(recurring, matches, '2026-12-15').map((payment) => [payment.date, payment.name, payment.status])).toEqual([
-      // A month back at most: October's gym payment has dropped off.
       ['2026-11-18', 'Bins', 'late'],
       ['2026-11-18', 'Gym', 'late'],
       ['2026-12-12', 'New', 'late'],

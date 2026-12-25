@@ -8,7 +8,6 @@ import { notifyError } from '../../notify.ts';
 import { Field, Muted } from '../../ui.tsx';
 import { packFile } from '../DataPage.tsx';
 
-/** What filling the gaps did, in words. */
 export function fillSummary(fill: StatementFill, currency: string): string[] {
   return [
     fill.added === 0
@@ -30,7 +29,6 @@ export function fillSummary(fill: StatementFill, currency: string): string[] {
   ];
 }
 
-/** Adds what's in a Monzo export of the account and not in the app. */
 export function StatementForm({ account, onDone }: { account: Account; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);

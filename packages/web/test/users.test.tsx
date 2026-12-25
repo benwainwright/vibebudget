@@ -57,7 +57,6 @@ describe('users', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    // Closed without adding anyone.
     await user.click(screen.getByRole('button', { name: 'Add user' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
@@ -135,7 +134,6 @@ describe('your account', () => {
     await waitFor(() => {
       expect(save).toBeDisabled();
     });
-    // The app's own Monzo client is the first person's.
     expect(screen.queryByLabelText(/^Client ID/)).not.toBeInTheDocument();
   });
 

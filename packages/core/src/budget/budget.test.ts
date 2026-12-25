@@ -123,9 +123,7 @@ describe('computeBudget', () => {
     });
     expect(computeBudget(data, '2026-12').readyToAssign).toBe(0);
     expect(computeBudget(data, '2027-01')).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 3000 });
-    // It stays taken out of the months after.
     expect(computeBudget(data, '2027-02')).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 0 });
-    // Covering it from Ready to Assign takes it out of this month's instead.
     const covered = { ...data, assignments: [...data.assignments, { month: '2026-12', categoryId: 'games', amount: 3000 }] };
     expect(computeBudget(covered, '2026-12').readyToAssign).toBe(-3000);
     expect(computeBudget(covered, '2027-01')).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 0 });
@@ -154,8 +152,6 @@ describe('computeBudget', () => {
     expect(month.activity).toBe(0);
     expect(month.assigned).toBe(0);
     expect(month.uncategorised).toBe(2);
-    // Uncategorised spending has already left the account, so there's that much less to assign;
-    // so has a transfer with no other side in the budget, to an account outside it.
     expect(month.readyToAssign).toBe(-10000);
   });
 
@@ -172,7 +168,6 @@ describe('computeBudget', () => {
       input({ transactions: [salary('2026-12-01', 10000), spend('2026-12-02', 'games', 3000), salary('2026-12-03', 500)] }),
       '2026-12',
     );
-    // Categorised, the spending is that category's overspending instead, which comes out of next month.
     expect(after.readyToAssign).toBe(10500);
     expect(
       computeBudget(input({ transactions: [salary('2026-12-01', 10000), spend('2026-12-02', 'games', 3000)] }), '2027-01').readyToAssign,
@@ -213,9 +208,7 @@ describe('what a longer target will likely ask of a month still to come', () => 
   const twenty = [{ month: '2026-12', categoryId: 'rent', amount: 2000 }];
 
   it('takes the months before to have met the target, and its money to be spent when due', () => {
-    // £20 saved and nothing more until November leaves £80 over six months; on track it's a twelfth.
     expect(rent({ targets: [target], assignments: twenty }, '2027-11')).toMatchObject({ target: 1334, targetLikely: 833 });
-    // Before it's first due: £100 over December to April, a month at a time.
     expect(rent({ targets: [target], assignments: twenty }, '2027-01')).toMatchObject({ target: 2000, targetLikely: 2000 });
     expect(rent({ targets: [target], assignments: twenty }, '2027-03')).toMatchObject({ target: 4000, targetLikely: 2000 });
     expect(rent({ targets: [target], assignments: twenty }, '2027-05')).toMatchObject({ targetLikely: 834 });
@@ -224,7 +217,6 @@ describe('what a longer target will likely ask of a month still to come', () => 
   it('works the same for money set aside', () => {
     const targets = [{ ...target, mode: 'add' as const }];
     expect(rent({ targets }, '2027-11')).toMatchObject({ target: 1667, targetLikely: 833 });
-    // More already assigned ahead leaves less for later.
     const assignments = [{ month: '2027-05', categoryId: 'rent', amount: 7000 }];
     expect(rent({ targets, assignments }, '2027-06')).toMatchObject({ targetLikely: 273 });
   });
@@ -239,7 +231,6 @@ describe('what a longer target will likely ask of a month still to come', () => 
   it('doesn’t take what was already spent off twice in the month it’s due', () => {
     const assignments = [{ month: '2027-03', categoryId: 'rent', amount: 12000 }];
     const transactions = [spend('2027-04-01', 'rent', 10000)];
-    // £20 more than it needed stays towards the next one.
     expect(rent({ targets: [target], assignments, transactions }, '2027-05', '2027-04')).toMatchObject({ targetLikely: 667 });
   });
 

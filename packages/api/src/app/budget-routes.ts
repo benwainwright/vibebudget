@@ -14,7 +14,6 @@ import { scenariosRoutes } from '../routes/scenarios.ts';
 import { schedulesRoutes } from '../routes/schedules/index.ts';
 import { transactionsRoutes } from '../routes/transactions/index.ts';
 
-/** Everything to do with one person's budget, once the app knows it's them. */
 export function budgetRoutesFor(context: AppContext) {
   return new Hono()
     .basePath('/api')

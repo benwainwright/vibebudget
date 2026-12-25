@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// The budget page's tools: moving money, covering overspending, targets of
-// each kind, putting money back in Ready to Assign, and re-budgeting.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -69,7 +67,6 @@ test('sets a target for a date, saving up for it', async () => {
   due.setUTCMonth(due.getUTCMonth() + 3);
   await app.budget.setTarget('Rent', '1200', { kind: 'Custom', due: due.toISOString().slice(0, 10), once: true });
   await expect(app.budget.category('Rent')).toContainText('£1,200.00');
-  // The bar shows the whole £1,200, found over this month and the three after: a mark between each.
   await expect(app.budget.targetProgress('Rent').getByTestId('target-step')).toHaveCount(3);
   await expect(app.budget.targetProgress('Rent')).toHaveAttribute('aria-valuetext', /^£400\.00 of £1,200\.00 found\./);
 });
@@ -80,7 +77,6 @@ test('snoozes a target for one month, leaving the later ones to make it up', asy
   await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
   await budget.snoozeTarget('Rent');
   await expect(budget.category('Rent')).toContainText('snoozed this month');
-  // £800 left over two months, not three.
   await budget.nextMonth();
   await expect(budget.category('Rent')).toContainText('£400.00 to add this month');
   await budget.previousMonth();
@@ -108,7 +104,6 @@ test('changes a target from a later month, then resets it to what it was', async
 test('refills a target up to its amount, asking for all of it again next month', async () => {
   const { budget } = app;
   await budget.setTarget('Fun', '80', { refill: true });
-  // £50 there already.
   await expect(budget.category('Fun')).toContainText('£30.00 to go');
   await budget.assign('Fun', '80');
   await expect(budget.category('Fun')).not.toContainText('to go');
@@ -131,7 +126,6 @@ test('saves up for a target due once a year, asking when it’s due first', asyn
   await dialog.getByRole('button', { name: 'Save target' }).click();
   await expect(dialog).toBeHidden();
   await expect(budget.category('Fun')).toContainText('each year');
-  // £50 of the £300 is there, and the rest is found over this month and the four after.
   await expect(budget.category('Fun')).toContainText('£10.00 to add this month');
   await budget.deleteTarget('Fun');
 });
@@ -141,7 +135,6 @@ test('puts unspent money back in Ready to Assign', async () => {
   await budget.reset('available');
   await expect(budget.available('Rent')).toHaveText('£0.00');
   await expect(budget.available('Fun')).toHaveText('£0.00');
-  // What was spent stays assigned: Groceries keeps the £250 it spent.
   await expect(budget.assigned('Groceries')).toHaveValue('250.00');
   await expect(budget.readyToAssign).toContainText('£750.00');
 });
@@ -158,7 +151,6 @@ test('re-budgets, sharing the money out again with auto budget', async () => {
   const { budget } = app;
   await budget.rebudget();
   await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
-  // Rent's target is funded again.
   await expect(budget.assigned('Rent')).not.toHaveValue('0.00');
 });
 
@@ -199,7 +191,6 @@ test('ticks a category or group by pressing its row, but not by pressing its con
   await budget.pressRow(budget.firstGroup);
   await expect(budget.summary).toHaveCount(0);
 
-  // Dragging over an amount to select it, letting go outside its field.
   const field = (await budget.assigned('Rent').boundingBox())!;
   const row = (await budget.category('Rent').boundingBox())!;
   await page.mouse.move(field.x + field.width - 4, field.y + field.height / 2);
@@ -212,7 +203,6 @@ test('ticks a category or group by pressing its row, but not by pressing its con
   await page.keyboard.press('Escape');
   await expect(budget.targetDialog('Rent')).toBeHidden();
   await expect(budget.summary).toHaveCount(0);
-  // Straight from typing an amount.
   await budget.assigned('Rent').click();
   await budget.pressRow(budget.category('Rent'));
   await expect(budget.summary).toContainText('Rent');

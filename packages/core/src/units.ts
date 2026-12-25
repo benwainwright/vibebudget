@@ -1,5 +1,4 @@
 export const PENCE_PER_POUND = 100;
-/** Decimal places in an amount of pounds. */
 export const PENCE_DIGITS = 2;
 
 const SECONDS_PER_MINUTE = 60;

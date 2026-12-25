@@ -12,7 +12,6 @@ import {
   type Searchable,
 } from '../index.ts';
 
-// A Friday.
 const today = '2026-12-18';
 const names = { accounts: new Map(), categories: new Map(), today };
 const item = (date: string): Searchable => ({ accountId: 'a', date, amount: -100, payee: 'Shop', memo: '' });
@@ -43,11 +42,8 @@ describe('relative dates', () => {
     expect(range('next 2 weeks')).toEqual({ from: '2026-12-21', to: '2027-01-03' });
     expect(range('2 weeks ago')).toEqual({ from: '2026-11-30', to: '2026-12-06' });
     expect(range('1 month ago')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    // Worked out once a day.
     expect(range('last 3 months')).toBe(range('last 3 months'));
-    // On the 31st, last month is still the whole of the month before.
     expect(dateRange('last month', '2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
-    // A week back from a Sunday is the week before the one it ends.
     expect(dateRange('last week', '2026-12-20')).toEqual({ from: '2026-12-07', to: '2026-12-13' });
   });
 
@@ -79,13 +75,11 @@ describe('relative dates', () => {
     expect(matching('date >= last 3 days', dates)).toEqual(['2026-12-18', '2026-12-20', '2026-12-21']);
     expect(matching('month = this month', dates)).toEqual(dates.slice(1));
     expect(matching('month = 2026-11', dates)).toEqual(['2026-11-30']);
-    // Without a day given, it's today.
     const noDay = { accounts: new Map(), categories: new Map() };
     expect(matchesQuery(query('date = today'), item(toIsoDate(new Date())), noDay)).toBe(true);
     expect(matchesQuery(query('month = this month'), item(toIsoDate(new Date())), noDay)).toBe(true);
     expect(currentDay(5_000)).toBe('1970-01-01');
     expect(currentDay(5_500)).toBe('1970-01-01');
-    // A relative date isn't a fixed start or end for a schedule.
     expect(dateBounds('date >= last week and date <= 2027-01-01')).toEqual({ from: null, to: '2027-01-01' });
   });
 

@@ -6,7 +6,6 @@ import { NotFoundError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** The bank links accounts sync through. */
 export class BankLinksStore {
   constructor(
     private readonly db: Database,
@@ -27,7 +26,6 @@ export class BankLinksStore {
     return accountId;
   }
 
-  /** Forgets a bank link, and its stored access, once no account uses it. */
   async dropUnusedLink(linkId: string | null): Promise<void> {
     if (linkId === null) return;
     const [used] = await this.db
@@ -48,15 +46,10 @@ export class BankLinksStore {
       })
       .from(schema.accounts)
       .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
-      // A pot's account isn't synced by itself: it comes in with the account it belongs to.
       .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`, isNull(schema.accounts.potOf)));
     return rows.map((row) => ({ ...row, lastSyncedAt: toIso(row.lastSyncedAt) })) as LinkedAccount[];
   }
 
-  /**
-   * Stops an account syncing with its bank. It stays, with its transactions,
-   * as a manual account; linking the same bank account again picks it back up.
-   */
   async unlinkAccount(accountId: string): Promise<Account> {
     const [account] = await this.db
       .select({ bankLinkId: schema.accounts.bankLinkId })
@@ -67,7 +60,6 @@ export class BankLinksStore {
       .update(schema.accounts)
       .set({ bankLinkId: null })
       .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
-    // Without the bank, nothing would ever settle them.
     await this.repository.pending.replacePending(accountId, []);
     for (const pot of (await this.repository.pots.potAccounts(accountId)).values())
       await this.repository.pending.replacePending(pot.id, []);
@@ -97,7 +89,6 @@ export class BankLinksStore {
     await this.db.update(schema.bankLinks).set(changes).where(eq(schema.bankLinks.id, linkId));
   }
 
-  /** A link's stored (encrypted) OAuth tokens, or null if it has none. */
   async getBankToken(linkId: string): Promise<string | null> {
     const [row] = await this.db
       .select({ encrypted: schema.bankTokens.encrypted })

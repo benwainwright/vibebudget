@@ -24,7 +24,6 @@ describe('api client', () => {
   it('stays signed in when what’s refused was asked with an earlier session', async () => {
     mockApi({
       'GET /api/accounts': () => {
-        // Such as by changing your password, while this was on its way.
         tokenStore.set('newer');
         return { status: 401, body: { error: 'Not signed in' } };
       },

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { vapidKeys, Warnings, webPushSender } from '../src/warnings/index.ts';
 import { createTestApp, NOW, ownersReport } from './helpers.ts';
 
-/** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 vi.mock('web-push', () => ({ sendNotification: vi.fn() }));
@@ -27,7 +26,6 @@ afterEach(async () => {
 const phone = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };
 const laptop = { endpoint: 'https://push.example/laptop', keys: { p256dh: 'key', auth: 'auth' } };
 
-/** Runs the background sync, as Vercel Cron does, from the app's public address. */
 async function sync(): Promise<string[]> {
   const response = await m.app.request('http://budget.test/api/cron/sync', {
     headers: { authorization: 'Bearer cron', 'x-forwarded-proto': 'https' },
@@ -72,15 +70,12 @@ describe('warnings that turn red', () => {
     await m.call('POST', '/push/subscriptions', laptop);
     const food = await category('Food');
 
-    // The first sync only notes how things are.
     await spend(food, -1000);
     expect(await sync()).toEqual([]);
     expect(m.pushes).toEqual([]);
 
-    // Nothing new: nothing sent.
     expect(await sync()).toEqual([]);
 
-    // Another category overspends, and money runs out today; the old one isn't news.
     const fun = await category('Fun');
     const rent = await category('Rent');
     await m.call('POST', '/recurring', {
@@ -92,7 +87,6 @@ describe('warnings that turn red', () => {
       anchorDate: '2026-12-20',
     });
     await spend(fun, -250);
-    // Hiding a category doesn't stop its overspending counting.
     const games = await category('Games');
     await m.call('PATCH', `/categories/${games}`, { hidden: true });
     await spend(games, -100);
@@ -122,7 +116,6 @@ describe('warnings that turn red', () => {
     const food = await category('Food');
     await m.call('POST', '/push/subscriptions', phone);
     expect(await sync()).toEqual([]);
-    // Spent from an account with nothing in it: overspent, and below zero from today.
     await spend(food, -1000);
     expect(await sync()).toEqual(['overspent', 'forecast']);
     expect(m.pushes.map((push) => push.payload)).toEqual([
@@ -147,13 +140,11 @@ describe('warnings that turn red', () => {
       categoryId: 'income',
     });
     const fun = await category('Fun');
-    // Due after the year the forecast looks at.
     const target = { amount: 100000, kind: 'custom', mode: 'add', dueDate: '2028-03-01', repeat: false, every: 1, unit: 'month' };
     await m.call('PUT', `/budget/2026-12/categories/${fun}/target`, target);
     await m.call('PUT', `/budget/2026-12/categories/${fun}`, { amount: 90000 });
     await sync();
     m.pushes.length = 0;
-    // £300 to pay, with £100 of the £1,000 not set aside.
     await m.call('POST', '/recurring', {
       name: 'Tax',
       frequency: 'yearly',
@@ -167,7 +158,6 @@ describe('warnings that turn red', () => {
       title: 'Bills are forecast to need money you set aside',
       body: 'You’d be using money set aside for longer targets from 20 Jan. Tap to see the forecast.',
     });
-    // Due sooner, there isn't enough left for it: news, though the bill still needs what's set aside first.
     m.pushes.length = 0;
     await m.call('PUT', `/budget/2026-12/categories/${fun}/target`, { ...target, dueDate: '2027-12-01' });
     expect(await sync()).toEqual(['forecast']);
@@ -187,7 +177,6 @@ describe('warnings that turn red', () => {
     expect(await sync()).toEqual(['overspent', 'forecast']);
     expect(await m.repository.settings.getSetting('pushSubscriptions')).toEqual([laptop]);
     expect(logs).toContain('[push] Couldn’t send a notification {"card":"overspent","error":"Timed out"}');
-    // The forecast still went to the laptop.
     expect(m.pushes.map((push) => [push.endpoint, push.payload.card])).toEqual([[laptop.endpoint, 'forecast']]);
   });
 
@@ -195,7 +184,6 @@ describe('warnings that turn red', () => {
     const { account } = await seed();
     await m.call('POST', '/push/subscriptions', phone);
     expect(await sync()).toEqual([]);
-    // Money coming in, so nothing else turns red.
     const income = (payee: string) => m.call('POST', '/transactions', { accountId: account.id, date: '2026-12-10', payee, amount: 1000 });
     await income('Mystery');
     expect(await sync()).toEqual(['uncategorised']);
@@ -205,7 +193,6 @@ describe('warnings that turn red', () => {
       body: 'No rule matched them. Tap to categorise them.',
       url: '/',
     });
-    // Still the same one: no news.
     expect(await sync()).toEqual([]);
     await m.repository.pending.replacePending(account.id, [
       { importId: 'card-1', date: '2026-12-13', amount: 500, payee: 'Refund', memo: '' },

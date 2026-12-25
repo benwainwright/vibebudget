@@ -14,7 +14,6 @@ describe('the forecast', () => {
       ['Pay', 5000],
       ['Bill', 0],
     ]);
-    // Down to nothing isn't short.
     expect(firstShortDay).toBeNull();
   });
 
@@ -90,7 +89,6 @@ describe('the forecast', () => {
       recent: [{ date: '2026-12-01', amount: 4000 }],
       between: { from: today, to: '2027-01-31' },
     });
-    // 9,000 now, less 4,000 that came on the 1st, less 1,000 set aside in November.
     const [december] = result.months;
     expect(december?.growth).toBe((december?.lowest.balance as number) - 4000);
     expect(december?.lowest).toMatchObject({ balance: 0 });
@@ -153,7 +151,6 @@ describe('the forecast, at its edges', () => {
     const targets: CategoryTarget[] = [
       { categoryId: 'fun', month: '2026-12', amount: 1000, kind: 'weekly', mode: 'add', dueDate: '2026-12-17', unit: 'week' },
     ];
-    // Two Thursdays gone asked for 2,000, so the other 1,000 is the next one's.
     const input = budget({
       targets,
       assignments: [{ month: '2026-12', categoryId: 'fun', amount: 3000 }],
@@ -192,7 +189,6 @@ describe('the forecast, at its edges', () => {
     });
     const recent = [{ date: '2026-12-10', amount: 8000 }];
     const [december] = run([], { budget: input, opening: 11000, recent, months: 0 }).months;
-    // 3,000 on hand before the 10th, all of it set aside.
     expect(december?.lowest).toMatchObject({ date: '2026-12-01', balance: 0, setAside: 3000 });
   });
 });

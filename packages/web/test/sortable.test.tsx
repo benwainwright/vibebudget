@@ -18,7 +18,6 @@ import {
   steppedBy,
 } from '../src/components/Sortable.tsx';
 
-// The props of the last DndContext rendered, to send it the events a drag would.
 const dnd = vi.hoisted(() => ({ current: null as Record<string, ((event: never) => void) | undefined> | null }));
 vi.mock('@dnd-kit/core', async (original) => {
   const real = await original<typeof import('@dnd-kit/core')>();
@@ -185,7 +184,6 @@ describe('sortable lanes', () => {
     await user.keyboard('{ArrowUp}');
     expect(onReorderLanes).toHaveBeenLastCalledWith(['g2', 'g1', 'g3']);
 
-    // Dragged: jsdom has no layout to drag in, so the events are sent as dnd-kit would send them.
     const drag = dnd.current!;
     onMoveItem.mockClear();
     onReorderLanes.mockClear();
@@ -196,7 +194,6 @@ describe('sortable lanes', () => {
     act(() => dnd.current!.onDragEnd?.({ active: { id: 'g3' }, over: { id: 'g3' } } as never));
     expect(onReorderLanes).toHaveBeenCalledTimes(1);
 
-    // An item shows in the lane it is dragged over, and is saved there when dropped.
     act(() => dnd.current!.onDragStart?.({ active: { id: 'a' } } as never));
     act(() => dnd.current!.onDragOver?.({ active: { id: 'a' }, over: { id: 'g2' } } as never));
     expect(within(screen.getByTestId('g2')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
@@ -204,7 +201,6 @@ describe('sortable lanes', () => {
     expect(onMoveItem).toHaveBeenLastCalledWith('a', [{ id: 'g1', items: ['b'] }, { id: 'g2', items: ['a'] }, lanes[2]]);
     expect(within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
 
-    // Dropped where it started, dropped outside every lane, or cancelled: nothing is saved.
     onMoveItem.mockClear();
     act(() => dnd.current!.onDragStart?.({ active: { id: 'a' } } as never));
     act(() => dnd.current!.onDragEnd?.({ active: { id: 'a' }, over: { id: 'a' } } as never));

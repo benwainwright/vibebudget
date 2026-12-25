@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api, MONTH, pounds } from './support.ts';
 
-// Forecasting a "what if" laid over the budget, which stays as it is.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;

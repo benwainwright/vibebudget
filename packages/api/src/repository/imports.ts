@@ -9,7 +9,6 @@ import { NotFoundError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** A new transaction that a schedule claimed. */
 interface ArrivedPayment {
   id: string;
   recurringId: string;
@@ -17,7 +16,6 @@ interface ArrivedPayment {
   amount: number;
 }
 
-/** Payments you planned, but for any you've chosen a category for since. */
 function arrivedPayments(
   imported: readonly ImportedTransaction[],
   inserted: readonly { id: string; importId: string }[],
@@ -29,7 +27,6 @@ function arrivedPayments(
   });
 }
 
-/** The made-up side of a transfer for the same amount dated closest to a transaction, within a few days. */
 function closestSide(transaction: ImportedTransaction, sides: readonly TransactionRow[]): TransactionRow | undefined {
   const distance = (side: TransactionRow) => daysApart(side.date, transaction.date);
   return sides
@@ -37,14 +34,12 @@ function closestSide(transaction: ImportedTransaction, sides: readonly Transacti
     .sort((a, b) => distance(a) - distance(b))[0];
 }
 
-/** Bringing in transactions from the bank. */
 export class ImportsStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /** Which of these bank ids an account already has a transaction for. */
   async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
     if (importIds.length === 0) return new Set();
     const rows = await this.db
@@ -54,19 +49,10 @@ export class ImportsStore {
     return new Set(rows.map((row) => row.importId as string));
   }
 
-  /**
-   * Inserts bank transactions, skipping any already imported. Returns how many were new.
-   */
   async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
     return (await this.importNew(accountId, imported)).length;
   }
 
-  /**
-   * Inserts bank transactions, skipping any already imported, and returns the
-   * import ids of the new ones. Rows go in batches: a year of history in one
-   * statement overflows Drizzle's query builder. With `spending`, none of them
-   * can be the other side of a transfer, however alike.
-   */
   async importNew(accountId: string, imported: readonly ImportedTransaction[], { spending = false } = {}): Promise<string[]> {
     const wanted = await this.withoutDeleted(accountId, imported);
     await this.settleByBank(accountId, wanted);
@@ -93,7 +79,6 @@ export class ImportsStore {
     return imported.filter((transaction) => !deleted.has(transaction.importId));
   }
 
-  /** Saves both sides of each transfer together: with only one, the money looks spent, and is missing from Ready to Assign. */
   private async importTransfers(accountId: string, transfers: readonly ImportedTransaction[]): Promise<string[]> {
     const added: string[] = [];
     for (const transfer of transfers) {
@@ -118,7 +103,6 @@ export class ImportsStore {
     return added;
   }
 
-  /** Inserts bank transactions as they are, leaving out any already there, and returns the new ones. */
   async insertFromBank(accountId: string, transactions: readonly ImportedTransaction[]): Promise<{ id: string; importId: string }[]> {
     const inserted = await this.db
       .insert(schema.transactions)
@@ -137,11 +121,6 @@ export class ImportsStore {
     return inserted as { id: string; importId: string }[];
   }
 
-  /**
-   * Splits new transactions that are payments you planned to split. Kept as
-   * if you'd split them yourself, so rules leave them alone. Only the first
-   * to pay each one is split.
-   */
   private async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
     if (arrived.length === 0) return;
     for (const { change, frequency } of await this.plannedSplits(arrived)) {
@@ -154,7 +133,6 @@ export class ImportsStore {
     }
   }
 
-  /** Changes to the schedules of these payments that split them. */
   private plannedSplits(arrived: readonly ArrivedPayment[]) {
     const { paymentChanges, recurringTransactions } = schema;
     const recurringIds = arrived.map((transaction) => transaction.recurringId);
@@ -165,7 +143,6 @@ export class ImportsStore {
       .where(and(inArray(paymentChanges.recurringId, recurringIds), sql`${paymentChanges.splits} <> '[]'::jsonb`));
   }
 
-  /** When a schedule's payments arrived, but for the ones that just did. */
   private earlierPayments(recurringId: string, arrived: readonly ArrivedPayment[]) {
     const { transactions } = schema;
     const arrivedIds = arrived.map((transaction) => transaction.id);
@@ -175,17 +152,10 @@ export class ImportsStore {
       .where(and(ON_BOOKS, eq(transactions.recurringId, recurringId), notInArray(transactions.id, arrivedIds)));
   }
 
-  /**
-   * Settles a pending payment now, rather than waiting for the bank: it goes
-   * in the ledger as the bank's would, with the category it has, or becomes
-   * the one typed in that it was paired with. When the bank settles it, the
-   * bank's date and amount replace its own.
-   */
   async settlePending(accountId: string, importId: string): Promise<Transaction> {
     const payment = (await this.repository.pending.listPending(accountId)).find((candidate) => candidate.importId === importId);
     if (!payment) throw new NotFoundError('Pending payment', importId);
     const { date, amount, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
-    // One typed in keeps its own payee and category.
     const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};
     await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), memo, recurringId, ...own }]);
     await this.repository.pending.removePending(accountId, importId);
@@ -197,7 +167,6 @@ export class ImportsStore {
     return this.repository.transactions.getTransaction((row as { id: string }).id);
   }
 
-  /** Ones you settled yourself take the date and amount the bank settled them with. */
   private async settleByBank(accountId: string, imported: readonly ImportedTransaction[]): Promise<void> {
     const { transactions } = schema;
     if (imported.length === 0) return;
@@ -214,22 +183,15 @@ export class ImportsStore {
 
   private async settleAs(row: TransactionRow, bank: ImportedTransaction): Promise<void> {
     const { transactions } = schema;
-    // A split's parts add up to what it was; changing it is left to you.
     const amount = row.categoryId === SPLIT_CATEGORY_ID ? row.amount : bank.amount;
     await this.db.update(transactions).set({ date: bank.date, amount, settledByHand: false }).where(eq(transactions.id, row.id));
     if (row.transferId === null) return;
-    // The other side this app made follows it.
     await this.db
       .update(transactions)
       .set({ date: bank.date, amount: -amount })
       .where(and(eq(transactions.id, row.transferId), eq(transactions.madeForTransfer, true)));
   }
 
-  /**
-   * When the bank sends a transaction that is the other side of a transfer
-   * this app already made up (cash taken out, say, before the cash account's
-   * bank caught up), the made-up side becomes the bank's. Returns the rest.
-   */
   private async claimTransferSides(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const { transactions } = schema;
     const waiting = await this.db

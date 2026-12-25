@@ -9,7 +9,6 @@ interface BankReading {
 
 type LedgerRow = Awaited<ReturnType<Repository['transactions']['ledgerSince']>>[number];
 
-/** What's in the ledger or the bank's list and not the other, or for a different amount. */
 function differencesBetween(ledger: readonly LedgerRow[], booked: readonly ImportedTransaction[]) {
   const bank = new Map(booked.map((transaction) => [transaction.importId, transaction]));
   const kept = new Set(ledger.map((row) => row.importId));
@@ -24,7 +23,6 @@ function differencesBetween(ledger: readonly LedgerRow[], booked: readonly Impor
   return [...inLedger, ...inBank];
 }
 
-/** Logs where the ledger and the bank's list differ since a date, to find why their balances disagree. */
 export async function logDifferences(
   repository: Repository,
   accountId: string,

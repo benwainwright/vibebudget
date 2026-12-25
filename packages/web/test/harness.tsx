@@ -17,7 +17,6 @@ export interface ApiRequest {
 type Reply = unknown | { status: number; body: unknown };
 type Handler = Reply | ((request: ApiRequest) => Reply | Promise<Reply>);
 
-/** A tiny fake of the API: maps "METHOD /path" to a reply, and records every request. */
 export function mockApi(routes: Record<string, Handler>) {
   const requests: ApiRequest[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -87,7 +86,6 @@ export const account = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** A transaction, as the API returns it. */
 export const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   id: 't1',
   accountId: 'acc-1',
@@ -108,7 +106,6 @@ export const transaction = (overrides: Partial<Transaction> = {}): Transaction =
   ...overrides,
 });
 
-/** A card payment the bank hasn't settled yet, as the API returns it. */
 export const pendingPayment = (overrides: Partial<PendingTransaction> = {}): PendingTransaction => ({
   accountId: 'acc-1',
   importId: 'p1',
@@ -123,7 +120,6 @@ export const pendingPayment = (overrides: Partial<PendingTransaction> = {}): Pen
   ...overrides,
 });
 
-/** The option of an open Ant Design select with this text. */
 export function findOption(option: string) {
   return waitFor(() => {
     const found = screen.queryAllByTitle(option, { exact: true }).filter((element) => element.classList.contains('ant-select-item-option'));
@@ -132,39 +128,29 @@ export function findOption(option: string) {
   });
 }
 
-/** Picks an option from an Ant Design select. */
 export async function choose(user: UserEvent, container: HTMLElement, label: string, option: string) {
   await user.click(within(container).getByLabelText(label, { selector: 'input' }));
   await user.click(await findOption(option));
 }
 
-/** A page of transactions, as the API returns them. */
 export const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
 
-/** The placeholder an Ant Design select shows, given its search input. */
 export const placeholderOf = (input: HTMLElement) => input.closest('.ant-select')?.querySelector('.ant-select-placeholder')?.textContent;
 
-/**
- * Closes the open dialog with its close button. In jsdom, without animations,
- * Escape doesn't reach a dialog opened from a dropdown menu, though it does in a browser.
- */
 export async function closeDialog(user: UserEvent) {
   const dialogs = screen.getAllByRole('dialog');
   await user.click(within(dialogs[dialogs.length - 1] as HTMLElement).getByRole('button', { name: 'Close' }));
 }
 
-/** Empties an Ant Design select with its clear button, given its search input. */
 export async function clearSelect(user: UserEvent, input: HTMLElement) {
   await user.click(input.closest('.ant-select')?.querySelector('.ant-select-clear') as HTMLElement);
 }
 
-/** Moves an item of a sortable list a place with the arrow keys on its drag handle. */
 export async function moveItem(user: UserEvent, name: string, direction: 'up' | 'down') {
   (await screen.findByRole('button', { name: `Move ${name}` })).focus();
   await user.keyboard(direction === 'up' ? '{ArrowUp}' : '{ArrowDown}');
 }
 
-/** Makes the screen as narrow as a phone's, until `vi.unstubAllGlobals()`. */
 export function onPhone() {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: false,

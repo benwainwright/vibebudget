@@ -5,37 +5,29 @@ import { lower, type QueryField, type QueryOperator } from './language.ts';
 import { parseQuery, type QueryNode, type QueryValue } from './parse.ts';
 import { currentDay, dateRange, isRelative } from './relative.ts';
 
-/** What a query looks at in a transaction. */
 export interface Searchable {
   accountId: string;
   date: IsoDate;
   amount: Minor;
   payee: string;
-  /** The name a transfer came with, which finds it as well as its payee does. */
   originalPayee?: string;
   memo: string;
   note?: string;
   tags?: readonly string[];
-  /** Left out for a transaction that has none yet, such as one just in from the bank. */
   categoryId?: string | null;
   splits?: readonly { categoryId: string; payee?: string }[];
   recurringId?: string | null;
-  /** A payment the bank hasn't settled yet. */
   pending?: boolean;
 }
 
-/** Names for the ids a transaction has. */
 export interface QueryNames {
   accounts: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
   schedules?: ReadonlyMap<string, string>;
-  /** Each tagged payee's tags, by its name. */
   payeeTags?: ReadonlyMap<string, readonly string[]>;
-  /** The day relative dates count from, if not today. */
   today?: IsoDate;
 }
 
-/** For when names aren't to hand: accounts and categories are then known only by id. */
 export const NO_NAMES: QueryNames = { accounts: new Map(), categories: new Map(), schedules: new Map() };
 
 const tidy = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -56,7 +48,6 @@ function matchesText(texts: readonly string[], operator: QueryOperator, value: s
         return fuzzyIncludes(text, value);
     }
   };
-  // Negative ones hold when no text matches.
   return (operator === '!=' || operator === '!~') !== texts.some(test);
 }
 
@@ -77,7 +68,6 @@ function compareOrdered<T extends QueryValue>(actual: T, operator: QueryOperator
   }
 }
 
-/** How a date compares with the days a date in a query covers: one day, or a few for a relative one. */
 function inRange(date: IsoDate, operator: QueryOperator, range: { from: IsoDate; to: IsoDate }): boolean {
   switch (operator) {
     case '<':
@@ -95,7 +85,6 @@ function inRange(date: IsoDate, operator: QueryOperator, range: { from: IsoDate;
   }
 }
 
-/** The payee, the name a transfer came with, and any split part's own payee. */
 const payees = (item: Searchable) => [
   item.payee,
   ...(item.originalPayee === undefined ? [] : [item.originalPayee]),
@@ -130,13 +119,11 @@ const matchesMonth = (date: IsoDate, operator: QueryOperator, value: string, nam
 
 type Compare = (item: Searchable, operator: QueryOperator, value: QueryValue, names: QueryNames) => boolean;
 
-/** Compares one of a transaction's texts, or several. The value for a text field is always a string. */
 const comparingText =
   (textsOf: (item: Searchable, names: QueryNames) => readonly string[]): Compare =>
   (item, operator, value, names) =>
     matchesText(textsOf(item, names), operator, value as string);
 
-/** How each field is compared. The parser has checked that the value is of the field's kind. */
 const COMPARES: Record<QueryField, Compare> = {
   payee: comparingText(payees),
   memo: comparingText((item) => [item.memo]),
@@ -144,7 +131,6 @@ const COMPARES: Record<QueryField, Compare> = {
   text: comparingText((item) => [...payees(item), item.memo]),
   tag: comparingText((item) => item.tags ?? []),
   'payee.tag': comparingText((item, names) => payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? [])),
-  // By name, or by id, as a rule for a deleted account has it.
   account: comparingText((item, names) => [names.accounts.get(item.accountId) ?? item.accountId]),
   schedule: (item, operator, value, names) => matchesSchedule(item.recurringId ?? null, operator, value as string, names),
   category: (item, operator, value, names) => matchesCategory(item, operator, value as string, names),
@@ -157,7 +143,6 @@ const COMPARES: Record<QueryField, Compare> = {
   split: (item, operator, value) => compareOrdered((item.splits ?? []).length > 0, operator, value as boolean),
 };
 
-/** Whether a transaction matches a query. No query matches everything. */
 export function matchesQuery(query: QueryNode | null, item: Searchable, names: QueryNames): boolean {
   if (query === null) return true;
   switch (query.type) {
@@ -178,10 +163,6 @@ export function matchesQuery(query: QueryNode | null, item: Searchable, names: Q
 
 const parsedQueries = new Map<string, QueryNode | null>();
 
-/**
- * Whether a transaction matches a query written out, as rules and schedules
- * keep them. Each is read once. One that's empty or doesn't read matches nothing.
- */
 export function matchesQueryText(text: string, item: Searchable, names: QueryNames = NO_NAMES): boolean {
   if (!parsedQueries.has(text)) {
     const parsed = parseQuery(text);

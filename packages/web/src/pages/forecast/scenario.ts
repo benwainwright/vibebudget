@@ -12,7 +12,6 @@ import {
   type ScenarioPayment,
 } from '@budget/core';
 
-/** The budget a scenario is laid over, as the server gives it. */
 export interface Base {
   today: IsoDate;
   budget: BudgetInput;
@@ -21,7 +20,6 @@ export interface Base {
 
 export const isIncome = (schedule: Pick<RecurringTransaction, 'amount' | 'isSalary'>) => (schedule.amount ?? 0) > 0 || schedule.isSalary;
 
-/** A payment to fill in, for an amount of nothing until it's entered. */
 export const blankPayment = (fields: Partial<ScenarioPayment> & { date: IsoDate }): ScenarioPayment => ({
   id: crypto.randomUUID(),
   name: '',
@@ -35,12 +33,6 @@ export const blankPayment = (fields: Partial<ScenarioPayment> & { date: IsoDate 
   ...fields,
 });
 
-/**
- * What stands in for one of the budget's schedules from a payment on: just the
- * same, until it's changed. A payment moved just once starts it from the day
- * it's usually due, as the ones after would otherwise move too, unless that's
- * in another month or gone by.
- */
 export const standIn = (schedule: RecurringTransaction, { date, due }: PaymentChange, today: IsoDate): ScenarioPayment =>
   blankPayment({
     name: schedule.name,
@@ -53,19 +45,10 @@ export const standIn = (schedule: RecurringTransaction, { date, due }: PaymentCh
     recurringId: schedule.id,
   });
 
-/**
- * A payment out of a category in a month.
- *
- * - `real`: one of the budget's schedules, as it is.
- * - `stopping`: one that's still there this month, but stops or changes later.
- * - `stopped`: one that isn't there any more.
- * - `own`: one the scenario adds, or puts in place of a schedule.
- */
 export type CellPayment = { payments: PaymentChange[] } & (
   { kind: 'real' | 'stopping' | 'stopped'; schedule: RecurringTransaction } | { kind: 'own'; payment: ScenarioPayment }
 );
 
-/** The payments that make up a category's month, or with null, of those not in a category. */
 export function cellPayments(
   base: Base,
   overlay: ScenarioOverlay,
@@ -88,7 +71,6 @@ export function cellPayments(
       if (!overlay.stopped.some((stop) => stop.recurringId === schedule.id)) return [{ kind: 'real', schedule, payments: usual }];
       const left = now(schedule.id);
       if (left.length > 0) return [{ kind: 'stopping', schedule, payments: left }];
-      // What took its place this month is listed instead.
       return own.some(({ payment }) => payment.recurringId === schedule.id) ? [] : [{ kind: 'stopped', schedule, payments: usual }];
     });
   return [...real, ...own];

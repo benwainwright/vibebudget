@@ -75,7 +75,6 @@ describe('import and export', () => {
     await waitFor(() => {
       expect(importButton).toBeDisabled();
     });
-    // The field is empty again too, so the same file can be chosen once more.
     expect(document.querySelector<HTMLInputElement>('input[type="file"]')?.files).toHaveLength(0);
   });
 

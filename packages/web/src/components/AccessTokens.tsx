@@ -10,7 +10,6 @@ import { Muted, TextField } from '../ui.tsx';
 
 const KEY = ['access-tokens'];
 
-/** One token: what it's for, what it can do, and when it was last used. */
 function TokenRow({ token, onRevoke }: { token: AccessToken; onRevoke: () => void }) {
   return (
     <Flex justify="space-between" align="center" gap={12} wrap role="listitem" aria-label={token.name}>
@@ -39,10 +38,6 @@ function TokenRow({ token, onRevoke }: { token: AccessToken; onRevoke: () => voi
   );
 }
 
-/**
- * Tokens that let a program or script use the app's API, such as one
- * checking balances against a bank statement. Each is shown only once.
- */
 export function AccessTokens() {
   const queryClient = useQueryClient();
   const tokens = useQuery({ queryKey: KEY, queryFn: () => unwrap(client['access-tokens'].$get()) });

@@ -8,17 +8,14 @@ import { likelyNeed } from './likely-need.ts';
 import { isSnoozed, ruleFrom, targetIn } from './target-in.ts';
 import type { BudgetInput } from './types.ts';
 
-/** The month a budget is worked out for, and what's known of it. */
 export interface MonthView {
   input: BudgetInput;
   month: Month;
-  /** The month today is in. */
   current: Month;
   ledger: Ledger;
   balances: MonthBalances;
 }
 
-/** What the target needs of a month still to come, once the months before it have been given what they ask for. */
 function likelyTarget({ input, month, current, ledger, balances }: MonthView, categoryId: string, rule: TargetRule | null): Minor | null {
   if (rule === null || month <= current || isShortTarget(rule)) return null;
   return likelyNeed(input, categoryId, month, current, {
@@ -60,7 +57,6 @@ function targetFields(view: MonthView, categoryId: string, set: CategoryTarget |
   };
 }
 
-/** A category as the budget shows it, before its scheduled payments are added. */
 export function categoryLine(view: MonthView, { id, name, hidden }: Category): BudgetCategoryLine {
   const { input, month, current, ledger, balances } = view;
   const available = balances.available.get(id) as Minor;

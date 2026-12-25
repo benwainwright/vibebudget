@@ -4,8 +4,6 @@ import { App } from './pages/app.ts';
 import { API_URL } from '../playwright.config.ts';
 import { Api, MONTH, pounds } from './support.ts';
 
-// Exporting everything and importing it again, Monzo pots in the sidebar,
-// and searching payees.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -118,7 +116,6 @@ test('stops suggesting payees said not to be the same, or only the one left out'
   await payees.notTheSame('Greenway', 'Greenways');
   await expect(payees.suggestion('Greenway')).not.toContainText('Greenways');
   await expect(payees.suggestion('Greenway')).toContainText('Greenway Ltd');
-  // Remembered, not only taken off the page.
   await app.reload();
   await payees.checkForDuplicates();
   await expect(payees.suggestion('Greenway')).toContainText('Greenway Ltd');
@@ -135,7 +132,6 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   await expect(shell.heading('Holiday')).toBeVisible();
   await expect(pot.balance).toHaveText('£100.00');
   await expect(app.page.getByText('No part of the budget is kept in this pot.')).toBeVisible();
-  // The move into it from the account, a transfer in both.
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveValue('Transfer: Monzo Current Account ••1234');
 });
@@ -156,7 +152,6 @@ test('shows a day’s moves in and out of a pot as one entry, unless that’s tu
   await expect(pot.transaction('Transfer').first()).toBeVisible();
   await app.transactions.collapseTransfers.click();
   await expect(app.transactions.collapsedTransfers).toHaveCount(1);
-  // Taken back, for the tests after this one.
   for (const { id } of moves) await api.call('DELETE', `/transactions/${id}`);
   await app.reload();
   await expect(app.transactions.collapsedTransfers).toHaveCount(0);
@@ -165,21 +160,18 @@ test('shows a day’s moves in and out of a pot as one entry, unless that’s tu
 test('counts money put in a pot as spent, once you choose what on', async () => {
   const { shell, pot, page } = app;
   const { Investments: invest } = await api.categories({ Saving: ['Investments'] });
-  // The page has the categories from before.
   await page.reload();
   await shell.pot('Holiday').click();
   await page.getByLabel('Money put in here is spent').click();
   await page.getByLabel('Spent on').click();
   await page.getByTitle('Investments', { exact: true }).last().click();
   await expect(page.getByText('This pot is outside the budget')).toBeVisible();
-  // What was in the pot already is spent, and the pot's own ledger is unchanged.
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   const spent = async () =>
     (await api.call<{ activity: number; groups: { categories: { id: string; activity: number }[] }[] }>('GET', `/budget/${MONTH}`)).groups
       .flatMap((group) => group.categories)
       .find((category) => category.id === invest)?.activity;
   await expect.poll(spent).toBe(pounds(-100));
-  // Put back, for the tests after this one.
   await page.getByLabel('Money put in here is spent').click();
   await expect(page.getByText('No part of the budget is kept in this pot.')).toBeVisible();
   await expect.poll(spent).toBe(0);
@@ -197,7 +189,6 @@ test('hides a pot from the sidebar', async () => {
 
 test('leaves a pot’s minimum in it, keeping the rest of what would come out', async () => {
   const { budget, potSettings, shell } = app;
-  // Groceries has £46 left, so Holiday's £100 would come down to £46.
   await api.assign(groceries, 50);
   await shell.go('Budget');
   await budget.keepInPot('Everyday', 'Holiday');

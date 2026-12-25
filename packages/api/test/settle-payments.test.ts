@@ -8,7 +8,6 @@ let bills: string;
 let fun: string;
 let gym: string;
 
-// Today is 14 December 2026; the gym was due on the 1st.
 beforeEach(async () => {
   t = await createTestApp();
   accountId = (await t.call('POST', '/accounts', { name: 'Current', type: 'current' })).body.id;
@@ -69,7 +68,6 @@ describe('dismissing an overdue payment', () => {
 describe('matching an overdue payment to a transaction', () => {
   it('offers what could be it, likeliest first', async () => {
     await spend('Landlord', -3500, '2026-12-01');
-    // Already pays something else scheduled.
     await schedule({ name: 'Rent', query: 'payee = "Landlord"', categoryId: null });
     await spend('Coffee', -300, '2026-12-02');
     await spend('PURE GYM LTD', -3700, '2026-12-05');
@@ -89,7 +87,6 @@ describe('matching an overdue payment to a transaction', () => {
 
   it('offers one the schedule recognised but that came too late to count', async () => {
     const late = await spend('Gym', -3500, '2026-12-12');
-    // One that pays another of its dates isn't offered.
     await spend('Gym', -3500, '2026-11-03');
     await t.call('PATCH', `/recurring/${gym}`, { query: 'payee = "Gym"' });
     expect(await summary()).toMatchObject({ matched: 2 });
@@ -97,7 +94,6 @@ describe('matching an overdue payment to a transaction', () => {
     expect((await options()).map((option: { id: string }) => option.id)).toEqual([late]);
     await settle(late);
     expect(await overdue()).toEqual([]);
-    // Undone, the schedule still recognises it.
     await undo();
     expect(await overdue()).toEqual(['2026-12-01']);
     expect(await transaction(late)).toMatchObject({ recurringId: gym });
@@ -108,7 +104,6 @@ describe('matching an overdue payment to a transaction', () => {
     expect((await settle(paid)).status).toBe(200);
     expect(await overdue()).toEqual([]);
     expect(await transaction(paid)).toMatchObject({ recurringId: gym, categoryId: bills });
-    // Last seen is when it was paid; what's next follows from when it was due.
     const matched = {
       matched: 1,
       lastDate: '2026-12-12',
@@ -118,7 +113,6 @@ describe('matching an overdue payment to a transaction', () => {
     };
     expect(await summary()).toMatchObject(matched);
 
-    // Changing the schedule looks for its transactions again, and applying rules sets categories; the match stays.
     await t.call('PATCH', `/recurring/${gym}`, { query: 'payee = "The gym"' });
     await t.call('POST', '/rules', { name: 'Gym', query: 'payee ~ gym', categoryId: fun });
     await t.call('POST', '/rules/apply');
@@ -137,7 +131,6 @@ describe('matching an overdue payment to a transaction', () => {
 
     const plain = await schedule({ name: 'Plain', query: 'payee = "Plain"' });
     const other = await spend('Other', -3500, '2026-12-02');
-    // The one already matched to the gym isn't offered again.
     expect(payees(await options(plain))).toEqual(['Other']);
     await settle(other, '2026-12-01', plain);
     expect(await transaction(other)).toMatchObject({ recurringId: plain, categoryId: null });

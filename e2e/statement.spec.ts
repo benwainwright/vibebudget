@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// Filling gaps in a Monzo account from the export Monzo's app makes.
 let app: App;
 let api: Api;
 let name: string;

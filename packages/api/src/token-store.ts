@@ -1,17 +1,13 @@
 import { Seal } from './seal.ts';
 
-/** OAuth tokens for one bank link. */
 export interface OAuthTokens {
   accessToken: string;
   refreshToken: string;
-  /** When the access token expires, in milliseconds since the epoch. */
   expiresAt: number;
-  /** Monzo's id for the user who approved access. */
   userId: string;
 }
 
 export interface TokenStore {
-  /** The link's tokens, or null if there are none (or they can no longer be read). */
   load(linkId: string): Promise<OAuthTokens | null>;
   save(linkId: string, tokens: OAuthTokens): Promise<void>;
 }
@@ -21,12 +17,6 @@ interface TokenRepository {
   saveBankToken(linkId: string, encrypted: string): Promise<void>;
 }
 
-/**
- * Keeps OAuth tokens in the database encrypted with AES-256-GCM, using a key
- * derived from AUTH_SECRET, so a copy of the database alone can't read your
- * bank. Changing AUTH_SECRET makes stored tokens unreadable: Monzo then asks
- * to be reconnected.
- */
 export class EncryptedTokenStore implements TokenStore {
   private readonly seal: Seal;
 

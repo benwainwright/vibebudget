@@ -5,7 +5,6 @@ import { pairingRoutes, pendingPairingRoutes } from './pairing.ts';
 import { payeeRoutes } from './payees.ts';
 import { pendingRoutes } from './pending.ts';
 
-/** Transactions, tags, payees and pending payments. */
 export function transactionsRoutes(context: AppContext) {
   return new Hono()
     .route('/', editRoutes(context))

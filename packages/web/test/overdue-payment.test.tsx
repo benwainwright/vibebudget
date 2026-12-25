@@ -49,7 +49,6 @@ function setup(extra: Record<string, unknown> = {}, payment = gym) {
 
 const open = async () => {
   const { user } = renderApp('/');
-  // Only the overdue one can be settled.
   await user.click(await screen.findByRole('button', { name: /^Match or dismiss/ }));
   return { user, drawer: await screen.findByRole('dialog', { name: 'Overdue: Gym' }) };
 };

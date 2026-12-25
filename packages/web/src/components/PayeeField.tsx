@@ -3,7 +3,6 @@ import { AutoComplete } from 'antd';
 import { usePayees } from '../queries.ts';
 import { Field, type FieldProps } from '../ui.tsx';
 
-/** A payee, suggesting the ones already in use but transfers' own, most used first, that contain what's typed. */
 export function PayeeField({
   value,
   onChange,

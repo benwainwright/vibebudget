@@ -3,10 +3,8 @@ import type { PotSyncResult } from '../pot-sync/index.ts';
 import type { AutoBudgetOutcome, AutoBudgetRunRecord, AutoBudgetTrigger } from './types.ts';
 
 const RUN_TIMEOUT_MINUTES = 5;
-/** A run that hasn't finished after this long has stopped: the function running it timed out. */
 export const RUN_TIMEOUT_MS = RUN_TIMEOUT_MINUTES * MS_PER_MINUTE;
 
-/** What the pot sync did, naming the pots money moved between. */
 export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetOutcome['pots'] {
   if ('error' in result) return { moves: [], error: result.error };
   if (!result.live) return null;
@@ -15,7 +13,6 @@ export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetO
   return { moves: result.made.map((made) => ({ name: name(made.potId), amount: made.amount, error: made.error })), error: null };
 }
 
-/** A run as the database keeps it. */
 export interface SavedRun {
   id: string;
   trigger: unknown;
@@ -36,7 +33,6 @@ function statusOf(run: SavedRun, now: Date): AutoBudgetRunRecord['status'] {
   return run.finishedAt === null ? 'running' : 'done';
 }
 
-/** A saved run as the app shows it: one that never finished has stopped, once it's had long enough. */
 export function runRecord(run: SavedRun, now: Date): AutoBudgetRunRecord {
   return {
     id: run.id,

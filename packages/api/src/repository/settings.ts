@@ -3,7 +3,6 @@ import { eq, sql, and } from 'drizzle-orm';
 import { type DashboardLayout, DASHBOARD_SECTIONS, type DashboardSection } from '@budget/core';
 import type { Database } from '../db/client.ts';
 
-/** Settings, and locks, which are kept with them. */
 export class SettingsStore {
   constructor(private readonly db: Database) {}
 
@@ -16,7 +15,6 @@ export class SettingsStore {
     await this.db.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
   }
 
-  /** How the home page is laid out: as saved, with any section added since put at the end. */
   async dashboardLayout(): Promise<DashboardLayout> {
     const saved = await this.getSetting<DashboardLayout>('dashboard');
     if (!saved) return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
@@ -35,10 +33,6 @@ export class SettingsStore {
     return this.dashboardLayout();
   }
 
-  /**
-   * Takes a lock that lasts until `until`, unless someone else holds one that
-   * hasn't run out. True if it's now ours.
-   */
   async claimLock(key: string, token: string, now: string, until: string): Promise<boolean> {
     const claimed = await this.db
       .insert(schema.settings)
@@ -52,7 +46,6 @@ export class SettingsStore {
     return claimed.length > 0;
   }
 
-  /** Lets go of a lock, if it's still ours. */
   async releaseLock(key: string, token: string): Promise<void> {
     await this.db.delete(schema.settings).where(and(eq(schema.settings.key, key), sql`${schema.settings.value}->>'token' = ${token}`));
   }

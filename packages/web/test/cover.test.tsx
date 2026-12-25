@@ -20,7 +20,6 @@ const line = (id: string, name: string, available: number, extra: Record<string,
   ...extra,
 });
 
-/** A budget of these categories, in groups of the sizes given. */
 const budget = (readyToAssign: number, lines: ReturnType<typeof line>[], sizes: Record<string, number>) => {
   const left = [...lines];
   return {
@@ -77,7 +76,6 @@ function setup(
 ) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
-  // Moves change what the budget says next time, as the server's would.
   const state = { readyToAssign, lines: lines.map((one) => ({ ...one })) };
   return mockApi({
     'GET /api/accounts': [],
@@ -111,7 +109,6 @@ describe('covering a category from the home page', () => {
     expect(await screen.findByRole('heading', { name: 'Cover Food' })).toBeInTheDocument();
     expect(screen.getByTestId('cover-need')).toHaveTextContent('Food has spent £15.00 more than it had.');
     expect(screen.getByLabelText('Amount to move')).toHaveValue('15.00');
-    // Only categories with money to give, hidden ones too, in their groups.
     const list = screen.getByRole('list', { name: 'Take it from' });
     expect(
       within(list)
@@ -124,7 +121,6 @@ describe('covering a category from the home page', () => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'food', amount: 1500 });
     });
     expect(await screen.findByText('Moved £15.00 from Rent to Food')).toBeInTheDocument();
-    // Covered, so back home.
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -138,11 +134,9 @@ describe('covering a category from the home page', () => {
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toMatchObject({ fromCategoryId: 'fun', amount: 1000 });
     });
-    // £5 still to go, from Ready to Assign.
     expect(await screen.findByTestId('cover-need')).toHaveTextContent('Food has spent £5.00 more than it had.');
     const amount = screen.getByLabelText('Amount to move');
     expect(amount).toHaveValue('5.00');
-    // Something that isn't an amount can't be moved.
     await user.clear(amount);
     await user.type(amount, 'lots');
     expect(screen.getByRole('button', { name: 'Take it from Ready to Assign' })).toBeDisabled();
@@ -179,9 +173,7 @@ describe('covering a category from the home page', () => {
     const bills = due('house', bill('Water', '2026-12-20', 1000), bill('Rent', '2026-12-28', 2000));
     expect(billRisk(5000, 1000, undefined)).toBeNull();
     expect(billRisk(5000, 2000, bills)).toEqual({ needed: 3000, spare: 2000, short: 0, atRisk: undefined });
-    // £25 left pays the water but not all the rent.
     expect(billRisk(5000, 2500, bills)).toMatchObject({ short: 500, atRisk: { name: 'Rent' } });
-    // Asking for more than it has takes all of it, and the first bill goes short.
     expect(billRisk(5000, 9000, bills)).toMatchObject({ short: 3000, atRisk: { name: 'Water' } });
   });
 
@@ -201,7 +193,6 @@ describe('covering a category from the home page', () => {
     expect(car).not.toHaveClass('picker-option-risk');
     expect(screen.getByRole('button', { name: 'Take it from Fun' })).not.toHaveAccessibleDescription();
     expect(screen.getByRole('button', { name: 'Take it from Ready to Assign' })).not.toHaveAccessibleDescription();
-    // A smaller amount leaves enough for the rent.
     const amount = screen.getByLabelText('Amount to move');
     await user.clear(amount);
     await user.type(amount, '10');
@@ -230,7 +221,6 @@ describe('covering a category from the home page', () => {
       within(list)
         .getAllByRole('listitem')
         .map((item) => item.querySelector('button')?.getAttribute('aria-label')?.slice(13));
-    // Food's own group stays on top, though the pub's tab is at risk.
     expect(order()).toEqual(['Games', 'Pub', 'Ready to Assign', 'Trip', 'Gift', 'Rent', 'Tax']);
     expect([...list.querySelectorAll('.picker-group')].map((heading) => heading.textContent)).toEqual([
       'Everyday',
@@ -239,7 +229,6 @@ describe('covering a category from the home page', () => {
       'Others',
       'Bills',
     ]);
-    // Taking less puts no bill in Bills at risk, so it goes back to its place.
     const amount = screen.getByLabelText('Amount to move');
     await user.clear(amount);
     await user.type(amount, '5');

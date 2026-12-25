@@ -5,12 +5,9 @@ describe('text that’s nearly right', () => {
   it('counts two letters swapped as one typo, but not two that only look it', () => {
     expect(fuzzyIncludes('netflix', 'nteflix')).toBe(true);
     expect(fuzzyIncludes('My Netflix', 'netfilx')).toBe(true);
-    // The first letters are swapped in one word, but in the other only one of the two is there.
     expect(fuzzyIncludes('netflix', 'ntaflix')).toBe(false);
     expect(fuzzyIncludes('netflix', 'aneflix')).toBe(false);
-    // Two swaps are two typos, one too many.
     expect(fuzzyIncludes('netflix', 'ntefilx')).toBe(false);
-    // The last letter counts too.
     expect(fuzzyIncludes('spotify', 'spotxfy')).toBe(true);
     expect(fuzzyIncludes('spotify', 'sbotyfi')).toBe(false);
   });
@@ -25,7 +22,6 @@ describe('text that’s nearly right', () => {
     expect(payeesAlike('Tesco', '')).toBe(false);
     expect(payeesAlike('Tesco', 'te')).toBe(false);
     expect(payeesAlike('TfL', 'TFL TRAVEL')).toBe(true);
-    // Scraps of two letters in common say nothing.
     expect(payeesAlike('Go Ape', 'GO SPORT')).toBe(false);
   });
 });

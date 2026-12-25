@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// Accounts kept by hand and linked to Monzo: adding, editing, hiding,
-// matching the bank's balance, unlinking, combining and deleting.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -76,7 +74,6 @@ test('matches the bank’s balance when the app’s differs', async () => {
   const [linked] = await api.linkMonzo();
   await app.reload();
   await expect(accounts.account(MONZO)).toContainText('£1,207.90');
-  // Deleting one of the bank's transactions leaves the app short of what the bank says.
   await transactions.goto(linked);
   await transactions.delete('Grocer & Co');
   await expect(transactions.transaction('Grocer & Co')).toHaveCount(0);

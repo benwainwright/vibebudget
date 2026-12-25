@@ -6,12 +6,10 @@ import { client, unwrap } from '../api.ts';
 import { formatDate } from '../format.ts';
 import { Amount } from '../ui.tsx';
 
-/** Shows which saved transactions a query would match, so you can check it before saving. */
 export function MatchPreview({ query }: { query: string }) {
   const preview = useMutation({
     mutationFn: (input: string) => unwrap(client.rules.preview.$post({ json: { query: input } })),
   });
-  // Once the query changes, what the last one matched says nothing about it.
   const result = preview.variables === query ? preview.data : undefined;
 
   return (
@@ -47,7 +45,6 @@ export function MatchPreview({ query }: { query: string }) {
           dataSource={result.examples}
           columns={[
             { key: 'date', render: (_, transaction) => formatDate(transaction.date) },
-            // The name a query for a rule would go by, for a transfer too.
             { key: 'payee', render: (_, transaction) => originalPayee(transaction) },
             { key: 'amount', align: 'right', render: (_, transaction) => <Amount value={transaction.amount} /> },
           ]}

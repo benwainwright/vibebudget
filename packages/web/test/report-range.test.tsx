@@ -37,7 +37,6 @@ describe('report ranges', () => {
     expect(read('range=nonsense').preset).toBe('12');
     expect(read('from=2026-11-01&to=2026-11-30').preset).toBe('last-month');
     expect(read('from=2026-11-03&to=2026-11-09')).toEqual({ from: '2026-11-03', to: '2026-11-09', preset: null });
-    // Days the wrong way round, or not days, are left for the default.
     expect(read('from=2026-11-09&to=2026-11-03').preset).toBe('12');
     expect(read('from=soon&to=2026-11-03').preset).toBe('12');
   });
@@ -61,7 +60,6 @@ describe('the reports’ dates', () => {
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(before.from);
     });
-    // A year back is last year.
     expect(within(screen.getByLabelText('Dates shown').closest('.ant-select') as HTMLElement).getByText('Last year')).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /Spending by payee/ }));
@@ -88,12 +86,10 @@ describe('the reports’ dates', () => {
     await screen.findByText('No spending or income between these dates.');
     expect(screen.getByText('Your own dates')).toBeInTheDocument();
     expect(api.sent('GET', '/api/reports/spending').map((request) => request.query.toString())).toContain('from=2026-11-03&to=2026-11-09');
-    // Choosing your own again changes nothing.
     const asked = api.sent('GET', '/api/reports/spending').length;
     await choose(user, document.body, 'Dates shown', 'Your own dates');
     expect(api.sent('GET', '/api/reports/spending')).toHaveLength(asked);
 
-    // Typed into the calendar's two ends.
     const [start, end] = screen.getAllByPlaceholderText(/date/i) as [HTMLElement, HTMLElement];
     await user.clear(start);
     await user.type(start, '1 Nov 2026{Enter}');

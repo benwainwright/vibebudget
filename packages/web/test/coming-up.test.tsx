@@ -77,7 +77,6 @@ describe('everything coming up', () => {
       expect(asked(api).at(-1)).toEqual(['2027-02-01', '2027-03-22']);
     });
     expect(screen.getByTitle('Your own dates')).toBeInTheDocument();
-    // Picking what's already picked changes nothing.
     await choose(user, container, 'Show', 'Your own dates');
     expect(screen.getByLabelText('From')).toHaveValue('2027-02-01');
     await choose(user, container, 'Show', 'Next week');

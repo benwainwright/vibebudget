@@ -7,20 +7,14 @@ import { describeTarget } from '../../components/TargetEditor.tsx';
 import { formatDate, parseMoneyInput } from '../../format.ts';
 import { Muted, SwitchField, TextField } from '../../ui.tsx';
 
-/** A payment or income of a scenario being added or changed. */
 export interface EditedPayment {
   kind: 'income' | 'recurring' | 'one-off';
-  /** What the form starts from. An amount of nothing is one still to enter. */
   payment: ScenarioPayment;
-  /** The budget's schedule it stands in for, if it does. */
   replaces: RecurringTransaction | null;
-  /** The month it was opened from, if it was. */
   month: Month | null;
-  /** The target of the category it's in, if it has one and the payment is new to it. */
   target: { rule: TargetRule; short: boolean } | null;
 }
 
-/** How much, how often and what for: a payment that's only in the scenario, so it has nothing to recognise it by. */
 export function ScenarioPaymentForm({
   edited,
   today,

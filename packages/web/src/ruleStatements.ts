@@ -17,10 +17,6 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 const ownFirst = <T extends { id: string }>(list: readonly T[], own: string | null | undefined) =>
   [...list].sort((a, b) => Number(b.id === own) - Number(a.id === own));
 
-/**
- * A rule written as `set … where …`, naming its category and accounts as
- * they're called now; one that's gone keeps its id.
- */
 export function statementOf(rule: RuleAction, categories: readonly Category[], accounts: readonly Account[]): string {
   const set: RuleStatement['set'] = {};
   if (rule.categoryId === TRANSFER_CATEGORY_ID && rule.transferAccountId) {
@@ -32,10 +28,6 @@ export function statementOf(rule: RuleAction, categories: readonly Category[], a
   return formatRuleStatement({ set, where: rule.query });
 }
 
-/**
- * What a rule written as `set … where …` does, with its category and account found by name, or what's wrong with it.
- * Several can share a name, so one that still has the name of the rule's own, `was`, stays that one.
- */
 export function readStatement(
   text: string,
   categories: readonly Category[],

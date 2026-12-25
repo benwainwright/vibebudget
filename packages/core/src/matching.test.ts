@@ -34,7 +34,6 @@ describe('schedules', () => {
   it('lists the dates a schedule falls on, keeping month ends steady', () => {
     const monthly = { frequency: 'monthly' as const, anchorDate: '2026-01-31' };
     expect(occurrences(monthly, '2026-02-01', '2026-05-31')).toEqual(['2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31']);
-    // Long after the anchor, and before it.
     expect(occurrences(monthly, '2033-06-01', '2033-07-31')).toEqual(['2033-06-30', '2033-07-31']);
     expect(occurrences(monthly, '2025-11-01', '2025-11-30')).toEqual(['2025-11-30']);
     expect(occurrences({ frequency: 'weekly', anchorDate: '2026-12-01' }, '2026-12-01', '2026-12-20')).toEqual([
@@ -65,18 +64,15 @@ describe('schedules', () => {
     expect(nextDue({ frequency: 'monthly', anchorDate: null }, null)).toBeNull();
     expect(nextDue({ frequency: 'monthly', anchorDate: null }, '2026-12-03')).toBe('2027-01-03');
     expect(nextDue({ frequency: 'monthly', anchorDate: '2026-10-01' }, null)).toBe('2026-10-01');
-    // Paid a few days late, the series still follows its calendar.
     expect(nextDue({ frequency: 'monthly', anchorDate: '2026-10-01' }, '2026-12-03')).toBe('2027-01-01');
   });
 
   it('follows on from a next payment that isn’t one period after the first', () => {
-    // Paid late on 20 Nov after bouncing; back on the 15th from December.
     const late = { frequency: 'monthly' as const, anchorDate: '2026-11-20', nextDate: '2026-12-15' };
     expect(occurrences(late, '2026-11-01', '2027-02-28')).toEqual(['2026-11-20', '2026-12-15', '2027-01-15', '2027-02-15']);
     expect(occurrences(late, '2027-01-01', '2027-01-31')).toEqual(['2027-01-15']);
     expect(nextDue(late, '2026-11-20')).toBe('2026-12-15');
     expect(nextDue(late, null)).toBe('2026-11-20');
-    // A next date that isn't after the first is ignored.
     expect(occurrences({ ...late, nextDate: '2026-11-01' }, '2026-11-01', '2026-12-31')).toEqual(['2026-11-20', '2026-12-20']);
     const base = { name: 'Rent', frequency: 'monthly', query: 'account = a' };
     expect(recurringSchema.safeParse({ ...base, anchorDate: '2026-11-20', nextDate: '2026-12-15' }).success).toBe(true);
@@ -104,7 +100,6 @@ describe('schedules', () => {
 
 describe('addPeriod', () => {
   it('steps by weeks, months, quarters and years, clamping month ends', () => {
-    // (One-offs have no next period; see nextDue.)
     expect(addPeriod('2026-12-28', 'weekly')).toBe('2027-01-04');
     expect(addPeriod('2026-12-28', 'fortnightly')).toBe('2027-01-11');
     expect(addPeriod('2027-01-31', 'monthly')).toBe('2027-02-28');
@@ -120,7 +115,6 @@ describe('custom repeats', () => {
     expect(addPeriod('2026-12-11', 'every 10 days')).toBe('2026-12-21');
     expect(addPeriod('2026-12-31', 'every 2 months')).toBe('2027-02-28');
     expect(addPeriod('2026-12-11', 'every 2 years')).toBe('2028-12-11');
-    // Twice in a month when it fits.
     expect(occurrences({ frequency: 'every 4 weeks', anchorDate: '2026-12-11' }, '2027-04-01', '2027-04-30')).toEqual([
       '2027-04-02',
       '2027-04-30',
@@ -223,7 +217,6 @@ describe('automate', () => {
       recurringId: 'shop',
       transferAccountId: null,
     });
-    // A rule that only renames never sets a category.
     expect(automate(tx({ payee: 'TESCO STORES 123' }), [rename], [])).toEqual({
       payee: 'Tesco',
       memo: null,
@@ -263,11 +256,9 @@ describe('automate', () => {
       recurringId: 'weekly',
       transferAccountId: null,
     });
-    // A category goes by the new memo, or the bank's with either name.
     for (const query of ['memo = "Milk run"', 'memo ~ ref', 'payee = "Corner shop" and memo ~ ref', 'payee ~ londis and memo ~ ref']) {
       expect(automate(londis1, [...rules, memo('c', query, null, { categoryId: 'food' })], []).categoryId).toBe('food');
     }
-    // Blank clears it.
     expect(automate(londis1, [memo('clear', 'memo ~ ref', '')], [])).toMatchObject({ payee: null, memo: '' });
   });
 
@@ -319,14 +310,12 @@ describe('automate', () => {
       to: '2026-02-01',
     });
     expect(dateBounds('date = 2026-05-05 and date != 2026-05-06 and amount > 3')).toEqual({ from: '2026-05-05', to: '2026-05-05' });
-    // Not every match has to meet a limit inside or or not, nor can a query that doesn't read.
     expect(dateBounds('payee ~ a or date >= 2026-01-01')).toEqual({ from: null, to: null });
     expect(dateBounds('not date >= 2026-01-01')).toEqual({ from: null, to: null });
     expect(dateBounds('payee =')).toEqual({ from: null, to: null });
     expect(dateBounds('')).toEqual({ from: null, to: null });
     expect(boundedQuery('payee ~ a', '2026-01-01', '2026-02-01')).toBe('payee ~ a and date >= 2026-01-01 and date <= 2026-02-01');
     expect(boundedQuery('payee ~ a or payee ~ b', null, '2026-02-01')).toBe('(payee ~ a or payee ~ b) and date <= 2026-02-01');
-    // An order says nothing about what matches, and dates can't follow it.
     expect(boundedQuery('payee ~ a order by amount desc', null, '2026-02-01')).toBe('payee ~ a and date <= 2026-02-01');
     expect(boundedQuery('order by amount', null, '2026-02-01')).toBe('date <= 2026-02-01');
     expect(boundedQuery('payee =', '2026-01-01', null)).toBe('(payee =) and date >= 2026-01-01');

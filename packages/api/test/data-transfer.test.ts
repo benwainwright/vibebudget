@@ -74,7 +74,6 @@ describe('exporting and importing', () => {
       tables: Record<string, unknown[]> & { accounts: unknown[] };
     };
     expect(file).toMatchObject({ format: EXPORT_FORMAT, version: EXPORT_VERSION });
-    // The bank account, its three pots, and the cash.
     expect(file.tables.accounts).toHaveLength(5);
     expect(file.tables.accounts.every((account) => (account as { bankLinkId: unknown }).bankLinkId === null)).toBe(true);
 
@@ -87,9 +86,7 @@ describe('exporting and importing', () => {
       tags: (await t.call('GET', '/tags')).body,
     };
 
-    // Something already here is replaced.
     await t.call('POST', '/groups', { name: 'Leftover' });
-    // Other settings come back as they were.
     const withOther = {
       ...file,
       tables: { ...file.tables, settings: [...(file.tables.settings ?? []), { key: 'other', value: { kept: true } }] },
@@ -100,7 +97,6 @@ describe('exporting and importing', () => {
 
     const accounts = (await t.call('GET', '/accounts')).body;
     expect(accounts.map(({ bank: _bank, ...account }: Record<string, unknown>) => account)).toEqual(before.accounts);
-    // The bank isn't linked here yet, but the account remembers syncing.
     expect(accounts.find((account: { id: string }) => account.id === bankAccount)).toMatchObject({
       bank: null,
       lastSyncedAt: '2026-12-14T12:00:00.000Z',
@@ -111,18 +107,14 @@ describe('exporting and importing', () => {
     expect((await t.call('GET', '/recurring')).body).toEqual(before.recurring);
     expect((await t.call('GET', '/tags')).body).toEqual(before.tags);
     expect((await t.call('GET', '/categories')).body.groups.map((g: { name: string }) => g.name)).toEqual(['Bills']);
-    // The transfer still has both sides.
     expect((await t.call('GET', `/transactions?accountId=${String(cash)}`)).body.items[0]).toMatchObject({
       amount: 2000,
       transferAccountId: bankAccount,
       categoryId: TRANSFER_CATEGORY_ID,
     });
-    // Pots don't move money from two copies at once.
     expect((await t.call('GET', '/pots')).body.settings.enabled).toBe(false);
     expect(await t.repository.settings.getSetting('other')).toEqual({ kept: true });
 
-    // Linking the same bank account again carries on from the export: nothing new, nothing twice,
-    // and the transaction deleted before the export stays deleted.
     t.setNow(new Date('2026-12-15T12:00:00Z'));
     expect(await linkMonzo(t)).toBe(bankAccount);
     expect((await t.call('GET', '/transactions')).body.items).toHaveLength(before.transactions.length);
@@ -152,7 +144,6 @@ describe('exporting and importing', () => {
       'This file is from a newer version of the app. Update this copy first.',
     );
     expect(await error('plain text', 'application/gzip')).toBe('The file couldn’t be unpacked. Choose the file the export made.');
-    // A row that doesn't fit changes nothing.
     await t.call('POST', '/groups', { name: 'Keep me' });
     const broken = { ...empty, tables: { categories: [{ id: 'c1', groupId: 'missing', name: 'Orphan' }] } };
     expect(await error(JSON.stringify(broken))).toMatch(/^The file couldn’t be imported, so nothing was changed: /);
@@ -179,7 +170,6 @@ describe('rules and schedules from before the query language', () => {
         { type: 'account', accountId: 'gone' },
       ])}::jsonb)`,
     );
-    // One whose dates already went into its query.
     await db.execute(
       sql`insert into recurring_transactions (id, name, frequency, sort_order, conditions, query) values ('s2', 'Gym', 'monthly', 1, ${legacy(
         [{ type: 'text', field: 'payee', operator: 'is', value: 'Gym' }],
@@ -203,18 +193,14 @@ describe('rules and schedules from before the query language', () => {
       payee: 'Barber',
       memo: null,
     });
-    // A deleted account is kept by its id.
     expect((await t.call('GET', '/recurring')).body[0].query).toBe('payee ~ landlord or ((day >= 28 or day <= 3) and account = gone)');
-    // Nothing is left to convert the second time.
     expect(await convertConditions(db)).toBe(0);
 
-    // An export from before has conditions and no query.
     const response = await t.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
     const file = (await response.json()) as { tables: Record<string, Record<string, unknown>[]> };
     const [rule] = file.tables.rules as [Record<string, unknown>];
     delete rule.query;
     rule.conditions = [{ type: 'text', field: 'memo', operator: 'is', value: 'Haircut' }];
-    // And schedules whose first and last dates were fields of their own.
     const [rent, gym, pool] = file.tables.recurringTransactions as [
       Record<string, unknown>,
       Record<string, unknown>,

@@ -10,7 +10,6 @@ import { DeleteButton } from './DeleteButton.tsx';
 import { potProblem, PotSelect } from './PotsPanel.tsx';
 import { FocusOnceOpen, SlideIn } from './SlideIn.tsx';
 
-/** What's being changed from the budget: a category, a group, a new one of either, or which categories are hidden. */
 export type Editing =
   | { kind: 'category'; category: Category }
   | { kind: 'group'; group: CategoryGroup }
@@ -18,7 +17,6 @@ export type Editing =
   | { kind: 'new-group' }
   | { kind: 'hidden' };
 
-/** A form that can't be saved without a name. Saving closes the panel it's in. */
 function NameForm({
   name,
   submit,
@@ -31,7 +29,6 @@ function NameForm({
   submit: string;
   onSubmit: (name: string) => void;
   onClose: () => void;
-  /** The button to delete it, for something already there. */
   remove?: ReactNode;
   children: ReactNode;
 }) {
@@ -57,7 +54,6 @@ function NameForm({
   );
 }
 
-/** Where a deleted category's (or group's) transactions and money go: another category, or nowhere. */
 function MoveToSelect({
   value,
   onChange,
@@ -101,7 +97,6 @@ function MoveToSelect({
   );
 }
 
-/** Deletes a category or group, first asking where its transactions and money should go. */
 function DeleteWithMove({
   label,
   warning,
@@ -131,7 +126,6 @@ function DeleteWithMove({
   );
 }
 
-/** Which pot holds the money of a category, or of a group's categories. Shown once there's an account that has pots. */
 function PotField({
   name,
   value,
@@ -140,14 +134,12 @@ function PotField({
 }: {
   name: string;
   value: string | null;
-  /** For a category, the pot it's in when it has none of its own. */
   groupPotId?: string | null;
   onChange: (potId: string | null) => void;
 }) {
   const status = usePots().data;
   if (!status?.settings.accountId) return null;
   const groupPot = status.pots.find((pot) => pot.id === groupPotId)?.name;
-  // Money a pot keeps back, beyond what its categories have, because the bank won't let it go below a minimum.
   const held = status.plan?.pots.find((pot) => pot.potId === value)?.keptByMinimum ?? 0;
   return (
     <Field
@@ -188,7 +180,6 @@ function CategoryForm({ category, data, edits, onClose }: FormProps & { category
       ...(hidden === category.hidden ? {} : { hidden }),
     };
     if (Object.keys(changes).length > 0) edits.updateCategory.mutate({ id: category.id, ...changes });
-    // It goes to the bottom of its new group.
     if (groupId !== category.groupId) {
       edits.moveCategory.mutate(moveAmongShown(data, category.id, [{ id: groupId, items: [category.id] }]));
     }
@@ -278,7 +269,6 @@ function NewForm({ onAdd, onClose }: { onAdd: (name: string) => void; onClose: (
   );
 }
 
-/** The categories the budget leaves out, by group, each with a button to put it back. */
 function HiddenCategories({ data, edits }: Omit<FormProps, 'onClose'>) {
   const hidden = (group: CategoryGroup) => sorted(data.categories.filter((category) => category.hidden && category.groupId === group.id));
   const groups = sorted(data.groups).filter((group) => hidden(group).length > 0);
@@ -315,7 +305,6 @@ const title = (editing: Editing) => {
   return editing.kind === 'new-group' ? 'New category group' : 'Hidden categories';
 };
 
-/** The panel for changing categories without leaving the budget. */
 export function CategoryEditor({ editing, ...props }: FormProps & { editing: Editing | null }) {
   const { edits, onClose } = props;
   return (

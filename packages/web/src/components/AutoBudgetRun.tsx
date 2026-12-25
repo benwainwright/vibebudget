@@ -4,10 +4,8 @@ import { money } from '../format.ts';
 import type { AutoBudgetRunRecord } from '../queries.ts';
 import { Amount, Muted } from '../ui.tsx';
 
-/** What the middle column says each category got money for. */
 const COLUMN = { overfunded: 'Why', overspend: 'Why', payment: 'Payment', target: 'Target' } as const;
 
-/** What one run did: overall, each amount it took back or gave and why, then the pots it moved money between. */
 export function RunDetails({ run }: { run: AutoBudgetRunRecord }) {
   const { outcome } = run;
   if (run.status === 'running') return <Muted>It’s sharing out your money now. This will fill in when it’s done.</Muted>;

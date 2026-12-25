@@ -21,7 +21,6 @@ import type { Repository } from './index.ts';
 const FIRST_DAY = '0000-01-01';
 const LAST_DAY = '9999-12-31';
 
-/** What was typed in, to compare with the bank's. */
 interface TypedEntry {
   accountId: string;
   date: IsoDate;
@@ -30,26 +29,18 @@ interface TypedEntry {
   split: boolean;
 }
 
-/** A transaction the bank sent, whether it's in the ledger already or just arrived. */
 type BankTransaction = Omit<ImportedTransaction, 'importId'> & { importId: string | null };
 
 const withoutTransfer = <Part extends object>(part: Part) => ({ ...part, transferAccountId: null });
 
-/** Whether one was paired with a payment while it was pending, so is surely it, unless a split no longer adds up. */
 const isSettledAs = (typed: TransactionRow, transaction: ImportedTransaction): boolean =>
   typed.pendingImportId === transaction.importId && (typed.categoryId !== SPLIT_CATEGORY_ID || typed.amount === transaction.amount);
 
-/** The likeliest of those typed in that surely is the bank's transaction. */
 const closestTyped = (transaction: ImportedTransaction, waiting: readonly TransactionRow[]): TransactionRow | undefined =>
   waiting
     .filter((typed) => canPairByItself({ ...typed, split: typed.categoryId === SPLIT_CATEGORY_ID }, transaction))
     .sort((a, b) => pairDistance(a, transaction) - pairDistance(b, transaction))[0];
 
-/**
- * One typed in, as the bank's transaction it turned out to be. With no
- * category typed in, it's the rules' and schedules' to choose, but for a
- * transfer, which needs its other side.
- */
 function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
   const { categoryId = null, categoryByHand = false } = bank;
   return {
@@ -67,18 +58,12 @@ function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
   };
 }
 
-/** Transactions typed in by hand, and pairing them with the bank’s. */
 export class TypedInStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /**
-   * Adds a transaction typed in by hand. In an account the bank sends
-   * transactions for, it waits for the bank's to pair with, and pairs at once
-   * with one already here that is surely it.
-   */
   async addByHand({ splits, ...fields }: HandEntryInput): Promise<Transaction> {
     const account = await this.repository.accounts.getAccount(fields.accountId);
     const isSplit = splits.length > 0;
@@ -98,19 +83,13 @@ export class TypedInStore {
     return this.repository.transactions.getTransaction(created.id);
   }
 
-  /** The bank's transaction that one just typed in surely is, if it's here. */
   private async surelyTheBanks(typedId: string, typed: TypedEntry): Promise<TransactionRow | undefined> {
-    // Only ones dated the same day or later: an earlier one is more likely a payment before this one.
     const candidates = await this.pairable(typedId, typed.date, addDays(typed.date, PAIR_PICK_DAYS));
     return candidates
       .filter((bank) => bank.accountId === typed.accountId && canPairByItself(typed, bank))
       .sort((a, b) => pairDistance(typed, a) - pairDistance(typed, b))[0];
   }
 
-  /**
-   * Transactions typed in by hand that are waiting for the bank's, newest
-   * first. Ones paired with a pending payment wait for it to settle instead.
-   */
   async awaitingBank(): Promise<Transaction[]> {
     const rows = await this.db
       .select()
@@ -126,7 +105,6 @@ export class TypedInStore {
     return typed;
   }
 
-  /** The bank's transactions not yet paired with one typed in, from `from` to `to`, going the same way as `typedId`. */
   private async pairable(typedId: string, from: IsoDate, to: IsoDate): Promise<TransactionRow[]> {
     const typed = await this.repository.transactions.transactionRow(typedId);
     return this.db
@@ -146,7 +124,6 @@ export class TypedInStore {
       );
   }
 
-  /** The bank's transactions that a transaction typed in could be, likeliest first. */
   async pairOptions(typedId: string): Promise<Transaction[]> {
     const typed = await this.awaitingRow(typedId);
     const options = await this.pairable(typedId, addDays(typed.date, -PAIR_PICK_DAYS), addDays(typed.date, PAIR_PICK_DAYS));
@@ -156,11 +133,6 @@ export class TypedInStore {
       .map(toTransaction);
   }
 
-  /**
-   * Pairs a transaction typed in with the bank's, which it then stands in for:
-   * the bank's amount, date, account and id, with the payee, category, split
-   * and note typed in. A split whose parts no longer add up needs new `splits`.
-   */
   async pair(typedId: string, bankId: string, splits?: HandEntryInput['splits']): Promise<Transaction> {
     const typed = await this.awaitingRow(typedId);
     const bank = (await this.pairable(typedId, FIRST_DAY, LAST_DAY)).find((row) => row.id === bankId);
@@ -177,9 +149,7 @@ export class TypedInStore {
 
   private async replaceWithTyped(bank: TransactionRow, typed: TransactionRow): Promise<void> {
     const { transactions, settledPayments } = schema;
-    // A scheduled payment matched to the bank's is now paid by the one typed in.
     await this.db.update(settledPayments).set({ transactionId: typed.id }).where(eq(settledPayments.transactionId, bank.id));
-    // Removed outright, not remembered as deleted: its id lives on in the one typed in.
     await this.db.delete(transactions).where(eq(transactions.id, bank.id));
     await this.db
       .update(transactions)
@@ -192,7 +162,6 @@ export class TypedInStore {
       .where(eq(transactions.id, typed.id));
   }
 
-  /** Stops a transaction typed in waiting for the bank's, such as cash the bank will never see. */
   async keepWithoutBank(typedId: string): Promise<Transaction> {
     await this.awaitingRow(typedId);
     await this.db
@@ -202,11 +171,6 @@ export class TypedInStore {
     return this.repository.transactions.getTransaction(typedId);
   }
 
-  /**
-   * When the bank sends a transaction that is surely one typed in and waiting,
-   * the one typed in becomes the bank's, keeping its payee, category and
-   * split. Returns the rest.
-   */
   async claimTypedIn(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const { transactions } = schema;
     const waiting = await this.db

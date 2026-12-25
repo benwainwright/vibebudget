@@ -14,7 +14,6 @@ describe('the days a forecast covers', () => {
 
   it('is any two days still to come', () => {
     expect(range('start=2027-02-03&end=2027-04-05&months=3')).toEqual({ from: '2027-02-03', to: '2027-04-05', preset: null });
-    // It started since, so there's only the rest of it to forecast.
     expect(range('start=2026-12-01&end=2027-04-05')).toEqual({ from: '2026-12-24', to: '2027-04-05', preset: null });
     expect(lastForecastDay(now)).toBe('2031-12-31');
     for (const query of ['start=2027-02-03', 'start=x&end=2027-02-03', 'start=2027-02-03&end=x', 'start=2027-03-01&end=2027-02-01']) {

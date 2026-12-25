@@ -23,19 +23,13 @@ interface Props {
   name: string;
   month: Month;
   rule: TargetRule | null;
-  /** What the target asks of this month. */
   need: Minor | null;
-  /** How much of `need` the month has. */
   funded: Minor;
-  /** Whether this month sets the target, rather than carrying on an earlier month's. */
   setHere: boolean;
-  /** The earlier month's target that this month's took over from, if there is one to go back to. */
   before: TargetRule | null;
-  /** Whether it's snoozed this month. */
   snoozed: boolean;
   disabled?: boolean;
   onSave: (rule: TargetRule | null) => void;
-  /** Goes back to `before`. */
   onReset: (before: TargetRule) => void;
   onSnooze: (snoozed: boolean) => void;
 }
@@ -47,14 +41,12 @@ const UNITS: { value: TargetUnit; label: string }[] = [
   { value: 'month', label: 'Month' },
   { value: 'year', label: 'Year' },
 ];
-/** The last day of the month: the 31st, clamped to shorter months. */
 const LAST_DAY = 31;
 export const ordinal = (day: number) =>
   `${String(day)}${day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'}`;
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** The first date on or after the month's first day that falls on `day` of the week. */
 function firstWeekday(month: Month, day: number): string {
   const first = `${month}-01`;
   const date = new Date(`${first}T00:00:00Z`);
@@ -62,7 +54,6 @@ function firstWeekday(month: Month, day: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Says what a target asks for, such as "£46.00 every Saturday". */
 export function describeTarget(rule: TargetRule): string {
   const amount = money(rule.amount);
   const due = rule.dueDate;
@@ -83,17 +74,9 @@ export function describeTarget(rule: TargetRule): string {
   }
 }
 
-/**
- * A category's target, under its name on the budget: weekly, monthly, yearly
- * or custom, to set aside another amount each time or to refill up to it.
- * A target carries on into later months until a later month sets another,
- * so saving one here changes this month and those after it. Snoozing it is
- * for this month alone.
- */
 export function TargetEditor({ name, month, rule, need, funded, setHere, before, snoozed, disabled, onSave, onReset, onSnooze }: Props) {
   const toGo = need === null || snoozed ? 0 : Math.max(need - funded, 0);
   const [opened, setOpened] = useState(false);
-  // The budget has one per category, so the panel is only made while it's wanted.
   const [shown, setShown] = useState(false);
 
   const save = (next: TargetRule | null) => {
@@ -183,7 +166,6 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
   );
 }
 
-/** Says what snoozing a target in a month does to it afterwards. */
 function snoozeEffect(rule: TargetRule, month: Month): string {
   if (isShortTarget(rule)) return `It’s back as normal in ${formatMonth(addMonths(month, 1))}.`;
   const dueNow = targetDates(rule, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1)).length > 0;
@@ -192,7 +174,6 @@ function snoozeEffect(rule: TargetRule, month: Month): string {
     : 'The other months up to when it’s due make up the difference.';
 }
 
-/** Snoozes a target in one month, or wakes it, apart from changing the target itself. */
 export function Snooze({
   month,
   rule,
@@ -221,7 +202,6 @@ export function Snooze({
   );
 }
 
-/** What a target asks for, to set or change it from a month on. */
 export function TargetForm({
   month,
   rule,
@@ -234,7 +214,6 @@ export function TargetForm({
   month: Month;
   rule: TargetRule | null;
   setHere: boolean;
-  /** More to choose, above the buttons, given whether the target would come round at least monthly. */
   extra?: (short: boolean) => ReactNode;
   onCancel: () => void;
   onDelete?: () => void;
@@ -399,7 +378,6 @@ export function TargetForm({
   );
 }
 
-/** Set aside another amount, or refill up to it, with a line on what each is for. */
 function ModeField({
   label,
   value,

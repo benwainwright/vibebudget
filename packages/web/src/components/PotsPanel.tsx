@@ -10,13 +10,11 @@ import { Muted, NumberField, SelectField, SwitchField } from '../ui.tsx';
 
 export type PotStatus = NonNullable<ReturnType<typeof usePots>['data']>;
 
-/** Why pots can't be picked right now, if they can't. */
 export function potProblem(status: PotStatus): string | null {
   if (status.error) return 'Couldn’t load pots';
   return status.pots.length === 0 ? 'No pots found' : null;
 }
 
-/** A pot picker for a category or group. Empty means no pot. */
 export function PotSelect({
   id,
   label,
@@ -36,7 +34,6 @@ export function PotSelect({
   size?: 'small' | 'middle';
   onChange: (potId: string | null) => void;
 }) {
-  // A pot whose money counts as spent can't hold what's budgeted.
   const spent = new Set(
     useAccounts()
       .data?.filter((account) => account.pot?.spentOn)
@@ -51,7 +48,6 @@ export function PotSelect({
       disabled={problem !== null}
       status={problem === 'Couldn’t load pots' ? 'error' : undefined}
       options={pots.filter((pot) => !spent.has(pot.id)).map((pot) => ({ value: pot.id, label: pot.name }))}
-      // A pot that's gone, or couldn't be read, shows as no pot rather than its id.
       value={pots.some((pot) => pot.id === value) ? value : undefined}
       onChange={(potId: string | undefined) => {
         onChange(potId ?? null);
@@ -62,19 +58,13 @@ export function PotSelect({
   );
 }
 
-/**
- * Settings for keeping Monzo pots in step with the budget, and a preview of
- * the transfers that would make them match.
- */
 export function PotsPanel() {
   const status = usePots();
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
   const save = useOptimistic({
     mutationFn: (changes: Partial<PotSettings>) => unwrap(client.pots.settings.$patch({ json: changes })),
-    // An amount saves as it's typed, so £5 mustn't arrive after £500.
     scope: 'pot-settings',
-    // The budget is listed so the pots are brought into line once the settings change.
     affects: [['pots'], ['budget']],
     update: (cache, changes) =>
       cache.setQueryData(queries.pots().queryKey, (data) => {

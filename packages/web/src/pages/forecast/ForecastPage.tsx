@@ -8,10 +8,8 @@ import { useScenarios } from '../../queries.ts';
 import { Muted, PageHeader } from '../../ui.tsx';
 import { ScenarioPanel } from './ScenarioPanel.tsx';
 
-/** What the list calls the budget as it is, among the scenarios. */
 const REAL = '';
 
-/** The forecast, of the budget as it is or of a scenario laid over it. */
 export function ForecastPage() {
   const [params, setParams] = useSearchParams();
   const scenarios = useScenarios();
@@ -66,7 +64,6 @@ export function ForecastPage() {
       />
       {scenarios.error && <Alert type="error" title={`Scenarios couldn’t be read: ${scenarios.error.message}`} />}
       {scenario && <Muted>This is the scenario “{scenario.name}”, not your real budget.</Muted>}
-      {/* Until the scenario asked for is known, the budget's own forecast would be mistaken for it. */}
       {wanted && scenarios.isPending ? (
         <Flex justify="center">
           <Spin size="small" />

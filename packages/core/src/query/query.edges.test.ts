@@ -35,10 +35,8 @@ describe('queries', () => {
     expect(matches('schedule != none')).toBe(false);
     expect(matches('category != none')).toBe(false);
     expect(matches('category != none', { categoryId: 'food' })).toBe(true);
-    // "None" is only a word when it isn't is or isn't.
     expect(matches('category ~ none')).toBe(false);
     expect(matches('schedule ~ none')).toBe(false);
-    // With no category there's no name to look in, not an empty one.
     expect(matches('category ^ ""')).toBe(false);
   });
 

@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api, MONTH } from './support.ts';
 
-// Covering an overspent category, warned which bills taking money would put at risk.
 let app: App;
 let api: Api;
 
@@ -32,7 +31,6 @@ test('says which bills taking money would put at risk', async () => {
   await expect(cover.source('Car')).toHaveAccessibleDescription('Its £20.00 of bills stay covered. £70.00 is spare.');
   await cover.amount.fill('20');
   await expect(cover.source('House')).toHaveAccessibleDescription(/^Puts Rent at risk, due .*: its bills would be £10\.00 short$/);
-  // House's group is listed last while its rent is at risk.
   await expect.poll(() => cover.groups()).toEqual(['Holidays', 'Bills']);
   await cover.amount.fill('10');
   await expect.poll(() => cover.groups()).toEqual(['Bills', 'Holidays']);
@@ -48,7 +46,6 @@ test('covers over the home page, and closes back to it', async () => {
   await cover.getByRole('button', { name: 'Close' }).click();
   await expect(cover).toHaveCount(0);
   await expect(page).toHaveURL('/');
-  // The back button closes it too.
   await home.cover('Food');
   await expect(cover).toBeVisible();
   await page.goBack();

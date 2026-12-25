@@ -72,7 +72,6 @@ describe('history', () => {
     ]);
     expect(screen.queryByRole('button', { name: 'Show earlier' })).not.toBeInTheDocument();
 
-    // Among everything else, a run says what it did only once it's opened.
     const entry = screen.getByRole('button', { name: /Auto budget assigned £50\.00/ });
     expect(entry).toHaveAttribute('aria-expanded', 'false');
     await user.click(entry);

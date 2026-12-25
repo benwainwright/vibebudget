@@ -10,7 +10,6 @@ import { useOptimistic, useScheduleSuggestions } from '../../queries.ts';
 import { Amount, Muted } from '../../ui.tsx';
 import { type RecurringInput, RecurringForm } from './RecurringForm.tsx';
 
-/** A schedule to start from a suggestion; its next date follows on from the last payment. */
 export const scheduleFromSuggestion = (suggestion: ScheduleSuggestion): RecurringInput => ({
   name: suggestion.name,
   frequency: suggestion.frequency,
@@ -22,7 +21,6 @@ export const scheduleFromSuggestion = (suggestion: ScheduleSuggestion): Recurrin
   isSalary: suggestion.amount > 0 && suggestion.categoryId === INCOME_CATEGORY_ID,
 });
 
-/** Payments that look like they repeat, each with a way to schedule it or stop suggesting it. */
 export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSuggestion[] }) {
   const [creating, setCreating] = useState<ScheduleSuggestion | null>(null);
   const dismiss = useOptimistic({
@@ -96,7 +94,6 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
   );
 }
 
-/** Looks through every transaction for payments that repeat without a schedule. `onClosed` is called once it has slid away. */
 export function FindSchedules({ onClosed }: { onClosed: () => void }) {
   const [open, setOpen] = useState(true);
   const suggestions = useScheduleSuggestions('all');

@@ -23,7 +23,6 @@ describe('what auto budget takes back from a category without a target', () => {
       { month: '2026-12', categoryId: 'bills', amount: 100000 },
       { month: '2027-01', categoryId: 'bills', amount: 10000 },
     ];
-    // Next month's is paid with next month's own, but not this month's last day's.
     expect(takenFrom('bills', [bill({ anchorDate: '2027-01-31', frequency: 'once' })], { assignments: own })).toBe(-100000);
     expect(takenFrom('bills', [bill({ anchorDate: '2026-12-31', frequency: 'once' })], { assignments: own })).toBe(-90000);
   });
@@ -31,13 +30,11 @@ describe('what auto budget takes back from a category without a target', () => {
   it('keeps one payment of a yearly bill, however far off, and none of a monthly one beyond next month', () => {
     expect(takenFrom('bills', [bill({ anchorDate: '2027-08-05', frequency: 'yearly' })])).toBe(-90000);
     expect(takenFrom('bills', [bill({ anchorDate: '2027-08-05', frequency: 'monthly' })])).toBe(-100000);
-    // Next month's own money is for next month's bills, not for one after it.
     const assignments = [
       { month: '2026-12', categoryId: 'bills', amount: 100000 },
       { month: '2027-01', categoryId: 'bills', amount: 10000 },
     ];
     expect(takenFrom('bills', [bill({ anchorDate: '2027-02-01', frequency: 'yearly' })], { assignments })).toBe(-90000);
-    // Next month's yearly one is all that counts of it.
     expect(takenFrom('bills', [bill({ anchorDate: '2027-01-05', frequency: 'yearly' })])).toBe(-90000);
   });
 
@@ -45,7 +42,6 @@ describe('what auto budget takes back from a category without a target', () => {
     const target = (categoryId: string, month: string) => ({ targets: [{ categoryId, month, amount: 5000 }] });
     expect(takenFrom('bills', [], target('bills', '2027-02'))).toBeUndefined();
     expect(takenFrom('bills', [], target('fun', '2027-02'))).toBe(-100000);
-    // One that has ended isn't coming back.
     const ended = [
       { categoryId: 'bills', month: '2026-10', amount: 5000 },
       { categoryId: 'bills', month: '2026-12', amount: null },

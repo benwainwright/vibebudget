@@ -6,23 +6,18 @@ import { Amount } from '../ui.tsx';
 export interface CategoryChoice {
   id: string;
   name: string;
-  /** The heading it's listed under, along with those next to it with the same one. */
   group: string;
   available: Minor;
-  /** What choosing it would mean, shown under its name. */
   note?: ReactNode;
-  /** Whether choosing it is worth a warning. */
   warn?: boolean;
 }
 
-/** Categories to tap in a panel, under their groups' names, each with what it has available. */
 export function CategoryChoices<T extends CategoryChoice>({
   label,
   choices,
   disabled,
   onChoose,
 }: {
-  /** What choosing one does, such as "Take it from". */
   label: string;
   choices: T[];
   disabled?: boolean;

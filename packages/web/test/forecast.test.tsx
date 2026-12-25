@@ -99,7 +99,6 @@ const onPhone = () => {
 };
 
 describe('forecast report', () => {
-  // jsdom lays nothing out, so the charts are told how much room they have.
   beforeEach(() => {
     const room = (side: number) =>
       function (this: Element) {
@@ -108,7 +107,6 @@ describe('forecast report', () => {
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(room(800));
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(room(260));
   });
-  /** A chart, once it's drawn. */
   const chart = async (name: string) => {
     const found = await screen.findByRole('group', { name });
     await waitFor(() => {
@@ -118,7 +116,6 @@ describe('forecast report', () => {
   };
   const ticks = (of: HTMLElement, axis: 'xAxis' | 'yAxis') =>
     [...of.querySelectorAll(`.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`)].map((tick) => tick.textContent);
-  /** Points at the middle of a chart, `across` it. */
   const pointAt = (of: HTMLElement, across: number) =>
     fireEvent.mouseMove(of.querySelector('.recharts-wrapper') as Element, { clientX: across, clientY: 100 });
 
@@ -145,7 +142,6 @@ describe('forecast report', () => {
               shortPayments: [],
               lowest: day('2026-12-31', 1000),
               events: [],
-              // Last month isn't known, so only January says how much buffer it builds.
               months: short.months.map((month) => (month.month === '2026-12' ? { ...month, growth: null } : month)),
             },
     });
@@ -155,7 +151,6 @@ describe('forecast report', () => {
     expect(screen.getByText('Payments that couldn’t be covered: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
     expect(screen.getByText('Late')).toBeInTheDocument();
     expect(screen.getAllByText('Target')).toHaveLength(2);
-    // Only the target that isn't all funded says how much is.
     expect(screen.getByText('£5.00 of £20.00 funded')).toBeInTheDocument();
     expect(screen.getByTestId('event-Rent-2027-01-01')).toHaveTextContent('£90.00 not funded');
     const months = screen.getByRole('table', { name: 'Forecast by month' });
@@ -213,7 +208,6 @@ describe('forecast report', () => {
     expect(screen.getByText('£400.00 more from set aside')).toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[6]).toHaveTextContent('£400.00');
 
-    // Once the accounts themselves run out, it says so first, and lists only what nothing is left for.
     await pick(user, 'Next 6 months');
     expect(await screen.findByText('Money runs out on 2 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('You’d be using money set aside for longer targets from 1 Jan 2027.')).toBeInTheDocument();
@@ -324,7 +318,6 @@ describe('forecast report', () => {
     ]);
     unmount();
 
-    // On a phone they go under what they belong to, so every column fits.
     onPhone();
     renderApp('/forecast');
     expect(
@@ -369,7 +362,6 @@ describe('forecast report', () => {
     expect(balance.querySelectorAll('.recharts-line-curve, .recharts-area-curve')).toHaveLength(2);
     expect(ticks(balance, 'yAxis')).toEqual(['-£100', '-£50', '£0', '£50']);
     expect(ticks(balance, 'xAxis')).toEqual(['Jan 2027']);
-    // It turns red at zero: £20 down from £20, of £110 in all.
     const stop = balance.querySelector('stop') as Element;
     expect(Number(stop.getAttribute('offset'))).toBeCloseTo(2000 / 11000);
     pointAt(balance, 780);
@@ -430,7 +422,6 @@ describe('forecast report', () => {
     pointAt(lowest, 330);
     expect(await within(lowest).findByText('Lowest, on 20 Feb 2027')).toBeInTheDocument();
     expect(lowest).toHaveTextContent('Feb 27Lowest, on 20 Feb 2027-£95.00Set aside then£0.00Trend-£15');
-    // The last month is only partly shown, so the trend stops before it.
     pointAt(lowest, 780);
     expect(await within(lowest).findByText('Lowest, on 20 Apr 2027')).toBeInTheDocument();
     expect(lowest).toHaveTextContent('Set aside then£0.00');
@@ -447,7 +438,6 @@ describe('forecast report', () => {
       close();
     }
 
-    // With nothing after this month there's nothing to draw, and one month has no trend.
     show({ months: months.slice(0, 1), trend: null });
     const { unmount: close } = renderApp('/forecast');
     await chart('Money on hand and set aside');
@@ -482,12 +472,10 @@ describe('forecast report', () => {
     expect(ticks(age, 'yAxis')).toEqual(['0 days', '5 days', '10 days', '15 days', '20 days', '25 days']);
     expect(ticks(age, 'xAxis')).toEqual(['Jan 2027', 'Feb', 'Mar']);
     pointAt(age, 35);
-    // Only so many are listed.
     expect(await within(age).findByText('30 Dec 2026: 10 days old')).toBeInTheDocument();
     expect(within(age).getByText('F')).toBeInTheDocument();
     expect(within(age).queryByText('G')).not.toBeInTheDocument();
     expect(within(age).getByText('and 2 more')).toBeInTheDocument();
-    // Each pound counts the same.
     pointAt(age, 110);
     expect(await within(age).findByText('10 Jan 2027: 25 days old')).toBeInTheDocument();
     expect(age).toHaveTextContent('Rent20 daysFood40 daysAverage over 30 days: 15 days');
@@ -518,13 +506,11 @@ describe('forecast report', () => {
     const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
     expect(lowest.querySelectorAll('.recharts-bar-rectangle')).toHaveLength(60);
-    // Every sixth month, from January, which says the year. The amounts are left to the table.
     expect(ticks(lowest, 'xAxis')).toEqual([2027, 2028, 2029, 2030, 2031].flatMap((year) => [`Jan ${String(year)}`, 'Jul']));
     expect(lowest.querySelector('.recharts-label-list')).toBeNull();
     expect(ticks(await chart('Money on hand and set aside'), 'xAxis')).toHaveLength(10);
     unmount();
 
-    // Over five years, there's only room for the years on a phone.
     onPhone();
     renderApp('/forecast');
     expect(ticks(await chart('Money on hand and set aside'), 'xAxis')).toEqual([

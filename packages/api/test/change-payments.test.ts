@@ -8,7 +8,6 @@ let expenses: string;
 let fun: string;
 let pay: string;
 
-// Today is 14 December 2026. Pay is due on the 18th, and comes on the 15th this month with £1,400 of expenses.
 const DUE = '2026-12-18';
 beforeEach(async () => {
   t = await createTestApp();
@@ -58,7 +57,6 @@ describe('changing one payment', () => {
     expect((await change()).status).toBe(200);
     expect(await upcoming()).toMatchObject([{ date: '2026-12-15', due: DUE, amount: 440000, splits: planned().splits }]);
     expect(await summary()).toMatchObject({ nextDue: '2026-12-15', next: { due: DUE, usual: { amount: 300000 } } });
-    // Changed again.
     await change({ date: '2026-12-16', amount: 310000, splits: [] });
     expect(await upcoming()).toMatchObject([{ date: '2026-12-16', amount: 310000, splits: [] }]);
     expect((await unchange()).status).toBe(200);
@@ -70,7 +68,6 @@ describe('changing one payment', () => {
     expect((await change({}, DUE, 'missing')).status).toBe(404);
     expect((await change({ splits: [planned().splits[0], { categoryId: 'missing', amount: 140000 }] })).status).toBe(404);
     expect((await change({ date: '2027-01-14' })).body.error).toBe('That’s too close to the payment on 2027-01-18 to tell them apart');
-    // November's came late, close to where this one would go.
     await arrive('nov', 300000, '2026-11-25');
     expect((await change({ date: '2026-12-02' })).body.error).toBe('A payment has already arrived around that date');
     await arrive('dec', 300000);
@@ -112,7 +109,6 @@ describe('when a changed payment arrives', () => {
     expect(await upcoming()).toEqual([]);
     expect(await summary()).toMatchObject({ nextDue: '2027-01-18' });
 
-    // Another from them the same week isn't the one planned for.
     await arrive('b2', 435000, '2026-12-16');
     expect((await transactions()).map((transaction: { categoryId: string }) => transaction.categoryId)).toEqual(['income', 'split']);
   });

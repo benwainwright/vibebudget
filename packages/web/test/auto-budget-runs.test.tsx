@@ -33,7 +33,6 @@ const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** The app, with auto budget's runs as given, in the history too. */
 function setUp(runs: unknown, more: Record<string, unknown> = {}) {
   const list = (runs as { runs?: { id: string; startedAt: string }[] }).runs;
   const entries = list?.map((record) => ({ id: record.id, at: record.startedAt, kind: 'auto', run: record }));
@@ -59,7 +58,6 @@ describe('telling you what auto budget did', () => {
     expect(await screen.findByText('Auto budget is running')).toBeInTheDocument();
     expect(screen.getByText('ACME Payroll paid in £2,500.00 as it arrived. The budget will update when it’s done.')).toBeInTheDocument();
     const before = api.sent('GET', '/api/budget/2026-12').length;
-    // It looks again a few seconds later.
     await waitFor(
       () => {
         expect(screen.queryByText('Auto budget is running')).not.toBeInTheDocument();
@@ -72,7 +70,6 @@ describe('telling you what auto budget did', () => {
     await waitFor(() => {
       expect(api.sent('GET', '/api/budget/2026-12').length).toBeGreaterThan(before);
     });
-    // Nothing new was set off by income, so there's nothing more to say.
     expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
   }, 20_000);
 
@@ -81,7 +78,6 @@ describe('telling you what auto budget did', () => {
     const { user } = renderApp('/budget/2026-12');
     expect(await screen.findByText('Auto budget assigned £500.00')).toBeInTheDocument();
     expect(screen.getByText(/^ACME Payroll paid in £2,500\.00 as it arrived, Mon 14 Dec/)).toBeInTheDocument();
-    // The first run this device sees isn't news to its cache.
     expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     await waitFor(() => {
@@ -112,7 +108,6 @@ describe('telling you what auto budget did', () => {
     expect(await screen.findByText('Auto budget ran 2 times since you last looked')).toBeInTheDocument();
     expect(screen.getByText(/^Last: 2 payments came in, £1,050\.00 in all at the daily sync/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'See what it did' }));
-    // The page says it all itself, and notes you've seen them.
     expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument();
     expect(screen.queryByText('Auto budget ran 2 times since you last looked')).not.toBeInTheDocument();
     expect(await screen.findByText('It stopped part of the way through: Database is down')).toBeInTheDocument();
@@ -237,7 +232,6 @@ describe('what auto budget did', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan\./)).toBeInTheDocument();
 
-    // Grouped by step: why each step is taken is said once, above the categories it gave money to.
     const rows = (name: string) =>
       within(screen.getByRole('table', { name }))
         .getAllByRole('row')
@@ -293,7 +287,6 @@ describe('what auto budget did', () => {
     const food = { dueDate: '2026-12-05' };
     const coffee = { kind: 'custom', unit: 'day', amount: 200, dueDate: '2026-12-01' };
     const steps = [
-      // The first week already had its money.
       weekly('food', 'Food', food, '2026-12-12', 1000, 2000, 1000),
       weekly('coffee', 'Coffee', coffee, '2026-12-01', 200, 200, 0),
       weekly('food', 'Food', food, '2026-12-19', 1000, 3000, 2000),
@@ -333,7 +326,6 @@ describe('what auto budget did', () => {
         .getAllByRole('row')
         .slice(1)
         .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
-    // A yearly target sits with the monthly ones in the month it's due.
     expect(names(await screen.findByRole('table', { name: 'Targets for December 2026' }))).toEqual(['Gifts', 'Phone']);
     expect(names(screen.getByRole('table', { name: 'Savings targets in December 2026' }))).toEqual(['Car']);
   });

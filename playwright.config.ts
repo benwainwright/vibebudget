@@ -4,19 +4,13 @@ const WEB_PORT = 5174;
 const API_PORT = 3101;
 const BANK_PORT = 4011;
 const now = new Date();
-/** What the mock Monzo takes as today: today, or early in a month the 5th, so its transactions (up to four days old) are all in it. */
 const MOCK_TODAY = `${now.toISOString().slice(0, 7)}-${String(Math.max(now.getUTCDate(), 5)).padStart(2, '0')}`;
 
 export const E2E_PASSWORD = 'e2e-password';
-/** Signs sessions, and makes the secret in the address Monzo's webhooks are sent to. */
 export const E2E_AUTH_SECRET = 'e2e-secret';
 export const MOCK_BANK_URL = `http://localhost:${String(BANK_PORT)}`;
 export const API_URL = `http://localhost:${String(API_PORT)}/api`;
 
-/**
- * Runs the real web app and API against an in-memory database and the fake
- * Monzo API, so the tests need no bank credentials and leave nothing behind.
- */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
@@ -32,7 +26,6 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      // Set PLAYWRIGHT_CHANNEL=chrome to use an installed Google Chrome instead of Playwright's Chromium.
       use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHANNEL || undefined },
     },
   ],

@@ -4,7 +4,6 @@ import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** Categories' targets. */
 export class TargetsStore {
   constructor(
     private readonly db: Database,
@@ -15,7 +14,6 @@ export class TargetsStore {
     return this.db.select().from(schema.categoryTargets);
   }
 
-  /** Sets a category's target from a month on, until a later one; null ends it from that month. */
   async setTarget(month: Month, categoryId: string, target: Omit<CategoryTarget, 'categoryId' | 'month'>): Promise<CategoryTarget> {
     await this.repository.categories.requireCategory(categoryId, false);
     const [saved] = await this.db
@@ -26,7 +24,6 @@ export class TargetsStore {
     return saved as CategoryTarget;
   }
 
-  /** Takes back the target set in a month, so the one from before it carries on. Nothing changes if that month set none. */
   async resetTarget(month: Month, categoryId: string): Promise<void> {
     await this.repository.categories.requireCategory(categoryId, false);
     await this.db
@@ -38,7 +35,6 @@ export class TargetsStore {
     return this.db.select().from(schema.targetSnoozes);
   }
 
-  /** Snoozes a category's target in one month, or wakes it again. */
   async snoozeTarget(month: Month, categoryId: string, snoozed: boolean): Promise<void> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (snoozed) {

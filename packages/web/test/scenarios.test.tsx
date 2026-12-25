@@ -146,12 +146,10 @@ function setUp(saved: Scenario[] = [], routes: Record<string, unknown> = {}, pat
     cell,
     amount,
     open: async (name: string) => user.click(cell(name)),
-    /** Opens the editor for a new scenario. */
     create: async () => {
       await user.click(await screen.findByRole('button', { name: 'Create scenario' }));
       await screen.findByRole('table', { name: 'What each category needs' });
     },
-    /** What was last sent to be saved. */
     saved: (method = 'POST', to = '/api/scenarios') => (api.sent(method, to).at(-1)?.body as ScenarioInput).overlay,
   };
 }
@@ -168,7 +166,6 @@ describe('scenarios', () => {
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=3');
     expect(screen.getByRole('link', { name: 'Forecast' })).toHaveAttribute('href', '/forecast');
-    // With no scenarios, there's nothing to choose between.
     expect(screen.queryByLabelText('Forecast of')).not.toBeInTheDocument();
   });
 
@@ -177,7 +174,6 @@ describe('scenarios', () => {
     expect(await screen.findByText('“New job” balances')).toBeInTheDocument();
     expect(screen.getByText('This is the scenario “New job”, not your real budget.')).toBeInTheDocument();
     const asked = () => api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString());
-    // The budget's own forecast isn't shown first, as if it were the scenario's.
     expect(asked()).toEqual(['months=12&scenario=s1']);
     await choose(user, document.body, 'Forecast of', 'Your budget');
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
@@ -190,7 +186,6 @@ describe('scenarios', () => {
     const { create, fill, press } = setUp([], { 'GET /api/scenarios': { status: 500, body: { error: 'Oh no' } } });
     expect(await screen.findByText('Scenarios couldn’t be read: Oh no')).toBeInTheDocument();
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
-    // One made now still shows.
     await create();
     fill('Name', 'New job');
     await press('Save scenario');
@@ -203,11 +198,9 @@ describe('scenarios', () => {
     const table = screen.getByRole('table', { name: 'What each category needs' });
     expect(within(table).getAllByRole('columnheader', { name: /\d\d$/ })).toHaveLength(12);
     expect(amount('Rent, January 2027')).toBe('£1,000');
-    // Paid on the 10th, before today.
     expect(amount('Rent, December 2026')).toBe('£50');
     expect(amount('Food, January 2027')).toBe('£400');
     expect(amount('Holiday, January 2027')).toBe('£100');
-    // Hidden on the budget, but it has a target to fund like any other.
     expect(amount('Old, January 2027')).toBe('£10');
     expect(amount('No category, January 2027')).toBe('£70');
     expect(amount('No category, December 2026')).toBe('–');
@@ -241,18 +234,15 @@ describe('scenarios', () => {
     expect([amount('Food, January 2027'), amount('Food, February 2027'), amount('Food, March 2027')]).toEqual(['£400', '£450', '£400']);
     expect(screen.getByRole('button', { name: 'Food, February 2027: £450.00, £400.00 in your budget' })).toBeInTheDocument();
 
-    // Then it's put back.
     await open('Food, February 2027');
     await press('Put the target back');
     expect(dialog()).toHaveTextContent('Needs £400.00');
-    // Snoozed for a month.
     await press('Change target');
     await press('Snooze in February 2027');
     expect(dialog()).toHaveTextContent('snoozed this month');
     await closeDialog(user);
     expect(amount('Food, February 2027')).toBe('£0');
 
-    // Taken away from a month on.
     await open('Food, May 2027');
     await press('Change target');
     await press('Delete');
@@ -260,7 +250,6 @@ describe('scenarios', () => {
     await closeDialog(user);
     expect([amount('Food, April 2027'), amount('Food, May 2027')]).toEqual(['£400', '–']);
 
-    // A new one, where there was none; a longer one says what the month needs of it.
     await open('Rent, March 2027');
     await press('Set target');
     await user.click(within(dialog()).getByText('Yearly'));
@@ -353,7 +342,6 @@ describe('scenarios', () => {
     await press('Remove Bowl');
     await closeDialog(user);
 
-    // One paid with what a longer target saves isn't on top of it.
     await open('Holiday, May 2027');
     await press('One-off payment');
     fill('Name', 'Flights');
@@ -363,7 +351,6 @@ describe('scenarios', () => {
     await closeDialog(user);
     expect(amount('Holiday, May 2027')).toBe('£100');
 
-    // And one without a category.
     await open('No category, May 2027');
     expect(dialog()).not.toHaveTextContent('Target');
     await press('One-off payment');
@@ -377,7 +364,6 @@ describe('scenarios', () => {
     expect(await screen.findByText('Give the scenario a name')).toBeInTheDocument();
     fill('Name', 'Dog');
     await press('Save scenario');
-    // It's shown straight away.
     expect(await screen.findByText('“Dog” balances')).toBeInTheDocument();
     expect(saved().payments).toMatchObject([
       { name: 'Dog food', amount: -4000, until: '2027-03-31', categoryId: 'food' },
@@ -400,12 +386,10 @@ describe('scenarios', () => {
     await press('Save payment');
     await closeDialog(user);
     expect([amount('Rent, February 2027'), amount('Rent, March 2027')]).toEqual(['£1,000', '£1,200']);
-    // The month before says it won't last.
     await open('Rent, February 2027');
     expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent('stops or changes later');
     await press('Put Rent bill back');
     expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent('Monthly · 1 Feb-£1,000.00');
-    // Water has no amount until it's given one.
     await press('Change Water');
     expect(within(dialog()).getByLabelText('Amount')).toHaveValue('');
     await press('Cancel');
@@ -414,7 +398,6 @@ describe('scenarios', () => {
     expect(dialog()).toHaveTextContent('Needs £0.00');
     await closeDialog(user);
     expect([amount('Rent, January 2027'), amount('Rent, February 2027')]).toEqual(['£1,000', '–']);
-    // One already paid can't be changed.
     await open('Rent, December 2026');
     expect(screen.queryByRole('button', { name: 'Change Deposit' })).not.toBeInTheDocument();
   });
@@ -438,7 +421,6 @@ describe('scenarios', () => {
     await create();
     expect(screen.getByTestId('income-Salary')).toHaveTextContent('Salary £2,500.00Monthly, next on 28 Dec 2026');
     expect(screen.queryByTestId('income-Refund')).not.toBeInTheDocument();
-    // A raise in April: the pay before then stays as it is.
     await press('Change Salary');
     fill('Amount', '2800');
     fill('First payment', '2027-04-28');
@@ -446,7 +428,6 @@ describe('scenarios', () => {
     const salaries = () => screen.getAllByTestId('income-Salary').map((each) => each.textContent);
     expect(salaries()).toEqual(['Salary £2,500.00Monthly, until 1 Apr 2027', 'Salary £2,800.00Monthly, from 28 Apr 2027']);
     const raise = within(screen.getAllByTestId('income-Salary')[1] as HTMLElement);
-    // From the start, the old pay isn't there any more.
     await user.click(raise.getByRole('button', { name: 'Change Salary' }));
     fill('First payment', '2026-12-01');
     await press('Save income');
@@ -554,7 +535,6 @@ describe('scenarios', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    // Next time it starts afresh.
     await create();
     expect(screen.getByLabelText('Name')).toHaveValue('');
     await closeDialog(user);
@@ -592,7 +572,6 @@ describe('scenarios', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Database is down').length).toBeGreaterThan(1);
     });
-    // It stays open, with nothing lost.
     expect(screen.getByRole('table', { name: 'What each category needs' })).toBeInTheDocument();
   });
 
@@ -625,9 +604,7 @@ it('starts what stands in for a payment moved just once from its usual day', () 
   expect(from('2026-12-28', '2026-12-28')).toBe('2026-12-28');
   expect(from('2026-12-28', '2026-12-30')).toBe('2026-12-28');
   expect(from('2026-12-17', '2026-12-30')).toBe('2026-12-17');
-  // The usual day has gone by, or is in a month that keeps the real one.
   expect(from('2026-12-16', '2026-12-30')).toBe('2026-12-30');
   expect(from('2026-12-28', '2027-01-02')).toBe('2027-01-02');
-  // The only payment there is comes when you said.
   expect(from('2026-12-28', '2026-12-30', { frequency: 'once' })).toBe('2026-12-30');
 });

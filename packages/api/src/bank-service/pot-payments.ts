@@ -5,27 +5,22 @@ import type { ImportedTransaction, LinkedAccount, PotAccountRow, Repository } fr
 import type { LinkedMonzo } from './linked-monzo.ts';
 import { POT_HISTORY_DAYS, quickSyncFrom } from './look-back.ts';
 
-/** The accounts the bank keeps pots' own payments in, by pot id, learnt from moves in and out of the pots. */
 const POT_BANK_ACCOUNTS_KEY = 'potBankAccounts';
 
 type PotAccountRows = ReadonlyMap<string, PotAccountRow>;
 
-/** What a pot's own payments came to. */
 interface PotOutcome {
   imported: number;
-  /** What it has pending that the ledger doesn't have yet. */
   owed: Minor;
 }
 
 export interface PotPaymentsRequest {
   account: LinkedAccount;
   pots: PotAccountRows;
-  /** The day of the oldest payment each account is waiting for the bank to settle. */
   oldestPending: ReadonlyMap<string, IsoDate>;
   quick: boolean;
 }
 
-/** Brings in payments made straight from an account's pots, into the pots' accounts. */
 export class PotPaymentsImport {
   constructor(
     private readonly repository: Repository,
@@ -34,7 +29,6 @@ export class PotPaymentsImport {
     private readonly now: () => Date,
   ) {}
 
-  /** Keeps the accounts the bank has behind each pot, as moves too old to be listed again say which they are. */
   async rememberBankAccounts(fetched: readonly ImportedTransaction[]): Promise<void> {
     const known = await this.bankAccounts();
     const found = Object.fromEntries(
@@ -49,12 +43,6 @@ export class PotPaymentsImport {
     return (await this.repository.settings.getSetting<Record<string, string>>(POT_BANK_ACCOUNTS_KEY)) ?? {};
   }
 
-  /**
-   * Returns how many payments are new, and what each pot has pending that the
-   * ledger doesn't have yet. Only payments made since the app has had the pot:
-   * its opening balance already allows for the ones before, so one the app is
-   * only now adding waits for the next sync.
-   */
   async import(request: PotPaymentsRequest): Promise<{ imported: number; owed: Map<string, Minor> }> {
     const bankAccounts = await this.bankAccounts();
     const read = [...request.pots.values()].flatMap((pot) => {
@@ -63,7 +51,6 @@ export class PotPaymentsImport {
     });
     const owed = new Map<string, Minor>();
     let imported = 0;
-    // The bank is asked about every pot at once; what they've paid is then recorded one at a time.
     for (const { pot, payments } of await Promise.all(read)) {
       if (!payments) continue;
       const outcome = await this.record(pot, payments);

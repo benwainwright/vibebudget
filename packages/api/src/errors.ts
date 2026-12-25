@@ -12,10 +12,6 @@ export class BadRequestError extends Error {
   }
 }
 
-/**
- * The account's owner still has to approve access in the Monzo app, which
- * Monzo asks for after you sign in. Retrying after they approve works.
- */
 export class ApprovalPendingError extends Error {
   constructor(message: string) {
     super(message);
@@ -23,7 +19,6 @@ export class ApprovalPendingError extends Error {
   }
 }
 
-/** Monzo stopped sharing data and must be linked again. */
 export class ReconnectRequiredError extends Error {
   constructor(message: string) {
     super(message);
@@ -31,5 +26,4 @@ export class ReconnectRequiredError extends Error {
   }
 }
 
-/** What a caught error says. */
 export const messageOf = (error: unknown): string => (error as Error).message;

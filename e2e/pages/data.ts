@@ -1,13 +1,11 @@
 import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
-/** Exporting everything to a file, and importing one. */
 export class DataPage extends Component {
   async goto() {
     await this.page.goto('/settings/data');
   }
 
-  /** The access tokens, on a page of their own. */
   async gotoTokens() {
     await this.page.goto('/settings/access');
   }
@@ -18,14 +16,12 @@ export class DataPage extends Component {
     return downloading;
   }
 
-  /** Imports a file, which asks first before replacing everything. */
   async import(file: string): Promise<Locator> {
     await this.page.getByLabel('Export file').setInputFiles(file);
     await this.page.getByRole('button', { name: 'Import' }).click();
     return this.dialog('Replace everything here?');
   }
 
-  /** Makes an access token, and returns it as shown, the one time it is. */
   async makeToken(name: string, canChange = false): Promise<string> {
     await this.page.getByLabel('Token name').fill(name);
     if (canChange) await this.page.getByRole('checkbox', { name: 'Can change data' }).check();

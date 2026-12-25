@@ -8,7 +8,6 @@ import { moveRoutes } from './moves.ts';
 import { reportRoutes } from './reports.ts';
 import { targetRoutes } from './targets.ts';
 
-/** The budget, the home page and reports. */
 export function budgetRoutes(context: AppContext) {
   return new Hono()
     .route('/', monthRoutes(context))

@@ -5,11 +5,6 @@ import { client, unwrap } from '../api.ts';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { TextField } from '../ui.tsx';
 
-/**
- * Takes the Monzo client someone made for themselves, with how to make one.
- * Monzo only lets a client reach the accounts of whoever made it, so each
- * person needs their own.
- */
 export function MonzoClientForm() {
   const queryClient = useQueryClient();
   const [clientId, setClientId] = useState('');

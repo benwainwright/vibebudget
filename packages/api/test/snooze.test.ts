@@ -17,7 +17,6 @@ it('snoozes a target in one month, wakes it again, and keeps it in an export', a
   const line = async (month: string) => (await t.call('GET', `/budget/${month}`)).body.groups[0].categories[0];
   const snooze = (snoozed: boolean) => t.call('PUT', `/budget/2026-12/categories/${String(id)}/target/snooze`, { snoozed });
 
-  // Twice is the same as once.
   expect((await snooze(true)).status).toBe(200);
   expect((await snooze(true)).status).toBe(200);
   expect(await line('2026-12')).toMatchObject({ target: 0, targetSnoozed: true, targetRule: { amount: 5000 } });

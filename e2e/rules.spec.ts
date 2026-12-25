@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// Rules: previewing what one matches, saving and applying it to what's
-// already there, turning one off, editing, reordering and deleting.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -65,7 +63,6 @@ test('explains where a transaction’s category came from', async () => {
   await page.keyboard.press('Escape');
   await expect(why).toHaveCount(0);
 
-  // Chosen by hand, it's left alone, even when rules are applied again.
   await transactions.categorise('Shell', 'Eating out');
   await expect(transactions.category('Shell')).toHaveValue('Eating out');
   await expect(await transactions.whyCategory('Shell')).toContainText(

@@ -2,7 +2,6 @@ import { MIN_PASSWORD_LENGTH } from '@budget/core';
 import { Input } from 'antd';
 import { Field } from '../ui.tsx';
 
-/** A password being typed: one that exists, or a new one, which has to be long enough. */
 export function PasswordField({
   label,
   value,

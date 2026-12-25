@@ -11,7 +11,6 @@ import { Hono } from 'hono';
 import { type AppContext, idParam } from './context.ts';
 import { HttpStatus } from '../http-status.ts';
 
-/** The groups categories are in. */
 function groupRoutes({ repository }: AppContext) {
   return new Hono()
     .post('/groups', zValidator('json', createGroupSchema), async (c) =>
@@ -32,7 +31,6 @@ function groupRoutes({ repository }: AppContext) {
     });
 }
 
-/** Category groups and categories. */
 export function categoriesRoutes(context: AppContext) {
   const { repository } = context;
   return new Hono()

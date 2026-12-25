@@ -11,7 +11,6 @@ import {
 } from '@ant-design/icons';
 import { useMe } from '../../queries.ts';
 
-/** The pages in Settings, in the order they're listed. */
 const SETTINGS = [
   {
     to: '/settings/scheduled',
@@ -53,7 +52,6 @@ const SETTINGS = [
   { to: '/settings/account', label: 'Your account', about: 'Your name and password', icon: <UserOutlined aria-hidden /> },
 ];
 
-/** Only for the admin. */
 const USERS = {
   to: '/settings/users',
   label: 'Users',
@@ -61,7 +59,6 @@ const USERS = {
   icon: <UsergroupAddOutlined aria-hidden />,
 };
 
-/** The settings pages that whoever's signed in can use. */
 export function useSettingsSections() {
   return useMe().data?.isAdmin ? [...SETTINGS, USERS] : SETTINGS;
 }

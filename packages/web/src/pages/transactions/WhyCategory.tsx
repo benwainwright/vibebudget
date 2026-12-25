@@ -30,7 +30,6 @@ const RULE_OUTCOMES: Record<RuleOutcome, string> = {
   'same-account': 'matches, but would be a transfer to this same account, so it is skipped',
 };
 
-/** Why a transaction has its category: the rules, schedules and payee history that decide it, in the order they apply. */
 export function WhyCategory({
   transaction,
   categories,
@@ -103,7 +102,6 @@ export function WhyCategory({
   );
 }
 
-/** One sentence on where the category came from. */
 function verdict(
   why: CategoryExplanation,
   transaction: Transaction,

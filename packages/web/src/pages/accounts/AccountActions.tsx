@@ -21,12 +21,10 @@ import { StatementForm } from './StatementForm.tsx';
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** When the bank's last balance and the app's differ: says by how much, and offers to match the bank. */
 export function BalanceCheck({ account }: { account: Account }) {
   const reconcile = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].reconcile.$post({ param: { id } })),
     affects: [['accounts'], ['budget'], ['transactions']],
-    // Only offered while the bank has given a balance.
     update: (queryClient, id) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) =>
         accounts.map((item) => (item.id === id ? { ...item, balance: account.bankBalance as number } : item)),
@@ -53,7 +51,6 @@ export function BalanceCheck({ account }: { account: Account }) {
   );
 }
 
-/** Editing, hiding, unlinking or deleting an account; the last two are confirmed first. */
 export function AccountActions({ account }: { account: Account }) {
   const [confirming, setConfirming] = useState<'unlink' | 'delete' | 'edit' | 'statement' | null>(null);
   const hide = useOptimistic({
@@ -192,7 +189,6 @@ export function AccountActions({ account }: { account: Account }) {
   );
 }
 
-/** Whether an account syncs from Monzo, and when it last did, or that it's kept by hand. */
 export function BankStatus({ account }: { account: Account }) {
   return account.bank ? (
     <Flex vertical align="flex-start">
@@ -219,7 +215,6 @@ export function BankStatus({ account }: { account: Account }) {
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/** Whether the bank can tell the app about payments as they happen, and what it sent last. */
 function WebhookStatusLine({ accountId }: { accountId: string }) {
   const statuses = useWebhooks();
   const check = useCheckWebhooks();

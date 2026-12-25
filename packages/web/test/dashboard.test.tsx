@@ -29,7 +29,6 @@ const suggestion = (name: string, lastDate: string, extra: Record<string, unknow
   ...extra,
 });
 
-/** A payment coming up as its schedule has it. */
 const upcoming = (payment: { date: string; amount: number | null; [field: string]: unknown }) => ({
   ...payment,
   due: payment.date,
@@ -62,7 +61,6 @@ describe('DashboardPage', () => {
     const netflix = await screen.findByTestId('suggestion-Netflix');
     expect(netflix).toHaveTextContent(/4 payments since 3 Sept? 2026, last on 3 Dec 2026\. Next expected 3 Jan 2027\./);
     expect(within(screen.getByTestId('suggestion-Octopus')).getByText('(varies)')).toBeInTheDocument();
-    // Only payments from the last two weeks show here.
     expect(screen.queryByTestId('suggestion-Old')).not.toBeInTheDocument();
 
     await user.click(within(screen.getByTestId('suggestion-Octopus')).getByRole('button', { name: 'Dismiss Octopus' }));
@@ -94,7 +92,6 @@ describe('DashboardPage', () => {
         account({ id: 'pot-1', name: 'Holiday', balance: 7000, pot: { accountId: 'acc-1', potId: 'holiday' } }),
         account({ id: 'pot-2', name: 'Stash', balance: 9900, pot: { accountId: 'acc-1', potId: 'stash' } }),
       ],
-      // Pots left out of the sidebar are left out here too.
       'GET /api/pots/all': { accounts: [], hiddenPotIds: ['stash'] },
       'GET /api/dashboard': dashboard({
         billsAtRisk: [
@@ -165,7 +162,6 @@ describe('DashboardPage', () => {
     renderApp('/');
     expect(await screen.findByText('Nothing scheduled in the next 7 days.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Bills at risk' })).not.toBeInTheDocument();
-    // Still switched on, but with nothing in it it takes up no room.
     expect(document.querySelector('[data-section="bills"]')).toBeEmptyDOMElement();
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/accounts');
@@ -232,7 +228,6 @@ describe('PayeesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByTestId('payee-Payee 59')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
-    // A search shows its first screenful.
     await user.type(screen.getByLabelText('Search payees'), 'payee');
     expect(screen.queryByTestId('payee-Payee 25')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument();
@@ -264,11 +259,9 @@ describe('PayeesPage', () => {
       expect(api.sent('PUT', '/api/payees/tags')[0]?.body).toEqual({ payee: 'TESCO STORES 123', tags: ['cafe'] });
     });
     await user.type(tags, '#Bar,');
-    // Tidied: lower case, without the #.
     await waitFor(() => {
       expect(api.sent('PUT', '/api/payees/tags')[1]?.body.tags).toContain('bar');
     });
-    // Refused, the tags go back to what they were.
     refuse = true;
     await user.type(screen.getByLabelText('Tags for Coffee', { selector: 'input' }), 'late,');
     expect(await screen.findByText('No')).toBeInTheDocument();
@@ -312,7 +305,6 @@ describe('PayeesPage', () => {
     });
     expect(within(list).queryByRole('listitem', { name: 'Cafe 0' })).not.toBeInTheDocument();
 
-    // Leaving one name out keeps the rest; leaving out all but one drops the suggestion.
     await user.click(within(list).getByLabelText('Leave CAFE 1 LTD out'));
     await waitFor(() => {
       expect(api.sent('POST', '/api/payees/not-same')[1]?.body).toEqual({ payee: 'CAFE 1 LTD', others: ['Cafe 1'] });
@@ -374,13 +366,11 @@ describe('PayeesPage', () => {
     await user.type(screen.getByLabelText('Search payees'), 'tesco');
     expect(screen.queryByTestId('payee-Coffee')).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
-    // Anywhere on the row will do.
     await user.click(within(screen.getByTestId('payee-Tesco')).getByText('Tesco'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
     const form = await screen.findByRole('form', { name: 'Merge payees' });
-    // The most used is suggested.
     expect(within(form).getByLabelText(/Name to keep/, { selector: 'input' })).toHaveValue('Tesco');
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     await waitFor(() => {
@@ -435,7 +425,6 @@ describe('PayeesPage', () => {
     reply = { renamed: 2, rules: [] };
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     expect(await screen.findByText('Renamed 2 transactions to Tesco')).toBeInTheDocument();
-    // Closing without merging keeps the choice.
     await user.click(screen.getByLabelText('Choose Coffee'));
     await user.click(screen.getByLabelText('Choose Tesco'));
     await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));

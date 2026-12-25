@@ -50,7 +50,6 @@ export type {
   TransactionPage,
 } from './shared.ts';
 
-/** All reads and writes of budget data go through here, each part of it through a store of its own. */
 export class Repository {
   readonly accounts: AccountsStore;
   readonly bankLinks: BankLinksStore;
@@ -112,11 +111,6 @@ export class Repository {
     this.scenarios = new ScenariosStore(db);
   }
 
-  /**
-   * Makes several changes as one: nothing else sees any of them until they're
-   * all in, and if one fails, none of them stay. They must all go through the
-   * repository `work` is given, which is this one inside a database transaction.
-   */
   atOnce<T>(work: (repository: Repository) => Promise<T>): Promise<T> {
     return this.db.transaction((tx) => work(new Repository(tx)));
   }

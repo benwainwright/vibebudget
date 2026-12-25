@@ -26,7 +26,6 @@ describe('reading a bank’s export', () => {
       { importId: 'tx_2', date: '2026-01-05', amount: 150000, payee: 'SALARY', memo: '', potTransfer: false },
       { importId: 'tx_3', date: '2026-01-06', amount: -2000, payee: 'Savings Pot', memo: '', potTransfer: true },
     ]);
-    // Without notes it still reads.
     expect(parseMonzoExport('Transaction ID,Date,Type,Name,Amount,Description\ntx_1,1/2/2026,Card payment,,-1\n')).toEqual([
       { importId: 'tx_1', date: '2026-02-01', amount: -100, payee: '', memo: '', potTransfer: false },
     ]);

@@ -7,11 +7,6 @@ import { queries, useAccounts, useOptimistic, usePotList } from '../queries.ts';
 import { Amount, Muted } from '../ui.tsx';
 import { SideLink } from './Layout.tsx';
 
-/**
- * The bank's pots, under the accounts in the sidebar. Each can be hidden from
- * the menu beside the heading, and an account that's hidden or closed takes
- * its pots with it.
- */
 export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
   const list = usePotList();
   const shownAccounts = new Set(
@@ -25,13 +20,11 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
     mutationFn: (hiddenPotIds: string[]) => unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
     scope: 'pot-settings',
     affects: [['pots']],
-    // The menu only shows once the pots have loaded.
     update: (cache, hiddenPotIds) =>
       cache.setQueryData(queries.potList().queryKey, (data) => ({ ...(data as NonNullable<typeof data>), hiddenPotIds })),
   });
 
   const accounts = (list.data?.accounts ?? []).filter((account) => shownAccounts.has(account.accountId));
-  // Says why rather than leaving the pots out.
   if (list.error) {
     return (
       <>
@@ -57,7 +50,6 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
         Pots{' '}
         <Dropdown
           trigger={['click']}
-          // Stays open while you tick pots on and off.
           open={choosing}
           onOpenChange={(open, info) => {
             if (info.source === 'trigger') setChoosing(open);

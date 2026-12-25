@@ -1,14 +1,6 @@
 import { addDays, toIsoDate, utcDateOf, type IsoDate } from '../month.ts';
 import { DAYS_PER_WEEK, MS_PER_SECOND } from '../units.ts';
 
-/**
- * Dates relative to today, for `date` and `month`: today, yesterday and
- * tomorrow; this, last or next day, week, month or year; the last or next
- * few of them, such as last 3 months; or one a few back, such as 2 weeks ago.
- * Weeks start on Monday. "Last 3 days" is the three days before today, as
- * "last week" is the week before this one; `date >= last 3 days` includes today.
- */
-
 type Unit = 'day' | 'week' | 'month' | 'year';
 
 const NUMBER_WORDS: Record<string, number> = {
@@ -26,7 +18,6 @@ const NUMBER_WORDS: Record<string, number> = {
   twelve: 12,
 };
 
-/** The most words a relative date takes, such as `last 3 months`. */
 export const LONGEST_RELATIVE_WORDS = 3;
 
 const numberOf = (word: string | undefined): number | null =>
@@ -36,10 +27,6 @@ const unitOf = (word: string | undefined): Unit | null => (/^(day|week|month|yea
 
 const plural = (count: number, unit: Unit) => `${String(count)} ${unit}${count === 1 ? '' : 's'}`;
 
-/**
- * Reads a relative date from the start of some words, already lower case.
- * Says how many words it took and the phrase as it's kept, or null if they don't start one.
- */
 export function readRelative(words: readonly string[]): { used: number; phrase: string } | null {
   const [first, second, third] = words;
   const count = numberOf(second);
@@ -56,7 +43,6 @@ export function readRelative(words: readonly string[]): { used: number; phrase: 
   return null;
 }
 
-/** Whether whole words so far could go on to make a relative date, such as `last` or `last 3`. */
 export function startsRelative(words: readonly string[]): boolean {
   const [first, second] = words;
   if (words.length === 1) return ['this', 'last', 'next'].includes(first as string) || numberOf(first) !== null;
@@ -66,7 +52,6 @@ export function startsRelative(words: readonly string[]): boolean {
   return words.length === 0;
 }
 
-/** What the query box suggests for a date. */
 export const RELATIVE_DATES = [
   'today',
   'yesterday',
@@ -87,10 +72,8 @@ export const RELATIVE_DATES = [
 export const isRelative = (value: string) => !/^\d/.test(value) || / ago$/.test(value);
 
 const day = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
-/** How many days into its week a date is, from Monday. */
 const daysSinceMonday = (date: Date): number => (date.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
 
-/** The first day of the unit `today` is in, moved on `by` units. */
 function startOf(today: IsoDate, unit: Unit, by: number): Date {
   const date = day(today);
   if (unit === 'day') date.setUTCDate(date.getUTCDate() + by);
@@ -100,7 +83,6 @@ function startOf(today: IsoDate, unit: Unit, by: number): Date {
   return date;
 }
 
-/** The days from `from` units on from this one, up to before `to` units on. */
 function span(today: IsoDate, unit: Unit, from: number, to: number): { from: IsoDate; to: IsoDate } {
   return { from: utcDateOf(startOf(today, unit, from)), to: addDays(utcDateOf(startOf(today, unit, to)), -1) };
 }
@@ -108,7 +90,6 @@ function span(today: IsoDate, unit: Unit, from: number, to: number): { from: Iso
 const DAYS_FROM_TODAY: Record<string, number> = { today: 0, yesterday: -1, tomorrow: 1 };
 const UNITS_FROM_THIS: Record<string, number> = { this: 0, last: -1, next: 1 };
 
-/** The days a relative date covers, from its words as `readRelative` keeps them. */
 function relativeRange([first = '', second, third]: readonly string[], today: IsoDate): { from: IsoDate; to: IsoDate } {
   const days = DAYS_FROM_TODAY[first];
   if (days !== undefined) return span(today, 'day', days, days + 1);
@@ -123,7 +104,6 @@ function relativeRange([first = '', second, third]: readonly string[], today: Is
 
 const ranges = new Map<string, { from: IsoDate; to: IsoDate }>();
 
-/** The first and last day a date in a query means: itself, or the days a relative one covers, counted from `today`. */
 export function dateRange(value: string, today: IsoDate): { from: IsoDate; to: IsoDate } {
   if (!isRelative(value)) return { from: value, to: value };
   const key = `${today} ${value}`;
@@ -136,7 +116,6 @@ export function dateRange(value: string, today: IsoDate): { from: IsoDate; to: I
 
 let todayCache = { at: 0, date: '' };
 
-/** Today in the app's time zone, worked out at most once a second. */
 export function currentDay(now = Date.now()): IsoDate {
   const second = Math.floor(now / MS_PER_SECOND);
   if (second !== todayCache.at) todayCache = { at: second, date: toIsoDate(new Date(now)) };

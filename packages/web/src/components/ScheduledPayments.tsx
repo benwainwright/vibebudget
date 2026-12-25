@@ -11,10 +11,6 @@ const STATUS = {
   dismissed: { label: 'Dismissed', color: 'default' },
 } as const;
 
-/**
- * Under a category on the budget: how many scheduled payments fall in the
- * month, opening to list each one with whether it has gone out yet.
- */
 export function ScheduledPayments({ name, payments }: { name: string; payments: ScheduledPayment[] }) {
   if (payments.length === 0) return null;
   const late = payments.filter((payment) => payment.status === 'late').length;
@@ -64,7 +60,6 @@ export function ScheduledPayments({ name, payments }: { name: string; payments: 
   );
 }
 
-/** Beside a category's available money, when it won't cover the payments still to come before the next pay day. */
 export function BillsShort({ name, short }: { name: string; short: number }) {
   if (short <= 0) return null;
   return (

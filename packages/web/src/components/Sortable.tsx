@@ -19,13 +19,11 @@ import { CSS } from '@dnd-kit/utilities';
 import { Button } from 'antd';
 import { createContext, useContext, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 
-/** The order once one item is dropped on another's place. */
 export function reordered<T extends string>(ids: readonly T[], { active, over }: Pick<DragEndEvent, 'active' | 'over'>): T[] {
   if (!over || active.id === over.id) return [...ids];
   return arrayMove([...ids], ids.indexOf(active.id as T), ids.indexOf(over.id as T));
 }
 
-/** The order once one item moves a place up or down, or null if it can't go further. */
 export function movedBy<T extends string>(ids: readonly T[], id: T, by: -1 | 1): T[] | null {
   const from = ids.indexOf(id);
   const to = from + by;
@@ -33,17 +31,11 @@ export function movedBy<T extends string>(ids: readonly T[], id: T, by: -1 | 1):
 }
 
 interface List {
-  /** Moves an item a place up or down, from the keyboard. */
   step: (id: string, by: -1 | 1) => void;
 }
 
 const ListContext = createContext<List | null>(null);
 
-/**
- * A list whose items are put in order by dragging their handles, with a
- * mouse or a finger. A finger holds on a handle a moment first, so the page
- * still scrolls under it.
- */
 function useDragSensors() {
   return useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -51,7 +43,6 @@ function useDragSensors() {
   );
 }
 
-/** Calls onReorder with the order after a keyboard step, if the item can go that way. */
 function stepper(ids: readonly string[], onReorder: (ids: string[]) => void) {
   return (id: string, by: -1 | 1) => {
     const next = movedBy(ids, id, by);
@@ -94,11 +85,6 @@ interface Handle {
 
 const HandleContext = createContext<Handle>({});
 
-/**
- * What an item of a sortable list needs: its handle's part, and the props for
- * itself. An item being dragged moves with the pointer; styles.css lifts it
- * over the rest.
- */
 function useItem(id: string, style?: CSSProperties, disabled?: boolean) {
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
   return {
@@ -108,7 +94,6 @@ function useItem(id: string, style?: CSSProperties, disabled?: boolean) {
   };
 }
 
-/** An item of a sortable list, holding the drag handle somewhere inside it. */
 export function SortableItem({
   id,
   disabled,
@@ -126,7 +111,6 @@ export function SortableItem({
   );
 }
 
-/** A part of a table that's an item of a sortable list, such as a group's row with its categories' under it. */
 export function SortableBody({ id, children }: { id: string; children: ReactNode }) {
   const { handle, ref, props } = useItem(id);
   return (
@@ -138,7 +122,6 @@ export function SortableBody({ id, children }: { id: string; children: ReactNode
   );
 }
 
-/** A table row of a sortable list, for a table's `components.body.row`; the table's `rowKey` is its id. */
 export function SortableRow(row: HTMLAttributes<HTMLTableRowElement> & { 'data-row-key'?: string }) {
   const { handle, ref, props } = useItem(row['data-row-key'] ?? '', row.style);
   return (
@@ -148,10 +131,6 @@ export function SortableRow(row: HTMLAttributes<HTMLTableRowElement> & { 'data-r
   );
 }
 
-/**
- * The handle an item is dragged by. With the keyboard, the arrow keys move
- * it a place up or down.
- */
 export function DragHandle({ name, disabled }: { name: string; disabled?: boolean }) {
   const { id, attributes, listeners, setActivatorNodeRef } = useContext(HandleContext);
   const { step } = useContext(ListContext)!;
@@ -177,25 +156,21 @@ export function DragHandle({ name, disabled }: { name: string; disabled?: boolea
   );
 }
 
-/** A list of lanes, each holding items, such as category groups and their categories. */
 export interface Lane {
   id: string;
   items: string[];
 }
 
-/** The full order of a list only partly shown, once what's shown is put in a new order. The rest keep their places. */
 export function fillShown(all: readonly string[], shown: readonly string[]): string[] {
   const wanted = new Set(shown);
   const next = shown.values();
   return all.map((id) => (wanted.has(id) ? (next.next().value as string) : id));
 }
 
-/** The lane an item is in. */
 export function laneOf(lanes: readonly Lane[], item: UniqueIdentifier): Lane | undefined {
   return lanes.find((lane) => lane.items.includes(String(item)));
 }
 
-/** The lanes once an item is taken out of its lane and put in another at an index. */
 export function movedAcross(lanes: readonly Lane[], item: string, to: string, index: number): Lane[] {
   return lanes.map((lane) => {
     const items = lane.items.filter((id) => id !== item);
@@ -204,11 +179,6 @@ export function movedAcross(lanes: readonly Lane[], item: string, to: string, in
   });
 }
 
-/**
- * The lanes once an item moves a place up or down. Past the top of its lane it
- * goes to the bottom of the lane above; past the bottom, to the top of the lane
- * below. Null if there is nowhere further to go.
- */
 export function steppedBy(lanes: readonly Lane[], item: string, by: -1 | 1): Lane[] | null {
   const from = laneOf(lanes, item)!;
   const within = movedBy(from.items, item, by);
@@ -218,7 +188,6 @@ export function steppedBy(lanes: readonly Lane[], item: string, by: -1 | 1): Lan
   return movedAcross(lanes, item, next.id, by === -1 ? next.items.length : 0);
 }
 
-/** The lanes while an item is dragged over something: it joins the lane it is over. */
 export function draggedOver(lanes: readonly Lane[], item: UniqueIdentifier, over: UniqueIdentifier | null): Lane[] {
   const from = laneOf(lanes, item);
   const to = lanes.find((lane) => lane.id === over) ?? (over === null ? undefined : laneOf(lanes, over));
@@ -227,7 +196,6 @@ export function draggedOver(lanes: readonly Lane[], item: UniqueIdentifier, over
   return movedAcross(lanes, String(item), to.id, index);
 }
 
-/** The lanes once an item is dropped on another in its lane: it takes that one's place. */
 export function droppedOn(lanes: readonly Lane[], item: UniqueIdentifier, over: UniqueIdentifier): Lane[] {
   return lanes.map((lane) =>
     lane.items.includes(String(item)) && lane.items.includes(String(over))
@@ -236,11 +204,6 @@ export function droppedOn(lanes: readonly Lane[], item: UniqueIdentifier, over: 
   );
 }
 
-/**
- * What a dragged thing is over. A lane is only over other lanes. An item is
- * over the items of the lane under the pointer, or that lane itself when it is
- * empty, or else the nearest item.
- */
 export function laneCollisions(lanes: readonly Lane[]): CollisionDetection {
   const isLane = (id: UniqueIdentifier) => lanes.some((lane) => lane.id === id);
   return (args) => {
@@ -257,12 +220,6 @@ export function laneCollisions(lanes: readonly Lane[]): CollisionDetection {
 
 const LanesContext = createContext<{ lanes: readonly Lane[]; step: List['step'] } | null>(null);
 
-/**
- * Lanes that are put in order by dragging their handles (each lane is a
- * SortableItem), holding items that are dragged within a lane or into another
- * (each lane's items are in a SortableLane). With the keyboard, an item at
- * the end of its lane steps into the next.
- */
 export function SortableLanes({
   lanes,
   onReorderLanes,
@@ -271,16 +228,12 @@ export function SortableLanes({
   children,
 }: {
   lanes: readonly Lane[];
-  /** What follows the pointer while an item is dragged: the item itself stays in the list, faded, where it will land. */
   overlay: (item: string) => ReactNode;
   onReorderLanes: (ids: string[]) => void;
-  /** An item has moved; `lanes` are all the lanes as they now are. */
   onMoveItem: (item: string, lanes: Lane[]) => void;
-  /** Renders the lanes, as they are shown while something is dragged. */
   children: (lanes: readonly Lane[]) => ReactNode;
 }) {
   const sensors = useDragSensors();
-  // While an item is dragged, the lanes as they are shown, with it in the lane it is over.
   const [drag, setDrag] = useState<{ item: string; lanes: Lane[] } | null>(null);
   const shown = drag?.lanes ?? lanes;
   const laneIds = lanes.map((lane) => lane.id);
@@ -309,7 +262,6 @@ export function SortableLanes({
           return;
         }
         setDrag(null);
-        // Dropped outside every lane: it goes back where it was.
         if (!event.over) return;
         const next = droppedOn(shown, event.active.id, event.over.id);
         if (changed(next)) onMoveItem(String(event.active.id), next);
@@ -328,7 +280,6 @@ export function SortableLanes({
   );
 }
 
-/** The items of one lane of SortableLanes. */
 export function SortableLane({ id, children }: { id: string; children: ReactNode }) {
   const { lanes, step } = useContext(LanesContext)!;
   return (

@@ -4,7 +4,6 @@ import { Hono } from 'hono';
 import { HttpStatus } from '../../http-status.ts';
 import { type AppContext, idParam } from '../context.ts';
 
-/** Making and changing accounts. */
 export function ledgerRoutes({ repository, now }: AppContext) {
   return new Hono()
     .get('/accounts', async (c) => c.json(await repository.accounts.listAccounts(), HttpStatus.Ok))

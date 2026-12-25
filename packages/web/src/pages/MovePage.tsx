@@ -10,10 +10,6 @@ import { useBudget } from '../queries.ts';
 import { Muted } from '../ui.tsx';
 import { useMoveMoney, usePanelMonth } from './CoverPage.tsx';
 
-/**
- * Slides in over the budget, for moving some of what a category has to
- * another, or back to Ready to Assign: tap where it goes and it moves.
- */
 export function MovePage() {
   const { categoryId = '' } = useParams();
   const { month } = usePanelMonth();
@@ -22,7 +18,6 @@ export function MovePage() {
   const move = useMoveMoney(month);
   const [text, setText] = useState<string | null>(null);
   const [find, setFind] = useState('');
-  // What it was as its money moved, to keep showing while the panel slides away.
   const [given, setGiven] = useState<BudgetCategoryLine | null>(null);
 
   const slideIn = (title: string, children: ReactNode) => (
@@ -39,7 +34,6 @@ export function MovePage() {
   if (line.available <= 0) return slideIn(title, <Alert type="info" title={`${line.name} has no money to move this month.`} />);
 
   const amount = text === null ? line.available : parseMoneyInput(text);
-  // Only money that's there can move, which the server checks too.
   const tooMuch = amount !== null && amount > line.available;
   const wrong = amount === null || amount <= 0 || tooMuch;
   const words = find.trim().toLowerCase();

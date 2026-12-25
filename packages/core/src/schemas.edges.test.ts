@@ -30,7 +30,6 @@ describe('what the API takes', () => {
     expect([report('2022-01', '2026-12'), report('2021-12', '2026-12')]).toEqual([true, false]);
     const upcoming = (from: string, to: string) => reads(upcomingQuerySchema, { from, to });
     expect([upcoming('2026-12-02', '2026-12-02'), upcoming('2026-12-02', '2026-12-01')]).toEqual([true, false]);
-    // Sixty months to the day is one day too many.
     expect(['2030-12-31', '2031-01-01'].map((to) => upcoming('2026-01-01', to))).toEqual([true, false]);
     expect(
       [{}, { from: today, to: today }, { from: today }, { to: today }, { from: today, to: '2026-12-15' }].map((days) =>
@@ -70,7 +69,6 @@ describe('what the API takes', () => {
       true,
       false,
     ]);
-    // The payment after the first comes after it.
     expect([today, '2026-12-17'].map((nextDate) => reads(recurringSchema, { ...bill, categoryId: null, nextDate }))).toEqual([false, true]);
   });
 
@@ -119,7 +117,6 @@ describe('what the API takes for schedules and pending payments', () => {
       false,
       false,
     ]);
-    // Once needs its date.
     expect([
       reads(updateRecurringSchema, { frequency: 'once' }),
       reads(updateRecurringSchema, { frequency: 'once', anchorDate: today }),

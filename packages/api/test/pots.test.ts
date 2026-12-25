@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
 import { createTestApp, ownersReport } from './helpers.ts';
 
-/** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -18,7 +17,6 @@ afterEach(async () => {
   await m.close();
 });
 
-/** Links the mock Monzo account, approving access on the second try as the app asks. */
 async function link(): Promise<string> {
   const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
@@ -29,7 +27,6 @@ async function link(): Promise<string> {
   return (await m.call('POST', `/bank/links/${reference}/complete`, { code })).body.accountIds[0];
 }
 
-/** The app's balance for the account and for each of its pots' accounts. */
 async function balances() {
   const accounts = (await m.call('GET', '/accounts')).body as { name: string; balance: number; pot: unknown }[];
   return Object.fromEntries(accounts.map((account) => [account.pot ? account.name : 'main', account.balance]));
@@ -41,7 +38,6 @@ async function potBalances() {
   return Object.fromEntries(pots.map((pot) => [pot.name, pot.balance]));
 }
 
-/** A working access token for reading the mock directly. */
 async function token(): Promise<string> {
   const { EncryptedTokenStore } = await import('../src/token-store.ts');
   const [link] = (await m.repository.bankLinks.linkedAccounts()).map((account) => account.bankLinkId);
@@ -99,7 +95,6 @@ describe('pots', () => {
     expect((await m.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' })).body.laterPotId).toBe('pot_mock_later');
     expect((await m.call('PATCH', '/pots/settings', { rolloverDays: 99 })).status).toBe(400);
 
-    // Switched off, nothing moves.
     let run = (await m.call('POST', '/pots/sync')).body;
     expect(run.live).toBe(false);
     expect(run.made).toEqual([]);
@@ -117,14 +112,11 @@ describe('pots', () => {
     expect(run.made[0].dedupeId).toBe('budget:2026-12-14:pot_mock_holiday:10000:20000');
     expect(await potBalances()).toEqual({ Holiday: 20000, Bills: 50000, Later: 30000, 'Old pot': 0 });
 
-    // The bank records the moves, which come in as transfers to the pots' accounts.
     expect((await m.call('POST', `/accounts/${accountId}/sync`)).body.imported).toBe(3);
     expect(await balances()).toEqual({ main: 30790, Holiday: 20000, Bills: 50000, Later: 30000 });
     expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
     expect((await m.call('GET', '/pots')).body.recent).toHaveLength(3);
 
-    // Less for rent comes out of Bills first; then Holiday wants more than the account has left,
-    // so it gets only what leaves £100 in the account.
     await m.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 40000 });
     await m.call('PUT', `/budget/2026-12/categories/${String(holiday.id)}`, { amount: 90000 });
     run = (await m.call('POST', '/pots/sync')).body;
@@ -135,7 +127,6 @@ describe('pots', () => {
     expect(run.plan.heldBack).toBe(39560);
     expect(await m.bank.mainBalance(accountId)).toBe(10000);
 
-    // A move the bank refuses stops the run there.
     await m.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 30000 });
     await m.call('PUT', `/budget/2026-12/categories/${String(holiday.id)}`, { amount: 100000 });
     const refuse = vi.spyOn(m.bank, 'movePot').mockRejectedValueOnce(new Error('Monzo is down'));
@@ -154,7 +145,6 @@ describe('pots', () => {
     await m.call('POST', '/pots/sync');
     expect((await potBalances()).Holiday).toBe(20000);
 
-    // Monzo keeps £150 in Holiday, which the app doesn't know, so taking it down to £50 is refused.
     await m.monzoMock.request('/mock/pots/pot_mock_holiday/minimum', { method: 'POST', body: JSON.stringify({ minimum: '150' }) });
     await m.call('PUT', `/budget/2026-12/categories/${String(holiday.id)}`, { amount: 5000 });
     let run = (await m.call('POST', '/pots/sync')).body;
@@ -167,7 +157,6 @@ describe('pots', () => {
     expect(status.plan.pots.find((pot: { potId: string }) => pot.potId === 'pot_mock_holiday')).toMatchObject({ keptByMinimum: 15000 });
     expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
 
-    // Set to the real minimum, it takes out what it can.
     await m.call('PATCH', '/pots/settings', { potMinimums: { pot_mock_holiday: 15000 } });
     run = (await m.call('POST', '/pots/sync')).body;
     expect(run.made.map((made: { amount: number; status: string }) => [made.amount, made.status])).toEqual([[-5000, 'done']]);
@@ -184,7 +173,6 @@ describe('pots', () => {
     await setUpBudget();
     await m.call('PATCH', '/pots/settings', { enabled: true });
     const [first, second] = await Promise.all([m.call('POST', '/pots/sync'), m.call('POST', '/pots/sync')]);
-    // One makes the moves; the other waits, then finds nothing left to do.
     expect([first.body.made.length, second.body.made.length].sort()).toEqual([0, 2]);
     expect(await potBalances()).toMatchObject({ Holiday: 20000, Bills: 50000 });
     expect(await m.repository.settings.getSetting('potSyncLock')).toBeNull();
@@ -201,7 +189,6 @@ describe('pots', () => {
       expect(await m.repository.settings.claimLock('potSyncLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z')).toBe(true);
       expect((await m.call('POST', '/pots/sync')).body).toEqual({ live: true, busy: true, plan: null, made: [] });
       expect(await potBalances()).toMatchObject({ Bills: 0 });
-      // With time to wait, it waits for the other to finish.
       POT_SYNC_LOCK.waitMs = wait;
       const waited = m.call('POST', '/pots/sync');
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -236,7 +223,6 @@ describe('pots', () => {
     await m.call('PATCH', '/pots/settings', { hiddenPotIds: ['pot_mock_bills'] });
     expect((await m.call('GET', '/pots/all')).body.hiddenPotIds).toEqual(['pot_mock_bills']);
 
-    // Each time the bank returns no pots, or can't be read, it's logged, to find out why pots vanish.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const none = vi.spyOn(MonzoClient.prototype, 'pots').mockResolvedValue([]);
@@ -269,7 +255,6 @@ describe('pots', () => {
     };
     expect((await m.cron('midnight', 'wrong')).response.status).toBe(403);
 
-    // Switched off, nothing moves.
     await m.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' });
     expect(await night('2027-01-01T00:00:10Z')).toEqual({ results: [] });
 
@@ -278,14 +263,11 @@ describe('pots', () => {
     await m.call('POST', '/pots/sync');
     expect(await potBalances()).toMatchObject({ Bills: 50000, Later: 30000 });
 
-    // In winter 23:00 UTC is still the month before, and midnight is the new one.
     expect(await night('2026-12-31T23:00:10Z')).toEqual({ results: [] });
     expect((await night('2027-01-01T00:00:10Z')).pots?.made.length).toBeGreaterThan(0);
     expect(await potBalances()).toMatchObject({ Bills: 80000, Later: 0 });
-    // Other nights do nothing.
     expect(await night('2027-01-02T00:00:10Z')).toEqual({ results: [] });
 
-    // In summer midnight is 23:00 UTC.
     await m.call('PUT', `/budget/2027-07/categories/${String(rent.id)}`, { amount: 1000 });
     m.setNow(new Date('2027-06-30T12:00:00Z'));
     await m.call('POST', '/pots/sync');
@@ -294,7 +276,6 @@ describe('pots', () => {
     expect(await potBalances()).toMatchObject({ Bills: 81000, Later: 0 });
     expect(await night('2027-07-01T00:00:10Z')).toEqual({ results: [] });
 
-    // Two days early, it moves as the 30th begins.
     await m.call('PUT', `/budget/2027-08/categories/${String(rent.id)}`, { amount: 2000 });
     await m.call('PATCH', '/pots/settings', { rolloverDays: 2 });
     expect(await night('2027-07-28T23:00:10Z')).toEqual({ results: [] });
@@ -342,7 +323,6 @@ describe('pots', () => {
         body: JSON.stringify({ amount: '-15.00', name, potId: 'pot_mock_bills', listMove }),
       });
     await bill('Water Co');
-    // The bill, and the move out of the pot that paid it, which Monzo doesn't list.
     expect((await m.call('POST', `/accounts/${accountId}/sync`)).body.imported).toBe(2);
     const fromPot = (await m.call('GET', `/transactions?accountId=${accountId}&potId=pot_mock_bills`)).body.items;
     expect(
@@ -357,7 +337,6 @@ describe('pots', () => {
     expect((await m.call('GET', `/transactions?potId=pot_mock_holiday`)).body.items).toHaveLength(1);
     expect(await balances()).toEqual({ main: 120790, Holiday: 10000, Bills: -1500, Later: 0 });
 
-    // When Monzo does list the move, it's that move; syncing again adds nothing.
     await bill('Gas Co', true);
     expect((await m.call('POST', `/accounts/${accountId}/sync`)).body.imported).toBe(2);
     expect((await m.call('POST', `/accounts/${accountId}/sync`)).body.imported).toBe(0);
@@ -390,14 +369,12 @@ describe('pots', () => {
       transferAccountId: null,
     });
 
-    // Refused: a split, a missing category, a transfer without its category or to the same account, a missing payment.
     expect((await choose({ categoryId: 'split', transferAccountId: null })).status).toBe(400);
     expect((await choose({ categoryId: 'missing', transferAccountId: null })).status).toBe(404);
     expect((await choose({ categoryId: coffee.id, transferAccountId: accountId })).status).toBe(400);
     expect((await choose({ categoryId: 'transfer', transferAccountId: accountId })).status).toBe(400);
     expect((await m.call('PUT', `/pending/${accountId}/missing`, { categoryId: null, transferAccountId: null })).status).toBe(404);
 
-    // Still pending after another sync, it keeps the category.
     await m.call('POST', `/accounts/${accountId}/sync`);
     expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ categoryId: coffee.id })]);
 
@@ -414,7 +391,6 @@ describe('pots', () => {
     const coffee = (await m.call('POST', '/categories', { groupId: group.id, name: 'Coffee' })).body;
     const [pending] = (await m.call('GET', '/pending')).body;
     expect(pending.categoryId).toBeNull();
-    // No rule matches it yet.
     await m.call('POST', '/rules/apply');
     expect((await m.call('GET', '/pending')).body[0].categoryId).toBeNull();
     await m.call('POST', '/rules', {
@@ -424,7 +400,6 @@ describe('pots', () => {
     });
     expect((await m.call('POST', '/rules/apply')).body.categorised).toBeGreaterThanOrEqual(1);
     expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ categoryId: coffee.id, chosen: false })]);
-    // Applying again changes nothing, and your own choice stays.
     await m.call('PUT', `/pending/${accountId}/${String(pending.importId)}`, { categoryId: null, transferAccountId: null });
     await m.call('POST', '/rules/apply');
     expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ categoryId: null, chosen: true })]);
@@ -451,7 +426,6 @@ describe('pots', () => {
     const [pending] = (await m.call('GET', '/pending')).body;
     expect(pending).toMatchObject({ categoryId: coffee.id, recurringId: daily.id, chosen: false });
 
-    // Your own choice outlasts the rules at the next sync, and goes with it when it settles.
     await m.call('PUT', `/pending/${accountId}/${String(pending.importId)}`, { categoryId: treats.id, transferAccountId: null });
     await m.call('POST', `/accounts/${accountId}/sync`);
     expect((await m.call('GET', '/pending')).body).toEqual([
@@ -471,12 +445,10 @@ describe('pots', () => {
     const [pending] = (await m.call('GET', '/pending')).body;
     const path = `/pending/${accountId}/${String(pending.importId)}`;
 
-    // A category deleted while the payment was pending isn't used.
     await m.call('PUT', path, { categoryId: gone.id, transferAccountId: null });
     await m.call('DELETE', `/categories/${String(gone.id)}`);
     expect([...(await m.repository.pending.pendingChoices(accountId))]).toEqual([]);
 
-    // Nor is a transfer whose other account was deleted.
     const other = (await m.call('POST', '/accounts', { name: 'Other', type: 'cash', balance: 0 })).body;
     await m.call('PUT', path, { categoryId: 'transfer', transferAccountId: other.id });
     await m.call('DELETE', `/accounts/${String(other.id)}`);
@@ -514,13 +486,11 @@ describe('pots as accounts', () => {
 
   it('moves what was in a pot before its history began out of the account, once, when the pot is new to the app', async () => {
     const accountId = await link();
-    // As the app was before pots had accounts: none for them, and the account counting what's in them.
     await db().execute(sql`delete from transactions where account_id = ${accountId} and category_id = 'transfer'`);
     await db().execute(sql`delete from accounts where pot_of = ${accountId}`);
     await m.repository.settings.setSetting('potOpenings', []);
     expect(await balances()).toEqual({ main: 130790 });
 
-    // Long enough after the move into the holiday pot that Monzo no longer shares it.
     m.setNow(new Date('2027-03-25T12:00:00Z'));
     await m.repository.bankLinks.markSynced(accountId, '2027-03-25T11:00:00Z');
     await m.call('POST', `/accounts/${accountId}/sync`);
@@ -529,17 +499,14 @@ describe('pots as accounts', () => {
       (item: { categoryId: string }) => item.categoryId === TRANSFER_CATEGORY_ID,
     );
     expect(opening).toMatchObject({ payee: 'Transfer', originalPayee: 'Starting balance', amount: -10000, date: '2026-12-10' });
-    // Only once.
     await m.call('POST', `/accounts/${accountId}/sync`);
     expect(await balances()).toEqual({ main: 120790, Holiday: 10000, Bills: 0, Later: 0 });
-    // An account with nothing in it yet would open its pots on the day.
     const cash = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
     expect(await m.repository.accounts.firstDate(cash.id, '2027-03-25')).toBe('2027-03-25');
   });
 
   it('counts a new account’s pots out of its starting balance, and keeps a deleted pot money moved through, closed', async () => {
     const { pots, transactions } = MonzoClient.prototype;
-    // More is in the holiday pot than moves into it Monzo lists, and money moved through a pot since deleted.
     vi.spyOn(MonzoClient.prototype, 'pots').mockImplementation(async function (this: MonzoClient, ...args) {
       return (await pots.apply(this, args)).map((pot) => (pot.id === 'pot_mock_holiday' ? { ...pot, balance: 15000 } : pot));
     });
@@ -572,14 +539,12 @@ describe('Monzo pot transfers from earlier versions', () => {
 
   it('are removed on the next sync, and the starting balance corrected to match the bank', async () => {
     const accountId = await link();
-    // Earlier versions counted the account without its pots: £100 less.
     await m.repository.imports.importTransactions(accountId, [potTransfer('old-1', -5000)]);
     await m.repository.statements.adjustStartingBalance(accountId, -10000, '2026-12-14');
     expect(await balance()).toBe(105790);
     await m.call('POST', `/accounts/${accountId}/sync`);
     expect(await balance()).toBe(120790);
 
-    // Without a starting balance, one is added.
     const start = (await m.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'Starting balance',
     );
@@ -589,7 +554,6 @@ describe('Monzo pot transfers from earlier versions', () => {
     await m.call('POST', `/accounts/${accountId}/sync`);
     expect(await balance()).toBe(120790);
 
-    // Nothing changes when the balance already matches.
     await m.repository.imports.importTransactions(accountId, [potTransfer('old-3', 0)]);
     await m.call('POST', `/accounts/${accountId}/sync`);
     expect(await balance()).toBe(120790);
@@ -610,7 +574,6 @@ describe('unlinking and deleting accounts', () => {
     const [linkId] = (await m.repository.bankLinks.linkedAccounts()).map((account) => account.bankLinkId);
     const before = (await m.call('GET', '/transactions')).body.items.length;
 
-    // A card payment that hasn't settled is listed apart, and counts towards nothing.
     expect((await m.call('GET', '/pending')).body).toEqual([
       {
         accountId,
@@ -631,7 +594,6 @@ describe('unlinking and deleting accounts', () => {
     const unlinked = (await m.call('POST', `/accounts/${accountId}/unlink`)).body;
     expect((await m.call('GET', '/pending')).body).toEqual([]);
     expect(unlinked).toMatchObject({ id: accountId, bank: null, balance: 120790 });
-    // Its pots stop syncing too.
     expect((await m.call('GET', '/accounts')).body.map((account: { bank: unknown }) => account.bank)).toEqual([null, null, null, null]);
     expect((await m.call('GET', '/transactions')).body.items).toHaveLength(before);
     await expect(m.repository.bankLinks.getBankLink(linkId as string)).rejects.toThrow(/not found/);
@@ -639,11 +601,9 @@ describe('unlinking and deleting accounts', () => {
     expect((await m.call('GET', '/pots')).body.accounts).toEqual([]);
     expect((await m.call('POST', `/accounts/${accountId}/sync`)).status).toBe(404);
 
-    // Unlinking a manual account changes nothing; a missing one is reported.
     expect((await m.call('POST', `/accounts/${accountId}/unlink`)).status).toBe(200);
     expect((await m.call('POST', '/accounts/missing/unlink')).status).toBe(404);
 
-    // Linking the same bank account again picks the account back up.
     expect(await link()).toBe(accountId);
     expect((await m.call('GET', '/accounts')).body).toHaveLength(4);
   });
@@ -680,7 +640,6 @@ describe('unlinking and deleting accounts', () => {
     expect(await assign(25000)).toEqual(['20000:25000#3']);
     expect((await potBalances()).Holiday).toBe(25000);
 
-    // Told the balance from before that move, it asks for the same one, which the bank ignores.
     const pots = await m.bank.pots((await m.call('GET', '/pots')).body.settings.accountId);
     vi.spyOn(m.bank, 'pots').mockResolvedValueOnce(pots.map((pot) => (pot.name === 'Holiday' ? { ...pot, balance: 20000 } : pot)));
     expect((await m.call('POST', '/pots/sync')).body.made[0].dedupeId).toMatch(/:20000:25000#3$/);
@@ -691,7 +650,6 @@ describe('unlinking and deleting accounts', () => {
     const accountId = await link();
     const [linkId] = (await m.repository.bankLinks.linkedAccounts()).map((account) => account.bankLinkId);
     const manual = (await m.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
-    // A transfer from the cash to a pot loses its other side with the pot.
     const pot = (await m.call('GET', '/accounts')).body.find((account: { name: string }) => account.name === 'Holiday');
     const toPot = (
       await m.call('POST', '/transactions', {

@@ -10,7 +10,6 @@ const tx = (overrides: Partial<Matchable> = {}): Matchable => ({
   ...overrides,
 });
 
-// Conditions are converted to queries, which must match just what they did.
 const matchesAll = (conditions: Condition[], transaction: Matchable) => matchesQueryText(conditionsToQuery(conditions), transaction);
 const matchesCondition = (condition: Condition, transaction: Matchable) => matchesAll([condition], transaction);
 
@@ -61,7 +60,6 @@ describe('conditions as queries', () => {
     expect(matchesCondition({ type: 'date', from: null, to: null }, tx())).toBe(true);
     expect(matchesCondition({ type: 'day_of_month', from: 10, to: 20 }, tx())).toBe(true);
     expect(matchesCondition({ type: 'day_of_month', from: 15, to: 20 }, tx())).toBe(false);
-    // 28th to the 3rd wraps over the end of the month.
     expect(matchesCondition({ type: 'day_of_month', from: 28, to: 3 }, tx({ date: '2026-12-30' }))).toBe(true);
     expect(matchesCondition({ type: 'day_of_month', from: 28, to: 3 }, tx({ date: '2026-12-02' }))).toBe(true);
     expect(matchesCondition({ type: 'day_of_month', from: 28, to: 3 }, tx())).toBe(false);
@@ -85,12 +83,10 @@ describe('conditions as queries', () => {
     const small: Condition = { type: 'amount', direction: 'outflow', min: null, max: 1000 };
     expect(matchesAll([{ ...londis, not: true }], tx())).toBe(false);
     expect(matchesAll([{ ...londis, not: true }], tx({ payee: 'Tesco' }))).toBe(true);
-    // Londis, or a small Tesco shop: AND binds tighter.
     const conditions = [londis, tesco, small];
     expect(matchesAll(conditions, tx())).toBe(true);
     expect(matchesAll(conditions, tx({ payee: 'Tesco', amount: -500 }))).toBe(true);
     expect(matchesAll(conditions, tx({ payee: 'Tesco' }))).toBe(false);
-    // A join on the first condition means nothing.
     expect(matchesAll([{ ...tesco, not: true }], tx())).toBe(true);
   });
 
@@ -116,10 +112,8 @@ describe('conditions as queries', () => {
       ]),
     ).toBe('payee ~~ londis or (memo = x and amount >= 1.00)');
     expect(conditionsToQuery([])).toBe('');
-    // A query that's empty or doesn't read matches nothing.
     expect(matchesQueryText('', tx())).toBe(false);
     expect(matchesQueryText('payee = (', tx())).toBe(false);
-    // Accounts are known by id when there's no name for them.
     expect(conditionsToQuery([{ type: 'account', accountId: 'acc-1' }])).toBe('account = acc-1');
   });
 });

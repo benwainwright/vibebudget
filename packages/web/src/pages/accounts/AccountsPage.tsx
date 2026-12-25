@@ -12,7 +12,6 @@ import { goToMonzo } from '../LinkBankPage.tsx';
 import { BalanceCheck, AccountActions, BankStatus } from './AccountActions.tsx';
 
 export function AccountsPage() {
-  // On a phone the bank and sync columns fold into the account and balance ones.
   const narrow = Grid.useBreakpoint().sm === false;
   const accounts = useAccounts();
   const bank = useBankStatus();
@@ -32,7 +31,6 @@ export function AccountsPage() {
         </Button>
       )}
       {account.bank?.status === 'linked' && (
-        // The icon spins rather than antd's loading state, which would add "loading" to the button's name.
         <Button
           size="small"
           icon={<SyncOutlined aria-hidden spin={syncing.includes(account.id)} />}
@@ -97,7 +95,6 @@ export function AccountsPage() {
       <Table<Account>
         scroll={narrow ? undefined : { x: 'max-content' }}
         rowKey="id"
-        // Pots are accounts too, but they're listed under their account in the sidebar, not here.
         dataSource={(accounts.data ?? []).filter((account) => !account.pot)}
         loading={accounts.isPending}
         pagination={false}

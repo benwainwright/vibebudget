@@ -10,11 +10,9 @@ interface Choice {
   id: string;
   name: string;
   group: string;
-  /** What's left in it this month; none for income. */
   available: Minor | null;
 }
 
-/** Every category you can pick, in budget order, with what's left in each this month. */
 export function useCategoryChoices(income: boolean): Choice[] {
   const categories = useCategories();
   const budget = useBudget(currentMonth());
@@ -33,10 +31,6 @@ export function useCategoryChoices(income: boolean): Choice[] {
   }, [categories.data, budget.data, income]);
 }
 
-/**
- * A category field for a phone: a big button that opens a list you can
- * search, showing how much is left in each category this month.
- */
 export function CategoryPicker({
   label,
   value,
@@ -47,7 +41,6 @@ export function CategoryPicker({
   label: string;
   value: string | null;
   onChange: (categoryId: string) => void;
-  /** Offer Ready to Assign, for money coming in. */
   income?: boolean;
   error?: string;
 }) {

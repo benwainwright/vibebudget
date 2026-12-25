@@ -8,7 +8,6 @@ import { PayeeField } from './PayeeField.tsx';
 import { CategorySelect, fromChoice, toChoice } from './CategorySelect.tsx';
 
 interface Line {
-  /** A category, or "transfer:<account>" for a part that moves money to another account. */
   choice: string | null;
   amount: string;
   payee: string;
@@ -18,13 +17,10 @@ interface Props {
   transaction: Transaction;
   groups: CategoryGroup[];
   categories: Category[];
-  /** Accounts a part can be a transfer to or from. */
   transferAccounts: Account[];
-  /** Called with the parts, or an empty list to undo the split. */
   onSave: (splits: Split[]) => void;
 }
 
-/** Divides a transaction between categories. Amounts are sizes; they take the transaction's sign. */
 export function SplitEditor({ transaction, groups, categories, transferAccounts, onSave }: Props) {
   const sign = transaction.amount < 0 ? -1 : 1;
   const [lines, setLines] = useState<Line[]>(() =>
@@ -62,7 +58,6 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
           categoryId: categoryId as string,
           transferAccountId,
           amount: sign * Math.abs(parsed[index] as number),
-          // A transfer is named by its other account, so it has no payee of its own.
           payee: transferAccountId ? '' : line.payee.trim(),
         };
       }),

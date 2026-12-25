@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// Searching transactions with the query language, helped by suggestions.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;

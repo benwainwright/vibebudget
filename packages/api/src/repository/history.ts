@@ -14,7 +14,6 @@ import { id } from './shared.ts';
 import type { SavedRun } from '../auto-budget/index.ts';
 import type { Database } from '../db/client.ts';
 
-/** Something in the history, as the database gives it. */
 export type HistoryRow = { id: string; at: string } & (
   | { kind: 'auto'; data: SavedRun }
   | { kind: 'budget'; data: { month: Month; how: BudgetMoveKind; changes: BudgetChange[] } }
@@ -25,7 +24,6 @@ const { autoBudgetRuns: runs, budgetMoves: moves, potTransfers: pots, accounts }
 
 type HistoryKind = Exclude<HistoryShow, 'all'>;
 
-/** Where one kind of the history's entries is kept. */
 interface HistorySource {
   kind: HistoryRow['kind'];
   from: SQL;
@@ -60,17 +58,12 @@ const SOURCES: Record<HistoryKind, HistorySource> = {
 
 const EVERYTHING = sql`true`;
 
-/**
- * Pot moves no run of auto budget made, as a run lists its own. The app's clock
- * times a run and the database's times its moves, so they can differ a little.
- */
 const MOVED_BY_NO_RUN = sql`not exists (
   select 1 from ${runs}
   where ${pots.createdAt} between ${runs.startedAt} - interval '5 seconds' and ${runs.finishedAt} + interval '5 seconds'
   and ${runs.outcome} -> 'pots' -> 'moves' @> jsonb_build_array(jsonb_build_object('amount', ${pots.amount}))
 )`;
 
-/** One kind's own newest rows, so the rest of its table isn't read. */
 function newestOf({ kind, from, data, id: rowId, at }: HistorySource, where: SQL, limit: number, after: HistoryCursor | null): SQL {
   const isAfter = after ? sql`(${at}, ${rowId}) < (${after.before}::timestamptz, ${after.beforeId})` : EVERYTHING;
   return sql`(
@@ -82,15 +75,9 @@ function newestOf({ kind, from, data, id: rowId, at }: HistorySource, where: SQL
   )`;
 }
 
-/** What has happened to the budget and the pots. */
 export class HistoryStore {
   constructor(private readonly db: Database) {}
 
-  /**
-   * Notes a change you made to what's assigned: how much each category
-   * gained, or lost (negative). Ready to Assign's side isn't kept, as it's
-   * whatever the others don't add up to. Nothing is noted if nothing changed.
-   */
   async recordBudgetMove(month: Month, how: BudgetMoveKind, sides: readonly (readonly [string, number])[], now: Date): Promise<void> {
     const moved = sides.filter(([categoryId, amount]) => categoryId !== INCOME_CATEGORY_ID && amount !== 0);
     if (moved.length === 0) return;
@@ -102,11 +89,6 @@ export class HistoryStore {
     await this.db.insert(schema.budgetMoves).values({ id: id(), month, how, changes, createdAt: now.toISOString() });
   }
 
-  /**
-   * Up to `limit` things that happened, newest first, from just before `after`.
-   * With everything shown, pot moves made by a run of auto budget are left
-   * out, as the run lists them itself.
-   */
   async history(show: HistoryShow, limit: number, after: HistoryCursor | null): Promise<HistoryRow[]> {
     const shown =
       show === 'all'
@@ -125,12 +107,6 @@ export class HistoryStore {
     return (result as { rows: HistoryRow[] }).rows;
   }
 
-  /**
-   * What was budgeted on each day for the months from `from`, by auto budget
-   * or by you, oldest first. Changes made before they were recorded, and runs
-   * since cleared away, are missing. Yours are recorded by the category's
-   * name, so those made before it was renamed are missing too.
-   */
   async budgetedSince(from: Month): Promise<Budgeted[]> {
     const { categories } = schema;
     const result = await this.db.execute(sql`

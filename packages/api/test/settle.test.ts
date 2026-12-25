@@ -44,7 +44,6 @@ describe('settling a pending payment by hand', () => {
     await t.call('PUT', `/pending/${bank}/p1`, { categoryId: food, transferAccountId: null });
     const settled = await settle('p1');
     expect(settled.status).toBe(200);
-    // Chosen while pending, so it stays yours.
     expect(settled.body).toMatchObject({
       payee: 'PRET',
       amount: -1250,
@@ -56,17 +55,14 @@ describe('settling a pending payment by hand', () => {
     expect(await listPending()).toEqual(['p2']);
     expect((await t.call('GET', '/accounts')).body.find((a: { id: string }) => a.id === bank).balance).toBe(-1250);
 
-    // Still pending at the bank, it isn't listed as pending again.
     await t.repository.pending.replacePending(bank, [pending('p1'), pending('p2')]);
     await t.repository.pending.savePending(bank, pending('p1'));
     expect(await listPending()).toEqual(['p2']);
 
-    // The bank settles it for a little more, a day later: no second one, and the bank's figures win.
     expect(await t.repository.imports.importNew(bank, [pending('p1', { amount: -1400, date: '2026-12-16' })])).toEqual([]);
     expect(await inAccount()).toEqual([
       expect.objectContaining({ id: settled.body.id, amount: -1400, date: '2026-12-16', categoryId: food }),
     ]);
-    // Once settled by the bank, it's left alone.
     await t.repository.imports.importNew(bank, [pending('p1', { amount: -1500 })]);
     expect((await inAccount())[0].amount).toBe(-1400);
   });

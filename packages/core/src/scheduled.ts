@@ -6,16 +6,12 @@ import { owedBefore, payments, shares, startOf } from './payments.ts';
 import { groupBy } from './collections.ts';
 import type { BudgetCategoryLine, BudgetMonth, ScheduledPayment } from './types.ts';
 
-/** What settles a payment of a schedule: a transaction recognised as it, or you dismissing it. */
 export interface ScheduleMatch {
   recurringId: string | null;
-  /** The transaction's date or, when you matched or dismissed the payment yourself, the date it was due. */
   date: IsoDate;
-  /** True when no transaction paid it: you said it isn't coming. */
   dismissed?: boolean;
 }
 
-/** How much more than `available` the payments still to come, up to `until` if given, need; 0 when it's enough. */
 export function billsShort(scheduled: readonly ScheduledPayment[], available: Minor, until?: IsoDate): Minor {
   const toPay = scheduled
     .filter(({ status, date }) => (status === 'due' || status === 'late') && (until === undefined || date <= until))
@@ -23,7 +19,6 @@ export function billsShort(scheduled: readonly ScheduledPayment[], available: Mi
   return toPay > 0 ? Math.max(0, toPay - available) : 0;
 }
 
-/** The dates of the transactions and payments settled by hand that belong to a schedule. */
 const matchesOf = (matches: readonly ScheduleMatch[], scheduleId: string) => matches.filter((match) => match.recurringId === scheduleId);
 
 function paymentStatus(
@@ -40,7 +35,6 @@ function paymentStatus(
 
 type CategoryPayment = ScheduledPayment & { categoryId: string };
 
-/** What a schedule's payments in a month give or take from each category, and whether each has been seen. */
 function categoryPayments(
   schedule: RecurringTransaction,
   matches: readonly ScheduleMatch[],
@@ -52,7 +46,6 @@ function categoryPayments(
   return payments(schedule, `${month}-01`, lastDayOf(month)).flatMap((payment): CategoryPayment[] => {
     const { date } = payment;
     const status = paymentStatus(schedule, date, own, today);
-    // Nothing is expected from before it starts, though one that came then still shows.
     if (payment.due < start && status !== 'paid' && status !== 'dismissed') return [];
     return shares(schedule, payment).flatMap(({ categoryId, amount }) =>
       categoryId === null ? [] : [{ categoryId, recurringId: schedule.id, name: schedule.name, date, amount, status }],
@@ -60,7 +53,6 @@ function categoryPayments(
   });
 }
 
-/** How much each category is short of the bills left this pay period, of those in this month. */
 function shortThisPeriod(
   budget: BudgetMonth,
   recurring: readonly RecurringTransaction[],
@@ -73,7 +65,6 @@ function shortThisPeriod(
   return new Map(billsAtRisk(budget, recurring, matches, withinMonth, today).map((risk) => [risk.categoryId, risk.short]));
 }
 
-/** What each category still owes from before a month still to come. */
 function owedBeforeMonth(
   month: Month,
   recurring: readonly RecurringTransaction[],
@@ -85,23 +76,11 @@ function owedBeforeMonth(
 }
 
 function lineWithScheduled(category: BudgetCategoryLine, scheduled: ScheduledPayment[], earlier: Minor, short: Minor): BudgetCategoryLine {
-  // What's left over goes on the payments before this month first.
   const leftover = Math.max(category.available - category.assigned - category.activity, 0);
   const leftoverNotCounted = category.targetRule ? category.leftoverNotCounted : Math.min(earlier, leftover);
   return { ...category, leftoverNotCounted, owedBefore: earlier, scheduled, billsShort: short };
 }
 
-/**
- * Shows each category's scheduled payments for the budget's month, whether
- * each has been seen, and how much the category is short of covering the
- * ones still to come. With a pay `period`, only the bills before the next
- * pay day count, whichever month is shown: later ones can come out of the
- * next pay. Each month only counts its own bills, as the next month's are
- * paid from the money assigned there; the current month also counts ones from
- * earlier in the pay period that are still unpaid. A month still to come has
- * this month's money in its total, so that has to cover what's still to be
- * paid before the month as well as its own bills.
- */
 export function withScheduled(
   budget: BudgetMonth,
   recurring: readonly RecurringTransaction[],
@@ -119,7 +98,6 @@ export function withScheduled(
     const scheduled = (byCategory.get(category.id) ?? []).map(({ categoryId: _, ...payment }) => payment);
     const earlier = owed.get(category.id) ?? 0;
     const short = thisPeriod ? (thisPeriod.get(category.id) ?? 0) : billsShort(scheduled, category.available - earlier, period?.to);
-    // A month that's over has nothing still to come, whatever was never seen.
     return lineWithScheduled(category, scheduled, earlier, month < monthOf(today) ? 0 : short);
   };
   const groups = budget.groups.map((group) => ({ ...group, categories: group.categories.map(withPayments) }));

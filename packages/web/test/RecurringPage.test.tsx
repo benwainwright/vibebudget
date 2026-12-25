@@ -34,7 +34,6 @@ const gym = {
   lastAmount: -1000,
   nextDue: '2026-12-17',
 };
-// Ended before it was ever seen.
 const netflix = {
   ...gym,
   id: 's3',
@@ -45,7 +44,6 @@ const netflix = {
   nextDue: null,
   query: 'date <= 2026-11-30',
 };
-// No date, and not seen yet, so still waiting for its first payment.
 const waiting = { ...gym, id: 's4', name: 'Window cleaner', matched: 0, lastDate: null, lastAmount: null, nextDue: null };
 
 function setup(extra: Record<string, unknown> = {}) {
@@ -70,7 +68,6 @@ describe('RecurringPage', () => {
       'GET /api/recurring': () => [
         { ...rent, settledByHand: undone ? null : { date: '2026-11-01', dismissed: false } },
         { ...waiting, settledByHand: { date: '2026-12-01', dismissed: true }, nextDue: '2027-01-01' },
-        // A one-off that was dismissed has nothing more to come.
         { ...waiting, id: 's5', name: 'Deposit', settledByHand: { date: '2026-12-02', dismissed: true } },
       ],
       'DELETE /api/recurring/s1/payments/2026-11-01': () => {
@@ -152,7 +149,6 @@ describe('RecurringPage', () => {
     const gymRow = screen.getByTestId('recurring-Gym');
     expect(within(gymRow).getByRole('link', { name: '1 match' })).toBeInTheDocument();
     expect(within(gymRow).queryByText('Late')).not.toBeInTheDocument();
-    // Nothing more is due for Netflix, so it only shows with the inactive ones.
     expect(screen.queryByTestId('recurring-Netflix')).not.toBeInTheDocument();
     expect(screen.getByTestId('recurring-Window cleaner')).toBeInTheDocument();
     await user.click(screen.getByLabelText('Show inactive'));
@@ -168,7 +164,6 @@ describe('RecurringPage', () => {
     expect(names()).toEqual(['Rent', 'Gym', 'Netflix']);
     await user.click(heading('Scheduled transaction'));
     expect(names()).toEqual(['Gym', 'Netflix', 'Rent']);
-    // Moving only works in the order they're tried.
     expect(screen.getByRole('button', { name: 'Move Netflix' })).toBeDisabled();
     await user.click(heading('Scheduled transaction'));
     expect(names()).toEqual(['Rent', 'Netflix', 'Gym']);
@@ -180,7 +175,6 @@ describe('RecurringPage', () => {
     expect(names()).toEqual(['Rent', 'Gym', 'Netflix']);
     await user.click(heading('Next due'));
     expect(names()).toEqual(['Netflix', 'Gym', 'Rent']);
-    // A third press goes back to the order they're tried in.
     await user.click(heading('Next due'));
     expect(names()).toEqual(['Rent', 'Gym', 'Netflix']);
     expect(screen.getByRole('button', { name: 'Move Netflix' })).toBeEnabled();
@@ -206,11 +200,9 @@ describe('RecurringPage', () => {
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toEqual({ query: 'day >= 1 and day <= 3 and date <= 2026-12-14' });
     });
-    // Now inactive, it's hidden.
     await waitFor(() => {
       expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument();
     });
-    // One with nothing due has nothing to cancel.
     await user.click(screen.getByLabelText('Show inactive'));
     expect(
       within(await screen.findByTestId('recurring-Netflix')).queryByRole('button', { name: 'Cancel Netflix' }),
@@ -288,7 +280,6 @@ describe('RecurringPage', () => {
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 1 saved transaction, latest 0 shown$/);
     await choose(user, form, 'How often', 'Weekly');
     await choose(user, form, 'Category (optional)', 'Rent');
-    // Without a date, it can't be saved.
     const problem = 'Needed for the budget and forecast to include it';
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     expect(await within(form).findByText(problem)).toBeInTheDocument();
@@ -363,7 +354,6 @@ describe('RecurringPage', () => {
     await user.type(within(form).getByLabelText('Name'), 'Rent');
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ landlord');
     await user.type(within(form).getByLabelText('Date of one payment'), '2026-11-20');
-    // The next one is a month on until you change it.
     expect(within(form).getByLabelText('Next payment')).toHaveValue('2026-12-20');
     await user.clear(within(form).getByLabelText('Next payment'));
     await user.type(within(form).getByLabelText('Next payment'), '2026-12-15');
@@ -375,7 +365,6 @@ describe('RecurringPage', () => {
       anchorDate: '2026-11-20',
       nextDate: '2026-12-15',
     });
-    // A one-off has no next payment.
     await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
     const another = await screen.findByRole('form', { name: 'Scheduled transaction' });
     await choose(user, another, 'How often', 'One-off');
@@ -400,7 +389,6 @@ describe('RecurringPage', () => {
     await user.clear(within(form).getByLabelText('Name'));
     await user.type(within(form).getByLabelText('Name'), 'Flat');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    // The change shows at once, then goes back when the server refuses it.
     expect(await screen.findByTestId('recurring-Flat')).toBeInTheDocument();
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);

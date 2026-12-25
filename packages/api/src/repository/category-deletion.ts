@@ -4,19 +4,12 @@ import { eq, sql, and, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** Deleting a category, and what becomes of everything in it. */
 export class CategoryDeletionStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /**
-   * Deletes a category. With `moveTo`, its transactions (split parts too),
-   * rules, schedules and assigned money move to that category. Without, its
-   * transactions become uncategorised, its rules go, and splits with a part in
-   * it are undone.
-   */
   async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
     if (moveTo === undefined) await this.leaveUncategorised(categoryId);
     else await this.moveEverything(categoryId, moveTo);
@@ -60,7 +53,6 @@ export class CategoryDeletionStore {
   private async leaveUncategorised(categoryId: string): Promise<void> {
     await this.stopPotsSpendingOn(categoryId);
     await this.undoSplitsWith(categoryId);
-    // With none, they're the rules' and schedules' to fill in again.
     await this.db
       .update(schema.transactions)
       .set({ categoryId: null, categoryByHand: false })
@@ -77,14 +69,12 @@ export class CategoryDeletionStore {
     await this.replanSplits(categoryId, null);
   }
 
-  /** Pots whose money counted as spent on a category go back to transfers. */
   private async stopPotsSpendingOn(categoryId: string): Promise<void> {
     const { accounts } = schema;
     const pots = await this.db.select({ id: accounts.id }).from(accounts).where(eq(accounts.spentOn, categoryId));
     for (const pot of pots) await this.repository.pots.setPotSpending(pot.id, null);
   }
 
-  /** A split with a part in a category that's going no longer adds up, so it's undone. */
   private async undoSplitsWith(categoryId: string): Promise<void> {
     const { transactionSplits } = schema;
     const split = await this.db
@@ -94,7 +84,6 @@ export class CategoryDeletionStore {
     for (const row of split) await this.repository.splits.undoSplit(row.id);
   }
 
-  /** A rule that also renames the payee or sets a memo keeps doing that; one that doesn't goes. */
   private async dropFromRules(categoryId: string): Promise<void> {
     const { rules } = schema;
     const forCategory = eq(rules.categoryId, categoryId);
@@ -102,7 +91,6 @@ export class CategoryDeletionStore {
     await this.db.update(rules).set({ categoryId: null, transferAccountId: null }).where(forCategory);
   }
 
-  /** Moves parts of splits planned for scheduled payments to another category or, as they'd no longer add up, drops those splits. */
   private async replanSplits(categoryId: string, moveTo: string | null): Promise<void> {
     for (const { recurringId, due, splits } of await this.db.select().from(schema.paymentChanges)) {
       if (!splits.some((part) => part.categoryId === categoryId)) continue;

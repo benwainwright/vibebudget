@@ -73,7 +73,6 @@ function ResetPasswordForm({ user, onDone }: { user: User; onDone: () => void })
   );
 }
 
-/** Everyone who can sign in, for the admin to add to. Nothing of anyone's budget shows here. */
 export function UsersPage() {
   const queryClient = useQueryClient();
   const users = useQuery(queries.users());

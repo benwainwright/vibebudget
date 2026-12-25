@@ -20,7 +20,6 @@ import type { Repository } from '../../repository/index.ts';
 import type { AppContext } from '../context.ts';
 import { readBudgetData } from './budget-data.ts';
 
-/** How far back to look for the days money was budgeted. What's older has mostly been spent or put away. */
 const BUDGETED_MONTHS = 3;
 
 type ForecastQuery = z.infer<typeof forecastQuerySchema>;
@@ -42,7 +41,6 @@ async function readForecastInput(repository: Repository, { months, from, to }: F
   return { today, months, between, opening: onHand(accounts), recurring, matches, budget: input, recent, budgeted };
 }
 
-/** Money on hand each day ahead, if the budget and schedules play out, as they are or as a scenario has them. */
 export function forecastRoutes({ repository, now }: AppContext) {
   return new Hono().get('/reports/forecast', zValidator('query', forecastQuerySchema), async (c) => {
     const query = c.req.valid('query');

@@ -2,30 +2,6 @@ import { toIsoDate } from '@budget/core';
 import { Hono } from 'hono';
 import type { MonzoTransaction, MonzoWebhook } from './client.ts';
 
-/**
- * A fake Monzo Developer API for local development and the end-to-end tests.
- * It has one current account and implements the endpoints the app uses.
- *
- * - `/auth` is the sign-in page: it redirects straight back with a code (add
- *   `deny=1` to simulate refusing).
- * - Like real Monzo, a new token can't read data until you approve it in the
- *   app. Here the first data request is refused and approval then happens by
- *   itself, so the app's "approve in the Monzo app" step can be tested.
- * - `POST /mock/expire` simulates Monzo's 90-day re-approval: existing tokens
- *   stop working until you reconnect.
- * - `POST /mock/transactions` adds a transaction (with `pending`, a card payment not settled yet); with `potId`, a bill paid from that pot (and with
- *   `listMove`, the move out of the pot that paid it, listed as its own transaction).
- *   Replies with the transaction, as Monzo's webhook would send it.
- * - `POST /mock/pots/:id/payments` makes a card payment from a pot (with `pending`, not settled yet; at `created`, or now). As Monzo does, it's
- *   listed only for the account behind the pot, which moves in and out of the pot name in their metadata.
- * - `POST /mock/settle` settles every pending card payment.
- * - `/webhooks` keeps the webhooks registered, but never calls them;
- *   `GET /mock/webhooks` lists them.
- * - It has three pots. Moving money in or out of one adds a pot transaction,
- *   as Monzo does, and a repeated dedupe id does nothing.
- * - `POST /mock/pots/:id/minimum` sets what must stay in a pot; like Monzo, a
- *   withdrawal that would go below it is refused as insufficient funds.
- */
 export function createMonzoMock(options: { today?: () => Date } = {}) {
   const today = options.today ?? (() => new Date());
   const codes = new Set<string>();
@@ -33,7 +9,6 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   const refreshTokens = new Map<string, string>();
   const accountId = 'acc_mock_monzo';
   let counter = 0;
-  /** Opening balance, in pence, before the transactions below. */
   let balance = 30000;
 
   const pots = [
@@ -43,13 +18,11 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     { id: 'pot_mock_old', name: 'Old pot', balance: 0, currency: 'GBP', deleted: true },
   ];
   const minimums = new Map<string, number>();
-  /** Withdrawals from savings pots that have left the pot and not reached the account. */
   const dedupeIds = new Set<string>();
   let webhooks: MonzoWebhook[] = [];
 
   const at = (offset: number) => `${toIsoDate(new Date(today().getTime() + offset * 24 * 60 * 60 * 1000))}T09:00:00.000Z`;
   const transactions: MonzoTransaction[] = [];
-  /** What's been paid by card from each pot, by the account Monzo has behind it. */
   const potPayments = new Map<string, MonzoTransaction[]>();
   const potAccountId = (potId: string) => `acc_${potId}`;
   const potMove = (potId: string) => ({ pot_id: potId, pot_account_id: potAccountId(potId) });
@@ -62,7 +35,6 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   add({ created: at(-3), amount: -95000, description: 'LANDLORD LTD', counterparty: { name: 'Landlord Ltd' } });
   add({ created: at(-2), amount: -4210, description: 'GROCER & CO LONDON', merchant: { name: 'Grocer & Co' } });
   add({ created: at(-1), amount: -10000, description: 'pot_mock_holiday', metadata: potMove('pot_mock_holiday') });
-  // Neither of these is imported: one was declined, the other hasn't settled yet.
   add({
     created: at(-1),
     amount: -2500,
@@ -128,8 +100,6 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   app.post('/mock/transactions', async (c) => {
     const body = await c.req.json<{ amount: string; name: string; date?: string; potId?: string; listMove?: boolean; pending?: boolean }>();
     const amount = Math.round(Number(body.amount) * 100);
-    // A bill paid from a pot comes out of the pot, as Monzo moves the money to the account to pay it.
-    // Monzo may not list that move; with `listMove` it does.
     const pot = pots.find((candidate) => candidate.id === body.potId);
     if (pot) {
       pot.balance += amount;
@@ -141,7 +111,6 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
       amount,
       description: body.name.toUpperCase(),
       merchant: { name: body.name },
-      // A bill paid from a pot, as a direct debit.
       ...(body.potId ? { scheme: 'bacs', metadata: { pot_id: body.potId } } : {}),
       ...(body.pending ? { settled: '' } : {}),
     });
@@ -186,12 +155,10 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     return c.json({ ok: true });
   });
 
-  // Data endpoints need an approved, unexpired access token.
   app.use('*', async (c, next) => {
     const state = tokens.get(c.req.header('authorization')?.replace(/^Bearer /, '') ?? '');
     if (!state) return c.json({ code: 'unauthorized.bad_access_token', message: 'Invalid access token' }, 401);
     if (state.expired || !state.approved) {
-      // The user approves in the app after the first refused request.
       state.approved = true;
       return c.json({ code: 'forbidden.insufficient_permissions', message: 'Access forbidden due to insufficient permissions' }, 403);
     }

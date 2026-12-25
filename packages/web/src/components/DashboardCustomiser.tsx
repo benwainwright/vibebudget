@@ -5,7 +5,6 @@ import { useCategories } from '../queries.ts';
 import { Muted } from '../ui.tsx';
 import { SlideIn } from './SlideIn.tsx';
 
-/** What each section is called. */
 export const SECTION_NAMES: Record<DashboardSection, string> = {
   accounts: 'Accounts',
   waiting: 'Waiting for the bank',
@@ -47,7 +46,6 @@ function SectionRow({
   );
 }
 
-/** Puts the home page's sections in order, shows and hides them, and picks the budget summary's categories. */
 export function DashboardCustomiser({
   open,
   layout,

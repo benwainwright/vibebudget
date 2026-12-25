@@ -7,10 +7,8 @@ import { OWNER_ID } from '../auth.ts';
 import { NotFoundError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
 
-/** How every access token starts, which tells it from a session token. */
 export const ACCESS_TOKEN_PREFIX = 'budget_pat_';
 
-/** Whose budget a token is for. Tokens from before there were other people don't say: they're the first person's. */
 export const accessTokenPerson = (token: string): string => token.split('.')[1] ?? OWNER_ID;
 
 const TOKEN_BYTES = 32;
@@ -25,14 +23,9 @@ const summary = (row: typeof schema.accessTokens.$inferSelect): AccessToken => (
   lastUsedAt: row.lastUsedAt && new Date(row.lastUsedAt).toISOString(),
 });
 
-/** Tokens for reaching the API from other programs. */
 export class AccessTokensStore {
   constructor(private readonly db: Database) {}
 
-  /**
-   * Makes a token for `personId`, whose budget this is, which it ends with so
-   * the app knows where to look for it. It's only returned now: just its hash is kept.
-   */
   async createAccessToken(input: CreateAccessTokenInput, now: Date, personId: string): Promise<AccessToken & { token: string }> {
     const token = `${ACCESS_TOKEN_PREFIX}${randomBytes(TOKEN_BYTES).toString('base64url')}.${personId}`;
     const [row] = await this.db
@@ -58,7 +51,6 @@ export class AccessTokensStore {
     if (deleted.length === 0) throw new NotFoundError('Access token', tokenId);
   }
 
-  /** The token's details if it's one of ours, noting it was used; null if not. */
   async useAccessToken(token: string, now: Date): Promise<AccessToken | null> {
     const [row] = await this.db
       .update(schema.accessTokens)

@@ -5,7 +5,6 @@ import { AutoBudgeter, type AutoBudgetRun } from '../src/auto-budget/index.ts';
 import { POT_SYNC_LOCK, PotSync } from '../src/pot-sync/index.ts';
 import { NOW, createTestApp, ownersReport } from './helpers.ts';
 
-/** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -33,7 +32,6 @@ describe('Monzo webhooks', () => {
     await m.close();
   });
 
-  /** Links Monzo from the app at `site`, approving access in the (mock) Monzo app. */
   async function link(site = SITE) {
     const started = await m.call('POST', '/bank/links', { redirectOrigin: site });
     const url = new URL(started.body.link);
@@ -51,7 +49,6 @@ describe('Monzo webhooks', () => {
     return ((await completed.json()) as { accountIds: string[] }).accountIds[0] as string;
   }
 
-  /** Where the mock Monzo would send webhooks. */
   const registered = async () =>
     ((await (await m.monzoMock.request('/mock/webhooks')).json()) as { webhooks: { url: string }[] }).webhooks.map((hook) => hook.url);
 
@@ -64,25 +61,20 @@ describe('Monzo webhooks', () => {
     const accountId = await link();
     expect(await registered()).toEqual([`${SITE}${hookPath}`]);
 
-    // Monzo can't reach an app on localhost or plain http, so nothing changes from there.
     for (const site of ['http://budget.test', 'https://localhost:5173', 'https://127.0.0.1']) {
       expect((await ownersReport<{ webhooks: unknown[] }>(await cron(site))).webhooks).toEqual([]);
     }
     expect(await registered()).toEqual([`${SITE}${hookPath}`]);
 
-    // The daily sync moves it if the app's address changes.
     const moved = await ownersReport<{ webhooks: unknown[] }>(await cron('https://moved.test'));
     expect(moved.webhooks).toEqual([{ accountId, found: [`${SITE}${hookPath}`], removed: [`${SITE}${hookPath}`], added: true }]);
     expect(await registered()).toEqual([`https://moved.test${hookPath}`]);
 
-    // Behind a proxy such as Vercel's the app is reached over http, and the proxy says it came in over https.
     await cron('http://proxied.test', { 'x-forwarded-proto': 'https, http' });
     expect(await registered()).toEqual([`https://proxied.test${hookPath}`]);
-    // A proxy saying something else is ignored.
     await cron('https://proxied.test', { 'x-forwarded-proto': 'gopher' });
     expect(await registered()).toEqual([`https://proxied.test${hookPath}`]);
 
-    // Each step is logged, with the secret part of the address hidden.
     expect(logs).toContain(
       `[webhook] Webhook checked (bank linked) {"account":"${accountId}","url":"${SITE}/api/webhooks/monzo/…","alreadyThere":[],"removed":[],"added":true}`,
     );
@@ -97,10 +89,8 @@ describe('Monzo webhooks', () => {
     m = await createTestApp({ cronSecret: 'cron', publicUrl: 'https://lasting.test' });
     await link('https://deployment-1.test');
     expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
-    // A deployment's own address, as Vercel's cron uses, doesn't move it.
     await cron('https://deployment-2.test');
     expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
-    // Syncing everything checks it too, without waiting for the daily sync.
     expect((await m.call('POST', '/bank/sync')).status).toBe(200);
     expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
     expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Webhook checked \(sync\)/));
@@ -144,7 +134,6 @@ describe('Monzo webhooks', () => {
     };
     const event = (type: string, data: Record<string, unknown> = {}) => send({ type, data: { ...londis, ...data } });
 
-    // Not from Monzo: refused.
     expect((await send({ type: 'transaction.created', data: londis }, '/api/webhooks/monzo/wrong')).status).toBe(403);
 
     expect((await event('transaction.created', {})).status).toBe(200);
@@ -156,21 +145,17 @@ describe('Monzo webhooks', () => {
     expect(logs).toContain(
       `[webhook] Recorded as pending {"account":"${accountId}","monzoAccount":"acc_mock_monzo","transaction":"tx_londis","amount":-129,"settled":false,"imported":0}`,
     );
-    // Changes while pending update it, keeping a category you chose.
     await m.call('PUT', `/pending/${accountId}/tx_londis`, { categoryId: treats, transferAccountId: null });
     await event('transaction.updated', { amount: -150 });
     expect((await pending()).find((row) => row.importId === 'tx_londis')).toMatchObject({ amount: -150, categoryId: treats });
 
-    // It settles: into the ledger with that category, and out of pending. Again, nothing more.
     expect(await (await event('transaction.updated', { amount: -150, settled: '2026-12-15T09:00:00Z' })).json()).toEqual({ imported: 1 });
     expect(await (await event('transaction.updated', { amount: -150, settled: '2026-12-15T09:00:00Z' })).json()).toEqual({ imported: 0 });
     expect(await ledger()).toEqual([expect.objectContaining({ amount: -150, categoryId: treats })]);
     expect((await pending()).map((row) => row.importId)).not.toContain('tx_londis');
     expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Recorded in the ledger .*"transaction":"tx_londis".*"imported":1/));
-    // Monzo was never asked.
     expect(fetches).not.toHaveBeenCalled();
 
-    // One a rule makes a transfer keeps the account it goes to.
     await m.repository.pending.savePending(accountId, {
       importId: 'tx_move',
       date: '2026-12-14',
@@ -245,7 +230,6 @@ describe('Monzo webhooks', () => {
       ).body;
       await send({ type: 'transaction.created', data: { ...hold, id } });
       expect(await pending()).toContain(id);
-      // Paired with the pending payment, it has stopped waiting.
       const waiting = async () => ((await m.call('GET', '/transactions/awaiting')).body as { id: string }[]).map((row) => row.id);
       expect(await waiting()).toEqual([]);
       await send({ type: 'transaction.updated', data: { ...hold, id, ...change } });
@@ -280,12 +264,10 @@ describe('Monzo webhooks', () => {
       transferAccountId: holiday.id,
     });
 
-    // A move out of the pot that hasn't settled waits, as a pending payment does.
     const pending = { ...move, id: 'tx_waiting', amount: 1500, settled: '', ...pot('pot_mock_holiday') };
     expect(await (await send({ type: 'transaction.created', data: pending })).json()).toEqual({ imported: 0 });
     expect((await accounts()).find((account) => account.id === holiday.id)?.balance).toBe(holiday.balance + 2000);
 
-    // A pot the app doesn't have an account for yet waits for the next sync.
     expect(await (await send({ type: 'transaction.created', data: { ...move, id: 'tx_new', ...pot('pot_new') } })).json()).toEqual({
       ignored: true,
     });
@@ -377,14 +359,12 @@ describe('Monzo webhooks', () => {
       expect(await m.bank.mainBalance(accountId)).toBe(main + 500);
       expect(logs).toContainEqual(expect.stringMatching(/^\[pots\] Repaid a payment from its pot .*"amount":-500,"status":"done"/));
 
-      // Sent again, synced, or settled, nothing more moves, and it isn't put back.
       await pay('tx_1', -500);
       expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
       await pay('tx_1', -500, settled);
       expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
 
-      // A payment that settles at once is repaid too, and one that needs the same move as an earlier one.
       await pay('tx_2', -500, settled);
       expect(await pots()).toMatchObject({ Holiday: 9000 });
       await assign(ids.junk, 10500);
@@ -399,17 +379,14 @@ describe('Monzo webhooks', () => {
     });
 
     it('leaves other moves waiting to be confirmed, and pays back the pot that paid', async () => {
-      // Edits whose moves haven't been made yet.
       await assign(ids.rent, 4000);
       await pay('tx_1', -500);
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
       await assign(ids.rent, 5000);
 
-      // Monzo pays it from Bills, though it's junk food.
       await m.bank.movePot(accountId, 'pot_mock_bills', -700, 'paid-from-bills');
       await pay('tx_2', -700, { ...settled, metadata: { pot_id: 'pot_mock_bills' } });
       expect(await pots()).toMatchObject({ Holiday: 8800, Bills: 5000 });
-      // Paid from the pot it belongs to, there's nothing to put right.
       const move = vi.spyOn(m.bank, 'movePot');
       await pay('tx_3', -300, { ...settled, description: 'LANDLADY', metadata: { pot_id: 'pot_mock_bills' } });
       expect(move).not.toHaveBeenCalled();
@@ -524,7 +501,6 @@ describe('Monzo webhooks', () => {
     const available = Object.fromEntries(
       budget.groups[0].categories.map((line: { name: string; available: number }) => [line.name, line.available]),
     );
-    // Nothing in Expenses says it needs the money, so auto budget takes it back, having found it split.
     expect(available).toEqual({ Expenses: 0, Savings: before + 441250 });
     const { runs } = (await m.call('GET', '/budget/auto/runs')).body;
     expect(runs[0].outcome.steps[0]).toMatchObject({ categoryName: 'Expenses', amount: -140000, reason: { kind: 'overfunded', goal: 0 } });
@@ -541,7 +517,6 @@ describe('Monzo webhooks', () => {
 
     vi.spyOn(m.repository.pending, 'savePending').mockRejectedValueOnce(new Error('Database asleep'));
     const failed = await send({ type: 'transaction.created', data: { ...transaction, account_id: 'acc_mock_monzo' } });
-    // Monzo sends it again when it gets an error.
     expect(failed.status).toBe(500);
     expect(await failed.json()).toEqual({ error: 'Database asleep' });
 
@@ -557,7 +532,6 @@ describe('Monzo webhooks', () => {
     expect(daily.webhooks[0]?.error).toMatch(/re-approve access every 90 days/);
     expect(logs).toContainEqual(expect.stringMatching(/^\[webhook\] Couldn’t register the webhook \(daily sync\) .*re-approve access/));
 
-    // The accounts page shows both: the failed check, and the last message and what became of it.
     const [status] = (await m.call('GET', '/bank/webhooks')).body;
     expect(status).toEqual({
       accountId: expect.any(String),
@@ -582,7 +556,6 @@ describe('Monzo webhooks', () => {
     await send({ type: 'transaction.created', data: { ...payment, id: 'tx_check', amount: 0 } });
     expect((await statuses())[0].lastMessage).toMatchObject({ outcome: 'Left out: declined, or a card check', amount: 0 });
 
-    // Checking by hand puts back a webhook Monzo dropped.
     const checked = await m.app.request(`${SITE}/api/bank/webhooks/check`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}` },

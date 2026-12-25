@@ -4,16 +4,11 @@ import { useLocation, useNavigate } from 'react-router';
 import { formatRunTime, headline, triggerText } from '../autoBudgetText.ts';
 import { useAutoBudgetRuns, useMarkAutoBudgetSeen } from '../queries.ts';
 
-/**
- * Above every page: says when auto budget is running, or has run since you
- * last looked because of a sync, with a link to what it did and why.
- */
 export function AutoBudgetNotice() {
   const { data } = useAutoBudgetRuns();
   const seen = useMarkAutoBudgetSeen();
   const location = useLocation();
   const navigate = useNavigate();
-  // The history says all this itself.
   if (!data || location.pathname === '/history') return null;
 
   const running = data.runs.find((run) => run.status === 'running');

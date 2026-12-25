@@ -9,14 +9,12 @@ import type { Repository } from './index.ts';
 
 const goesTheSameWay = (a: { amount: number }, b: { amount: number }) => a.amount < 0 === b.amount < 0;
 
-/** Transactions typed in, and the pending payments they're paired with. */
 export class PendingPairsStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /** Pending payments already paired with a transaction typed in, by `pendingKey`. */
   async pendingTaken(): Promise<Map<string, TransactionRow>> {
     const rows = await this.db
       .select()
@@ -25,7 +23,6 @@ export class PendingPairsStore {
     return new Map(rows.map((row) => [pendingKey({ accountId: row.accountId, importId: row.pendingImportId as string }), row]));
   }
 
-  /** Pairs transactions typed in and waiting with the account's pending payments that are surely them. */
   async pairPendingByItself(accountId: string): Promise<void> {
     const waiting = (
       await this.db
@@ -54,7 +51,6 @@ export class PendingPairsStore {
     }
   }
 
-  /** The bank's pending payments a transaction typed in could be, likeliest first. */
   async pendingPairOptions(typedId: string): Promise<PendingTransaction[]> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const taken = await this.pendingTaken();
@@ -65,12 +61,6 @@ export class PendingPairsStore {
       .slice(0, SHOWN_PAIR_OPTIONS);
   }
 
-  /**
-   * Pairs a transaction typed in with a payment the bank hasn't settled yet.
-   * It stays off the books, as the payment does, and becomes the bank's
-   * transaction when the payment settles, keeping what was typed in. Until
-   * then the payment shows the payee and category typed in.
-   */
   async pairWithPending(typedId: string, { accountId, importId }: PendingKey): Promise<Transaction> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const [payment] = (await this.repository.pending.listPending(accountId)).filter((row) => row.importId === importId);

@@ -7,7 +7,6 @@ import { arrangeBudget, moveAmongShown } from '../src/categoryEdits.ts';
 import { fillShown } from '../src/components/Sortable.tsx';
 import { choose, clearSelect, emptyBudget, mockApi, moveItem, placeholderOf, renderApp } from './harness.tsx';
 
-// The props of the budget's DndContext, to send it the events a drag would.
 const lanes = vi.hoisted(() => ({ current: null as Record<string, (event: unknown) => void> | null }));
 vi.mock('@dnd-kit/core', async (original) => {
   const real = await original<typeof import('@dnd-kit/core')>();
@@ -38,7 +37,6 @@ const start = () => ({
     cat('rent', 'g1', 'Rent', 1),
     cat('water', 'g1', 'Water', 2, { hidden: true }),
     cat('power', 'g1', 'Power', 3),
-    // Every category of Old is hidden, so the budget leaves the group out.
     cat('gym', 'g2', 'Gym', 4, { hidden: true }),
     cat('games', 'g3', 'Games', 5),
   ],
@@ -55,7 +53,6 @@ const pots = {
   error: null,
 };
 
-/** A server that keeps what it's told, so what's refetched shows it. */
 function setup(extra: Record<string, unknown> = {}) {
   const data = start();
   const change = (list: { id: string }[], id: string) => (request: { body: object }) =>
@@ -119,7 +116,6 @@ describe('categories on the budget', () => {
     await user.type(within(panel).getByLabelText('Name'), ' Savings {Enter}');
     expect(await screen.findByTestId('group-Savings')).toBeInTheDocument();
     expect(api.sent('POST', '/api/groups')[0]?.body).toEqual({ name: 'Savings' });
-    // It can't be changed until the server has saved it.
     expect(screen.getByRole('button', { name: 'Edit Savings' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Savings' })).toBeDisabled();
 
@@ -222,7 +218,6 @@ describe('categories on the budget', () => {
   it('drags a category into another group', async () => {
     const { api } = setup({ 'POST /api/categories': () => new Promise(() => undefined) });
     const { user } = renderApp(`/budget/${month}`);
-    // One still being saved keeps its place, and is left out of the order sent.
     const panel = await open(user, 'Add a category to Fun', 'New category in Fun');
     await user.type(within(panel).getByLabelText('Name'), 'Films{Enter}');
     await screen.findByTestId('category-Films');
@@ -293,7 +288,6 @@ describe('categories on the budget', () => {
     let panel = await open(user, 'Edit Power', 'Edit Power');
     await user.click(within(panel).getByRole('button', { name: 'Delete Power' }));
     await user.click(await moveTo());
-    // Not to itself.
     expect(screen.queryByRole('option', { name: 'Power' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
@@ -317,7 +311,6 @@ describe('categories on the budget', () => {
     expect(await screen.findByText('Delete Bills and its 2 categories? That includes 1 hidden.')).toBeInTheDocument();
     await user.click(await moveTo());
     await user.click(await screen.findByRole('option', { name: 'Games' }));
-    // Changing your mind: they go nowhere.
     await clearSelect(user, await moveTo());
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => {

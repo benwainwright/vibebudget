@@ -23,7 +23,6 @@ import { searchLink } from '../searchLink.ts';
 import { Amount, Muted } from '../ui.tsx';
 import { billsLeft, RiskNote } from './CoverPage.tsx';
 
-/** Puts a transaction's amount into a category of the budget, as the server will once it has its category. */
 export function spendInBudget(budget: BudgetMonth, categoryId: string, amount: Minor): BudgetMonth {
   if (categoryId === INCOME_CATEGORY_ID) return { ...budget, readyToAssign: budget.readyToAssign + amount };
   return {
@@ -37,7 +36,6 @@ export function spendInBudget(budget: BudgetMonth, categoryId: string, amount: M
   };
 }
 
-/** Under a category: what it would have left, and whether that still pays its bills this pay period. */
 function LeftNote({ left, risk }: { left: Minor; risk: ReturnType<typeof billsLeft> }) {
   if (left < 0) {
     return (
@@ -50,11 +48,6 @@ function LeftNote({ left, risk }: { left: Minor; risk: ReturnType<typeof billsLe
   return <Muted small>{money(left)} left after this</Muted>;
 }
 
-/**
- * Slides in over the home page, for giving the transactions the home page lists
- * a category, one after another: each category shows what it has, what it
- * would have after this one, and whether its bills would still be paid.
- */
 export function CategorisePage() {
   const { key } = useParams();
   const dashboard = useDashboard();
@@ -84,7 +77,6 @@ export function CategorisePage() {
         (data) => data && { ...data, toCategorise: data.toCategorise.filter((other) => other.key !== item.key) },
       );
       updateRecent(queryClient, (other) => (recentKey(other) === item.key ? { ...other, categoryId } : other));
-      // Pending payments count once they settle, and those in accounts off the budget never do.
       if (item.importId === null && onBudget(item)) {
         queryClient.setQueryData<BudgetMonth>(['budget', month], (data) => data && spendInBudget(data, categoryId, item.amount));
       }
@@ -100,7 +92,6 @@ export function CategorisePage() {
   if (budget.error) return slideIn('Categorise', <Alert type="error" title={budget.error.message} />);
   if (!dashboard.data || !budget.data) return slideIn('Categorise', <Skeleton active />);
   const toDo = dashboard.data.toCategorise;
-  // The home page also lists ones from earlier months, or in accounts off the budget, which come after those.
   const others = dashboard.data.recent.filter(
     (candidate) => candidate.categoryId === null && !toDo.some((other) => other.key === recentKey(candidate)),
   );
@@ -108,7 +99,6 @@ export function CategorisePage() {
     ...toDo,
     ...others.map((other) => ({ ...other, key: recentKey(other), importId: isPending(other) ? other.importId : null })),
   ];
-  // One already done, or none named: the first still to do.
   const item = list.find((candidate) => candidate.key === key) ?? list[0];
   if (!item) {
     return slideIn(
@@ -126,7 +116,6 @@ export function CategorisePage() {
   }
 
   const position = list.indexOf(item);
-  // The one after it, or back round to the first.
   const rest = list.filter((other) => other !== item);
   const next = rest[position] ?? rest[0];
   const due = new Map(dashboard.data.billsDue.map((bills) => [bills.categoryId, bills]));
@@ -135,7 +124,6 @@ export function CategorisePage() {
   const pending = item.importId !== null;
   const words = find.trim().toLowerCase();
   const options = [
-    // Money in is most often income.
     ...(item.amount > 0
       ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: budget.data.readyToAssign }]
       : []),
@@ -144,7 +132,6 @@ export function CategorisePage() {
     ),
   ].filter((option) => option.name.toLowerCase().includes(words));
 
-  // In place of this one, so going back always goes home rather than through each one done.
   const open = (other: ToCategorise) => void navigate(`/categorise/${encodeURIComponent(other.key)}`, { replace: true, state });
   const choose = (option: (typeof options)[number]) => {
     categorise.mutate({ item, categoryId: option.id });

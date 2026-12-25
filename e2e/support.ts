@@ -2,27 +2,18 @@ import { expect, type APIRequestContext, type PlaywrightWorkerArgs } from '@play
 import { webhookSecret } from '../packages/api/src/auth.ts';
 import { API_URL, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from '../playwright.config.ts';
 
-/** This month, as the app and the mock Monzo see it. */
 export const MONTH = new Date().toISOString().slice(0, 7);
 export const TODAY = new Date().toISOString().slice(0, 10);
-/** Pence, as the API takes them. */
 export const pounds = (amount: number) => Math.round(amount * 100);
 
-/** A transaction as Monzo's webhook sends it. */
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
-/**
- * Talks to the API directly, to set up what a test needs without clicking
- * through it. Each test file starts from an empty app and a fresh mock Monzo,
- * so files can run in any order, and on different machines.
- */
 export class Api {
   private constructor(
     readonly request: APIRequestContext,
     readonly token: string,
   ) {}
 
-  /** Empties the app and puts the mock Monzo back as it started. */
   static async fresh(playwright: PlaywrightWorkerArgs['playwright']): Promise<Api> {
     const request = await playwright.request.newContext();
     expect((await request.post(`${MOCK_BANK_URL}/mock/reset`)).ok()).toBe(true);
@@ -47,7 +38,6 @@ export class Api {
     return this.call<{ id: string }>('POST', '/groups', { name });
   }
 
-  /** A group with categories in it, by name. Returns each category's id by name. */
   async categories(groups: Record<string, string[]>): Promise<Record<string, string>> {
     const ids: Record<string, string> = {};
     for (const [group, names] of Object.entries(groups)) {
@@ -77,7 +67,6 @@ export class Api {
     return this.call<{ id: string }>('POST', '/recurring', { frequency: 'monthly', categoryId: null, query: 'payee = nothing', ...fields });
   }
 
-  /** Links the mock Monzo account the way the app does, and returns the new accounts' ids. */
   async linkMonzo(): Promise<string[]> {
     const { link } = await this.call<{ link: string }>('POST', '/bank/links', { redirectOrigin: 'http://localhost' });
     const approved = await this.request.get(link, { maxRedirects: 0 });
@@ -90,24 +79,15 @@ export class Api {
         data: { code },
       });
     let done = await complete();
-    // Monzo first wants access approved in its app; the mock approves it once asked.
     if (done.status() === 409) done = await complete();
     expect(done.ok()).toBe(true);
     return ((await done.json()) as { accountIds: string[] }).accountIds;
   }
 
-  /**
-   * Has the mock Monzo send a new transaction, which the next sync brings in.
-   * Dated today unless told otherwise, or the mock Monzo's own date with null.
-   */
   async bankSends(amount: string, name: string, date: string | null = TODAY) {
     await this.mockMonzo('transactions', { amount, name, ...(date ? { date } : {}) });
   }
 
-  /**
-   * Makes a payment on Monzo and has Monzo tell the app at once through its
-   * webhook, as it does while you're still at the till: no sync needed.
-   */
   async monzoPayment(amount: string, name: string, options: { pending?: boolean; potId?: string } = {}): Promise<MonzoPayment> {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/transactions`, {
       data: { amount, name, date: TODAY, ...options },
@@ -118,7 +98,6 @@ export class Api {
     return transaction;
   }
 
-  /** Pays by card from a Monzo pot, which Monzo doesn't tell the app about. */
   async payFromPot(potId: string, amount: string, name: string, pending = false) {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${potId}/payments`, {
       data: { amount, name, pending, created: new Date().toISOString() },
@@ -126,34 +105,28 @@ export class Api {
     expect(response.ok()).toBe(true);
   }
 
-  /** Settles a payment Monzo had pending, which it also tells the app at once. */
   async monzoSettles(payment: MonzoPayment) {
     await this.settlePending();
     await this.monzoTells('transaction.updated', { ...payment, settled: new Date().toISOString() });
   }
 
-  /** Has Monzo call the app's webhook. */
   async monzoTells(type: string, data: MonzoPayment) {
     const response = await this.request.post(`${API_URL}/webhooks/monzo/${webhookSecret(E2E_AUTH_SECRET)}`, { data: { type, data } });
     expect(response.ok()).toBe(true);
   }
 
-  /** Gives a payee its tags. */
   async payeeTags(payee: string, tags: string[]) {
     return this.call('PUT', '/payees/tags', { payee, tags });
   }
 
-  /** Has the mock Monzo send a card payment it hasn't settled yet. */
   async bankSendsPending(amount: string, name: string) {
     await this.mockMonzo('transactions', { amount, name, date: TODAY, pending: true });
   }
 
-  /** Has the mock Monzo settle its pending card payments, which the next sync brings in. */
   async settlePending() {
     await this.mockMonzo('settle');
   }
 
-  /** Has the mock Monzo stop sharing data, as the real one does after 90 days. */
   async expireAccess() {
     await this.mockMonzo('expire');
   }

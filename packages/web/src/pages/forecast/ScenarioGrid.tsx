@@ -5,13 +5,8 @@ import { money, shortMonth } from '../../format.ts';
 import { Amount, PlainButton } from '../../ui.tsx';
 import type { Base } from './scenario.ts';
 
-/** An amount in as little room as it can: whole pounds without the pence. */
 const brief = (amount: Minor) => money(amount).replace(/\.00$/, '');
 
-/**
- * What every category needs each month in the scenario, a column a month. Press an amount to change what it's
- * made of. The ones that differ from the budget stand out. Hidden categories are here too, as they're funded like any other.
- */
 export function ScenarioGrid({
   base,
   overlay,
@@ -21,7 +16,6 @@ export function ScenarioGrid({
   base: Base;
   overlay: ScenarioOverlay;
   months: Month[];
-  /** A null category is the payments that aren't in one. */
   onOpen: (categoryId: string | null, month: Month) => void;
 }) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
@@ -41,7 +35,6 @@ export function ScenarioGrid({
     setClosed(next);
   };
 
-  /** A month's amount to press. Nothing asked for is a dash. */
   const cell = (id: string | null, name: string, index: number, need: Minor, was: Minor, asked: boolean) => {
     const month = months[index] as Month;
     const changed = need !== was;

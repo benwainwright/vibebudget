@@ -5,7 +5,6 @@ import { account, mockApi, page, renderApp, transaction } from './harness.tsx';
 const transfer = (id: string, date: string, amount: number, transferAccountId: string) =>
   transaction({ id, date, amount, payee: 'Transfer', categoryId: 'transfer', transferAccountId });
 
-// Two transfers on the 5th with a payment between them, and only one on the 4th.
 const transactions = [
   transfer('t1', '2026-12-05', -1000, 'acc-2'),
   transaction({ id: 'shop', date: '2026-12-05', amount: -350, payee: 'Shop' }),
@@ -53,7 +52,6 @@ describe('a day’s transfers', () => {
     const group = await screen.findByTestId(GROUP);
     await user.click(within(group).getByRole('checkbox'));
     expect(await screen.findByText('2 transactions chosen')).toBeInTheDocument();
-    // Anywhere else on the entry does the same.
     await user.click(within(group).getByText('-£15.00'));
     await waitFor(() => {
       expect(screen.queryByText('2 transactions chosen')).toBeNull();

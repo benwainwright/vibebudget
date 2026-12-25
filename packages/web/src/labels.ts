@@ -19,14 +19,12 @@ export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
   yearly: 'Yearly',
 };
 
-/** How often a schedule repeats, such as "Monthly" or "Every 4 weeks". */
 export function frequencyLabel(frequency: Frequency): string {
   if (!isCustom(frequency)) return FREQUENCY_LABELS[frequency];
   const { count, unit } = repeatOf(frequency);
   return count === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${String(count)} ${unit}`;
 }
 
-/** A category's name; `transfer:<account>` names a transfer to or from that account. */
 export function categoryName(categoryId: string | null, categories: Category[], accounts: Account[] = []): string {
   if (categoryId === null) return 'No category';
   if (categoryId.startsWith(`${TRANSFER_CATEGORY_ID}:`)) {
@@ -38,7 +36,6 @@ export function categoryName(categoryId: string | null, categories: Category[], 
   return categories.find((category) => category.id === categoryId)?.name ?? 'Unknown category';
 }
 
-/** What a split transaction's parts went to, such as "Food, Fun (Cinema)". */
 export const splitNames = (splits: Split[], categories: Category[], accounts?: Account[]) =>
   splits
     .map(

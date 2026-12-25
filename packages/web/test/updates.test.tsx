@@ -12,7 +12,6 @@ describe('coming back to the app', () => {
   const comeBack = async (state: DocumentVisibilityState = 'visible') => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
     document.dispatchEvent(new Event('visibilitychange'));
-    // Lets the check fetch and read the page.
     await new Promise((resolve) => setTimeout(resolve));
   };
 
@@ -70,7 +69,6 @@ describe('coming back to the app', () => {
     await comeBack();
     expect(fetch).not.toHaveBeenCalled();
 
-    // Opened while it was looking.
     document.body.innerHTML = '';
     answer = async () => {
       document.body.innerHTML = '<div class="ant-drawer ant-drawer-open"></div>';
@@ -80,7 +78,6 @@ describe('coming back to the app', () => {
     expect(reload).not.toHaveBeenCalled();
 
     answer = async () => new Response(page('index-new.js'));
-    // A focused button isn't a field.
     document.body.innerHTML = '<button>Sync</button>';
     document.querySelector('button')?.focus();
     await comeBack();

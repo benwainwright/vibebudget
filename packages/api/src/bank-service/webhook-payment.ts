@@ -4,7 +4,6 @@ import { incomeIn, incomeResult } from './income.ts';
 import { potMoves } from './pot-moves.ts';
 import type { SyncResult } from './types.ts';
 
-/** Records single transactions the bank sent with a webhook. */
 export class WebhookPayments {
   constructor(
     private readonly repository: Repository,
@@ -25,7 +24,6 @@ export class WebhookPayments {
     return { accountId, imported: added.size, ...incomeResult(await incomeIn(this.repository, booked, added)) };
   }
 
-  /** Nothing for a move to or from a pot the app doesn't have yet, which waits for the next sync. */
   private async categorise(accountId: string, payment: ImportedTransaction): Promise<ImportedTransaction | undefined> {
     if (!payment.potTransfer) return (await this.automation.forImport(accountId, [payment]))[0];
     const pot = (await this.repository.pots.potAccounts(accountId)).get(payment.potId as string);

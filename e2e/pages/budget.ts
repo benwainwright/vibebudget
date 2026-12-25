@@ -1,7 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
-/** The budget: Ready to Assign, and each category's assigned, activity and available for a month. */
 export class BudgetPage extends Component {
   async goto(month?: string) {
     await this.page.goto(month ? `/budget/${month}` : '/budget');
@@ -28,27 +27,22 @@ export class BudgetPage extends Component {
     await this.assigned(name).press('Enter');
   }
 
-  /** The first group shown. */
   get firstGroup(): Locator {
     return this.page.getByTestId(/^group-/).first();
   }
 
-  /** A group's name, which expands or collapses it. */
   groupToggle(name: string): Locator {
     return this.page.getByTestId(`group-${name}`).getByRole('button', { name, exact: true });
   }
 
-  /** Ticks a category, or all of a group, to total up. */
   async tick(name: string, { group = false } = {}) {
     await this.page.getByRole('checkbox', { name: group ? `Select all of ${name}` : `Select ${name}`, exact: true }).click();
   }
 
-  /** Presses a category's or group's row in its corner, away from its controls. */
   async pressRow(row: Locator) {
     await row.click({ position: { x: 3, y: 3 } });
   }
 
-  /** The totals of what's ticked. */
   get summary(): Locator {
     return this.page.getByRole('region', { name: 'Summary' });
   }
@@ -61,17 +55,14 @@ export class BudgetPage extends Component {
     return this.page.getByRole('link', { name: 'Categorise them' });
   }
 
-  /** The names of a group's categories, in order. */
   categories(group: string) {
     return this.names(this.groupRows(group), 'category-');
   }
 
-  /** The names of the groups, in order. */
   groups() {
     return this.names(this.page, 'group-');
   }
 
-  /** A group's row, and those of its categories. */
   private groupRows(name: string): Locator {
     return this.page.locator('tbody', { has: this.page.getByTestId(`group-${name}`) });
   }
@@ -93,7 +84,6 @@ export class BudgetPage extends Component {
     await expect(panel).toBeHidden();
   }
 
-  /** Opens the panel for a category's or group's name, pot and so on. */
   async edit(name: string): Promise<Locator> {
     await this.page.getByRole('button', { name: `Edit ${name}`, exact: true }).click();
     return this.dialog(`Edit ${name}`);
@@ -104,14 +94,12 @@ export class BudgetPage extends Component {
     await expect(panel).toBeHidden();
   }
 
-  /** Keeps a group's money, or a category's, in a pot. */
   async keepInPot(name: string, pot: string) {
     const panel = await this.edit(name);
     await this.pick(panel, `Pot for ${name}`, pot);
     await this.save(panel);
   }
 
-  /** Deletes a category or group from its panel, moving what it has to another when one is given. */
   async delete(name: string, warning: string, moveTo?: string) {
     const panel = await this.edit(name);
     await this.settled();
@@ -134,7 +122,6 @@ export class BudgetPage extends Component {
     await this.save(panel);
   }
 
-  /** Puts a hidden category back on the budget. */
   async show(name: string) {
     await this.page.getByRole('button', { name: /^Hidden categories/ }).click();
     const panel = this.dialog('Hidden categories');
@@ -147,7 +134,6 @@ export class BudgetPage extends Component {
     await this.dragUp(this.page, name);
   }
 
-  /** Drags a category by its handle onto another, as a mouse would. */
   async dragOnto(name: string, other: string) {
     const handle = this.handle(name);
     const [from, to] = await Promise.all([handle.boundingBox(), this.category(other).boundingBox()]);
@@ -157,19 +143,16 @@ export class BudgetPage extends Component {
     await this.page.mouse.down();
     await this.page.mouse.move(x, y + 10, { steps: 2 });
     await this.page.mouse.move(x, to!.y + to!.height / 2, { steps: 15 });
-    // It shows where it will land before it's let go.
     const target = this.page.locator('tbody', { has: this.category(other) });
     await expect(target.getByTestId(`category-${name}`)).toBeVisible();
     await this.page.mouse.up();
   }
 
-  /** Opens the panel for moving money from a category, or covering its overspending. */
   async openMoveMoney(name: string): Promise<Locator> {
     await this.page.getByRole('button', { name: `Move money for ${name}` }).click();
     return this.moveMoneyPanel;
   }
 
-  /** Moves money with the panel that's open: to another category, or from one to cover overspending. */
   async move(amount: string, other: { to: string } | { from: string }) {
     const panel = this.moveMoneyPanel;
     await panel.getByLabel('Amount to move').fill(amount);
@@ -186,7 +169,6 @@ export class BudgetPage extends Component {
     return this.page.getByRole('dialog', { name: /^(Move money from|Cover) / });
   }
 
-  /** The bar for how far through funding a category's target is. */
   targetProgress(name: string): Locator {
     return this.page.getByRole('progressbar', { name: `Target progress for ${name}` });
   }
@@ -200,11 +182,6 @@ export class BudgetPage extends Component {
     return this.targetDialog(name);
   }
 
-  /**
-   * Sets a category's target: monthly unless a kind is given. A custom
-   * target takes an amount and a date it's due, and can be due just once.
-   * Refilling counts what's left over towards the next one.
-   */
   async setTarget(
     name: string,
     amount: string,
@@ -220,14 +197,12 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  /** Snoozes a category's target in the month shown, or wakes it. */
   async snoozeTarget(name: string, snoozed = true) {
     const dialog = await this.openTarget(name);
     await dialog.getByRole('button', { name: snoozed ? /^Snooze in/ : /^Stop snoozing in/ }).click();
     await expect(dialog).toBeHidden();
   }
 
-  /** Goes back to the target from before the month shown changed it. */
   async resetTarget(name: string) {
     const dialog = await this.openTarget(name);
     await dialog.getByRole('button', { name: 'Reset to earlier target' }).click();
@@ -240,7 +215,6 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  /** Puts money back in Ready to Assign: everything available, or everything assigned. */
   async reset(what: 'available' | 'assigned') {
     await this.page.getByRole('button', { name: 'Reset', exact: true }).click();
     await this.page.getByRole('menuitem', { name: `Reset ${what}` }).click();
@@ -249,7 +223,6 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  /** Resets what this month has available, then runs auto budget. */
   async rebudget() {
     await this.page.getByRole('button', { name: 'Re-budget' }).click();
     await this.page.getByRole('dialog').getByRole('button', { name: 'Re-budget' }).click();
@@ -263,7 +236,6 @@ export class BudgetPage extends Component {
     return this.page.getByRole('link', { name: `Activity in ${name}` });
   }
 
-  /** Opens the list of what a category's activity this month is made of, from the amount. */
   async openActivity(name: string): Promise<Locator> {
     await this.page.getByRole('button', { name: `What makes up activity in ${name}` }).click();
     return this.openPopover();

@@ -5,7 +5,6 @@ import { NumberField, SelectField } from '../ui.tsx';
 
 const every = (count: number, unit: RepeatUnit) => `every ${String(count)} ${unit}` as Frequency;
 
-/** How often a schedule comes round, or with `once`, that it only does the once. */
 export function FrequencyField({
   value,
   onChange,
@@ -26,7 +25,6 @@ export function FrequencyField({
           { value: 'custom', label: 'Custom' },
         ]}
         value={custom ? 'custom' : value}
-        // A custom one starts from how often it was.
         onChange={(next) => {
           onChange(next === 'custom' ? every(repeat.count, repeat.unit) : (next as Frequency));
         }}

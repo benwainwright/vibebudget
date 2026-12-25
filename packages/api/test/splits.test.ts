@@ -2,7 +2,6 @@ import { SPLIT_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/co
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.ts';
 
-/** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -48,7 +47,6 @@ describe('category set-up', () => {
     expect((await t.call('PATCH', `/categories/${String(games.id)}`, { potId: 'pot_fun' })).body).toMatchObject({ potId: 'pot_fun' });
     const target = (month: string, amount: number | null, id = games.id) =>
       t.call('PUT', `/budget/${month}/categories/${String(id)}/target`, { amount });
-    // Left out, a target is monthly by the last day, and refills, as targets were before kinds.
     expect((await target('2026-12', 5000)).body).toEqual({
       categoryId: games.id,
       month: '2026-12',
@@ -70,10 +68,8 @@ describe('category set-up', () => {
     const powerLine = (await t.call('GET', '/budget/2026-12')).body.groups
       .flatMap((group: { categories: { id: string }[] }) => group.categories)
       .find((line: { id: string }) => line.id === power.id);
-    // Four Saturdays in December 2026.
     expect(powerLine).toMatchObject({ target: 4000, targetFunded: 0, targetRule: { kind: 'weekly', amount: 1000 } });
     expect((await target('2026-12', 1, 'missing')).status).toBe(404);
-    // A target carries on into later months until one of them sets another, or clears it.
     await target('2027-02', 7000);
     await target('2027-04', null);
     const line = async (month: string) => (await t.call('GET', `/budget/${month}`)).body.groups[0].categories[0];
@@ -84,7 +80,6 @@ describe('category set-up', () => {
     expect(await line('2027-04')).toMatchObject({ target: null, targetSetHere: true });
     await target('2027-02', 6000);
     expect(await line('2027-03')).toMatchObject({ target: 6000 });
-    // Resetting a month's own target brings back the earlier one, a deleted one included; without one of its own nothing changes.
     const reset = (month: string, id: string) => t.call('DELETE', `/budget/${month}/categories/${id}/target`);
     expect(await line('2027-02')).toMatchObject({ targetBefore: { amount: 5000 } });
     expect((await reset('2027-02', games.id)).status).toBe(200);
@@ -155,10 +150,8 @@ describe('split transactions', () => {
     expect(activity).toMatchObject({ Power: -6000, Games: -4000, Rent: 0 });
     expect(budget.uncategorised).toBe(0);
 
-    // A split payee isn't remembered as a category for future imports.
     expect([...(await t.repository.payees.payeeCategories(['Supermarket'])).keys()]).not.toContain('supermarket');
 
-    // Choosing one category undoes the split.
     const single = (await t.call('PATCH', `/transactions/${String(shop.id)}`, { categoryId: rent.id })).body;
     expect(single).toMatchObject({ categoryId: rent.id, splits: [] });
     await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
@@ -193,7 +186,6 @@ describe('split transactions', () => {
     expect((await t.call('PATCH', `/transactions/${String(shop.id)}`, { amount: -9000 })).body).toEqual({
       error: 'Undo the split before changing the amount, so the parts still add up.',
     });
-    // The same amount, or a new category with it, is fine.
     expect((await t.call('PATCH', `/transactions/${String(shop.id)}`, { amount: -10000, memo: 'weekly shop' })).status).toBe(200);
     expect((await t.call('PATCH', `/transactions/${String(other.id)}`, { amount: -3000, categoryId: rent.id })).body).toMatchObject({
       amount: -3000,
@@ -201,7 +193,6 @@ describe('split transactions', () => {
     });
     expect((await t.call('PATCH', '/transactions/missing', { amount: 1 })).status).toBe(404);
 
-    // Deleting a category undoes the splits it was part of, so no money goes missing from the budget.
     await t.call('DELETE', `/categories/${String(games.id)}`);
     const after = (await t.call('GET', '/transactions')).body.items.find((tx: { id: string }) => tx.id === shop.id);
     expect(after).toMatchObject({ categoryId: null, splits: [] });
@@ -242,7 +233,6 @@ describe('scheduled transactions', () => {
 describe('when budgeting starts', () => {
   it('folds history before the first budgeted month into what you started with', async () => {
     const { rent, account } = await seed();
-    // Two years of rent paid before the app was used, and this month's.
     await t.call('POST', '/transactions', {
       accountId: account.id,
       date: '2024-12-01',
@@ -261,18 +251,14 @@ describe('when budgeting starts', () => {
     }
     await t.call('POST', '/transactions', { accountId: account.id, date: '2026-10-03', amount: -2500, payee: 'Old shop' });
 
-    // Nothing assigned yet: budgeting starts this month, with what the account held.
     let budget = (await t.call('GET', '/budget/2026-12')).body;
-    // This month's overspent rent comes out of next month's Ready to Assign, as usual.
     expect(budget.readyToAssign).toBe(5000000 - 300000 - 2500);
     expect(budget.overspentLastMonth).toBe(0);
     expect(budget.uncategorised).toBe(0);
     expect(budget.groups[0].categories[0]).toMatchObject({ name: 'Rent', activity: -100000, available: -100000 });
 
-    // Money assigned to a later month doesn't move the start.
     await t.call('PUT', `/budget/2027-01/categories/${String(rent.id)}`, { amount: 1000 });
     expect(await t.repository.assignments.budgetStart('2026-12-14')).toBe('2026-12');
-    // Assigning in an earlier month starts the budget there instead.
     await t.call('PUT', `/budget/2026-11/categories/${String(rent.id)}`, { amount: 100000 });
     expect(await t.repository.assignments.budgetStart('2026-12-14')).toBe('2026-11');
     budget = (await t.call('GET', '/budget/2026-11')).body;

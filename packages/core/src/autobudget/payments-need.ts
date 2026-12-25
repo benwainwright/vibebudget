@@ -12,13 +12,11 @@ interface Needed {
   unknown: boolean;
 }
 
-/** What a payment takes from each category, with a null cost when its amount isn't known. */
 const costsByCategory = (schedule: RecurringTransaction, payment: PaymentChange): { categoryId: string; cost: Minor | null }[] =>
   shares(schedule, payment).flatMap(({ categoryId, amount }) =>
     categoryId !== null && (amount === null || amount < 0) ? [{ categoryId, cost: amount === null ? null : -amount }] : [],
   );
 
-/** The unpaid payments that count: of the ones after `nextEnd`, only the first of a schedule that comes round less than monthly. */
 function countedPayments(schedule: RecurringTransaction, paid: readonly IsoDate[], today: IsoDate, nextEnd: IsoDate, ahead: IsoDate) {
   const unpaid = unpaidPayments(schedule, paid, addDays(today, -LATE_DAYS), ahead);
   const soon = unpaid.filter((payment) => payment.date <= nextEnd);
@@ -32,17 +30,6 @@ function addCost(needed: Needed, cost: Minor | null, isNextMonths: boolean): Nee
   return isNextMonths ? { ...needed, next: needed.next + cost } : { ...needed, now: needed.now + cost };
 }
 
-/**
- * What each category's scheduled payments still need of the money it has this
- * month, for the categories that have any: ones due since a month before this
- * one began, or to come. Null when a payment's amount isn't known.
- *
- * That's its unpaid payments up to the end of the month, late ones included,
- * and next month's as far as the money next month has of its own (`own`)
- * doesn't cover them. The next payment of a schedule that comes round less
- * than monthly, or once, counts whenever it's due, as you could be saving up
- * for it.
- */
 export function paymentsNeed({ schedules, paid, today }: AutoBudgetInput, own: (categoryId: string) => Minor): Map<string, Minor | null> {
   const monthEnd = lastDayOfMonthWith(today);
   const nextEnd = lastDayOfMonthWith(addDays(monthEnd, 1));

@@ -1,28 +1,23 @@
 import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
-/** The transactions list: one account's, every account's, or those in a category, with tag or schedule. */
 export class TransactionsPage extends Component {
   async goto(accountId?: string) {
     await this.page.goto(accountId ? `/transactions?accountId=${accountId}` : '/transactions');
   }
 
-  /** The search box, for the query language. */
   get search(): Locator {
     return this.page.getByRole('combobox', { name: 'Search transactions' });
   }
 
-  /** What the search box suggests at the cursor. */
   get suggestions(): Locator {
     return this.page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option');
   }
 
-  /** Types into the search box, a key at a time as you would. */
   async typeSearch(text: string) {
     await this.search.pressSequentially(text);
   }
 
-  /** Picks a suggestion from the list. */
   async pickSuggestion(label: string) {
     await this.suggestions.filter({ has: this.page.getByText(label, { exact: true }) }).click();
   }
@@ -31,17 +26,14 @@ export class TransactionsPage extends Component {
     return this.page.getByTestId(`transaction-${payee}`);
   }
 
-  /** Every transaction shown. */
   get transactions(): Locator {
     return this.page.getByTestId(/^transaction-/);
   }
 
-  /** The payees of the transactions shown, in order. */
   payees() {
     return this.names(this.page, 'transaction-');
   }
 
-  /** The entries that stand for several transfers made on one day. */
   get collapsedTransfers(): Locator {
     return this.page.getByTestId(/^transfers-/);
   }
@@ -59,7 +51,6 @@ export class TransactionsPage extends Component {
     await this.option(category).click();
   }
 
-  /** Presses a transaction, away from its controls, to tick it. */
   async pressRow(payee: string) {
     await this.transaction(payee).locator('.c-amt').click();
   }
@@ -68,14 +59,12 @@ export class TransactionsPage extends Component {
     return this.transaction(payee).getByRole('checkbox', { name: `Choose ${payee}` });
   }
 
-  /** Presses a transaction's payee, to show only theirs. */
   async showPayee(payee: string) {
     await this.transaction(payee)
       .getByRole('button', { name: `Show only ${payee}` })
       .click();
   }
 
-  /** Goes to a transaction's payee on the Payees page. */
   async openPayee(payee: string) {
     await this.transaction(payee)
       .getByRole('link', { name: `Open ${payee} in Payees` })
@@ -90,12 +79,10 @@ export class TransactionsPage extends Component {
     return this.transaction(payee).getByRole('button', { name: `Show transactions tagged ${tag}` });
   }
 
-  /** A card payment the bank hasn't settled yet. */
   pending(payee: string): Locator {
     return this.page.getByTestId(`pending-${payee}`);
   }
 
-  /** Settles a pending payment now, rather than waiting for the bank. */
   async settle(payee: string) {
     await this.pending(payee)
       .getByRole('button', { name: `Settle ${payee} now` })
@@ -111,7 +98,6 @@ export class TransactionsPage extends Component {
     await this.option(category).click();
   }
 
-  /** The running balance on each row. */
   get balances(): Locator {
     return this.page.getByTestId('balance');
   }
@@ -120,12 +106,10 @@ export class TransactionsPage extends Component {
     return this.page.getByText('No transactions.');
   }
 
-  /** Opens the panel for adding a transaction, starting in the account shown. */
   async add() {
     await this.page.getByRole('button', { name: 'Add transaction' }).click();
   }
 
-  /** Picks an item from a transaction's menu. */
   async menu(payee: string, item: string) {
     await this.transaction(payee)
       .getByRole('button', { name: `More for ${payee}` })
@@ -140,17 +124,14 @@ export class TransactionsPage extends Component {
     await this.page.getByRole('button', { name: 'Delete', exact: true }).click();
   }
 
-  /** Ticks a transaction, to change it along with others. */
   async choose(payee: string) {
     await this.transaction(payee).getByLabel(`Choose ${payee}`).check();
   }
 
-  /** What to do with the transactions ticked. */
   get chosen(): Locator {
     return this.page.getByRole('toolbar', { name: 'Chosen transactions' });
   }
 
-  /** Changes every transaction ticked at once. */
   async editChosen(change: { category?: string; tags?: string[] }) {
     await this.chosen.getByRole('button', { name: 'Edit' }).click();
     const form = this.page.getByRole('form', { name: 'Edit transactions' });
@@ -162,7 +143,6 @@ export class TransactionsPage extends Component {
       await form.getByLabel('Add tags').pressSequentially(tag);
       await form.getByLabel('Add tags').press('Enter');
     }
-    // Closes the tags' suggestions, which would cover the button.
     if (change.tags) await form.getByText('Only what you fill in changes').click();
     await form.getByRole('button', { name: /^Change \d+ transactions?$/ }).click();
     await expect(form).toBeHidden();
@@ -173,7 +153,6 @@ export class TransactionsPage extends Component {
     await this.page.getByRole('tooltip').getByRole('button', { name: 'Delete', exact: true }).click();
   }
 
-  /** Edits a transaction's payee, amount, note and tags. */
   async edit(payee: string, change: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
     await this.menu(payee, 'Edit');
     const form = this.page.getByRole('form', { name: 'Edit transaction' });
@@ -188,7 +167,6 @@ export class TransactionsPage extends Component {
     await expect(form).toBeHidden();
   }
 
-  /** Splits a transaction into parts, each an amount and a category; the first part keeps its category. */
   async split(payee: string, parts: { amount: string; category?: string }[]) {
     await this.menu(payee, 'Split across categories');
     const form = this.page.getByRole('form', { name: 'Split' });
@@ -201,7 +179,6 @@ export class TransactionsPage extends Component {
     await expect(form).toBeHidden();
   }
 
-  /** Puts a split transaction back in one piece. */
   async undoSplit(payee: string) {
     await this.menu(payee, 'Split across categories');
     const form = this.page.getByRole('form', { name: 'Split' });
@@ -209,15 +186,12 @@ export class TransactionsPage extends Component {
     await expect(form).toBeHidden();
   }
 
-  /** Opens the explanation of where a transaction's category came from. */
   async whyCategory(payee: string): Promise<Locator> {
     await this.menu(payee, 'Why this category?');
-    // The menu takes an Escape until it has faded away.
     await this.settled();
     return this.page.getByRole('dialog');
   }
 
-  /** Schedules a transaction, starting from what it is. */
   async schedule(payee: string, name: string): Promise<Locator> {
     await this.menu(payee, 'Schedule this');
     const form = this.page.getByRole('form', { name: 'Scheduled transaction' });
@@ -225,14 +199,12 @@ export class TransactionsPage extends Component {
     return form;
   }
 
-  /** Opens the dialog that makes a rule from a transaction. */
   async ruleFrom(payee: string) {
     await this.menu(payee, 'Create a rule from this');
     const dialog = this.dialog('Create a rule');
     return { dialog, statement: dialog.getByRole('combobox', { name: 'Rule' }) };
   }
 
-  /** Empties the search box and searches, to show everything again. */
   async clearSearch() {
     await this.search.fill('');
     await this.search.press('Enter');
@@ -245,7 +217,6 @@ export class TransactionsPage extends Component {
 
 type Entry = { amount: string; payee: string; category: string; search?: string };
 
-/** The page for adding a transaction by hand, on a phone or not, and pairing one with the bank's. */
 export class AddTransactionPage extends Component {
   get amount(): Locator {
     return this.page.getByLabel('Amount', { exact: true });
@@ -259,7 +230,6 @@ export class AddTransactionPage extends Component {
     return this.page.getByRole('button', { name: 'Category', exact: true });
   }
 
-  /** A category in the list a category button opens, with what it has left. */
   categoryOption(name: string): Locator {
     return this.page.getByRole('option', { name: new RegExp(`^${name}`) });
   }
@@ -269,7 +239,6 @@ export class AddTransactionPage extends Component {
     await this.page.getByLabel('Search categories').fill(search);
   }
 
-  /** Chooses a category from the list a button opens, found by searching. */
   async chooseCategory(name: string, { button = 'Category', search = name.slice(0, 3).toLowerCase() } = {}) {
     await this.searchCategories(button, search);
     await this.categoryOption(name).click();
@@ -285,7 +254,6 @@ export class AddTransactionPage extends Component {
     await this.chooseCategory(category, search ? { search } : {});
   }
 
-  /** Waits for it to slide away, which changes the address. */
   async closed() {
     await this.page.getByRole('dialog').waitFor({ state: 'detached' });
   }

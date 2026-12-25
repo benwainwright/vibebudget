@@ -4,26 +4,19 @@ import { Hono } from 'hono';
 import { type AppContext, idParam } from './context.ts';
 import { HttpStatus } from '../http-status.ts';
 
-/** Running rules over transactions already saved. */
 function applyRuleRoutes({ automation }: AppContext) {
-  return (
-    new Hono()
-      /** Runs the rules and recurring transactions over transactions that have no category or link yet. */
-      .post('/rules/apply', async (c) => c.json(await automation.apply(), HttpStatus.Ok))
+  return new Hono()
+    .post('/rules/apply', async (c) => c.json(await automation.apply(), HttpStatus.Ok))
 
-      /** Gives every transaction a rule matches its category, replacing any other it has. */
-      .post('/rules/:id/recategorise', async (c) =>
-        c.json({ recategorised: await automation.recategorise(c.req.param('id')) }, HttpStatus.Ok),
-      )
+    .post('/rules/:id/recategorise', async (c) =>
+      c.json({ recategorised: await automation.recategorise(c.req.param('id')) }, HttpStatus.Ok),
+    )
 
-      /** Shows which saved transactions a query would match. */
-      .post('/rules/preview', zValidator('json', previewMatchSchema), async (c) =>
-        c.json(await automation.preview(c.req.valid('json').query), HttpStatus.Ok),
-      )
-  );
+    .post('/rules/preview', zValidator('json', previewMatchSchema), async (c) =>
+      c.json(await automation.preview(c.req.valid('json').query), HttpStatus.Ok),
+    );
 }
 
-/** Rules. */
 export function rulesRoutes(context: AppContext) {
   const { repository } = context;
   return new Hono()

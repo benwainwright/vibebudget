@@ -2,7 +2,6 @@ import { RULE_DOES_NOTHING, conditionsToQuery, type Condition } from '@budget/co
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.ts';
 
-/** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -52,7 +51,6 @@ describe('payees', () => {
     expect(await similar()).toEqual([]);
     expect((await m.call('POST', '/payees/not-same', { payees: ['Tesco'] })).status).toBe(400);
 
-    // One left out of a group, the rest still together.
     for (const payee of ['Costa', 'COSTA COFFEE', 'Costa Rica Imports']) await spend(payee);
     expect(await similar()).toEqual([['Costa', 'COSTA COFFEE', 'Costa Rica Imports']]);
     await m.call('POST', '/payees/not-same', { payee: 'Costa Rica Imports', others: ['Costa', 'COSTA COFFEE', 'Costa Rica Imports'] });
@@ -89,7 +87,6 @@ describe('payees', () => {
     expect(await search('payee.tag = bar')).toEqual(['Archies', 'The Crown']);
     expect(await search('payee.tag != bar')).toEqual(['Tesco']);
 
-    // A rule by payee tag categorises them.
     await m.call('POST', '/rules', { name: 'Bars', query: 'payee.tag = bar', categoryId: food });
     await m.call('POST', '/rules/apply');
     const categorised = (await m.call('GET', '/transactions')).body.items as { payee: string; categoryId: string | null }[];
@@ -100,7 +97,6 @@ describe('payees', () => {
         .sort(),
     ).toEqual(['Archies', 'The Crown']);
 
-    // Merged, the payee has all their tags; taking them all off forgets it.
     await m.call('POST', '/payees/merge', { payees: ['The Crown', 'Tesco'], name: 'Archies', addRules: false });
     expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Archies', tags: ['bar', 'pub', 'shop'] })]);
     await m.call('POST', '/payees/merge', { payees: ['Archies'], name: 'Pub', addRules: false });
@@ -117,7 +113,6 @@ describe('payees', () => {
     const merged = await m.call('POST', '/payees/merge', { payees: ['TESCO STORES 1', 'TESCO STORES 2', 'Tesco', ''], name: ' Tesco ' });
     expect(merged.status).toBe(200);
     expect(merged.body.renamed).toBe(2);
-    // One rule for all of them.
     expect(merged.body.rules).toEqual([
       expect.objectContaining({
         name: 'Rename to Tesco',
@@ -126,32 +121,27 @@ describe('payees', () => {
         categoryId: null,
       }),
     ]);
-    // At the top, so the rules below see the new name.
     expect((await m.call('GET', '/rules')).body.map((rule: { name: string }) => rule.name)).toEqual(['Rename to Tesco', 'Groceries']);
     await m.call('DELETE', `/rules/${String(groceries.id)}`);
     expect((await m.call('GET', '/payees')).body).toEqual([expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 1 })]);
 
-    // A later merge into the same name adds to that rule.
     await spend('TESCO EXPRESS');
     const again = await m.call('POST', '/payees/merge', { payees: ['TESCO EXPRESS', 'TESCO STORES 1'], name: 'Tesco' });
     expect(again.body.rules).toEqual([
       expect.objectContaining({ query: 'payee in ["TESCO STORES 1", "TESCO STORES 2", "TESCO EXPRESS"]' }),
     ]);
     expect((await m.call('GET', '/rules')).body).toHaveLength(1);
-    // Once you've changed it to do more, a new rule is made instead.
     const rule = (await m.call('GET', '/rules')).body[0];
     await m.call('PATCH', `/rules/${String(rule.id)}`, { query: 'payee ~ tesco' });
     expect((await m.call('POST', '/payees/merge', { payees: ['Lidl'], name: 'Tesco' })).body.rules).toEqual([
       expect.objectContaining({ name: 'Rename to Tesco', query: 'payee = Lidl' }),
     ]);
     expect((await m.call('GET', '/rules')).body).toHaveLength(2);
-    // A rule naming one payee takes more too.
     await m.call('DELETE', `/rules/${String(rule.id)}`);
     expect((await m.call('POST', '/payees/merge', { payees: ['Aldi'], name: 'Tesco' })).body.rules).toEqual([
       expect.objectContaining({ query: 'payee in [Lidl, Aldi]' }),
     ]);
 
-    // Without rules, and with nothing to rename.
     expect((await m.call('POST', '/payees/merge', { payees: ['Tesco'], name: 'Tesco', addRules: false })).body).toEqual({
       renamed: 0,
       rules: [],
@@ -168,7 +158,6 @@ describe('payees', () => {
     await m.call('POST', '/rules', { name: 'Tea', query: 'payee = Tea', payee: 'Tea Room' });
     await m.call('POST', '/payees/merge', { payees: ['COFFEE 1', 'COFFEE 2'], name: 'Coffee' });
     const merged = await m.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop' });
-    // One rule renames them all, and your own follows too.
     expect(merged.body.rules).toEqual([
       expect.objectContaining({ query: 'payee in ["COFFEE 1", "COFFEE 2", Coffee]', payee: 'Coffee Shop' }),
     ]);
@@ -208,7 +197,6 @@ describe('payees', () => {
     });
     expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Coffee', memo: 'Flat white' })]);
 
-    // Merging renames pending payments too.
     await m.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop', addRules: false });
     expect((await m.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Coffee Shop' })]);
   });
@@ -220,7 +208,6 @@ describe('payees', () => {
     expect((await m.call('PATCH', `/rules/${String(rename.id)}`, { payee: '' })).body).toMatchObject({ payee: null, categoryId: food });
     expect((await m.call('PATCH', `/rules/${String(rename.id)}`, { categoryId: null })).status).toBe(400);
     expect((await m.call('PATCH', '/rules/missing', { payee: 'Y' })).status).toBe(404);
-    // A rule that renames outlives the category it also set.
     await m.call('PATCH', `/rules/${String(rename.id)}`, { payee: 'X' });
     await m.call(
       'DELETE',
@@ -269,7 +256,6 @@ describe('dashboard', () => {
     const { food, spend } = await seed();
     await spend('Unknown');
     await spend('Shop');
-    // Last month's are left for the budget of that month.
     await spend('Last month', '2026-11-20');
     const tracking = (await m.call('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false })).body;
     await m.call('POST', '/transactions', { accountId: tracking.id, date: '2026-12-01', payee: 'Valuation', amount: 100 });
@@ -296,7 +282,6 @@ describe('dashboard', () => {
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
       billsAtRisk: [expect.objectContaining({ name: 'Food', needed: 5000, short: 5000 })],
       billsDue: [{ categoryId: food, needed: 5000, payments: [expect.objectContaining({ name: 'Big shop', date: '2026-12-20' })] }],
-      // Pay was due on the 28th and hasn't been seen; the big shop is due within the week.
       upcoming: [
         expect.objectContaining({ name: 'Pay', date: '2026-11-28', amount: 250000, status: 'late' }),
         expect.objectContaining({ name: 'Big shop', date: '2026-12-20', amount: -5000, status: 'due' }),
@@ -305,7 +290,6 @@ describe('dashboard', () => {
       recent: expect.any(Array),
       month: '2026-12',
     });
-    // This month's, on budget, with what they are.
     expect(dashboard.toCategorise.map((item: { payee: string }) => item.payee).sort()).toEqual(['Shop', 'Unknown']);
     expect(dashboard.toCategorise[0]).toMatchObject({ importId: null, date: '2026-12-01', amount: -100, memo: '' });
   });
@@ -338,7 +322,6 @@ describe('dashboard', () => {
       { ...payment, importId: 'p0', payee: 'Old card shop', date: '2026-10-30' },
       { ...payment, importId: 'p2', payee: 'To the house', categoryId: 'transfer', transferAccountId: house },
     ]);
-    // The last seven, newest first, and what's pending before what has settled the same day.
     expect(await recent()).toEqual([
       ['Card shop', null],
       ['Lunch', food],
@@ -347,12 +330,10 @@ describe('dashboard', () => {
       ['Shop 6', null],
       ['Shop 5', null],
       ['Shop 4', null],
-      // Older, and still without a category.
       ['Old card shop', null],
     ]);
     expect((await m.call('GET', '/dashboard')).body.recent[2].splits).toHaveLength(2);
 
-    // Once the budget takes in November, its ones with no category stay however many come after.
     await m.call('PUT', `/budget/2026-11/categories/${food}`, { amount: 100 });
     const names = async () => (await recent()).map(([payee]: [string]) => payee);
     expect((await names()).slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 2', 'Shop 1', 'Old card shop']);

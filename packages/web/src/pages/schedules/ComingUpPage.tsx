@@ -9,11 +9,9 @@ import { rangeProblem, UPCOMING_PRESETS, upcomingRange, type UpcomingPreset, typ
 
 const CUSTOM = 'custom';
 
-/** Scheduled payments as far ahead as you like, each of which can be changed. The home page shows only the next week's. */
 export function ComingUpPage() {
   const [params, setParams] = useSearchParams();
   const range = upcomingRange(params);
-  // Dates that can't be shown yet, such as while a year is being typed. The list stays as it was meanwhile.
   const [draft, setDraft] = useState<UpcomingRange | null>(null);
   const shown = draft ?? range;
   const upcoming = useUpcoming(range);

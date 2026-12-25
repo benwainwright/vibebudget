@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// The home page's forecast, overspending and budget summary, arranging the
-// home page, and the spending and forecast reports.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -15,7 +13,6 @@ test.beforeAll(async ({ browser, playwright }) => {
   api = await Api.fresh(playwright);
   current = (await api.account('Current', 500)).id;
   ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
-  // More than there is, so the budget doesn't balance.
   await api.target(ids.Rent as string, 2000);
   app = await App.signedIn(browser, api);
   await app.home.goto();
@@ -38,7 +35,6 @@ test('says on the home page whether the budget balances, and links to the foreca
   for (const title of ['Money on hand and set aside', 'Lowest on hand each month', 'Age of money']) {
     await expect(reports.chart(title).locator('svg')).toBeVisible();
   }
-  // Rent takes all there is each month, so there's nothing left to fall.
   await expect(app.page.getByText('Trend, flat')).toBeVisible();
 });
 
@@ -83,7 +79,6 @@ test('arranges the home page, and keeps it that way', async () => {
   await app.reload();
   await expect.poll(() => home.sections()).toEqual(expected);
 
-  // And back.
   await home.customise();
   await home.toggleSection('Accounts');
   await home.closeCustomiser();
@@ -97,7 +92,6 @@ test('covers an overspent category from its own page, in one tap', async () => {
   await expect(cover.amount).toHaveValue('30.00');
   await cover.takeFrom('Ready to Assign');
   await expect(app.page.getByText('Moved £30.00 from Ready to Assign to Groceries')).toBeVisible();
-  // Covered, so back home, where the card has gone.
   await expect(home.heading).toBeVisible();
   await expect(home.overspent).toBeHidden();
 });
@@ -107,7 +101,6 @@ test('reports spending by category and month', async () => {
   await shell.go('Reports');
   await expect(reports.spendingOn('Groceries')).toContainText('£130.00');
   await expect(reports.spendingOn('total')).toContainText('£130.00');
-  // A column a month, with the category, total and average.
   await expect(reports.columns).toHaveCount(15);
   await reports.showDates('Last 6 months');
   await expect(reports.columns).toHaveCount(9);
@@ -115,7 +108,6 @@ test('reports spending by category and month', async () => {
   await reports.openAmount('Groceries, total');
   await expect(reports.activity.filter({ hasText: 'Supermarket' }).first()).toBeVisible();
   await app.page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  // The six months before had nothing.
   await reports.earlier();
   await expect(app.page.getByText('No spending or income between these dates.')).toBeVisible();
 });

@@ -10,7 +10,6 @@ test('the admin adds a friend, who has a budget nobody else sees', async ({ brow
   await admin.shell.goToSetting('Users');
   await admin.users.add('Sam', 'first password');
 
-  // On the same device, straight after the admin signs out.
   await expect(admin.shell.account('Admin’s savings')).toBeVisible();
   await admin.shell.signOut();
   await admin.signIn.signIn('first password', 'sam');
@@ -19,7 +18,6 @@ test('the admin adds a friend, who has a budget nobody else sees', async ({ brow
   await expect(admin.page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
   await expect(admin.shell.account('Admin’s savings')).toHaveCount(0);
 
-  // Monzo needs a client of their own.
   await admin.page.goto('/accounts/link');
   await expect(admin.page.getByText('developers.monzo.com')).toBeVisible();
 

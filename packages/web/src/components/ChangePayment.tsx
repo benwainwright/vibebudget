@@ -17,10 +17,8 @@ interface Line {
   amount: string;
 }
 
-/** True when you've changed the payment from what its schedule says. */
 const isChanged = ({ date, due, amount, usual, splits }: ExpectedPayment) => date !== due || amount !== usual.amount || splits.length > 0;
 
-/** What you changed about a payment, in a line under it. Nothing for one that's as scheduled. */
 export function ChangedNote({ payment }: { payment: ExpectedPayment }) {
   const categories = useCategories();
   const { date, due, amount, usual, splits } = payment;
@@ -39,13 +37,11 @@ export function ChangedNote({ payment }: { payment: ExpectedPayment }) {
   );
 }
 
-/** The size of what's typed, or null when it isn't an amount. */
 const sizeOf = (text: string) => {
   const parsed = parseMoneyInput(text);
   return parsed === null ? null : Math.abs(parsed);
 };
 
-/** Changes when one payment is expected, for how much, and how it's split. */
 function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () => void }) {
   const { due, usual } = payment;
   const expected = payment.amount ?? usual.amount;
@@ -62,7 +58,6 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
   const picker = { hideLabel: false, groups: categories.data?.groups ?? [], categories: categories.data?.categories ?? [] };
 
   const save = useOptimistic({
-    // Null puts it back to what the schedule says.
     mutationFn: (change: PaymentChangeInput | null) => {
       const param = { id: payment.recurringId, due };
       const request = client.recurring[':id'].changes[':due'];
@@ -90,7 +85,6 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
     date !== '' &&
     (blank || Boolean(size)) &&
     (!split || (rest > 0 && restTo !== null && lines.every((line, index) => line.categoryId !== null && sizes[index])));
-  // Money on top of the usual, such as expenses paid with your salary, makes the payment that much more.
   const onTop = usual.amount !== null && size === Math.abs(usual.amount) && parts > 0 ? size + parts : null;
 
   const change = (index: number, patch: Partial<Line>) => {
@@ -228,7 +222,6 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
   );
 }
 
-/** Beside a payment that's coming up: opens a sheet to change just that one. */
 export function ChangePayment({ payment, icon = <EditOutlined aria-hidden /> }: { payment: ExpectedPayment; icon?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (

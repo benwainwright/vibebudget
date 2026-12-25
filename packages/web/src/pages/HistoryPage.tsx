@@ -28,19 +28,16 @@ const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digi
 
 type BudgetMove = Extract<HistoryEntry, { kind: 'budget' }>;
 
-/** "Moved £20.00 from Fun to Food"; a change to one category came from, or went to, Ready to Assign. */
 function moveText({ changes, how, month }: BudgetMove): string {
   if (how === 'reset assigned' || how === 'reset available') {
     return `Reset what’s ${how === 'reset assigned' ? 'assigned' : 'available'} in ${formatMonth(month)}`;
   }
   const from = changes.find((change) => change.amount < 0);
   const to = changes.find((change) => change.amount > 0);
-  // The server only keeps a change that moved something.
   const { amount } = (from ?? to) as BudgetMove['changes'][number];
   return `Moved ${money(Math.abs(amount))} from ${from?.name ?? 'Ready to Assign'} to ${to?.name ?? 'Ready to Assign'}`;
 }
 
-/** How one entry reads: its icon, what happened, anything to add after the time, and what opens under it. */
 function describe(entry: HistoryEntry): {
   icon: ReactNode;
   title: string;
@@ -115,7 +112,6 @@ function Entry({ entry, open, onToggle }: { entry: HistoryEntry; open: boolean; 
   );
 }
 
-/** Entries under the day they happened, on this device's clock. */
 function byDay(entries: HistoryEntry[]): { day: string; entries: HistoryEntry[] }[] {
   const days: { day: string; entries: HistoryEntry[] }[] = [];
   for (const entry of entries) {
@@ -127,7 +123,6 @@ function byDay(entries: HistoryEntry[]): { day: string; entries: HistoryEntry[] 
   return days;
 }
 
-/** Notes you've seen what auto budget did, while its runs are listed. */
 function useSeen(listed: boolean) {
   const { data } = useAutoBudgetRuns();
   const { mutate: markSeen } = useMarkAutoBudgetSeen();
@@ -138,11 +133,6 @@ function useSeen(listed: boolean) {
   }, [listed, latest, unseen, markSeen]);
 }
 
-/**
- * Everything that has happened to the budget and pots, newest first: what auto
- * budget did and why, changes you made to what's assigned, and money moved
- * between pots.
- */
 export function HistoryPage() {
   const [params, setParams] = useSearchParams();
   const show = HISTORY_SHOWS.find((candidate) => candidate === params.get('show')) ?? 'all';
@@ -151,7 +141,6 @@ export function HistoryPage() {
   useSeen(show === 'all' || show === 'auto');
 
   const entries = history.data?.pages.flatMap((page) => page.entries) ?? [];
-  // The run a notice or notification was about starts open or, among auto budget's own, the latest.
   const opened = params.get('run') ?? (show === 'auto' ? entries[0]?.id : null);
   const isOpen = (id: string) => toggled.get(id) ?? id === opened;
 

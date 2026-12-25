@@ -10,13 +10,10 @@ import { useAccounts, useOptimistic, useOverdueOptions } from '../queries.ts';
 import { Amount, Muted } from '../ui.tsx';
 import { SlideIn } from './SlideIn.tsx';
 
-/** What matching or dismissing a scheduled payment changes. */
 export const SETTLING_AFFECTS = [['dashboard'], ['recurring'], ['transactions'], ['budget'], ['reports']];
 
-/** How many transactions to list at once; searching finds the rest. */
 const SHOWN = 10;
 
-/** Matches the payment to the transaction that paid it, or dismisses it. */
 function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => void }) {
   const [search, setSearch] = useState('');
   const options = useOverdueOptions(payment.recurringId, payment.date);
@@ -30,7 +27,6 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
           json: { transactionId },
         }),
       );
-      // Here, as the drawer it was chosen in has closed by now.
       notifySuccess(
         `${transactionId === null ? 'Dismissed' : 'Matched'} ${payment.name}, due ${formatDate(payment.date)}. You can undo this on the Scheduled page.`,
       );
@@ -121,7 +117,6 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
   );
 }
 
-/** Beside an overdue payment that's coming up: opens a drawer to match it to a transaction, or dismiss it. */
 export function OverduePayment({ payment }: { payment: ScheduledPayment }) {
   const [open, setOpen] = useState(false);
   return (

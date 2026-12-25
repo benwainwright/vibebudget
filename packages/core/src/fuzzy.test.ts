@@ -16,7 +16,6 @@ describe('fuzzy matching', () => {
     expect(fuzzyIncludes('foo bar', 'fob')).toBe(false);
     expect(fuzzyIncludes('Archies - Piccadilly', 'Dilf')).toBe(false);
     expect(fuzzyIncludes('Archies - Piccadilly', 'Picadilly')).toBe(true);
-    // Only punctuation or emoji to go on: it has to be there.
     expect(fuzzyIncludes('Sam 🍕', '🍕')).toBe(true);
     expect(fuzzyIncludes('Tesco', '🍕')).toBe(false);
     expect(fuzzyIncludes('Marks & Spencer', '&')).toBe(true);

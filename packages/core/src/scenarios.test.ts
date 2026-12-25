@@ -121,7 +121,6 @@ describe('applying a scenario', () => {
       return wanted.map((month) => targetIn(targets, layer.categoryId, month)?.amount);
     };
     expect(inForce(target({ until: '2027-02' }), '2027-02', '2027-03', '2027-06')).toEqual([45000, 40000, 50000]);
-    // The budget's own next one starts right after.
     expect(inForce(target({ until: '2027-05' }), '2027-05', '2027-06')).toEqual([45000, 50000]);
     expect(inForce(target({ categoryId: 'rent', until: '2027-02' }), '2027-01', '2027-02', '2027-03')).toEqual([undefined, 45000, null]);
   });
@@ -158,14 +157,11 @@ describe('applying a scenario', () => {
       applyScenario(input, overlay({ payments: [payment(fields)] }), TODAY).recurring.at(-1)?.categoryId;
     expect(placed({})).toBe('scenario:p1');
     expect(placed({ categoryId: 'rent' })).toBe('rent');
-    // What a longer target saves for is paid with it; a short one only when it stands in for a schedule.
     expect(placed({ categoryId: 'car' })).toBe('scenario:p1');
     expect(placed({ categoryId: 'car', fromTarget: true })).toBe('car');
     expect(placed({ fromTarget: true })).toBe('scenario:p1');
     expect(placed({ recurringId: 'Rent' })).toBe('food');
-    // The target starts after the payment does.
     expect(placed({ date: '2026-10-01' })).toBe('scenario:p1');
-    // Its category has gone.
     expect(placed({ categoryId: 'deleted' })).toBeNull();
     expect(placed({ categoryId: null })).toBeNull();
     expect(placed({ categoryId: INCOME_CATEGORY_ID, amount: 5 })).toBe(INCOME_CATEGORY_ID);
@@ -185,7 +181,6 @@ describe('applying a scenario', () => {
       ['2027-02-01', -120000],
       ['2027-03-01', -120000],
     ]);
-    // What paid the schedule counts for what stands in for it.
     expect(applied.matches).toContainEqual({ recurringId: 'scenario:r', date: '2026-12-01' });
   });
 
@@ -281,9 +276,7 @@ describe('changing a scenario', () => {
   it('stops a schedule where its stand-in takes over', () => {
     const from = (replaces: RecurringTransaction, date: string, month: string | null) =>
       savePayment(EMPTY_OVERLAY, payment({ date, recurringId: replaces.id }), replaces, month).stopped[0]?.from;
-    // A raise in April leaves March's pay alone, though it's on another day.
     expect(from(pay, '2027-04-28', null)).toBe('2027-04-01');
-    // March's rent put off until April isn't paid in March too.
     expect(from(rent, '2027-04-03', '2027-03')).toBe('2027-03-01');
     expect(from(rent, '2027-04-03', '2027-05')).toBe('2027-04-01');
     const weekly = schedule({ id: 'w', frequency: 'weekly', anchorDate: '2027-01-01' });

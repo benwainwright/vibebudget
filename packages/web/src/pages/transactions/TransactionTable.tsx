@@ -3,7 +3,6 @@ import { CaretDownOutlined, CaretUpOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { PlainButton } from '../../ui.tsx';
 
-/** Column widths in pixels; the payee takes what's left, at least PAYEE_MIN. */
 const COLUMN_WIDTHS = { pick: 40, date: 120, account: 150, category: 260, amount: 120, balance: 120, actions: 56 };
 const PAYEE_MIN = 200;
 const tableWidth = (withAccount: boolean, withBalance: boolean) =>
@@ -22,7 +21,6 @@ interface Sorting {
   onSort: (column: TransactionSort) => void;
 }
 
-/** A column heading that sorts by its column, and the other way when pressed again. */
 function Sortable({ column, label, sort, order, onSort, align }: Sorting & { column: TransactionSort; label: string; align?: 'right' }) {
   const active = column === sort;
   return (
@@ -48,14 +46,13 @@ function Sortable({ column, label, sort, order, onSort, align }: Sorting & { col
   );
 }
 
-/** The transactions table, its headings sorting by their columns, around its rows. */
 export function TransactionTable({
   showAccount,
   showBalance,
   children,
   pickAll,
   ...sorting
-}: Sorting & { showAccount: boolean; showBalance: boolean; children: ReactNode; /** Chooses every row shown. */ pickAll: ReactNode }) {
+}: Sorting & { showAccount: boolean; showBalance: boolean; children: ReactNode; pickAll: ReactNode }) {
   const { sort, order } = sorting;
   const ariaSort = (column: TransactionSort) => (column === sort ? (order === 'asc' ? 'ascending' : 'descending') : undefined);
   const heading = (column: TransactionSort, label: string, className: string, align?: 'right') => (
@@ -64,9 +61,7 @@ export function TransactionTable({
     </th>
   );
   return (
-    // On a phone the table scrolls sideways by itself, rather than the whole page.
     <div className="app-table-wrap">
-      {/* Fixed column widths, so loading more rows never moves the columns. */}
       <table className="app-table tx-table" style={{ minWidth: tableWidth(showAccount, showBalance) }}>
         <colgroup>
           <col style={{ width: COLUMN_WIDTHS.pick }} />

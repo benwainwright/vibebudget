@@ -9,7 +9,6 @@ const { scenarios } = schema;
 
 const COLUMNS = { id: scenarios.id, name: scenarios.name, overlay: scenarios.overlay };
 
-/** "What ifs" to forecast with. Nothing here touches the budget. */
 export class ScenariosStore {
   constructor(private readonly db: Database) {}
 

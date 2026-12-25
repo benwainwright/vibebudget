@@ -30,19 +30,15 @@ import { DEFAULT_PRESET, presetRange } from './reportRange.ts';
 import { notices, notifyError, notifySuccess } from './notify.ts';
 import type { UpcomingRange } from './upcomingRange.ts';
 
-/** Rows fetched per page of transactions. */
 export const TRANSACTION_PAGE_SIZE = 100;
 
 export interface TransactionFilters {
   accountId?: string;
-  /** Only transactions a search query matches. */
   q?: string;
-  /** Newest first unless given. */
   sort?: TransactionSort;
   order?: SortOrder;
 }
 
-/** An amount in the spending report: its half, days and categories, null for no category. */
 export interface ReportActivityFilter {
   kind: ReportKind;
   from: IsoDate;
@@ -50,14 +46,11 @@ export interface ReportActivityFilter {
   categoryIds: (string | null)[];
 }
 
-/** True when a list is in the usual order: newest first. */
 export const newestFirst = ({ sort = 'date', order = 'desc' }: TransactionFilters) => sort === 'date' && order === 'desc';
 
-/** How to ask the server for a list's order; nothing for the usual order. */
 const sortParams = (filters: TransactionFilters) =>
   newestFirst(filters) ? {} : { sort: filters.sort ?? 'date', order: filters.order ?? 'desc' };
 
-/** Drops unset filters and the usual order, so the same list always has the same cache key. */
 const normalise = (filters: TransactionFilters): TransactionFilters => {
   const { accountId, q } = filters;
   return {
@@ -67,20 +60,8 @@ const normalise = (filters: TransactionFilters): TransactionFilters => {
   };
 };
 
-/** The data each page reads, keyed so that pages share it and prefetches land where pages look. */
-/**
- * Pots change only when money moves, and reading them asks the bank, which
- * can be slow or fail. So they're kept for a long time, not looked at again
- * just because the window gets focus, and refreshed after a pot sync or a
- * change to which pots categories use.
- */
 const POTS_CACHE = { staleTime: 30 * 60_000, refetchOnWindowFocus: false } as const;
 
-/**
- * The pots last read well, kept on this device apart from the query cache,
- * which each new version of the app starts afresh. So pots that the bank
- * can't give just after an update still show.
- */
 function lastPots<T>(cache: QueryClient, queryKey: readonly string[]): T | undefined {
   const saved = localStorage.getItem(`budget.last.${queryKey.join('.')}`);
   return cache.getQueryData<T>(queryKey) ?? (saved ? (JSON.parse(saved) as T) : undefined);
@@ -90,7 +71,6 @@ function keepPots(queryKey: readonly string[], value: unknown) {
   localStorage.setItem(`budget.last.${queryKey.join('.')}`, JSON.stringify(value));
 }
 
-/** What a forecast covers: whole months after this one, or the days between two dates; and the scenario it's of, if not the budget. */
 export type ForecastAhead = ({ months: string } | { from: IsoDate; to: IsoDate }) & { scenario?: string };
 
 export const queries = {
@@ -98,7 +78,6 @@ export const queries = {
   categories: () => queryOptions({ queryKey: ['categories'], queryFn: () => unwrap(client.categories.$get()) }),
   budget: (month: Month) =>
     queryOptions({ queryKey: ['budget', month], queryFn: () => unwrap(client.budget[':month'].$get({ param: { month } })) }),
-  // Under the transactions' key, as any change to them can change it. Looked at afresh each time it's opened.
   categoryActivity: (month: Month, id: string) =>
     queryOptions({
       queryKey: ['transactions', 'category-activity', month, id],
@@ -111,17 +90,12 @@ export const queries = {
   webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: () => unwrap(client.bank.webhooks.$get()) }),
   rules: () => queryOptions({ queryKey: ['rules'], queryFn: () => unwrap(client.rules.$get()) }),
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
-  /** Scheduled payments due between two days. Under 'recurring', so whatever changes schedules looks again. */
   upcoming: ({ from, to }: UpcomingRange) =>
     queryOptions({
       queryKey: [...UPCOMING_LISTS, from, to],
       queryFn: () => unwrap(client.recurring.upcoming.$get({ query: { from, to } })),
-      // A transaction arriving takes its payment off the list, so it's checked each time it shows.
       staleTime: 0,
     }),
-  // Under 'recurring', so anything that changes schedules or brings in transactions looks again.
-  // The home page looks only at patterns that started lately; the Scheduled page, when asked, at every transaction.
-  // The server keeps each scan for the rest of the day, so asking again each time is cheap.
   scheduleSuggestions: (scope: 'recent' | 'all') =>
     queryOptions({
       queryKey: ['recurring', 'suggestions', scope],
@@ -133,8 +107,6 @@ export const queries = {
       queryKey: ['pots'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.$get());
-        // Pots don't vanish all at once, so when the bank suddenly says there are none (or can't be
-        // reached) for the same account, keep the pots from last time, and what they planned, rather than showing none.
         const previous = lastPots<typeof next>(cache, ['pots']);
         const vanished = next.pots.length === 0 && previous?.pots.length && previous.settings.accountId === next.settings.accountId;
         if (vanished) return { ...next, pots: previous.pots, plan: next.error ? next.plan : previous.plan };
@@ -145,7 +117,6 @@ export const queries = {
     }),
   tags: () => queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(client.tags.$get()) }),
   payees: () => queryOptions({ queryKey: ['payees'], queryFn: () => unwrap(client.payees.$get()), staleTime: 0 }),
-  /** Read only when you ask. Under the payees' key, so whatever changes payees while these show checks them again. */
   similarPayees: () =>
     queryOptions({
       queryKey: ['payees', 'similar'],
@@ -157,7 +128,6 @@ export const queries = {
     queryOptions({
       queryKey: ['dashboard'],
       queryFn: () => unwrap(client.dashboard.$get()),
-      // It sums up everything else, so it's checked each time it shows.
       staleTime: 0,
     }),
   pending: (accountId?: string) =>
@@ -170,7 +140,6 @@ export const queries = {
       queryKey: ['pots', 'all'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.all.$get());
-        // An account whose pots suddenly can't be read, or come back as none, keeps the ones from last time.
         const previous = lastPots<typeof next>(cache, ['pots', 'all']);
         const accounts = next.accounts.map((group) => {
           const before = previous?.accounts.find((candidate) => candidate.accountId === group.accountId);
@@ -183,7 +152,6 @@ export const queries = {
       ...POTS_CACHE,
     }),
   dashboardLayout: () => queryOptions({ queryKey: ['dashboard-layout'], queryFn: () => unwrap(client.settings.dashboard.$get()) }),
-  // Typed in by hand and waiting for the bank's to pair with. Looked at afresh each time, as a sync can pair them.
   awaiting: () => queryOptions({ queryKey: ['awaiting'], queryFn: () => unwrap(client.transactions.awaiting.$get()), staleTime: 0 }),
   pairOptions: (id: string) =>
     queryOptions({
@@ -191,14 +159,12 @@ export const queries = {
       queryFn: () => unwrap(client.transactions[':id']['pair-options'].$get({ param: { id } })),
       staleTime: 0,
     }),
-  // Looked at afresh each time, as any change to rules, schedules or transactions can change it.
   categoryExplanation: (id: string) =>
     queryOptions({
       queryKey: ['category-explanation', id],
       queryFn: () => unwrap(client.transactions[':id']['category-explanation'].$get({ param: { id } })),
       staleTime: 0,
     }),
-  /** The transactions an overdue scheduled payment could be. Under 'recurring', so whatever changes schedules looks again. */
   overdueOptions: (id: string, date: IsoDate) =>
     queryOptions({
       queryKey: ['recurring', 'overdue-options', id, date],
@@ -215,18 +181,15 @@ export const queries = {
     queryOptions({
       queryKey: ['reports', 'forecast', ahead],
       queryFn: () => unwrap(client.reports.forecast.$get({ query: ahead })),
-      // Any change to the budget, schedules or balances changes it, so it's worked out each time it shows.
       staleTime: 0,
     }),
   scenarios: () => queryOptions({ queryKey: ['scenarios'], queryFn: () => unwrap(client.scenarios.$get()) }),
-  /** The budget and schedules a scenario is laid over. Kept apart from the scenarios, and looked at afresh each time one is opened. */
   scenarioBase: () =>
     queryOptions({ queryKey: ['scenario-base'], queryFn: () => unwrap(client.scenarios.base.$get()), staleTime: 0, gcTime: 0 }),
   spending: (from: IsoDate, to: IsoDate) =>
     queryOptions({
       queryKey: ['reports', 'spending', from, to],
       queryFn: () => unwrap(client.reports.spending.$get({ query: { from, to } })),
-      // Any change to a transaction can change a report, so it's checked each time it shows.
       staleTime: 0,
     }),
   reportActivity: ({ from, to, kind, categoryIds }: ReportActivityFilter) =>
@@ -264,7 +227,6 @@ export const queries = {
       initialPageParam: null as string | null,
       getNextPageParam: (last) => last.nextCursor,
     }),
-  /** What happened to the budget and pots, newest first. Looked at afresh each time, as almost anything adds to it. */
   history: (show: HistoryShow) =>
     infiniteQueryOptions({
       queryKey: ['history', show],
@@ -279,12 +241,10 @@ export const useAccounts = () => useQuery(queries.accounts());
 export const useCategories = () => useQuery(queries.categories());
 export const useBudget = (month: Month) => useQuery(queries.budget(month));
 export const useCategoryActivity = (month: Month, id: string) => useQuery(queries.categoryActivity(month, id));
-/** Whoever is signed in. */
 export const useMe = () => useQuery(queries.me());
 export const useBankStatus = () => useQuery(queries.bankStatus());
 export const useWebhooks = () => useQuery(queries.webhooks());
 
-/** Makes sure the bank has each account's webhook, now rather than at the daily sync. */
 export function useCheckWebhooks() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -320,7 +280,6 @@ export const useScenarioBase = () => useQuery(queries.scenarioBase());
 export const useTransactions = (filters: TransactionFilters, enabled = true) =>
   useInfiniteQuery({ ...queries.transactions(filters), enabled });
 
-/** What each page shows, so it can be fetched before you get there. */
 export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
   '/': (queryClient) => [queryClient.prefetchQuery(queries.dashboard()), queryClient.prefetchQuery(queries.accounts())],
   '/budget': (queryClient) => [
@@ -329,7 +288,6 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
   ],
   '/accounts': (queryClient) => [queryClient.prefetchQuery(queries.accounts()), queryClient.prefetchQuery(queries.bankStatus())],
   '/transactions': (queryClient) => [
-    // Each account's own list, as the page opens on the first and the sidebar opens the rest.
     queryClient
       .fetchQuery(queries.accounts())
       .then((accounts) =>
@@ -354,33 +312,21 @@ export const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<un
     return [queryClient.prefetchQuery(queries.spending(from, to)), queryClient.prefetchQuery(queries.categories())];
   },
   '/settings/payees': (queryClient) => [queryClient.prefetchQuery(queries.payees())],
-  // Worked out afresh each time it shows, so there's no use reading it ahead.
   '/forecast': (queryClient) => [queryClient.prefetchQuery(queries.scenarios())],
-  // Read when you open it, as it's rarely looked at.
   '/history': () => [],
 };
 
-/** Fetches what every page needs, so moving around the app never waits. Fresh data is left alone. */
 export function prefetchEverything(queryClient: QueryClient) {
   return Promise.all(Object.values(ROUTE_DATA).flatMap((load) => load(queryClient)));
 }
 
 export interface OptimisticOptions<TInput, TResult> {
   mutationFn: (input: TInput) => Promise<TResult>;
-  /** The cached data the write affects. It is refreshed from the server once writes settle. */
   affects: QueryKey[];
-  /** Writes with the same scope reach the server one at a time, in order, for ones where a later must win over an earlier. */
   scope?: string;
-  /** Changes the cached data as if the write had already worked. */
   update: (queryClient: QueryClient, input: TInput) => void;
 }
 
-/**
- * A write that shows its result straight away. The cache is changed first;
- * if the server refuses, the change is rolled back and the error shown.
- * Once no other writes are in flight, the affected data is refetched so the
- * screen settles on what the server holds.
- */
 export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput, TResult>) {
   const queryClient = useQueryClient();
   const keys = options.affects;
@@ -394,7 +340,6 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
       return { snapshot };
     },
     onError: (error, _input, context) => {
-      // There's no context if onMutate threw. That's a bug, but the error still has to show.
       for (const [queryKey, data] of context?.snapshot ?? []) {
         queryClient.setQueryData(queryKey, data);
       }
@@ -402,24 +347,17 @@ export function useOptimistic<TInput, TResult>(options: OptimisticOptions<TInput
     },
     onSettled: () => {
       if (keys.some(([key]) => key === 'budget')) schedulePotSync(queryClient);
-      // Changes to the budget are listed there.
       refreshOnceQuiet(queryClient, keys.some(([key]) => key === 'budget') ? [...keys, ['history']] : keys);
     },
   });
 }
 
-/** What to refetch once no write is in flight, by the cache it's in. */
 const waitingToRefresh = new WeakMap<QueryClient, QueryKey[]>();
 
-/**
- * Refetches what a write that has just settled affects. Doing so while another
- * is in flight would briefly undo that one on screen, so it waits for the last.
- */
 function refreshOnceQuiet(queryClient: QueryClient, keys: readonly QueryKey[]) {
   const refresh = (all: readonly QueryKey[]) => {
     for (const queryKey of all) void queryClient.invalidateQueries({ queryKey });
   };
-  // This one still counts, as it's only just settling.
   if (queryClient.isMutating() <= 1) {
     refresh(keys);
     return;
@@ -439,26 +377,16 @@ function refreshOnceQuiet(queryClient: QueryClient, keys: readonly QueryKey[]) {
   });
 }
 
-/** How long the budget has to stay still before pots are brought into line with it. */
 export const POT_SYNC_DELAY_MS = 10_000;
-/** How long the planned moves are shown, with a chance to stop them, before they're made. */
 export const POT_CONFIRM_MS = 15_000;
 export const POT_NOTICE_ID = 'pot-sync';
 const potTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
 
-/** Stops a pot sync that is waiting to start or to be confirmed. */
 export function stopWaitingPotSync(queryClient: QueryClient) {
   clearTimeout(potTimers.get(queryClient));
   notices.hide(POT_NOTICE_ID);
 }
 
-/**
- * Brings the pots into line with the budget once changes stop for a while,
- * so a burst of edits makes one set of transfers. Only when moving money is
- * switched on: otherwise the pots page shows what would move. Real money
- * moves, so the moves are shown first with a chance to stop them, in case
- * an edit was a slip.
- */
 export function schedulePotSync(queryClient: QueryClient) {
   stopWaitingPotSync(queryClient);
   potTimers.set(
@@ -467,25 +395,20 @@ export function schedulePotSync(queryClient: QueryClient) {
   );
 }
 
-/** "£20.00 into Bills, £5.00 out of Fun" */
 export const describeMoves = (transfers: { name: string; amount: number }[]) =>
   transfers
     .map((move) => (move.amount > 0 ? `${money(move.amount)} into ${move.name}` : `${money(-move.amount)} out of ${move.name}`))
     .join(', ');
 
 async function syncPotsIfOn(queryClient: QueryClient) {
-  // Wait for writes still on their way, such as the rest of an auto budget.
   if (queryClient.isMutating() > 0) {
     schedulePotSync(queryClient);
     return;
   }
-  // What's been paid from the pots comes in first, so the moves shown allow for it. Failing, they're worked out without.
   const paid = await unwrap(client.pots.payments.$post()).catch(() => null);
   if (paid && paid.imported > 0) await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-  // Fetched fresh, as the pots page may not have been opened yet.
   const status = await queryClient.fetchQuery({ ...queries.pots(), staleTime: 0 }).catch(() => null);
   if (!status?.settings.enabled || !status.plan || status.plan.transfers.length === 0) return;
-  // The buttons can still be pressed while the notice fades away, so only the first press, or the time running out, counts.
   let settled = false;
   const settle = (then: () => void) => () => {
     if (settled) return;
@@ -497,7 +420,6 @@ async function syncPotsIfOn(queryClient: QueryClient) {
   const cancel = settle(() => {
     notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.');
   });
-  // Closing the notice only puts it out of the way: the moves are still made when the time is up.
   notices.show({
     key: POT_NOTICE_ID,
     title: `Moving money between pots in ${String(POT_CONFIRM_MS / 1000)} seconds`,
@@ -509,7 +431,6 @@ async function syncPotsIfOn(queryClient: QueryClient) {
 type PotSyncResult = Awaited<ReturnType<typeof syncPotsRequest>>;
 const syncPotsRequest = () => unwrap(client.pots.sync.$post());
 
-/** Says what a pot sync did: nothing, when nothing needed moving. */
 function reportPotSync(result: PotSyncResult | { error: string }) {
   if ('error' in result) {
     notifyError(new Error(`Couldn’t sync pots: ${result.error}`));
@@ -529,7 +450,6 @@ function reportPotSync(result: PotSyncResult | { error: string }) {
   }
 }
 
-/** Moves money between pots now and reports what happened. */
 export async function syncPots(queryClient: QueryClient) {
   try {
     const result = await syncPotsRequest();
@@ -546,9 +466,7 @@ export async function syncPots(queryClient: QueryClient) {
 const autoBudgetRequest = () => unwrap(client.budget.auto.$post());
 export type AutoBudgetRun = Awaited<ReturnType<typeof autoBudgetRequest>>;
 
-/** Says what auto budget did, and what the pot sync after it did. */
 export function reportAutoBudget(run: AutoBudgetRun) {
-  // You saw this one happen, so it isn't news when the list of runs shows it.
   if (run.id) localStorage.setItem(LAST_RUN_KEY, run.id);
   if (run.assigned > 0) notifySuccess(`Auto budget assigned ${money(run.assigned)}`);
   else if (run.freed > 0) notifySuccess(`Auto budget put ${money(run.freed)} back in Ready to Assign`);
@@ -556,10 +474,8 @@ export function reportAutoBudget(run: AutoBudgetRun) {
   reportPotSync(run.pots);
 }
 
-/** What auto budget changes, fetched afresh once it has run. */
 const AUTO_BUDGET_CHANGES = [['budget'], ['pots'], ['auto-budget-runs'], ['history']];
 
-/** Runs auto budget, then refreshes the budget and pots it changed. */
 export function useAutoBudget() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -570,10 +486,6 @@ export function useAutoBudget() {
   });
 }
 
-/**
- * Re-budget: puts the money `month` hasn't spent back in Ready to Assign and
- * covers its overspending from there, then runs auto budget to share it out again.
- */
 export function useRebudget() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -591,16 +503,9 @@ const autoBudgetRunsRequest = () => unwrap(client.budget.auto.runs.$get());
 export type AutoBudgetRuns = Awaited<ReturnType<typeof autoBudgetRunsRequest>>;
 export type AutoBudgetRunRecord = AutoBudgetRuns['runs'][number];
 
-/** How often to look again while auto budget is running. */
 export const RUNNING_POLL_MS = 3000;
-/** The newest run of auto budget this device knows has finished. */
 const LAST_RUN_KEY = 'budget.lastAutoBudgetRun';
 
-/**
- * Auto budget's recent runs, looked at again every few seconds while one is
- * running. When one this device didn't know of has finished, the budget it
- * changed is fetched afresh.
- */
 export function useAutoBudgetRuns() {
   const queryClient = useQueryClient();
   const runs = useQuery({
@@ -619,12 +524,10 @@ export function useAutoBudgetRuns() {
   return runs;
 }
 
-/** Notes that you've seen what auto budget did, up to the run started at `startedAt`. */
 export function useMarkAutoBudgetSeen() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (startedAt: string) => unwrap(client.budget.auto.runs.seen.$post({ json: { startedAt } })),
-    // Only asked once the runs have loaded.
     onMutate: (startedAt) => {
       const current = queryClient.getQueryData<AutoBudgetRuns>(['auto-budget-runs']) as AutoBudgetRuns;
       const unseen = current.runs.filter((run) => run.trigger.kind !== 'manual' && run.startedAt > startedAt).length;
@@ -634,7 +537,6 @@ export function useMarkAutoBudgetSeen() {
   });
 }
 
-/** The history, looked at again every few seconds while a run of auto budget in it is still going. */
 export const useHistory = (show: HistoryShow) =>
   useInfiniteQuery({
     ...queries.history(show),
@@ -649,7 +551,6 @@ const historyRequest = (query: { show: HistoryShow } & Partial<HistoryCursor>) =
 
 const SYNC_KEY = ['sync-account'];
 
-/** Everything a bank sync or a rules run can change. */
 export const IMPORTED_DATA: QueryKey[] = [
   ['transactions'],
   ['accounts'],
@@ -660,10 +561,6 @@ export const IMPORTED_DATA: QueryKey[] = [
   ['dashboard'],
 ];
 
-/**
- * Syncs an account with its bank. The outcome is reported from the hook rather
- * than the page, so it still shows if you have moved to another page.
- */
 export function useSyncAccount() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -675,13 +572,11 @@ export function useSyncAccount() {
     },
     onError: notifyError,
     onSettled: () => {
-      // New spending changes what each pot should hold.
       schedulePotSync(queryClient);
       return Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
   });
 }
 
-/** The ids of accounts being synced now, wherever the sync was started. */
 export const useSyncingAccounts = () =>
   useMutationState({ filters: { mutationKey: SYNC_KEY, status: 'pending' }, select: (m) => m.state.variables as string });

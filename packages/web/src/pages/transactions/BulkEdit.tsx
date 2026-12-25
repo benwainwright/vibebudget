@@ -25,7 +25,6 @@ const NONE = '__none__';
 
 const plural = (count: number) => `${String(count)} transaction${count === 1 ? '' : 's'}`;
 
-/** What happened, and why any were left as they were. */
 function report(done: string, { changed, skipped }: BulkResult) {
   const reasons = [...new Set(skipped.map((skip) => skip.reason))];
   notifySuccess(
@@ -33,7 +32,6 @@ function report(done: string, { changed, skipped }: BulkResult) {
   );
 }
 
-/** Writes to many transactions, then refetches all they can change. */
 function useBulk<TInput>(mutationFn: (input: TInput) => Promise<BulkResult>, done: string, onDone: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -44,7 +42,6 @@ function useBulk<TInput>(mutationFn: (input: TInput) => Promise<BulkResult>, don
     },
     onError: notifyError,
     onSettled: () => {
-      // As with changing one, what's spent from each category changes what its pot should hold.
       schedulePotSync(queryClient);
       return Promise.all([...IMPORTED_DATA, ['tags']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
@@ -56,12 +53,10 @@ interface Props {
   groups: CategoryGroup[];
   categories: Category[];
   accounts: Account[];
-  /** Every tag in use, to suggest. */
   knownTags: string[];
   onClear: () => void;
 }
 
-/** Changes the transactions chosen: only the fields filled in. */
 function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDone }: Omit<Props, 'onClear'> & { onDone: () => void }) {
   const [category, setCategory] = useState(KEEP);
   const [payee, setPayee] = useState('');
@@ -163,7 +158,6 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
   );
 }
 
-/** What can be done to the transactions ticked: edit them together, delete them, or untick them. */
 export function BulkActions(props: Props) {
   const { selected, onClear } = props;
   const [editing, setEditing] = useState(false);

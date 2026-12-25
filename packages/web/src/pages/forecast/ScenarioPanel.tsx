@@ -28,14 +28,12 @@ import { ScenarioIncome } from './ScenarioIncome.tsx';
 
 const DEFAULT_MONTHS = 12;
 
-/** Slides in to make a scenario or change one. Nothing in it is kept until it's saved. */
 export function ScenarioPanel({
   editing,
   onClose,
   onSaved,
   onDeleted,
 }: {
-  /** The scenario to change, or null for a new one. Closed when there's nothing here. */
   editing: { scenario: Scenario | null } | null;
   onClose: () => void;
   onSaved: (id: string) => void;
@@ -101,11 +99,9 @@ interface EditorProps {
   onDeleted: () => void;
 }
 
-/** Waits for the budget the scenario is laid over. */
 function Loaded(props: EditorProps) {
   const base = useScenarioBase();
   if (base.error) return <Failed title={`The budget couldn’t be read: ${base.error.message}`} />;
-  // One read before isn't shown first: the scenario would then be drawn over a budget that has moved on.
   if (!base.data) {
     return (
       <Flex justify="center" style={{ padding: 24 }}>
@@ -132,7 +128,6 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
     onChanged();
   };
 
-  // On a phone there's room for a month at a time.
   const months = useMemo(
     () => (narrow ? [shown] : monthRange(thisMonth, addMonths(thisMonth, count - 1))),
     [narrow, shown, thisMonth, count],
@@ -248,7 +243,6 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
   );
 }
 
-/** Which month the grid shows on a phone. */
 function MonthPicker({ first, value, onChange }: { first: Month; value: Month; onChange: (month: Month) => void }) {
   const last = addMonths(first, MAX_FORECAST_MONTHS);
   return (

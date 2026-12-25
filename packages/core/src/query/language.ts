@@ -40,7 +40,6 @@ export type QueryOperator = keyof typeof QUERY_OPERATORS;
 const TEXT_OPERATORS: QueryOperator[] = ['=', '!=', '~', '!~', '^', '~~', 'in'];
 const ORDER_OPERATORS: QueryOperator[] = ['=', '!=', '<', '<=', '>', '>=', 'in'];
 
-/** The operators that make sense for a field. */
 export function operatorsFor(field: QueryField): QueryOperator[] {
   const { kind } = QUERY_FIELDS[field];
   if (kind === 'text') return TEXT_OPERATORS;
@@ -49,7 +48,6 @@ export function operatorsFor(field: QueryField): QueryOperator[] {
   return ORDER_OPERATORS;
 }
 
-/** The fields a query can order by: the transaction table's columns. */
 export const ORDER_FIELDS = TRANSACTION_SORTS;
 
 export interface QueryOrder {
@@ -57,7 +55,6 @@ export interface QueryOrder {
   direction: SortOrder;
 }
 
-/** What a rule can set, in `set … where …`. */
 export const RULE_SET_FIELDS = {
   category: 'The category to give what matches',
   payee: 'The name to rename the payee to',
@@ -71,22 +68,17 @@ export type Keyword = (typeof QUERY_KEYWORDS)[number];
 
 export interface QueryToken {
   kind: 'word' | 'string' | 'operator' | 'open' | 'close' | 'list-open' | 'list-close' | 'comma' | 'unknown';
-  /** The text as written. */
   text: string;
-  /** What it says: a string without its quotes, a word as written. */
   value: string;
   start: number;
   end: number;
-  /** A string with no closing quote. */
   unterminated?: boolean;
 }
 
-// Longest first, so `!=` isn't read as `!` then `=`.
 const OPERATOR_TEXTS = Object.keys(QUERY_OPERATORS)
   .filter((operator) => operator !== 'in')
   .sort((a, b) => b.length - a.length);
 const WORD_END = /[\s()"=!~^<>]/;
-// In a list, a comma or closing bracket ends a word too.
 export const LIST_WORD_END = /[\s()"=!~^<>,\]]/;
 
 export const lower = (text: string) => text.toLowerCase();
@@ -94,7 +86,6 @@ export const isKeyword = (token: QueryToken | undefined, keyword: Keyword) => to
 
 const BRACKETS: Partial<Record<string, QueryToken['kind']>> = { '(': 'open', ')': 'close' };
 
-/** Reads a string from its opening quote. A backslash keeps the character after it as it is. */
 function readString(text: string, start: number): QueryToken {
   let end = start + 1;
   let value = '';
@@ -119,7 +110,6 @@ function tokenAt(text: string, kind: QueryToken['kind'], start: number, end: num
   return { kind, text: written, value: written, start, end };
 }
 
-/** Reads a square bracket or comma that belongs to a list, or null when it doesn't. They only mean a list after `in`. */
 function readListPart(text: string, start: number, previous: QueryToken | undefined, inList: boolean): QueryToken | null {
   const char = text.charAt(start);
   if (char === '[' && !inList && isKeyword(previous, 'in')) return tokenAt(text, 'list-open', start, start + 1);
@@ -140,7 +130,6 @@ function readToken(text: string, start: number, previous: QueryToken | undefined
   return readWord(text, start, inList ? LIST_WORD_END : WORD_END);
 }
 
-/** Splits a query into tokens. Never fails: what it can't read is an `unknown` token. */
 export function tokenize(text: string): QueryToken[] {
   const tokens: QueryToken[] = [];
   let at = 0;
@@ -159,6 +148,5 @@ export function tokenize(text: string): QueryToken[] {
   return tokens;
 }
 
-/** The field a word names, if it names one. */
 export const fieldOf = (token: QueryToken | undefined): QueryField | null =>
   token?.kind === 'word' && Object.hasOwn(QUERY_FIELDS, lower(token.value)) ? (lower(token.value) as QueryField) : null;

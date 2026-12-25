@@ -12,14 +12,12 @@ describe('how old money is', () => {
       [],
       today,
     );
-    // December took 50 of November's back.
     expect(ages.spend('a', '2026-12-01', 100, 100).amount).toBe(50);
 
     const later = new MoneyAges([], [], today);
     later.budget('a', { month: '2026-12', date: '2026-12-10', amount: 100 });
     later.budget('a', { month: '2026-11', date: '2026-11-30', amount: 100 });
     expect(later.spend('a', '2026-12-20', 100, 200)).toEqual({ amount: 100, pennyDays: 2000 });
-    // What's spent has gone for good.
     expect(later.spend('a', '2026-12-20', 500, 100)).toEqual({ amount: 100, pennyDays: 1000 });
   });
 

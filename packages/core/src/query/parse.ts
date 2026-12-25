@@ -8,10 +8,8 @@ export type { QueryNode, QueryValue } from './nodes.ts';
 
 export type ParsedQuery = { ok: true; query: QueryNode | null; order?: QueryOrder } | { ok: false; error: QueryError };
 
-/** Reads a query. An empty one is fine, and matches everything. */
 export const parseQuery = (text: string): ParsedQuery => parsedOrError(() => new QueryParser(text).readQuery());
 
-/** A query with its `order by` put in place of any it had: what pressing a column's heading does. */
 export function withOrder(text: string, order: QueryOrder | null): string {
   const tokens = tokenize(text);
   const index = tokens.findIndex((token, at) => isKeyword(token, 'order') && isKeyword(tokens[at + 1], 'by'));

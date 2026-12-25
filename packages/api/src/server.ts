@@ -6,8 +6,6 @@ import { loadConfig } from './config.ts';
 
 const DEFAULT_PORT = 3001;
 
-// Local development server. Uses embedded Postgres on disk unless DATABASE_URL
-// points at a real Postgres server.
 const config = loadConfig(process.env, { development: process.env.NODE_ENV !== 'production' });
 if (config.databaseUrl && !config.databaseUrl.includes('://')) {
   mkdirSync(config.databaseUrl, { recursive: true });

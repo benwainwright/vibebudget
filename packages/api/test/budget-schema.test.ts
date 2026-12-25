@@ -6,7 +6,6 @@ import type { Database } from '../src/db/client.ts';
 const NAME = `budget_${'a'.repeat(32)}`;
 const LOOK = `set local search_path to "${NAME}"`;
 
-/** A pool that notes what its one connection was asked, and fails where told to. */
 function fakePool(fails: Record<string, string> = {}) {
   const asked: string[] = [];
   const release = vi.fn();

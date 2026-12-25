@@ -4,7 +4,6 @@ import type { AccountReading, MonzoProvider } from '../src/monzo/provider.ts';
 import type { Repository } from '../src/repository/index.ts';
 import { createRepository, NOW } from './helpers.ts';
 
-/** A hand-rolled Monzo for the cases the mock doesn't cover: one account, with nothing in it unless told otherwise. */
 function stubMonzo(reading: Partial<AccountReading> = {}) {
   const asked: (string | undefined)[] = [];
   const stub = {
@@ -24,7 +23,6 @@ beforeEach(async () => {
   ({ repository } = await createRepository());
 });
 
-/** Starts linking, and returns our reference for the link. */
 async function startLink(service: BankService): Promise<string> {
   await service.startLink('https://budget.test');
   const [link] = await repository['db'].query.bankLinks.findMany();

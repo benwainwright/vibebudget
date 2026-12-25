@@ -6,7 +6,6 @@ import type { BudgetInput } from './types.ts';
 
 type Entry = BudgetInput['transactions'][number];
 
-/** What went in and out of the budget each month, and what was assigned. */
 export class Ledger {
   readonly categoryIds: ReadonlySet<string>;
   private readonly activity = new Map<Month, Map<string, Minor>>();
@@ -27,7 +26,6 @@ export class Ledger {
     }
   }
 
-  /** Every month from the first with anything in it to the last. */
   timeline(): Month[] {
     const sorted = [...this.months].sort();
     return monthRange(sorted[0] as Month, sorted.at(-1) as Month);
@@ -45,7 +43,6 @@ export class Ledger {
     return this.income.get(month) ?? 0;
   }
 
-  /** What a month adds to Ready to Assign: its income, and money in or out with no category. */
   readyMoneyIn(month: Month): Minor {
     return this.incomeIn(month) + (this.unassignedMoney.get(month) ?? 0);
   }
@@ -60,9 +57,6 @@ export class Ledger {
     if (categoryId === INCOME_CATEGORY_ID) addToTotal(this.income, month, amount);
     else if (categoryId === null || categoryId === TRANSFER_CATEGORY_ID) {
       if (categoryId === null) addToTotal(this.uncategorised, month, count);
-      // Money in or out without a category yet changes what there is to assign straight away. So
-      // do transfers: between two budget accounts the two sides cancel out, but money moved to or
-      // from an account outside the budget leaves or joins it.
       addToTotal(this.unassignedMoney, month, amount);
     } else if (this.categoryIds.has(categoryId)) addTo(this.activity, month, categoryId, amount);
   }

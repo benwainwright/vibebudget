@@ -108,7 +108,6 @@ describe('editors that slide in over the page they were opened from', () => {
       </SlideIn>
     );
     const { rerender } = render(panel(true, 'Rent'));
-    // Before it has finished sliding away.
     rerender(panel(false, null));
     expect(screen.getByText('Rent')).toBeInTheDocument();
     expect(screen.getByText('All about Rent')).toBeInTheDocument();
@@ -119,7 +118,6 @@ describe('editors that slide in over the page they were opened from', () => {
 
   it('says when it can’t be drawn, and still closes', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    // The shape of the home page's data before it listed each transaction.
     setup({ 'GET /api/dashboard': { period: {}, billsAtRisk: [], billsDue: [], upcoming: [], month: '2026-12' } });
     const { user } = renderApp('/categorise');
     const panel = await screen.findByRole('dialog', { name: 'Something went wrong' });

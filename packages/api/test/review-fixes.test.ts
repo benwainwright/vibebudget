@@ -11,7 +11,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '../src/app.ts';
 import { createTestApp, NOW } from './helpers.ts';
 
-/** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -65,18 +64,15 @@ describe('split parts that are transfers', () => {
       transferAccountId: current,
     });
 
-    // The side follows the split's date.
     await t.call('PATCH', `/transactions/${String(shop.id)}`, { date: '2026-12-11' });
     expect((await inAccount(cash))[0]).toMatchObject({ date: '2026-12-11' });
 
-    // Splitting again replaces the side; a part with no payee uses the transaction's.
     await split(shop.id, [
       { categoryId: food.id, amount: -5000 },
       { categoryId: TRANSFER_CATEGORY_ID, amount: -5000, transferAccountId: cash },
     ]);
     expect(await inAccount(cash)).toEqual([expect.objectContaining({ amount: 5000, payee: 'Transfer' })]);
 
-    // A part can't move money to the account it's already in, or to one that isn't there.
     const transferPart = (transfer: Record<string, unknown>) =>
       split(shop.id, [
         { categoryId: food.id, amount: -5000 },
@@ -86,7 +82,6 @@ describe('split parts that are transfers', () => {
     expect((await transferPart({ transferAccountId: 'missing' })).status).toBe(404);
     expect((await transferPart({})).body.error.message).toContain('Choose the account');
 
-    // Giving the transaction one category undoes the split and its transfer.
     await t.call('PATCH', `/transactions/${String(shop.id)}`, { categoryId: food.id });
     expect(await inAccount(cash)).toEqual([]);
   });
@@ -104,7 +99,6 @@ describe('split parts that are transfers', () => {
     const [side] = await inAccount(cash);
     await t.call('PATCH', `/transactions/${String(side.id)}`, { categoryId: food.id });
     expect(await reload()).toMatchObject({ categoryId: null, splits: [] });
-    // The side that was changed stays, with its new category.
     expect(await inAccount(cash)).toEqual([expect.objectContaining({ id: side.id, categoryId: food.id })]);
     await t.call('DELETE', `/transactions/${String(side.id)}`);
 
@@ -113,20 +107,17 @@ describe('split parts that are transfers', () => {
     expect((await t.call('DELETE', `/transactions/${String(again.id)}`)).status).toBe(200);
     expect(await reload()).toMatchObject({ categoryId: null });
 
-    // Making the split a whole transfer takes away the part's side first.
     await split(shop.id, parts);
     await t.call('PATCH', `/transactions/${String(shop.id)}`, { transferAccountId: savings });
     expect(await inAccount(cash)).toEqual([]);
     expect(await inAccount(savings)).toEqual([expect.objectContaining({ amount: 10000 })]);
     await t.call('PATCH', `/transactions/${String(shop.id)}`, { categoryId: null });
 
-    // Deleting the split takes its sides with it.
     await split(shop.id, parts);
     expect(await inAccount(cash)).toHaveLength(1);
     await t.call('DELETE', `/transactions/${String(shop.id)}`);
     expect(await inAccount(cash)).toEqual([]);
 
-    // Deleting the account a part moves money to undoes the split.
     const other = await spend(current, -10000);
     await split(other.id, parts);
     await t.call('DELETE', `/accounts/${cash}`);
@@ -225,7 +216,6 @@ describe('deleted bank transactions', () => {
     await t.call('DELETE', `/transactions/${String(coffee.id)}`);
     expect(await t.repository.imports.importTransactions(current, imported)).toBe(0);
     expect((await inAccount(current)).map((tx: { payee: string }) => tx.payee)).toEqual(['Lunch']);
-    // Another account's transaction with the same bank id still comes in.
     expect(await t.repository.imports.importTransactions(cash, imported)).toBe(2);
   });
 });
@@ -245,7 +235,6 @@ describe('matching the bank balance', () => {
       memo: 'To match the bank',
       date: '2026-12-14',
     });
-    // Matching again when it already matches adds nothing.
     await t.call('POST', `/accounts/${current}/reconcile`);
     expect(await inAccount(current)).toHaveLength(2);
     expect((await t.call('POST', '/accounts/missing/reconcile')).status).toBe(404);
@@ -267,7 +256,6 @@ describe('signing in', () => {
     const blocked = await login('secret', '1.2.3.4');
     expect(blocked.status).toBe(429);
     expect(await blocked.json()).toEqual({ error: 'Too many wrong passwords. Try again in a few minutes.' });
-    // Other addresses, and callers without one, aren't held up.
     expect((await login('secret', '5.6.7.8')).status).toBe(200);
     expect((await login('secret')).status).toBe(200);
 
@@ -326,7 +314,6 @@ describe('sorting and running balances', () => {
       ['Rent', 90000],
       ['Salary', 100000],
     ]);
-    // Filters don't change the balance: it's still the whole account's.
     expect((await list('tag=none')).items).toEqual([]);
     expect((await list(`accountId=${current}&month=2026-12&limit=1`)).items[0].balance).toBe(87500);
   });
@@ -343,7 +330,6 @@ describe('sorting and running balances', () => {
     expect(await payees('sort=payee&order=asc')).toEqual(['Apple', 'banana', 'cherry']);
     expect(await payees('sort=payee&order=desc')).toEqual(['cherry', 'banana', 'Apple']);
     expect(await payees('sort=amount&order=asc')).toEqual(['Apple', 'banana', 'cherry']);
-    // Without a category comes last either way.
     expect(await payees('sort=category&order=asc')).toEqual(['Apple', 'banana', 'cherry']);
     expect(await payees('sort=category&order=desc')).toEqual(['banana', 'Apple', 'cherry']);
     expect(await payees('sort=account&order=asc')).toEqual(['Apple', 'cherry', 'banana']);
@@ -353,7 +339,6 @@ describe('sorting and running balances', () => {
     const second = await list(`sort=payee&order=asc&limit=2&cursor=${String(first.nextCursor)}`);
     expect(second).toMatchObject({ items: [expect.objectContaining({ payee: 'cherry' })], nextCursor: null });
 
-    // A page link only works in the order it was made for.
     const newest = await list('limit=1');
     expect((await t.call('GET', `/transactions?sort=payee&cursor=${String(newest.nextCursor)}`)).status).toBe(400);
     expect((await t.call('GET', `/transactions?cursor=${String(first.nextCursor)}`)).status).toBe(400);
@@ -368,14 +353,14 @@ describe('spending report', () => {
     const add = (accountId: string, date: string, amount: number, extra: Record<string, unknown> = {}) =>
       t.call('POST', '/transactions', { accountId, date, amount, payee: 'Shop', ...extra });
     await add(current, '2026-10-05', -3000, { categoryId: food.id });
-    await add(current, '2026-10-20', 500, { categoryId: food.id }); // a refund
+    await add(current, '2026-10-20', 500, { categoryId: food.id });
     await add(current, '2026-12-01', -1000, { categoryId: food.id });
-    await add(current, '2026-12-31', -700); // no category yet
-    await add(current, '2026-12-15', 9000); // money in without a category isn't spending
+    await add(current, '2026-12-31', -700);
+    await add(current, '2026-12-15', 9000);
     await add(current, '2026-12-02', 200000, { categoryId: INCOME });
     await add(current, '2026-12-03', -5000, { transferAccountId: cash });
-    await add(savings, '2026-12-04', -8000, { categoryId: fun.id }); // not on the budget
-    await add(current, '2026-09-30', -100, { categoryId: food.id }); // before the report
+    await add(savings, '2026-12-04', -8000, { categoryId: fun.id });
+    await add(current, '2026-09-30', -100, { categoryId: food.id });
     const shared = (await add(current, '2026-11-11', -6000)).body;
     await split(shared.id, [
       { categoryId: food.id, amount: -2000 },
@@ -404,7 +389,6 @@ describe('spending report', () => {
     expect((await t.call('GET', '/reports/spending?from=2010-01&to=2026-12')).status).toBe(400);
     expect((await t.call('GET', '/reports/spending?from=2026-13&to=2026-12')).status).toBe(400);
 
-    // Any two days, the months at each end only in part.
     const days = (await t.call('GET', '/reports/spending?from=2026-10-10&to=2026-12-01')).body;
     expect(days.months).toEqual(['2026-10', '2026-11', '2026-12']);
     expect(days.rows).toEqual(expect.arrayContaining([{ categoryId: food.id, amounts: [-500, 2000, 1000], total: 2500 }]));
@@ -418,12 +402,12 @@ describe('spending report', () => {
     const add = async (date: string, amount: number, payee: string, extra: Record<string, unknown> = {}) =>
       (await t.call('POST', '/transactions', { accountId: current, date, amount, payee, ...extra })).body;
     await add('2026-12-05', -3000, 'Tesco', { categoryId: food.id, memo: 'Weekly shop' });
-    await add('2026-12-06', 500, 'Tesco', { categoryId: food.id }); // a refund
+    await add('2026-12-06', 500, 'Tesco', { categoryId: food.id });
     await add('2026-12-07', -900, 'Cinema', { categoryId: fun.id });
-    await add('2026-12-07', -700, 'Corner shop'); // no category yet
-    await add('2026-12-08', 9000, 'Someone'); // nor this, but money in
+    await add('2026-12-07', -700, 'Corner shop');
+    await add('2026-12-08', 9000, 'Someone');
     await add('2026-12-10', -5000, 'Savings', { transferAccountId: cash });
-    await add('2026-11-30', -100, 'Tesco', { categoryId: food.id }); // before the days asked for
+    await add('2026-11-30', -100, 'Tesco', { categoryId: food.id });
     await add('2026-12-09', -100, 'Off budget', { categoryId: food.id, accountId: savings });
     const shared = await add('2026-12-11', -6000, 'Market');
     await split(shared.id, [
@@ -435,7 +419,6 @@ describe('spending report', () => {
       { categoryId: INCOME, amount: 99000 },
       { categoryId: food.id, amount: 1000, payee: 'Canteen' },
     ]);
-    // Money already in an account when it was added isn't income.
     await t.call('POST', '/accounts', { name: 'New', type: 'current', onBudget: true, startingBalance: 5000, startingDate: '2026-12-03' });
 
     const activity = async (kind: string, categories: string) =>
@@ -479,7 +462,6 @@ describe('spending report', () => {
       }
     }
 
-    // Two on one day for the same amount stay in one order.
     await add('2026-12-20', -300, 'Kiosk', { categoryId: fun.id });
     await add('2026-12-20', -300, 'Kiosk', { categoryId: fun.id });
     const kiosk = (await activity('spending', fun.id)).slice(0, 2).map((line: { id: string }) => line.id);
@@ -496,13 +478,13 @@ describe('spending report', () => {
       t.call('POST', '/transactions', { accountId: current, date, amount, payee, ...extra });
     await add('2026-11-05', -3000, 'Tesco', { categoryId: food.id });
     await add('2026-12-05', -1000, 'Tesco', { categoryId: food.id });
-    await add('2026-12-06', 500, 'Tesco', { categoryId: food.id }); // a refund
-    await add('2026-12-07', -700, 'Corner shop'); // no category yet
-    await add('2026-12-07', -2000, 'Bakery', { categoryId: food.id }); // as much as the market, so by name
-    await add('2026-12-08', 9000, 'Someone'); // money in without a category isn't spending
+    await add('2026-12-06', 500, 'Tesco', { categoryId: food.id });
+    await add('2026-12-07', -700, 'Corner shop');
+    await add('2026-12-07', -2000, 'Bakery', { categoryId: food.id });
+    await add('2026-12-08', 9000, 'Someone');
     await add('2026-12-09', 200000, 'Employer', { categoryId: INCOME });
     await add('2026-12-10', -5000, 'Savings', { transferAccountId: cash });
-    await add('2027-01-01', -100, 'Tesco', { categoryId: food.id }); // after the report
+    await add('2027-01-01', -100, 'Tesco', { categoryId: food.id });
     const shared = (await add('2026-12-11', -6000, 'Market')).body;
     await split(shared.id, [
       { categoryId: food.id, amount: -2000 },
@@ -528,7 +510,7 @@ describe('forecast report', () => {
       t.call('POST', '/transactions', { accountId, date: '2026-12-01', amount, payee: 'Start' });
     await add(current, 100000);
     await add(cash, 2000);
-    await add(savings, 500000); // not on the budget
+    await add(savings, 500000);
     await t.call('POST', '/recurring', {
       name: 'Rent',
       frequency: 'monthly',
@@ -544,10 +526,8 @@ describe('forecast report', () => {
       expect.objectContaining({ date: '2026-12-20', name: 'Rent', amount: -80000, balance: 22000 }),
       expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80000, balance: -58000 }),
     ]);
-    // Nothing was on hand in November, so December builds a buffer up to its lowest, and January loses some.
     expect(result.months.slice(0, 2).map((month: { growth: number }) => month.growth)).toEqual([22000, -80000]);
     expect((await t.call('GET', '/reports/forecast?months=0')).body.to).toBe('2026-12-31');
-    // A target spends what's funded for it, once Ready to Assign is shared out.
     const food = await category('Food');
     await t.call('PUT', `/budget/2026-12/categories/${food.id}/target`, { amount: 500000 });
     await t.call('PUT', `/budget/2026-12/categories/${food.id}`, { amount: 5000 });
@@ -555,7 +535,6 @@ describe('forecast report', () => {
       (await t.call('GET', '/reports/forecast?months=0')).body.events.find((event: { kind: string }) => event.kind === 'target');
     expect(await target()).toMatchObject({ date: '2026-12-31', name: 'Food', amount: -102000, target: -500000, funded: 102000 });
     expect((await t.call('GET', '/reports/forecast?months=61')).status).toBe(400);
-    // Or any days still to come, up to five years ahead.
     const between = await t.call('GET', '/reports/forecast?from=2027-01-10&to=2027-02-10');
     expect(between.body).toMatchObject({ from: '2027-01-10', to: '2027-02-10' });
     for (const query of ['from=2027-01-10', 'from=2027-02-10&to=2027-01-10', 'from=2027-01-10&to=2032-01-01']) {
@@ -572,7 +551,6 @@ describe('home page layout', () => {
     expect(saved.body.order.slice(0, 3)).toEqual(['forecast', 'accounts', 'waiting']);
     expect(saved.body.order).toHaveLength(DASHBOARD_SECTIONS.length);
     expect(saved.body).toMatchObject({ hidden: ['bills'], categories: ['c1'] });
-    // One saved before a section was taken away.
     await t.repository.settings.setSetting('dashboard', { order: ['gone', 'summary'], hidden: ['gone'], categories: [] });
     expect((await t.call('GET', '/settings/dashboard')).body).toMatchObject({ hidden: [] });
     expect((await t.call('GET', '/settings/dashboard')).body.order[0]).toBe('summary');
@@ -594,7 +572,6 @@ describe('transfers that can’t be made', () => {
       expect((await t.call('PATCH', `/transactions/${String(id)}`, change)).status).toBeGreaterThanOrEqual(400);
       expect(await inAccount(current)).toEqual([before]);
     }
-    // One of several chosen is in the account itself: it's skipped, and really is left alone.
     const other = await spend(savings, -700);
     const bulk = await t.call('POST', '/transactions/bulk', {
       ids: [id, other.id],
@@ -676,7 +653,6 @@ describe('a category that goes from under a transaction', () => {
         .map((tx: { id: string }) => tx.id)
         .sort();
     expect(await inCategory(food.id)).toEqual(ids);
-    // The rule changes, and so do they: nobody chose the category they have.
     const fun = await category('Fun');
     await t.call('PATCH', `/rules/${String(ruleId)}`, { categoryId: fun.id });
     await t.call('POST', '/rules/apply');
@@ -707,7 +683,6 @@ describe('what still points at something deleted', () => {
 
     await t.call('DELETE', `/categories/${fun.id}`);
     expect((await pending()).chosen).toMatchObject({ categoryId: null, chosen: false });
-    // Settled now, its money is still on the budget, to categorise.
     await t.repository.imports.settlePending(current, 'chosen');
     expect((await inAccount(current))[0]).toMatchObject({ amount: -500, categoryId: null });
   });
@@ -745,7 +720,6 @@ describe('a rule that makes transfers, applied to what has a category', () => {
         transferAccountId: cash,
       })
     ).body;
-    // Given their categories by a rule, so another may change them.
     await t.repository.imports.importNew(cash, [
       { importId: 'a', date: '2026-12-10', amount: 900, payee: 'Cashpoint', memo: '', categoryId: food.id },
     ]);

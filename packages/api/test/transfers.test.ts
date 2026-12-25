@@ -5,7 +5,6 @@ import type { ImportedTransaction } from '../src/repository/index.ts';
 import { TransfersStore } from '../src/repository/transfers.ts';
 import { createTestApp } from './helpers.ts';
 
-/** A query from the conditions rules and schedules had before the query language. */
 const q = (conditions: unknown) => conditionsToQuery(conditions as Condition[]);
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -47,7 +46,6 @@ describe('transfers', () => {
       source: 'manual',
     });
     expect((await t.call('GET', '/accounts')).body.find((a: { id: string }) => a.id === cash).balance).toBe(2000);
-    // Saving it again changes nothing.
     await patch(atm.id, { transferAccountId: cash });
     expect(await inAccount(cash)).toHaveLength(1);
 
@@ -58,12 +56,10 @@ describe('transfers', () => {
     await patch(atm.id, { memo: 'Cash for the market' });
     expect((await inAccount(cash))[0]).toMatchObject({ amount: 3000 });
 
-    // Moving the transfer to another account moves its other side.
     await patch(atm.id, { transferAccountId: savings });
     expect(await inAccount(cash)).toEqual([]);
     expect((await inAccount(savings))[0]).toMatchObject({ amount: 3000, transferAccountId: current });
 
-    // Giving it a category stops it being a transfer, and the side made for it goes.
     const back = (await patch(atm.id, { categoryId: null })).body;
     expect(back).toMatchObject({ categoryId: null, transferAccountId: null });
     expect(await inAccount(savings)).toEqual([]);
@@ -91,7 +87,6 @@ describe('transfers', () => {
     expect(await imported('early')).toMatchObject({ categoryId: null });
     expect(await inAccount(savings)).toHaveLength(3);
 
-    // A side that was there already stays when the transfer goes, needing a category again; amounts aren't copied to it.
     await patch(out.id, { amount: -50001 });
     expect((await inAccount(savings)).find((tx: { id: string }) => tx.id === near.id).amount).toBe(50000);
     await patch(out.id, { transferAccountId: null });
@@ -106,7 +101,6 @@ describe('transfers', () => {
     expect(atm).toMatchObject({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
     const [made] = await inAccount(cash);
 
-    // Deleting the side made in the cash account leaves the bank's side needing a category.
     expect((await t.call('DELETE', `/transactions/${String(made.id)}`)).status).toBe(200);
     expect((await inAccount(current))[0]).toMatchObject({ categoryId: null, transferAccountId: null });
 
@@ -173,7 +167,6 @@ describe('transfer rules', () => {
       (await t.call('PATCH', `/rules/${String(rule.id)}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash })).body
         .transferAccountId,
     ).toBe(cash);
-    // A transfer rule can't lose its account: the money would go nowhere.
     expect((await t.call('PATCH', `/rules/${String(rule.id)}`, { transferAccountId: null })).status).toBe(400);
     expect((await t.call('POST', '/rules', atmRule)).status).toBe(400);
     expect((await t.call('PATCH', '/rules/missing', { transferAccountId: cash })).status).toBe(404);
@@ -196,7 +189,6 @@ describe('transfer rules', () => {
     expect(await t.repository.imports.importTransactions(current, prepared)).toBe(3);
     const cashSides = await inAccount(cash);
     expect(cashSides.map((tx: { amount: number }) => tx.amount).sort()).toEqual([1000, 2000]);
-    // Transfers aren't remembered by payee: the rule, which knows the account, decides.
     expect((await t.repository.payees.payeeCategories(['ATM High St'])).has('atm high st')).toBe(false);
   });
 
@@ -211,20 +203,16 @@ describe('transfer rules', () => {
       ]),
     ).toBe(1);
     const claimed = (await inAccount(cash)).find((tx: { originalPayee?: string }) => tx.originalPayee === 'Deposit');
-    // The nearer of the two waiting sides is taken.
     expect(claimed).toMatchObject({ source: 'bank', date: '2026-12-12', transferAccountId: current });
     expect((await inAccount(current)).find((tx: { id: string }) => tx.id === atm.id).transferAccountId).toBe(cash);
-    // Importing it again changes nothing.
     expect(
       await t.repository.imports.importTransactions(cash, [
         { importId: 'c1', date: '2026-12-12', amount: 2000, payee: 'Deposit', memo: '' },
       ]),
     ).toBe(0);
-    // Now from the bank, it stays when the transfer goes.
     await patch(atm.id, { categoryId: null });
     expect((await inAccount(cash)).find((tx: { id: string }) => tx.id === claimed.id)).toMatchObject({ categoryId: null });
 
-    // Another account with sides waiting, but none that fit.
     await spend(current, -700, { transferAccountId: savings });
     expect(
       await t.repository.imports.importTransactions(savings, [
@@ -243,13 +231,11 @@ describe('a transfer from the bank', () => {
     const importing = () => t.repository.imports.importTransactions(current, [{ ...move, transferAccountId: savings }]);
     try {
       await expect(importing()).rejects.toThrow('The connection dropped');
-      // Half of it would take 20p out of Ready to Assign.
       expect(await inAccount(current)).toEqual([]);
 
       expect(await importing()).toBe(1);
       expect(await inAccount(current)).toMatchObject([{ amount: -20, transferAccountId: savings }]);
       expect(await inAccount(savings)).toMatchObject([{ amount: 20, transferAccountId: current }]);
-      // The bank sends it again.
       expect(await importing()).toBe(0);
       expect(await inAccount(savings)).toHaveLength(1);
     } finally {
@@ -267,12 +253,10 @@ describe('the payee of transfers', () => {
     const refused = await patch(atm.id, { payee: 'Cash machine' });
     expect(refused.status).toBe(400);
     expect(refused.body.error).toBe(TRANSFER_PAYEE_FIXED);
-    // Sent back as it is, or was, it isn't a change, and the rest is saved.
     expect((await patch(atm.id, { payee: 'Transfer', memo: 'one' })).body).toMatchObject({ originalPayee: 'ATM', memo: 'one' });
     expect((await patch(atm.id, { payee: 'ATM', memo: 'two' })).body).toMatchObject({ payee: 'Transfer', memo: 'two' });
     const bulk = (await t.call('POST', '/transactions/bulk', { ids: [atm.id], payee: 'Cash machine' })).body;
     expect(bulk).toEqual({ changed: 0, skipped: [{ id: atm.id, reason: TRANSFER_PAYEE_FIXED }] });
-    // Nor can it be given one as it becomes a transfer.
     const other = await spend(current, -100);
     expect((await patch(other.id, { payee: 'Cash machine', transferAccountId: cash })).status).toBe(400);
 
@@ -303,7 +287,6 @@ describe('the payee of transfers', () => {
         (tx: { payee: string; amount: number }) => `${tx.payee} ${String(tx.amount)}`,
       );
     expect((await found('q=payee%20%3D%20Transfer')).sort()).toEqual(['Transfer -2000', 'Transfer -3000']);
-    // What it came as still finds it.
     expect(await found('q=atm')).toEqual(['Transfer -2000']);
     expect((await found('sort=payee&order=asc')).map((row: string) => row.split(' ')[0])).toEqual([
       'Transfer',

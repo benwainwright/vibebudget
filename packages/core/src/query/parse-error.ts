@@ -14,7 +14,6 @@ export class ParseError extends Error {
   }
 }
 
-/** Runs a parser, giving back what it reads or where it couldn't read any further. */
 export function parsedOrError<Parsed extends object>(parse: () => Parsed): ({ ok: true } & Parsed) | { ok: false; error: QueryError } {
   try {
     return { ok: true, ...parse() };

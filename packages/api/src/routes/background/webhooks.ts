@@ -7,7 +7,6 @@ import { logEvent } from '../../log.ts';
 import { type AppDependencies, appAddress } from '../context.ts';
 import type { JobsOf } from './jobs-of.ts';
 
-/** Logs before the body is checked, so a message in a shape we don't expect still shows up. */
 const logWebhook: MiddlewareHandler = async (c, next) => {
   logEvent('webhook', 'Monzo called the webhook', { contentType: c.req.header('content-type') ?? null });
   await next();
@@ -15,10 +14,6 @@ const logWebhook: MiddlewareHandler = async (c, next) => {
   logEvent('webhook', 'Monzo’s message wasn’t in the shape expected', { body: await c.req.text() });
 };
 
-/**
- * Monzo calls this as each transaction happens, and each time one changes,
- * sending the transaction with it. The secret in the address says whose it is.
- */
 export function webhookRoutes(deps: AppDependencies, jobsOf: JobsOf) {
   const personBySecret = async (secret: string) =>
     (await deps.people.list()).find(({ id }) => secretsMatch(secret, webhookSecret(deps.authSecret, id)));

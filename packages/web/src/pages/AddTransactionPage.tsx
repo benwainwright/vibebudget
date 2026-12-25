@@ -12,7 +12,6 @@ import { notifySuccess } from '../notify.ts';
 import { useAccounts, useAwaiting, useOptimistic, usePairOptions } from '../queries.ts';
 import { Field, Muted, SelectField, TextField } from '../ui.tsx';
 
-/** What a hand-entered transaction changes on screen. */
 export const HAND_ENTRY_AFFECTS = [['transactions'], ['accounts'], ['budget'], ['awaiting'], ['pending'], ['dashboard'], ['payees']];
 
 interface Part {
@@ -23,13 +22,11 @@ interface Part {
 
 const emptyPart = (): Part => ({ categoryId: null, amount: '', payee: '' });
 
-/** The account a new transaction goes in: the first open one the bank sends transactions for, or else the first open one. */
 export function defaultAccount(accounts: readonly Account[]): Account | undefined {
   const open = accounts.filter((account) => !account.closed && account.onBudget);
   return open.find((account) => account.bank !== null) ?? open[0];
 }
 
-/** A positive amount typed in, or null when it isn't one. */
 const positive = (text: string): Minor | null => {
   const amount = parseMoneyInput(text);
   return amount !== null && amount > 0 ? amount : null;
@@ -38,11 +35,9 @@ const positive = (text: string): Minor | null => {
 interface Props {
   accounts: Account[];
   onDone: () => void;
-  /** Pairing a split with the bank's transaction: its parts must add up to the bank's amount. */
   pairing?: { typed: Transaction; bank: Transaction };
 }
 
-/** The form itself, once the accounts (and anything being paired) have loaded. */
 function HandEntryForm({ accounts, pairing, onDone }: Props) {
   const typed = pairing?.typed;
   const [direction, setDirection] = useState<'out' | 'in'>(typed && typed.amount > 0 ? 'in' : 'out');
@@ -51,7 +46,6 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [date, setDate] = useState(toIsoDate(new Date()));
   const [params] = useSearchParams();
-  // Opened from an account's transactions, it starts in that account.
   const [accountId, setAccountId] = useState<string | null>(
     accounts.find((account) => account.id === params.get('account'))?.id ?? defaultAccount(accounts)?.id ?? null,
   );
@@ -298,7 +292,6 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
               label="Account"
               value={accountId}
               onChange={setAccountId}
-              // Tracking accounts too, such as a pension's growth, after the ones on the budget.
               options={accounts
                 .filter((account) => !account.closed)
                 .sort((a, b) => Number(b.onBudget) - Number(a.onBudget))
@@ -322,11 +315,6 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
   );
 }
 
-/**
- * Slides in to add a transaction, over the page it was opened from. With ?pair=<id>&with=<bank
- * id>, it changes the parts of a split so they add up to the bank's amount,
- * then pairs them.
- */
 export function AddTransactionPage() {
   const panel = useRoutePanel();
   const [params] = useSearchParams();

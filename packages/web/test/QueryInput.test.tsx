@@ -23,7 +23,6 @@ describe('suggest', () => {
     expect(labels('')).toEqual(['payee', 'memo', 'text', 'note', 'tag', 'payee.tag', 'category', 'account']);
     expect(labels('n')).toEqual(['note', 'not']);
     expect(labels('(')).toContain('payee');
-    // Nothing to suggest once it's typed in full, but a longer field it starts.
     expect(labels('memo')).toEqual([]);
     expect(labels('payee')).toEqual(['payee.tag']);
   });
@@ -54,7 +53,6 @@ describe('suggest', () => {
     expect(suggest(completeQuery('category ', 9), values).at(-1)).toMatchObject({ label: 'in', insert: 'in [' });
     expect(labels('category in ')).toEqual(['[']);
     expect(labels('category in [')).toEqual(['Eating out', 'Fun']);
-    // In a list, a value comes without a space, so a comma or ] can follow.
     expect(suggest(completeQuery('category in [', 13), values)[0]?.insert).toBe('"Eating out"');
     expect(labels('category in [Fun ')).toEqual([',', ']']);
   });
@@ -151,7 +149,6 @@ describe('QueryInput', () => {
     expect(box).toHaveValue('date >= 2026-02-14 ');
     expect(box).toHaveFocus();
     expect(screen.queryByRole('group', { name: 'Pick a date' })).not.toBeInTheDocument();
-    // Or a relative one, from the suggestions beside it, which go in as words.
     await user.clear(box);
     await user.type(box, 'date >= last w');
     expect(screen.getByRole('group', { name: 'Pick a date' })).toBeInTheDocument();
@@ -163,7 +160,6 @@ describe('QueryInput', () => {
     expect(box).toHaveValue('date >= last week and month = this month ');
     await user.clear(box);
     await user.type(box, 'date >= 2026-02-14 ');
-    // In a list a date has no space after it; with nothing typed, it opens on this month.
     await user.type(box, 'and date in [[');
     expect(screen.getByRole('group', { name: 'Pick a date' })).toHaveTextContent(
       new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' }),
@@ -196,21 +192,17 @@ describe('QueryInput', () => {
     await waitFor(() => {
       expect(onSearch).toHaveBeenCalledWith('payee ~~ Tesco');
     });
-    // A suggestion right after an operator typed without a space gets one.
     await user.clear(box);
     await user.type(box, 'payee=');
     await user.keyboard('{Tab}');
     expect(box).toHaveValue('payee= "Bee Barbers" ');
-    // Enter searches, even with suggestions showing.
     await user.clear(box);
     await user.type(box, 'payee ~~ Tes');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     await user.keyboard('{Enter}');
     expect(onSearch).toHaveBeenLastCalledWith('payee ~~ Tes');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    // Colours each part.
     expect(screen.getByTestId('query-highlight').querySelector('[data-role="field"]')).toHaveTextContent('payee');
-    // Escape hides the list until you type again.
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     fireEvent.scroll(box);
@@ -309,7 +301,6 @@ describe('searching the transactions page', () => {
     await user.keyboard('{Enter}');
     expect(await screen.findByTestId('transaction-Shop')).toBeInTheDocument();
 
-    // A heading orders by its column in the search, and the usual order needs none.
     await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
     await waitFor(() => {
       expect(box).toHaveValue('order by amount asc');

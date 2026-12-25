@@ -17,10 +17,8 @@ import { readRelative } from './relative.ts';
 import { TokenReader } from './token-reader.ts';
 import { relativeWordsFrom } from './walk.ts';
 
-/** `order` and `by`. */
 const ORDER_BY_TOKENS = 2;
 
-/** Reads a query, clause by clause. */
 export class QueryParser {
   private readonly reader: TokenReader;
 
@@ -40,7 +38,6 @@ export class QueryParser {
     return this.reader.isNext('order') && isKeyword(this.reader.remaining()[1], 'by');
   }
 
-  /** Whether the next token can start a term, for `and` taken as read. */
   private isTermNext(): boolean {
     const token = this.reader.peek();
     if (token === undefined || this.isOrderNext()) return false;
@@ -94,7 +91,6 @@ export class QueryParser {
     return { type: 'text', value: token.value };
   }
 
-  /** Reads a field compared with something, or a word on its own. */
   private readClause(token: QueryToken): QueryNode {
     this.reader.skip();
     const field = fieldOf(token);
@@ -137,7 +133,6 @@ export class QueryParser {
     return compareValue(field, value);
   }
 
-  /** Reads a relative date or month, such as `last 3 months`: a few words, or a string. Null when it isn't one. */
   private readRelativeDate(field: QueryField, value: QueryToken): string | null {
     const { kind } = QUERY_FIELDS[field];
     if (kind !== 'date' && kind !== 'month') return null;

@@ -24,7 +24,6 @@ afterEach(async () => {
   await t.close();
 });
 
-/** Adds someone as the admin, and signs in as them. */
 async function add(name: string): Promise<{ id: string; call: Call }> {
   const { status, body } = await t.call('POST', '/users', { name, password: PASSWORD });
   expect(status).toBe(201);
@@ -70,10 +69,8 @@ describe('the first person', () => {
     const { token } = (await t.call('POST', '/me/password', { current: 'secret', password: PASSWORD })).body;
     expect((await t.send('GET', '/me', undefined, token)).body.name).toBe('Ben');
     expect((await elsewhere('GET', '/me')).status).toBe(401);
-    // The app's password no longer works, with the name or without.
     expect((await t.send('POST', '/auth/login', { password: 'secret' })).status).toBe(401);
     expect((await t.send('POST', '/auth/login', { name: 'ben', password: PASSWORD })).status).toBe(200);
-    // Starting again leaves the account alone.
     await t.people.ensureOwner('admin');
     expect((await t.people.find('owner'))?.name).toBe('Ben');
   });
@@ -93,7 +90,6 @@ describe('adding people', () => {
     expect(await names(t.call)).toEqual(['Ben’s cash']);
     expect(await names(sam.call)).toEqual(['Sam’s cash']);
     expect((await sam.call('GET', '/categories')).body).toEqual({ groups: [], categories: [] });
-    // Knowing an id doesn't help.
     expect((await sam.call('PATCH', `/categories/${String(category.id)}`, { name: 'Mine' })).status).toBe(404);
     expect((await sam.call('GET', '/budget/2026-12')).body.readyToAssign).toBe(700);
     expect((await t.call('GET', '/budget/2026-12')).body.readyToAssign).toBe(5000);
@@ -103,14 +99,12 @@ describe('adding people', () => {
     const sam = await add('Sam');
     await t.call('POST', '/accounts', { name: 'Ben’s cash', type: 'cash', startingBalance: 5000 });
     const { body: file } = await t.call('GET', '/export');
-    // Importing empties the budget first: only theirs.
     expect((await sam.call('POST', '/import', file)).status).toBe(200);
     const mine = (await sam.call('GET', '/accounts')).body[0];
     expect(mine.name).toBe('Ben’s cash');
     await sam.call('POST', '/import', { ...file, tables: {} });
     expect((await sam.call('GET', '/accounts')).body).toEqual([]);
     expect((await t.call('GET', '/accounts')).body).toHaveLength(1);
-    // One that fails leaves nothing behind.
     const broken = { ...file, tables: { ...file.tables, assignments: [{ month: '2026-12', categoryId: 'none', amount: 1 }] } };
     expect((await sam.call('POST', '/import', broken)).status).toBe(400);
     expect((await sam.call('GET', '/accounts')).body).toEqual([]);
@@ -190,7 +184,6 @@ describe('adding people', () => {
 });
 
 describe('each person’s bank', () => {
-  /** Links the mock Monzo account, approving access on the second try as the app asks. */
   async function link(call: Call) {
     const started = await call('POST', '/bank/links', { redirectOrigin: 'https://budget.test' });
     const url = new URL(started.body.link);
@@ -211,7 +204,6 @@ describe('each person’s bank', () => {
     const person = (await t.people.find(sam.id))!;
     expect(person.monzoClient).not.toContain('sams');
     expect(t.people.monzoClientOf(person)).toEqual(own);
-    // Changing AUTH_SECRET means giving it again.
     expect(new People(t.database.db, 'secret', 'another').me(person).ownMonzoClient).toBe(false);
     expect(new Seal('monzo-client', 'another').open(person.monzoClient as string)).toBeNull();
     expect((await t.call('PUT', '/me/monzo-client', own)).status).toBe(400);
@@ -235,7 +227,6 @@ describe('each person’s bank', () => {
     const theirs = webhookSecret('auth-secret', sam.id);
     expect(theirs).not.toBe(webhookSecret('auth-secret'));
     expect((await t.send('POST', `/webhooks/monzo/${theirs}`, payment)).body).toEqual({ imported: 1 });
-    // The first person has no such account, and a made-up address is nobody's.
     expect((await t.send('POST', `/webhooks/monzo/${webhookSecret('auth-secret')}`, payment)).body).toEqual({ ignored: true });
     expect((await t.send('POST', '/webhooks/monzo/made-up', payment)).status).toBe(403);
     expect((await t.call('GET', '/transactions')).body.items).toEqual([]);
@@ -265,7 +256,6 @@ describe('each person’s bank', () => {
     ]);
     later(MINUTE);
     expect((await t.cron('quick-sync')).quiet).toBe(true);
-    // Someone new is looked at the next time anyone is.
     const kim = await add('Kim');
     later(MINUTE);
     expect((await t.cron('quick-sync')).quiet).toBe(true);
@@ -280,7 +270,6 @@ describe('each person’s bank', () => {
       [sam.id, 'money moved'],
       [kim.id, 'nothing to compare with'],
     ]);
-    // An hour after the first, everyone's is due, or close enough to do together.
     later(58 * MINUTE);
     await quickSync();
     expect(synced().map(([, why]) => why)).toEqual([
@@ -288,7 +277,6 @@ describe('each person’s bank', () => {
       'soon due, along with someone else',
       'soon due, along with someone else',
     ]);
-    // Someone removed isn't watched any more.
     await t.call('DELETE', `/users/${sam.id}`);
     later(60 * MINUTE);
     await quickSync();
@@ -303,7 +291,6 @@ describe('each person’s bank', () => {
     await quickSync();
     expect(logs).toContain('[sync] Quick sync failed {"person":"owner","error":"broken"}');
     expect(synced()).toEqual([[sam.id, 'nothing to compare with']]);
-    // It's tried again in ten minutes, not every minute.
     broken.mockRestore();
     later(9 * MINUTE);
     expect((await t.cron('quick-sync')).quiet).toBe(true);

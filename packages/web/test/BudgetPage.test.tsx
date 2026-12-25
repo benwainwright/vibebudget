@@ -139,7 +139,6 @@ describe('BudgetPage', () => {
     let current = budget();
     const api = setup(() => current, {
       'PUT /api/budget/2026-12/categories/rent': ({ body }: { body: { amount: number } }) => {
-        // The saved amount comes back slightly different, as if another device changed it.
         const [bills] = current.groups;
         current = budget({
           groups: [{ ...bills, categories: bills!.categories.map((c) => (c.id === 'rent' ? { ...c, assigned: 125000 } : c)) }],
@@ -215,7 +214,6 @@ describe('BudgetPage', () => {
     const summary = within(power).getByRole('button', { name: 'Scheduled payments for Power' });
     expect(summary).toHaveTextContent('3 scheduled, 2 to come, 1 not seen');
     await user.click(summary);
-    // The popover's own class mustn't replace the button's, or the row jumps as it opens.
     expect(summary).toHaveClass('plain-button', 'ant-popover-open');
     const rows = await screen.findAllByTestId('scheduled-payment');
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -238,7 +236,6 @@ describe('BudgetPage', () => {
     const open = async (name: string) =>
       user.click(await screen.findByRole('button', { name: new RegExp(`^What makes up activity in ${name}`) }));
     await screen.findByTestId('category-Power');
-    // Nothing is fetched until it's asked for.
     expect(api.sent('GET', path.slice(4))).toHaveLength(0);
 
     await open('Power');
@@ -280,7 +277,6 @@ describe('BudgetPage', () => {
     );
     renderApp(`/budget/${month}`);
     const rent = await screen.findByTestId('category-Rent');
-    // Rent's target is met by what was assigned, even though most of it has been spent.
     expect(within(rent).getByText('Target £50.00 by the last day of each month')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Power')).getByText('Target £225.00 every Saturday · £900.00 to go')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Phone')).getByText('Set target')).toBeInTheDocument();
@@ -290,17 +286,14 @@ describe('BudgetPage', () => {
     const rule = (fields: Record<string, unknown>) => ({ mode: 'add', dueDate: '2027-05-01', repeat: true, every: 1, ...fields });
     const [bills] = budget().groups;
     const lines: Record<string, Record<string, unknown>> = {
-      // A yearly target of £600 over six months, £300 found: ahead of the £100 due by the end of December.
       rent: {
         targetRule: rule({ kind: 'yearly', unit: 'year', amount: 60000 }),
         targetProgress: { saved: 30000, total: 60000, steps: 6, step: 1, due: 10000 },
       },
-      // A one-off of £1,200 over three months with £100 found: behind the £400 due by now.
       power: {
         targetRule: rule({ kind: 'custom', unit: 'month', repeat: false, amount: 120000 }),
         targetProgress: { saved: 10000, total: 120000, steps: 3, step: 1, due: 40000 },
       },
-      // Weekly, four times this month, with all of it found; and a target asking for nothing.
       phone: {
         targetRule: rule({ kind: 'weekly', unit: 'week', amount: 5000 }),
         targetProgress: { saved: 25000, total: 20000, steps: 4, step: 4, due: 20000 },
@@ -360,7 +353,6 @@ describe('BudgetPage', () => {
     const save = () => user.click(within(dialog()).getByRole('button', { name: 'Save target' }));
     const base = { mode: 'add', repeat: true, every: 1 };
 
-    // Monthly, by the last day of the month, setting aside another amount.
     await user.click(await screen.findByRole('button', { name: 'Target for Phone' }));
     expect(within(dialog()).getByText('Applies from December 2026 until a later month sets another.')).toBeInTheDocument();
     expect(within(dialog()).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
@@ -378,7 +370,6 @@ describe('BudgetPage', () => {
     });
     expect(await within(phone()).findByText('Target £30.00 by the last day of each month · £30.00 to go')).toBeInTheDocument();
 
-    // Monthly by the 2nd; then weekly on Mondays, refilling.
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     expect(within(dialog()).getByLabelText('I need')).toHaveValue('30.00');
     await choose('By', 'The 2nd');
@@ -397,7 +388,6 @@ describe('BudgetPage', () => {
     });
     expect(await within(phone()).findByText(/Target £30.00 every Monday/)).toBeInTheDocument();
 
-    // Yearly needs a date.
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     expect(within(dialog()).getByText('Monday')).toBeInTheDocument();
     await user.click(within(dialog()).getByText('Yearly'));
@@ -411,7 +401,6 @@ describe('BudgetPage', () => {
     });
     expect(await within(phone()).findByText(/Target £30.00 by 1 Mar each year/)).toBeInTheDocument();
 
-    // Custom: every two weeks, then once.
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     expect(within(dialog()).getByLabelText('By')).toHaveValue('2027-03-01');
     await user.click(within(dialog()).getByText('Custom'));
@@ -438,7 +427,6 @@ describe('BudgetPage', () => {
     await save();
     expect(await within(phone()).findByText(/Target £30.00 every month from 1 Mar 2027/)).toBeInTheDocument();
 
-    // Cancel or closing changes nothing; Delete ends the target.
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     await user.click(within(dialog()).getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
@@ -451,7 +439,6 @@ describe('BudgetPage', () => {
     expect(sent()).toHaveLength(8);
     expect(await within(phone()).findByText('Set target')).toBeInTheDocument();
 
-    // A target from an earlier month can be ended from this one.
     expect(within(screen.getByTestId('category-Rent')).getByText(/Target £50.00 by the 12th of each month/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Target for Rent' }));
     expect(within(dialog()).getByText(/Carried on from an earlier month/)).toBeInTheDocument();
@@ -463,7 +450,6 @@ describe('BudgetPage', () => {
     const [bills] = budget().groups;
     const monthly = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     const lines: Record<string, Record<string, unknown>> = {
-      // Changed this month; ended this month; carried on from an earlier one.
       rent: { target: 7000, targetRule: { ...monthly, amount: 7000 }, targetSetHere: true, targetBefore: monthly },
       power: { targetSetHere: true, targetBefore: { ...monthly, amount: 2000 } },
       phone: { target: 3000, targetRule: { ...monthly, amount: 3000 }, targetBefore: null },
@@ -502,13 +488,11 @@ describe('BudgetPage', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await closed();
 
-    // An ended target can be brought back; if that fails, it's as it was.
     await user.click((await open('Power')).getByRole('button', reset));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
     expect(await within(screen.getByTestId('category-Power')).findByText('Set target')).toBeInTheDocument();
     await closed();
 
-    // Changing a carried-on target gives it one to go back to straight away, before the server answers.
     const phone = await open('Phone');
     expect(phone.queryByRole('button', reset)).not.toBeInTheDocument();
     await user.clear(phone.getByLabelText('I need'));
@@ -587,18 +571,15 @@ describe('BudgetPage', () => {
     await waitFor(() => {
       expect(sent('rent')).toEqual([{ snoozed: true }]);
     });
-    // Its £100 isn't partly funded: it asks for nothing now.
     expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).not.toHaveAttribute('title');
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    // A longer one makes up the difference before it's due.
     const power = await open('Power');
     expect(power.getByText(/The other months up to when it’s due make up the difference\.$/)).toBeInTheDocument();
     await user.click(power.getByRole('button', { name: 'Cancel' }));
 
-    // Unless there are no months left to.
     const phone = await open('Phone');
     expect(phone.getByText(/^Snoozed, so it asks for no money this month\..*there are no later months/)).toBeInTheDocument();
     await user.click(phone.getByRole('button', { name: 'Stop snoozing in December 2026' }));
@@ -623,7 +604,6 @@ describe('BudgetPage', () => {
     const [bills] = budget().groups;
     const rule = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     const lines: Record<string, Record<string, unknown>> = {
-      // £20 left over from last month, and £30 of its target still to find.
       rent: { available: 12000, target: 103000, targetFunded: 100000, targetRule: rule },
       power: { target: 5000, targetLikely: 4000, targetRule: rule },
       phone: { target: 5000, targetRule: rule, targetSnoozed: true },
@@ -648,13 +628,11 @@ describe('BudgetPage', () => {
     const all = screen.getByRole('checkbox', { name: 'Select all of Bills' });
     expect(all).toBePartiallyChecked();
 
-    // The rest of the group, but not its hidden category.
     await user.click(all);
     expect(all).toBeChecked();
     expect(screen.getByText('3 categories')).toBeInTheDocument();
     expect(totals()).toEqual(['£20.00', '£1,000.00', '-£905.00', '£115.00', '£70.00']);
 
-    // Collapsing the group or searching for something else changes nothing.
     await user.click(screen.getByRole('button', { name: 'Bills' }));
     expect(screen.getByText('3 categories')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search categories'), 'power');
@@ -680,7 +658,6 @@ describe('BudgetPage', () => {
 
     await user.click(screen.getByLabelText('Assigned to Rent'));
     await user.click(screen.getByRole('button', { name: 'Target for Rent' }));
-    // The panel opens outside the row, but React passes on its presses.
     await user.click(await screen.findByRole('dialog', { name: 'Target for Rent' }));
     expect(box).not.toBeChecked();
 
@@ -719,7 +696,6 @@ describe('BudgetPage', () => {
     fireEvent.click(bills);
     expect(bills).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('category-Rent')).not.toBeInTheDocument();
-    // Its totals still show.
     expect(within(screen.getByTestId('group-Bills')).getByText('£1,000.00')).toBeInTheDocument();
     unmount();
 
@@ -748,11 +724,9 @@ describe('BudgetPage', () => {
     expect(screen.getByTestId('category-Rent')).toBeInTheDocument();
     expect(screen.getByTestId('category-Phone')).toBeInTheDocument();
 
-    // Hidden categories stay hidden.
     fireEvent.change(search, { target: { value: 'water' } });
     expect(screen.getByText('No categories match.')).toBeInTheDocument();
 
-    // Cleared, the group that was collapsed is collapsed again.
     fireEvent.change(search, { target: { value: '' } });
     expect(screen.queryByTestId('category-Rent')).not.toBeInTheDocument();
     expect(screen.getByTestId('category-Games')).toBeInTheDocument();
@@ -823,9 +797,7 @@ describe('auto budget', () => {
       expect(await screen.findByText(message)).toBeInTheDocument();
     }
     expect(api.sent('POST', '/api/budget/auto')).toHaveLength(5);
-    // You saw that run happen, so it isn't news later.
     expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
-    // The budget is reloaded after each run.
     await waitFor(() => {
       expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1);
     });
@@ -847,7 +819,6 @@ describe('auto budget', () => {
     const { user } = renderApp(`/budget/${month}`);
     const button = await screen.findByRole('button', { name: 'Re-budget' });
 
-    // Changing your mind does nothing.
     await user.click(button);
     await user.click(await screen.findByRole('button', { name: 'Keep' }));
     expect(api.sent('POST', '/api/budget/auto')).toHaveLength(0);

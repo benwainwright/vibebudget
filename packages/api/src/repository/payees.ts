@@ -22,30 +22,21 @@ import { BadRequestError } from '../errors.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** The payees a query names exactly, if that's all it does: `payee = a` or `payee in [a, b]`. */
 function payeesIn(query: string): string[] | null {
-  // A saved rule's query always reads.
   const { query: node } = parseQuery(query) as { query: QueryNode | null };
   if (node?.type === 'compare' && node.field === 'payee' && node.operator === '=') return [node.value as string];
   if (node?.type === 'in' && node.field === 'payee') return node.values as string[];
   return null;
 }
 
-/** The setting keeping the pairs of payees you said aren't the same. */
 const NOT_SAME = 'payees-not-same';
 
-/** Payees, their tags and their names. */
 export class PayeesStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /**
-   * The category most recently used for each of these payees (in lower case),
-   * for auto-categorising imports. Only the payees asked about, one row each,
-   * so a sync or webhook doesn't read every transaction there has ever been.
-   */
   async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
     const wanted = [...new Set(payees.map((payee) => payee.toLowerCase()).filter((payee) => payee !== ''))];
     if (wanted.length === 0) return new Map();
@@ -57,9 +48,7 @@ export class PayeesStore {
       .from(schema.transactions)
       .where(
         and(
-          // A transfer needs its other account, which a payee's last category doesn't say.
           sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID})`,
-          // One parameter however many there are, written as a Postgres array.
           sql`lower(${schema.transactions.payee}) = any(${`{${wanted.map((payee) => `"${payee.replace(/["\\]/g, '\\$&')}"`).join(',')}}`}::text[])`,
         ),
       )
@@ -67,10 +56,6 @@ export class PayeesStore {
     return new Map(rows.map((row) => [row.payee, row.categoryId as string]));
   }
 
-  /**
-   * The category of the last other transaction to this transaction's payee,
-   * up to its date: what auto-categorising by payee would have given it.
-   */
   async previousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
     const [row] = await this.db
       .select({ categoryId: schema.transactions.categoryId })
@@ -88,13 +73,11 @@ export class PayeesStore {
     return row?.categoryId ?? null;
   }
 
-  /** Each payee you've tagged, by name, with its tags. */
   async payeeTagMap(): Promise<Map<string, string[]>> {
     const rows = await this.db.select().from(schema.payeeTags);
     return new Map(rows.map((row) => [row.payee, row.tags]));
   }
 
-  /** Gives a payee these tags in place of any it had. */
   async setPayeeTags({ payee, tags }: PayeeTagsInput): Promise<PayeeTagsInput> {
     if (tags.length === 0) await this.db.delete(schema.payeeTags).where(eq(schema.payeeTags.payee, payee));
     else {
@@ -103,7 +86,6 @@ export class PayeesStore {
     return { payee, tags };
   }
 
-  /** Every payee in use, most used first, with how many rules rename other payees to it, and its tags. */
   async listPayees(): Promise<PayeeSummary[]> {
     const [rows, rules, tags] = await Promise.all([
       this.db
@@ -126,10 +108,6 @@ export class PayeesStore {
     }));
   }
 
-  /**
-   * One rule renaming all the payees to `name`. A rule already doing that from
-   * an earlier merge takes the new ones too, so each name has one rule.
-   */
   private async renameRule(payees: string[], name: string): Promise<Rule> {
     const ruleName = `Rename to ${name}`;
     const existing = (await this.repository.rules.listRules()).find((rule) => rule.name === ruleName && rule.payee === name);
@@ -137,18 +115,12 @@ export class PayeesStore {
     const all = [...new Set([...(earlier ?? []), ...payees])];
     const query = all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map(quoteValue).join(', ')}]`;
     if (existing && earlier) return this.repository.rules.updateRule(existing.id, { query });
-    // At the top, where it's read first, as the rules below go by the new name.
     return this.repository.rules.createRule(
       { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name, memo: null },
       { first: true },
     );
   }
 
-  /**
-   * Has rules that rename payees to one of `others` rename them to `name`
-   * instead. A payee is only renamed once, so they'd otherwise bring back a
-   * name that has been merged away.
-   */
   private async followRename(others: readonly string[], name: string): Promise<void> {
     for (const rule of await this.repository.rules.listRules()) {
       if (rule.payee === null || !others.includes(rule.payee)) continue;
@@ -157,10 +129,6 @@ export class PayeesStore {
     }
   }
 
-  /**
-   * Gives every transaction (and pending payment) with one of the payees the
-   * new name, and, if asked, adds a rule for each, so later ones get it too.
-   */
   async mergePayees({ payees, name, addRules }: MergePayeesInput): Promise<{ renamed: number; rules: Rule[] }> {
     if ([name, ...payees].includes(TRANSFER_PAYEE)) throw new BadRequestError(TRANSFER_PAYEE_FIXED);
     const others = [...new Set(payees)].filter((payee) => payee !== name);
@@ -184,7 +152,6 @@ export class PayeesStore {
     return renamed.length;
   }
 
-  /** The payee they become has all their tags. */
   private async mergeTags(payees: string[], name: string): Promise<void> {
     const tagged = await this.payeeTagMap();
     const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].sort();
@@ -192,20 +159,14 @@ export class PayeesStore {
     if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
   }
 
-  /** Payees that look like one under several names, to merge, leaving out those you said aren't. */
   async similarPayees(): Promise<PayeeSummary[][]> {
     const [payees, notSame] = await Promise.all([this.listPayees(), this.repository.settings.getSetting<string[]>(NOT_SAME)]);
-    // Transfers' payee is never merged with another.
     return similarPayees(
       payees.filter((payee) => payee.name !== TRANSFER_PAYEE),
       new Set(notSame ?? []),
     );
   }
 
-  /**
-   * Says these payees aren't one another, or that one isn't any of the
-   * others, so they're no longer suggested together.
-   */
   async markNotSame(input: NotSamePayeesInput): Promise<void> {
     const pairs = new Set((await this.repository.settings.getSetting<string[]>(NOT_SAME)) ?? []);
     const apart =

@@ -42,7 +42,6 @@ describe('bulk editing transactions', () => {
     expect(await get(b)).toMatchObject({ payee: 'Tesco', categoryId: food, tags: ['shop'] });
     expect(await get(other)).toMatchObject({ payee: 'Other', categoryId: null, tags: [] });
 
-    // Only what's given changes.
     await t.call('POST', '/transactions/bulk', { ids: [a], addTags: ['shop'] });
     expect(await get(a)).toMatchObject({ payee: 'Tesco', categoryId: food, tags: ['keep', 'shop'] });
     await t.call('POST', '/transactions/bulk', { ids: [a], removeTags: ['keep'] });
@@ -50,7 +49,6 @@ describe('bulk editing transactions', () => {
     await t.call('POST', '/transactions/bulk', { ids: [a, b], categoryId: null });
     expect(await get(b)).toMatchObject({ categoryId: null, tags: ['shop'] });
 
-    // A category that isn't there is refused for all, and so is nothing chosen.
     expect((await t.call('POST', '/transactions/bulk', { ids: [a], categoryId: 'nope' })).status).toBe(404);
     expect((await t.call('POST', '/transactions/bulk', { ids: [], categoryId: food })).status).toBe(400);
   });
@@ -78,7 +76,6 @@ describe('bulk editing transactions', () => {
     )?.id as string;
     const result = await t.call('POST', '/transactions/bulk-delete', { ids: [a, otherSide, b] });
     expect(result.status).toBe(200);
-    // Deleting one side of a transfer the app made takes the other with it.
     expect(result.body.changed + result.body.skipped.length).toBe(3);
     const left = (await t.call('GET', '/transactions')).body.items.map((tx: { id: string }) => tx.id);
     expect(left).toContain(keep);

@@ -9,10 +9,8 @@ import { Muted } from '../ui.tsx';
 import { MoreRows, useDrawnRows } from './MoreRows.tsx';
 import { SlideIn } from './SlideIn.tsx';
 
-/** An amount in the spending report to list the transactions of. */
 export interface ActivityOf extends Omit<ReportActivityFilter, 'categoryIds'> {
   title: string;
-  /** The categories it adds up, null for no category, in the order to list them. */
   categories: { id: string | null; name: string }[];
 }
 
@@ -32,7 +30,6 @@ function Activity({ of }: { of: ActivityOf }) {
     );
   }
   const items = activity.data;
-  // By category, each newest first, as they come.
   const sections = categories
     .map((category) => ({ ...category, items: items.filter((item) => item.categoryId === category.id) }))
     .filter((section) => section.items.length > 0);
@@ -84,7 +81,6 @@ function Activity({ of }: { of: ActivityOf }) {
   );
 }
 
-/** The transactions that make up an amount in the spending report, under their categories when it has several. */
 export function ActivityPanel({ of, onClose }: { of: ActivityOf | null; onClose: () => void }) {
   return (
     <SlideIn open={of !== null} title={of?.title} onClose={onClose} width={560}>

@@ -17,19 +17,13 @@ import { sql, eq, and, or, inArray, isNull, gte, lte, type SQL, isNotNull, notIn
 import { ON_BOOKS, STARTING_BALANCE_ID } from './shared.ts';
 import type { Database } from '../db/client.ts';
 
-/** What isn't spending: money coming in, moving between accounts, and a split as a whole. */
 const NOT_SPENDING = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
 
-/**
- * An account's opening balance goes to Ready to Assign as income does, but
- * it's money there already, which nobody was paid.
- */
 const STARTING_BALANCE = or(
   sql`${schema.transactions.importId} is not distinct from ${STARTING_BALANCE_ID}`,
   and(eq(schema.transactions.source, 'manual'), eq(schema.transactions.payee, 'Starting balance')),
 ) as SQL;
 
-/** What counts in each half of the spending report: whole transactions, the parts of split ones, and which way is up. */
 const COUNTED: Record<ReportKind, { whole: SQL | undefined; part: SQL; sign: 1 | -1 }> = {
   spending: {
     whole: or(
@@ -52,7 +46,6 @@ const COUNTED: Record<ReportKind, { whole: SQL | undefined; part: SQL; sign: 1 |
   },
 };
 
-/** Sums amounts into a row of months for each key: money out counts up, or money in does. */
 function byMonth<R extends { month: string; amount: string }, K>(
   months: string[],
   rows: R[],
@@ -65,7 +58,6 @@ function byMonth<R extends { month: string; amount: string }, K>(
   });
 }
 
-/** Categories picked, but for "none", which has no id. */
 const chosenIds = (categories: readonly (string | null)[]): string[] => categories.filter((categoryId) => categoryId !== null);
 
 const ACTIVITY_COLUMNS = {
@@ -78,13 +70,11 @@ const MONTH = sql<string>`substr(${schema.transactions.date}, 1, 7)`;
 
 const COUNT = sql<number>`count(*)::int`;
 
-/** Days a report covers. */
 interface ReportDays {
   from: IsoDate;
   to: IsoDate;
 }
 
-/** What picks out a report's days, in accounts on the budget. */
 const inRange = ({ from, to }: ReportDays) =>
   and(eq(schema.accounts.onBudget, true), ON_BOOKS, gte(schema.transactions.date, from), lte(schema.transactions.date, to));
 
@@ -95,15 +85,9 @@ interface ReportActivityRequest extends ReportDays {
   categories: (string | null)[];
 }
 
-/** What was spent, on what and with whom. */
 export class ReportsStore {
   constructor(private readonly db: Database) {}
 
-  /**
-   * What went out of each category between two days, a column a month, and
-   * what came in, in accounts on the budget. Transfers are neither. Without a
-   * category, money going out counts as spending and money coming in as income.
-   */
   async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
     const days = { from, to };
     const [rows, income] = await Promise.all([this.categoryRows('spending', days), this.categoryRows('income', days)]);
@@ -132,10 +116,6 @@ export class ReportsStore {
     return sums.map(({ key, amounts, total }) => ({ categoryId: key, amounts, total }));
   }
 
-  /**
-   * The transactions, and parts of split ones, that the spending report adds
-   * up for some of its categories between two days, newest first.
-   */
   async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
     const { sign } = COUNTED[request.kind];
     const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
@@ -178,11 +158,6 @@ export class ReportsStore {
       .where(and(inRange(days), COUNTED[kind].part, inArray(transactionSplits.categoryId, chosenIds(categories))));
   }
 
-  /**
-   * What went to each payee between two days, a column a month, the most
-   * first. Counted as the spending report counts it; a split's parts go to
-   * their own payees, if they have them.
-   */
   async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
     const days = { from, to };
     const months = monthsOf(days);

@@ -27,9 +27,7 @@ export interface RecurringInput {
   categoryId: string | null;
   query: string;
   amount: Minor | null;
-  /** Null in a new one until you choose it, and in ones saved before schedules had to have one. */
   anchorDate: IsoDate | null;
-  /** When the payment after the first is due, if not one period on. */
   nextDate: IsoDate | null;
   isSalary: boolean;
 }
@@ -45,7 +43,6 @@ export const blankSchedule = (): RecurringInput => ({
   isSalary: false,
 });
 
-/** Adds or edits a scheduled transaction. `initial` fills in a new one, e.g. from a transaction. */
 export function RecurringForm({
   series,
   initial,
@@ -62,21 +59,18 @@ export function RecurringForm({
   const [categoryId, setCategoryId] = useState<string | null>(start.categoryId);
   const [query, setQuery] = useState(start.query);
   const [anchorDate, setAnchorDate] = useState(start.anchorDate ?? '');
-  // Until you change it, the next payment is one period after the first.
   const [nextText, setNextText] = useState<string | null>(start.nextDate);
   const followsOn = frequency !== 'once' && anchorDate ? addPeriod(anchorDate, frequency) : '';
   const nextShown = frequency === 'once' ? '' : (nextText ?? followsOn);
   const [direction, setDirection] = useState<'outflow' | 'inflow'>(start.amount !== null && start.amount > 0 ? 'inflow' : 'outflow');
   const [amountText, setAmountText] = useState(start.amount === null ? '' : toDecimalString(Math.abs(start.amount)));
   const [isSalary, setIsSalary] = useState(start.isSalary);
-  // One saved without a date, before it had to have one, says so straight away.
   const [tried, setTried] = useState(series !== null);
   const save = useOptimistic({
     mutationFn: (input: SavedSchedule) =>
       series
         ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }))
         : unwrap(client.recurring.$post({ json: input })),
-    // Saving relinks transactions, which can change their categories.
     affects: [['recurring'], ['transactions'], ['budget']],
     update: (queryClient, input) => {
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>

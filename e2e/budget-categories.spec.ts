@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// Changing categories and groups without leaving the budget: adding, renaming,
-// moving, hiding and choosing pots.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -61,7 +59,6 @@ test('moves a group', async () => {
   const { budget } = app;
   await budget.moveUp('Treats');
   await expect.poll(() => budget.groups()).toEqual(['Bills', 'Treats', 'Day to day']);
-  // The server has kept it all.
   await app.reload();
   await expect.poll(() => budget.groups()).toEqual(['Bills', 'Treats', 'Day to day']);
   await expect.poll(() => budget.categories('Treats')).toEqual(['Cinema', 'Water']);

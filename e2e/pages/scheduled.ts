@@ -1,7 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { Component, queryBox } from './component.ts';
 
-/** Scheduled transactions, found in past payments or added by hand. */
 export class ScheduledPage extends Component {
   async goto() {
     await this.page.goto('/settings/scheduled');
@@ -11,7 +10,6 @@ export class ScheduledPage extends Component {
     return this.page.getByTestId(`recurring-${name}`);
   }
 
-  /** The schedules' names, in order. */
   scheduleNames() {
     return this.names(this.page, 'recurring-');
   }
@@ -26,7 +24,6 @@ export class ScheduledPage extends Component {
     return this.form('Edit scheduled transaction');
   }
 
-  /** Schedules a payment found in past transactions, opening the dialog to add it. */
   async scheduleFound(name: string) {
     await this.page.getByRole('button', { name: 'Find possible schedules' }).click();
     await this.dialog('Possible scheduled transactions')
@@ -36,7 +33,6 @@ export class ScheduledPage extends Component {
     return this.form('Add scheduled transaction');
   }
 
-  /** A scheduled transaction's dialog. */
   form(name: string) {
     const dialog = this.dialog(name);
     return {
@@ -59,7 +55,6 @@ export class ScheduledPage extends Component {
     };
   }
 
-  /** The transactions a schedule has matched. */
   async matches(name: string, count: string) {
     await this.schedule(name).getByRole('link', { name: count }).click();
   }
@@ -68,18 +63,15 @@ export class ScheduledPage extends Component {
     await this.dragUp(this.page, name);
   }
 
-  /** Ends a schedule today, after confirming. */
   async cancel(name: string) {
     await this.page.getByRole('button', { name: `Cancel ${name}` }).click();
     await this.page.locator('.ant-popover').getByRole('button', { name: 'Cancel it' }).click();
   }
 
-  /** Shows or hides schedules with nothing more due. */
   async toggleInactive() {
     await this.page.getByLabel('Show inactive').click();
   }
 
-  /** Sorts by a column, or the other way if it already is. */
   async sortBy(column: string) {
     await this.page.getByRole('columnheader', { name: column }).click();
   }

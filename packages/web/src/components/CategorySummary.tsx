@@ -3,7 +3,6 @@ import { Button, Flex, Grid, Typography } from 'antd';
 import { targetToGo } from '../budgetGroups.ts';
 import { money } from '../format.ts';
 
-/** The totals of the categories ticked on the budget. What was left over, assigned and spent add up to what's available. */
 export function summarise(categories: readonly BudgetCategoryLine[]) {
   const total = (of: (category: BudgetCategoryLine) => Minor) => categories.reduce((sum, category) => sum + of(category), 0);
   return {
@@ -15,10 +14,6 @@ export function summarise(categories: readonly BudgetCategoryLine[]) {
   };
 }
 
-/**
- * Totals for the categories ticked on the budget: beside the table on a wide
- * screen, and kept in reach along the bottom on a narrower one.
- */
 export function CategorySummary({ categories, onClear }: { categories: readonly BudgetCategoryLine[]; onClear: () => void }) {
   const beside = Grid.useBreakpoint().xl === true;
   const { leftover, assigned, activity, available, toAdd } = summarise(categories);

@@ -3,7 +3,6 @@ import { Component } from './component.ts';
 
 type NewAccount = { name: string; balance?: string; type?: string; onBudget?: boolean };
 
-/** Accounts: adding, editing and deleting them, and linking, syncing and unlinking Monzo. */
 export class AccountsPage extends Component {
   async goto() {
     await this.page.goto('/accounts');
@@ -17,7 +16,6 @@ export class AccountsPage extends Component {
     return this.account(name).getByTestId('balance-check');
   }
 
-  /** Picks an item from an account's menu. */
   async menu(name: string, item: string | RegExp) {
     await this.account(name)
       .getByRole('button', { name: `More for ${name}` })
@@ -36,7 +34,6 @@ export class AccountsPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  /** Adds an account for cash on hand, which the dialog names Cash. */
   async addCash(): Promise<Locator> {
     await this.page.getByRole('button', { name: 'Add cash' }).click();
     const dialog = this.dialog('Add cash on hand');
@@ -44,7 +41,6 @@ export class AccountsPage extends Component {
     return dialog;
   }
 
-  /** Opens an account's edit dialog, changes it, and saves it. */
   async edit(name: string, change: { name?: string; closed?: boolean }) {
     await this.menu(name, 'Edit account');
     const dialog = this.dialog(`Edit ${name}`);
@@ -68,7 +64,6 @@ export class AccountsPage extends Component {
     await this.balanceCheck(name).getByRole('button', { name: 'Match bank' }).click();
   }
 
-  /** Syncs one account, or the only one there is. */
   async sync(name?: string) {
     await (name ? this.account(name) : this.page).getByRole('button', { name: 'Sync' }).click();
   }
@@ -77,13 +72,11 @@ export class AccountsPage extends Component {
     await this.account(name).getByRole('button', { name: 'Reconnect' }).click();
   }
 
-  /** Goes to Monzo to link it. The mock signs you in straight away and sends the browser back to the app. */
   async linkMonzo() {
     await this.page.getByRole('button', { name: 'Link Monzo' }).click();
     await this.page.getByRole('button', { name: 'Continue to Monzo' }).click();
   }
 
-  /** Refuses access at Monzo rather than allowing it, the next time it asks. */
   async refuseAtMonzo() {
     await this.page.route(
       (url) => url.pathname === '/monzo/auth',
@@ -92,13 +85,11 @@ export class AccountsPage extends Component {
     );
   }
 
-  /** On the page Monzo sends the browser back to, says it's done and goes back to the accounts. */
   async finishLinking() {
     await expect(this.page.getByText('Linked 1 account')).toBeVisible();
     await this.page.getByRole('link', { name: 'Go to accounts' }).click();
   }
 
-  /** Monzo first asks for access to be allowed in its app. */
   async continueInMonzo() {
     await expect(this.page.getByText('Open the Monzo app and allow access to your account')).toBeVisible();
     await this.page.getByRole('button', { name: 'Continue' }).click();

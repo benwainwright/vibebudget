@@ -5,10 +5,6 @@ import { Muted } from '../ui.tsx';
 import { MatchPreview } from './MatchPreview.tsx';
 import { QueryInput } from './QueryInput.tsx';
 
-/**
- * The query a schedule matches transactions with, or a rule's `set … where
- * …`, and a preview of what it matches.
- */
 export function QueryEditor({ value, onChange, rule = false }: { value: string; onChange: (query: string) => void; rule?: boolean }) {
   const valuesFor = useQueryValues([], { rule });
   const statement = rule ? parseRuleStatement(value) : null;

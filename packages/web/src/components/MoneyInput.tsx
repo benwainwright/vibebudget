@@ -10,23 +10,15 @@ interface Props {
   disabled?: boolean;
 }
 
-/**
- * An inline money field that saves when you press Enter or leave it.
- * "+50" or "-20" changes the amount by that much, and sums such as "120+35"
- * are worked out. Escape, or typing something that isn't a number, puts the
- * old value back.
- */
 export function MoneyInput({ label, value, onCommit, disabled }: Props) {
   const [text, setText] = useState(toDecimalString(value));
   const [lastValue, setLastValue] = useState(value);
   if (value !== lastValue) {
-    // The saved value changed underneath us (for example after a refetch).
     setLastValue(value);
     setText(toDecimalString(value));
   }
 
   const commit = () => {
-    // Left as it was: a negative amount would otherwise read as taking that much away.
     if (text === toDecimalString(value)) return;
     const parsed = evaluateMoneyInput(text, value);
     if (parsed === null) {

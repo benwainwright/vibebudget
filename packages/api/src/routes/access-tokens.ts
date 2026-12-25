@@ -4,7 +4,6 @@ import { Hono } from 'hono';
 import { idParam, type AppContext } from './context.ts';
 import { HttpStatus } from '../http-status.ts';
 
-/** Making and revoking tokens for reaching the API from other programs. */
 export function accessTokenRoutes({ person, repository, now }: AppContext) {
   return new Hono()
     .get('/access-tokens', async (c) => c.json(await repository.accessTokens.listAccessTokens(), HttpStatus.Ok))

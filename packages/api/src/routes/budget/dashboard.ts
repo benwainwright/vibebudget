@@ -18,7 +18,6 @@ import type { Repository } from '../../repository/index.ts';
 import type { AppContext } from '../context.ts';
 import { readBudgetData } from './budget-data.ts';
 
-/** Bills this pay period that their categories can't cover, what's left to categorise, and the latest transactions. */
 async function readDashboard(repository: Repository, today: IsoDate): Promise<Dashboard> {
   const month = monthOf(today);
   const [{ input, recurring, matches }, toCategorise, recent] = await Promise.all([
@@ -40,7 +39,6 @@ async function readDashboard(repository: Repository, today: IsoDate): Promise<Da
   };
 }
 
-/** The home page, and how it's laid out, the same on every device. */
 export function dashboardRoutes({ repository, now }: AppContext) {
   return new Hono()
     .get('/dashboard', async (c) => c.json(await readDashboard(repository, toIsoDate(now())), HttpStatus.Ok))

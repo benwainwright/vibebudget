@@ -25,7 +25,6 @@ async function openBudget(deps: AppDependencies, person: Person, now: () => Date
   return { repository, jobs, routes: budgetRoutesFor({ ...context, jobs }).onError(answerError) };
 }
 
-/** Opens people's budgets as they're needed, and keeps each open until its owner's Monzo client changes. */
 export function openBudgets(deps: AppDependencies, now: () => Date): (person: Person) => Promise<OpenBudget> {
   const opened = new Map<string, { monzoClient: string | null; budget: Promise<OpenBudget> }>();
   return (person) => {
@@ -33,7 +32,6 @@ export function openBudgets(deps: AppDependencies, now: () => Date): (person: Pe
     if (known?.monzoClient === person.monzoClient) return known.budget;
     const budget = openBudget(deps, person, now);
     opened.set(person.id, { monzoClient: person.monzoClient, budget });
-    // One that couldn't be opened is tried again with the next request.
     budget.catch(() => opened.delete(person.id));
     return budget;
   };

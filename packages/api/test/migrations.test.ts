@@ -4,7 +4,6 @@ import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it } from 'vitest';
 import { migrationsFolder } from './helpers.ts';
 
-/** Runs the migrations, in order, whose file names pass `which`. */
 async function run(db: PGlite, which: (name: string) => boolean) {
   for (const name of readdirSync(migrationsFolder)
     .filter((file) => file.endsWith('.sql') && which(file))

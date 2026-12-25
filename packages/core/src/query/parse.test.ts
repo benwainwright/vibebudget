@@ -48,7 +48,6 @@ describe('parseQuery', () => {
       left: { type: 'not', node: { type: 'or', left: { type: 'text', value: 'a' }, right: { type: 'text', value: 'b c' } } },
       right: { type: 'compare', field: 'payee', operator: '=', value: 'x' },
     });
-    // A field name on its own is just text.
     expect(query('memo')).toEqual({ type: 'text', value: 'memo' });
     expect(query('AMOUNT >= £1,200.5')).toEqual({ type: 'compare', field: 'amount', operator: '>=', value: 120050 });
   });

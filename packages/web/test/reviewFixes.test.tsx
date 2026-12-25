@@ -31,7 +31,6 @@ describe('amounts typed as changes or sums', () => {
   it('adds, takes away, and works out sums', () => {
     expect(evaluateMoneyInput('+50', 10000)).toBe(15000);
     expect(evaluateMoneyInput('-2.50', 10000)).toBe(9750);
-    // Each number keeps its own sign.
     expect(evaluateMoneyInput('-50+20', 10000)).toBe(7000);
     expect(evaluateMoneyInput('+50-20', 10000)).toBe(13000);
     expect(evaluateMoneyInput('-5*2', 10000)).toBe(9000);
@@ -66,7 +65,6 @@ describe('amounts typed as changes or sums', () => {
     await user.click(rent);
     await user.keyboard('{Enter}');
     expect(rent).toHaveValue('-50.00');
-    // Typed another way, it's still what it was.
     await user.click(rent);
     await user.keyboard('+0{Enter}');
     expect(rent).toHaveValue('-50.00');
@@ -129,7 +127,6 @@ describe('the budget', () => {
     const bills = ['2099-01-10', '2099-01-20'].map((date) => ({ name: 'Rent', date, amount: -5000, recurringId: 'r1', status: 'due' }));
     const later = { ...budget('2099-01', [line('rent', 'Rent', { scheduled: bills })]), billsUntil: '2099-01-15' };
     expect(assignInBudget(later, 'rent', 1000).groups[0]!.categories[0]!.billsShort).toBe(4000);
-    // Nor does what's still owed before the month count towards its bills.
     const owing = { ...budget('2099-01', [line('rent', 'Rent', { scheduled: bills, owedBefore: 700 })]), billsUntil: '2099-01-15' };
     expect(assignInBudget(owing, 'rent', 1000).groups[0]!.categories[0]!.billsShort).toBe(4700);
   });
@@ -145,12 +142,9 @@ describe('the budget', () => {
     expect(needs({ available: 2000, target: 5000, targetFunded: 2000 })).toBe(3000);
     expect(needs({ available: 5000, target: 5000, targetFunded: 5000 })).toBe(0);
     expect(needs({ available: 2000, scheduled: [bill] })).toBe(3000);
-    // The larger of the two, as the same money can do both.
     expect(needs({ available: 2000, target: 2500, targetFunded: 2000, scheduled: [bill] })).toBe(3000);
     expect(needs({ available: 5000, scheduled: [bill] })).toBe(0);
-    // What's left over from the month before is for that month's bills.
     expect(needs({ available: 5000, leftoverNotCounted: 5000, scheduled: [bill] })).toBe(5000);
-    // A month still to come goes by what its target will likely ask.
     expect(needs({ available: 2000, target: 5000, targetLikely: 3000, targetFunded: 2000 })).toBe(1000);
     expect(needs({ available: 0, target: 5000 })).toBe(0);
     expect(needs({ available: 2000, scheduled: [{ ...bill, date: '2025-01-20' }] }, '2025-01')).toBe(0);
@@ -205,7 +199,6 @@ describe('the budget', () => {
     const move = await screen.findByRole('dialog', { name: 'Move money from Rent' });
     const amount = within(move).getByLabelText('Amount to move');
     expect(amount).toHaveValue('95.00');
-    // Hidden ones are left off the budget, but can still be picked. Itself can't.
     expect(
       within(move)
         .getAllByRole('button', { name: /^Move it to/ })
@@ -228,7 +221,6 @@ describe('the budget', () => {
         amount: 2000,
       });
     });
-    // Back on the month it was opened from.
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -414,7 +406,6 @@ describe('transactions', () => {
       return screen.findByRole('form', { name: 'Edit transaction' });
     };
 
-    // A split's amount can't change; a transfer's other side follows.
     let form = await edit('Split shop');
     expect(within(form).getByLabelText('Amount')).toBeDisabled();
     expect(within(form).getByText(/Undo the split to change the amount/)).toBeInTheDocument();
@@ -459,7 +450,6 @@ describe('transactions', () => {
     });
     expect(await screen.findByTestId('transaction-Refund')).toBeInTheDocument();
 
-    // Money in stays money in, and money out stays money out, when the amount isn't changed.
     await edit('Wages');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => {
@@ -592,7 +582,6 @@ describe('notes and tags', () => {
       expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
     });
 
-    // Pressing a tag searches for it.
     const train = await screen.findByTestId('transaction-Train');
     await user.click(await within(train).findByRole('button', { name: 'Show transactions tagged travel' }));
     expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue('tag = travel');

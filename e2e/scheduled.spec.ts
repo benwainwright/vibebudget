@@ -2,17 +2,12 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api, TODAY } from './support.ts';
 
-// Scheduled transactions: finding them in past payments, adding one with an
-// end date, editing, reordering and deleting, and seeing what's coming up
-// or overdue on the home page.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
 let api: Api;
 
-/** A date some days from today. */
 const days = (count: number) => new Date(Date.parse(TODAY) + count * 86_400_000).toISOString().slice(0, 10);
-/** The same day some months back, two days ago. */
 const monthsAgo = (count: number) => {
   const date = new Date(Date.parse(days(-2)));
   date.setUTCMonth(date.getUTCMonth() - count);
@@ -51,7 +46,6 @@ test('schedules a payment found in past transactions', async () => {
   await expect(form.amount).toHaveValue('10.99');
   await form.setCategory('Subscriptions');
   await form.save();
-  // The list of possible schedules is still open behind it.
   await app.page.keyboard.press('Escape');
   await expect(scheduled.schedule('Netflix')).toContainText('3 matches');
   await expect(scheduled.schedule('Netflix')).toContainText('Subscriptions');
@@ -63,9 +57,7 @@ test('adds a schedule that ends, due in a few days', async () => {
   await form.name.fill('Car loan');
   await form.date.fill(days(3));
   await form.amount.fill('150');
-  // Its last payment is part of what it matches.
   await form.query.fill(`payee ~ "car finance" and date <= ${days(3 + 31 * 5)}`);
-  // Puts away the calendar, which covers the category, and not the panel with it.
   await form.query.press('Escape');
   await form.setCategory('Loans');
   await form.save();
@@ -120,7 +112,6 @@ test('shows what’s coming up this week, and what’s overdue, on the home page
   await expect(home.upcoming).toContainText('-£175.00');
   await expect(home.upcoming).toContainText('Window cleaner');
   await expect(home.upcoming.getByText('Overdue')).toBeVisible();
-  // Added behind the app's back, so the list it already has needs loading again.
   await scheduled.goto();
   await expect(scheduled.schedule('Window cleaner').getByText('Late')).toBeVisible();
 });
@@ -132,7 +123,6 @@ test('sorts the schedules by any column', async () => {
   await scheduled.sortBy('Scheduled transaction');
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Window cleaner', 'Netflix', 'Car loan']);
   await expect(scheduled.handle('Netflix')).toBeDisabled();
-  // A third time goes back to the order they're tried in, where they can be moved again.
   await scheduled.sortBy('Scheduled transaction');
   await expect(scheduled.handle('Netflix')).toBeEnabled();
 });
@@ -207,7 +197,6 @@ test('changes a payment months ahead, from the page of everything coming up', as
   await home.goto();
   await home.viewAllUpcoming();
   await expect(comingUp.heading).toBeVisible();
-  // The next month, to start with.
   await expect(comingUp.upcoming.getByText('Salary').first()).toBeVisible();
   await expect(app.page.getByText('Insurance')).toHaveCount(0);
   await comingUp.show('Next 6 months');

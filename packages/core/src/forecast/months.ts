@@ -8,13 +8,10 @@ interface ForecastDays {
   to: IsoDate;
   days: readonly ForecastDay[];
   events: readonly ForecastEvent[];
-  /** Every day known, those before the forecast starts too. */
   known: readonly ForecastDay[];
-  /** The day before it starts: what's on hand going into it. */
   before: Omit<ForecastDay, 'date'>;
 }
 
-/** What goes in and out in a month, and what targets and payments ask for that isn't there. */
 function movementsIn(
   events: readonly ForecastEvent[],
   month: Month,
@@ -30,7 +27,6 @@ function movementsIn(
   };
 }
 
-/** The forecast month by month, each carrying on from the one before. */
 export function summariseMonths({ from, to, days, events, known, before }: ForecastDays): ForecastMonth[] {
   const lowestIn = (month: Month) => lowestOf(known.filter((day) => monthOf(day.date) === month));
   const isCutShort = (month: Month) => month === monthOf(to) && to !== lastDayOf(month);

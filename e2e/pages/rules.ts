@@ -1,7 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
-/** Rules, which categorise and rename transactions. */
 export class RulesPage extends Component {
   async goto() {
     await this.page.goto('/settings/rules');
@@ -15,12 +14,10 @@ export class RulesPage extends Component {
     return this.page.getByTestId(/^rule-/);
   }
 
-  /** The rules' names, in order. */
   ruleNames() {
     return this.names(this.page, 'rule-');
   }
 
-  /** Opens the dialog for a new rule. */
   async add() {
     await this.page.getByRole('button', { name: 'Add rule' }).click();
     return this.form('Add rule');
@@ -31,14 +28,12 @@ export class RulesPage extends Component {
     return this.form('Edit rule');
   }
 
-  /** A rule's dialog: its name, query, what it does, and saving it. */
   form(name: string) {
     const dialog = this.dialog(name);
     return {
       dialog,
       name: dialog.getByLabel('Name'),
       on: dialog.getByLabel('Rule is on'),
-      /** What it does, written `set … where …`. */
       statement: dialog.getByRole('combobox', { name: 'Rule' }),
       matchCount: dialog.getByTestId('match-count'),
       preview: () => dialog.getByRole('button', { name: 'Preview matches' }).click(),

@@ -34,7 +34,6 @@ export interface Change {
   onChange: (overlay: ScenarioOverlay) => void;
 }
 
-/** What a category's month is made of in a scenario: its target and the payments out of it, each of which can be changed. */
 export function ScenarioCell({
   base,
   overlay,
@@ -43,9 +42,7 @@ export function ScenarioCell({
   month,
   onChange,
 }: Change & {
-  /** The schedules as the scenario has them. */
   applied: readonly RecurringTransaction[];
-  /** Null for the payments that aren't in a category. */
   categoryId: string | null;
   month: Month;
 }) {
@@ -205,7 +202,6 @@ export function ScenarioCell({
   );
 }
 
-/** Slides in to add or change a payment. */
 export function PaymentPanel({ edited, base, overlay, onChange, onClose }: Change & { edited: EditedPayment | null; onClose: () => void }) {
   const isNew = edited && edited.payment.name === '' && edited.replaces === null;
   const what = edited?.kind === 'income' ? 'income' : edited?.kind === 'one-off' ? 'one-off payment' : 'recurring payment';
@@ -227,7 +223,6 @@ export function PaymentPanel({ edited, base, overlay, onChange, onClose }: Chang
   );
 }
 
-/** One payment of a month, with what can be done to it. */
 function PaymentRow({
   item,
   month,
@@ -248,7 +243,6 @@ function PaymentRow({
   const replaced = kind === 'own' ? item.payment.recurringId : kind === 'real' ? null : item.schedule.id;
   const amounts = payments.map((payment) => payment.amount);
   const amount = amounts.some((each) => each === null) ? null : amounts.reduce<number>((sum, each) => sum + (each as number), 0);
-  // What has gone by can't be changed.
   const past = frequency === 'once' && payments.every((payment) => payment.date < today);
   const note = {
     real: '',
@@ -295,7 +289,6 @@ function PaymentRow({
   );
 }
 
-/** Sets a category's target in a scenario, from a month on or in just that one. */
 function ScenarioTarget({
   base,
   overlay,
@@ -357,6 +350,5 @@ function ScenarioTarget({
   );
 }
 
-/** Whether a schedule has a payment in any of the months from this one. */
 export const nextIn = (schedule: RecurringTransaction, months: readonly Month[], today: string) =>
   months.flatMap((month) => paymentsIn(schedule, month)).find((payment) => payment.date >= today) ?? null;

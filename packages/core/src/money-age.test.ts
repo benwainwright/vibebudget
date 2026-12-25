@@ -21,7 +21,6 @@ describe('how old money is', () => {
     categoryId,
     amount,
   });
-  /** How old £`amount` spent on `date` is, for each category's money, and how much of it is accounted for. */
   const age = (ages: MoneyAges, date: string, amount: number, onHand: number, categoryId = 'food') => {
     const spent = ages.spend(categoryId, date, amount, onHand);
     return [spent.amount, spent.amount && spent.pennyDays / spent.amount];
@@ -36,7 +35,6 @@ describe('how old money is', () => {
   it('goes by the days recorded, spending the oldest first', () => {
     const ages = of({ '2026-12': 300 }, [lot('2026-12-04', 100), lot('2026-12-14', 200)]);
     expect(age(ages, '2026-12-24', 100, 300)).toEqual([100, 20]);
-    // Half of what's next is from the 14th, ten days on.
     expect(age(ages, '2026-12-24', 100, 200)).toEqual([100, 10]);
     expect(age(ages, '2026-12-25', 500, 100)).toEqual([100, 11]);
     expect(age(ages, '2026-12-25', 500, 0)).toEqual([0, 0]);
@@ -58,9 +56,7 @@ describe('how old money is', () => {
     const ages = of({ '2026-12': 150 }, [lot('2026-12-01', 100), lot('2026-12-10', 100), lot('2026-12-12', -50)]);
     ages.budget('food', { month: '2026-12', date: '2026-12-15', amount: -50 });
     expect(age(ages, '2026-12-21', 500, 100)).toEqual([100, 20]);
-    // Less is assigned than was recorded, so only the newest of it is left.
     expect(age(of({ '2026-12': 50 }, [lot('2026-12-01', 100), lot('2026-12-11', 50)]), '2026-12-21', 50, 50)).toEqual([50, 10]);
-    // A month left with less than nothing took it from the months before.
     expect(age(of({ '2026-11': 100, '2026-12': -40 }), '2026-12-01', 100, 60)).toEqual([60, 30]);
   });
 
@@ -108,7 +104,6 @@ describe('how old the money for each payment in the forecast is', () => {
     expect(ageOf('food', '2026-12-18')).toBe(10);
     expect(ageOf('food', '2026-12-25')).toBe(3);
     expect(ageOf('Rent', '2026-12-28')).toBe(6);
-    // Money put away counts as spent then.
     expect(ageOf('car', '2026-12-27')).toBe(5);
   });
 

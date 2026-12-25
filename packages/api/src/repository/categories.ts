@@ -7,7 +7,6 @@ import { reorder } from './reorder.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** Category groups and categories. */
 export class CategoriesStore {
   constructor(
     private readonly db: Database,
@@ -34,7 +33,6 @@ export class CategoriesStore {
     return group;
   }
 
-  /** Deletes a group and its categories, moving their transactions and assigned money to `moveTo` if given. */
   async deleteGroup(groupId: string, moveTo?: string): Promise<void> {
     const categories = await this.db
       .select({ id: schema.categories.id })
@@ -102,7 +100,6 @@ export class CategoriesStore {
     return this.listGroups();
   }
 
-  /** Puts categories in the order given. Each group lists its own in this order. */
   async reorderCategories(ids: readonly string[]): Promise<Category[]> {
     await reorder(this.db, schema.categories, ids);
     return this.listCategories();

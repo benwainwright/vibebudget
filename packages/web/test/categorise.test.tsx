@@ -63,7 +63,6 @@ afterEach(() => {
 function setup(items: ReturnType<typeof toDo>[], dues: unknown[] = [], recent = items) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
-  // Each one categorised leaves the list, as the server's would.
   const state = { items: [...items], done: new Set<string>() };
   const done = (key: string) => {
     state.items = state.items.filter((item) => item.key !== key);
@@ -118,13 +117,9 @@ describe('categorising from the home page', () => {
     expect(item).toHaveTextContent('Current');
     expect(item).toHaveTextContent('Direct debit');
     expect(within(item).queryByText('Pending')).not.toBeInTheDocument();
-    // Spending, so no Ready to Assign. Hidden ones are offered too.
     expect(options()).toEqual(['Put it in Rent', 'Put it in Energy', 'Put it in Food', 'Put it in Fun', 'Put it in Old']);
-    // £90 less £40 leaves £50 for £50 of bills: still paid.
     expect(within(screen.getByTestId('option-Energy')).getByText(/Its £50.00 of bills stay covered/)).toBeInTheDocument();
-    // £600 less £40 leaves £560 against £500 of rent.
     expect(within(screen.getByTestId('option-Rent')).getByText(/£60.00 is spare/)).toBeInTheDocument();
-    // Food has no bills: what it would have left.
     expect(within(screen.getByTestId('option-Food')).getByText('£20.00 left after this')).toBeInTheDocument();
     expect(within(screen.getByTestId('option-Fun')).getByText(/Would be £35.00 overspent/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Put it in Fun' })).toHaveClass('picker-option-risk');
@@ -138,7 +133,6 @@ describe('categorising from the home page', () => {
       expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'energy', transferAccountId: null });
     });
     expect(await screen.findByText('Put Octopus in Energy')).toBeInTheDocument();
-    // On to the next.
     expect(await screen.findByRole('heading', { name: 'Categorise Tesco' })).toBeInTheDocument();
   });
 
@@ -158,7 +152,6 @@ describe('categorising from the home page', () => {
     expect(screen.getByText(/once this settles/)).toBeInTheDocument();
     expect(options()[0]).toBe('Put it in Ready to Assign');
     expect(within(screen.getByTestId('option-Ready to Assign')).getByText('£35.00 left after this')).toBeInTheDocument();
-    // Only the last, so nothing to skip to.
     expect(screen.queryByRole('button', { name: 'Skip this one' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute('href', '/transactions');
 
@@ -197,7 +190,6 @@ describe('categorising from the home page', () => {
     await user.click(await screen.findByRole('link', { name: 'Categorise Hotel' }));
     expect(await screen.findByRole('heading', { name: 'Categorise Hotel' })).toBeInTheDocument();
     expect(screen.getByTestId('categorise-item')).toHaveTextContent('2 of 2');
-    // Found in Transactions by its own month.
     expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute(
       'href',
       `/transactions?q=${encodeURIComponent('category = none and month = 2026-11')}`,

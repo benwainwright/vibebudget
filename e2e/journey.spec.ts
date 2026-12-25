@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api, TODAY } from './support.ts';
 
-// One journey through the app, from an empty budget to a synced, fully
-// assigned month. The steps build on each other, so they run in order.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -12,7 +10,6 @@ let api: Api;
 const MONZO = 'Monzo Current Account ••1234';
 
 test.beforeAll(async ({ browser, playwright }) => {
-  // Starts from an empty app, whichever files ran before.
   api = await Api.fresh(playwright);
   app = await App.open(browser);
 });
@@ -22,7 +19,6 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-/** Categorises a transaction in the "only uncategorised" list, which it then leaves. */
 async function categorise(payee: string, category: string) {
   await app.transactions.categorise(payee, category);
   await expect(app.transactions.transaction(payee)).toHaveCount(0);
@@ -53,7 +49,6 @@ test('sets up category groups and categories', async () => {
   }
   await budget.setTarget('Groceries', '300');
   await expect(budget.category('Groceries')).toContainText('Target £300.00');
-  // A target carries on into later months.
   await budget.nextMonth();
   await expect(budget.category('Groceries')).toContainText('Target £300.00');
   await budget.previousMonth();
@@ -91,7 +86,6 @@ test('categorises imported transactions', async () => {
 test('assigns income to categories until every pound has a job', async () => {
   const { budget, shell } = app;
   await shell.go('Budget');
-  // £300 opening balance plus £2,000 salary, some of it since moved to a pot.
   await expect(budget.readyToAssign).toContainText('£2,300.00');
 
   await budget.assign('Rent', '950');
@@ -103,7 +97,6 @@ test('assigns income to categories until every pound has a job', async () => {
   await expect(budget.available('Groceries')).toHaveText('£257.90');
   await expect(budget.available('Subscriptions')).toHaveText('£12.99');
 
-  // Assigning more than you have shows up straight away.
   await budget.assign('Rent', '2000');
   await expect(budget.readyToAssign).toContainText('-£12.99');
   await expect(budget.readyToAssign).toContainText('You have assigned more than you have');
@@ -127,7 +120,6 @@ test('syncs new transactions from the bank', async () => {
   await expect(app.page.getByText('Imported 1 new transaction')).toBeVisible();
   await expect(accounts.account(MONZO)).toContainText('£1,187.90');
 
-  // The new payment is categorised automatically from the last one to the same payee.
   await shell.go('Budget');
   await expect(budget.available('Groceries')).toHaveText('£237.90');
 });
@@ -139,12 +131,10 @@ test('keeps cash on hand, adding and deleting transactions by hand', async () =>
   await expect(dialog).toBeHidden();
   await expect(accounts.account('Cash')).toBeVisible();
 
-  // Added from the account's transactions, on the page for adding one, which starts in that account.
   await shell.account('Cash').click();
   await transactions.add();
   await addTransaction.fill({ amount: '4.50', payee: 'Corner shop', category: 'Groceries' });
   await addTransaction.submit();
-  // The bank never sends cash, so it counts at once.
   await expect(app.page.getByText('Added', { exact: true })).toBeVisible();
   await expect(shell.account('Cash')).toContainText('-£4.50');
 
@@ -172,7 +162,6 @@ test('reconnects Monzo after its 90-day approval runs out', async () => {
 
 test('categorises new bank transactions with rules and recurring transactions', async () => {
   const { rules, scheduled, accounts, transactions, shell } = app;
-  // A rule: anything roughly like "coffee shop" under £10 is Groceries.
   await shell.goToSetting('Rules');
   const rule = await rules.add();
   await rule.name.fill('Coffee');
@@ -180,7 +169,6 @@ test('categorises new bank transactions with rules and recurring transactions', 
   await rule.save();
   await expect(rules.rule('Coffee')).toContainText('payee ~~ "cofee shop" and direction = out and amount <= 10');
 
-  // A recurring transaction: the gym, between £20 and £50 a month.
   await shell.goToSetting('Scheduled');
   const schedule = await scheduled.add();
   await schedule.name.fill('Gym');
@@ -228,12 +216,9 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
   await expect(potSettings.potPlan).toContainText('Transfers the app would make');
   await expect(potSettings.potPlan).toContainText(/£[\d.,]+ into Bills/);
 
-  // A switch only changes once its setting is saved in the cache, a moment after the click.
   await potSettings.moveMoneySwitch.click();
   await expect(potSettings.moveMoneySwitch).toBeChecked();
   await expect(potSettings.pots).toContainText('Moving money');
-  // The switch counts as a change, so the pots are brought into line a moment later,
-  // after the moves have been shown with a chance to stop them.
   await expect(app.page.getByText(/Moving money between pots in \d+ seconds/)).toBeVisible({ timeout: 20_000 });
   await expect(app.page.getByText('Moved money between 1 pot')).toBeVisible({ timeout: 25_000 });
   await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
@@ -245,13 +230,11 @@ test('auto budget covers overspending first, which here takes Rent past its targ
   await api.bankSends('-600.00', 'Landlord Ltd');
   await shell.go('Accounts');
   await accounts.sync(MONZO);
-  // The rent, and the money that went into the pot.
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
   await shell.go('Budget');
   await budget.setTarget('Rent', '1500');
   await expect(budget.category('Rent')).toContainText('Target £1,500.00');
   await budget.autoBudget();
-  // £1,550 went on Rent this month against £950 assigned: covering the £600 over takes it past its target.
   await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
   await expect(budget.assigned('Rent')).toHaveValue('1550.00');
 });
@@ -262,7 +245,6 @@ test('shows a summary on the home page', async () => {
   await expect(home.heading).toBeVisible();
   await expect(home.accounts).toContainText('Monzo Current Account');
   await expect(home.forecast).toBeVisible();
-  // Auto budget has just covered all the overspending, so there's no card for it.
   await expect(home.overspent).toBeHidden();
 });
 
@@ -286,7 +268,6 @@ test('asks for the password again once a session has ended, then carries on from
   await budget.goto('2025-01');
   await signIn.signIn();
   await expect(app.shell.heading('January 2025')).toBeVisible();
-  // As when it runs out: the token's still in the browser, but the app no longer takes it.
   await page.evaluate("localStorage.setItem('budget.token', 'run-out')");
   await app.reload();
   await expect(signIn.signInButton).toBeVisible();

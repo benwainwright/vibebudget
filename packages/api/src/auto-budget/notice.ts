@@ -22,7 +22,6 @@ function whatWasOverfunded(categories: readonly OverfundedCategory[]): string[] 
   return [categories.length === 1 ? one : `${String(categories.length)} categories became overfunded.`];
 }
 
-/** Tells your devices about a run a sync set off, opening what it did and why. */
 export function runNotice(run: AutoBudgetRun, income: readonly IncomeArrived[], categories: readonly OverfundedCategory[]): PushMessage {
   const why = [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ');
   return {

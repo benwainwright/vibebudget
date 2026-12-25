@@ -22,7 +22,6 @@ import { ErrorBoundary, Failed } from './ErrorBoundary.tsx';
 import { PotsNav } from './PotsNav.tsx';
 import { PanelLink } from './SlideIn.tsx';
 
-/** A link in the sidebar, with something on the right such as a balance. */
 export function SideLink({
   to,
   active,
@@ -51,7 +50,6 @@ export function SideLink({
         gap: 8,
         padding: '6px 12px',
         borderRadius: token.borderRadius,
-        // As the menu above shows the page you're on.
         color: active ? token.colorTextLightSolid : token.colorText,
         background: active ? token.colorPrimary : undefined,
       }}
@@ -73,14 +71,11 @@ const PAGES = [
   { to: '/settings', label: 'Settings', icon: <SettingOutlined aria-hidden /> },
 ];
 
-/** Text and controls on the dark header and sidebar, as Ant Design's layout has them. */
 function OnDark({ children }: { children: ReactNode }) {
   return <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>{children}</ConfigProvider>;
 }
 
-/** The pages with a tab of their own along the bottom on a phone; the rest are under More. */
 const TABS = ['/', '/budget', '/transactions', '/accounts'];
-/** How tall the phone's tab bar is, above the home indicator. */
 const TAB_BAR_HEIGHT = 56;
 
 export function Layout({ onSignOut }: { onSignOut: () => void }) {
@@ -93,16 +88,13 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const accounts = useAccounts();
   const queryClient = useQueryClient();
   const location = useLocation();
-  // Only the account whose transactions are showing is highlighted.
   const shownAccount = location.pathname === '/transactions' ? new URLSearchParams(location.search).get('accountId') : null;
   const page = PAGES.filter((item) => (item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))).pop();
 
-  // Load every page's data up front, so moving around the app never waits on the network.
   useEffect(() => {
     void prefetchEverything(queryClient);
   }, [queryClient]);
 
-  // Pointing at a link refreshes that page's data if it has gone stale.
   const warm = (to: string) => () => void Promise.all((ROUTE_DATA[to] as (client: typeof queryClient) => Promise<unknown>[])(queryClient));
 
   return (
@@ -113,7 +105,6 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 16px',
-          // Clear of the notch when it runs as an app.
           paddingTop: 'env(safe-area-inset-top)',
           height: 'calc(64px + env(safe-area-inset-top))',
           position: 'sticky',
@@ -138,7 +129,6 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           trigger={null}
           style={{
             overflowY: 'auto',
-            // On a phone the menu slides over the page, above the tab bar, rather than squeezing it.
             ...(narrow
               ? {
                   position: 'fixed',
@@ -175,7 +165,6 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
               </Divider>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {accounts.data
-                  // Pots have their own list, below.
                   ?.filter((account) => !account.closed && !account.hidden && !account.pot)
                   .map((account) => (
                     <SideLink
@@ -197,12 +186,10 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
         <AntLayout.Content
           style={{
             padding: narrow ? 12 : 24,
-            // Room for the tab bar, and the home indicator below it.
             paddingBottom: narrow ? `calc(${String(TAB_BAR_HEIGHT + 12)}px + env(safe-area-inset-bottom))` : 24,
             minWidth: 0,
           }}
         >
-          {/* A notice or page that can't be drawn says so, and the menu still works to go elsewhere. */}
           <ErrorBoundary fallback={null}>
             <AutoBudgetNotice />
           </ErrorBoundary>
@@ -212,7 +199,6 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
         </AntLayout.Content>
       </AntLayout>
       {narrow && (
-        // From an account's transactions, it starts in that account.
         <PanelLink
           to={shownAccount ? `/add?account=${shownAccount}` : '/add'}
           className="fab"

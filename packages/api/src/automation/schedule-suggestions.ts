@@ -15,21 +15,14 @@ const DISMISSED_KEY = 'dismissedScheduleSuggestions';
 const SUGGESTIONS_CACHE_KEY = 'scheduleSuggestionsCache';
 const FIRST_DAY = '0000-01-01';
 
-/**
- * Which transactions a scan for repeating payments looks through: the last
- * `RECENT_SUGGESTION_DAYS` (for the home page, which shows patterns that
- * started lately), or all of them (on the Scheduled page, when asked).
- */
 export type SuggestionScope = 'recent' | 'all';
 export const RECENT_SUGGESTION_DAYS = 183;
 
-/** A suggestion with its newest payment, so a schedule set up since can be seen to cover it. */
 interface FoundSuggestion {
   suggestion: ScheduleSuggestion;
   latest: Transaction;
 }
 
-/** A scan's result, kept for the rest of the day it was made. */
 interface CachedSuggestions {
   date: IsoDate;
   found: FoundSuggestion[];
@@ -43,16 +36,9 @@ function scan(transactions: Transaction[], recurring: RecurringTransaction[], to
   });
 }
 
-/** Payments that look like a schedule nobody has set up. */
 export class ScheduleSuggestions {
   constructor(private readonly repository: Repository) {}
 
-  /**
-   * What a scan finds, leaving out the ones you dismissed. A scan reads a lot
-   * of transactions, so its result is kept until the day changes. Whether a
-   * schedule covers one is checked afresh each time from its newest payment,
-   * which needs only the schedules.
-   */
   async list(today: IsoDate, scope: SuggestionScope): Promise<ScheduleSuggestion[]> {
     const [cached, dismissed, recurring, names] = await Promise.all([
       this.repository.settings.getSetting<CachedSuggestions>(`${SUGGESTIONS_CACHE_KEY}:${scope}`),

@@ -7,19 +7,11 @@ import * as schema from '../db/schema.ts';
 import { convertConditions } from '../db/convert-conditions.ts';
 import { BadRequestError } from '../errors.ts';
 
-/** Says a file is one of this app's exports. */
 export const EXPORT_FORMAT = 'budget-export';
-/** Goes up if a later version can't read older files as they are. */
 export const EXPORT_VERSION = 1;
-/** Rows per insert: a long history in one statement overflows Drizzle's query builder. */
 const BATCH = 500;
 const POT_SETTINGS_KEY = 'pots';
 
-/**
- * Everything the app keeps, in the order it can be put back so that what a
- * row points at is already there. Bank links and their tokens are left out:
- * they belong to one copy of the app, and Monzo is linked again by hand.
- */
 const TABLES = {
   accounts: schema.accounts,
   categoryGroups: schema.categoryGroups,
@@ -66,7 +58,6 @@ const exportFileSchema = z.object({
   ),
 });
 
-/** Reads an export file, or says what's wrong with it. */
 export function parseExport(text: string): ExportFile {
   let json: unknown;
   try {
@@ -79,31 +70,21 @@ export function parseExport(text: string): ExportFile {
   return parsed.data;
 }
 
-/** Everything in the app, ready to save to a file. */
 export async function exportData(db: Database, now: Date): Promise<ExportFile> {
   const entries = await Promise.all(
     (Object.entries(TABLES) as [TableName, PgTable][]).map(async ([name, table]) => [name, await db.select().from(table)] as const),
   );
   const tables = Object.fromEntries(entries) as Rows;
-  // Bank links aren't exported, so nothing can point at one.
   tables.accounts = tables.accounts.map((account) => ({ ...account, bankLinkId: null }));
   return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now.toISOString(), tables };
 }
 
-/**
- * Replaces everything in the app with an export, all or nothing. Accounts
- * keep their bank's account id and last sync, so linking the same bank again
- * picks up where the export left off instead of importing everything twice.
- * Moving money between pots is switched off, so two copies of the app don't
- * both move it; it can be switched on again once the bank is linked.
- */
 export async function importData(db: Database, file: ExportFile): Promise<ImportSummary> {
   const { tables } = file;
   await db
     .transaction(async (tx) => {
       for (const table of [...Object.values(TABLES)].reverse()) await tx.delete(table);
       await tx.delete(schema.bankLinks);
-      // What auto budget did was to the budget that's gone.
       await tx.delete(schema.autoBudgetRuns);
 
       const insert = async (table: PgTable, rows: Record<string, unknown>[]) => {
@@ -118,7 +99,6 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
             table,
             rows.map((account) => ({ ...account, bankLinkId: null })),
           );
-        // A transfer points at its other side, which may come later in the file: links go in afterwards.
         else if (name === 'transactions')
           await insert(
             table,
@@ -134,13 +114,11 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
         } else if (name === 'recurringTransactions')
           await insert(
             table,
-            // An export from before schedules kept their dates in their queries.
             rows.map(({ matchFrom, endDate, ...schedule }) => ({
               ...schedule,
               query: boundedQuery(
                 (schedule.query as string | undefined) ?? '',
                 (matchFrom as string | null) ?? null,
-                // The last payment could land a little late and still match.
                 endDate ? addDays(endDate as string, toleranceDays(schedule.frequency as Frequency)) : null,
               ),
             })),
@@ -152,7 +130,6 @@ export async function importData(db: Database, file: ExportFile): Promise<Import
           sql`update ${schema.transactions} set transfer_id = ${transaction.transferId as string} where id = ${transaction.id as string}`,
         );
       }
-      // An export from before the query language has conditions for its rules and schedules.
       await convertConditions(tx);
     })
     .catch((error: unknown) => {

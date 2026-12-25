@@ -13,7 +13,6 @@ async function readMonth(repository: Repository, month: Month, today: IsoDate) {
   return withScheduled(budget, recurring, matches, today, payPeriod(recurring, today));
 }
 
-/** A month of the budget, and what's assigned to and spent from its categories. */
 export function monthRoutes({ repository, now }: AppContext) {
   return new Hono()
     .get('/budget/:month', zValidator('param', monthParam), async (c) =>

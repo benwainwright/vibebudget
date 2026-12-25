@@ -32,7 +32,6 @@ describe('completeQuery', () => {
     expect(at('payee ')).toMatchObject({ expect: 'operator', field: 'payee' });
     expect(at('payee =')).toMatchObject({ expect: 'value', field: 'payee', from: 7 });
     expect(at('payee = "Bee B')).toMatchObject({ expect: 'value', field: 'payee', prefix: 'Bee B', from: 8, to: 14 });
-    // In the middle of a word, the whole word is replaced.
     expect(at('payee = tesco', 10)).toMatchObject({ expect: 'value', prefix: 'te', from: 8, to: 13 });
   });
 
@@ -45,7 +44,6 @@ describe('completeQuery', () => {
     expect(at('"a" ')).toMatchObject({ expect: 'next' });
     expect(at('a ! ')).toMatchObject({ expect: 'next' });
     expect(at('amount > 5 an')).toMatchObject({ expect: 'next', prefix: 'an', from: 11 });
-    // A word where an operator goes: the field was just text.
     expect(at('payee te')).toMatchObject({ expect: 'next', field: undefined, prefix: 'te' });
   });
 });

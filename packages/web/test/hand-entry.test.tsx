@@ -78,7 +78,6 @@ const phone = () =>
     removeEventListener: () => undefined,
   }));
 
-/** The form's own button, rather than the one behind it that opens the form. */
 const submitButton = async () =>
   within(await screen.findByRole('dialog', { name: 'Add a transaction' })).findByRole('button', { name: 'Add transaction' });
 
@@ -108,7 +107,6 @@ describe('adding a transaction by hand', () => {
     await user.click(await submitButton());
     expect(screen.getByText('Enter how much it was')).toBeInTheDocument();
     expect(screen.getByText('Who was it paid to?')).toBeInTheDocument();
-    // Under the field, as well as in it.
     expect(screen.getAllByText('Choose a category')).toHaveLength(2);
     expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(0);
 
@@ -117,7 +115,6 @@ describe('adding a transaction by hand', () => {
     await user.click(screen.getByRole('button', { name: 'Category' }));
     const list = await screen.findByRole('listbox', { name: 'Categories' });
     expect(within(list).getByRole('option', { name: /Groceries/ })).toHaveTextContent('Groceries£300.00');
-    // Hidden categories are offered too, but income only for money in.
     expect(within(list).getByRole('option', { name: /Old/ })).toBeInTheDocument();
     expect(within(list).queryByText('Ready to Assign')).not.toBeInTheDocument();
     await user.type(screen.getByLabelText('Search categories'), 'zzz');
@@ -157,7 +154,6 @@ describe('adding a transaction by hand', () => {
     await user.click(screen.getByRole('button', { name: 'Category' }));
     await user.click(await screen.findByRole('option', { name: 'Ready to Assign' }));
     const date = screen.getByLabelText('Date');
-    // Clearing it keeps the date it had.
     fireEvent.change(date, { target: { value: '' } });
     fireEvent.change(date, { target: { value: '2026-12-01' } });
     await user.click(await submitButton());
@@ -189,7 +185,6 @@ describe('adding a transaction by hand', () => {
     await user.click(screen.getByRole('button', { name: 'Category' }));
     await user.click(await screen.findByRole('option', { name: /Groceries/ }));
     await user.click(screen.getByRole('button', { name: 'Split between categories or payees' }));
-    // The first part starts with what was chosen.
     expect(screen.getByRole('button', { name: 'Category for part 1' })).toHaveTextContent('Groceries');
     expect(screen.getByLabelText('Amount for part 1')).toHaveValue('30.00');
     expect(screen.getByTestId('split-left')).toHaveTextContent('The parts add up');
@@ -305,7 +300,6 @@ describe('transactions waiting for the bank', () => {
     });
     expect(await screen.findByText('Paired with the bank’s transaction')).toBeInTheDocument();
 
-    // A split whose amount matches pairs straight away.
     await user.click(screen.getByTestId('waiting-Tesco'));
     expect(await screen.findByTestId('option-TESCO STORES')).toHaveTextContent('14 Dec 2026 ·');
     await user.click(screen.getByTestId('option-TESCO'));
@@ -372,7 +366,6 @@ describe('transactions waiting for the bank', () => {
     const option = await screen.findByTestId('pending-option-PRET A MANGER');
     expect(option).toHaveTextContent('Pending');
     expect(option).toHaveTextContent('15 Dec 2026 · Monzo');
-    // No message that nothing could be it.
     expect(screen.queryByText(/It pairs by itself when the bank’s arrives/)).not.toBeInTheDocument();
     await user.click(option);
     await waitFor(() => {

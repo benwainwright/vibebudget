@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import noComments from 'eslint-plugin-no-comments';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -11,11 +12,13 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
+    plugins: { 'no-comments': noComments },
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: {
+      'no-comments/disallowComments': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
       'max-lines-per-function': ['error', { max: 30 }],
       'no-magic-numbers': ['error', { ignore: [0, 1, -1], ignoreArrayIndexes: true, enforceConst: true, ignoreEnums: true }],
@@ -27,7 +30,6 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    // Tests use plain amounts, and a describe block counts as one long function.
     files: ['**/*.test.{ts,tsx}', '**/testing/**', '**/test/**', 'e2e/**'],
     rules: {
       'max-lines-per-function': 'off',
@@ -37,12 +39,10 @@ export default tseslint.config(
     },
   },
   {
-    // Plain scripts and config belong to no TypeScript project, so there are no types to check them with.
     files: ['**/*.{js,mjs}'],
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    // Not split up to fit AGENTS.md yet. Take a path off this list once it is.
     files: [
       'packages/api/src/data-transfer/data-transfer.ts',
       'packages/api/src/db/client.ts',
@@ -54,7 +54,6 @@ export default tseslint.config(
     rules: { 'max-lines-per-function': 'off' },
   },
   {
-    // Not refactored for the stricter rules yet. Take a path off this list once it is.
     files: ['packages/web/**/*.{ts,tsx}', 'packages/api/src/monzo/mock-bank.ts', 'packages/api/test/**', 'e2e/**', '**/*.config.ts'],
     rules: turnOff([
       '@typescript-eslint/await-thenable',

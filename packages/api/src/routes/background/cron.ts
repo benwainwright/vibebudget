@@ -9,7 +9,6 @@ import type { People, Person } from '../../people.ts';
 import { type AppDependencies, appAddress, bearer } from '../context.ts';
 import type { JobsOf } from './jobs-of.ts';
 
-/** Vercel Cron calls with "Authorization: Bearer $CRON_SECRET". */
 const requireCronSecret =
   (cronSecret: string | undefined): MiddlewareHandler =>
   async (c, next) => {
@@ -26,7 +25,6 @@ async function runFor(person: Person, name: string, job: () => Promise<object>) 
   }
 }
 
-/** Runs a job for each person in turn, and says how each went. One person's bank failing doesn't stop the rest. */
 async function runForEveryone(people: People, jobsOf: JobsOf, name: string, job: (jobs: BankJobs) => Promise<object>) {
   const reports = [];
   for (const person of await people.list()) {
@@ -45,7 +43,6 @@ async function quickSyncFor(person: Person, jobsOf: JobsOf, watch: BankWatch, wh
   }
 }
 
-/** Syncs what's new for whoever's bank says money has moved. */
 async function quickSyncDue({ people, watch }: AppDependencies, jobsOf: JobsOf, address: string) {
   const due = watch && (await watch.due());
   if (!due) return [];
@@ -59,28 +56,19 @@ async function quickSyncDue({ people, watch }: AppDependencies, jobsOf: JobsOf, 
   return results;
 }
 
-/** The cron jobs, which go through everyone in turn. */
 export function cronRoutes(deps: AppDependencies, jobsOf: JobsOf) {
   const { people } = deps;
   const address = (c: Context) => appAddress(deps, c);
-  return (
-    new Hono()
-      .use('/cron/*', requireCronSecret(deps.cronSecret))
+  return new Hono()
+    .use('/cron/*', requireCronSecret(deps.cronSecret))
 
-      /**
-       * Every minute. When money hasn't moved for anyone, on Vercel this isn't
-       * reached (see quietMinute), so the database stays asleep.
-       */
-      .get('/cron/quick-sync', async (c) => c.json({ results: await quickSyncDue(deps, jobsOf, address(c)) }, HttpStatus.Ok))
+    .get('/cron/quick-sync', async (c) => c.json({ results: await quickSyncDue(deps, jobsOf, address(c)) }, HttpStatus.Ok))
 
-      // Every day: the same for every account, looking back over the last few weeks.
-      .get('/cron/sync', async (c) =>
-        c.json({ people: await runForEveryone(people, jobsOf, 'Daily', (jobs) => jobs.dailySync(address(c))) }, HttpStatus.Ok),
-      )
+    .get('/cron/sync', async (c) =>
+      c.json({ people: await runForEveryone(people, jobsOf, 'Daily', (jobs) => jobs.dailySync(address(c))) }, HttpStatus.Ok),
+    )
 
-      // At 23:00 and 00:00 UTC, as one of them is midnight in London: moves the new month's money for whoever's is due.
-      .get('/cron/midnight', async (c) =>
-        c.json({ people: await runForEveryone(people, jobsOf, 'Midnight', (jobs) => jobs.midnightSync(address(c))) }, HttpStatus.Ok),
-      )
-  );
+    .get('/cron/midnight', async (c) =>
+      c.json({ people: await runForEveryone(people, jobsOf, 'Midnight', (jobs) => jobs.midnightSync(address(c))) }, HttpStatus.Ok),
+    );
 }

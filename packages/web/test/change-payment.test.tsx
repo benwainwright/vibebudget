@@ -150,7 +150,6 @@ describe('changing one payment that’s coming up', () => {
     await choose(user, dialog, 'The rest goes to', 'Fun');
     await user.click(sheet.getByRole('button', { name: 'Remove part 2' }));
     await user.click(sheet.getByRole('button', { name: 'Remove part 1' }));
-    // As scheduled after all, so there's nothing to save.
     await type('Amount in', '3000');
     await user.click(save());
     await waitFor(() => {

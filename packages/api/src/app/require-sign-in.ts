@@ -7,7 +7,6 @@ import { bearer } from '../routes/context.ts';
 import type { SignedIn } from '../routes/people.ts';
 import type { OpenBudget } from './open-budgets.ts';
 
-/** An access token is for a budget, not for managing who can use the app. */
 const FROM_THE_APP_ONLY = /^\/api\/(access-tokens|users|me)(\/|$)/;
 
 const READING = ['GET', 'HEAD'];
@@ -33,7 +32,6 @@ async function personOfAccessToken(token: string, { people, budgetOf, now }: Sig
   return access && { person, canChange: access.canChange };
 }
 
-/** Why an access token can't be used for a request, or null when it can. */
 function accessRefusal({ path, method }: Context['req'], canChange: boolean): string | null {
   if (FROM_THE_APP_ONLY.test(path)) return 'Accounts and access tokens are managed from the app';
   return canChange || READING.includes(method) ? null : 'This access token can only read';
@@ -41,7 +39,6 @@ function accessRefusal({ path, method }: Context['req'], canChange: boolean): st
 
 const answerNotSignedIn = (c: Context) => c.json({ error: 'Not signed in' }, HttpStatus.Unauthorized);
 
-/** Lets a request through with a session or an access token, which say who it's for. */
 export function requireSignIn(check: SignInCheck): MiddlewareHandler<SignedIn> {
   return async (c, next) => {
     const token = bearer(c.req.header('authorization'));

@@ -47,7 +47,6 @@ const budget: BudgetInput = {
   targets: [
     { categoryId: 'food', month: '2026-12', amount: 5000, kind: 'weekly', dueDate: '2026-12-19', unit: 'week', mode: 'add' },
     { categoryId: 'car', month: '2026-12', amount: 400000, kind: 'yearly', dueDate: '2027-01-15', unit: 'year', mode: 'add' },
-    // A category with schedules spends those instead; ended targets spend nothing.
     { categoryId: 'gym', month: '2026-12', amount: 9900 },
     { categoryId: 'gone', month: '2026-11', amount: 9900 },
     { categoryId: 'gone', month: '2026-12', amount: null },
@@ -80,21 +79,16 @@ describe('forecast', () => {
         event.balance,
       ]),
     ).toEqual([
-      // Late, so expected today.
       ['2026-12-17', 'Gym', -3000, 'scheduled', true, null, null, 17000],
-      // Ready to Assign was shared out today, which funds food's weeks this month.
       ['2026-12-19', 'food', -5000, 'target', false, -5000, 5000, 12000],
       ['2026-12-25', 'Pay', 300000, 'scheduled', false, null, null, 312000],
-      // December's share of the car, a yearly target, was for the 15th, before there was money for it. So it goes now.
       ['2026-12-25', 'car', -137100, 'saving', true, null, null, 174900],
       ['2026-12-26', 'food', -5000, 'target', false, -5000, 5000, 169900],
       ['2026-12-28', 'Netflix', -1000, 'scheduled', false, null, null, 168900],
       ['2027-01-01', 'Rent', -150000, 'scheduled', false, null, null, 18900],
-      // What food had left over from December.
       ['2027-01-02', 'food', -5000, 'target', false, -5000, 5000, 13900],
       ['2027-01-09', 'food', -5000, 'target', false, -5000, 5000, 8900],
       ['2027-01-10', 'Gym', -3000, 'scheduled', false, null, null, 5900],
-      // December's pay went on January's bills, then on December's share of the car, until it ran out. The £4,000 falling due isn't listed.
       ['2027-01-15', 'car', 0, 'saving', false, -262900, 0, 5900],
       ['2027-01-16', 'food', 0, 'target', false, -5000, 0, 5900],
       ['2027-01-23', 'food', 0, 'target', false, -5000, 0, 5900],
@@ -121,13 +115,11 @@ describe('forecast', () => {
         opening: 168900,
         income: 300000,
         bills: -290000,
-        // £1,419 for the car, once January's pay has made some of it up, and £100 for food.
         unfunded: 151900,
         alreadySpent: 0,
         closing: 178900,
         setAside: 121000,
         lowest: { date: '2027-01-10', balance: 5900, setAside: 137100 },
-        // Without what happened last month, only later months say how their lowest point moved.
         growth: -6100,
       },
     ]);
@@ -136,14 +128,12 @@ describe('forecast', () => {
   });
 
   it('says how far each month’s lowest point is above the month before’s, counting the days already gone', () => {
-    // £500 came in on 10 November and £150 on 10 December, so before then there was less.
     const built = run({
       recent: [
         { date: '2026-11-10', amount: 50000 },
         { date: '2026-12-10', amount: 15000 },
       ],
     });
-    // December was lowest on the 1st, before today, at £50; January at £59.
     expect(built.months.map((month) => month.growth)).toEqual([50000, 900]);
     expect(built.months[0]?.lowest).toEqual({ date: '2026-12-01', balance: 5000, setAside: 0 });
   });
@@ -157,7 +147,6 @@ describe('forecast', () => {
   });
 
   describe('saving for something a year away', () => {
-    // Paid £3,000 a month, £1,300 of it rent, saving £20,000 for next December.
     const saving = (fields: { rent?: number; saved?: boolean; bill?: number } = {}) =>
       forecast({
         today: '2026-12-21',
@@ -194,7 +183,6 @@ describe('forecast', () => {
 
     it('puts it away a month at a time, and never lists the £20,000', () => {
       const months = saving().months;
-      // Without the target, £1,700 a month is left to build up; with it, only what it doesn't take.
       expect(
         saving({ saved: false })
           .months.slice(1)
@@ -220,7 +208,6 @@ describe('forecast', () => {
   describe('says how much of a target is missing because of spending', () => {
     type Target = BudgetInput['targets'][number];
     const weekly: Partial<Target> = { amount: 4000, kind: 'weekly', dueDate: '2026-12-05', unit: 'week' };
-    /** One category, with `assigned` and `spent` given by month, and nothing else to assign. */
     const spending = (
       target: Partial<Target>,
       assigned: Record<string, number>,
@@ -307,7 +294,6 @@ describe('forecast', () => {
       ['2026-12-20', 'B'],
       ['2026-12-21', 'Gift'],
     ]);
-    // There's nothing on hand for them.
     expect(bare.months[0]).toMatchObject({ unfunded: 200, closing: -100 });
   });
 
@@ -325,15 +311,12 @@ describe('forecast', () => {
         .events.filter((event) => event.kind === 'target')
         .map((event) => event.date);
     const all = ['2026-12-31', '2027-01-31', '2027-02-28'];
-    // Over before this month, or with no date to go by.
     expect(spends(food({ frequency: 'once', anchorDate: '2026-10-05' }), ['2026-10-05'])).toEqual(all);
     expect(spends(food({ anchorDate: '2026-01-05', query: 'date <= 2026-11-30' }), ['2026-11-05'])).toEqual(all);
     expect(spends(food({}))).toEqual(all);
-    // One this month, paid or late, or next month.
     expect(spends(food({ frequency: 'once', anchorDate: '2026-12-05' }), ['2026-12-05'])).toEqual(all.slice(1));
     expect(spends(food({ frequency: 'once', anchorDate: '2026-11-28' }))).toEqual(all.slice(1));
     expect(spends(food({ frequency: 'once', anchorDate: '2027-01-05' }))).toEqual(all.slice(2));
-    // Still going, even if the next is after the forecast ends.
     expect(spends(food({ anchorDate: '2026-12-20' }))).toEqual([]);
     expect(spends(food({ frequency: 'yearly', anchorDate: '2026-06-20' }), ['2026-06-20'])).toEqual([]);
     expect(spends(food({ frequency: 'once', anchorDate: '2028-06-20' }))).toEqual([]);
@@ -390,7 +373,6 @@ describe('forecast, playing the budget forward', () => {
         opening: 10000,
         recurring: [rent],
         matches,
-        // £100 left to share out: food's, unless rent still needs it.
         budget: setup({ categories: ['rent', 'food'], targets: [{ categoryId: 'food', month: '2026-12', amount: 10000 }], income: 10000 }),
       }).events.map((event) => [event.name, event.amount]);
     expect(events([{ recurringId: 'Rent', date: '2026-12-16' }])).toEqual([['food', -10000]]);
@@ -419,7 +401,6 @@ describe('forecast, playing the budget forward', () => {
     const result = forecast({
       today: '2026-12-17',
       months: 0,
-      // £50 less than the £400 set aside between them.
       opening: 35000,
       recurring: [],
       matches: [],
@@ -451,12 +432,10 @@ describe('forecast, playing the budget forward', () => {
         income: 15000,
       }),
     });
-    // November's lowest was £400, with £100 set aside.
     expect(result.months[0]).toMatchObject({ lowest: { date: '2026-12-20', balance: 35000, setAside: 15000 }, growth: -5000 });
   });
 
   describe('as a ledger', () => {
-    /** £1,000 on Tuesday 15 December: £20 on Wednesdays, a £10 bill, £40 on the 25th, and £233 saved up for by September. */
     const example = (fields: Partial<Parameters<typeof forecast>[0]> & { toAssign?: number } = {}) => {
       const { toAssign = 100000, ...rest } = fields;
       const target = (categoryId: string, more: Partial<Target>): Target => ({
@@ -513,7 +492,6 @@ describe('forecast, playing the budget forward', () => {
         ['2026-12-29', 'f', -2330, 292670],
         ['2026-12-30', 'x', -2000, 290670],
       ]);
-      // The share was made up within the month, so only the £40 went unfunded.
       expect(example({ toAssign: 5000 }).months[0]?.unfunded).toBe(4000);
     });
 
@@ -537,9 +515,7 @@ describe('forecast, playing the budget forward', () => {
       expect(later.months[0]?.opening).toBe(on('2027-01-09').balance);
       expect(later.events).toEqual(whole.events.filter((event) => event.date >= '2027-01-10' && event.date <= '2027-02-20'));
       expect(later.months.map((month) => month.month)).toEqual(['2027-01', '2027-02']);
-      // February isn't over by the 20th, so its lowest could be to come.
       expect(later.months.map((month) => month.growth)).toEqual([whole.months[1]?.growth, null]);
-      // Days that have gone aren't forecast.
       expect(example({ between: { from: '2026-11-01', to: '2026-12-20' } })).toMatchObject({ from: '2026-12-15', to: '2026-12-20' });
       expect(example({ between: { from: '2026-11-01', to: '2026-11-20' } })).toMatchObject({ from: '2026-12-15', to: '2026-12-15' });
     });
@@ -568,7 +544,6 @@ describe('forecast, playing the budget forward', () => {
       const result = paying({});
       expect([result.opening, result.setAside]).toEqual([100000, 55000]);
       expect(lines(result)).toEqual([['2026-12-15', 'Bill', -5000, 55000, 40000]]);
-      // The same if the share's day comes first, as it's kept for the bill.
       expect(lines(paying({ anchorDate: '2026-12-28' }))).toEqual([['2026-12-28', 'Bill', -5000, 55000, 40000]]);
       expect(paying({ anchorDate: '2026-12-28' }, { today: '2026-12-22' }).setAside).toBe(55000);
     });
@@ -675,12 +650,10 @@ describe('forecast, playing the budget forward', () => {
       expect(over.balances).toBe(false);
       expect(over.gaps[0]).toMatchObject({ name: 'food', kind: 'target' });
       expect(over.gaps.at(-1)?.date.slice(0, 7)).toBe('2027-12');
-      // Looking further ahead changes nothing.
       expect(funding([pay, rent(80000)], [food(30000)], { months: 24 })).toEqual(over);
     });
 
     it('only when the lowest on hand each month isn’t falling over the twelve whole months after this one', () => {
-      // Nothing goes short, as there's plenty to start with.
       const spending = (amount: number, more: RecurringTransaction[] = []) =>
         funding([pay, schedule({ id: 'Loan', amount: -amount, anchorDate: '2026-12-28' }), ...more], [], { opening: 5000000 });
       expect(spending(110000)).toMatchObject({
@@ -689,17 +662,14 @@ describe('forecast, playing the budget forward', () => {
         trend: { from: '2027-01', to: '2027-12', start: 4980000, end: 4870000, perMonth: -10000 },
       });
       expect(spending(90000)).toMatchObject({ balances: true, trend: { start: 5010000, end: 5120000, perMonth: 10000 } });
-      // Within 50p a month either way is flat.
       for (const amount of [100000, 100040, 99960]) expect(spending(amount)).toMatchObject({ balances: true, trend: { perMonth: 0 } });
       expect(spending(100060)).toMatchObject({ balances: false, trend: { perMonth: -100 } });
-      // A big payment this month isn't a trend, but one partway through the year tips it.
       const once = (anchorDate: string) => [schedule({ id: 'Roof', amount: -200000, anchorDate, frequency: 'once' })];
       expect(spending(100000, once('2026-12-20'))).toMatchObject({ balances: true, trend: { perMonth: 0 } });
       expect(spending(100000, once('2027-06-20')).trend.perMonth).toBeLessThan(0);
     });
 
     it('but not when a bill’s category doesn’t have enough for it on the day', () => {
-      // Pay comes on the 22nd, but £200 is all there is for this one on the 18th.
       expect(funding([pay, { ...rent(50000, '2026-12-18'), frequency: 'once' }]).gaps).toEqual([
         { date: '2026-12-18', name: 'Rent', kind: 'scheduled', short: 30000 },
       ]);

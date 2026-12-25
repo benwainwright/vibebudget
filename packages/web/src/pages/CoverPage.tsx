@@ -12,23 +12,19 @@ import { useBudget, useDashboard, useOptimistic } from '../queries.ts';
 import { moveInBudget } from './BudgetPage.tsx';
 import { Muted } from '../ui.tsx';
 
-/** Whether what a category has left still pays its bills this pay period, paid soonest first. */
 export function billsLeft(left: Minor, due: BillsDue | undefined) {
   if (!due) return null;
   const short = due.needed - Math.max(left, 0);
-  // Paid soonest first, so the first bill the money left can't reach is the one at risk.
   let paid = Math.max(left, 0);
   const atRisk = due.payments.find((payment) => (paid -= -(payment.amount as Minor)) < 0);
   return { needed: due.needed, spare: left - due.needed, short, atRisk };
 }
 
-/** What taking money from a category does to the bills it still has to pay this pay period. */
 export function billRisk(available: Minor, taking: Minor, due: BillsDue | undefined) {
   const risk = billsLeft(available - Math.min(taking, available), due);
   return risk && { ...risk, spare: available - risk.needed };
 }
 
-/** Under a category you could take from or spend in: whether its bills would still be covered. */
 export function RiskNote({ risk }: { risk: NonNullable<ReturnType<typeof billRisk>> }) {
   if (risk.atRisk) {
     return (
@@ -45,13 +41,11 @@ export function RiskNote({ risk }: { risk: NonNullable<ReturnType<typeof billRis
   );
 }
 
-/** The month a panel is for: the one its address names, as the budget's links do, or this one. */
 export function usePanelMonth() {
   const named = useSearchParams()[0].get('month');
   return { month: named ?? currentMonth(), fromBudget: named !== null };
 }
 
-/** Moves a month's assigned money from one category to another, either of which can be Ready to Assign. */
 export function useMoveMoney(month: string) {
   return useOptimistic({
     mutationFn: (input: { fromCategoryId: string; toCategoryId: string; amount: Minor }) =>
@@ -61,11 +55,6 @@ export function useMoveMoney(month: string) {
   });
 }
 
-/**
- * Slides in over the home page or the budget, for covering a category that
- * has spent more than it had, or can't pay the bills still to come this pay
- * period: tap where the money comes from and it moves.
- */
 export function CoverPage() {
   const { categoryId = '' } = useParams();
   const { month, fromBudget } = usePanelMonth();
@@ -81,15 +70,12 @@ export function CoverPage() {
     </SlideIn>
   );
   if (budget.error) return slideIn('Cover', <Alert type="error" title={budget.error.message} />);
-  // Bills are for this pay period, so they say nothing about other months.
   const now = month === currentMonth();
-  // Waits for the bills too, as they decide the order, which mustn't change just as you tap.
   if (!budget.data || (now && dashboard.isPending)) return slideIn('Cover', <Skeleton active />);
   const lines = budget.data.groups.flatMap((group) => group.categories);
   const line = lines.find((candidate) => candidate.id === categoryId);
   if (!line) return slideIn('Cover', <Alert type="warning" title="That category no longer exists." />);
 
-  // Bills still to pay this period, which the dashboard knows; the rest comes from the budget, so it follows each move at once.
   const known = now ? dashboard.data : undefined;
   const bills = known?.billsAtRisk.find((risk) => risk.categoryId === categoryId)?.needed ?? 0;
   const dueIn = new Map(known?.billsDue.map((due) => [due.categoryId, due]));
@@ -113,7 +99,6 @@ export function CoverPage() {
       return { rank: group === lineGroup ? 0 : choices.some((choice) => choice.warn) ? 2 : 1, choices };
     }),
   ]
-    // Its own group first, and those where taking the money would put a bill at risk last.
     .sort((a, b) => a.rank - b.rank)
     .flatMap((group) => group.choices);
 
@@ -122,7 +107,6 @@ export function CoverPage() {
     move.mutate({ fromCategoryId: source.id, toCategoryId: categoryId, amount: moved });
     notifySuccess(`Moved ${money(moved)} from ${source.name} to ${line.name}`);
     setText(null);
-    // Covered: back to the page it was opened from, where the warning has gone.
     if (moved >= short) panel.onClose();
   };
 

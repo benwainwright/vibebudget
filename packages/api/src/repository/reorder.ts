@@ -12,7 +12,6 @@ const TABLE_NAMES = new Map<OrderedTable, string>([
   [schema.categories, 'Category'],
 ]);
 
-/** Puts a table's rows in the order given. Rows left out keep their place after the listed ones. */
 export async function reorder(db: Database, table: OrderedTable, ids: readonly string[]): Promise<void> {
   const rows = await db.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
   const known = rows.map((row) => row.id);

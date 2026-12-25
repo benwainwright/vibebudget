@@ -30,13 +30,6 @@ async function resetAssigned({ repository, now }: BudgetWriter, month: Month): P
   await repository.history.recordBudgetMove(month, 'reset assigned', changes, now());
 }
 
-/**
- * Leaves every category with exactly nothing available: what it hasn't
- * spent goes back to Ready to Assign, and what it overspent comes out of
- * it, even if that takes Ready to Assign below nothing. Leftovers from
- * earlier months come back too, so a category can end up with less than
- * nothing assigned.
- */
 async function resetAvailable(writer: BudgetWriter, month: Month): Promise<void> {
   const { repository, now } = writer;
   const lines = linesOf(await readBudget(writer, month)).filter((line) => line.available !== 0);
@@ -45,7 +38,6 @@ async function resetAvailable(writer: BudgetWriter, month: Month): Promise<void>
   await repository.history.recordBudgetMove(month, 'reset available', changes, now());
 }
 
-/** Money a move can come from, by its name; undefined for a category that isn't there, which the move itself refuses. */
 function sourceOfMove(budget: BudgetMonth, categoryId: string): { name: string; available: Minor } | undefined {
   if (categoryId === INCOME_CATEGORY_ID) return { name: 'Ready to Assign', available: budget.readyToAssign };
   return linesOf(budget).find((line) => line.id === categoryId);
@@ -66,7 +58,6 @@ async function moveMoney(writer: BudgetWriter, month: Month, move: MoneyMove): P
   await repository.history.recordBudgetMove(month, 'move', sides, now());
 }
 
-/** Moving a month's money between categories, and back to Ready to Assign. */
 export function moveRoutes(context: AppContext) {
   return new Hono()
     .post('/budget/:month/reset', zValidator('param', monthParam), async (c) => {

@@ -6,13 +6,11 @@ import type { AutoBudgetRunRecord } from './queries.ts';
 type Outcome = NonNullable<AutoBudgetRunRecord['outcome']>;
 type Step = Outcome['steps'][number];
 
-/** "Mon 21 Dec, 11:49", in this device's time. */
 export const formatRunTime = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
     new Date(iso),
   );
 
-/** "15 Dec 2026" without the year, for dates close by. */
 const day = (date: string) => formatDate(date).replace(/ \d{4}$/, '');
 
 const VIA = {
@@ -22,7 +20,6 @@ const VIA = {
   'daily sync': 'at the daily sync',
 } as const;
 
-/** What set a run off, such as "ACME Payroll paid in £2,500.00 as it arrived". */
 export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
   if (trigger.kind === 'manual') return 'You pressed Auto budget';
   if (trigger.kind === 'overfunded') {
@@ -43,7 +40,6 @@ export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
   return `${what} ${VIA[trigger.via]}`;
 }
 
-/** One line saying how a run went. */
 export function headline(run: AutoBudgetRunRecord): string {
   if (run.status === 'running') return 'Auto budget is running';
   if (run.status === 'failed' || !run.outcome) return 'Auto budget didn’t finish';
@@ -53,11 +49,9 @@ export function headline(run: AutoBudgetRunRecord): string {
   return freed > 0 ? `Auto budget put ${money(freed)} back in Ready to Assign` : 'Auto budget had nothing to assign';
 }
 
-/** What a run took back from overfunded categories. */
 const takenBack = (outcome: Outcome) =>
   outcome.steps.reduce((total, step) => total - (step.reason.kind === 'overfunded' ? step.amount : 0), 0);
 
-/** What a finished run did overall. */
 export function summary(outcome: Outcome): string {
   const freed = takenBack(outcome);
   const { available, assigned, left } = outcome;
@@ -71,18 +65,14 @@ export function summary(outcome: Outcome): string {
 
 type Kind = Step['reason']['kind'];
 
-/** One kind of step auto budget took, for one month, with the categories it gave money to or took it from. */
 export interface Section {
   key: string;
   kind: Kind;
   title: string;
-  /** Why it takes this step, said once for every category under it. */
   why: string;
   rows: {
     step: Step;
-    /** What the category was short of: the overspending, the payment or the target. */
     short: number;
-    /** What it was for, such as "Council Tax, £145.00 due 23 Dec". */
     detail: string;
   }[];
 }
@@ -97,15 +87,12 @@ const WHY: Record<Kind | 'savings', string> = {
   savings: 'Then targets due in a later month get the month’s share of what they still need.',
 };
 
-/** Whether a target can fall due more than once in a month, as a weekly one does. */
 const comesRoundInMonth = (rule: TargetRule) => isShortTarget(rule) && rule.unit !== 'month';
 
 const datesIn = (rule: TargetRule, month: Month): IsoDate[] => targetDates(rule, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1));
 
-/** More dates than this in a month are counted rather than listed. */
 const MOST_DATES = 5;
 
-/** A weekly target as what it needs for the whole month, such as "£40.00 by the 1st of each month, due on 5th, 12th, 19th, 26th of December". */
 function describeMonth(rule: TargetRule, month: Month): string {
   const dates = datesIn(rule, month);
   const name = formatMonth(month).replace(/ \d{4}$/, '');
@@ -116,10 +103,6 @@ function describeMonth(rule: TargetRule, month: Month): string {
   return `${money(rule.amount * dates.length)} by the 1st of each month, due ${due}`;
 }
 
-/**
- * Auto budget funds a weekly target a week at a time. This joins those steps
- * into one for the category's whole month, where it got its first.
- */
 function joinWeeks(steps: Step[]): Step[] {
   const joined = new Map<string, Step>();
   steps.forEach((step, index) => {
@@ -176,25 +159,15 @@ function row(step: Step): Section['rows'][number] {
 
 const ORDER = { payment: 1, target: 2, savings: 3 };
 
-/** A step's kind, telling targets due in a later month (being saved up for), or snoozed, from those due in the step's own. */
 const groupOf = ({ month, reason }: Step) =>
   reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month).length === 0) ? 'savings' : reason.kind;
 
-/**
- * The steps grouped as auto budget takes them: money taken back from
- * overfunded categories, overspending covered, then for each month its
- * scheduled payments, the targets due in it and those being saved up for.
- * Within each, categories are in the order they got their money, with a
- * weekly target's weeks in one row.
- */
 export function sections(steps: Step[]): Section[] {
-  // Before any month, which starts with its year.
   const rank = (step: Step) => {
     const group = groupOf(step);
     return group === 'overfunded' ? '0' : group === 'overspend' ? '1' : `${step.month}${String(ORDER[group])}`;
   };
   const found: Section[] = [];
-  // A stable sort keeps the order they were taken in within each section.
   for (const step of joinWeeks(steps).sort((a, b) => rank(a).localeCompare(rank(b)))) {
     const group = groupOf(step);
     const key = rank(step);
@@ -216,6 +189,5 @@ export function sections(steps: Step[]): Section[] {
   return found;
 }
 
-/** The pay periods a run planned, such as "15 Dec to 27 Dec, then 28 Dec to 27 Jan". */
 export const periodsText = (periods: Outcome['periods']) =>
   periods.map((period) => `${day(period.start)} to ${day(period.end)}`).join(', then ');

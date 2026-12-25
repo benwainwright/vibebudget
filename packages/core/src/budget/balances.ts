@@ -2,14 +2,10 @@ import type { Minor } from '../money.ts';
 import type { Month } from '../month.ts';
 import type { Ledger } from './ledger.ts';
 
-/** How a month ends: what each category has, and what there is to assign. */
 interface MonthEnd {
   available: ReadonlyMap<string, Minor>;
-  /** What the categories overspent by, as a negative amount. */
   overspend: Minor;
-  /** Everything overspent in the months before, as a negative amount. */
   overspendBefore: Minor;
-  /** Income so far less what's been assigned, before any overspending comes out of it. */
   unspent: Minor;
 }
 
@@ -34,11 +30,8 @@ function nextMonthEnd(ledger: Ledger, month: Month, previous: MonthEnd): MonthEn
   };
 }
 
-/** What a budget month shows, worked out by walking through every month before it. */
 export interface MonthBalances {
-  /** What each category has in the month. */
   available: ReadonlyMap<string, Minor>;
-  /** What each category had going into the month today is in. */
   opening: ReadonlyMap<string, Minor>;
   readyToAssign: Minor;
   overspentLastMonth: Minor;

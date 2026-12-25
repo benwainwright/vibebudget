@@ -75,7 +75,6 @@ describe('lists, order and the newer fields', () => {
     expect(check('payee.tag = cafe')).toBe(false);
     expect(check('payee.tag = cafe', { splits: [{ categoryId: 'fun', payee: 'Cafe' }] })).toBe(true);
     expect(check('payee.tag != shop', { payee: 'Nowhere' })).toBe(true);
-    // Without tags to hand, no payee has any.
     expect(matches('payee.tag = shop')).toBe(false);
   });
 
@@ -128,7 +127,6 @@ describe('lists, order and the newer fields', () => {
   it('orders by a column, either way, after the query or on its own', () => {
     expect(parseQuery('payee ~ x order by amount desc')).toMatchObject({ ok: true, order: { field: 'amount', direction: 'desc' } });
     expect(parseQuery('order by Payee')).toEqual({ ok: true, query: null, order: { field: 'payee', direction: 'asc' } });
-    // Order on its own is just a word.
     expect(query('order')).toEqual({ type: 'text', value: 'order' });
     expect(error('order by memo')?.message).toBe('Expected date, account, payee, category, amount to order by');
     expect(error('order by')?.message).toBe('Expected date, account, payee, category, amount to order by');

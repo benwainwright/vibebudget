@@ -71,7 +71,6 @@ describe('a pot whose money counts as spent', () => {
     const { user } = renderApp('/pots/acc-1/p1');
     const sent = () => api.sent('PUT', '/api/accounts/round-ups/spent-on').map((request) => request.body);
     const on = await screen.findByLabelText('Money put in here is spent');
-    // On without a category, nothing is saved; off again, there's nothing to undo.
     await user.click(on);
     expect(await screen.findByLabelText('Spent on')).toBeInTheDocument();
     await user.click(on);

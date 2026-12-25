@@ -77,7 +77,6 @@ describe('targets on the budget and in auto budget', () => {
       ['fuel', 2000, '2026-12-17'],
       ['food', 4600, '2026-12-19'],
       ['fuel', 2000, '2026-12-24'],
-      // The money runs out before the last week's food and the holiday's share.
       ['food', 2200, '2026-12-26'],
     ]);
   });
@@ -91,7 +90,6 @@ describe('targets on the budget and in auto budget', () => {
     });
     expect(result.assignments).toEqual([
       { month: '2026-12', categoryId: 'food', amount: 4000 },
-      // December to May: a sixth.
       { month: '2026-12', categoryId: 'holiday', amount: 10000 },
     ]);
   });
@@ -100,7 +98,6 @@ describe('targets on the budget and in auto budget', () => {
     const holiday = { ...weekly('holiday', 60000, '2027-05-31'), kind: 'yearly' as const, unit: 'year' as const };
     const run = (assignments: BudgetInput['assignments']) =>
       autoBudget({ budget: { ...input([holiday]), assignments }, schedules: [], paid: new Map(), today: '2026-12-01' }).assignments;
-    // From June: £300 by November leaves £300 over December to May.
     expect(run([{ month: '2026-09', categoryId: 'holiday', amount: 30000 }])).toEqual([
       { month: '2026-12', categoryId: 'holiday', amount: 5000 },
     ]);
@@ -116,7 +113,6 @@ describe('snoozing a target', () => {
     autoBudget({ budget, schedules, paid: new Map(), today: '2026-12-01' });
 
   it('asks a longer target for nothing that month, and more of the months after', () => {
-    // £600 from December to May, with January snoozed after December had its £100.
     const budget: BudgetInput = {
       ...input([holiday]),
       assignments: [{ month: '2026-12', categoryId: 'holiday', amount: 10000 }],
@@ -127,18 +123,14 @@ describe('snoozing a target', () => {
       targetSnoozed: true,
       targetProgress: { saved: 10000, total: 60000, steps: 5, step: 1, due: 10000 },
     });
-    // £500 left over four months, not five; having found it isn't behind.
     expect(line(budget, '2027-02', 'holiday')).toMatchObject({ target: 12500, targetSnoozed: false, targetProgress: { due: 22500 } });
-    // Refilling, it goes by what's there.
     expect(line({ ...budget, targets: [{ ...holiday, mode: 'refill' }] }, '2027-02', 'holiday').target).toBe(12500);
   });
 
   it('spreads a longer target around a month snoozed ahead of time', () => {
     const budget = { ...input([holiday]), snoozes: [{ categoryId: 'holiday', month: '2027-02' }] };
     expect(line(budget, '2026-12', 'holiday')).toMatchObject({ target: 12000, targetProgress: { steps: 5, step: 1, due: 12000 } });
-    // Another category's snooze changes nothing.
     expect(line({ ...budget, snoozes: [{ categoryId: 'food', month: '2027-02' }] }, '2026-12', 'holiday').target).toBe(10000);
-    // Snoozed throughout, it never asks.
     const once = rule({ repeat: false, dueDate: '2026-12-20' });
     expect(targetMonth(once, '2026-12', '2026-12', { ...nothing, snoozedIn: () => true })).toEqual({
       need: 0,
@@ -170,13 +162,11 @@ describe('snoozing a target', () => {
         reason: expect.objectContaining({ kind: 'payment', name: 'MOT' }) as unknown,
       }),
     ]);
-    // What was assigned before snoozing stays where it is.
     const assignments = [{ month: '2026-12', categoryId: 'food', amount: 3000 }];
     expect(run({ ...input(targets), snoozes, assignments }).steps).toEqual([]);
   });
 
   it('gives a snoozed target back what re-budgeting took out of it, and no more', () => {
-    // £300 saved by November, then all put back in Ready to Assign in December.
     const budget = (categoryId: string, target: CategoryTarget): BudgetInput => ({
       ...input([target]),
       assignments: [

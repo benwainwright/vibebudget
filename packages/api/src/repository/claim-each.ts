@@ -1,10 +1,8 @@
-/** One of those that arrived, and the one already waiting that it turned out to be. */
 export interface Claim<Arrival, Waiting> {
   transaction: Arrival;
   row: Waiting;
 }
 
-/** Pairs each that arrived with one that waits for it, none of them twice, and says which are left. */
 export function claimEach<Arrival, Waiting>(
   arrived: readonly Arrival[],
   waiting: readonly Waiting[],

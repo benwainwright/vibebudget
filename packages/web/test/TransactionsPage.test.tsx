@@ -114,10 +114,8 @@ describe('a transaction’s payee', () => {
     await waitFor(() => {
       const query = api.sent('GET', '/api/transactions').at(-1)?.query;
       expect(query?.get('q')).toBe('payee = Landlord');
-      // Still in the account shown.
       expect(query?.get('accountId')).toBe('acc-1');
     });
-    // Again changes nothing.
     await user.click(await screen.findByRole('button', { name: 'Show only Landlord' }));
     expect(search()).toHaveValue('payee = Landlord');
     await user.click(await screen.findByRole('button', { name: 'Show only Employer' }));
@@ -130,7 +128,6 @@ describe('a transaction’s payee', () => {
     start();
     const { user } = renderApp('/transactions?accountId=acc-1');
     const pending = await screen.findByTestId('pending-Coffee Cart');
-    // Not on the Payees page until it settles.
     expect(within(pending).queryByRole('link', { name: 'Open Coffee Cart in Payees' })).toBeNull();
     await user.click(within(pending).getByText('Pending'));
     await waitFor(() => {
@@ -141,7 +138,6 @@ describe('a transaction’s payee', () => {
   it('leaves a pending payment’s balance as the account’s after it, whatever rows are listed', async () => {
     setup({
       'GET /api/accounts': [account({ balance: 50000 })],
-      // The newest that matches a search isn't the account's newest.
       'GET /api/transactions': page([{ ...transactions[0], balance: 12300 }]),
       'GET /api/pending': [coffee],
       'GET /api/payees': payees,
@@ -162,12 +158,10 @@ describe('a transaction’s payee', () => {
     expect(box).toBeChecked();
     await user.click(landlord.querySelector('.c-pick') as Element);
     expect(box).not.toBeChecked();
-    // Its own box changes it just the once.
     await user.click(box);
     expect(box).toBeChecked();
     await user.click(within(landlord).getByLabelText('Category for Landlord'));
     await user.keyboard('{Escape}');
-    // Its menu opens outside the row, but React passes on its presses.
     await user.click(within(landlord).getByRole('button', { name: 'More for Landlord' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
@@ -191,7 +185,6 @@ describe('a transaction’s payee', () => {
     });
     expect(screen.getByLabelText('Search payees')).toHaveValue('Landlord');
     expect(screen.getAllByTestId(/^payee-/).map((row) => row.dataset.testid)).toEqual(['payee-Landlord', 'payee-Landlord Lettings']);
-    // Searching again, it coming back leaves you typing.
     await user.clear(screen.getByLabelText('Search payees'));
     await user.type(screen.getByLabelText('Search payees'), 'emp');
     expect(screen.queryByTestId('payee-Landlord')).toBeNull();
@@ -252,7 +245,6 @@ describe('TransactionsPage', () => {
     const { user } = renderApp('/transactions');
     const landlord = await screen.findByTestId('transaction-Landlord');
     await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
-    // Only other accounts are offered.
     expect(screen.queryByRole('option', { name: 'Transfer: Current' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Transfer: Savings' }));
     await waitFor(() => {
@@ -349,11 +341,9 @@ describe('TransactionsPage', () => {
     const api = setup({ 'GET /api/transactions': page(many) });
     const { user } = renderApp('/transactions?accountId=all');
     expect(await screen.findByTestId('transaction-Shop 24')).toBeInTheDocument();
-    // It doesn't keep growing by itself.
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.queryByTestId('transaction-Shop 25')).not.toBeInTheDocument();
     const requests = api.sent('GET', '/api/transactions').length;
-    // Rows already loaded come first, without asking the server.
     await user.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByTestId('transaction-Shop 29')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
@@ -372,7 +362,6 @@ describe('TransactionsPage', () => {
     unmount();
     renderApp('/transactions?accountId=all');
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
-    // Other lists load alongside, so any request for the list, not only the last.
     await waitFor(() => {
       expect(api.sent('GET', '/api/transactions').some((request) => !request.query.has('accountId'))).toBe(true);
     });

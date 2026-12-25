@@ -1,6 +1,3 @@
-// Bundles the API into one ES module for the Vercel Function in /api, so the
-// function doesn't depend on the workspace's TypeScript packages at runtime.
-// Writes api/_lib/server.mjs and copies the migrations next to it.
 import { build } from 'esbuild';
 import { cp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +13,8 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
-  // Embedded Postgres is only used locally; pg-native is an optional add-on to pg.
   external: ['@electric-sql/pglite', 'pg-native'],
-  // Some bundled dependencies are CommonJS and call require().
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-  // Written to server.mjs.map; api/index.js turns on Node's sourcemap support so
-  // stack traces in the Vercel logs point at the TypeScript sources.
   sourcemap: true,
   logLevel: 'warning',
 });

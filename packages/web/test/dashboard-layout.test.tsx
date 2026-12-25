@@ -101,7 +101,6 @@ describe('the home page’s sections', () => {
     renderApp('/');
     const over = await screen.findByTestId('overspent');
     expect(over).toHaveTextContent('Eating out£25.00 over');
-    // Hidden ones too: they come out of next month's money all the same.
     expect(over).toHaveTextContent('Old£1.00 over');
     expect(within(over).getByRole('link', { name: 'Cover Eating out' })).toHaveAttribute('href', expect.stringMatching(/^\/cover\//));
     expect(within(over).queryByRole('link', { name: 'Cover it in the budget' })).not.toBeInTheDocument();
@@ -126,7 +125,6 @@ describe('the home page’s sections', () => {
     renderApp('/');
     expect(await screen.findByText('Money drops below zero on 1 Feb 2027')).toBeInTheDocument();
     expect(screen.getByText('You’d be using money set aside for longer targets from 20 Jan 2027.')).toBeInTheDocument();
-    // The budget has loaded, so the card is missing because nothing is overspent.
     expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
     expect(document.querySelector('[data-section="overspent"]')).toBeEmptyDOMElement();
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=12');
@@ -201,7 +199,6 @@ describe('the home page’s sections', () => {
     });
     expect(sectionOrder()).not.toContain('bills');
 
-    // With nothing chosen, the summary offers to choose.
     await user.click(screen.getByRole('button', { name: 'Choose categories' }));
     const drawer = await screen.findByRole('dialog', { name: 'Customise the home page' });
     const rows = () =>
@@ -210,7 +207,6 @@ describe('the home page’s sections', () => {
         .map((row) => row.getAttribute('data-testid'));
     expect(rows()[0]).toBe('section-summary');
     expect(within(drawer).getByRole('switch', { name: 'Show Bills at risk' })).not.toBeChecked();
-    // Moved with the arrow keys on its handle; the first goes no higher.
     within(drawer).getByRole('button', { name: 'Move Budget summary' }).focus();
     await user.keyboard('{ArrowUp}');
     expect(rows()[0]).toBe('section-summary');
@@ -243,12 +239,10 @@ describe('the home page’s sections', () => {
       expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ categories: ['food'] });
     });
     expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ hidden: ['forecast'] });
-    // Dragged: jsdom has no layout to drag in, so the drop is made as dnd-kit would make it.
     act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'summary' } }));
     await waitFor(() => {
       expect(rows().slice(0, 2)).toEqual(['section-forecast', 'section-summary']);
     });
-    // Dropped where it started, nothing changes.
     const saves = api.sent('PUT', '/api/settings/dashboard').length;
     act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'forecast' } }));
     expect(api.sent('PUT', '/api/settings/dashboard')).toHaveLength(saves);
@@ -258,7 +252,6 @@ describe('the home page’s sections', () => {
       expect(screen.queryByRole('dialog', { name: 'Customise the home page' })).not.toBeInTheDocument();
     });
 
-    // Opened from the header too.
     await user.click(screen.getByRole('button', { name: 'Customise' }));
     expect(await screen.findByRole('dialog', { name: 'Customise the home page' })).toBeInTheDocument();
   });

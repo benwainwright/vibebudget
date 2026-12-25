@@ -10,7 +10,6 @@ export interface CategoriesData {
   categories: Category[];
 }
 
-/** Groups or categories in the order they're listed. */
 export const sorted = <T extends { sortOrder: number }>(items: readonly T[]): T[] => [...items].sort((a, b) => a.sortOrder - b.sortOrder);
 
 const emptyLine = { assigned: 0, activity: 0, available: 0 };
@@ -24,7 +23,6 @@ const noTarget = {
   billsShort: 0,
 };
 
-/** A budget month with its groups and categories named, ordered and hidden as the category list has them. New ones have nothing in them. */
 export function arrangeBudget(budget: BudgetMonth, { groups, categories }: CategoriesData): BudgetMonth {
   const lines = new Map(budget.groups.flatMap((group) => group.categories).map((line) => [line.id, line]));
   const groupLines = new Map(budget.groups.map((group) => [group.id, group]));
@@ -51,18 +49,14 @@ export function arrangeBudget(budget: BudgetMonth, { groups, categories }: Categ
   };
 }
 
-/** Changes the category list, and every cached budget month to match, before the server answers. */
 function changeCategories(queryClient: QueryClient, change: (data: CategoriesData) => CategoriesData) {
-  // Nothing can be changed until the list has loaded.
   const data = change(queryClient.getQueryData<CategoriesData>(['categories']) as CategoriesData);
   queryClient.setQueryData<CategoriesData>(['categories'], data);
   queryClient.setQueriesData<BudgetMonth>({ queryKey: ['budget'] }, (budget) => budget && arrangeBudget(budget, data));
 }
 
-/** Changes show in the category list and the budget at once; the budget's totals are then refetched. */
 const AFFECTS = [['categories'], ['budget']];
 
-/** Every change to categories and their groups, made from the budget. */
 export function useCategoryEdits() {
   const addGroup = useOptimistic({
     mutationFn: (name: string) => unwrap(client.groups.$post({ json: { name } })),
@@ -131,7 +125,6 @@ export function useCategoryEdits() {
       changeCategories(queryClient, (data) => ({ ...data, categories: data.categories.filter((category) => category.id !== id) }));
     },
   });
-  // A category moved within its group, or into another: its new group, if it changed, then the new order of them all.
   const moveCategory = useOptimistic({
     mutationFn: async ({ id, groupId, ids }: { id: string; groupId: string | null; ids: string[] }) => {
       if (groupId) await unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId } }));
@@ -157,11 +150,6 @@ export function useCategoryEdits() {
 
 export type CategoryEdits = ReturnType<typeof useCategoryEdits>;
 
-/**
- * What to send once a category has been moved on the budget, given the
- * categories each group now shows there. Hidden ones, which the budget leaves
- * out, keep their places.
- */
 export function moveAmongShown({ groups, categories }: CategoriesData, id: string, shown: readonly Lane[]) {
   const to = laneOf(shown, id) as Lane;
   const ids = sorted(groups).flatMap((group) => {

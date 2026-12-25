@@ -66,18 +66,15 @@ describe('browser caching', () => {
     const unchanged = await get('/api/dashboard', etag);
     expect(unchanged.status).toBe(304);
     expect(await unchanged.text()).toBe('');
-    // Looking for schedules keeps its result, which changes nothing shown.
     expect((await get('/api/recurring/suggestions?scope=recent')).status).toBe(200);
     expect((await get('/api/dashboard', etag)).status).toBe(304);
 
-    // A change through the app.
     await t.call('POST', '/groups', { name: 'Bills' });
     const afterChange = await get('/api/dashboard', etag);
     expect(afterChange.status).toBe(200);
     const next = afterChange.headers.get('etag') as string;
     expect(next).not.toBe(etag);
 
-    // One made away from the app's routes, as a sync or a bank's webhook makes it.
     const account = (await t.call('POST', '/accounts', { name: 'Current', type: 'current' })).body;
     const before = (await get('/api/accounts')).headers.get('etag') as string;
     await t.repository.imports.importTransactions(account.id, [
@@ -87,7 +84,6 @@ describe('browser caching', () => {
     expect(afterImport.status).toBe(200);
     const accountsEtag = afterImport.headers.get('etag') as string;
 
-    // A new day.
     t.setNow(new Date('2026-12-15T09:00:00Z'));
     expect((await get('/api/accounts', accountsEtag)).status).toBe(200);
   });
@@ -201,7 +197,6 @@ describe('budget', () => {
     expect(budget.readyToAssign).toBe(170000);
     expect(budget.groups[0].categories[1]).toMatchObject({ assigned: 10000, activity: -4000, available: 6000 });
 
-    // Setting an assignment to zero clears it.
     await t.call('PUT', `/budget/2026-12/categories/${String(power.id)}`, { amount: 0 });
     budget = (await t.call('GET', '/budget/2026-12')).body;
     expect(budget.groups[0].categories[1]).toMatchObject({ assigned: 0, available: -4000 });
@@ -240,7 +235,6 @@ describe('budget', () => {
     ]);
     const budget = (await t.call('GET', '/budget/2026-12')).body;
     expect(budget.groups[0].categories[1].activity).toBe(-4200);
-    // Budgeting starts this month, so what came before is only part of the opening money.
     expect((await activity('2026-11')).body).toEqual([]);
     expect((await activity('2026-12', games.id)).body).toHaveLength(1);
     expect((await activity('2026-12', 'missing')).status).toBe(404);
@@ -267,7 +261,6 @@ describe('budget', () => {
     await t.call('PUT', `/budget/2027-01/categories/${String(rent.id)}`, { amount: 1000 });
     expect((await t.call('POST', '/budget/2026-12/reset')).status).toBe(200);
     expect((await t.call('GET', '/budget/2026-12')).body.assigned).toBe(0);
-    // Other months keep theirs.
     expect((await t.call('GET', '/budget/2027-01')).body.assigned).toBe(1000);
   });
 
@@ -294,12 +287,10 @@ describe('budget', () => {
     expect((await t.call('POST', '/budget/2026-12/reset-available')).status).toBe(200);
     const after = (await t.call('GET', '/budget/2026-12')).body;
     const lines = after.groups.flatMap((group: { categories: { name: string }[] }) => group.categories);
-    // Rent keeps the £300 it spent. Power gets the £20 it overspent.
     expect(lines.find((line: { name: string }) => line.name === 'Rent')).toMatchObject({ assigned: 30000, available: 0 });
     expect(lines.find((line: { name: string }) => line.name === 'Power')).toMatchObject({ assigned: 7000, available: 0 });
     expect(after.available).toBe(0);
     expect(after.readyToAssign).toBe(before.readyToAssign + 70000 - 2000);
-    // The overspending is covered, so it doesn't come out of next month as well.
     const next = (await t.call('GET', '/budget/2027-01')).body;
     expect(next).toMatchObject({ overspentLastMonth: 0, readyToAssign: after.readyToAssign });
   });
@@ -313,12 +304,10 @@ describe('budget', () => {
     await t.call('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: INCOME_CATEGORY_ID, amount: 2000 });
     budget = (await t.call('GET', '/budget/2026-12')).body;
     expect(budget.readyToAssign).toBe(297000);
-    // Nothing moves when either side doesn't exist.
     expect((await t.call('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: 'missing', amount: 100 })).status).toBe(
       404,
     );
     expect((await t.call('GET', '/budget/2026-12')).body.groups[0].categories[0].assigned).toBe(3000);
-    // Only money that's there can move.
     const tooMuch = await t.call('POST', '/budget/2026-12/move', {
       fromCategoryId: rent.id,
       toCategoryId: INCOME_CATEGORY_ID,
@@ -418,7 +407,6 @@ describe('transactions', () => {
 
     const updated = await t.call('PATCH', `/transactions/${String(created.body.id)}`, { categoryId: rent.id, memo: 'note' });
     expect(updated.body).toMatchObject({ categoryId: rent.id, memo: 'note' });
-    // A transfer needs the account the money goes to.
     const transfer = await t.call('PATCH', `/transactions/${String(created.body.id)}`, { categoryId: TRANSFER_CATEGORY_ID });
     expect(transfer.status).toBe(400);
     expect(transfer.body.error).toMatch(/account a transfer goes to/);
@@ -457,8 +445,7 @@ describe('transactions', () => {
     expect(await search('category = "Ready to Assign" and account = current and payee != "starting balance"')).toEqual(['Employer']);
     expect(await search('direction = out', `&accountId=${String(account.id)}&limit=1`)).toHaveLength(1);
     expect(await search('nothing like this')).toEqual([]);
-    expect(await search('')).toHaveLength(5); // With the starting balance.
-    // Its own order wins over the page's, and on its own it finds everything.
+    expect(await search('')).toHaveLength(5);
     expect(await search('direction = out order by amount desc', '&sort=payee&order=asc')).toEqual(['Shop', 'Power Co', 'Landlord']);
     expect(await search('order by payee')).toHaveLength(5);
     expect(await search('split = yes and payee = shop')).toEqual(['Shop']);
@@ -522,7 +509,6 @@ describe('syncing in the background, and errors', () => {
     expect((await t.app.request('/api/cron/sync')).status).toBe(403);
     expect((await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer wrong' } })).status).toBe(403);
     const response = await t.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } });
-    // With no account that has pots, the pot sync has nothing to do.
     expect(await ownersReport(response)).toEqual({ results: [], pots: { live: false, plan: null, made: [] }, webhooks: [], warned: [] });
   });
 
@@ -565,7 +551,6 @@ describe('Monzo', () => {
     await m.close();
   });
 
-  /** Signs in at Monzo's (mock) page and follows the redirect back to the app. */
   async function signInAtMonzo(link: string, query = '') {
     const url = new URL(link);
     const response = await m.monzoMock.request(`${url.pathname}${url.search}${query}`);
@@ -582,7 +567,6 @@ describe('Monzo', () => {
     const reference = callback.searchParams.get('state') as string;
     const code = callback.searchParams.get('code');
 
-    // Monzo won't share data until the app is approved in the Monzo app.
     const pending = await m.call('POST', `/bank/links/${reference}/complete`, { code });
     expect(pending).toEqual({
       status: 409,
@@ -592,7 +576,6 @@ describe('Monzo', () => {
       },
     });
     expect((await m.repository.bankLinks.getBankLink(reference)).status).toBe('pending');
-    // After approving, the same request works: the code was already exchanged.
     const completed = await m.call('POST', `/bank/links/${reference}/complete`, { code });
     expect(completed.status).toBe(200);
     return { reference, accountIds: completed.body.accountIds as string[] };
@@ -604,12 +587,10 @@ describe('Monzo', () => {
 
   it('links Monzo, imports its history and keeps its tokens encrypted', async () => {
     const { reference, accountIds } = await link();
-    // The closed account is left out.
     expect(accountIds).toHaveLength(1);
     const [account, ...pots] = (await m.call('GET', '/accounts')).body;
     expect(account).toMatchObject({
       name: 'Monzo Current Account ••1234',
-      // Without its pots; the pending coffee isn't counted yet.
       balance: 120790,
       pot: null,
       bank: {
@@ -617,8 +598,6 @@ describe('Monzo', () => {
         accessExpiresAt: '2027-03-14T12:00:00.000Z',
       },
     });
-    // Each pot is an account of its own, the money moved into it a transfer. A deleted pot nothing moved through gets none.
-    // Pots made in the same instant can come in either order.
     expect(pots.sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name))).toEqual([
       expect.objectContaining({ name: 'Bills', balance: 0, pot: { accountId: account.id, potId: 'pot_mock_bills', spentOn: null } }),
       expect.objectContaining({
@@ -646,7 +625,6 @@ describe('Monzo', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ amount: '-7.50', name: 'Cinema', date: '2026-12-15' }),
     });
-    // Access tokens last six hours.
     m.setNow(new Date('2026-12-15T19:00:00Z'));
     expect((await m.call('POST', `/accounts/${String(accountIds[0])}/sync`)).body).toEqual({ accountId: accountIds[0], imported: 1 });
   });
@@ -701,7 +679,6 @@ describe('Monzo', () => {
     expect(again.accountIds).toEqual(accountIds);
     const [account] = (await m.call('GET', '/accounts')).body;
     expect(account.bank.status).toBe('linked');
-    // Four from the bank, and the move into the holiday pot on both sides.
     expect((await m.call('GET', '/transactions')).body.items).toHaveLength(6);
   });
 

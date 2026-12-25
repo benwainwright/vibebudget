@@ -55,7 +55,6 @@ describe('scenarios', () => {
         .map(({ month, amount }) => `${month} ${String(amount)}`)
         .sort();
     expect(amounts('2027-01')).toEqual(['2026-12 100', '2027-01 200', '2027-02 100', '2027-03 300']);
-    // One of its own starts the month after, so there's nothing to go back to.
     expect(amounts('2027-02')).toEqual(['2026-12 100', '2027-01 200', '2027-03 300']);
     expect(amounts(null)).toEqual(['2026-12 100', '2027-01 200']);
     const all = laid({ targets: [{ categoryId: 'bills', until: '2027-02', ...own }] });

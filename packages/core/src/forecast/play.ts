@@ -19,10 +19,8 @@ const paidDatesBySchedule = (matches: ForecastInput['matches']): Map<string, Iso
   return new Map([...grouped].map(([id, group]) => [id, group.map(({ date }) => date)]));
 };
 
-/** Plays the budget and what's expected forward, a day at a time; see `forecast` for the rules. */
 class ForecastPlay {
   readonly ledger: ForecastLedger;
-  /** What was set aside before today. */
   readonly saved: Minor;
   private readonly standing: StandingBudget;
   private readonly expected: ExpectedQueue;
@@ -30,7 +28,6 @@ class ForecastPlay {
   private readonly ages: MoneyAges;
   private readonly paid: Map<string, IsoDate[]>;
   private readonly spentEarly: Map<string, Minor>;
-  /** What this month's shares have been short so far. */
   private readonly missed = new Map<string, Minor>();
 
   constructor(
@@ -69,7 +66,6 @@ class ForecastPlay {
     else this.settleTarget(item);
   }
 
-  /** Shares out Ready to Assign. Shares of longer targets whose day has gone are put away at once. */
   private shareOut(date: IsoDate): void {
     const { recurring } = this.input;
     const { assignments } = autoBudget({ budget: this.standing.budget, schedules: recurring, paid: this.paid, today: date });
@@ -106,11 +102,9 @@ class ForecastPlay {
         paidParts.flatMap((part) => part.spent),
       );
     }
-    // Once the day's money is all in, it's shared out.
     if (item.amount > 0 && !this.expected.hasMoreMoneyInOn(date)) this.shareOut(date);
   }
 
-  /** Pays one part of a scheduled payment, saying how much came from what's put away and how much there wasn't. */
   private payPart(date: IsoDate, { categoryId, amount }: Planned['parts'][number]): { held: Minor; short: Minor; spent: Spent[] } {
     if (amount >= 0 || categoryId === null) {
       this.standing.spend(date, categoryId ?? (amount > 0 ? INCOME_CATEGORY_ID : null), amount);
@@ -125,7 +119,6 @@ class ForecastPlay {
     return { held, short: line ? Math.max(-amount - available, 0) : 0, spent: [spent] };
   }
 
-  /** Spends what was put away for a longer target. The last share went first, on the same day. */
   private settleFinal(item: Planned): void {
     const categoryId = item.categoryId as string;
     const used = Math.min(this.putAway.in(categoryId), -item.amount);
@@ -165,7 +158,6 @@ class ForecastPlay {
     ]);
   }
 
-  /** How much of what a target is missing had been spent before today, which only this month's can have been. */
   private takeSpentEarly(date: IsoDate, categoryId: string, missing: Minor): Minor {
     if (monthOf(date) !== monthOf(this.input.today)) return 0;
     const early = this.spentEarly.get(categoryId) as Minor;
@@ -174,12 +166,10 @@ class ForecastPlay {
     return alreadySpent;
   }
 
-  /** Every category with a target is in the budget, in its group. */
   private lineOf({ date, categoryId }: Planned): BudgetCategoryLine {
     return this.standing.linesIn(monthOf(date)).get(categoryId as string) as BudgetCategoryLine;
   }
 
-  /** Takes money that's on hand in a category, the oldest first, for a payment on a day. */
   private takeOnHand(date: IsoDate, categoryId: string, amount: Minor): Spent {
     const onHand = this.standing.availableOn(date, categoryId) - this.putAway.in(categoryId);
     return this.ages.spend(categoryId, date, amount, onHand);
@@ -189,13 +179,10 @@ class ForecastPlay {
 export interface PlayedForecast {
   events: ForecastEvent[];
   days: ForecastDay[];
-  /** What was already set aside before today. */
   saved: Minor;
-  /** What was on hand each day before today. */
   past: ForecastDay[];
 }
 
-/** The ledger from today to `to`, what's on hand each day, and what was already set aside before it. */
 export function playForward(input: ForecastInput, to: IsoDate): PlayedForecast {
   const play = new ForecastPlay(input, planUntil(input, to));
   const past = pastDays(input, play.saved, longHeld(input.budget, addMonths(monthOf(input.today), -1)));

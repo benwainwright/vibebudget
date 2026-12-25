@@ -17,11 +17,6 @@ function initialState(reference: string | null, error: string | null, descriptio
   return { status: 'working' };
 }
 
-/**
- * Monzo sends the browser back here once you've signed in, with
- * ?state=...&code=... (or ?error=...). It then also wants you to approve
- * access in its app, so the page waits for you to do that and press Continue.
- */
 export function BankCallbackPage() {
   const [params] = useSearchParams();
   const reference = params.get('state');
@@ -51,7 +46,6 @@ export function BankCallbackPage() {
   );
 
   useEffect(() => {
-    // Only complete the link once, even when React runs effects twice in development.
     if (!reference || error || started.current) return;
     started.current = true;
     complete(reference);

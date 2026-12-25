@@ -2,8 +2,6 @@ import { devices, expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// What's done from the home page on a phone: giving transactions a category
-// one after another, and every page fitting across the screen.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -42,7 +40,6 @@ test('puts a transaction in a category from the home page, saying what each woul
   await expect(categorise.item).toContainText('-£12.00');
   await expect(categorise.item).toContainText('of 3');
   await expect(categorise.choice('Fun')).toHaveAccessibleDescription('Would be £2.00 overspent');
-  // Money going out is never income.
   await expect(categorise.choice('Ready to Assign')).toHaveCount(0);
   await categorise.search.fill('fu');
   await expect(categorise.choice('Groceries')).toHaveCount(0);
@@ -52,7 +49,6 @@ test('puts a transaction in a category from the home page, saying what each woul
 
 test('goes on to the next, skipping one, until every transaction has a category', async () => {
   const { home, categorise, page } = app;
-  // Straight on to one of the two left, whichever it is, with the search emptied.
   const next = categorise.panel(/^Categorise (Bakery|Birthday money)$/);
   await expect(next).toBeVisible();
   await expect(categorise.item).toContainText('of 2');
@@ -102,7 +98,6 @@ test('counts what was categorised in the budget', async () => {
   await budget.goto();
   await expect(budget.available('Fun')).toHaveText('-£2.00');
   await expect(budget.available('Groceries')).toHaveText('£46.00');
-  // £200 and £30 in, less the £60 assigned.
   await expect(budget.readyToAssign).toContainText('£170.00');
 });
 
@@ -130,7 +125,6 @@ test('fits every page across the screen', async () => {
   const tooWide: string[] = [];
   for (const path of pages) {
     await page.goto(path);
-    // The first heading is the app's own name; the page's comes with it.
     await expect(page.getByRole('heading').nth(1)).toBeVisible();
     await page.waitForLoadState('networkidle');
     const over = await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth');

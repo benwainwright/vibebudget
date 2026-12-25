@@ -2,7 +2,6 @@ import { BadRequestError, NotFoundError, ReconnectRequiredError } from '../error
 import type { MonzoProvider } from '../monzo/provider.ts';
 import type { LinkedAccount, Repository } from '../repository/index.ts';
 
-/** Monzo, and the accounts linked to it. Without Monzo, when no client for it is set up, there are none. */
 export class LinkedMonzo {
   constructor(
     private readonly repository: Repository,
@@ -26,7 +25,6 @@ export class LinkedMonzo {
     return account;
   }
 
-  /** The linked account behind an account with pots, and Monzo to ask about them. */
   async withPots(accountId: string): Promise<{ account: LinkedAccount; monzo: MonzoProvider }> {
     const account = await this.find(accountId);
     if (!account || !this.monzo) throw new BadRequestError('That account has no pots the app can use.');
@@ -37,7 +35,6 @@ export class LinkedMonzo {
     return (await this.repository.bankLinks.linkedAccounts()).find((candidate) => candidate.id === accountId);
   }
 
-  /** Asks Monzo something, marking the link expired if it says access has lapsed. */
   async ask<T>(linkId: string, call: () => Promise<T>): Promise<T> {
     try {
       return await call();

@@ -33,7 +33,6 @@ import {
 import { ScheduleSuggestions } from './schedules/ScheduleSuggestions.tsx';
 import { Amount, CardTitle, Muted, PageHeader, tableLabel } from '../ui.tsx';
 
-/** Adds up balances, as long as they're in one currency. */
 function total(accounts: readonly Account[]): string | null {
   const currencies = new Set(accounts.map((account) => account.currency));
   if (currencies.size !== 1) return null;
@@ -45,7 +44,6 @@ function total(accounts: readonly Account[]): string | null {
 
 function Balances() {
   const accounts = useAccounts();
-  // The pots you leave out of the sidebar are left out here too.
   const hiddenPots = new Set(usePotList().data?.hiddenPotIds);
   if (accounts.error) return <Alert type="error" title={accounts.error.message} />;
   if (!accounts.data) return <Skeleton active />;
@@ -94,7 +92,6 @@ function Balances() {
   );
 }
 
-/** One of the home page's cards. */
 function card(title: string, children: ReactNode, extra?: ReactNode) {
   return (
     <Card title={<CardTitle>{title}</CardTitle>} extra={extra}>
@@ -112,10 +109,8 @@ function AllGood({ children }: { children: string }) {
   );
 }
 
-/** How recent a payment must be for its pattern to show here; the Scheduled page finds older ones. */
 const NEW_DAYS = 14;
 
-/** Repeating payments that a recent transaction suggests need a schedule. Shows nothing when there are none. */
 function PossibleSchedules() {
   const suggestions = useScheduleSuggestions('recent');
   const since = addDays(toIsoDate(new Date()), -NEW_DAYS);
@@ -131,7 +126,6 @@ function PossibleSchedules() {
   );
 }
 
-/** Categories that have spent more than they had this month. Shows nothing when there are none. */
 function Overspent() {
   const budget = useBudget(currentMonth());
   const show = (children: ReactNode) => card('Overspent', children, <Muted small>This month</Muted>);
@@ -159,7 +153,6 @@ function Overspent() {
   );
 }
 
-/** Bills still to pay this pay period that their categories can't cover. Shows nothing when there are none. */
 function BillsAtRisk() {
   const { data } = useDashboard();
   if (!data || data.billsAtRisk.length === 0) return null;
@@ -203,7 +196,6 @@ function BillsAtRisk() {
   );
 }
 
-/** What's left in the categories chosen for it, this month. */
 function BudgetSummary({ categories, onChoose }: { categories: readonly string[]; onChoose: () => void }) {
   const budget = useBudget(currentMonth());
   if (categories.length === 0) {
@@ -240,10 +232,8 @@ function BudgetSummary({ categories, onChoose }: { categories: readonly string[]
   );
 }
 
-/** How far ahead the home page looks. */
 const FORECAST_MONTHS = 12;
 
-/** Whether the budget balances over the year ahead, and whether money runs out or bills need what's set aside for longer targets. */
 function ForecastSummary() {
   const forecast = useForecast({ months: String(FORECAST_MONTHS) });
   const link = <Link to={`/forecast?months=${String(FORECAST_MONTHS)}`}>See the forecast</Link>;
@@ -359,14 +349,11 @@ export function DashboardPage() {
             >
               Customise
             </Button>
-            {
-              // On a phone, the round button above the tabs does this.
-              screens.md !== false && (
-                <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => navigate('/add', { state: panel })}>
-                  Add transaction
-                </Button>
-              )
-            }
+            {screens.md !== false && (
+              <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => navigate('/add', { state: panel })}>
+                Add transaction
+              </Button>
+            )}
           </>
         }
       />
@@ -376,7 +363,6 @@ export function DashboardPage() {
           .filter((id) => !layout.hidden.includes(id))
           .map((id) => (
             <div key={id} className="dashboard-section" data-section={id}>
-              {/* One card that can't be drawn shows a notice, and the rest of the page still shows. */}
               <ErrorBoundary fallback={<Failed title="This card couldn’t be shown" />}>{sections[id]()}</ErrorBoundary>
             </div>
           ))}

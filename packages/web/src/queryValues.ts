@@ -2,7 +2,6 @@ import { RELATIVE_DATES, toIsoDate, type Account, type Transaction } from '@budg
 import type { ValueField } from './components/QueryInput.tsx';
 import { useAccounts, useCategories, usePayees, useRecurring, useTags } from './queries.ts';
 
-/** What a search, or a rule, can suggest for each field's value. */
 export function searchValues(
   field: ValueField,
   data: {
@@ -50,7 +49,6 @@ export function searchValues(
   }
 }
 
-/** What the query editor suggests for each field's value, from your own data and the transactions shown. */
 export function useQueryValues(rows: readonly Transaction[] = [], { rule = false } = {}): (field: ValueField) => string[] {
   const payees = usePayees();
   const categories = useCategories();
@@ -66,7 +64,6 @@ export function useQueryValues(rows: readonly Transaction[] = [], { rule = false
       schedules: schedules.data,
       rows,
     });
-    // A rule sets a category of your own, or Ready to Assign.
     return rule && field === 'category' ? values.filter((value) => !['none', 'Transfer', 'Split'].includes(value)) : values;
   };
 }

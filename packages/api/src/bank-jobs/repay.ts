@@ -5,11 +5,6 @@ import type { ImportedTransaction } from '../repository/index.ts';
 
 const movesIn = ({ made }: PotSyncResult) => made.map(({ potId, amount, status, error }) => ({ pot: potId, amount, status, error }));
 
-/**
- * Pays a payment back from its category's pot straight away. Failing doesn't
- * undo recording the payment: it's tried again when the payment settles, and
- * the daily sync brings every pot into line.
- */
 export async function repayFromPot(pots: PotSync, accountId: string, { importId, potId = null }: ImportedTransaction): Promise<void> {
   const about = { account: accountId, transaction: importId };
   try {

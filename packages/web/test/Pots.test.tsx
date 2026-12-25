@@ -71,11 +71,9 @@ describe('keeping pots when the bank can’t be reached', () => {
   it('keeps the pots from last time instead of showing none', async () => {
     const replies = [
       status(),
-      // Saying there are none all of a sudden: still the pots, and the plan, from last time.
       status({ pots: [], plan: { pots: [], transfers: [] } }),
       status({ pots: [], plan: null, error: 'Monzo timed out' }),
       status({ pots: [], plan: null, error: 'Still down' }),
-      // Another account, which really has none.
       status({ settings: { ...settings, accountId: 'acc-2' }, pots: [], plan: null }),
     ];
     const groupsReplies = [
@@ -107,7 +105,6 @@ describe('keeping pots when the bank can’t be reached', () => {
     expect(kept).toMatchObject({ pots, error: 'Monzo timed out' });
     expect((await fresh()).pots).toEqual(pots);
     expect((await fresh()).pots).toEqual([]);
-    // Not looked at again just because the window gets focus.
     expect(queries.pots()).toMatchObject({ refetchOnWindowFocus: false });
 
     const list = () => queryClient.fetchQuery({ ...queries.potList(), staleTime: 0 });
@@ -129,14 +126,12 @@ describe('keeping pots when the bank can’t be reached', () => {
     mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => lists.shift() });
     await new QueryClient().fetchQuery(queries.pots());
     await new QueryClient().fetchQuery(queries.potList());
-    // The next version of the app, with nothing cached.
     expect((await new QueryClient().fetchQuery(queries.pots())).pots).toEqual(pots);
     expect((await new QueryClient().fetchQuery(queries.potList())).accounts[0]?.pots).toEqual(pots);
     localStorage.clear();
   });
 });
 
-// Before the tests below: their edits leave real 10 second timers behind, which could go off in the middle of these.
 describe('syncing pots after budget changes', () => {
   const enabled = (on: boolean) => {
     const queryClient = new QueryClient();
@@ -152,7 +147,6 @@ describe('syncing pots after budget changes', () => {
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
       'GET /api/pots': () => status({ settings: { ...settings, enabled: switchedOn } }),
     });
-    // Asks the server, as the pots may not have been read yet.
     schedulePotSync(new QueryClient());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
@@ -166,7 +160,6 @@ describe('syncing pots after budget changes', () => {
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
 
-    // A write still on its way holds the sync back until it finishes.
     let finish = () => {};
     const pending = on
       .getMutationCache()
@@ -177,7 +170,6 @@ describe('syncing pots after budget changes', () => {
     finish();
     await pending;
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
-    // Fresh pot status is read and the moves are shown before any money moves.
     expect(api.sent('GET', '/api/pots')).toHaveLength(2);
     expect(show).toHaveBeenCalledTimes(1);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
@@ -248,7 +240,6 @@ describe('syncing pots after budget changes', () => {
     show.mockRestore();
   });
 
-  /** The notice of moves about to be made, on screen in the app, with its 15 seconds under way. */
   async function noticeOnScreen() {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const api = setup(status({ settings: { ...settings, enabled: true } }), {
@@ -267,7 +258,6 @@ describe('syncing pots after budget changes', () => {
     const { notice, synced } = await noticeOnScreen();
     const cancel = within(notice).getByRole('button', { name: 'Don’t move' });
     const move = within(notice).getByRole('button', { name: 'Move now' });
-    // Too late to stop them, though the button is still there while the notice fades.
     act(() => {
       move.click();
       cancel.click();

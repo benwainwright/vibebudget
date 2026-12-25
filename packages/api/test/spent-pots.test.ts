@@ -28,7 +28,6 @@ let invest: string;
 let other: string;
 let moves = 0;
 
-/** Links the mock Monzo account, approving access on the second try as the app asks. */
 async function link(): Promise<string> {
   const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
@@ -42,12 +41,10 @@ async function link(): Promise<string> {
 const pot = async (name = 'Bills') =>
   ((await m.call('GET', '/accounts')).body as Pot[]).find((account) => account.pot && account.name === name) as Pot;
 const ledger = async (accountId: string) => (await m.call('GET', `/transactions?accountId=${accountId}`)).body.items as Item[];
-/** The account's side of its moves in and out of the pot, newest first. */
 const mainSides = async () => {
   const { id } = await pot();
   return (await ledger(monzo)).filter((item) => item.transferAccountId === id);
 };
-/** Moves money in or out of the pot at the bank, and syncs. */
 async function move(amount: number) {
   await m.bank.movePot(monzo, BILLS, amount, `move-${String(moves++)}`);
   await m.call('POST', `/accounts/${monzo}/sync`);
@@ -74,7 +71,6 @@ afterEach(async () => {
 
 describe('a pot whose money counts as spent', () => {
   it('counts what’s in it already, then what goes in and comes out, and leaves the budget', async () => {
-    // Filled and emptied before, which cancels out, then filled again.
     await move(300);
     await move(-300);
     await move(100);
@@ -88,13 +84,11 @@ describe('a pot whose money counts as spent', () => {
     expect(await activity(invest)).toBe(-350);
     expect((await mainSides())[0]).toMatchObject({ payee: 'Bills', amount: -250, categoryId: invest });
     expect((await pot()).balance).toBe(350);
-    // Emptied into the account, to be paid from there.
     await move(-350);
     expect(await activity(invest)).toBe(0);
     expect((await pot()).balance).toBe(0);
     expect((await budget()).readyToAssign).toBe(before);
 
-    // Rules leave its moves alone.
     await m.call('POST', '/rules', { name: 'Bills', query: 'payee = Bills', categoryId: other });
     await m.call('POST', '/rules/apply');
     expect(await activity(other)).toBe(0);
@@ -119,7 +113,6 @@ describe('a pot whose money counts as spent', () => {
     await m.call('PATCH', `/transactions/${side.id}`, { categoryId: other, transferAccountId: null });
     expect(await activity(other)).toBe(-100);
     expect((await pot()).balance).toBe(100);
-    // Made a transfer to the pot again, it's spent as the pot says.
     await m.call('PATCH', `/transactions/${side.id}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: (await pot()).id });
     expect(await activity(invest)).toBe(-100);
     const parts = [

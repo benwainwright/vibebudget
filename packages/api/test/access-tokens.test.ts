@@ -11,7 +11,6 @@ afterEach(async () => {
   await t.close();
 });
 
-/** Calls the API with an access token in place of a session. */
 const withToken = async (token: string, method: string, path: string, body?: unknown) => {
   const response = await t.app.request(`/api${path}`, {
     method,
@@ -39,7 +38,6 @@ describe('access tokens', () => {
       status: 403,
       body: { error: 'This access token can only read' },
     });
-    // The list never shows the token again, but says when it was last used.
     t.setNow(new Date('2026-12-15T09:00:00Z'));
     await withToken(token, 'GET', '/accounts');
     expect((await t.call('GET', '/access-tokens')).body).toEqual([

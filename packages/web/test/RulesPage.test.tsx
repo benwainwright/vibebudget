@@ -76,7 +76,6 @@ describe('RulesPage', () => {
     setup();
     renderApp('/settings/rules');
     const row = await screen.findByTestId('rule-Londis');
-    // Coloured as the search box colours it.
     expect(await within(row).findByText('Groceries')).toHaveAttribute('data-role', 'value');
     expect(within(row).getByText('set')).toHaveAttribute('data-role', 'keyword');
     expect(within(row).getByText('direction')).toHaveAttribute('data-role', 'field');
@@ -94,7 +93,6 @@ describe('RulesPage', () => {
     const form = await screen.findByRole('form', { name: 'Rule' });
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
     expect(statement).toHaveValue('set payee = Tesco where payee = "TESCO STORES 123"');
-    // Only a rule that sets a category can change ones already set.
     expect(within(form).queryByLabelText('Apply to transactions that already have a category')).not.toBeInTheDocument();
     await user.clear(statement);
     await user.type(statement, 'set payee = "Tesco Express" where payee ~ tesco');
@@ -217,7 +215,6 @@ describe('RulesPage', () => {
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
     const save = () => user.click(within(form).getByRole('button', { name: 'Save rule' }));
 
-    // Saving straight away explains what's missing: the name, then what it does.
     await save();
     expect(await screen.findByText(/Too small|expected string to have >=1/i)).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Name'), 'Londis');
@@ -225,7 +222,6 @@ describe('RulesPage', () => {
     expect(await screen.findByText('Start with what the rule does, like set category = Groceries where payee ~ tesco')).toBeInTheDocument();
     expect(within(form).getByRole('button', { name: 'Preview matches' })).toBeDisabled();
 
-    // Suggestions all the way: set, the field, =, a category, where.
     await user.click(statement);
     await user.keyboard('{Tab}{Tab}{Tab}');
     expect(statement).toHaveValue('set category = ');
@@ -237,11 +233,9 @@ describe('RulesPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent('Matches 12 saved transactions, latest 1 shown');
     expect(within(form).getByText('LONDIS 1234')).toBeInTheDocument();
-    // They're not what a different query would match.
     await user.type(statement, ' and amount > 5');
     expect(within(form).queryByTestId('match-count')).not.toBeInTheDocument();
 
-    // Names that aren't there, and queries that don't read, are caught before saving.
     await user.clear(statement);
     await user.type(statement, 'set category = Sweets where text ~ londis');
     await save();
@@ -327,7 +321,6 @@ describe('RulesPage', () => {
     expect(statement).toHaveValue(`set category = Groceries where ${londis.query}`);
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByText('Bad query')).toBeInTheDocument();
-    // Escape closes the suggestions, not the dialog.
     await user.type(statement, ' and category = ');
     expect(within(form).getByRole('listbox')).toBeInTheDocument();
     await user.keyboard('{Escape}');
@@ -354,7 +347,6 @@ describe('RulesPage', () => {
     expect(await screen.findByText('Apply broke')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
-    // With nothing loaded, there's no account to suggest.
     await user.type(within(form).getByRole('combobox', { name: 'Rule' }), 'set transfer = ');
     expect(within(form).queryByRole('option')).not.toBeInTheDocument();
   });

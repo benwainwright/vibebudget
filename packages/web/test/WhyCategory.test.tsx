@@ -49,7 +49,6 @@ const rule = (id: string, outcome: CategoryExplanation['rules'][number]['outcome
   ...overrides,
 });
 
-/** Shows the explanation the API gives for a transaction. */
 async function explain(why: Partial<CategoryExplanation> | { status: number; body: unknown }, shown: Partial<Transaction> = {}) {
   mockApi({ 'GET /api/transactions/t1/category-explanation': 'status' in why ? why : { ...nothing, ...why } });
   tokenStore.set('test-token');

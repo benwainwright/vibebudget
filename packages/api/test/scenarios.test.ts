@@ -50,7 +50,6 @@ describe('scenarios', () => {
     const ledger = (forecast: { events: { name: string; amount: number }[] }) => forecast.events.map((event) => [event.name, event.amount]);
     expect(ledger(real)).toEqual([
       ['Food', -5000],
-      // With no income to come, nothing funds January.
       ['Food', 0],
     ]);
     expect(ledger(body)).toEqual([

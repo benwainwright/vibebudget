@@ -36,14 +36,10 @@ function transactionConditions(filter: TransactionFilter): SQL[] {
     ...(filter.uncategorised ? [isNull(transactions.categoryId)] : []),
     ...(filter.tag ? [arrayContains(transactions.tags, [filter.tag])] : []),
     ...(filter.potId ? [eq(transactions.potId, filter.potId)] : []),
-    // One parameter however many there are; ids never have commas.
     ...(filter.ids ? [sql`${transactions.id} = any(string_to_array(${filter.ids.join(',')}, ','))`] : []),
   ];
 }
 
-/**
- * Where a page carries on from. Newest first, that's the last row; any other way, a count of rows.
- */
 function pageStart(cursor: string | undefined, { sort, order }: Required<TransactionOrder>) {
   const { transactions } = schema;
   const keyed = sort === 'date' && order === 'desc';
@@ -63,7 +59,6 @@ function orderingBy({ sort, order }: Required<TransactionOrder>) {
   return [sql`${direction(SORT_COLUMNS[sort])} nulls last`, ...NEWEST_FIRST];
 }
 
-/** Listing and searching transactions. */
 export class TransactionsStore {
   constructor(
     private readonly db: Database,
@@ -76,7 +71,6 @@ export class TransactionsStore {
     return row;
   }
 
-  /** Every tag in use, alphabetically, with how many transactions have it. */
   async listTags(): Promise<TagCount[]> {
     const tag = sql<string>`unnest(${schema.transactions.tags})`.as('tag');
     const tagged = this.db.select({ tag }).from(schema.transactions).as('tagged');
@@ -88,7 +82,6 @@ export class TransactionsStore {
     return rows;
   }
 
-  /** Every transaction a search could look at, with its splits. */
   async searchable(filter: TransactionFilter): Promise<Transaction[]> {
     return this.repository.splits.withSplits(await this.listTransactions(filter));
   }
@@ -103,12 +96,6 @@ export class TransactionsStore {
     return rows.map(toTransaction);
   }
 
-  /**
-   * The transactions a scan for repeating payments looks at: from `from` to
-   * `to`, not already part of a schedule, a transfer or a split, and with a
-   * payee and an amount. Picked out here rather than after reading every
-   * transaction, as the home page runs this scan each time it shows.
-   */
   async scheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {
     const rows = await this.db
       .select()
@@ -130,10 +117,6 @@ export class TransactionsStore {
     return rows.map(toTransaction);
   }
 
-  /**
-   * One page of transactions, newest first unless another order is given.
-   * Each has the balance of its account once it is counted.
-   */
   async pageTransactions(
     filter: TransactionFilter,
     limit: number,
@@ -164,7 +147,6 @@ export class TransactionsStore {
     return transactions.map((transaction) => ({ ...transaction, balance: balances.get(transaction.id) }));
   }
 
-  /** Each transaction's account balance once it, and everything in that account before it, is counted. */
   private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
     if (transactionIds.length === 0) return new Map();
     const before = sql`(select coalesce(sum(earlier.amount), 0) from ${schema.transactions} earlier
@@ -181,7 +163,6 @@ export class TransactionsStore {
     return (await this.repository.splits.withSplits([toTransaction(await this.transactionRow(transactionId))]))[0] as Transaction;
   }
 
-  /** An account's transactions from a date on, with the bank's ids, to compare with what the bank lists. */
   async ledgerSince(accountId: string, date: string): Promise<{ importId: string | null; date: string; amount: number; payee: string }[]> {
     return this.db
       .select({
@@ -194,11 +175,6 @@ export class TransactionsStore {
       .where(and(eq(schema.transactions.accountId, accountId), gte(schema.transactions.date, date)));
   }
 
-  /**
-   * On-budget transactions in the month with no category, oldest first, then
-   * pending card payments with none. A pending payment's key is "pending:",
-   * its account and the bank's id for it.
-   */
   async toCategorise(month: Month): Promise<ToCategorise[]> {
     const [transactions, pending] = await Promise.all([this.uncategorised(month), this.uncategorisedPending()]);
     return [
@@ -221,7 +197,6 @@ export class TransactionsStore {
   private uncategorisedPending() {
     const { transactions, pendingTransactions, accounts } = schema;
     const { accountId, importId, date, amount, payee, memo } = pendingTransactions;
-    // Paired with one typed in, it has that one's category.
     const isUnpaired = sql`not exists (select 1 from ${transactions} typed where typed.account_id = ${accountId}
       and typed.pending_import_id = ${importId} and typed.awaiting_bank)`;
     return this.db
@@ -232,13 +207,6 @@ export class TransactionsStore {
       .orderBy(asc(date), asc(importId));
   }
 
-  /**
-   * The latest transactions in every account, pending card payments among
-   * them, newest first, then any older ones still without a category, which
-   * stay until they have one. History from before the budget starts isn't
-   * waiting for categories, so it doesn't stay. Transfers, such as moves to
-   * and from pots, are left out.
-   */
   async recentTransactions(limit: number, today: IsoDate): Promise<RecentTransaction[]> {
     const start = await this.repository.assignments.budgetStart(today);
     const [latest, waiting, pending] = await Promise.all([
@@ -249,7 +217,6 @@ export class TransactionsStore {
     const listed = new Set(latest.map((row) => row.id));
     const stays = new Set(waiting.map((row) => row.id));
     const rows = [...latest, ...waiting.filter((row) => !listed.has(row.id))];
-    // On the same day, what's still pending is the newer.
     return [
       ...pending.filter((payment) => payment.categoryId !== TRANSFER_CATEGORY_ID),
       ...(await this.repository.splits.withSplits(rows.map(toTransaction))),

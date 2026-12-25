@@ -3,7 +3,6 @@ import { sum, type Minor } from '../money.ts';
 import { addMonths, monthRange, type Month } from '../month.ts';
 import type { BudgetCategoryLine } from '../types.ts';
 
-/** What Ready to Assign would be with every overspent category in the month covered. */
 export function readyToAssignOnceCovered(
   budget: BudgetInput,
   month: Month,
@@ -15,15 +14,9 @@ export function readyToAssignOnceCovered(
   return computeBudget({ ...budget, assignments: [...budget.assignments, ...cover] }, month).readyToAssign;
 }
 
-/**
- * What each month has left to assign, from the first to the last with
- * anything assigned. Assigning in a month takes from it and every later one,
- * and Ready to Assign is the least any of them has.
- */
 export class UnassignedMoney {
   private readonly months: Month[];
   private left: Minor[];
-  /** Overspending there wasn't the money to cover comes out of the months after the first one. */
   private uncovered: Minor = 0;
 
   constructor(
@@ -39,7 +32,6 @@ export class UnassignedMoney {
     this.left = assignedBy.map((soFar) => toShareOut + most - soFar);
   }
 
-  /** What can still be assigned in a month. */
   roomIn(month: Month): Minor {
     const from = Math.min(monthRange(this.startMonth, month).length, this.months.length) - 1;
     return Math.max(Math.min(...this.left.slice(from)) - (month > this.startMonth ? this.uncovered : 0), 0);
@@ -49,7 +41,6 @@ export class UnassignedMoney {
     return this.roomIn(this.lastMonth());
   }
 
-  /** Whether any is left. The last month has everything that is, as money is there from some month on. */
   hasAny(): boolean {
     return this.roomIn(addMonths(this.lastMonth(), 1)) > 0;
   }

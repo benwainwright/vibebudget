@@ -25,29 +25,23 @@ async function syncByHand({ bank, autoBudgeter }: AppContext, accountId: string,
   return { ...result, ...(autoBudget ? { autoBudget } : {}) };
 }
 
-/** Keeping accounts in step with the bank. */
 export function accountSyncRoutes(context: AppContext) {
   const { deps, repository, now } = context;
-  return (
-    new Hono()
-      /** Stops syncing with the bank; the account and its transactions stay. */
-      .post('/accounts/:id/unlink', zValidator('param', idParam), async (c) =>
-        c.json(await repository.bankLinks.unlinkAccount(c.req.valid('param').id), HttpStatus.Ok),
-      )
+  return new Hono()
+    .post('/accounts/:id/unlink', zValidator('param', idParam), async (c) =>
+      c.json(await repository.bankLinks.unlinkAccount(c.req.valid('param').id), HttpStatus.Ok),
+    )
 
-      /** Fills in what's in Monzo's CSV export and not in the app. */
-      .post('/accounts/:id/statement', zValidator('param', idParam), zValidator('query', statementQuery), async (c) => {
-        const withPotMoves = c.req.valid('query').potMoves === 'true';
-        return c.json(await fillFromStatement(context, c.req.valid('param').id, await uploadedStatement(c), withPotMoves), HttpStatus.Ok);
-      })
+    .post('/accounts/:id/statement', zValidator('param', idParam), zValidator('query', statementQuery), async (c) => {
+      const withPotMoves = c.req.valid('query').potMoves === 'true';
+      return c.json(await fillFromStatement(context, c.req.valid('param').id, await uploadedStatement(c), withPotMoves), HttpStatus.Ok);
+    })
 
-      /** Adds a balance adjustment so the account matches what its bank last reported. */
-      .post('/accounts/:id/reconcile', zValidator('param', idParam), async (c) =>
-        c.json(await repository.accounts.reconcileAccount(c.req.valid('param').id, toIsoDate(now())), HttpStatus.Ok),
-      )
+    .post('/accounts/:id/reconcile', zValidator('param', idParam), async (c) =>
+      c.json(await repository.accounts.reconcileAccount(c.req.valid('param').id, toIsoDate(now())), HttpStatus.Ok),
+    )
 
-      .post('/accounts/:id/sync', zValidator('param', idParam), async (c) =>
-        c.json(await syncByHand(context, c.req.valid('param').id, new URL(appAddress(deps, c)).origin), HttpStatus.Ok),
-      )
-  );
+    .post('/accounts/:id/sync', zValidator('param', idParam), async (c) =>
+      c.json(await syncByHand(context, c.req.valid('param').id, new URL(appAddress(deps, c)).origin), HttpStatus.Ok),
+    );
 }

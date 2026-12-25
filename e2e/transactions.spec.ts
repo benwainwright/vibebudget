@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// The transactions list: adding, editing, notes and tags, filtering and
-// sorting, rules from a transaction, and pending card payments.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -40,7 +38,6 @@ test('adds money coming in on the page for adding one, straight to Ready to Assi
 });
 
 test('shows a running balance for one account', async () => {
-  // £100 to start, less £3 and £12, plus £50.
   await expect(app.transactions.balances.first()).toHaveText('£135.00');
 });
 
@@ -66,7 +63,6 @@ test('ticks a transaction by pressing its row, but not by pressing its controls'
   await transactions.pressRow('Cinema');
   await expect(transactions.ticked('Cinema')).toBeChecked();
   await app.page.screenshot({ path: 'test-results/row-ticked.png' });
-  // The field is swapped for another as it's pressed.
   await transactions.category('Cinema').click();
   await page.keyboard.press('Escape');
   await expect(transactions.ticked('Cinema')).toBeChecked();
@@ -96,7 +92,6 @@ test('sorts by a column, both ways', async () => {
   await expect.poll(() => transactions.payees()).toEqual(['Cinema', 'Village Bakery', 'Gift', 'Starting balance']);
   await transactions.sortBy('amount');
   await expect.poll(() => transactions.payees()).toEqual(['Starting balance', 'Gift', 'Village Bakery', 'Cinema']);
-  // The order is part of the search. No running balance unless in date order.
   await expect(transactions.search).toHaveValue('order by amount desc');
   await expect(transactions.balances).toHaveCount(0);
   await transactions.sortBy('date');
@@ -198,7 +193,6 @@ test('settles a pending payment by hand, and the bank’s settling it later does
   await expect(transactions.pending('Deli')).toHaveCount(0);
   await expect(transactions.category('Deli')).toHaveValue('Fun');
 
-  // Still pending at the bank, then settled there.
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.transaction('Deli')).toHaveCount(1);

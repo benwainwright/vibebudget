@@ -40,17 +40,13 @@ import { SettingsPage } from './pages/settings/SettingsPage.tsx';
 import { AddTransactionPage } from './pages/AddTransactionPage.tsx';
 import { TransactionsPage } from './pages/transactions/TransactionsPage.tsx';
 
-/** Ant Design's standard theme. */
 const theme: ThemeConfig = {};
-/** Unit tests skip animations, so dialogs and menus open and close at once. */
 const testTheme: ThemeConfig = { token: { motion: false } };
 const THEMES = { default: theme, test: testTheme };
 
 interface ProvidersProps {
   children: ReactNode;
-  /** "test" turns off animations, for unit tests. */
   env?: 'default' | 'test';
-  /** Where to save the cache between visits. Left out, nothing is saved. */
   persist?: PersistOptions;
 }
 
@@ -58,17 +54,12 @@ type PersistOptions = Omit<PersistQueryClientOptions, 'queryClient'>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Data is shown from the cache straight away and refreshed in the background
- * once it is a minute old. The cache is kept for a day.
- */
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true, staleTime: 60_000, gcTime: DAY_MS } },
   });
 }
 
-/** Saves the cache in the browser, so the app opens with your data already on screen. */
 export const browserCache = (storage: Storage, buster: string): PersistOptions => ({
   persister: createSyncStoragePersister({ storage, key: 'budget.cache', throttleTime: 500 }),
   maxAge: DAY_MS,
@@ -78,7 +69,6 @@ export const browserCache = (storage: Storage, buster: string): PersistOptions =
 export function Providers({ children, env = 'default', persist }: ProvidersProps) {
   const [client] = useState(createQueryClient);
   return (
-    // jsdom has no layout, so lists render whole in tests rather than virtually.
     <ConfigProvider theme={THEMES[env]} locale={enGB} virtual={env !== 'test'}>
       <AntApp>
         <NotificationHolder />
@@ -94,13 +84,11 @@ export function Providers({ children, env = 'default', persist }: ProvidersProps
   );
 }
 
-/** Sends an old address to where its page is now, keeping what it asked for, such as which payee. */
 function Moved({ to }: { to: string }) {
   const { search, hash } = useLocation();
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 }
 
-/** Where pages were before they moved, mostly into Settings, for bookmarks and older links. */
 const MOVED = {
   rules: '/settings/rules',
   payees: '/settings/payees',
@@ -111,7 +99,6 @@ const MOVED = {
   data: '/settings/data',
 };
 
-/** What auto budget did is now part of the history, but older notifications still open its own page. */
 function OldAutoBudgetPage() {
   const params = new URLSearchParams(useLocation().search);
   params.set('show', 'auto');
@@ -126,12 +113,10 @@ export function AppRoutes() {
 
   useEffect(() => {
     const signedOut = () => {
-      // Or it would move money for whoever signs in next.
       stopWaitingPotSync(queryClient);
       queryClient.clear();
       setSignedIn(false);
     };
-    // Someone signed out, or in as someone else, in another tab: what's here may not be theirs.
     const inAnotherTab = (event: StorageEvent) => {
       if (!isTokenChange(event)) return;
       if (tokenStore.get() === null) {
@@ -161,7 +146,6 @@ export function AppRoutes() {
   }
 
   const signOut = () => {
-    // Nothing of yours stays in the browser once you sign out, or goes on arriving there.
     stopPush();
     stopWaitingPotSync(queryClient);
     queryClient.clear();
@@ -204,7 +188,6 @@ export function AppRoutes() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
-      {/* Editors that slide in over whichever page they were opened from. */}
       <ErrorBoundary fallback={<FailedPanel />} resetKey={pathname}>
         <Routes>
           <Route path={PANEL_PATHS.cover} element={<CoverPage />} />

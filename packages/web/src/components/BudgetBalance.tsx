@@ -5,18 +5,15 @@ import { formatDate, money, whole } from '../format.ts';
 
 type Funding = Forecast['funding'];
 
-/** The answer the forecast is for: whether the budget balances. */
 export const balanceTitle = ({ balances }: Funding, subject = 'The budget') =>
   balances ? `${subject} balances` : `${subject} doesn’t balance`;
 
-/** Everything that isn't funded, each once with every date it's short on, the first to go short first. */
 function byName(gaps: readonly FundingGap[]): FundingGap[][] {
   const found = new Map<string, FundingGap[]>();
   for (const gap of gaps) found.set(`${gap.kind} ${gap.name}`, [...(found.get(`${gap.kind} ${gap.name}`) ?? []), gap]);
   return [...found.values()];
 }
 
-/** Why the budget does or doesn't balance, in a sentence. */
 export function balanceReason({ to, gaps, trend }: Funding): string {
   const falling = `the lowest you’d have on hand each month is falling by about ${whole(-trend.perMonth)} a month`;
   if (gaps.length === 0) {
@@ -29,13 +26,10 @@ export function balanceReason({ to, gaps, trend }: Funding): string {
   return trend.perMonth < 0 ? `${short}, and ${falling}.` : `${short}.`;
 }
 
-/** What goes short first, for where there's no room to list it all. */
 export const firstShort = ({ name, short, date }: FundingGap) => `The first is ${name}, ${money(short)} short on ${formatDate(date)}.`;
 
-/** How many to list before offering the rest. */
 const LISTED = 6;
 
-/** Says whether the budget balances, and lists what isn't funded when it doesn't. */
 export function BudgetBalance({ funding, subject }: { funding: Funding; subject?: string }) {
   const [all, setAll] = useState(false);
   const short = byName(funding.gaps);

@@ -30,7 +30,6 @@ const toAccount = (row: AccountRow, link: BankLink | null, balance: number): Acc
   bank: link && toLinkedBank(row, link),
 });
 
-/** Accounts, and what's in them. */
 export class AccountsStore {
   constructor(
     private readonly db: Database,
@@ -50,7 +49,6 @@ export class AccountsStore {
     return rows.map(({ account, link, balance }) => toAccount(account, link, Number(balance)));
   }
 
-  /** Money in and out of the open accounts on the budget each day from a date, for what was on hand before today. */
   async budgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
     const rows = await this.db
       .select({ date: schema.transactions.date, amount: sql<string>`sum(${schema.transactions.amount})` })
@@ -68,16 +66,11 @@ export class AccountsStore {
     return account;
   }
 
-  /** Checks the other account of a transfer exists and isn't the one the money is already in. */
   async requireTransferAccount(fromAccountId: string, toAccountId: string): Promise<void> {
     if (toAccountId === fromAccountId) throw new BadRequestError('A transfer needs two different accounts');
     await this.getAccount(toAccountId);
   }
 
-  /**
-   * Creates an account. A non-zero starting balance is recorded as a
-   * transaction categorised as income, so it becomes Ready to Assign.
-   */
   async createAccount(input: CreateAccountInput, today: string): Promise<Account> {
     const accountId = id();
     await this.db.insert(schema.accounts).values({
@@ -114,12 +107,9 @@ export class AccountsStore {
     return this.getAccount(accountId);
   }
 
-  /** Deletes an account and its transactions, and the bank link if nothing else uses it. */
   async deleteAccount(accountId: string): Promise<void> {
-    // Its pots' accounts go with it, each like any other account.
     for (const pot of (await this.repository.pots.potAccounts(accountId)).values()) await this.deleteAccount(pot.id);
     await this.forgetTransfersTo(accountId);
-    // A rule that moves money to it would have nowhere to send it.
     await this.db.delete(schema.rules).where(eq(schema.rules.transferAccountId, accountId));
     const [deleted] = await this.db
       .delete(schema.accounts)
@@ -129,7 +119,6 @@ export class AccountsStore {
     await this.repository.bankLinks.dropUnusedLink(deleted.bankLinkId);
   }
 
-  /** Transfers to an account that's going lose their other side, so they need a category again, and so do splits with a part moving money to it. */
   private async forgetTransfersTo(accountId: string): Promise<void> {
     const { transactions, pendingTransactions, transactionSplits } = schema;
     await this.db
@@ -147,7 +136,6 @@ export class AccountsStore {
     for (const row of split) await this.repository.splits.undoSplit(row.id);
   }
 
-  /** The date of an account's first transaction, or `otherwise` if it has none. */
   async firstDate(accountId: string, otherwise: string): Promise<string> {
     const [earliest] = await this.db
       .select({ date: schema.transactions.date })
@@ -158,10 +146,6 @@ export class AccountsStore {
     return earliest?.date ?? otherwise;
   }
 
-  /**
-   * Makes an account's balance match what its bank last reported, with a
-   * "Balance adjustment" dated today that goes to (or comes out of) Ready to Assign.
-   */
   async reconcileAccount(accountId: string, today: string): Promise<Account> {
     const account = await this.getAccount(accountId);
     if (account.bankBalance === null) throw new BadRequestError('The bank hasn’t reported a balance for this account');

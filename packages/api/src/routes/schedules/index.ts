@@ -5,7 +5,6 @@ import { paymentRoutes } from './payments.ts';
 import { seriesEditRoutes, seriesRoutes } from './series.ts';
 import { suggestionRoutes } from './suggestions.ts';
 
-/** Scheduled transactions. */
 export function schedulesRoutes(context: AppContext) {
   return new Hono()
     .route('/', seriesRoutes(context))

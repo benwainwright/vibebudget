@@ -11,20 +11,13 @@ import { usePayees, usePayeeSpending } from '../queries.ts';
 import { clause, searchLink } from '../searchLink.ts';
 import { Muted } from '../ui.tsx';
 
-/** What a row of the report is for: a payee, a tag, or the payees with no tag. */
 interface Line extends Omit<PayeeSpendingRow, 'payee'> {
   name: string;
-  /** Finds the row's transactions, when it can. */
   query: string | null;
 }
 
-/** The row for payees without a tag. */
 export const UNTAGGED = 'No tag';
 
-/**
- * The report's payees added up by their tags, the most first. A payee with
- * two tags counts in both, so the tags can add up to more than was spent.
- */
 export function byTag(rows: PayeeSpendingRow[], tagsOf: ReadonlyMap<string, string[]>): Line[] {
   const lines = new Map<string, Line>();
   for (const row of rows) {
@@ -49,7 +42,6 @@ export function byTag(rows: PayeeSpendingRow[], tagsOf: ReadonlyMap<string, stri
 
 type Grouping = 'payee' | 'tag';
 
-/** Money spent with each payee, or each payee tag, the most first, a column for each month. */
 export function PayeeReport() {
   const { range } = useReportRange();
   const report = usePayeeSpending(range.from, range.to);
@@ -66,7 +58,6 @@ export function PayeeReport() {
   const { drawn, showMore } = useDrawnRows(`${grouping} ${search} ${range.from} ${range.to}`);
   const { months } = data;
   const what = grouping === 'tag' ? 'tag' : 'payee';
-  // Each row's transactions over the same days.
   const transactionsOf = (query: string) => searchLink(`${query} and date >= ${range.from} and date <= ${range.to}`);
 
   return (

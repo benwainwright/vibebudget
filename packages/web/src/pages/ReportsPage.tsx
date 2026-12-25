@@ -26,11 +26,6 @@ interface Section {
   rows: { name: string; row: SpendingRow }[];
 }
 
-/**
- * Puts the report's rows under their category groups, in the order the budget
- * shows them. Spending without a category, or in a category since deleted,
- * goes last.
- */
 export function arrange(rows: SpendingRow[], groups: CategoryGroup[], categories: Category[]): Section[] {
   const byCategory = new Map(rows.map((row) => [row.categoryId, row]));
   const sections: Section[] = [...groups]
@@ -54,14 +49,12 @@ export function arrange(rows: SpendingRow[], groups: CategoryGroup[], categories
 const add = (rows: SpendingRow[], count: number) =>
   Array.from({ length: count }, (_, index) => rows.reduce((total, row) => total + (row.amounts[index] as number), 0));
 
-/** The report's income: what went to Ready to Assign, then money in without a category yet. */
 const incomeRows = (rows: SpendingRow[]) =>
   [
     { name: 'Ready to Assign', row: rows.find((row) => row.categoryId === INCOME_CATEGORY_ID) },
     { name: 'Uncategorised', row: rows.find((row) => row.categoryId === null) },
   ].filter((item): item is Section['rows'][number] => item.row !== undefined);
 
-/** Money in, and money spent in each category, a column for each month. Pressing an amount lists what it's made of. */
 function SpendingTable() {
   const { range } = useReportRange();
   const report = useSpending(range.from, range.to);
@@ -77,7 +70,6 @@ function SpendingTable() {
   const cameIn = add(data.income, months.length);
   const spent = add(data.rows, months.length);
 
-  /** Lists what a row's amounts are made of, only on the report's days in the month pressed. */
   const drill = (kind: ReportKind, name: string, items: Section['rows']) => ({
     name,
     months,
@@ -177,11 +169,9 @@ function SpendingTable() {
 
 const TABS = ['spending', 'payees'] as const;
 
-/** Reports, a tab each. */
 export function ReportsPage() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((value) => value === params.get('tab')) ?? 'spending';
-  // The forecast was a tab here before it had a page of its own.
   if (params.get('tab') === 'forecast') {
     const rest = new URLSearchParams(params);
     rest.delete('tab');
@@ -193,7 +183,6 @@ export function ReportsPage() {
       <Tabs
         activeKey={tab}
         onTabClick={(value) => {
-          // The dates stay as they are, for the other report.
           const next = new URLSearchParams(params);
           next.set('tab', value);
           setParams(next);

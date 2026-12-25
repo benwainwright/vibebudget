@@ -3,24 +3,16 @@ import type { ImportedTransaction, LinkedAccount, Repository } from '../reposito
 import type { PotAccount } from './pot-moves.ts';
 import type { BankPot } from './types.ts';
 
-/** The pots whose opening balance has been moved into their accounts. */
 const POT_OPENINGS_KEY = 'potOpenings';
 
-/** The import id, in the account a pot belongs to, of what was in the pot before its history in the app began. */
 export const potOpeningId = (potId: string): string => `pot-opening:${potId}`;
 
-/** The app's accounts that hold each of a bank account's pots. */
 export class PotAccounts {
   constructor(
     private readonly repository: Repository,
     private readonly now: () => Date,
   ) {}
 
-  /**
-   * Makes or updates the account that holds each of an account's pots. A pot
-   * the bank has deleted only gets one if money moved through it lately.
-   * Returns them by pot id.
-   */
   async save(
     { id, bankLinkId }: LinkedAccount,
     pots: readonly BankPot[],
@@ -38,11 +30,6 @@ export class PotAccounts {
     return saved;
   }
 
-  /**
-   * Moves into each pot's account what was in the pot before its history in
-   * the app began, from the account it belongs to: once, when the pot is new
-   * to the app. Returns how much moved.
-   */
   async open(accountId: string, pots: readonly BankPot[], potAccounts: ReadonlyMap<string, PotAccount>): Promise<Minor> {
     const opened = (await this.repository.settings.getSetting<string[]>(POT_OPENINGS_KEY)) ?? [];
     const fresh = pots.filter((pot) => potAccounts.has(pot.id) && !opened.includes(pot.id));

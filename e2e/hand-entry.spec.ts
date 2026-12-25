@@ -2,8 +2,6 @@ import { devices, expect, test } from '@playwright/test';
 import { App } from './pages/app.ts';
 import { Api } from './support.ts';
 
-// Adding a transaction by hand on a phone, and pairing it with the bank's
-// when that arrives: by itself, by hand, and by changing a split to match.
 test.describe.configure({ mode: 'serial' });
 
 let app: App;
@@ -27,19 +25,16 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-/** Adds a transaction from the round button, and waits to be back on the home page. */
 async function addByHand(amount: string, payee: string, category: string) {
   await app.home.add();
   await app.addTransaction.fill({ amount, payee, category });
   await app.addTransaction.submit();
-  // The notice from one added just before can still be showing, so look for one, and for the form to have gone.
   await expect(app.page.getByText(/^Added/).first()).toBeVisible();
   await app.addTransaction.closed();
 }
 
 test('only puts the cursor in a field once it’s on the screen, so an iPhone has no need to scroll the page', async () => {
   const { home, addTransaction, page } = app;
-  // How far below the screen each field was when it took the cursor.
   await page.evaluate(`
     window.below = [];
     document.addEventListener('focusin', ({ target }) => {
@@ -63,7 +58,6 @@ test('adds a transaction from the round button, with a category found by searchi
   await addTransaction.amount.fill('12.50');
   await addTransaction.payee.fill('Pret');
   await addTransaction.searchCategories('Category', 'eat');
-  // Each category says what it has left.
   await expect(addTransaction.categoryOption('Eating out')).toContainText('£80.00');
   await expect(addTransaction.categoryOption('Groceries')).toHaveCount(0);
   await addTransaction.categoryOption('Eating out').click();
@@ -105,7 +99,6 @@ test('splits a transaction between categories and payees', async () => {
 
 test('pairs a split by hand, changing its parts to the bank’s amount first', async () => {
   const { home, addTransaction, transactions } = app;
-  // Not the same amount, so a split waits to be paired by hand.
   await api.bankSends('-32.00', 'Tesco Stores');
   await api.sync(monzo);
   await app.reload();
@@ -131,7 +124,6 @@ test('keeps one that won’t come from the bank, and deletes one added by mistak
   const { home, transactions } = app;
   await addByHand('15', 'Window cleaner', 'Fun money');
   await addByHand('9.99', 'Oops', 'Groceries');
-  // Until then, they count towards nothing.
   await transactions.goto(monzo);
   await expect(transactions.transaction('Window cleaner')).toHaveCount(0);
   await home.goto();
@@ -156,7 +148,6 @@ test('pairs with a card payment the bank hasn’t settled yet, which it becomes 
   await addTransaction.fill({ amount: '3.40', payee: 'Flat white', category: 'Eating out' });
   await addTransaction.submit();
   await addTransaction.closed();
-  // The bank's payment is for a little more, to a payee that looks different, so it's paired by hand.
   await home.openWaiting('Flat white');
   await home.pairWithPending('Coffee Cart');
   await expect(app.page.getByText('Paired with the pending payment. It counts once the payment settles.')).toBeVisible();

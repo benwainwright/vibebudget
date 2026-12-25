@@ -13,11 +13,9 @@ import { DatesFields } from './ReportRangePicker.tsx';
 
 const ForecastCharts = lazy(() => import('./ForecastCharts.tsx'));
 
-/** A day in the ledger, saying the year when it isn't the one it starts in: "2 Jan 27". */
 const ledgerDay = (date: string, from: string) =>
   date.slice(0, 4) === from.slice(0, 4) ? dayMonth(date) : `${dayMonth(date)} ${date.slice(2, 4)}`;
 
-/** The least there'd be on hand, as a warning when it isn't enough. */
 function LowestPoint({ forecast }: { forecast: Forecast }) {
   const { lowest, firstShortDay, firstEmptyDay } = forecast;
   if (firstShortDay === null) {
@@ -29,7 +27,6 @@ function LowestPoint({ forecast }: { forecast: Forecast }) {
     );
   }
   const empty = firstEmptyDay !== null;
-  // Once the accounts are empty, the payments that matter are the ones nothing is left for.
   const payments = forecast.shortPayments.filter((event) => !empty || event.balance + event.setAside < 0);
   return (
     <Alert
@@ -61,14 +58,12 @@ function LowestPoint({ forecast }: { forecast: Forecast }) {
   );
 }
 
-/** What's set aside, under what's on hand where there's no room for a column. */
 const SetAside = ({ amount }: { amount: number }) => (
   <div>
     <Muted small>{money(amount)} aside</Muted>
   </div>
 );
 
-/** Says when a target is short because of spending, and how much of what's missing that explains. */
 function SpentReason({ event }: { event: ForecastEvent }) {
   if (!(event.alreadySpent > 0)) return null;
   const missing = -(event.target as number) - (event.funded as number);
@@ -83,7 +78,6 @@ function SpentReason({ event }: { event: ForecastEvent }) {
   );
 }
 
-/** Money on hand from today if the schedules and the budget play out, as they are or in a scenario, and whether the bills are covered. */
 export function ForecastReport({ scenario }: { scenario: Scenario | null }) {
   const [params, setParams] = useSearchParams();
   const range = forecastRange(params);

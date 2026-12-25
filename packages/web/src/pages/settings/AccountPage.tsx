@@ -74,7 +74,6 @@ function PasswordForm() {
   );
 }
 
-/** Your name, password and, for anyone but the first person, Monzo client. */
 export function AccountPage() {
   const me = useMe();
   return (

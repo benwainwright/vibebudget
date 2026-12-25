@@ -27,20 +27,13 @@ interface RuleFields {
   enabled: boolean;
 }
 
-/** What a new rule starts with, e.g. when made from a transaction. */
 export interface RuleStart {
   name: string;
   query: string;
-  /** A category, or a transfer's `transfer:<account>` as the category picker has it. */
   categoryId: string | null;
-  /** The name to rename matching payees to. */
   payee?: string;
 }
 
-/**
- * Runs every rule over saved transactions, and says what changed. With
- * `recategorise`, the rule `ruleId` also changes the category of what it matches.
- */
 async function applyRules(queryClient: QueryClient, recategorise = false, ruleId = '') {
   try {
     const { categorised, linked, renamed, memos } = await unwrap(client.rules.apply.$post());
@@ -57,26 +50,22 @@ async function applyRules(queryClient: QueryClient, recategorise = false, ruleId
   } catch (error) {
     notifyError(error as Error);
   } finally {
-    // New categories change what each pot should hold.
     schedulePotSync(queryClient);
     await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
 }
 
-/** Whether a rule as written gives what it matches a category, or makes it a transfer. */
 function setsCategory(statement: string): boolean {
   const parsed = parseRuleStatement(statement);
   return parsed.ok && (parsed.statement.set.category !== undefined || parsed.statement.set.transfer !== undefined);
 }
 
-/** Adds or edits a rule. `initial` fills in a new one. */
 export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial?: RuleStart; onDone: () => void }) {
   const accounts = useAccounts();
   const categories = useCategories();
   const [name, setName] = useState(rule?.name ?? initial?.name ?? '');
   const categoryList = categories.data?.categories ?? [];
   const accountList = accounts.data ?? [];
-  // A rule is written `set … where …`; a new one starts with what it would set.
   const action = rule ?? (initial && { query: initial.query, payee: initial.payee ?? null, memo: null, ...fromChoice(initial.categoryId) });
   const [statement, setStatement] = useState(() => (action ? statementOf(action, categoryList, accountList) : ''));
   const [enabled, setEnabled] = useState(rule?.enabled ?? true);
@@ -87,7 +76,6 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       const saved = rule
         ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: input }))
         : await unwrap(client.rules.$post({ json: input }));
-      // Once it's saved, so it's one of the rules applied.
       if (apply) await applyRules(queryClient, overwrite, saved.id);
       return saved;
     },
@@ -103,7 +91,6 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // "Save and apply" runs the rules over uncategorised transactions straight after.
     const apply = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'apply';
     const read = readStatement(statement, categoryList, accountList, action);
     const input = {
@@ -111,7 +98,6 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       ...(read.ok ? read.rule : { query: '', categoryId: null, transferAccountId: null, payee: null, memo: null }),
       enabled,
     };
-    // A missing name first, as it comes first in the form.
     const problem = read.ok || name.trim() === '' ? firstProblem(ruleSchema.safeParse(input)) : read.message;
     if (problem) {
       notifyError(new Error(problem));
@@ -149,7 +135,6 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
 }
 
 export function RulesPage() {
-  // On a phone the switch and buttons go under each rule, so its text has the width.
   const narrow = Grid.useBreakpoint().sm === false;
   const rules = useRules();
   const accounts = useAccounts();
@@ -177,7 +162,6 @@ export function RulesPage() {
       updateList<Rule>(queryClient, ['rules'], (rules) => inOrder(rules, ids));
     },
   });
-  // The server works out what changes, so this one waits for its answer.
   const queryClient = useQueryClient();
   const apply = useMutation({ mutationFn: () => applyRules(queryClient) });
   const list = rules.data ?? [];

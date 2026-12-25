@@ -20,10 +20,8 @@ let monzo: string;
 beforeEach(async () => {
   m = await createTestApp({ cronSecret: 'cron-secret' });
   monzo = await link();
-  // The database dates accounts by the real clock, not the test's.
   const { db } = m.repository as unknown as { db: { execute: (query: unknown) => Promise<unknown> } };
   await db.execute(sql`update accounts set created_at = ${NOW.toISOString()} where pot_of is not null`);
-  // Payments are made after the app has the pots.
   at('2026-12-14T13:00:00Z');
 });
 
@@ -32,14 +30,12 @@ afterEach(async () => {
   await m.close();
 });
 
-/** When payments from now on are made, as the mock dates them all the same. */
 let paidAt = '';
 const at = (time: string) => {
   paidAt = time;
   m.setNow(new Date(Date.parse(time) + 60_000));
 };
 
-/** Links the mock Monzo account, approving access on the second try as the app asks. */
 async function link(): Promise<string> {
   const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
@@ -53,7 +49,6 @@ async function link(): Promise<string> {
 const post = (path: string, body: unknown = {}) =>
   m.monzoMock.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-/** Pays by card from a pot, which only the account behind the pot lists. */
 async function pay(name: string, amount: string, { pot = 'holiday', pending = false } = {}) {
   expect((await post(`/mock/pots/pot_mock_${pot}/payments`, { name, amount, pending })).status).toBe(201);
 }
@@ -76,7 +71,6 @@ async function category(name: string, potId: string) {
   return made.id as string;
 }
 
-/** The mock dates payments by its own clock, which stays still, so they're listed at the time they were made here. */
 function onTheClock() {
   const { transactions } = MonzoClient.prototype;
   vi.spyOn(MonzoClient.prototype, 'transactions').mockImplementation(async function (this: MonzoClient, token, accountId, since) {
@@ -101,7 +95,6 @@ describe('card payments made from a pot', () => {
     expect(await account('Holiday')).toMatchObject({ balance: 8000, bankBalance: 8000 });
     expect((await sync()).imported).toBe(0);
     expect((await account('Holiday')).balance).toBe(8000);
-    // The account they weren't paid from is untouched.
     const main = (await accounts()).find((candidate) => candidate.id === monzo)!;
     expect(main.balance).toBe(main.bankBalance);
   });
@@ -113,7 +106,6 @@ describe('card payments made from a pot', () => {
     const { id } = await account('Holiday');
     const [pending] = (await m.call('GET', `/pending?accountId=${id}`)).body;
     expect(pending).toMatchObject({ payee: 'Hotel', amount: -3000 });
-    // The bank has taken it from the pot; the ledger waits, and the two still agree.
     expect(await account('Holiday')).toMatchObject({ balance: 10000, bankBalance: 10000 });
 
     await m.call('PUT', `/pending/${id}/${String(pending.importId)}`, { categoryId: trips, transferAccountId: null });

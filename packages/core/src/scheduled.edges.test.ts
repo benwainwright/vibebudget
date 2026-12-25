@@ -33,7 +33,6 @@ describe('a month with its scheduled payments', () => {
     const matches = [{ recurringId: 'Someone else’s', date: '2026-12-20' }];
     expect(month([bill('A', '2026-12-20')], {}, '2027-01', matches)?.owedBefore).toBe(10000);
     expect(month([bill('A', '2026-12-20')], {}, '2027-01', [{ recurringId: 'A', date: '2026-12-20' }])?.owedBefore).toBe(0);
-    // Due on the month's own first day, it isn't owed before it, and money in never is.
     expect(month([bill('A', '2027-01-01'), bill('In', '2026-12-20', { amount: 500 })], {}, '2027-01')?.owedBefore).toBe(0);
   });
 

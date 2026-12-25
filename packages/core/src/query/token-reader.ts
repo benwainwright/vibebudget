@@ -1,7 +1,6 @@
 import { isKeyword, tokenize, type Keyword, type QueryToken } from './language.ts';
 import { ParseError } from './parse-error.ts';
 
-/** Reads tokens one after another, failing where one isn't what it should be. */
 export class TokenReader {
   readonly tokens: readonly QueryToken[];
   private at = 0;
@@ -14,7 +13,6 @@ export class TokenReader {
     return this.tokens[this.at];
   }
 
-  /** The tokens still to read. */
   remaining(): readonly QueryToken[] {
     return this.tokens.slice(this.at);
   }

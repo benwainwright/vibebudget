@@ -1,6 +1,5 @@
 import { Button, Flex, Typography } from 'antd';
 
-/** The pot moves about to be made, with buttons to make them straight away or stop them. */
 export function PotSyncNotice({ moves, onMove, onCancel }: { moves: string; onMove: () => void; onCancel: () => void }) {
   return (
     <Flex vertical gap={8} align="flex-start">

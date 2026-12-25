@@ -6,7 +6,6 @@ import type { AppContext } from '../context.ts';
 
 const autoBudgetSeenSchema = z.object({ startedAt: z.iso.datetime() });
 
-/** Assigns Ready to Assign to scheduled payments and targets, one pay period at a time, and says what past runs did. */
 export function autoBudgetRoutes({ autoBudgeter }: AppContext) {
   return new Hono()
     .post('/budget/auto', async (c) => c.json(await autoBudgeter.run(), HttpStatus.Ok))

@@ -16,7 +16,6 @@ export { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from './routes/auth.ts';
 export function createApp(deps: AppDependencies) {
   const { people, authSecret } = deps;
   const now = deps.now ?? (() => new Date());
-  // Without a deployment's id, as in development, each start of the server counts as a new one.
   const buildId = deps.buildId ?? String(Date.now());
   const budgetOf = openBudgets(deps, now);
 
@@ -34,7 +33,6 @@ export function createApp(deps: AppDependencies) {
   return account;
 }
 
-/** Every route, for the web app's client: those about people, and those about the budget of whoever's signed in. */
 export type AppType = Hono<
   BlankEnv,
   ExtractSchema<ReturnType<typeof createApp>> & ExtractSchema<ReturnType<typeof budgetRoutesFor>>,

@@ -20,12 +20,7 @@ import { clause, searchLink } from '../../searchLink.ts';
 import { RecurringForm } from './RecurringForm.tsx';
 import { FindSchedules } from './ScheduleSuggestions.tsx';
 
-/**
- * Nothing more is due: it has ended, or a one-off has been paid. One with no
- * date that hasn't been seen yet is still waiting for its first payment.
- */
 const inactive = (series: RecurringSummary, today: string) => {
-  // Cancelled: the last date in its query is today or before, even if a payment before it never came.
   const end = dateBounds(series.query).to;
   return (
     (end !== null && end <= today) ||
@@ -39,7 +34,6 @@ type SortKey = 'order' | 'name' | 'last' | 'next';
 
 type Sorted = { key: SortKey; order: 'ascend' | 'descend' };
 
-/** Missing dates sort last, whichever way. */
 const byDate = (a: string | null, b: string | null, order: Sorted['order']) => {
   const missing = order === 'ascend' ? '9999-12-31' : '';
   const [first, second] = [a, b].map((date) => date ?? missing) as [string, string];
@@ -52,7 +46,6 @@ const COMPARE: Record<Exclude<SortKey, 'order'>, (a: RecurringSummary, b: Recurr
   next: (a, b, order) => byDate(a.nextDue, b.nextDue, order),
 };
 
-/** The latest payment you matched or dismissed yourself, with a way to take that back. */
 function SettledByHand({ series }: { series: RecurringSummary }) {
   const undo = useOptimistic({
     mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id: series.id, date } })),
@@ -82,7 +75,6 @@ function SettledByHand({ series }: { series: RecurringSummary }) {
   );
 }
 
-/** When it was last seen, and the transactions it matched. */
 function LastSeen({ series }: { series: RecurringSummary }) {
   if (series.lastDate === null || series.lastAmount === null) {
     return (
@@ -104,7 +96,6 @@ function LastSeen({ series }: { series: RecurringSummary }) {
   );
 }
 
-/** When it's next due, and whether that has passed. */
 function NextDue({ series, today }: { series: RecurringSummary; today: string }) {
   if (!series.nextDue) return null;
   return (
@@ -112,7 +103,6 @@ function NextDue({ series, today }: { series: RecurringSummary; today: string })
       <Flex gap={6} align="center">
         <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
         {series.nextDue < today && <Tag color="orange">Late</Tag>}
-        {/* Not a pencil, which edits the whole schedule in the same row. */}
         {series.next && <ChangePayment payment={series.next} icon={<CalendarOutlined aria-hidden />} />}
       </Flex>
       {series.next && <ChangedNote payment={series.next} />}
@@ -121,13 +111,11 @@ function NextDue({ series, today }: { series: RecurringSummary; today: string })
 }
 
 export function RecurringPage() {
-  // On a phone the dates fold into the schedule's own column.
   const narrow = Grid.useBreakpoint().sm === false;
   const recurring = useRecurring();
   const categories = useCategories();
   const [params, setParams] = useSearchParams();
   const [chosen, setEditing] = useState<RecurringSummary | 'new' | null>(null);
-  // A transaction's schedule tag opens its schedule here.
   const editId = params.get('edit');
   const editing = chosen ?? recurring.data?.find((series) => series.id === editId) ?? null;
   const closeEditor = () => {
@@ -138,7 +126,6 @@ export function RecurringPage() {
   const [sorted, setSorted] = useState<Sorted>({ key: 'order', order: 'ascend' });
   const [showInactive, setShowInactive] = useState(false);
   const cancel = useOptimistic({
-    // Its last payment becomes today, by adding that to its query.
     mutationFn: (series: RecurringSummary) =>
       unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: { query: endedToday(series.query) } })),
     affects: [['recurring'], ['budget'], ['dashboard'], ['transactions']],
@@ -150,7 +137,6 @@ export function RecurringPage() {
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
-    // The budget lists each category's scheduled payments.
     affects: [['recurring'], ['transactions'], ['budget']],
     update: (queryClient, id) => {
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) => list.filter((series) => series.id !== id));
@@ -180,12 +166,10 @@ export function RecurringPage() {
     sortOrder: sorted.key === key ? sorted.order : null,
     sortDirections: ['ascend', 'descend'] as ('ascend' | 'descend')[],
   });
-  // One column at a time; pressed a third time, back to the order they're tried in.
   const onChange: TableProps<RecurringSummary>['onChange'] = (_, __, sorter) => {
     const { columnKey, order } = sorter as SorterResult<RecurringSummary>;
     setSorted(order ? { key: columnKey as SortKey, order } : { key: 'order', order: 'ascend' });
   };
-  // Moving a schedule only makes sense in the order they're tried, all of them shown.
   const inOrderView = sorted.key === 'order' && (showInactive || !all.some((series) => inactive(series, today)));
   const ids = list.map((series) => series.id);
   const actions = (series: RecurringSummary) => (
@@ -269,7 +253,6 @@ export function RecurringPage() {
         }}
       >
         <Table<RecurringSummary>
-          // Long queries wrap rather than widen it. Where it still can't fit, the buttons stay in view as it scrolls.
           {...(narrow ? {} : { scroll: { x: 800 }, tableLayout: 'auto' as const })}
           components={{ body: { row: SortableRow } }}
           size={narrow ? 'small' : undefined}

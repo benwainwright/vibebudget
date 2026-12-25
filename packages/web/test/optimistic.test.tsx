@@ -44,9 +44,7 @@ describe('cache helpers', () => {
         nextCursor: null,
       }),
     );
-    // A list that hasn't loaded is left alone.
     client.setQueryData(['transactions', 'list', { accountId: 'never' }], undefined);
-    // So is anything else kept with transactions, which isn't a list of them.
     const activity = [{ id: 'a', payee: 'a' }];
     client.setQueryData(queries.categoryActivity('2026-12', 'rent').queryKey, activity as never);
 
@@ -105,7 +103,6 @@ describe('cache helpers', () => {
     const after = assignInBudget(budget, 'c1', 300);
     expect(after).toMatchObject({ readyToAssign: 700, assigned: 300, available: 300 });
     expect(after.groups[0]).toMatchObject({ assigned: 300, available: 300 });
-    // The bill still to come is short of less once there's more available.
     expect(after.groups[0]?.categories[0]).toMatchObject({ assigned: 300, available: 300, billsShort: 200 });
     expect(after.groups[1]).toBe(budget.groups[1]);
     expect(assignInBudget(budget, 'missing', 1)).toBe(budget);
@@ -442,14 +439,12 @@ describe('several writes at once', () => {
     await waitFor(() => {
       expect(queryClient.isMutating()).toBe(1);
     });
-    // Refetching now would undo the one still on its way.
     expect(keys()).toEqual([]);
     finish.accounts!();
     await waitFor(() => {
       expect(keys().sort()).toEqual([...names].sort());
     });
 
-    // The next one by itself is as before.
     refetched.mockClear();
     await userEvent.click(screen.getByRole('button', { name: 'rules' }));
     await waitFor(() => {

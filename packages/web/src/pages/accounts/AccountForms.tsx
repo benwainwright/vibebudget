@@ -103,7 +103,6 @@ interface AccountChanges {
   closed: boolean;
 }
 
-/** Renames an account, changes its type, or takes it in or out of the budget, or closes it. */
 export function EditAccountForm({ account, onDone }: { account: Account; onDone: () => void }) {
   const [name, setName] = useState(account.name);
   const [type, setType] = useState<AccountType>(account.type);
@@ -111,7 +110,6 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
   const [closed, setClosed] = useState(account.closed);
   const save = useOptimistic({
     mutationFn: (changes: AccountChanges) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: changes })),
-    // Taking an account in or out of the budget changes Ready to Assign.
     affects: [['accounts'], ['budget']],
     update: (queryClient, changes) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) =>

@@ -1,7 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
-/** The Users page in Settings, for the admin. */
 export class UsersPage extends Component {
   user(name: string): Locator {
     return this.page.getByRole('list', { name: 'Users' }).getByRole('listitem', { name });
@@ -23,7 +22,6 @@ export class UsersPage extends Component {
   }
 }
 
-/** Your account in Settings: your name, password and Monzo client. */
 export class AccountPage extends Component {
   async changePassword(current: string, next: string) {
     await this.page.getByLabel('Current password').fill(current);

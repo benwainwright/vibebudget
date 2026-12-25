@@ -25,30 +25,21 @@ export interface ImportedTransaction {
   memo: string;
   categoryId?: string | null;
   recurringId?: string | null;
-  /** Makes it a transfer to or from this account once imported. */
   transferAccountId?: string | null;
-  /** True when you chose its category yourself, such as while it was pending. */
   categoryByHand?: boolean;
-  /** Money moved between the account and one of its savings pots (`potId`), not spent. */
   potTransfer?: boolean;
-  /** The bank's savings pot it was paid from or into. */
   potId?: string | null;
-  /** On a move to or from a pot, the account the bank keeps that pot's own payments in. */
   potAccountId?: string;
 }
 
 export interface TransactionFilter {
   accountId?: string;
   uncategorised?: boolean;
-  /** Only transactions with this tag. */
   tag?: string;
-  /** Only transactions paid from or into this savings pot. */
   potId?: string;
-  /** Only these transactions, such as the ones a search matched. */
   ids?: readonly string[];
 }
 
-/** A tag in use, and how many transactions have it. */
 export interface TagCount {
   tag: string;
   count: number;
@@ -56,49 +47,38 @@ export interface TagCount {
 
 export interface TransactionPage {
   items: Transaction[];
-  /** Pass back as `cursor` for the next page; null on the last page. */
   nextCursor: string | null;
 }
 
-/** The import id of the transaction that holds a linked account's opening balance. */
 export const STARTING_BALANCE_ID = 'starting-balance';
 
 export interface PotTransferRecord {
   id: string;
   potId: string;
-  /** Positive moved money into the pot, negative took it out. */
   amount: number;
   dedupeId: string;
-  /** The pot's balance just before; null for moves made before it was kept. */
   balanceBefore: number | null;
   status: 'done' | 'failed';
   error: string | null;
   createdAt: string;
 }
 
-/** Picks out a pending payment. */
 export interface PendingKey {
   accountId: string;
   importId: string;
 }
 
-/** What automation decided for one pending payment. */
 export type PendingLinks = PendingKey & Omit<TransactionLinks, 'id'>;
 
-/** What automation decided for one transaction. */
 export interface TransactionLinks {
   id: string;
   categoryId: string | null;
   recurringId: string | null;
-  /** Makes it a transfer to or from this account. */
   transferAccountId?: string | null;
-  /** Renames the payee. */
   payee?: string;
-  /** Sets the memo. */
   memo?: string;
 }
 
-/** A table's columns, but for the conditions kept only until they're converted to a query. */
 export function withoutConditions<T extends { conditions: unknown }>(columns: T): Omit<T, 'conditions'> {
   const { conditions: _, ...rest } = columns;
   return rest;
@@ -106,7 +86,6 @@ export function withoutConditions<T extends { conditions: unknown }>(columns: T)
 export const RULE_COLUMNS = withoutConditions(getTableColumns(schema.rules));
 export const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurringTransactions));
 
-/** How many days apart the two sides of a transfer can be, as banks date them. */
 export const TRANSFER_MATCH_DAYS = 5;
 
 export const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / MS_PER_DAY;
@@ -123,7 +102,6 @@ export interface PotAccountRow {
   potId: string;
   name: string;
   closed: boolean;
-  /** When the app first had the pot. What was in it then already allows for payments made before. */
   createdAt: string;
 }
 
@@ -136,16 +114,10 @@ export interface NewLinkedAccount {
 
 export const id = () => crypto.randomUUID();
 
-/** Postgres returns timestamps like "2026-12-14 18:31:59.9+00"; convert them to ISO 8601. */
 export function toIso(value: string | null): string | null {
   return value === null ? null : new Date(value.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();
 }
 
-/**
- * The payee a transaction shows. The name a transfer came with stays in the
- * table, for rules to go by and to go back to if it stops being a transfer.
- * Written in full, not as parameters, so it can be grouped by.
- */
 export const SHOWN_PAYEE = sql<string>`case when ${schema.transactions.categoryId} = ${sql.raw(`'${TRANSFER_CATEGORY_ID}'`)} then ${sql.raw(`'${TRANSFER_PAYEE}'`)} else ${schema.transactions.payee} end`;
 
 export function toTransaction(row: TransactionRow): Transaction {
@@ -170,25 +142,14 @@ export function toTransaction(row: TransactionRow): Transaction {
   });
 }
 
-/** One key for a pending payment, from its account and the bank's id. */
 export const pendingKey = ({ accountId, importId }: PendingKey) => `${accountId} ${importId}`;
 
-/**
- * On the books: everything but transactions typed in by hand that wait for the
- * bank's, which count towards nothing until they're paired or kept.
- */
 export const ON_BOOKS = eq(schema.transactions.awaitingBank, false);
 
 export const NEWEST_FIRST = [desc(schema.transactions.date), desc(schema.transactions.createdAt), desc(schema.transactions.id)];
 
-/**
- * A page link. Newest first, it is the last row's position, so pages stay
- * stable while new transactions arrive. In any other order it is how many
- * rows came before.
- */
 export type Cursor = NewestFirstCursor | OffsetCursor;
 
-/** How many columns a newest-first page link goes by: the date, when it was added, and the id. */
 export const CURSOR_COLUMNS = 3;
 
 export const encodeCursor = (parts: Cursor) => Buffer.from(JSON.stringify(parts)).toString('base64url');
@@ -218,7 +179,6 @@ export function decodeCursor(cursor: string, keyed: boolean): Cursor {
   throw new BadRequestError('That page link is no longer valid');
 }
 
-/** Sorting by anything else keeps the newest first among equals, then a fixed order. */
 export const SORT_COLUMNS: Record<Exclude<TransactionSort, 'date'>, SQL | typeof schema.transactions.amount> = {
   amount: schema.transactions.amount,
   payee: sql`lower(${SHOWN_PAYEE})`,
@@ -233,13 +193,10 @@ export interface TransactionOrder {
 
 export const IMPORT_BATCH = 200;
 
-/** One still waiting for the bank's isn't on the books yet, so its money can't have arrived anywhere else either. */
 export function requireOnBooks(transaction: TransactionRow): void {
   if (transaction.awaitingBank) throw new BadRequestError('A transaction waiting for the bank’s can’t be a transfer yet');
 }
 
-/** A split part's own payee, or the whole transaction's. */
 export const PART_PAYEE = sql<string>`coalesce(nullif(${schema.transactionSplits.payee}, ''), ${schema.transactions.payee})`;
 
-/** A part of a planned split, as a part of a transaction. */
 export const wholePart = (part: PaymentPart): Split => ({ ...part, payee: '', transferAccountId: null });

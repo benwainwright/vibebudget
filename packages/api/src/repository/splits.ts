@@ -8,14 +8,12 @@ import { id, type TransactionRow, toTransaction } from './shared.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** The parts of split transactions. */
 export class SplitsStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /** Fills in the parts of split transactions. */
   async withSplits(transactions: Transaction[]): Promise<Transaction[]> {
     const split = transactions.filter((transaction) => transaction.categoryId === SPLIT_CATEGORY_ID).map((t) => t.id);
     if (split.length === 0) return transactions;
@@ -32,7 +30,6 @@ export class SplitsStore {
     }));
   }
 
-  /** Takes away the other sides of a split's transfer parts, except `keep`. */
   async breakSplitTransfers(transactionId: string, keep?: string): Promise<void> {
     const parts = await this.db
       .select({ transferId: schema.transactionSplits.transferId })
@@ -43,7 +40,6 @@ export class SplitsStore {
     }
   }
 
-  /** Undoes a split, leaving the transaction uncategorised. `keep` is a transfer side that stays. */
   async undoSplit(transactionId: string, keep?: string): Promise<void> {
     await this.breakSplitTransfers(transactionId, keep);
     await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
@@ -53,11 +49,6 @@ export class SplitsStore {
       .where(eq(schema.transactions.id, transactionId));
   }
 
-  /**
-   * Splits a transaction across categories. The parts must add up to its
-   * amount. A part can be a transfer to another account, which then gets the
-   * money's other side. An empty list undoes a split, leaving it uncategorised.
-   */
   async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
     const existing = await this.repository.transactions.transactionRow(transactionId);
     await this.requireCanSplit(existing, splits);
@@ -73,7 +64,6 @@ export class SplitsStore {
     return (await this.withSplits([toTransaction(row)]))[0] as Transaction;
   }
 
-  /** Checks a transaction can be split like this, before anything changes. */
   private async requireCanSplit(transaction: TransactionRow, splits: readonly Split[]): Promise<void> {
     if (await this.repository.transfers.spentInPot(transaction)) throw new BadRequestError('Money moved to or from a pot can’t be split');
     if (splits.length > 0 && sum(splits.map((split) => split.amount)) !== transaction.amount) {
@@ -87,7 +77,6 @@ export class SplitsStore {
     }
   }
 
-  /** Takes a split's parts away, with the other sides of any that are transfers. */
   async clearSplits(transactionId: string): Promise<void> {
     await this.breakSplitTransfers(transactionId);
     await this.db.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));

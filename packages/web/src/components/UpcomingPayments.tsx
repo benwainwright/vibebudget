@@ -7,7 +7,6 @@ import { Amount, Muted } from '../ui.tsx';
 import { ChangedNote, ChangePayment } from './ChangePayment.tsx';
 import { OverduePayment } from './OverduePayment.tsx';
 
-/** Scheduled payments still to come, each of which can be changed, and overdue ones, which can be matched or dismissed. */
 export function UpcomingPayments({ payments }: { payments: readonly ExpectedPayment[] }) {
   return (
     <Flex vertical gap={6} data-testid="upcoming">

@@ -16,10 +16,8 @@ const TITLES = {
   why: 'Why this category?',
 } as const;
 
-/** A panel opened from a transaction's row, and the transaction it's for. */
 export type DialogChoice = { kind: keyof typeof TITLES; transaction: Transaction } | null;
 
-/** Splitting, editing, making a rule or schedule from a transaction, or seeing why it has its category. */
 export function TransactionDialog({
   dialog,
   accounts,
@@ -34,7 +32,6 @@ export function TransactionDialog({
   groups: CategoryGroup[];
   categories: Category[];
   onSplit: (id: string, splits: Split[]) => void;
-  /** Opens another of these in place of this one. */
   onDialog: (dialog: DialogChoice) => void;
   onClose: () => void;
 }) {

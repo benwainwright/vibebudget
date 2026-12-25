@@ -65,7 +65,6 @@ describe('bulk editing transactions', () => {
       });
     });
     expect(await screen.findByText('Changed 2 transactions')).toBeInTheDocument();
-    // Done, so nothing's chosen any more.
     await waitFor(() => {
       expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
     });
@@ -81,7 +80,6 @@ describe('bulk editing transactions', () => {
 
     await user.click(within(toolbar).getByRole('button', { name: /Edit/ }));
     let form = await screen.findByRole('form', { name: 'Edit transactions' });
-    // None of them has a tag, so there's none to take off.
     expect(within(form).queryByLabelText('Take off tags')).not.toBeInTheDocument();
     await choose(user, form, 'Category', 'Uncategorised');
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
@@ -94,7 +92,6 @@ describe('bulk editing transactions', () => {
     form = await screen.findByRole('form', { name: 'Edit transactions' });
     await user.type(within(form).getByLabelText('Payee'), 'Someone');
     await choose(user, form, 'Category', 'Transfer: Savings');
-    // Every transfer has the one payee.
     expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
     expect(within(form).getByLabelText('Payee')).toBeDisabled();
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));

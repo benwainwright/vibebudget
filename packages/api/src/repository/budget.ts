@@ -7,7 +7,6 @@ import { ON_BOOKS } from './shared.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** A month's total for a category, as the database gives it. */
 interface MonthTotal {
   month: string;
   categoryId: string | null;
@@ -31,18 +30,12 @@ const toBudgetTransaction = ({ month, categoryId, amount, count }: MonthTotal) =
   count: Number(count),
 });
 
-/** What the budget maths needs. */
 export class BudgetStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /**
-   * Everything the budget maths needs. Spending before the budget starts
-   * would otherwise show as years of overspending, so it is folded, with
-   * everything else before the start, into one opening amount of income.
-   */
   async budgetInput(today: IsoDate): Promise<BudgetInput> {
     const start = await this.repository.assignments.budgetStart(today);
     const from = `${start}-01`;
@@ -61,7 +54,6 @@ export class BudgetStore {
     return { groups, categories, assignments, targets, snoozes, transactions };
   }
 
-  /** What went in and out of each category each month, summed in the database, so the budget never loads every transaction. */
   private monthTotals(from: IsoDate): Promise<MonthTotal[]> {
     const { transactions, accounts } = schema;
     return this.db
@@ -77,7 +69,6 @@ export class BudgetStore {
       .groupBy(sql`month`, transactions.categoryId);
   }
 
-  /** The parts of split transactions, which count towards their own categories. */
   private splitMonthTotals(from: IsoDate): Promise<MonthTotal[]> {
     const { transactions, transactionSplits, accounts } = schema;
     return this.db
@@ -104,11 +95,6 @@ export class BudgetStore {
     return Number(before?.amount ?? 0);
   }
 
-  /**
-   * What a category's activity in a month is made of, newest first. Counted
-   * as `budgetInput` counts it, so it adds up to the amount on the budget:
-   * nothing from before the budget starts, which is part of its opening money.
-   */
   async categoryActivity(month: Month, categoryId: string, today: IsoDate): Promise<CategoryActivityItem[]> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (month < (await this.repository.assignments.budgetStart(today))) return [];

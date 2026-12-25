@@ -23,7 +23,6 @@ import { Amount, Muted } from '../ui.tsx';
 import { CategorySelect, fromChoice, toChoice } from './CategorySelect.tsx';
 import { PanelLink, SlideIn } from './SlideIn.tsx';
 
-/** The category a transaction has. One with none opens the panel for choosing it. */
 function CategoryPill({
   item,
   categories,
@@ -57,7 +56,6 @@ function CategoryPill({
   );
 }
 
-/** The date. A narrow card leaves out its year, and a phone's the whole of it. */
 function RecentDate({ date }: { date: string }) {
   const full = formatDate(date);
   const year = full.lastIndexOf(' ');
@@ -69,7 +67,6 @@ function RecentDate({ date }: { date: string }) {
   );
 }
 
-/** What can be changed about a payment the bank hasn't settled: its category. The bank still replaces the rest. */
 function PendingForm({
   payment,
   groups,
@@ -120,7 +117,6 @@ function PendingForm({
   );
 }
 
-/** The latest transactions in every account, each with its category and a way to edit it. */
 export function RecentTransactions() {
   const { data } = useDashboard();
   const categories = useCategories();
@@ -151,7 +147,6 @@ export function RecentTransactions() {
               )}
             </span>
             <span className="recent-edit">
-              {/* A pending payment typed in as a split can't be changed until it settles. */}
               {!(isPending(item) && item.categoryId === SPLIT_CATEGORY_ID) && (
                 <Button
                   type="text"

@@ -12,7 +12,6 @@ import {
 } from 'react';
 import { amountType, money } from './format.ts';
 
-/** An amount of money, red when negative and green when positive. */
 export function Amount({ value, currency, strong }: { value: Minor; currency?: string; strong?: boolean }) {
   return (
     <Typography.Text type={amountType(value)} strong={strong} style={{ whiteSpace: 'nowrap' }}>
@@ -21,7 +20,6 @@ export function Amount({ value, currency, strong }: { value: Minor; currency?: s
   );
 }
 
-/** Quieter text, for help and details. */
 export function Muted({ children, small }: { children: ReactNode; small?: boolean }) {
   return (
     <Typography.Text type="secondary" style={small ? { fontSize: 12 } : undefined}>
@@ -32,16 +30,13 @@ export function Muted({ children, small }: { children: ReactNode; small?: boolea
 
 export interface FieldProps {
   label: ReactNode;
-  /** Help shown under the field. */
   description?: ReactNode;
-  /** A problem with what's in it, shown under the field. */
   error?: ReactNode;
   required?: boolean;
   width?: number | string;
   style?: CSSProperties;
 }
 
-/** A field with its label above and help or a problem below. */
 export function Field({
   label,
   description,
@@ -69,7 +64,6 @@ export function Field({
   );
 }
 
-/** A labelled text field. */
 export function TextField({
   value,
   onChange,
@@ -115,7 +109,6 @@ export interface Option<T extends string = string> {
   label: ReactNode;
 }
 
-/** A labelled drop-down list. */
 export function SelectField<T extends string>({
   value,
   onChange,
@@ -150,35 +143,24 @@ export function SelectField<T extends string>({
   );
 }
 
-/** A button that looks like what it holds, such as an amount you can press. */
 export function PlainButton({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  // Popovers add a class of their own while open, which mustn't drop ours.
   return <button type="button" className={className ? `plain-button ${className}` : 'plain-button'} {...props} />;
 }
 
-/** What does something of its own when pressed, so a row it's in doesn't act too. */
 const CONTROLS = 'a, button, input, label, .ant-select';
 
-/**
- * Makes pressing a row, anywhere without a control of its own, do something,
- * such as tick its checkbox: spread onto the row. `except` picks out any
- * other parts to leave alone.
- */
 export function pressableRow(onPress: () => void, except?: string) {
   return {
     'data-pressable': true,
     onClick: (event: MouseEvent<HTMLElement>) => {
       const target = event.target as Element;
-      // React also passes on presses in menus, popovers and panels the row opened, which aren't in it.
       if (!event.currentTarget.contains(target) || target.closest(except ? `${CONTROLS}, ${except}` : CONTROLS)) return;
-      // Selecting text to copy it ends in a click too.
       if (String(window.getSelection()) !== '') return;
       onPress();
     },
   };
 }
 
-/** A labelled on/off switch, with help under it. */
 export function SwitchField({
   label,
   description,
@@ -204,7 +186,6 @@ export function SwitchField({
   );
 }
 
-/** A labelled number field. */
 export function NumberField({
   value,
   onChange,
@@ -221,8 +202,6 @@ export function NumberField({
   precision?: number;
   prefix?: string;
 }) {
-  // What's being typed, until it's left. A value that comes back between two digits, once it's
-  // saved, would be written out as £5.00 with the next digit put on the end of that.
   const [typed, setTyped] = useState<number | null>(null);
   return (
     <Field {...field}>
@@ -252,7 +231,6 @@ export function NumberField({
 
 const labelledTables = new Map<string, { table: (props: TableHTMLAttributes<HTMLTableElement>) => ReactNode }>();
 
-/** Gives an Ant Design table an accessible name: pass as its `components`. */
 export function tableLabel(label: string) {
   let components = labelledTables.get(label);
   if (!components) {
@@ -262,7 +240,6 @@ export function tableLabel(label: string) {
   return components;
 }
 
-/** A page's heading, with anything that goes on its right. */
 export function PageHeader({ title, extra }: { title: ReactNode; extra?: ReactNode }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -274,13 +251,11 @@ export function PageHeader({ title, extra }: { title: ReactNode; extra?: ReactNo
   );
 }
 
-/** Gives each row of an Ant Design table a test id: pass as its `onRow`. */
 export const rowTestId =
   <T,>(id: (record: T) => string) =>
   (record: T) =>
     ({ 'data-testid': id(record) }) as HTMLAttributes<HTMLElement>;
 
-/** A card's title, as a heading so it can be found and jumped to. */
 export function CardTitle({ children }: { children: ReactNode }) {
   return (
     <Typography.Title level={3} style={{ margin: 0, fontSize: 16 }}>

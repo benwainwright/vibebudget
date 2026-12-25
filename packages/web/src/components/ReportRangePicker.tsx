@@ -7,13 +7,11 @@ import { RANGE_PRESETS, rangeFromParams, stepRange, type RangePreset, type Repor
 
 const CUSTOM = 'custom';
 
-/** The days picked in the calendar, or those it had while either end is missing. */
 export function pickedRange(dates: [Dayjs | null, Dayjs | null] | null, before: ReportRange): ReportRange {
   const [from, to] = dates ?? [];
   return from && to ? { from: from.format('YYYY-MM-DD'), to: to.format('YYYY-MM-DD') } : { from: before.from, to: before.to };
 }
 
-/** The range the page's address asks for, and a way to change it there. */
 export function useReportRange() {
   const [params, setParams] = useSearchParams();
   const range = rangeFromParams(params);
@@ -30,7 +28,6 @@ export function useReportRange() {
   return { range, change };
 }
 
-/** Picks the days a report covers: a preset, any two days, or the same length before or after. */
 export function ReportRangePicker({
   range,
   onChange,
@@ -59,7 +56,6 @@ export function ReportRangePicker({
   );
 }
 
-/** A list of presets, and a calendar for any two days, from `first` to `last` when those are given. */
 export function DatesFields<Preset extends string>({
   range,
   presets,

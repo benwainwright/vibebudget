@@ -28,22 +28,14 @@ import { TransactionTable } from './TransactionTable.tsx';
 import { collapseTransfers, entryTransactions, useCollapseTransfers, type Entry } from './transferGroups.ts';
 import { useTransactionActions } from './useTransactionActions.ts';
 
-/** How many transactions to draw at a time. */
-
-/** The address's account for every account, as no account shows the first. */
 const ALL_ACCOUNTS = 'all';
 
-/**
- * Every transaction, or one account's. Given a pot's account, that pot's,
- * without the page's heading, for the pot's own page.
- */
 export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const panel = usePanelState();
   const screens = Grid.useBreakpoint();
   const accounts = useAccounts();
-  // With nothing else to narrow it, the list opens on the first account in the sidebar.
   const narrowed = params.has('accountId') || params.has('q');
   const firstAccount =
     pot || narrowed ? undefined : accounts.data?.find((account) => !account.closed && !account.hidden && !account.pot)?.id;
@@ -63,18 +55,13 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const recurring = useRecurring();
   const payees = usePayees();
   const pending = usePending(accountId);
-  const transactions = useTransactions(
-    { accountId, q, sort, order },
-    // Waits to know the first account rather than fetching every account's first.
-    Boolean(pot || narrowed || !accounts.isPending),
-  );
+  const transactions = useTransactions({ accountId, q, sort, order }, Boolean(pot || narrowed || !accounts.isPending));
   const rows = transactions.data?.pages.flatMap((page) => page.items) ?? [];
   const valuesFor = useQueryValues(rows);
   const actions = useTransactionActions();
   const [dialog, setDialog] = useState<DialogChoice>(null);
   const { drawn, showMore } = useDrawnRows();
   const [collapse, setCollapse] = useCollapseTransfers();
-  // The days whose transfers are listed under their one entry.
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
   const toggleDay = (date: string) => {
     setOpenDays((current) => {
@@ -83,7 +70,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       return next;
     });
   };
-  // Transactions ticked to change together. Only those still listed count.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const pick = (ids: string[], on: boolean) => {
     setPicked((current) => {
@@ -126,7 +112,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     schedules: scheduleName,
     payeeTags,
   };
-  // A running balance only makes sense for one account, in date order.
   const showBalance = accountId !== undefined && sort === 'date';
   const context: RowContext = {
     showAccount: !accountId,
@@ -143,7 +128,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     payees: payeeTags,
     onPayee: (name) => {
       const query = clause('payee', name);
-      // Pressing a row already filtered to its payee changes nothing, so adds nothing to go back through.
       if (query !== q.trim()) search(query);
     },
     onDialog: setDialog,
@@ -152,7 +136,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       pick([id], on);
     },
   };
-  // A day's transfers only sit together in date order, and a search may be for transfers, so it shows each one.
   const canCollapse = sort === 'date' && withOrder(q, null).trim() === '';
   const entries: Entry[] =
     canCollapse && collapse ? collapseTransfers(rows) : rows.map((transaction) => ({ kind: 'transaction', transaction }));
@@ -161,14 +144,10 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const selected = rows.filter((transaction) => picked.has(transaction.id));
   const allShownPicked = shownRows.length > 0 && shownRows.every((transaction) => picked.has(transaction.id));
 
-  // Pending payments go above the rest, so they only show in the usual order.
-  // A search picks them out too, as payments that aren't settled.
   const parsed = parseQuery(q);
   const searched = (payment: PendingTransaction) => !parsed.ok || matchesQuery(parsed.query, { ...payment, pending: true }, names);
   const showPending = sort === 'date' && order === 'desc';
   const account = accounts.data?.find((candidate) => candidate.id === accountId);
-  // They carry the running balance on from the account's, oldest first. The newest row listed
-  // may not be its newest transaction, as when searching.
   const settled = account?.balance;
   const pendingRows = showPending
     ? (pending.data ?? [])
@@ -183,7 +162,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
 
   return (
     <Flex vertical gap={16}>
-      {/* A pot's page has its own heading. */}
       {pot && collapseSwitch}
       {!pot && (
         <PageHeader
@@ -191,7 +169,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           extra={
             <Flex gap={16} align="center">
               {collapseSwitch}
-              {/* Transactions are added in a panel over this page. On a phone, the round button above the tabs opens it. */}
               {screens.md !== false && accounts.data && accounts.data.length > 0 && (
                 <Button
                   type="primary"
@@ -261,7 +238,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           ),
         )}
       </TransactionTable>
-      {/* After the table, so it stays at the bottom of the screen while scrolling it. */}
       <BulkActions
         selected={selected}
         groups={context.groups}
@@ -277,7 +253,6 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           <Spin size="small" />
         </Flex>
       )}
-      {/* Rows already loaded first, then the next page from the server. */}
       <MoreRows
         more={drawn < entries.length || transactions.hasNextPage}
         loading={transactions.isFetchingNextPage}

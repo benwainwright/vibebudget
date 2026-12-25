@@ -23,17 +23,14 @@ const MAX_QUERY_LENGTH = 2000;
 const MAX_SPLIT_PARTS = 20;
 const MAX_SCENARIO_CHANGES = 2000;
 const MAX_SCENARIO_ID_LENGTH = 100;
-/** Short enough that money for a month never moves before the month before it has begun. */
 const MAX_ROLLOVER_DAYS = 27;
 const MAX_LISTED_IDS = 500;
 
 export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
 export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
-/** Minor units (pence). */
 export const amountSchema = z.number().int();
 const name = z.string().trim().min(1).max(MAX_NAME_LENGTH);
 
-/** Without a name, it's the first person signing in, as when the app had only one. */
 export const loginSchema = z.object({
   name: z.string().trim().max(MAX_NAME_LENGTH).optional(),
   password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
@@ -50,16 +47,13 @@ export const resetPasswordSchema = z.object({ password: newPassword });
 export const updateMeSchema = z.object({ name });
 export const changePasswordSchema = z.object({ current: z.string().min(1).max(MAX_PASSWORD_LENGTH), password: newPassword });
 
-/** A client made at developers.monzo.com. */
 export const monzoClientSchema = z.object({
   clientId: z.string().trim().min(1).max(MAX_CLIENT_ID_LENGTH),
   clientSecret: z.string().trim().min(1).max(MAX_CLIENT_SECRET_LENGTH),
 });
 
-/** A token for reaching the API from another program, such as a script. */
 export const createAccessTokenSchema = z.object({
   name,
-  /** Left off, the token can only read. */
   canChange: z.boolean().default(false),
 });
 export type CreateAccessTokenInput = z.infer<typeof createAccessTokenSchema>;
@@ -109,15 +103,12 @@ export const updateAccountSchema = z.object({
   hidden: z.boolean().optional(),
 });
 
-/** A transfer needs the other account: without one the money would go nowhere. */
 export const TRANSFER_NEEDS_ACCOUNT = 'Choose the account a transfer goes to or comes from';
 const transferHasAccount = (value: { categoryId?: string | null; transferAccountId?: string | null }) =>
   value.categoryId !== TRANSFER_CATEGORY_ID || Boolean(value.transferAccountId);
 
-/** Most tags one transaction can have. */
 export const MAX_TAGS = 20;
 
-/** A tag as it's stored: trimmed, lower case, single-spaced, without a leading #. */
 export const normaliseTag = (tag: string) => tag.trim().replace(/^#+/, '').replace(/\s+/g, ' ').toLowerCase();
 
 export const tagSchema = z
@@ -130,7 +121,6 @@ export const tagSchema = z
       .max(MAX_TAG_LENGTH, `Keep tags to ${String(MAX_TAG_LENGTH)} characters`),
   );
 
-/** Tags on a transaction, with repeats dropped. */
 export const tagsSchema = z
   .array(tagSchema)
   .transform((tags) => [...new Set(tags)])
@@ -148,7 +138,6 @@ export const createTransactionSchema = z
     note: noteSchema.default(''),
     tags: tagsSchema.default([]),
     categoryId: z.string().min(1).nullable().default(null),
-    /** Makes it a transfer to or from this account, with a matching transaction there. */
     transferAccountId: z.string().min(1).nullable().default(null),
   })
   .refine(transferHasAccount, { error: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] });
@@ -161,13 +150,11 @@ export const updateTransactionSchema = z.object({
   note: noteSchema.optional(),
   tags: tagsSchema.optional(),
   categoryId: z.string().min(1).nullable().optional(),
-  /** Makes it a transfer to or from this account; null stops it being one. */
   transferAccountId: z.string().min(1).nullable().optional(),
 });
 
 const idsSchema = z.array(z.string().min(1)).min(1, 'Choose some transactions').max(MAX_BULK_TRANSACTIONS);
 
-/** Changes to make to many transactions at once; what's left out stays as it is. */
 export const bulkEditSchema = z.object({
   ids: idsSchema,
   categoryId: z.string().min(1).nullable().optional(),
@@ -180,7 +167,6 @@ export type BulkEditInput = z.infer<typeof bulkEditSchema>;
 
 export const bulkDeleteSchema = z.object({ ids: idsSchema });
 
-/** How a change to many transactions went: those it couldn't make are left as they were. */
 export interface BulkResult {
   changed: number;
   skipped: { id: string; reason: string }[];
@@ -189,31 +175,21 @@ export interface BulkResult {
 export const transactionQuerySchema = z.object({
   accountId: z.string().min(1).optional(),
   uncategorised: z.enum(['true', 'false']).optional(),
-  /** Only transactions with this tag. */
   tag: tagSchema.optional(),
-  /** Only transactions paid from or into this savings pot. */
   potId: z.string().min(1).optional(),
-  /** Only transactions a search query matches; see query/. */
   q: z.string().max(MAX_SEARCH_LENGTH).optional(),
-  /** Page size, 1 to 500. Defaults to 100. */
   limit: z
     .string()
     .regex(/^\d+$/, 'Expected a whole number')
     .refine((value) => Number(value) >= 1 && Number(value) <= MAX_PAGE_SIZE, `Expected 1 to ${String(MAX_PAGE_SIZE)}`)
     .optional(),
   cursor: z.string().min(1).optional(),
-  /** Newest first by date unless given. */
   sort: z.enum(TRANSACTION_SORTS).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });
 
-/** The longest stretch a report covers, so one request can't ask for decades. */
 export const MAX_REPORT_MONTHS = 60;
 
-/**
- * The days a report covers, from and to either dates or whole months (the
- * first month from its first day, the last to its last).
- */
 export const reportQuerySchema = z
   .object({ from: z.union([isoDateSchema, monthSchema]), to: z.union([isoDateSchema, monthSchema]) })
   .transform(({ from, to }) => ({
@@ -226,10 +202,8 @@ export const reportQuerySchema = z
     `A report covers at most ${String(MAX_REPORT_MONTHS)} months`,
   );
 
-/** The longest stretch of payments coming up to list at once. */
 export const MAX_UPCOMING_MONTHS = 60;
 
-/** The days to list scheduled payments for, both included. */
 export const upcomingQuerySchema = z
   .object({ from: isoDateSchema, to: isoDateSchema })
   .refine(({ from, to }) => from <= to, 'The first day must come before the last')
@@ -238,10 +212,8 @@ export const upcomingQuerySchema = z
     `Pick dates less than ${String(MAX_UPCOMING_MONTHS / MONTHS_PER_YEAR)} years apart`,
   );
 
-/** Stands for transactions without a category in a list of category ids. */
 export const NO_CATEGORY = 'none';
 
-/** Which of a spending report's amounts to list the transactions of: its days, and categories separated by commas. */
 export const reportActivityQuerySchema = z.intersection(
   reportQuerySchema,
   z.object({
@@ -253,22 +225,18 @@ export const reportActivityQuerySchema = z.intersection(
   }),
 );
 
-/** The longest a forecast looks ahead, in months after this one. */
 export const MAX_FORECAST_MONTHS = 60;
 
-/** Forecasts some whole months ahead, or the days from `from` to `to`, both included. */
 export const forecastQuerySchema = z
   .object({
     months: z.coerce.number().int().min(0).max(MAX_FORECAST_MONTHS).default(MONTHS_PER_YEAR),
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
-    /** The id of a scenario to forecast instead of the budget as it is. */
     scenario: z.string().min(1).optional(),
   })
   .refine(({ from, to }) => (from === undefined) === (to === undefined), 'Pick both the first day and the last')
   .refine(({ from = '', to = '' }) => from <= to, 'The first day must come before the last');
 
-/** A query that rules and schedules match transactions with; see query.ts. */
 export const querySchema = z
   .string()
   .trim()
@@ -279,10 +247,8 @@ export const querySchema = z
     if (!parsed.ok) context.addIssue({ code: 'custom', message: parsed.error.message });
   });
 
-/** What a rule says when it would change nothing. */
 export const RULE_DOES_NOTHING = 'Choose a category or memo for the rule to set, or a name to rename the payee to';
 
-/** A payee name a rule renames to. Blank means it doesn't rename. */
 const rulePayee = z
   .string()
   .trim()
@@ -290,7 +256,6 @@ const rulePayee = z
   .nullable()
   .transform((value) => (value ? value : null));
 
-/** A memo a rule sets. Blank clears the memo; null leaves it alone. */
 const ruleMemo = z.string().trim().max(MAX_MEMO_LENGTH).nullable();
 
 export const ruleSchema = z
@@ -299,11 +264,8 @@ export const ruleSchema = z
     enabled: z.boolean().default(true),
     query: querySchema,
     categoryId: z.string().min(1).nullable().default(null),
-    /** With the transfer category: the account the money goes to or comes from. */
     transferAccountId: z.string().min(1).nullable().default(null),
-    /** Renames the payee of matching transactions to this. */
     payee: rulePayee.default(null),
-    /** Gives matching transactions this memo. */
     memo: ruleMemo.default(null),
   })
   .refine(transferHasAccount, { error: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] })
@@ -311,7 +273,6 @@ export const ruleSchema = z
     error: RULE_DOES_NOTHING,
     path: ['categoryId'],
   });
-// Changes name only what changes: no defaults, which would quietly reset what's left out.
 export const updateRuleSchema = z.object({
   name: name.optional(),
   enabled: z.boolean().optional(),
@@ -324,7 +285,6 @@ export const updateRuleSchema = z.object({
 
 export const reorderSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });
 
-/** A schedule has no other account, so it can't make what it matches a transfer. */
 const scheduleCategory = z
   .string()
   .min(1)
@@ -340,7 +300,6 @@ const customFrequency = z.custom<CustomFrequency>(
 );
 const frequencySchema = z.union([z.enum(FREQUENCIES), customFrequency]);
 
-/** Without a date there's no telling when it falls, so the budget and forecast would leave it out. */
 const NEEDS_DATE = 'Choose a date, or the budget and forecast will leave it out';
 const scheduleDate = z.string(NEEDS_DATE).refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
 
@@ -375,7 +334,6 @@ export const updateRecurringSchema = z
     path: ['anchorDate'],
   });
 
-/** One payment of a schedule, changed just this once. */
 export const paymentChangeSchema = z
   .object({
     date: isoDateSchema,
@@ -403,7 +361,6 @@ export const paymentChangeSchema = z
     path: ['splits'],
   });
 
-/** A part of a transaction typed in by hand: a category and an amount, and who was paid if it's someone else. */
 const handPartSchema = z.object({
   categoryId: z.string().min(1),
   amount: amountSchema,
@@ -415,7 +372,6 @@ const handPartsSchema = z
   .max(MAX_SPLIT_PARTS)
   .refine((splits) => splits.length !== 1, 'Split across at least two categories');
 
-/** A transaction typed in by hand, such as on a phone, which waits for the bank's to pair with. */
 export const handEntrySchema = z
   .object({
     accountId: z.string().min(1),
@@ -432,7 +388,6 @@ export const handEntrySchema = z
   });
 export type HandEntryInput = z.infer<typeof handEntrySchema>;
 
-/** Pairs a transaction typed in with the bank's; new parts for a split, when the bank's amount is different. */
 export const pairSchema = z.object({
   bankTransactionId: z.string().min(1),
   splits: handPartsSchema.optional(),
@@ -443,7 +398,6 @@ export const pairPendingSchema = z.object({
   importId: z.string().min(1),
 });
 
-/** Splits a transaction across categories. An empty list puts it back to a single category (none). */
 export const splitsSchema = z.object({
   splits: z
     .array(
@@ -452,7 +406,6 @@ export const splitsSchema = z.object({
           categoryId: z.string().min(1),
           amount: amountSchema,
           payee: z.string().trim().max(MAX_PAYEE_LENGTH).default(''),
-          /** With the transfer category: the account this part goes to or comes from. */
           transferAccountId: z.string().min(1).nullable().default(null),
         })
         .refine(transferHasAccount, { error: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] }),
@@ -464,21 +417,15 @@ export const splitsSchema = z.object({
 export const previewMatchSchema = z.object({ query: querySchema });
 
 export const startBankLinkSchema = z.object({
-  /** The origin of the web app, used to build the redirect URL. */
   redirectOrigin: z.url(),
 });
 
-/** What Monzo sent back on the redirect: a code, unless access was refused. */
 export const completeBankLinkSchema = z.object({ code: z.string().min(1).optional() });
 
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
-/**
- * A category's target from a month on; a null amount ends it. Left out, it's
- * monthly, due on the last day, and refills, as targets were before kinds.
- */
 export const targetSchema = z
   .object({
     amount: amountSchema.nonnegative().nullable(),
@@ -493,48 +440,35 @@ export const targetSchema = z
     error: 'Choose when a target that doesn’t repeat is due',
     path: ['dueDate'],
   })
-  // Only a monthly one can do without, as it's then due by the end of the month. One being removed needs nothing.
   .refine((target) => target.kind === 'monthly' || target.amount === null || target.dueDate !== null, {
     error: 'Choose when the target is due',
     path: ['dueDate'],
   });
 
-/**
- * What a scenario lays over the budget; see scenarios.ts. It names categories
- * and schedules by id, and leaves out any that have since been deleted.
- */
 export const scenarioOverlaySchema = z.object({
   targets: z
     .array(
       targetSchema.safeExtend({
         categoryId: z.string().min(1),
-        /** The first month it's for. */
         month: monthSchema,
-        /** The last month it's for, or null to carry on. */
         until: monthSchema.nullable().default(null),
       }),
     )
     .max(MAX_SCENARIO_CHANGES),
   snoozes: z.array(z.object({ categoryId: z.string().min(1), month: monthSchema, snoozed: z.boolean() })).max(MAX_SCENARIO_CHANGES),
-  /** Payments and income the budget doesn't have, or has differently. */
   payments: z
     .array(
       z
         .object({
           id: z.string().min(1).max(MAX_SCENARIO_ID_LENGTH),
           name,
-          /** Signed like a transaction: negative for a payment. */
           amount: amountSchema.refine((amount) => amount !== 0, 'Enter an amount'),
           frequency: frequencySchema,
-          /** The first payment, or the only one. */
           date: isoDateSchema,
-          /** The last day there can be one, or null to carry on. */
           until: isoDateSchema.nullable().default(null),
           categoryId: scheduleCategory.default(null),
           isSalary: z.boolean().default(false),
-          /** Paid with what a longer target in its category saves up, rather than on top of it. */
           fromTarget: z.boolean().default(false),
-          /** The schedule this stands in for, if it does. */
           recurringId: z.string().min(1).nullable().default(null),
         })
         .refine(({ date, until }) => until === null || until >= date, {
@@ -543,7 +477,6 @@ export const scenarioOverlaySchema = z.object({
         }),
     )
     .max(MAX_SCENARIO_CHANGES),
-  /** The budget's own schedules that stop, and the first day they have no more payments. */
   stopped: z.array(z.object({ recurringId: z.string().min(1), from: isoDateSchema })).max(MAX_SCENARIO_CHANGES),
 });
 
@@ -551,10 +484,8 @@ export const scenarioSchema = z.object({ name, overlay: scenarioOverlaySchema })
 export type ScenarioInput = z.infer<typeof scenarioSchema>;
 export type ScenarioOverlay = z.infer<typeof scenarioOverlaySchema>;
 
-/** Whether a category's target is snoozed in a month. */
 export const snoozeSchema = z.object({ snoozed: z.boolean() });
 
-/** Changes to the pot settings; anything left out stays as it is. */
 export const potSettingsSchema = z
   .object({
     accountId: z.string().min(1).nullable(),
@@ -568,7 +499,6 @@ export const potSettingsSchema = z
   })
   .partial();
 
-/** The category money put in a pot counts as spent on, or null for a pot whose money is still yours to budget. */
 export const potSpendingSchema = z.object({ categoryId: z.string().min(1).nullable() });
 
 export type PotSettingsInput = z.infer<typeof potSettingsSchema>;
@@ -580,10 +510,8 @@ export type RecurringInput = z.infer<typeof recurringSchema>;
 export type PaymentChangeInput = z.infer<typeof paymentChangeSchema>;
 export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;
 
-/** Deleting a category or group: where its transactions and assigned money go. Left out, they become uncategorised. */
 export const deleteCategorySchema = z.object({ moveTo: z.string().min(1).optional() });
 
-/** Categorising a pending payment, ready for when it settles. */
 export const pendingCategorySchema = z
   .object({ categoryId: z.string().min(1).nullable(), transferAccountId: z.string().min(1).nullable() })
   .refine(
@@ -593,38 +521,29 @@ export const pendingCategorySchema = z
 
 const payeeName = z.string().max(MAX_PAYEE_LENGTH);
 const payeeNames = z.array(payeeName).max(MAX_LISTED_IDS);
-/** It takes two names to look alike. */
 const FEWEST_ALIKE = 2;
 
-/** Merging payees: every transaction with one of these payees gets the new name. */
 export const mergePayeesSchema = z.object({
   payees: payeeNames.min(1),
   name: z.string().trim().min(1, 'Give the payee a name').max(MAX_PAYEE_LENGTH),
-  /** Also adds rules, so future transactions with these payees get the new name. */
   addRules: z.boolean().default(true),
 });
 export type MergePayeesInput = z.infer<typeof mergePayeesSchema>;
 
-/** Payees that look alike but aren't the same, so they aren't suggested for merging again. */
 export const notSamePayeesSchema = z.union([
   z.object({ payees: payeeNames.min(FEWEST_ALIKE) }),
-  /** Only this one isn't any of the others, which may still be one another. */
   z.object({ payee: payeeName, others: payeeNames.min(1) }),
 ]);
 export type NotSamePayeesInput = z.infer<typeof notSamePayeesSchema>;
 
-/** A payee in use, and how often. */
 export interface PayeeSummary {
   name: string;
   count: number;
   lastDate: string;
-  /** Rules that rename other payees to this one. */
   renamedFrom: number;
-  /** Tags you gave it. */
   tags: string[];
 }
 
-/** A payee's tags, all of them. */
 export const payeeTagsSchema = z.object({
   payee: z.string().trim().min(1).max(MAX_PAYEE_LENGTH),
   tags: tagsSchema,
@@ -632,7 +551,6 @@ export const payeeTagsSchema = z.object({
 export type PayeeTagsInput = z.infer<typeof payeeTagsSchema>;
 
 const dashboardSection = z.enum(DASHBOARD_SECTIONS);
-/** The home page's layout, saved whole. */
 export const dashboardLayoutSchema = z.object({
   order: z.array(dashboardSection).max(DASHBOARD_SECTIONS.length),
   hidden: z.array(dashboardSection).max(DASHBOARD_SECTIONS.length),

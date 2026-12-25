@@ -32,11 +32,9 @@ import { Amount, Muted, PlainButton, pressableRow } from '../../ui.tsx';
 import type { DialogChoice } from './TransactionDialog.tsx';
 import type { TransactionActions } from './useTransactionActions.ts';
 
-/** Accounts a transaction in one account can be a transfer to or from. */
 export const transferTargets = (accounts: Account[] | undefined, accountId: string | null) =>
   (accounts ?? []).filter((account) => account.id !== accountId && !account.closed);
 
-/** What deleting a transaction also does, so you know before you confirm. */
 export function deleteWarning(transaction: Transaction, accounts: Account[] | undefined): string {
   const name = transaction.payee || 'this transaction';
   const other = accounts?.find((account) => account.id === transaction.transferAccountId)?.name;
@@ -46,9 +44,7 @@ export function deleteWarning(transaction: Transaction, accounts: Account[] | un
   return parts.join(' ');
 }
 
-/** What every row needs to show itself, and to act on what it shows. */
 export interface RowContext {
-  /** Whether the list is of every account, so each row names its own. */
   showAccount: boolean;
   showBalance: boolean;
   accounts: Account[] | undefined;
@@ -58,17 +54,13 @@ export interface RowContext {
   categories: Category[];
   actions: TransactionActions;
   onTag: (tag: string) => void;
-  /** The payees the Payees page has, by name. */
   payees: ReadonlyMap<string, unknown>;
-  /** Shows only one payee's transactions. */
   onPayee: (payee: string) => void;
   onDialog: (dialog: DialogChoice) => void;
-  /** The transactions ticked to change together. */
   picked: ReadonlySet<string>;
   onPick: (id: string, on: boolean) => void;
 }
 
-/** The schedule a transaction was matched to, opening it for editing. */
 function ScheduleTag({ id, name }: { id: string; name: string | undefined }) {
   return (
     <Link to={`/settings/scheduled?edit=${id}`} title="Edit this schedule">
@@ -79,10 +71,6 @@ function ScheduleTag({ id, name }: { id: string; name: string | undefined }) {
   );
 }
 
-/**
- * A row's "more" menu. Lists have one per row, so the menu itself is only
- * made once you press the button.
- */
 function RowMenu({ label, items }: { label: string; items: MenuProps['items'] }) {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
@@ -113,7 +101,6 @@ function RowMenu({ label, items }: { label: string; items: MenuProps['items'] })
   );
 }
 
-/** The cells every row starts and ends with: date, account, amount and running balance. */
 function DateCells({ date, accountId, context }: { date: string; accountId: string; context: RowContext }) {
   return (
     <>
@@ -140,10 +127,8 @@ function AmountCells({ amount, balance, context }: { amount: number; balance: nu
   );
 }
 
-/** Choosing a category swaps the field for another as it's pressed, so the press counts as on its cell. */
 const CATEGORY_CELL = '.c-cat';
 
-/** The payee's name, which shows only its transactions, and a way to it on the Payees page if it's listed there. */
 function PayeeName({ payee, listed, context }: { payee: string; listed: boolean; context: RowContext }) {
   if (payee === '') return null;
   return (
@@ -166,13 +151,11 @@ function PayeeName({ payee, listed, context }: { payee: string; listed: boolean;
   );
 }
 
-/** A card payment the bank hasn't settled yet, which can already have a category chosen. */
 export function PendingRow({ payment, balance, context }: { payment: PendingTransaction; balance?: number; context: RowContext }) {
   return (
     <tr
       data-testid={`pending-${payment.payee}`}
       className="app-table-muted"
-      // It can't be ticked, so pressing it shows only its payee's transactions.
       {...(payment.payee &&
         pressableRow(() => {
           context.onPayee(payment.payee);
@@ -181,7 +164,6 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
       <td className="c-pick" />
       <DateCells date={payment.date} accountId={payment.accountId} context={context} />
       <td className="c-payee">
-        {/* A payee only on pending payments isn't on the Payees page yet. */}
         <PayeeName payee={payment.payee} listed={context.payees.has(payment.payee)} context={context} />
         <CameAs item={payment} context={context} />
         <Flex gap={4} wrap>
@@ -227,10 +209,6 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
   );
 }
 
-/**
- * What a transfer came as, such as the cash machine's name. Not shown when it's
- * only the name of one of its accounts, as moves to and from pots have.
- */
 function CameAs({ item, context }: { item: Transaction | PendingTransaction; context: RowContext }) {
   const name = item.originalPayee;
   const accounts = [item.accountId, item.transferAccountId].map((id) => id && context.accountName.get(id));
@@ -242,7 +220,6 @@ function CameAs({ item, context }: { item: Transaction | PendingTransaction; con
   );
 }
 
-/** The payee, with the schedule, memo, note and tags under it. */
 function PayeeCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
   return (
     <td className="c-payee">
@@ -284,7 +261,6 @@ function PayeeCell({ transaction, context }: { transaction: Transaction; context
   );
 }
 
-/** The category, chosen in place; a split one opens the split instead. */
 function CategoryCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
   const openSplit = () => {
     context.onDialog({ kind: 'split', transaction });
@@ -318,7 +294,6 @@ function CategoryCell({ transaction, context }: { transaction: Transaction; cont
   );
 }
 
-/** A transaction, with its category chosen in place and the rest in its menu. */
 export function TransactionRow({
   transaction,
   context,
@@ -326,7 +301,6 @@ export function TransactionRow({
 }: {
   transaction: Transaction;
   context: RowContext;
-  /** Whether it's one of the day's transfers, listed under their entry. */
   inGroup?: boolean;
 }) {
   const open = (kind: NonNullable<DialogChoice>['kind']) => () => {
@@ -379,7 +353,6 @@ export function TransactionRow({
   );
 }
 
-/** A day's transfers as one entry: how many, with which accounts, and what they come to. Pressing its name lists them under it. */
 export function TransfersRow({
   date,
   transfers,
@@ -434,7 +407,6 @@ export function TransfersRow({
         <td className="num c-amt">
           <Amount value={transfers.reduce((total, transfer) => total + transfer.amount, 0)} />
         </td>
-        {/* Other transactions can come between them, so no one balance follows them all. */}
         {context.showBalance && <td className="c-bal" />}
         <td className="c-act" />
       </tr>

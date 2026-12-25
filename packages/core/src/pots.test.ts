@@ -80,7 +80,6 @@ describe('pots', () => {
     expect(plan.month).toBe('2026-12');
     expect(plan.missing).toEqual([]);
     expect(plan.pots).toEqual([
-      // Power is overspent, so it counts as nothing.
       { potId: 'pot-bills', name: 'Bills', balance: 50000, target: 100000, sources: ['rent', 'power'], minimum: 0, keptByMinimum: 0 },
       { potId: 'pot-holiday', name: 'Holiday', balance: 30000, target: 20000, sources: ['holiday'], minimum: 0, keptByMinimum: 0 },
       { potId: 'pot-later', name: 'Later', balance: 0, target: 105000, sources: [LATER_SOURCE], minimum: 0, keptByMinimum: 0 },
@@ -150,20 +149,17 @@ describe('pots', () => {
         mainBalance,
         today: '2026-12-15',
       });
-    // £600 in the account, £100 kept back, plus the £100 the holiday pot gives up: £600 can go in.
     expect(plan(60000).transfers).toEqual([
       { potId: 'pot-holiday', name: 'Holiday', amount: -10000 },
       { potId: 'pot-bills', name: 'Bills', amount: 50000 },
       { potId: 'pot-later', name: 'Later', amount: 10000 },
     ]);
     expect(plan(60000).heldBack).toBe(95000);
-    // £50 in the account: the holiday pot's £100 brings it to £150, so £50 can go in.
     expect(plan(5000).transfers).toEqual([
       { potId: 'pot-holiday', name: 'Holiday', amount: -10000 },
       { potId: 'pot-bills', name: 'Bills', amount: 5000 },
     ]);
     expect(plan(5000).heldBack).toBe(150000);
-    // Without a balance from the bank, nothing goes in.
     expect(plan(null).transfers).toEqual([{ potId: 'pot-holiday', name: 'Holiday', amount: -10000 }]);
   });
 
@@ -176,13 +172,10 @@ describe('pots', () => {
         mainBalance: 1_000_000,
         today: '2026-12-15',
       });
-    // Holiday holds £300 and its categories have £200: a £250 minimum lets £50 out, and keeps £50 back.
     expect(plan(25000).pots.find((pot) => pot.potId === 'pot-holiday')).toMatchObject({ minimum: 25000, keptByMinimum: 5000 });
     expect(plan(25000).transfers[0]).toEqual({ potId: 'pot-holiday', name: 'Holiday', amount: -5000 });
-    // At or above what it holds, nothing comes out.
     expect(plan(40000).pots.find((pot) => pot.potId === 'pot-holiday')).toMatchObject({ keptByMinimum: 10000 });
     expect(plan(40000).transfers.map((transfer) => transfer.potId)).toEqual(['pot-bills']);
-    // Below what its categories have, it changes nothing.
     expect(plan(15000).transfers[0]).toEqual({ potId: 'pot-holiday', name: 'Holiday', amount: -10000 });
     expect(potSettingsSchema.safeParse({ potMinimums: { 'pot-holiday': -1 } }).success).toBe(false);
   });

@@ -24,7 +24,6 @@ beforeEach(async () => {
   bank = await t.repository.bankLinks.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
   const group = (await t.call('POST', '/groups', { name: 'Everyday' })).body;
   food = (await t.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id;
-  // The mock Monzo has no account behind this link: syncing first changes nothing.
   vi.spyOn(t.bank, 'syncAccount').mockImplementation(async (accountId) => ({ accountId, imported: 0 }));
 });
 afterEach(async () => {
@@ -53,7 +52,6 @@ const login = async () =>
 
 describe('filling gaps from a bank’s export', () => {
   it('adds what the app is missing and keeps the balance matching the bank’s', async () => {
-    // The first sync: a starting balance so the account matched the bank, which had £100.
     await t.repository.imports.importTransactions(bank, [
       { importId: 'starting-balance', date: '2026-01-01', amount: 10_500, payee: 'Starting balance', memo: '', categoryId: 'income' },
       { importId: 'tx_kept', date: '2026-01-02', amount: -500, payee: 'Tesco', memo: '', categoryId: food },
@@ -62,7 +60,6 @@ describe('filling gaps from a bank’s export', () => {
     const gone = (await t.call('GET', `/transactions?accountId=${bank}`)).body.items.find((row: any) => row.payee === 'Gym');
     await t.call('DELETE', `/transactions/${String(gone.id)}`);
     await t.repository.pending.savePending(bank, { importId: 'tx_pending', date: '2026-12-13', amount: -300, payee: 'Cafe', memo: '' });
-    // The bank says £80: the Uber charge never came in.
     await t.repository.bankLinks.markSynced(bank, '2026-12-14T12:00:00.000Z', 8_000);
     const csv = [
       HEADER,
@@ -73,7 +70,6 @@ describe('filling gaps from a bank’s export', () => {
       line('tx_pot', '04/01/2026', 'Pot transfer', 'Savings Pot', '-25.00'),
       line('tx_check', '05/01/2026', 'Card payment', 'Hotel', '0.00'),
       line('tx_pending', '13/12/2026', 'Card payment', 'Cafe', '-3.00'),
-      // Recent enough to be pending at the bank still: syncing brings it in.
       line('tx_recent', '01/12/2026', 'Card payment', 'Aldi', '-1.95'),
     ].join('\n');
     const result = await send(csv);
@@ -82,10 +78,8 @@ describe('filling gaps from a bank’s export', () => {
       body: { added: 2, addedTotal: -4220, deleted: 1, potMovesAdded: 0, potMoves: 1, startingBalanceChange: 2220, balance: 8_000 },
     });
     const items = (await t.call('GET', `/transactions?accountId=${bank}`)).body.items;
-    // Payee memory chose Tesco's category.
     expect(items.find((row: any) => row.amount === -1220)).toMatchObject({ payee: 'Tesco', categoryId: food, date: '2026-10-24' });
     expect(items.find((row: any) => row.payee === 'Starting balance').amount).toBe(12_720);
-    // Again, nothing more to add.
     expect((await send(csv, true)).body).toMatchObject({ added: 0, addedTotal: 0, startingBalanceChange: 0 });
   });
 
@@ -94,7 +88,6 @@ describe('filling gaps from a bank’s export', () => {
       { importId: 'starting-balance', date: '2026-01-01', amount: 10_000, payee: 'Starting balance', memo: '', categoryId: 'income' },
     ]);
     await t.repository.bankLinks.markSynced(bank, '2026-12-14T09:00:00.000Z', 10_000);
-    // Since that sync, £60 went on clothes, and Monzo's balance says so.
     vi.mocked(t.bank.syncAccount).mockImplementationOnce(async (accountId) => {
       await t.repository.imports.importTransactions(bank, [
         { importId: 'tx_zara', date: '2026-12-14', amount: -6_000, payee: 'Zara', memo: '', categoryId: food },
@@ -133,7 +126,6 @@ describe('filling gaps from a bank’s export', () => {
     const accounts = (await t.call('GET', '/accounts')).body;
     const history = accounts.find((account: any) => account.name === 'Current: earlier pot moves');
     expect(history).toMatchObject({ balance: 0, closed: true, hidden: true, onBudget: true });
-    // The running balance dips while the money is in the pot.
     const items = (await t.call('GET', `/transactions?accountId=${bank}&sort=date&order=asc`)).body.items;
     expect(items.map((row: any) => [row.date, row.amount, row.balance])).toEqual([
       ['2026-01-01', 8_000, 8_000],
@@ -143,7 +135,6 @@ describe('filling gaps from a bank’s export', () => {
     ]);
     expect(items[2]).toMatchObject({ payee: 'Transfer', originalPayee: 'Holiday Pot', transferAccountId: history.id });
     expect([await readyToAssign('2026-01'), await readyToAssign('2026-12')]).toEqual(before);
-    // Again: nothing more, and the same account.
     expect((await send(csv, false, '?potMoves=true')).body).toMatchObject({ potMovesAdded: 0, startingBalanceChange: 0 });
     const more = [HEADER, line('tx_more', '01/04/2026', 'Pot transfer', 'Holiday Pot', '-1.00')].join('\n');
     expect((await send(more, false, '?potMoves=true')).body).toMatchObject({

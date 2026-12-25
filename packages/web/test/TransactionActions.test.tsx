@@ -46,7 +46,6 @@ describe('making things from a transaction', () => {
       query: 'direction = in and amount >= 4.50 and amount <= 5.50',
       categoryId: null,
     });
-    // A rule covers any amount to the payee.
     expect(ruleFrom(shop as never)).toEqual({ name: 'LONDIS', query: 'payee = LONDIS', categoryId: 'groceries' });
     expect(scheduleFrom(tx('ACME', { amount: 300000, categoryId: 'income' }) as never)).toMatchObject({
       name: 'ACME',
@@ -55,7 +54,6 @@ describe('making things from a transaction', () => {
       anchorDate: '2026-12-02',
       isSalary: true,
     });
-    // A schedule can't be a transfer, though a rule can.
     expect(
       scheduleFrom(tx('Savings', { amount: -500, categoryId: 'transfer', transferAccountId: 'acc-2' }) as never).categoryId,
     ).toBeNull();
@@ -141,7 +139,6 @@ describe('split transactions', () => {
     });
     const field = await screen.findByDisplayValue('Split: Groceries, Household, Fun (Cinema)');
 
-    // Opening it again edits the split; parts can be removed, or the split undone.
     await user.click(field);
     const again = await screen.findByRole('form', { name: 'Split' });
     expect(within(again).getByLabelText('Amount 3')).toHaveValue('10.00');
@@ -225,7 +222,6 @@ describe('scheduled transaction form', () => {
     expect(await screen.findByText('Enter the amount as a number, like 12.50')).toBeInTheDocument();
     await user.clear(within(form).getByLabelText('Amount'));
     await user.type(within(form).getByLabelText('Amount'), '190');
-    // Salary is only for income.
     await user.click(within(form).getByRole('radio', { name: 'Income' }).closest('label')!);
     await user.click(within(form).getByLabelText(/This is my salary/));
     await user.click(within(form).getByRole('radio', { name: 'Payment' }).closest('label')!);
@@ -290,7 +286,6 @@ describe('transfers', () => {
     expect(rows.map((row) => within(row).getByLabelText<HTMLInputElement>('Category for Transfer').value)).toEqual([
       'Transfer: Holiday',
       'Transfer: Holiday',
-      // Closed accounts can't be chosen, but still have a name.
       'Transfer: Earlier moves',
     ]);
     const payee = (row: HTMLElement) => row.querySelector('.c-payee');

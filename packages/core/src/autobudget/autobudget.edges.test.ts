@@ -16,7 +16,6 @@ describe('auto budget, a day or a penny either way', () => {
       assignments: [{ month: '2026-11', categoryId: 'fun', amount: 1000 }],
       transactions: [income(101000, '2026-11-01')],
     });
-    // The first pay period runs from 2 December to 4 January, so December's share is given after January has begun.
     const given = plan(input, [pay('2027-01-05')], '2026-12-02').assignments;
     expect(given.slice(0, 2)).toEqual([
       { month: '2026-12', categoryId: 'fun', amount: 1572 },
@@ -33,7 +32,6 @@ describe('auto budget, a day or a penny either way', () => {
       plan(input, [pay(next)], today).steps.map(({ reason, amount }) =>
         reason.kind === 'target' ? [reason.date, reason.goal, amount] : [],
       );
-    // Thursdays: two gone and three to come in December, though all five are asked for, then the 7th.
     expect(dates('2027-01-08').map(([date]) => date)).toEqual(['2026-12-03', '2026-12-10', '2026-12-17', '2026-12-24']);
     const funded = plan({ ...input, transactions: [income(6000)] }, [pay('2027-01-08')], today).steps;
     expect(funded.map(({ reason }) => (reason.kind === 'target' ? [reason.date, reason.goal, reason.had] : []))).toEqual([

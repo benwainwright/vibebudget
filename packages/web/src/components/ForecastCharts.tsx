@@ -34,10 +34,8 @@ const Y_AXIS = { ...AXIS, axisLine: false, width: 'auto' as const, interval: 0 }
 const POUND = 100;
 const CROSSHAIR = { stroke: 'rgba(0,0,0,0.25)', strokeWidth: 1 };
 
-/** To the nearest pound, where there's little room. */
 const pounds = (amount: number) => whole(Math.round(amount / 100) * 100);
 
-/** Round numbers up the side of a chart, from just below its lowest value (or zero) to just above its highest, at most seven. */
 export function scale(values: readonly number[], smallest: number): { ticks: number[]; domain: [number, number] } {
   const top = Math.max(0, ...values);
   const bottom = Math.min(0, ...values);
@@ -48,7 +46,6 @@ export function scale(values: readonly number[], smallest: number): { ticks: num
   return { ticks: Array.from({ length: to - from + 1 }, (_, index) => (from + index) * step), domain: [from * step, to * step] };
 }
 
-/** One of the forecast's charts, with what it shows above it. */
 function Chart({ title, note, legend, children }: { title: string; note: string; legend?: ReactNode; children: ReactNode }) {
   return (
     <Card size="small" styles={{ body: { padding: 16 } }}>
@@ -94,7 +91,6 @@ const Key = ({
   </Flex>
 );
 
-/** What a chart says about the point being pointed at. */
 function Details({ title, rows, children }: { title: string; rows: { name: ReactNode; value: string }[]; children?: ReactNode }) {
   return (
     <div className="chart-details">
@@ -110,7 +106,6 @@ function Details({ title, rows, children }: { title: string; rows: { name: React
   );
 }
 
-/** Shows details of whichever of the chart's rows is pointed at. */
 const pointing =
   <Row,>(render: (row: Row) => ReactNode) =>
   ({ active, payload }: Pick<TooltipContentProps, 'active' | 'payload'>) => {
@@ -118,26 +113,22 @@ const pointing =
     return active && row ? render(row) : null;
   };
 
-/** Which months to label, so labels don't run into each other: evenly spaced, and counted from January, which says the year. */
 function useLabelled(months: readonly Month[]): Month[] {
   const room = Grid.useBreakpoint().sm === false ? 6 : 14;
   const apart = [1, 2, 3, 4, 6].find((step) => months.length / step <= room) ?? 12;
   return months.filter((month) => (Number(month.slice(5)) - 1) % apart === 0);
 }
 
-/** The 1st of each month to label along a chart with a point a day, but for the month it starts partway through. */
 function useLabelledDays({ from, to }: Forecast): IsoDate[] {
   return useLabelled(monthRange(monthOf(from), monthOf(to)))
     .map((month) => `${month}-01`)
     .filter((date) => date >= from);
 }
 
-/** Money on hand and set aside each day. On hand turns red where it's below zero. */
 function BalanceChart({ forecast }: { forecast: Forecast }) {
   const ticks = useLabelledDays(forecast);
   const balances = forecast.days.map((day) => day.balance);
   const [top, bottom] = [Math.max(...balances), Math.min(...balances)];
-  // Where zero comes in the line's own height, from the top.
   const zero = top <= 0 ? 0 : bottom >= 0 ? 1 : top / (top - bottom);
   const stops = (above: number, below: number) => [
     <stop key="above" offset={zero} stopColor={ON_HAND} stopOpacity={above} />,
@@ -180,7 +171,6 @@ function BalanceChart({ forecast }: { forecast: Forecast }) {
         <Area
           dataKey="balance"
           type="stepAfter"
-          // A gradient can't be drawn along a flat line, which has no height.
           stroke={bottom >= 0 ? ON_HAND : top <= 0 ? BELOW_ZERO : 'url(#on-hand-line)'}
           strokeWidth={2}
           strokeLinejoin="round"
@@ -204,15 +194,12 @@ function BalanceChart({ forecast }: { forecast: Forecast }) {
   );
 }
 
-/** Which way the trend goes, and how fast. */
 const direction = ({ perMonth }: LowestTrend) =>
   perMonth === 0 ? 'flat' : `${perMonth > 0 ? 'up' : 'down'} ${whole(Math.abs(perMonth))} a month`;
 
-/** A bar a month for the least there'd be on hand in it, red below zero, and the line of best fit through them. This month is left out, as part of it has gone. */
 function LowestChart({ forecast }: { forecast: Forecast }) {
   const narrow = Grid.useBreakpoint().sm === false;
   const { trend, funding } = forecast;
-  // The balance's trend starts next month.
   const ahead = forecast.months.filter(({ month }) => month >= funding.trend.from);
   const ticks = useLabelled(ahead.map(({ month }) => month));
   const trended = trend ? monthRange(trend.from, trend.to) : [];
@@ -272,7 +259,6 @@ function LowestChart({ forecast }: { forecast: Forecast }) {
               formatter={(value) => pounds(value as number)}
               fontSize={12}
               fill="rgba(0,0,0,0.75)"
-              // Edged in white, so they can be read where the trend crosses them.
               stroke="#fff"
               strokeWidth={4}
               strokeLinejoin="round"
@@ -294,19 +280,15 @@ function LowestChart({ forecast }: { forecast: Forecast }) {
   );
 }
 
-/** The most payments listed for a day, so the list doesn't cover the chart. */
 const MOST_PAYMENTS = 6;
 
 type Paid = ForecastEvent & { age: number };
 
-/** How old the money for some payments is, on average, each pound counting the same. */
 const averageAge = (paid: readonly Paid[]) =>
   paid.reduce((sum, event) => sum + event.age * event.amount, 0) / paid.reduce((sum, event) => sum + event.amount, 0);
 
-/** How many days' payments the line averages, so that it shows how the age is moving rather than where each month's pay day is. */
 const AVERAGED_DAYS = 30;
 
-/** How old the money for each day's payments is, and the average as it goes. */
 function AgeChart({ forecast }: { forecast: Forecast }) {
   const ticks = useLabelledDays(forecast);
   const byDay = new Map<IsoDate, Paid[]>();
@@ -387,7 +369,6 @@ function AgeChart({ forecast }: { forecast: Forecast }) {
   );
 }
 
-/** The forecast's charts. Kept apart from the rest of the page, as the charting library is only loaded for them. */
 export default function ForecastCharts({ forecast }: { forecast: Forecast }) {
   return (
     <>

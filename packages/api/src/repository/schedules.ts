@@ -7,19 +7,14 @@ import { reorder } from './reorder.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** A payment of a schedule that is settled: by a transaction, or because you dismissed it. */
 export interface RecurringMatch {
   recurringId: string | null;
-  /** The transaction's date or, when you settled the payment yourself, the date it was due. */
   date: string;
-  /** The transaction that paid it; null when you dismissed the payment. */
   transaction: { date: string; amount: number } | null;
   dismissed: boolean;
-  /** True when you matched or dismissed it yourself. */
   byHand: boolean;
 }
 
-/** Scheduled transactions, and the transactions they matched. */
 export class SchedulesStore {
   constructor(
     private readonly db: Database,
@@ -58,7 +53,6 @@ export class SchedulesStore {
       .select(RECURRING_COLUMNS)
       .from(schema.recurringTransactions)
       .where(eq(schema.recurringTransactions.id, recurringId));
-    // As for a new one, whichever of the two is changing.
     const { anchorDate, nextDate } = { ...current, ...changes };
     if ((changes.anchorDate || changes.nextDate) && anchorDate && nextDate && nextDate <= anchorDate) {
       throw new BadRequestError('The next payment must come after the first');
@@ -85,7 +79,6 @@ export class SchedulesStore {
     return this.listRecurring();
   }
 
-  /** Unlinks a schedule's transactions, but for the ones you matched to it yourself. */
   async unlinkRecurring(recurringId: string): Promise<void> {
     const byHand = this.db
       .select({ id: schema.settledPayments.transactionId })
@@ -97,7 +90,6 @@ export class SchedulesStore {
       .where(and(eq(schema.transactions.recurringId, recurringId), notInArray(schema.transactions.id, byHand)));
   }
 
-  /** A schedule, and the dates its payments were settled. */
   async scheduleAndSettled(recurringId: string): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
     const [schedules, matches] = await Promise.all([this.listRecurring(), this.recurringMatches()]);
     const schedule = schedules.find((candidate) => candidate.id === recurringId);
@@ -105,12 +97,6 @@ export class SchedulesStore {
     return { schedule, settled: matches.filter((match) => match.recurringId === recurringId).map((match) => match.date) };
   }
 
-  /**
-   * Everything that settles a schedule's payments: the transactions it
-   * recognised or you matched to it, newest first, then the payments you
-   * dismissed. Only these columns, as this is read on every budget and home page
-   * load and the whole rows would be most of what the database sends.
-   */
   async recurringMatches(): Promise<RecurringMatch[]> {
     const [seen, dismissed] = await Promise.all([
       this.db

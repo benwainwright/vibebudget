@@ -19,20 +19,17 @@ async function setUp() {
   return { food, fun };
 }
 
-/** Changes made to the budget a minute apart, so they have an order. */
 async function change(minute: number, method: string, path: string, body?: unknown) {
   t.setNow(new Date(Date.UTC(2026, 11, 14, 13, minute)));
   expect((await t.call(method, `/budget/2026-12${path}`, body)).status).toBe(200);
 }
 
-/** The database the app's repository reads and writes. */
 const db = () => (t.repository as unknown as { db: import('../src/db/client.ts').Database }).db;
 
 describe('history', () => {
   it('keeps each change you make to the budget', async () => {
     const { food, fun } = await setUp();
     await change(0, 'PUT', `/categories/${food}`, { amount: 5000 });
-    // The same again changes nothing, so there's nothing to say.
     await change(1, 'PUT', `/categories/${food}`, { amount: 5000 });
     await change(2, 'PUT', `/categories/${food}`, { amount: 3000 });
     await change(3, 'POST', '/move', { fromCategoryId: food, toCategoryId: fun, amount: 1000 });
@@ -41,7 +38,6 @@ describe('history', () => {
     await change(6, 'PUT', `/categories/${fun}`, { amount: 700 });
     await change(7, 'POST', '/reset');
     await change(8, 'POST', '/reset');
-    // It keeps the name each had then.
     await t.call('PATCH', `/categories/${food}`, { name: 'Groceries' });
 
     const { entries, next } = await history('?show=budget');
@@ -95,7 +91,6 @@ describe('history', () => {
       { id: 'meanwhile', at: '2026-12-14T09:00:05.000000Z', kind: 'pot', name: 'Bills', amount: -300, error: null },
       { id: 'run-1', at: '2026-12-14T09:00:00.000000Z', kind: 'auto', run: expect.objectContaining({ id: 'run-1', startedAt, outcome }) },
     ]);
-    // On their own, every pot move is there.
     expect(await ids('?show=pots')).toEqual(['later', 'by-the-run', 'meanwhile']);
     expect(await ids('?show=auto')).toEqual(['run-1']);
   });
@@ -122,7 +117,6 @@ describe('history', () => {
     const { food, fun } = await setUp();
     await change(0, 'PUT', `/categories/${food}`, { amount: 5000 });
     await change(1, 'PUT', `/categories/${food}`, { amount: 3000 });
-    // Put back the same day, so nothing changed.
     await change(2, 'PUT', `/categories/${fun}`, { amount: 700 });
     await change(3, 'PUT', `/categories/${fun}`, { amount: 0 });
     await t.call('PUT', `/budget/2026-12/categories/${fun}/target`, { amount: 2000 });
@@ -141,7 +135,6 @@ describe('history', () => {
 
     const all = await t.repository.history.budgetedSince('2026-12');
     expect(all[0]).toEqual({ date: '2026-12-14', month: '2026-12', categoryId: food, amount: 3000 });
-    // Those of one day come in any order.
     const inOrder = (list: { month: string; categoryId: string }[]) =>
       [...list].sort((a, b) => `${a.month}${a.categoryId}`.localeCompare(`${b.month}${b.categoryId}`));
     expect(inOrder(all.slice(1))).toEqual(inOrder([...steps('2026-12'), ...steps('2027-01')]));

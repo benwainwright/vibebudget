@@ -1,9 +1,5 @@
 import { MS_PER_DAY } from '@budget/core';
 import { HttpStatus } from '../http-status.ts';
-/**
- * A small client for the Monzo Developer API, which gives free access to your
- * own Monzo accounts. https://docs.monzo.com
- */
 
 export const MONZO_API_URL = 'https://api.monzo.com';
 export const MONZO_AUTH_URL = 'https://auth.monzo.com';
@@ -20,7 +16,6 @@ export interface MonzoConfig {
 export interface MonzoTokenResponse {
   access_token: string;
   refresh_token: string;
-  /** Seconds until the access token expires. */
   expires_in: number;
   user_id: string;
 }
@@ -30,7 +25,6 @@ export interface MonzoAccount {
   description: string;
   created: string;
   closed?: boolean;
-  /** uk_retail or uk_retail_joint. */
   type?: string;
   currency?: string;
   account_number?: string;
@@ -38,29 +32,21 @@ export interface MonzoAccount {
 
 export interface MonzoTransaction {
   id: string;
-  /** RFC 3339 timestamp. */
   created: string;
-  /** Minor units (pence); negative for money going out. */
   amount: number;
   currency: string;
   description: string;
-  /** An object when expanded with expand[]=merchant. */
   merchant?: { name?: string | null } | string | null;
   counterparty?: { name?: string | null } | null;
   notes?: string | null;
-  /** When the transaction settled; empty while it's still pending. */
   settled?: string | null;
-  /** How the money moved, e.g. uk_retail_pot for a move into or out of a pot, bacs for a direct debit. */
   scheme?: string;
-  /** Only set on declined transactions. */
   decline_reason?: string | null;
   metadata?: Record<string, string> | null;
 }
 
 export interface MonzoBalance {
-  /** Available balance in minor units, including pending card payments. */
   balance: number;
-  /** The balance plus what's in the account's pots. */
   total_balance?: number;
   currency: string;
 }
@@ -68,7 +54,6 @@ export interface MonzoBalance {
 export interface MonzoPot {
   id: string;
   name: string;
-  /** Minor units. */
   balance: number;
   currency: string;
   deleted: boolean;
@@ -81,7 +66,6 @@ export interface MonzoWebhook {
 }
 
 export class MonzoError extends Error {
-  /** Monzo's error code, e.g. forbidden.insufficient_permissions. */
   readonly code: string | undefined;
 
   constructor(
@@ -102,9 +86,7 @@ export class MonzoError extends Error {
   }
 }
 
-/** Monzo returns at most 100 transactions per request. */
 const PAGE_SIZE = 100;
-/** Monzo refuses requests spanning more than a year (8760 hours), so fetch history in shorter windows. */
 const WINDOW_DAYS = 360;
 const WINDOW_MS = WINDOW_DAYS * MS_PER_DAY;
 
@@ -121,7 +103,6 @@ export class MonzoClient {
     this.fetch = config.fetch ?? globalThis.fetch.bind(globalThis);
   }
 
-  /** The Monzo sign-in page that sends the user back to redirectUri with ?code=&state=. */
   authorizeUrl(input: { redirectUri: string; state: string }): string {
     const url = new URL(this.authUrl);
     url.searchParams.set('client_id', this.config.clientId);
@@ -172,10 +153,6 @@ export class MonzoClient {
     return (await this.get<{ pots: MonzoPot[] }>(accessToken, '/pots', new URLSearchParams({ current_account_id: accountId }))).pots;
   }
 
-  /**
-   * Moves money between the account and a pot: a positive amount goes into the
-   * pot, a negative one comes out. Monzo ignores a repeat with the same dedupe id.
-   */
   async movePot(accessToken: string, input: { potId: string; accountId: string; amount: number; dedupeId: string }): Promise<MonzoPot> {
     const deposit = input.amount > 0;
     const form = new URLSearchParams({
@@ -199,7 +176,6 @@ export class MonzoClient {
       .webhooks;
   }
 
-  /** Asks Monzo to POST each new transaction on the account to `url`. */
   async registerWebhook(accessToken: string, accountId: string, url: string): Promise<MonzoWebhook> {
     return (
       await this.send<{ webhook: MonzoWebhook }>('/webhooks', {
@@ -221,13 +197,8 @@ export class MonzoClient {
     });
   }
 
-  /**
-   * Every transaction created after `since` (an RFC 3339 time), oldest first.
-   * Walks forward in windows of under a year, following pages within each.
-   */
   async transactions(accessToken: string, accountId: string, since: string): Promise<MonzoTransaction[]> {
     const transactions: MonzoTransaction[] = [];
-    // A day of slack, so nothing is missed if clocks disagree.
     const end = this.now() + MS_PER_DAY;
     for (let start = Date.parse(since); start < end; start += WINDOW_MS) {
       const before = new Date(Math.min(start + WINDOW_MS, end)).toISOString();
@@ -239,7 +210,6 @@ export class MonzoClient {
         transactions.push(...page);
         const last = page.at(-1);
         if (page.length < PAGE_SIZE || !last) break;
-        // Monzo accepts a transaction id as `since`, meaning "after this one".
         cursor = last.id;
       }
     }

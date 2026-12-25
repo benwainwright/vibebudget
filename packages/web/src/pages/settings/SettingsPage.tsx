@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { Muted, PageHeader } from '../../ui.tsx';
 import { useSettingsSections } from './sections.tsx';
 
-/** Everything you set up once in a while, each on a page of its own. */
 export function SettingsPage() {
   const sections = useSettingsSections();
   return (

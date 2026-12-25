@@ -8,7 +8,6 @@ import { ConfirmPanel } from '../components/SlideIn.tsx';
 import { notifyError, notifySuccess } from '../notify.ts';
 import { CardTitle, Field, Muted, PageHeader } from '../ui.tsx';
 
-/** Saves `text` as a file in the browser's downloads. */
 export const download = {
   save(text: string, filename: string) {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -20,7 +19,6 @@ export const download = {
   },
 };
 
-/** The file's text, gzipped where the browser can, which keeps big histories under upload limits. */
 export async function packFile(file: Blob): Promise<{ body: Blob; type: string }> {
   if (typeof CompressionStream === 'undefined') return { body: file, type: 'application/json' };
   const stream = new Response(await file.arrayBuffer()).body as ReadableStream<Uint8Array>;
@@ -30,12 +28,10 @@ export async function packFile(file: Blob): Promise<{ body: Blob; type: string }
   return { body: zipped, type: 'application/gzip' };
 }
 
-/** Moving everything to another copy of the app, such as from your computer to the web. */
 export function DataPage() {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [confirming, setConfirming] = useState(false);
-  // A new field after each import, as one that still names the file wouldn't notice it being chosen again.
   const [imports, setImports] = useState(0);
 
   const exportData = useMutation({

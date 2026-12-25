@@ -15,11 +15,6 @@ import { Shell, SignInPage } from './shell.ts';
 import { AccountPage, UsersPage } from './users.ts';
 import { AddTransactionPage, TransactionsPage } from './transactions.ts';
 
-/**
- * The app in one browser page, with a page object for each of its pages.
- * Tests act on the app through these, rather than finding what's on the
- * page themselves, so a change to how a page looks means changing one place.
- */
 export class App {
   readonly shell: Shell;
   readonly signIn: SignInPage;
@@ -67,12 +62,10 @@ export class App {
     this.potSettings = new PotSettingsPage(page);
   }
 
-  /** The app in a new browser, before signing in. */
   static async open(browser: Browser): Promise<App> {
     return new App(await browser.newPage());
   }
 
-  /** The app in a new browser, signed in as the test user without going through the sign-in page. */
   static async signedIn(browser: Browser, api: Api, options: BrowserContextOptions = {}): Promise<App> {
     const context = await browser.newContext(options);
     await context.addInitScript((token) => {
@@ -84,7 +77,6 @@ export class App {
     return new App(await context.newPage());
   }
 
-  /** Reloads, as after the test changed data through the API. */
   async reload() {
     await this.page.reload();
   }

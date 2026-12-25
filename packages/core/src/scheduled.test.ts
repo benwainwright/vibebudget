@@ -79,7 +79,6 @@ describe('withScheduled', () => {
     const [cleaning, rent] = result.groups[0]!.categories;
     expect(cleaning!.scheduled.map((payment) => [payment.date, payment.name, payment.status])).toEqual([
       ['2026-12-02', 'Cleaner', 'paid'],
-      // Missed by more than the weekly 3 days' grace.
       ['2026-12-09', 'Cleaner', 'late'],
       ['2026-12-16', 'Cleaner', 'due'],
       ['2026-12-20', 'Refund', 'due'],
@@ -87,7 +86,6 @@ describe('withScheduled', () => {
       ['2026-12-23', 'Cleaner', 'due'],
       ['2026-12-30', 'Cleaner', 'due'],
     ]);
-    // Four cleans still to pay need £120; £100 is there.
     expect(cleaning!.billsShort).toBe(2000);
     expect(rent).toMatchObject({ scheduled: [], billsShort: 0 });
   });
@@ -105,10 +103,8 @@ describe('withScheduled', () => {
         today,
         period,
       ).groups[0]!.categories[0]!;
-    // £55 before pay day is covered; the one after pay day can come from the next pay.
     expect(run('2026-12-15').billsShort).toBe(0);
     expect(run('2026-12-15').scheduled).toHaveLength(2);
-    // Seen from another month, the one after pay day still doesn't count.
     expect(run('2026-11-15').billsShort).toBe(0);
   });
 
@@ -122,10 +118,8 @@ describe('withScheduled', () => {
         { from: '2026-11-27', to: '2027-01-28', fromPay: true },
       ).groups[0]!.categories[0]!.billsShort;
     const november = { recurringId: 'Power', date: '2026-11-28' };
-    // December's is paid; January's, before the next pay day too, isn't December's to pay.
     expect(run([november, { recurringId: 'Power', date: '2026-12-28' }])).toBe(0);
     expect(run([november])).toBe(20000);
-    // One still unpaid from last month, in this pay period, is.
     expect(run([])).toBe(40000);
   });
 
@@ -137,7 +131,6 @@ describe('withScheduled', () => {
         paid.map((date) => ({ recurringId: 'Cleaner', date })),
         '2026-11-23',
       ).groups[0]!.categories[0]!;
-    // November's £55 and December's.
     expect(short(11000)).toMatchObject({ billsShort: 0, owedBefore: 5500 });
     expect(short(8000)).toMatchObject({ billsShort: 3000, owedBefore: 5500 });
     expect(short(5500, ['2026-11-24'])).toMatchObject({ billsShort: 0, owedBefore: 0 });
@@ -153,11 +146,8 @@ describe('withScheduled', () => {
       ).groups[0]!.categories[0]!.leftoverNotCounted;
     expect(notCounted({})).toBe(1599);
     expect(notCounted({}, [{ recurringId: 'Disney', date: '2026-11-27' }])).toBe(0);
-    // Only £5 of it was left over.
     expect(notCounted({ assigned: 2098 })).toBe(500);
-    // The month has come, so it all counts.
     expect(notCounted({}, [], '2026-12-01')).toBe(0);
-    // With a target, the target says.
     const targetRule = { amount: 1000 } as BudgetCategoryLine['targetRule'];
     expect(notCounted({ targetRule, leftoverNotCounted: 2000 })).toBe(2000);
   });
@@ -187,7 +177,6 @@ describe('withScheduled', () => {
         ],
         '2026-12-01',
       ).groups[0]!.categories[0]!;
-    // Its first is the 23rd, or its query starts on the 20th.
     for (const extra of [{ anchorDate: '2026-12-23' }, { query: 'date >= 2026-12-20' }]) {
       const found = run(extra);
       expect(found.scheduled.map((payment) => payment.date)).toEqual(['2026-12-23', '2026-12-30']);

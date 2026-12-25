@@ -30,7 +30,6 @@ afterEach(async () => {
   await m.close();
 });
 
-/** Links the mock Monzo account, approving access on the second try as the app asks. */
 async function link(): Promise<void> {
   const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
@@ -44,7 +43,6 @@ async function link(): Promise<void> {
 const post = (path: string, body: unknown = {}) =>
   m.monzoMock.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-/** What a minute's quick sync synced: nothing when there was nothing to do. */
 const quickSync = async () =>
   ((await (await m.cron('quick-sync')).response.json()) as { results: { imported: number; error?: string }[] }).results;
 const sync = async () => (await m.call('POST', `/accounts/${monzo}/sync`)).body as { imported: number };
@@ -69,7 +67,6 @@ describe('the sync that runs every minute', () => {
     later(MINUTE);
     expect(await quickSync()).toEqual([]);
 
-    // The mock dates payments by its own clock; the pot has been in the app since before then.
     const { db } = m.repository as unknown as { db: { execute: (query: unknown) => Promise<unknown> } };
     await db.execute(sql`update accounts set created_at = '2026-12-14T00:00:00Z' where pot_of is not null`);
     await pay('Train Co', '-20.00');
@@ -88,9 +85,7 @@ describe('the sync that runs every minute', () => {
     expect((await m.cron('quick-sync')).quiet).toBe(false);
     later(MINUTE);
     expect((await m.cron('quick-sync')).quiet).toBe(true);
-    // Everything else needs the app.
     expect((await m.cron('sync')).quiet).toBe(false);
-    // As does another copy of the app that's running already, which compares with the same thing.
     const running = await m.app.request('/api/cron/quick-sync', { headers: { authorization: 'Bearer cron' } });
     expect(await running.json()).toEqual({ results: [] });
   });
@@ -98,9 +93,7 @@ describe('the sync that runs every minute', () => {
   it('syncs when Monzo’s access runs out, which renews it', async () => {
     await quickSync();
     const refresh = vi.spyOn(MonzoClient.prototype, 'refresh');
-    // Another copy of the app could have renewed it, or it's been too long.
     const balance = vi.spyOn(MonzoClient.prototype, 'balance');
-    // Asked before the app starts, by the app, and then once more to see whether it needs renewing.
     for (let time = 0; time < 3; time++) balance.mockRejectedValueOnce(new MonzoError(401, '{}'));
     later(MINUTE);
     expect(await quickSync()).toEqual([{ accountId: monzo, imported: 0 }]);
@@ -142,7 +135,6 @@ describe('the sync that runs every minute', () => {
     const balance = vi.spyOn(MonzoClient.prototype, 'balance').mockRejectedValue(new MonzoError(401, '{}'));
     vi.spyOn(MonzoClient.prototype, 'refresh').mockRejectedValue(new MonzoError(401, '{}'));
     later(MINUTE);
-    // Syncing makes the app say so.
     expect((await quickSync())[0]?.error).toMatch(/Reconnect Monzo/);
     const asked = balance.mock.calls.length;
     later(59 * MINUTE);
@@ -227,7 +219,6 @@ it('has nothing to do every minute without a linked account, or without Monzo', 
 describe('how far back a sync looks', () => {
   beforeEach(link);
 
-  /** The days each account's transactions were asked for from, by the bank's name for it. */
   async function asked(work: () => unknown): Promise<Record<string, string>> {
     const transactions = vi.spyOn(MonzoClient.prototype, 'transactions');
     await work();

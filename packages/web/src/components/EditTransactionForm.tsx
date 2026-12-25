@@ -25,21 +25,17 @@ import { Field, Muted, TextField } from '../ui.tsx';
 
 export interface TransactionChanges {
   date: string;
-  /** Left out for a transfer, whose payee can't be changed. */
   payee?: string;
   memo: string;
   note: string;
   tags: string[];
   amount: number;
-  /** The category, and the other account of a transfer. Left out when they're unchanged, as sending one makes it your own choice. */
   categoryId?: string | null;
   transferAccountId?: string | null;
 }
 
-/** Tags as they're saved: tidied, without blanks or repeats. */
 export const tidyTags = (tags: string[]) => [...new Set(tags.map(normaliseTag).filter(Boolean))];
 
-/** Changes a transaction's date, payee, amount, category, memo, note and tags. */
 export function EditTransactionForm({
   transaction,
   accounts,
@@ -52,7 +48,6 @@ export function EditTransactionForm({
   accounts: Account[];
   groups: CategoryGroup[];
   categories: Category[];
-  /** Opens the split editor in place of this. */
   onSplit: () => void;
   onDone: () => void;
 }) {
@@ -72,7 +67,6 @@ export function EditTransactionForm({
   const save = useOptimistic({
     mutationFn: (changes: TransactionChanges) =>
       unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes })),
-    // A transfer's other side follows, in another account.
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags'], ['dashboard']],
     update: (queryClient, changes) => {
       const change = (row: Transaction) => (row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row);
@@ -93,7 +87,6 @@ export function EditTransactionForm({
     const chosen = choice === before ? null : fromChoice(choice);
     save.mutate({
       date,
-      // A transfer's payee is fixed, whether it was one or becomes one now.
       ...(transfer || chosen?.categoryId === TRANSFER_CATEGORY_ID ? {} : { payee: payee.trim() }),
       memo: memo.trim(),
       note: note.trim(),

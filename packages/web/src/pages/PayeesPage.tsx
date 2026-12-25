@@ -14,9 +14,7 @@ import { SlideIn } from '../components/SlideIn.tsx';
 import { IMPORTED_DATA, useOptimistic, usePayees, useSimilarPayees } from '../queries.ts';
 import { Field, Muted, PageHeader, pressableRow, rowTestId } from '../ui.tsx';
 
-/** Gives the chosen payees one name, and adds rules so later transactions get it too. */
 function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => void }) {
-  // The most used of them is the likeliest name to keep.
   const [name, setName] = useState((payees[0] as PayeeSummary).name);
   const [addRules, setAddRules] = useState(true);
   const queryClient = useQueryClient();
@@ -48,7 +46,6 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
               options={payees.map((payee) => ({ value: payee.name }))}
               value={name}
               onChange={setName}
-              // Suggests only the names like what's typed, so a new name leaves the button clear.
               showSearch={{ filterOption: true }}
               style={{ width: '100%' }}
             />
@@ -70,13 +67,10 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
   );
 }
 
-/** How many suggestions show before you ask for the rest. */
 const SUGGESTIONS_AT_ONCE = 5;
 
-/** Payees that look like one under several names, each to merge in a tap or say they aren't. */
 function SimilarPayees({ groups, onMerge }: { groups: PayeeSummary[][]; onMerge: (payees: PayeeSummary[]) => void }) {
   const [all, setAll] = useState(false);
-  // The whole group, or only one of its names.
   const notSame = useOptimistic({
     mutationFn: ({ group, leaveOut }: { group: PayeeSummary[]; leaveOut?: string }) => {
       const names = group.map((payee) => payee.name);
@@ -108,7 +102,6 @@ function SimilarPayees({ groups, onMerge }: { groups: PayeeSummary[][]; onMerge:
                   closable
                   closeIcon={<CloseOutlined aria-label={`Leave ${payee.name} out`} />}
                   onClose={(event) => {
-                    // The list changes itself; the tag isn't to hide on its own.
                     event.preventDefault();
                     notSame.mutate({ group, leaveOut: payee.name });
                   }}
@@ -154,11 +147,9 @@ function SimilarPayees({ groups, onMerge }: { groups: PayeeSummary[][]; onMerge:
   );
 }
 
-/** A payee's tags, which queries find with `payee.tag`. */
 function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: string[]; autoFocus: boolean }) {
   const save = useOptimistic({
     mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } })),
-    // A search by payee tag can match other transactions now.
     affects: [['payees'], ['transactions']],
     update: (queryClient, tags) => {
       updateList<PayeeSummary>(queryClient, ['payees'], (list) =>
@@ -186,34 +177,26 @@ function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: st
   );
 }
 
-/** The payees, or the one in the address, as a transaction links to. */
 export function PayeesPage() {
   const [params] = useSearchParams();
   const linked = params.get('payee') ?? '';
-  // Starts again for another payee, or none.
   return <Payees key={linked} linked={linked} />;
 }
 
 function Payees({ linked }: { linked: string }) {
   const payees = usePayees();
   const [search, setSearch] = useState(linked);
-  // Once you search yourself, the one linked to coming back mustn't take you out of the search box.
   const [searched, setSearched] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
-  // The payees being merged: those ticked, or a suggestion's.
   const [merging, setMerging] = useState<PayeeSummary[] | null>(null);
-  // Looked for only once you ask, as it compares every payee with the rest.
   const [checking, setChecking] = useState(false);
   const similar = useSimilarPayees(checking);
   const all = payees.data ?? [];
   const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].sort();
   const typed = search.trim().toLowerCase();
-  // By name, or by one of its tags.
   const matching = all.filter((payee) => payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)));
-  // The one linked to goes above others whose names only contain it.
   const isLinked = (payee: PayeeSummary) => payee.name === linked;
   const shown = [...matching.filter(isLinked), ...matching.filter((payee) => !isLinked(payee))];
-  // A screenful at a time, as on Transactions, starting again for each search.
   const { drawn, showMore } = useDrawnRows(search);
   const chosen = all.filter((payee) => selected.includes(payee.name));
   const toggle = (name: string, on: boolean) => {
@@ -288,7 +271,6 @@ function Payees({ linked }: { linked: string }) {
           {
             key: 'choose',
             width: 48,
-            // Every transfer has the one payee, which can't be renamed.
             render: (_, payee) =>
               payee.name !== TRANSFER_PAYEE && (
                 <Checkbox

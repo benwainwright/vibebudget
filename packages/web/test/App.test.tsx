@@ -42,7 +42,6 @@ describe('signing in', () => {
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     expect(tokenStore.get()).toBeNull();
-    // Nothing is left for whoever signs in next, but how the page looks is this device's.
     expect(Object.keys(localStorage)).toEqual(['budget.collapsedGroups']);
   });
 
@@ -56,7 +55,6 @@ describe('signing in', () => {
 });
 
 describe('signing in or out in another tab', () => {
-  /** What another tab does to who's signed in, which this one hears of. */
   const elsewhere = (token: string | null, key: string | null = 'budget.token') => {
     if (token === null) tokenStore.clear();
     else tokenStore.set(token);
@@ -73,7 +71,6 @@ describe('signing in or out in another tab', () => {
     });
     renderApp('/budget');
     await screen.findByText('All money assigned');
-    // Anything else that's kept changes nothing.
     const asked = api.requests.length;
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'budget.cache' })));
     expect(api.requests).toHaveLength(asked);
@@ -120,7 +117,6 @@ describe('layout', () => {
     });
     const { user } = renderApp('/nowhere');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    // Somewhere that isn't a page goes home.
     expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
     expect(within(nav.parentElement as HTMLElement).getByText('£100.00')).toBeInTheDocument();
     expect(screen.queryByText('Old')).not.toBeInTheDocument();
@@ -133,13 +129,11 @@ describe('layout', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Current' })).toBeInTheDocument();
     });
-    // Only the account being shown is highlighted, not every account.
     expect(sidebar()).toHaveAttribute('aria-current', 'page');
     await user.click(nav.querySelector('a[href="/budget"]') as HTMLElement);
     await waitFor(() => {
       expect(sidebar()).not.toHaveAttribute('aria-current');
     });
-    // Transactions opens on the first account.
     await user.click(nav.querySelector('a[href="/transactions"]') as HTMLElement);
     await waitFor(() => {
       expect(sidebar()).toHaveAttribute('aria-current', 'page');
@@ -181,14 +175,12 @@ describe('layout', () => {
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     await user.click(screen.getByRole('button', { name: 'More' }));
     expect(sider).not.toHaveClass('ant-layout-sider-collapsed');
-    // Pressing the page behind the menu closes it.
     await user.click(screen.getByTestId('nav-backdrop'));
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
-    // The bank and the sync button fold into the account's row.
     const row = await screen.findByTestId('account-Current');
     expect(within(row).getByText('Monzo')).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Sync' })).toBeInTheDocument();

@@ -14,19 +14,15 @@ async function uploadedExport(c: Context): Promise<string> {
   }
 }
 
-/** Moving data between copies of the app. */
 export function dataRoutes({ repository, now }: AppContext) {
-  return (
-    new Hono()
-      .get('/export', async (c) =>
-        c.json(await repository.copies.exportAll(now()), HttpStatus.Ok, {
-          'content-disposition': `attachment; filename="budget-${toIsoDate(now())}.json"`,
-        }),
-      )
+  return new Hono()
+    .get('/export', async (c) =>
+      c.json(await repository.copies.exportAll(now()), HttpStatus.Ok, {
+        'content-disposition': `attachment; filename="budget-${toIsoDate(now())}.json"`,
+      }),
+    )
 
-      /** Replaces everything with an export file, sent as JSON or gzipped JSON. */
-      .post('/import', async (c) => {
-        return c.json(await repository.copies.importAll(parseExport(await uploadedExport(c))), HttpStatus.Ok);
-      })
-  );
+    .post('/import', async (c) => {
+      return c.json(await repository.copies.importAll(parseExport(await uploadedExport(c))), HttpStatus.Ok);
+    });
 }

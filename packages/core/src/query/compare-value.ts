@@ -5,7 +5,6 @@ import { lower, QUERY_FIELDS, type QueryField, type QueryToken } from './languag
 import type { QueryValue } from './nodes.ts';
 import { ParseError } from './parse-error.ts';
 
-/** Pounds and pence, written 12, 12.5 or £1,234.56, as minor units. */
 function money(text: string): Minor | null {
   const match = /^£?(\d[\d,]*)(?:\.(\d{1,2}))?$/.exec(text);
   if (!match) return null;
@@ -18,7 +17,6 @@ function isDate(text: string): text is IsoDate {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 }
 
-/** What a clause compares against, checked against the field's kind. */
 export function compareValue(field: QueryField, token: QueryToken): QueryValue {
   const fail = (message: string): never => {
     throw new ParseError(message, token.start, token.end);

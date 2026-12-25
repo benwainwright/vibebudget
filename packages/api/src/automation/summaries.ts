@@ -4,7 +4,6 @@ import type { RecurringMatch } from '../repository/index.ts';
 const latestOf = (matches: readonly RecurringMatch[]): RecurringMatch | undefined =>
   [...matches].sort((a, b) => b.date.localeCompare(a.date))[0];
 
-/** A schedule with what has matched it so far and when the next is due. */
 export function summaryOf(schedule: RecurringTransaction, matches: readonly RecurringMatch[], today: IsoDate): RecurringSummary {
   const own = matches.filter((match) => match.recurringId === schedule.id);
   const seen = own.flatMap((match) => (match.transaction ? [match.transaction] : []));

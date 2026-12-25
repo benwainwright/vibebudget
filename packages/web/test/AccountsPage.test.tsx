@@ -172,7 +172,6 @@ describe('AccountsPage', () => {
     expect(await screen.findByText('Imported 2 new transactions')).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: 'Sync' }));
     expect(await screen.findByText('Imported 1 new transaction')).toBeInTheDocument();
-    // New income set auto budget off.
     expect(await screen.findByText('Auto budget assigned £10.00')).toBeInTheDocument();
     expect(api.sent('POST', '/api/accounts/acc-bank/sync')).toHaveLength(2);
   });
@@ -276,7 +275,6 @@ describe('AccountsPage', () => {
       },
     });
     const { user } = renderApp('/accounts');
-    // The sidebar's links show the balance too, unlike the table's.
     const inSidebar = (name: string) => screen.queryByRole('link', { name: new RegExp(`^${name}.*£`) });
     await waitFor(() => {
       expect(inSidebar('Current')).toBeInTheDocument();
@@ -364,7 +362,6 @@ describe('unlinking and deleting accounts', () => {
     const { user } = renderApp('/accounts');
     const row = await screen.findByTestId('account-Monzo Current');
 
-    // Closing or cancelling changes nothing.
     await user.click(within(row).getByRole('button', { name: 'More for Monzo Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Monzo' }));
     await screen.findByRole('dialog', { name: 'Unlink Monzo Current?' });
@@ -388,7 +385,6 @@ describe('unlinking and deleting accounts', () => {
     });
     expect(api.sent('POST', '/api/accounts/acc-bank/unlink')).toHaveLength(1);
 
-    // A manual account can only be deleted.
     const pension = screen.getByTestId('account-Pension');
     await user.click(within(pension).getByRole('button', { name: 'More for Pension' }));
     expect(screen.queryByRole('menuitem', { name: /Unlink/ })).not.toBeInTheDocument();

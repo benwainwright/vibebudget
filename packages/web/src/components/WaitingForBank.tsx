@@ -12,11 +12,9 @@ import { useAccounts, useAwaiting, useCategories, useOptimistic, usePairOptions,
 import { Amount, CardTitle, Muted } from '../ui.tsx';
 import { SlideIn, usePanelState } from './SlideIn.tsx';
 
-/** Changes the list of waiting transactions on screen straight away. */
 const drop = (id: string) => (queryClient: QueryClient) =>
   queryClient.setQueryData<Transaction[]>(['awaiting'], (list) => list?.filter((transaction) => transaction.id !== id));
 
-/** The bank's transactions a typed-in one could be, to pick from. */
 function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void }) {
   const navigate = useNavigate();
   const panel = usePanelState();
@@ -27,7 +25,6 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
   const pair = useOptimistic({
     mutationFn: async (bankTransactionId: string) => {
       const paired = await unwrap(client.transactions[':id'].pair.$post({ param: { id: typed.id }, json: { bankTransactionId } }));
-      // Here, as the list it was picked from has closed by now.
       notifySuccess('Paired with the bank’s transaction');
       return paired;
     },
@@ -61,7 +58,6 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
 
   const choose = (bank: Transaction) => {
     onDone();
-    // A split whose parts would stop adding up goes back to the form to change them first.
     if (typed.categoryId === SPLIT_CATEGORY_ID && bank.amount !== typed.amount) {
       navigate(`/add?pair=${typed.id}&with=${bank.id}`, { state: panel });
       return;
@@ -82,7 +78,6 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
           <Typography.Text strong>Not settled yet</Typography.Text>
           <div role="list" aria-label="The bank’s pending payments">
             {pending.data.map((payment) => {
-              // A split's parts must add up to the bank's amount, which may still change.
               const differs = typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount;
               return (
                 <button
@@ -173,10 +168,6 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
   );
 }
 
-/**
- * Transactions typed in by hand, waiting on the home page until the bank's
- * pairs with them. Tap one to pair it yourself.
- */
 export function WaitingForBank() {
   const awaiting = useAwaiting();
   const categories = useCategories();

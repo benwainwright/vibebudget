@@ -43,13 +43,11 @@ describe('pay, bills and targets', () => {
       });
       return computeBudget(input, month).groups[0]?.categories.find(({ id }) => id === 'fun')?.target;
     };
-    // Due on 16 December, then 24 February: what December had went on the one before.
     const weeks = { dueDate: '2026-10-07', every: 10, unit: 'week' as const };
     expect(asks(weeks, { '2026-11': 500, '2026-12': 500 }, '2027-01')).toBe(500);
     expect(asks(weeks, { '2027-01': 400 }, '2027-02')).toBe(600);
     const days = { dueDate: '2026-10-07', every: 70, unit: 'day' as const };
     expect(asks(days, { '2026-11': 500, '2026-12': 500 }, '2027-01')).toBe(500);
-    // Due on 10 September, then 10 December.
     const months = { dueDate: '2025-03-10', every: 3, unit: 'month' as const };
     expect(asks(months, { '2026-08': 900 }, '2026-11')).toBe(500);
     expect(asks(months, { '2026-10': 400 }, '2026-11')).toBe(300);

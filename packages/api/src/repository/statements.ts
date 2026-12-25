@@ -6,13 +6,11 @@ import { id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** The setting naming, for each bank account, the account its earlier pot moves went to. */
 const EARLIER_POTS = 'earlier-pot-moves';
 
 type ImportTable = typeof schema.transactions | typeof schema.deletedImports | typeof schema.pendingTransactions;
 type NewTransaction = typeof schema.transactions.$inferInsert;
 
-/** Both sides of a move between an account and the one that holds its earlier pot moves. */
 function bothSides({ importId, date, amount, payee, memo }: StatementRow, accountId: string, historyId: string): NewTransaction[] {
   const [mine, theirs] = [id(), id()];
   const shared = { date, payee, memo, categoryId: TRANSFER_CATEGORY_ID };
@@ -43,18 +41,12 @@ const startingBalance = (date: IsoDate, amount: Minor) => ({
   categoryId: INCOME_CATEGORY_ID,
 });
 
-/** Making an account's history and balance match the bank's. */
 export class StatementsStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /**
-   * What's in a bank's export of the account and not in the app: those you
-   * deleted from the app, moves to and from pots (which the app keeps as
-   * accounts of their own), and the rest, still pending or not.
-   */
   async missingFromStatement(accountId: string, rows: readonly StatementRow[]) {
     const [kept, deleted, pending] = await Promise.all([
       this.importIdsIn(schema.transactions, accountId),
@@ -75,14 +67,6 @@ export class StatementsStore {
     return new Set(rows.map((row) => row.importId));
   }
 
-  /**
-   * Adds moves to and from pots from before the app kept pots as accounts, so
-   * the account's running balance follows the bank's. They're transfers to a
-   * closed account of their own, which starts with what went into the pots
-   * overall, on the account's first day, so it ends at nothing. Its starting
-   * balance and the account's (which the caller moves to match the bank) then
-   * cancel out, and nothing in the budget changes. Returns how many it added.
-   */
   async addEarlierPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<number> {
     if (moves.length === 0) return 0;
     const historyId = await this.earlierPotsAccount(accountId);
@@ -94,7 +78,6 @@ export class StatementsStore {
     return moves.length;
   }
 
-  /** On the same day as the account's own starting balance, so the two cancel out in every month. */
   private async addToHistoryStart(accountId: string, historyId: string, amount: Minor): Promise<void> {
     const { transactions } = schema;
     const where = isStartingBalance(historyId);
@@ -108,7 +91,6 @@ export class StatementsStore {
     await this.db.insert(transactions).values({ ...startingBalance(date, amount), id: id(), accountId: historyId, source: 'manual' });
   }
 
-  /** The account that holds an account's earlier pot moves, made the first time it's needed. */
   private async earlierPotsAccount(accountId: string): Promise<string> {
     const known = (await this.repository.settings.getSetting<Record<string, string>>(EARLIER_POTS)) ?? {};
     if (known[accountId]) return known[accountId];
@@ -127,7 +109,6 @@ export class StatementsStore {
     return historyId;
   }
 
-  /** Changes an account's starting balance by an amount, so its balance matches the bank's. */
   async adjustStartingBalance(accountId: string, by: number, today: string): Promise<void> {
     const { transactions } = schema;
     const where = isStartingBalance(accountId);

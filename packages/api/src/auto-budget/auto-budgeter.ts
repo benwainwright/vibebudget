@@ -19,23 +19,14 @@ import type {
   SyncSource,
 } from './types.ts';
 
-/** How many runs are kept. */
 export const KEPT_RUNS = 200;
-/** How many the notice above every page is sent; the history page has them all. */
 export const SHOWN_RUNS = 10;
 
-/**
- * Runs take turns, as several webhooks can arrive at once: two at the same
- * time would both take back the same money. It's held for as long as the
- * function running it can last.
- */
 export const AUTO_BUDGET_LOCK = { holdMs: RUN_TIMEOUT_MS, waitMs: 60_000, pollMs: 500 };
 const LOCK_KEY = 'autoBudgetLock';
 
-/** When you last looked at what auto budget did: the start of the newest run you'd seen. */
 const SEEN_KEY = 'autoBudgetSeen';
 
-/** A run a sync set off, and what it had left overfunded. */
 interface SyncRun {
   run: AutoBudgetRun;
   categories: OverfundedCategory[];
@@ -53,7 +44,6 @@ function outcomeOf(
   return { available, assigned, left, periods, steps: named, pots: potMoves(pots) };
 }
 
-/** Runs auto budget against the saved budget and saves what it assigns, keeping a record of what it did and why. */
 export class AutoBudgeter {
   constructor(
     private readonly repository: Repository,
@@ -62,7 +52,6 @@ export class AutoBudgeter {
     private readonly warnings: Warnings,
   ) {}
 
-  /** Runs it because you asked. */
   async run(): Promise<AutoBudgetRun> {
     return this.inTurn(
       () => this.runNow({ kind: 'manual' }),
@@ -76,7 +65,6 @@ export class AutoBudgeter {
     return withLock(this.repository, LOCK_KEY, AUTO_BUDGET_LOCK, this.now, work, busy);
   }
 
-  /** What auto budget works from: the budget, the schedules, and which payments have been made. */
   private async input(): Promise<AutoBudgetInput> {
     const today = toIsoDate(this.now());
     const [budget, schedules, matches] = await Promise.all([
@@ -96,7 +84,6 @@ export class AutoBudgeter {
       const input = await this.input();
       const result = autoBudget(input);
       await this.assignAll(result);
-      // Pots are only brought into line once every assignment is in, so money moves once.
       const pots = await this.pots.run().catch((error: unknown) => ({ error: messageOf(error) }));
       await this.finish(id, outcomeOf(result, input.budget.categories, pots), null);
       return { ...result, id, pots };
@@ -117,25 +104,17 @@ export class AutoBudgeter {
     await this.repository.autoBudgetRuns.finishAutoBudgetRun(id, { finishedAt: this.now().toISOString(), outcome, error });
   }
 
-  /** What the ledger holds now, for `afterSync` to compare with; null when auto budget doesn't run by itself. */
   async beforeSync(): Promise<BeforeSync | null> {
     if (!(await this.pots.settings()).autoBudgetOnIncome) return null;
     const { budget, paid } = await this.input();
     return { transactions: budget.transactions, paid };
   }
 
-  /** The categories a sync has left overfunded that weren't before it. */
   private async overfundedSince(before: BeforeSync): Promise<OverfundedCategory[]> {
     const input = await this.input();
     return newlyOverfunded(input, before).map(({ categoryId, amount }) => ({ name: nameOf(input.budget.categories, categoryId), amount }));
   }
 
-  /**
-   * Runs auto budget after a sync that brought in income, or left a category
-   * overfunded, if that's switched on. Your devices get a push notification
-   * that opens what it did and why, unless it was income from a sync you
-   * started, which you're there to see.
-   */
   async afterSync(
     results: readonly SyncResult[],
     via: SyncSource,
@@ -155,7 +134,6 @@ export class AutoBudgeter {
   private async runForSync(income: IncomeArrived[], via: SyncSource, before: BeforeSync): Promise<SyncRun | null> {
     return this.inTurn<SyncRun | null>(
       async () => {
-        // Looked at once it's our turn, as the run before may have taken the money back already.
         const categories = await this.overfundedSince(before);
         if (income.length === 0 && categories.length === 0) return null;
         const run = await this.runNow(income.length > 0 ? { kind: 'income', via, income } : { kind: 'overfunded', via, categories });
@@ -168,19 +146,16 @@ export class AutoBudgeter {
     );
   }
 
-  /** The most recent runs, newest first: whether one is running, and how many set off by a sync you haven't seen. */
   async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
     const [rows, seen] = await Promise.all([
       this.repository.autoBudgetRuns.recentAutoBudgetRuns(SHOWN_RUNS),
       this.repository.settings.getSetting<string>(SEEN_KEY),
     ]);
     const runs = rows.map((row) => runRecord(row, this.now()));
-    // Runs you started yourself, you saw as they happened.
     const isUnseen = ({ trigger, startedAt }: AutoBudgetRunRecord) => trigger.kind !== 'manual' && (seen === null || startedAt > seen);
     return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter(isUnseen).length };
   }
 
-  /** Notes that you've seen the runs up to the one started at `startedAt`. */
   async markSeen(startedAt: string): Promise<void> {
     const seen = await this.repository.settings.getSetting<string>(SEEN_KEY);
     if (seen === null || startedAt > seen) await this.repository.settings.setSetting(SEEN_KEY, startedAt);

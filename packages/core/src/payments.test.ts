@@ -62,7 +62,6 @@ describe('a payment changed just once', () => {
       ['2026-12-23', 440000],
       ['2027-01-27', 300000],
     ]);
-    // Moved out of the days asked for, and a change the schedule no longer has a payment for.
     expect(payments(pay(), '2026-12-25', '2026-12-31')).toEqual([]);
     expect(payments(pay({ anchorDate: '2026-10-15' }), '2026-12-01', '2026-12-31').map(({ date }) => date)).toEqual(['2026-12-15']);
   });
@@ -99,11 +98,9 @@ describe('a payment changed just once', () => {
       automate({ ...arrived, ...transaction }, [], [schedule]).recurringId;
     expect(linked({})).toBe('pay');
     expect(linked({}, pay({ changes: undefined }))).toBeNull();
-    // Too far from what's expected, someone else's, or another time.
     expect(linked({ amount: 200000 })).toBeNull();
     expect(linked({ payee: 'Someone' })).toBeNull();
     expect(linked({ date: '2027-01-27' })).toBeNull();
-    // A series that only matches from its first payment, for any amount.
     const dated = pay({ amount: null, query: 'payee ~ acme and date >= 2026-12-27', changes: [change({ amount: null, splits: [] })] });
     expect(linked({}, dated)).toBe('pay');
     expect(linked({}, pay({ amount: null }))).toBeNull();
@@ -195,10 +192,8 @@ describe('fitSplits', () => {
 describe('the ends of a range', () => {
   it('counts payments on its first and last days, changed or not', () => {
     const due = (schedule: RecurringTransaction, from: string, to: string) => payments(schedule, from, to).map((payment) => payment.date);
-    // The changed one moved from the 27th to the 23rd.
     expect(due(pay(), '2026-12-23', '2026-12-26')).toEqual(['2026-12-23']);
     expect(due(pay(), '2026-12-20', '2026-12-23')).toEqual(['2026-12-23']);
-    // A first payment that stands alone, before the rest of the series.
     const first = pay({ changes: [], anchorDate: '2026-12-05', nextDate: '2027-01-15' });
     expect(due(first, '2026-12-05', '2026-12-31')).toEqual(['2026-12-05']);
     expect(due(first, '2026-12-01', '2026-12-05')).toEqual(['2026-12-05']);
@@ -213,7 +208,6 @@ describe('the ends of a range', () => {
 });
 
 describe('a schedule that starts later', () => {
-  // A new job, first paying in February.
   const job = pay({ changes: [], anchorDate: '2027-02-28' });
 
   it('expects nothing before its first payment, though an earlier one matched it', () => {

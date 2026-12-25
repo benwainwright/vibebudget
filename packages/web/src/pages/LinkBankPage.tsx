@@ -6,14 +6,12 @@ import { notifyError } from '../notify.ts';
 import { useBankStatus, useMe } from '../queries.ts';
 import { Muted, PageHeader } from '../ui.tsx';
 
-/** Where the browser goes to approve access. Wrapped so tests can intercept it. */
 export const browser = {
   go: (url: string) => {
     window.location.assign(url);
   },
 };
 
-/** Sends you to Monzo to approve access, for the first time or to renew it. Says so if that fails, returning false. */
 export async function goToMonzo(): Promise<boolean> {
   try {
     const { link } = await unwrap(client.bank.links.$post({ json: { redirectOrigin: window.location.origin } }));
@@ -26,7 +24,6 @@ export async function goToMonzo(): Promise<boolean> {
 }
 
 export function LinkBankPage() {
-  // Anyone but the first person has to set Monzo up before it can be linked.
   const me = useMe();
   const needsMonzoClient = me.data?.ownMonzoClient === false;
   return (
@@ -47,7 +44,6 @@ export function LinkBankPage() {
   );
 }
 
-/** The way to Monzo's sign-in page. `quiet` when there's something else to do if Monzo isn't set up. */
 function SignIn({ quiet }: { quiet: boolean }) {
   const status = useBankStatus();
   const [starting, setStarting] = useState(false);

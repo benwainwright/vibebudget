@@ -5,14 +5,12 @@ import { type TransactionRow, ON_BOOKS, TRANSFER_MATCH_DAYS, daysApart, id } fro
 import type { Database } from '../db/client.ts';
 import type { Repository } from './index.ts';
 
-/** The two sides of transfers. */
 export class TransfersStore {
   constructor(
     private readonly db: Database,
     private readonly repository: Repository,
   ) {}
 
-  /** What a transfer to or from an account is filed under: the category a pot's money counts as spent on, if it has one. */
   async transferCategory(accountId: string): Promise<string> {
     const [account] = await this.db
       .select({ spentOn: schema.accounts.spentOn })
@@ -21,11 +19,6 @@ export class TransfersStore {
     return account?.spentOn ?? TRANSFER_CATEGORY_ID;
   }
 
-  /**
-   * The other side of money moving from `row`'s account to another: a
-   * transaction already imported there for the opposite amount within a few
-   * days if there is one, otherwise a new one. Either way it points back at `row`.
-   */
   async otherSide(row: TransactionRow, amount: number, payee: string, toAccountId: string): Promise<string> {
     const match = await this.importedSide(row, amount, toAccountId);
     const side = { categoryId: await this.transferCategory(row.accountId), transferAccountId: row.accountId, transferId: row.id };
@@ -48,7 +41,6 @@ export class TransfersStore {
     return otherId;
   }
 
-  /** The closest transaction already in an account that could be the other side of money moving there from `row`'s. */
   private async importedSide(row: TransactionRow, amount: number, toAccountId: string): Promise<TransactionRow | undefined> {
     const { transactions, accounts } = schema;
     const candidates = await this.db
@@ -60,7 +52,6 @@ export class TransfersStore {
           ON_BOOKS,
           eq(transactions.amount, -amount),
           isNull(transactions.transferId),
-          // A payment made from the pot itself is spending, whatever moves in or out of it for the same amount.
           sql`(${transactions.potId} is null or ${transactions.potId} is distinct from (select ${accounts.externalId} from ${accounts} where ${accounts.id} = ${toAccountId}))`,
           sql`(${transactions.categoryId} is null or ${transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
           gte(transactions.date, addDays(row.date, -TRANSFER_MATCH_DAYS)),
@@ -70,7 +61,6 @@ export class TransfersStore {
     return candidates.sort((a, b) => daysApart(a.date, row.date) - daysApart(b.date, row.date))[0];
   }
 
-  /** Takes away the other side of a transfer: deleted if this app made it up, otherwise left needing a category. */
   async dropSide(sideId: string): Promise<void> {
     const [side] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, sideId))) as [TransactionRow];
     if (side.madeForTransfer) {
@@ -83,14 +73,8 @@ export class TransfersStore {
     }
   }
 
-  /**
-   * Stops a transaction being a transfer. A side this app made up is deleted;
-   * one from the bank stays, needing a category again. When the other side is
-   * a split transaction with a part moving money here, that split is undone.
-   */
   async breakTransfer(row: TransactionRow): Promise<void> {
     if (row.transferId === null) return;
-    // Deleting either side clears the other's link, so the other side is always there.
     const [other] = (await this.db.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
       TransactionRow,
     ];
@@ -99,11 +83,6 @@ export class TransfersStore {
     else await this.dropSide(other.id);
   }
 
-  /**
-   * Makes a transaction a transfer to or from another account. The money's
-   * other side is a transaction there: one already imported from the bank if
-   * there is one for the opposite amount within a few days, otherwise a new one.
-   */
   async makeTransfer(transactionId: string, toAccountId: string): Promise<void> {
     const row = await this.repository.transactions.transactionRow(transactionId);
     const categoryId = await this.transferCategory(toAccountId);
@@ -122,7 +101,6 @@ export class TransfersStore {
       .where(eq(schema.transactions.id, transactionId));
   }
 
-  /** Whether a transaction moves money in or out of a pot whose money counts as spent, so it has a category as well as another side. */
   async spentInPot({ transferAccountId }: TransactionRow): Promise<boolean> {
     return transferAccountId !== null && (await this.transferCategory(transferAccountId)) !== TRANSFER_CATEGORY_ID;
   }

@@ -3,7 +3,6 @@ import { Tag } from 'antd';
 import { dayOf } from '../format.ts';
 import { Amount, Muted } from '../ui.tsx';
 
-/** The transactions, and parts of split ones, that an amount is made of. A long list scrolls. */
 export function ActivityTable({ items }: { items: CategoryActivityItem[] }) {
   return (
     <div style={{ maxHeight: 'min(400px, 50vh)', overflowY: 'auto' }}>
