@@ -1,0 +1,87 @@
+import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { MemoryRouter, useNavigate } from 'react-router';
+import { afterEach, describe, expect, it } from 'vitest';
+import { useIsReturning } from '#src/app/AppRoutes/useIsReturning.ts';
+import { firstRows } from '#src/components/FirstRows/first-rows.ts';
+import { Returning } from '#src/components/FirstRows/returning-context.ts';
+import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
+import { useStartAtTop } from '#src/components/Layout/useStartAtTop.ts';
+
+const items = ['a', 'b', 'c', 'd'];
+
+const Back = ({ children }: { readonly children: ReactNode }) => <Returning.Provider value>{children}</Returning.Provider>;
+
+const Router = ({ children }: { readonly children: ReactNode }) => <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter>;
+
+function drawnBy(wrapper?: typeof Back) {
+  const drawn: string[] = [];
+  renderHook(
+    () => {
+      drawn.push(useFirstRows({ items, count: 2 }).join(''));
+    },
+    { wrapper },
+  );
+  return [...new Set(drawn)];
+}
+
+describe('firstRows', () => {
+  it('takes as many as fill the screen', () => {
+    expect(firstRows({ items, count: 3 })).toEqual(['a', 'b', 'c']);
+    expect(firstRows({ items, count: 10 })).toEqual(items);
+    expect(firstRows({ items, count: 5, rowsIn: () => 3 })).toEqual(['a', 'b']);
+  });
+});
+
+describe('useFirstRows', () => {
+  it('draws the first screen, then the rest', () => {
+    expect(drawnBy()).toEqual(['ab', 'abcd']);
+  });
+
+  it('draws everything at once on going back, so the page can return to its place', () => {
+    expect(drawnBy(Back)).toEqual(['abcd']);
+  });
+});
+
+describe('useIsReturning', () => {
+  it('tells going back from opening a page', async () => {
+    const { result } = renderHook(() => ({ isReturning: useIsReturning(), navigate: useNavigate() }), { wrapper: Router });
+    expect(result.current.isReturning).toBe(false);
+    await act(() => result.current.navigate('/rules'));
+    expect(result.current.isReturning).toBe(false);
+    await act(() => result.current.navigate(-1));
+    expect(result.current.isReturning).toBe(true);
+  });
+});
+
+describe('useStartAtTop', () => {
+  const page = document.documentElement;
+
+  function visit({ from, to, wrapper }: { from: string; to: string; wrapper?: typeof Back }) {
+    const { rerender } = renderHook(
+      (path) => {
+        useStartAtTop(path);
+      },
+      { initialProps: from, wrapper },
+    );
+    page.scrollTop = 300;
+    rerender(to);
+    return page.scrollTop;
+  }
+
+  afterEach(() => {
+    page.scrollTop = 0;
+  });
+
+  it('opens a new page at the top', () => {
+    expect(visit({ from: '/', to: '/rules' })).toBe(0);
+  });
+
+  it('stays put from one month to the next', () => {
+    expect(visit({ from: '/budget/2026-12', to: '/budget/2027-01' })).toBe(300);
+  });
+
+  it('leaves the place alone on going back', () => {
+    expect(visit({ from: '/', to: '/rules', wrapper: Back })).toBe(300);
+  });
+});

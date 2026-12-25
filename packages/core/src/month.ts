@@ -138,9 +138,9 @@ export function monthRange(start: Month, end: Month): Month[] {
   return months;
 }
 
-export function formatMonth(month: Month, locale = 'en-GB'): string {
+const monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+export function formatMonth(month: Month): string {
   const [year, monthNumber] = parts(month);
-  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(year, monthNumber - 1, 1)),
-  );
+  return monthFormat.format(new Date(Date.UTC(year, monthNumber - 1, 1)));
 }

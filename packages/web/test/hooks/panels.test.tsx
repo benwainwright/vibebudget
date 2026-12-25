@@ -13,6 +13,7 @@ import { useOverduePayment } from '#src/components/OverduePayment/useOverduePaym
 import { usePushSwitch } from '#src/components/PushSwitch/usePushSwitch.ts';
 import { useSideLink } from '#src/components/SideLink/useSideLink.ts';
 import { usePageLocation, usePanelState, useRoutePanel } from '#src/components/SlideIn/usePanelRoute.ts';
+import { useHasBeenOpen } from '#src/components/SlideIn/useHasBeenOpen.ts';
 import { useSlideIn } from '#src/components/SlideIn/useSlideIn.ts';
 import { account, onPhone, page, transaction } from '#test/support/harness.tsx';
 import { runHook, submitted } from '#test/support/run-hook.tsx';
@@ -220,5 +221,16 @@ describe('useSlideIn', () => {
     onPhone();
     expect(renderHook(useSlideIn).result.current.isNarrow).toBe(true);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('useHasBeenOpen', () => {
+  it('knows whether it has ever been open', () => {
+    const { result, rerender } = renderHook(useHasBeenOpen, { initialProps: false });
+    expect(result.current).toBe(false);
+    rerender(true);
+    expect(result.current).toBe(true);
+    rerender(false);
+    expect(result.current).toBe(true);
   });
 });

@@ -100,6 +100,24 @@ test('counts what was categorised in the budget', async () => {
   await expect(budget.readyToAssign).toContainText('£170.00');
 });
 
+test('opens a page at its top, and goes back to where the last one was', async () => {
+  const { app } = prepared();
+  const { home, budget, shell, page } = app;
+  const scrolledTo = () => page.evaluate(() => Math.round(document.documentElement.scrollTop));
+  await home.goto();
+  await expect(home.recentOne('Cinema')).toBeVisible();
+  await page.evaluate(() => {
+    window.scrollTo(0, 150);
+  });
+  await expect.poll(scrolledTo).toBe(150);
+  await shell.tab('Budget');
+  await expect(budget.available('Fun')).toBeVisible();
+  await expect.poll(scrolledTo).toBe(0);
+  await page.goBack();
+  await expect(home.recentOne('Cinema')).toBeVisible();
+  await expect.poll(scrolledTo).toBe(150);
+});
+
 test('fits every page across the screen', async () => {
   const { app } = prepared();
   const pages = [

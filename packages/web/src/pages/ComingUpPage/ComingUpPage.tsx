@@ -27,7 +27,7 @@ export function ComingUpPage() {
       {upcoming.isPending && <Skeleton active />}
       {upcoming.data?.length === 0 && <Muted>Nothing is scheduled between these dates.</Muted>}
       <Flex vertical gap={16} data-testid="coming-up">
-        {[...months].map(([month, payments]) => (
+        {months.map(([month, payments]) => (
           <Card key={month} title={<CardTitle>{formatMonth(month)}</CardTitle>}>
             <UpcomingPayments payments={payments} />
           </Card>

@@ -11,14 +11,14 @@ interface RuleTableProperties {
 }
 
 export function RuleTable({ page }: RuleTableProperties) {
-  const { rules, isNarrow, reorder } = page;
+  const { rules, shown, isNarrow, reorder } = page;
   const list = rules.data ?? [];
   return (
     <SortableList ids={list.map((rule) => rule.id)} onReorder={reorder.mutate}>
       <Table<Rule>
         components={{ body: { row: SortableRow } }}
         rowKey="id"
-        dataSource={list}
+        dataSource={shown}
         loading={rules.isPending}
         pagination={false}
         showHeader={!isNarrow}

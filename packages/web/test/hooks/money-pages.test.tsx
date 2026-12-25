@@ -387,8 +387,10 @@ describe('useComingUpPage', () => {
       routes: { 'GET /api/recurring/upcoming': payments },
     });
     await waitFor(() => {
-      expect(hook.current().months.get('2030-01')).toHaveLength(2);
-      expect(hook.current().months.get('2030-02')).toHaveLength(1);
+      expect(hook.current().months.map(([shownMonth, due]) => [shownMonth, due.length])).toEqual([
+        ['2030-01', 2],
+        ['2030-02', 1],
+      ]);
     });
   });
 });

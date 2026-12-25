@@ -20,8 +20,21 @@ interface FormatMoneyInput {
   locale?: string;
 }
 
+const moneyFormats = new Map<string, Intl.NumberFormat>();
+
+function moneyFormat(locale: string, currency: string): Intl.NumberFormat {
+  const key = `${locale} ${currency}`;
+  const known = moneyFormats.get(key);
+  if (known) {
+    return known;
+  }
+  const format = new Intl.NumberFormat(locale, { style: 'currency', currency });
+  moneyFormats.set(key, format);
+  return format;
+}
+
 export function formatMoney({ amount, currency = 'GBP', locale = 'en-GB' }: FormatMoneyInput): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount / PENCE_PER_POUND);
+  return moneyFormat(locale, currency).format(amount / PENCE_PER_POUND);
 }
 
 export function toDecimalString(amount: Minor): string {

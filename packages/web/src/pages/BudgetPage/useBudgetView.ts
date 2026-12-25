@@ -1,5 +1,5 @@
 import type { BudgetGroupLine } from '@budget/core';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { searchGroups } from '#src/budget/budget-groups.ts';
 import { shownGroups } from '#src/budget/shown-groups.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
@@ -9,13 +9,14 @@ import { useCategories } from '#src/queries/use-queries.ts';
 
 export function useBudgetView(groups: BudgetGroupLine[]) {
   const [search, setSearch] = useState('');
+  const sought = useDeferredValue(search);
   const [editing, setEditing] = useState<Editing | null>(null);
   const { ticked, tick, clear } = useTicked();
   const edits = useCategoryEdits();
   const list = useCategories().data;
   const visible = shownGroups(groups);
-  const isSearching = search.trim() !== '';
-  const found = searchGroups(visible, search);
+  const isSearching = sought.trim() !== '';
+  const found = searchGroups(visible, sought);
   const lines = visible.flatMap((group) => group.categories);
   return {
     search,

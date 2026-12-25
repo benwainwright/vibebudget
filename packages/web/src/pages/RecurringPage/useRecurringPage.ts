@@ -1,11 +1,14 @@
 import { toIsoDate } from '@budget/core';
 import { Grid } from 'antd';
 import { useState } from 'react';
+import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
 import { useCategories, useRecurring } from '#src/queries/use-queries.ts';
 import { inSortedOrder, isInactive } from './sorting.ts';
 import { useEditedSchedule } from './useEditedSchedule.ts';
 import { useScheduleChanges } from './useScheduleChanges.ts';
 import { useScheduleSorting } from './useScheduleSorting.ts';
+
+const ROWS_ON_SCREEN = 10;
 
 export function useRecurringPage() {
   const isNarrow = Grid.useBreakpoint().sm === false;
@@ -18,9 +21,10 @@ export function useRecurringPage() {
   const { sorted, ...sorting } = useScheduleSorting();
   const shown = isShowingInactive ? all : all.filter((series) => !isInactive(series, today));
   const list = inSortedOrder(shown, sorted);
+  const drawn = useFirstRows({ items: list, count: ROWS_ON_SCREEN });
   const canReorder = sorted.key === 'order' && shown.length === all.length;
   const showing = { isFinding, setIsFinding, isShowingInactive, setIsShowingInactive };
-  const table = { isNarrow, recurring, categories, today, list, canReorder, ...sorting, ...useScheduleChanges() };
+  const table = { isNarrow, recurring, categories, today, list, drawn, canReorder, ...sorting, ...useScheduleChanges() };
   return { ...showing, ...useEditedSchedule(all), ...table };
 }
 

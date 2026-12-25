@@ -16,14 +16,14 @@ interface ScheduleTableProperties {
 }
 
 export function ScheduleTable({ schedules }: ScheduleTableProperties) {
-  const { isNarrow, list, recurring, reorder, onChange } = schedules;
+  const { isNarrow, list, drawn, recurring, reorder, onChange } = schedules;
   return (
     <SortableList ids={list.map((series) => series.id)} onReorder={reorder.mutate}>
       <Table<RecurringSummary>
         {...(isNarrow ? NARROW : WIDE)}
         components={{ body: { row: SortableRow } }}
         rowKey="id"
-        dataSource={list}
+        dataSource={drawn}
         loading={recurring.isPending}
         pagination={false}
         onChange={onChange}

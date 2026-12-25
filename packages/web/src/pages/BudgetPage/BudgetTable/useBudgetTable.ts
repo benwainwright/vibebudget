@@ -3,13 +3,21 @@ import { sorted } from '#src/budget/arrange-budget.ts';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
 import { fillShown, type Lane } from '#src/components/Sortable/lanes.ts';
 import type { BudgetView } from '#src/pages/BudgetPage/useBudgetView.ts';
 
+const ROWS_ON_SCREEN = 12;
+
 export function useBudgetTable({ found, lines, list, edits, isSearching }: BudgetView) {
   const [collapsed, toggleGroup] = useCollapsedGroups();
+  const drawn = useFirstRows({
+    items: found,
+    count: ROWS_ON_SCREEN,
+    rowsIn: (group) => (collapsed.has(group.id) ? 1 : group.categories.length + 1),
+  });
   const byId = new Map(lines.map((category) => [category.id, category]));
-  const lanes: Lane[] = found.map((group) => ({ id: group.id, items: group.categories.map((category) => category.id) }));
+  const lanes: Lane[] = drawn.map((group) => ({ id: group.id, items: group.categories.map((category) => category.id) }));
   const nameOf = (id: string) => required(byId.get(id)).name;
   const inLane = (group: BudgetGroupLine, shown: readonly Lane[]): BudgetGroupLine => {
     const { items } = required(shown.find((lane) => lane.id === group.id));
@@ -23,5 +31,5 @@ export function useBudgetTable({ found, lines, list, edits, isSearching }: Budge
     edits.moveCategory.mutate(moveAmongShown({ categoriesData: required(list), id, shown }));
   };
   const isExpanded = (id: string) => isSearching || !collapsed.has(id);
-  return { lanes, nameOf, inLane, reorderGroups, moveCategory, isExpanded, toggleGroup };
+  return { drawn, lanes, nameOf, inLane, reorderGroups, moveCategory, isExpanded, toggleGroup };
 }
