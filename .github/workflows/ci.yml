@@ -58,10 +58,10 @@ jobs:
       - run: npm ci
       - run: npm run lint -- --concurrency 4
 
-  # The unit tests are split across eight machines. Each keeps what it ran and
+  # The unit tests are split across the machines in `shard`. Each keeps what it ran and
   # covered, and the coverage job puts them together to check for 100%.
   unit-tests:
-    name: Unit tests (${{ matrix.shard }} of 8)
+    name: Unit tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -74,7 +74,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx vitest run --coverage --reporter=blob --shard=${{ matrix.shard }}/8
+      - run: npx vitest run --coverage --reporter=blob --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           VITEST_SHARD: ${{ matrix.shard }}
       - uses: actions/upload-artifact@v7
@@ -114,10 +114,10 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-  # The end-to-end tests are split across seven machines that run at once. Each
+  # The end-to-end tests are split across the machines in `shard`, which run at once. Each
   # test file starts from an empty app, so the files can be shared out freely.
   e2e:
-    name: End-to-end tests (${{ matrix.shard }} of 7)
+    name: End-to-end tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -147,7 +147,7 @@ jobs:
         if: steps.chromium.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - name: Playwright
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/7
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
