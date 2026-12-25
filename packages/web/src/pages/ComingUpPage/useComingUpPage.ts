@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 import { upcomingRange, type UpcomingRange, type UpcomingPreset, rangeProblem } from '../../lib/upcoming-range.ts';
 import { useState } from 'react';
 import { useUpcoming } from '../../queries/use-queries.ts';
-import { toIsoDate, type ExpectedPayment, monthOf } from '@budget/core';
+import { toIsoDate, groupBy, monthOf } from '@budget/core';
 
 export function useComingUpPage() {
   const [parameters, setParameters] = useSearchParams();
@@ -23,10 +23,6 @@ export function useComingUpPage() {
     setDraft(null);
     setParameters({ from, to }, { replace: true });
   };
-  const months = new Map<string, ExpectedPayment[]>();
-  for (const payment of upcoming.data ?? []) {
-    const month = monthOf(payment.date);
-    months.set(month, [...(months.get(month) ?? []), payment]);
-  }
+  const months = groupBy(upcoming.data ?? [], (payment) => monthOf(payment.date));
   return { range, draft, shown, upcoming, pickPreset, pickDates, months };
 }

@@ -1,8 +1,8 @@
 import { Flex } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { ScheduleSuggestions } from '../../../components/ScheduleSuggestions/ScheduleSuggestions.tsx';
-import { DashboardCard } from '../DashboardCard/DashboardCard.tsx';
+import { DashboardCard } from '../DashboardCard.tsx';
 import { usePossibleSchedules } from './usePossibleSchedules.ts';
 
 export function PossibleSchedules() {

@@ -10,12 +10,12 @@ async function fetchAccountTransactions(queryClient: QueryClient) {
   await Promise.all(shown.map(({ id }) => quietly(queryClient.infiniteQuery(queries.transactions({ accountId: id })))));
 }
 
-const MONTHS_SHOWN = [-1, 0, 1];
+const monthsShown = () => [-1, 0, 1].map((delta) => addMonths(currentMonth(), delta));
 
 const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
   '/': (queryClient) => [queryClient.query(queries.dashboard()), queryClient.query(queries.accounts())],
   '/budget': (queryClient) => [
-    ...MONTHS_SHOWN.map((delta) => queryClient.query(queries.budget(addMonths(currentMonth(), delta)))),
+    ...monthsShown().map((month) => queryClient.query(queries.budget(month))),
     queryClient.query(queries.categories()),
   ],
   '/accounts': (queryClient) => [queryClient.query(queries.accounts()), queryClient.query(queries.bankStatus())],

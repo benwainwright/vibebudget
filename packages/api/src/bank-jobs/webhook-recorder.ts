@@ -60,6 +60,35 @@ export class WebhookRecorder {
     private readonly statuses: WebhookStatuses,
   ) {}
 
+  public async record(message: MonzoWebhookMessage, address: string): Promise<WebhookOutcome> {
+    const data = transactionIn(message);
+    if (!data) {
+      logEvent({
+        area: 'webhook',
+        message: 'Ignored: not about a transaction',
+        details: { type: message.type, account: message.data?.account_id ?? null },
+      });
+      return IGNORED;
+    }
+    const account = await this.accountFor(data);
+    if (!account) {
+      logEvent({ area: 'webhook', message: 'Ignored: no linked account has that Monzo id', details: { monzoAccount: data.account_id } });
+      return IGNORED;
+    }
+    if (isLeftOut(data)) return this.leaveOut({ account, data, type: message.type });
+    if (!isComplete(data)) {
+      const about = { type: message.type, ...loggedDetails(data) };
+      logEvent({
+        area: 'webhook',
+        message: 'Ignored: the transaction’s details are missing; the next sync will bring it in',
+        details: about,
+      });
+      await this.heard({ account, accountMessage: data, outcome: 'Left out: details missing, so syncing brings it in' });
+      return IGNORED;
+    }
+    return this.recordOrExplain({ account, data, address });
+  }
+
   private async accountFor(data: AccountMessage): Promise<LinkedAccount | undefined> {
     const linkedAccounts = await this.context.repository.bankLinks.linkedAccounts();
     return linkedAccounts.find((candidate) => candidate.externalId === data.account_id);
@@ -121,34 +150,5 @@ export class WebhookRecorder {
     const budgeted = await autoBudgeter.afterSync({ results: [result], via: 'webhook', origin, before });
     if (!budgeted && payment.amount < 0) await repayFromPot({ pots, accountId: result.accountId, importedTransaction: payment });
     await warnings.check(origin);
-  }
-
-  public async record(message: MonzoWebhookMessage, address: string): Promise<WebhookOutcome> {
-    const data = transactionIn(message);
-    if (!data) {
-      logEvent({
-        area: 'webhook',
-        message: 'Ignored: not about a transaction',
-        details: { type: message.type, account: message.data?.account_id ?? null },
-      });
-      return IGNORED;
-    }
-    const account = await this.accountFor(data);
-    if (!account) {
-      logEvent({ area: 'webhook', message: 'Ignored: no linked account has that Monzo id', details: { monzoAccount: data.account_id } });
-      return IGNORED;
-    }
-    if (isLeftOut(data)) return this.leaveOut({ account, data, type: message.type });
-    if (!isComplete(data)) {
-      const about = { type: message.type, ...loggedDetails(data) };
-      logEvent({
-        area: 'webhook',
-        message: 'Ignored: the transaction’s details are missing; the next sync will bring it in',
-        details: about,
-      });
-      await this.heard({ account, accountMessage: data, outcome: 'Left out: details missing, so syncing brings it in' });
-      return IGNORED;
-    }
-    return this.recordOrExplain({ account, data, address });
   }
 }

@@ -1,8 +1,7 @@
-import { type Lane, laneCollisions, draggedOver, droppedOn } from '../lanes.ts';
+import { type Lane, laneCollisions } from '../lanes.ts';
 import { type ReactNode } from 'react';
 
 import { DndContext, MeasuringStrategy, DragOverlay } from '@dnd-kit/core';
-import { reordered } from '../reorder.ts';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ListContext, LanesContext } from '../contexts.ts';
 import { stepper } from '../stepper.ts';
@@ -17,37 +16,9 @@ export interface SortableLanesProperties {
 }
 
 export function SortableLanes({ lanes, onReorderLanes, onMoveItem, overlay, children }: SortableLanesProperties) {
-  const { sensors, drag, setDrag, shown, laneIds, isLane, isChanged, step } = useSortableLanes({ lanes, onMoveItem });
+  const { drag, shown, laneIds, step, dragging } = useSortableLanes({ lanes, onMoveItem, onReorderLanes });
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={laneCollisions(shown)}
-      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-      onDragStart={({ active }) => {
-        if (!isLane(active.id)) setDrag({ item: String(active.id), lanes: lanes.map((lane) => ({ ...lane, items: [...lane.items] })) });
-      }}
-      onDragOver={({ active, over }) => {
-        if (!isLane(active.id))
-          setDrag((current) => ({
-            item: String(active.id),
-            lanes: draggedOver({ lanes: current?.lanes ?? lanes, item: active.id, over: over?.id ?? null }),
-          }));
-      }}
-      onDragEnd={(event) => {
-        if (isLane(event.active.id)) {
-          const next = reordered(laneIds, event);
-          if (next.some((id, index) => id !== laneIds.at(index))) onReorderLanes(next);
-          return;
-        }
-        setDrag(null);
-        if (!event.over) return;
-        const next = droppedOn({ lanes: shown, item: event.active.id, over: event.over.id });
-        if (isChanged(next)) onMoveItem(String(event.active.id), next);
-      }}
-      onDragCancel={() => {
-        setDrag(null);
-      }}
-    >
+    <DndContext {...dragging} collisionDetection={laneCollisions(shown)} measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}>
       <SortableContext items={laneIds} strategy={verticalListSortingStrategy}>
         <ListContext.Provider value={{ step: stepper(laneIds, onReorderLanes) }}>
           <LanesContext.Provider value={{ lanes: shown, step }}>{children(shown)}</LanesContext.Provider>

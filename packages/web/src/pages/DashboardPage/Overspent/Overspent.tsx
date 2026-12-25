@@ -1,7 +1,7 @@
 import { Alert, Flex } from 'antd';
-import { Muted } from '../../../components/Muted/Muted.tsx';
-import { DashboardCard } from '../DashboardCard/DashboardCard.tsx';
-import { OverspentLine } from './OverspentLine/OverspentLine.tsx';
+import { Muted } from '../../../components/Muted.tsx';
+import { DashboardCard } from '../DashboardCard.tsx';
+import { OverspentLine } from './OverspentLine.tsx';
 import { useOverspent } from './useOverspent.ts';
 
 export function Overspent() {

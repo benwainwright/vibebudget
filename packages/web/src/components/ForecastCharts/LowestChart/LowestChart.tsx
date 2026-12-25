@@ -1,11 +1,11 @@
-import { MonthDetails } from './MonthDetails/MonthDetails.tsx';
-import { LowestKeys } from './LowestKeys/LowestKeys.tsx';
+import { MonthDetails } from './MonthDetails.tsx';
+import { LowestKeys } from './LowestKeys.tsx';
 import { type Forecast, monthRange } from '@budget/core';
 import { whole, monthLabel } from '../../../lib/format.ts';
 import { Grid } from 'antd';
 import { useLabelled } from '../useLabelled.ts';
 import { BELOW_ZERO, ON_HAND, TREND, MARGIN, GRID, X_AXIS, POUND, Y_AXIS, pounds } from '../chart-style.ts';
-import { Chart } from '../Chart/Chart.tsx';
+import { Chart } from '../Chart.tsx';
 
 import { ComposedChart, CartesianGrid, XAxis, YAxis, ReferenceLine, Tooltip, Bar, LabelList, Line } from 'recharts';
 import { scale } from '../scale.ts';

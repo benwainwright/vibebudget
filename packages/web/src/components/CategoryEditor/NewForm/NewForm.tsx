@@ -1,6 +1,6 @@
-import { NameForm } from '../NameForm/NameForm.tsx';
+import { NameForm } from '../NameForm.tsx';
 import { FocusOnceOpen } from '../../FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '../../TextField/TextField.tsx';
+import { TextField } from '../../TextField.tsx';
 import { useNewForm } from './useNewForm.ts';
 
 interface NewFormProperties {

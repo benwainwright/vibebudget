@@ -21,15 +21,15 @@ export interface NewPotPayment {
 export const inPence = (pounds: string): number => Math.round(Number(pounds) * PENCE);
 
 export class MockMonzo {
+  public readonly pots: MonzoPot[] = startingPots();
+  public balance = STARTING_BALANCE;
+  public webhooks: MonzoWebhook[] = [];
   private counter = 0;
   private readonly today: () => Date;
   private readonly minimums = new Map<string, number>();
   private readonly dedupeIds = new Set<string>();
   private readonly potPayments = new Map<string, MonzoTransaction[]>();
   private readonly transactions: MonzoTransaction[] = [];
-  public readonly pots: MonzoPot[] = startingPots();
-  public balance = STARTING_BALANCE;
-  public webhooks: MonzoWebhook[] = [];
 
   public constructor(today: () => Date) {
     this.today = today;

@@ -1,0 +1,27 @@
+import type { ScheduleSuggestion } from '@budget/core';
+import { Flex, Typography, Tag } from 'antd';
+import { frequencyLabel } from '../../lib/labels.ts';
+import { Amount } from '../Amount.tsx';
+import { Muted } from '../Muted.tsx';
+import { formatDate } from '../../lib/format.ts';
+
+interface SuggestionTextProperties {
+  readonly suggestion: ScheduleSuggestion;
+}
+
+export function SuggestionText({ suggestion }: SuggestionTextProperties) {
+  return (
+    <Flex vertical gap={2}>
+      <Flex gap={6} align="center" wrap>
+        <Typography.Text strong>{suggestion.name}</Typography.Text>
+        <Tag>{frequencyLabel(suggestion.frequency)}</Tag>
+        <Amount value={suggestion.amount} />
+        {!suggestion.fixedAmount && <Muted small>(varies)</Muted>}
+      </Flex>
+      <Muted small>
+        {suggestion.count} payments since {formatDate(suggestion.firstDate)}, last on {formatDate(suggestion.lastDate)}. Next expected{' '}
+        {formatDate(suggestion.nextDate)}.
+      </Muted>
+    </Flex>
+  );
+}

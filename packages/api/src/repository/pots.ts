@@ -9,52 +9,6 @@ import type { Database } from '../db/client.ts';
 export class PotsStore {
   public constructor(private readonly database: Database) {}
 
-  private async countAsTransfers(accountId: string): Promise<void> {
-    await this.database.update(schema.accounts).set({ spentOn: null, onBudget: true }).where(eq(schema.accounts.id, accountId));
-    await this.database
-      .update(schema.transactions)
-      .set({ categoryId: TRANSFER_CATEGORY_ID, categoryByHand: false })
-      .where(eq(schema.transactions.transferAccountId, accountId));
-  }
-
-  private async countAsSpent(pot: AccountRow, categoryId: string): Promise<void> {
-    const { accounts, transactions } = schema;
-    await this.requireHoldsNothing(pot);
-    await this.database.update(accounts).set({ spentOn: categoryId, onBudget: false }).where(eq(accounts.id, pot.id));
-    const moved =
-      pot.spentOn === null
-        ? and(eq(transactions.categoryId, TRANSFER_CATEGORY_ID), inArray(transactions.transferId, await this.movesSinceEmpty(pot.id)))
-        : eq(transactions.categoryId, pot.spentOn);
-    await this.database
-      .update(transactions)
-      .set({ categoryId })
-      .where(and(eq(transactions.transferAccountId, pot.id), moved));
-  }
-
-  private async requireHoldsNothing(pot: AccountRow): Promise<void> {
-    const { categories, categoryGroups } = schema;
-    const potId = pot.externalId as string;
-    const holding = [
-      ...(await this.database.select({ name: categoryGroups.name }).from(categoryGroups).where(eq(categoryGroups.potId, potId))),
-      ...(await this.database.select({ name: categories.name }).from(categories).where(eq(categories.potId, potId))),
-    ];
-    if (holding.length === 0) return;
-    const names = holding.map(({ name }) => name).join(', ');
-    throw new BadRequestError(`${pot.name} holds the money budgeted for ${names}. Choose another pot for that first.`);
-  }
-
-  private async movesSinceEmpty(accountId: string): Promise<string[]> {
-    const { transactions } = schema;
-    const ledger = await this.database
-      .select({ id: transactions.id, amount: transactions.amount })
-      .from(transactions)
-      .where(and(eq(transactions.accountId, accountId), ON_BOOKS))
-      .orderBy(asc(transactions.date), asc(transactions.createdAt), asc(transactions.id));
-    let balance = 0;
-    const balances = ledger.map((row) => (balance += row.amount));
-    return ledger.slice(balances.lastIndexOf(0) + 1).map((row) => row.id);
-  }
-
   public async potAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
     const rows = await this.database
       .select({
@@ -131,5 +85,51 @@ export class PotsStore {
       .from(schema.potTransfers)
       .orderBy(desc(schema.potTransfers.createdAt), desc(schema.potTransfers.id))
       .limit(limit);
+  }
+
+  private async countAsTransfers(accountId: string): Promise<void> {
+    await this.database.update(schema.accounts).set({ spentOn: null, onBudget: true }).where(eq(schema.accounts.id, accountId));
+    await this.database
+      .update(schema.transactions)
+      .set({ categoryId: TRANSFER_CATEGORY_ID, categoryByHand: false })
+      .where(eq(schema.transactions.transferAccountId, accountId));
+  }
+
+  private async countAsSpent(pot: AccountRow, categoryId: string): Promise<void> {
+    const { accounts, transactions } = schema;
+    await this.requireHoldsNothing(pot);
+    await this.database.update(accounts).set({ spentOn: categoryId, onBudget: false }).where(eq(accounts.id, pot.id));
+    const moved =
+      pot.spentOn === null
+        ? and(eq(transactions.categoryId, TRANSFER_CATEGORY_ID), inArray(transactions.transferId, await this.movesSinceEmpty(pot.id)))
+        : eq(transactions.categoryId, pot.spentOn);
+    await this.database
+      .update(transactions)
+      .set({ categoryId })
+      .where(and(eq(transactions.transferAccountId, pot.id), moved));
+  }
+
+  private async requireHoldsNothing(pot: AccountRow): Promise<void> {
+    const { categories, categoryGroups } = schema;
+    const potId = pot.externalId as string;
+    const holding = [
+      ...(await this.database.select({ name: categoryGroups.name }).from(categoryGroups).where(eq(categoryGroups.potId, potId))),
+      ...(await this.database.select({ name: categories.name }).from(categories).where(eq(categories.potId, potId))),
+    ];
+    if (holding.length === 0) return;
+    const names = holding.map(({ name }) => name).join(', ');
+    throw new BadRequestError(`${pot.name} holds the money budgeted for ${names}. Choose another pot for that first.`);
+  }
+
+  private async movesSinceEmpty(accountId: string): Promise<string[]> {
+    const { transactions } = schema;
+    const ledger = await this.database
+      .select({ id: transactions.id, amount: transactions.amount })
+      .from(transactions)
+      .where(and(eq(transactions.accountId, accountId), ON_BOOKS))
+      .orderBy(asc(transactions.date), asc(transactions.createdAt), asc(transactions.id));
+    let balance = 0;
+    const balances = ledger.map((row) => (balance += row.amount));
+    return ledger.slice(balances.lastIndexOf(0) + 1).map((row) => row.id);
   }
 }

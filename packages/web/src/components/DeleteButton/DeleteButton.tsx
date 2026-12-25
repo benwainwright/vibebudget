@@ -1,4 +1,4 @@
-import { DeleteWarning } from './DeleteWarning/DeleteWarning.tsx';
+import { DeleteWarning } from './DeleteWarning.tsx';
 import { type ReactNode, useState, cloneElement } from 'react';
 import { Button, Popover } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';

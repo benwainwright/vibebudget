@@ -1,6 +1,6 @@
 import { Alert } from 'antd';
-import { Muted } from '../Muted/Muted.tsx';
-import { SwitchField } from '../SwitchField/SwitchField.tsx';
+import { Muted } from '../Muted.tsx';
+import { SwitchField } from '../SwitchField.tsx';
 import { usePushSwitch } from './usePushSwitch.ts';
 
 export function PushSwitch() {

@@ -1,9 +1,9 @@
 import type { Change } from '../ScenarioCell.tsx';
 import { type ScenarioCell as Cell, type Month, setScenarioSnooze, formatMonth } from '@budget/core';
 
-import { Snooze } from '../../../../components/TargetEditor/Snooze/Snooze.tsx';
+import { Snooze } from '../../../../components/TargetEditor/Snooze.tsx';
 import { TargetForm } from '../../../../components/TargetEditor/TargetForm/TargetForm.tsx';
-import { SwitchField } from '../../../../components/SwitchField/SwitchField.tsx';
+import { SwitchField } from '../../../../components/SwitchField.tsx';
 import { useScenarioTarget } from './useScenarioTarget.ts';
 
 export interface ScenarioTargetProperties extends Change {

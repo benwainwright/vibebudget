@@ -89,6 +89,35 @@ interface ReportActivityRequest extends ReportDays {
 export class ReportsStore {
   public constructor(private readonly database: Database) {}
 
+  public async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
+    const days = { from, to };
+    const [rows, income] = await Promise.all([this.categoryRows('spending', days), this.categoryRows('income', days)]);
+    return { months: monthsOf(days), rows, income };
+  }
+
+  public async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
+    const { sign } = COUNTED[request.kind];
+    const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
+    return [...transactions, ...parts]
+      .map((row) => ({ ...row, amount: row.amount * sign }))
+      .toSorted(
+        (first, second) => second.date.localeCompare(first.date) || second.amount - first.amount || first.id.localeCompare(second.id),
+      );
+  }
+
+  public async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
+    const days = { from, to };
+    const months = monthsOf(days);
+    const [whole, parts] = await Promise.all([this.payeeSums(days), this.splitPayeeSums(days)]);
+    const sums = [...whole, ...parts];
+    const byPayee = groupBy(sums, (row) => row.payee);
+    const countOf = (payee: string) => sum((byPayee.get(payee) as typeof sums).map((row) => row.count));
+    const rows = byMonth({ months, rows: sums, keyOf: (row) => row.payee })
+      .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: countOf(key) }))
+      .toSorted((first, second) => second.total - first.total || first.payee.localeCompare(second.payee));
+    return { months, rows };
+  }
+
   private async categoryRows(kind: ReportKind, days: ReportDays): Promise<SpendingReport['rows']> {
     const { transactions, transactionSplits, accounts } = schema;
     const { whole, part, sign } = valueFor(COUNTED, kind);
@@ -166,34 +195,5 @@ export class ReportsStore {
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(and(inRange(days), COUNTED.spending.part))
       .groupBy(MONTH, PART_PAYEE);
-  }
-
-  public async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
-    const days = { from, to };
-    const [rows, income] = await Promise.all([this.categoryRows('spending', days), this.categoryRows('income', days)]);
-    return { months: monthsOf(days), rows, income };
-  }
-
-  public async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
-    const { sign } = COUNTED[request.kind];
-    const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
-    return [...transactions, ...parts]
-      .map((row) => ({ ...row, amount: row.amount * sign }))
-      .toSorted(
-        (first, second) => second.date.localeCompare(first.date) || second.amount - first.amount || first.id.localeCompare(second.id),
-      );
-  }
-
-  public async payeeReport(from: IsoDate, to: IsoDate): Promise<PayeeReport> {
-    const days = { from, to };
-    const months = monthsOf(days);
-    const [whole, parts] = await Promise.all([this.payeeSums(days), this.splitPayeeSums(days)]);
-    const sums = [...whole, ...parts];
-    const byPayee = groupBy(sums, (row) => row.payee);
-    const countOf = (payee: string) => sum((byPayee.get(payee) as typeof sums).map((row) => row.count));
-    const rows = byMonth({ months, rows: sums, keyOf: (row) => row.payee })
-      .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: countOf(key) }))
-      .toSorted((first, second) => second.total - first.total || first.payee.localeCompare(second.payee));
-    return { months, rows };
   }
 }

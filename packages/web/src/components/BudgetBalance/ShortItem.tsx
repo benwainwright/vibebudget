@@ -1,0 +1,20 @@
+import type { FundingGap } from '@budget/core';
+import { money, formatDate } from '../../lib/format.ts';
+
+interface ShortItemProperties {
+  readonly kind: 'scheduled' | 'target' | 'saving';
+  readonly name: string;
+  readonly missing: number;
+  readonly date: string;
+  readonly gaps: FundingGap[];
+}
+
+export function ShortItem({ kind, name, missing, date, gaps }: ShortItemProperties) {
+  return (
+    <li>
+      {name}
+      {kind === 'saving' && ' (saving)'}: {money(missing)} short on {formatDate(date)}
+      {gaps.length > 1 && `, and ${String(gaps.length - 1)} more ${gaps.length === 2 ? 'time' : 'times'}`}
+    </li>
+  );
+}

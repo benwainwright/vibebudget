@@ -35,5 +35,5 @@ export function useSearchText({ value, onSearch, onChange, rule = false }: Searc
     setPaused(true);
     if (parsed.ok) onSearch?.(text.trim());
   };
-  return { grammar, text, setText, setPaused, problem: !parsed.ok && paused ? parsed.error.message : null, search };
+  return { grammar, text, setText, setPaused, problem: paused && !parsed.ok ? parsed.error.message : null, search };
 }

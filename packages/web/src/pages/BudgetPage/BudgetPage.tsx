@@ -1,6 +1,6 @@
 import { Alert, Flex, Spin } from 'antd';
 import { BudgetActions } from './BudgetActions/BudgetActions.tsx';
-import { BudgetView } from './BudgetView/BudgetView.tsx';
+import { BudgetView } from './BudgetView.tsx';
 import { BudgetWarnings } from './BudgetWarnings/BudgetWarnings.tsx';
 import { MonthHeading } from './MonthHeading/MonthHeading.tsx';
 import { useBudgetPage } from './useBudgetPage.ts';

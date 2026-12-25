@@ -40,10 +40,6 @@ export class UnassignedMoney {
     this.left = assignedBy.map((soFar) => toShareOut + most - soFar);
   }
 
-  private lastMonth(): Month {
-    return this.months.at(-1) as Month;
-  }
-
   public roomIn(month: Month): Minor {
     const from = Math.min(monthRange(this.startMonth, month).length, this.months.length) - 1;
     return Math.max(Math.min(...this.left.slice(from)) - (month > this.startMonth ? this.uncovered : 0), 0);
@@ -68,5 +64,9 @@ export class UnassignedMoney {
 
   public leastLeft(): Minor {
     return Math.min(...this.left);
+  }
+
+  private lastMonth(): Month {
+    return this.months.at(-1) as Month;
   }
 }

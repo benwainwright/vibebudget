@@ -14,5 +14,11 @@ export function useBulkActions({ onClear }: UseBulkActionsInput) {
     done: 'Deleted',
     onDone: onClear,
   });
-  return { editing, setEditing, remove };
+  const openEditor = () => {
+    setEditing(true);
+  };
+  const closeEditor = () => {
+    setEditing(false);
+  };
+  return { editing, openEditor, closeEditor, remove };
 }

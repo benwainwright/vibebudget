@@ -70,47 +70,6 @@ export class TypedInStore {
     private readonly repository: Repository,
   ) {}
 
-  private async surelyTheBanks(typedId: string, typed: TypedEntry): Promise<TransactionRow | undefined> {
-    const candidates = await this.pairable({ typedId, from: typed.date, to: addDays(typed.date, PAIR_PICK_DAYS) });
-    return candidates
-      .filter((bank) => bank.accountId === typed.accountId && canPairByItself(typed, bank))
-      .toSorted((first, second) => pairDistance(typed, first) - pairDistance(typed, second))[0];
-  }
-
-  private async pairable({ typedId, from, to }: { typedId: string; from: IsoDate; to: IsoDate }): Promise<TransactionRow[]> {
-    const typed = await this.repository.transactions.transactionRow(typedId);
-    return this.database
-      .select()
-      .from(schema.transactions)
-      .where(
-        and(
-          eq(schema.transactions.source, 'bank'),
-          eq(schema.transactions.paired, false),
-          isNull(schema.transactions.transferId),
-          sql`${schema.transactions.importId} is distinct from ${STARTING_BALANCE_ID}`,
-          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
-          typed.amount < 0 ? lt(schema.transactions.amount, 0) : gte(schema.transactions.amount, 0),
-          gte(schema.transactions.date, from),
-          lte(schema.transactions.date, to),
-        ),
-      );
-  }
-
-  private async replaceWithTyped(bank: TransactionRow, typed: TransactionRow): Promise<void> {
-    const { transactions, settledPayments } = schema;
-    await this.database.update(settledPayments).set({ transactionId: typed.id }).where(eq(settledPayments.transactionId, bank.id));
-    await this.database.delete(transactions).where(eq(transactions.id, bank.id));
-    await this.database
-      .update(transactions)
-      .set({
-        ...asTheBanks(typed, bank),
-        accountId: bank.accountId,
-        note: typed.note || bank.note,
-        tags: [...new Set([...typed.tags, ...bank.tags])],
-      })
-      .where(eq(transactions.id, typed.id));
-  }
-
   public async addByHand({ splits, ...fields }: HandEntryInput): Promise<Transaction> {
     const account = await this.repository.accounts.getAccount(fields.accountId);
     const isSplit = splits.length > 0;
@@ -210,5 +169,46 @@ export class TypedInStore {
       await this.database.update(transactions).set(asTheBanks(row, transaction)).where(eq(transactions.id, row.id));
     }
     return rest;
+  }
+
+  private async surelyTheBanks(typedId: string, typed: TypedEntry): Promise<TransactionRow | undefined> {
+    const candidates = await this.pairable({ typedId, from: typed.date, to: addDays(typed.date, PAIR_PICK_DAYS) });
+    return candidates
+      .filter((bank) => bank.accountId === typed.accountId && canPairByItself(typed, bank))
+      .toSorted((first, second) => pairDistance(typed, first) - pairDistance(typed, second))[0];
+  }
+
+  private async pairable({ typedId, from, to }: { typedId: string; from: IsoDate; to: IsoDate }): Promise<TransactionRow[]> {
+    const typed = await this.repository.transactions.transactionRow(typedId);
+    return this.database
+      .select()
+      .from(schema.transactions)
+      .where(
+        and(
+          eq(schema.transactions.source, 'bank'),
+          eq(schema.transactions.paired, false),
+          isNull(schema.transactions.transferId),
+          sql`${schema.transactions.importId} is distinct from ${STARTING_BALANCE_ID}`,
+          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
+          typed.amount < 0 ? lt(schema.transactions.amount, 0) : gte(schema.transactions.amount, 0),
+          gte(schema.transactions.date, from),
+          lte(schema.transactions.date, to),
+        ),
+      );
+  }
+
+  private async replaceWithTyped(bank: TransactionRow, typed: TransactionRow): Promise<void> {
+    const { transactions, settledPayments } = schema;
+    await this.database.update(settledPayments).set({ transactionId: typed.id }).where(eq(settledPayments.transactionId, bank.id));
+    await this.database.delete(transactions).where(eq(transactions.id, bank.id));
+    await this.database
+      .update(transactions)
+      .set({
+        ...asTheBanks(typed, bank),
+        accountId: bank.accountId,
+        note: typed.note || bank.note,
+        tags: [...new Set([...typed.tags, ...bank.tags])],
+      })
+      .where(eq(transactions.id, typed.id));
   }
 }

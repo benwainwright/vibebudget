@@ -1,7 +1,7 @@
 import { Divider } from 'antd';
-import { AccountPots } from './AccountPots/AccountPots.tsx';
-import { NavNote } from './NavNote/NavNote.tsx';
-import { PotChoice } from './PotChoice/PotChoice.tsx';
+import { AccountPots } from './AccountPots.tsx';
+import { NavNote } from './NavNote.tsx';
+import { PotChoice } from './PotChoice.tsx';
 import { usePotsNav } from './usePotsNav.ts';
 
 interface PotsNavProperties {

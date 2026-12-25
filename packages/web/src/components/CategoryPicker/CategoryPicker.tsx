@@ -1,7 +1,7 @@
-import { CategoryChoices } from './CategoryChoices/CategoryChoices.tsx';
+import { CategoryChoices } from './CategoryChoices.tsx';
 
-import { CategorySearch } from './CategorySearch/CategorySearch.tsx';
-import { PickerButton } from './PickerButton/PickerButton.tsx';
+import { CategorySearch } from './CategorySearch.tsx';
+import { PickerButton } from './PickerButton.tsx';
 
 import { Typography } from 'antd';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';

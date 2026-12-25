@@ -20,6 +20,14 @@ class StatementParser {
     this.reader = new TokenReader(text);
   }
 
+  public readStatement(): { statement: RuleStatement } {
+    const set = this.readSets();
+    const where = this.reader.peek() as QueryToken;
+    if (set.category !== undefined && set.transfer !== undefined)
+      this.reader.fail('Set a category or a transfer, not both', this.reader.tokens[1]);
+    return { statement: { set, where: this.readWhere(where.end) } };
+  }
+
   private readSets(): RuleStatement['set'] {
     if (!this.reader.isNext('set')) this.reader.fail('Start with what the rule does, like set category = Groceries where payee ~ tesco');
     let set: RuleStatement['set'] = {};
@@ -65,14 +73,6 @@ class StatementParser {
       this.reader.fail('A rule can’t order what it matches', order);
     }
     return where.trim();
-  }
-
-  public readStatement(): { statement: RuleStatement } {
-    const set = this.readSets();
-    const where = this.reader.peek() as QueryToken;
-    if (set.category !== undefined && set.transfer !== undefined)
-      this.reader.fail('Set a category or a transfer, not both', this.reader.tokens[1]);
-    return { statement: { set, where: this.readWhere(where.end) } };
   }
 }
 

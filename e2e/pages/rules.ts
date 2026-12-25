@@ -2,16 +2,16 @@ import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class RulesPage extends Component {
+  public get rules(): Locator {
+    return this.page.getByTestId(/^rule-/);
+  }
+
   public async goto() {
     await this.page.goto('/settings/rules');
   }
 
   public rule(name: string): Locator {
     return this.page.getByTestId(`rule-${name}`);
-  }
-
-  public get rules(): Locator {
-    return this.page.getByTestId(/^rule-/);
   }
 
   public ruleNames() {

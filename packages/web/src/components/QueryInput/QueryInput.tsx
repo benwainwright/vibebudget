@@ -1,9 +1,9 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { theme, Typography } from 'antd';
-import { Highlight } from './Highlight/Highlight.tsx';
-import { QueryBox } from './QueryBox/QueryBox.tsx';
+import { Highlight } from './Highlight.tsx';
+import { QueryBox } from './QueryBox.tsx';
 import './QueryInput.css';
-import { Suggestions } from './Suggestions/Suggestions.tsx';
+import { Suggestions } from './Suggestions.tsx';
 import type { QueryInputProperties } from './types.ts';
 import { useQueryInput } from './useQueryInput.ts';
 

@@ -1,15 +1,15 @@
-import { DatesShown } from './DatesShown/DatesShown.tsx';
+import { DatesShown } from './DatesShown.tsx';
 
 import { Link } from 'react-router';
 import { rangeProblem } from '../../lib/upcoming-range.ts';
 
 import { toIsoDate, formatMonth } from '@budget/core';
 import { Flex, Typography, Alert, Skeleton, Card } from 'antd';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
-import { Muted } from '../../components/Muted/Muted.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
+import { Muted } from '../../components/Muted.tsx';
 
-import { CardTitle } from '../../components/CardTitle/CardTitle.tsx';
-import { UpcomingPayments } from '../../components/UpcomingPayments/UpcomingPayments.tsx';
+import { CardTitle } from '../../components/CardTitle.tsx';
+import { UpcomingPayments } from '../../components/UpcomingPayments.tsx';
 import { useComingUpPage } from './useComingUpPage.ts';
 
 export function ComingUpPage() {

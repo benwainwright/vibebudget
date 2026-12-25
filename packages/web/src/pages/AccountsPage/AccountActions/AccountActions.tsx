@@ -1,7 +1,7 @@
-import { ConfirmEnding } from './ConfirmEnding/ConfirmEnding.tsx';
-import { EditPanel } from './EditPanel/EditPanel.tsx';
-import { StatementPanel } from './StatementPanel/StatementPanel.tsx';
-import { AccountMenu } from './AccountMenu/AccountMenu.tsx';
+import { ConfirmEnding } from './ConfirmEnding.tsx';
+import { EditPanel } from './EditPanel.tsx';
+import { StatementPanel } from './StatementPanel.tsx';
+import { AccountMenu } from './AccountMenu.tsx';
 import type { Account } from '@budget/core';
 
 import { useAccountActions } from './useAccountActions.ts';

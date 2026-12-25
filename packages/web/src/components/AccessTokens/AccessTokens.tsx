@@ -1,8 +1,8 @@
-import { TokenList } from './TokenList/TokenList.tsx';
-import { TokenForm } from './TokenForm/TokenForm.tsx';
-import { NewToken } from './NewToken/NewToken.tsx';
+import { TokenList } from './TokenList.tsx';
+import { TokenForm } from './TokenForm.tsx';
+import { NewToken } from './NewToken.tsx';
 import { Card, Flex, Typography, Alert } from 'antd';
-import { Muted } from '../Muted/Muted.tsx';
+import { Muted } from '../Muted.tsx';
 
 import { useAccessTokens } from './useAccessTokens.ts';
 

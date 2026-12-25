@@ -1,4 +1,4 @@
-import { ConfirmButtons } from './ConfirmButtons/ConfirmButtons.tsx';
+import { ConfirmButtons } from './ConfirmButtons.tsx';
 import type { ReactNode } from 'react';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
 import { Flex, Typography } from 'antd';

@@ -1,7 +1,7 @@
 import type { Category, CategoryGroup } from '@budget/core';
 
 import { DeleteButton } from '../../DeleteButton/DeleteButton.tsx';
-import { MoveToSelect } from '../MoveToSelect/MoveToSelect.tsx';
+import { MoveToSelect } from '../MoveToSelect.tsx';
 import { useDeleteWithMove } from './useDeleteWithMove.ts';
 
 interface DeleteWithMoveProperties {

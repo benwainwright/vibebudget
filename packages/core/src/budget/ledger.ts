@@ -7,14 +7,13 @@ import type { BudgetInput } from './types.ts';
 type Entry = BudgetInput['transactions'][number];
 
 export class Ledger {
+  public readonly categoryIds: ReadonlySet<string>;
   private readonly activity = new Map<Month, Map<string, Minor>>();
   private readonly assigned = new Map<Month, Map<string, Minor>>();
   private readonly income = new Map<Month, Minor>();
   private readonly uncategorised = new Map<Month, number>();
   private readonly unassignedMoney = new Map<Month, Minor>();
   private readonly months: Set<Month>;
-
-  public readonly categoryIds: ReadonlySet<string>;
 
   public constructor(input: BudgetInput, month: Month) {
     this.categoryIds = new Set(input.categories.map((category) => category.id));
@@ -25,17 +24,6 @@ export class Ledger {
       this.months.add(assignment.month);
       addTo({ ledger: this.assigned, month: assignment.month, categoryId: assignment.categoryId, amount: assignment.amount });
     }
-  }
-
-  private enter({ date, amount, categoryId, count = 1 }: Entry): void {
-    const month = monthOf(date);
-    this.months.add(month);
-    if (categoryId === INCOME_CATEGORY_ID) addToTotal({ totals: this.income, key: month, amount });
-    else if (categoryId === null || categoryId === TRANSFER_CATEGORY_ID) {
-      if (categoryId === null) addToTotal({ totals: this.uncategorised, key: month, amount: count });
-
-      addToTotal({ totals: this.unassignedMoney, key: month, amount });
-    } else if (this.categoryIds.has(categoryId)) addTo({ ledger: this.activity, month, categoryId, amount });
   }
 
   public timeline(): Month[] {
@@ -61,6 +49,17 @@ export class Ledger {
 
   public uncategorisedIn(month: Month): number {
     return this.uncategorised.get(month) ?? 0;
+  }
+
+  private enter({ date, amount, categoryId, count = 1 }: Entry): void {
+    const month = monthOf(date);
+    this.months.add(month);
+    if (categoryId === INCOME_CATEGORY_ID) addToTotal({ totals: this.income, key: month, amount });
+    else if (categoryId === null || categoryId === TRANSFER_CATEGORY_ID) {
+      if (categoryId === null) addToTotal({ totals: this.uncategorised, key: month, amount: count });
+
+      addToTotal({ totals: this.unassignedMoney, key: month, amount });
+    } else if (this.categoryIds.has(categoryId)) addTo({ ledger: this.activity, month, categoryId, amount });
   }
 }
 

@@ -1,11 +1,11 @@
-import { ConfirmImport } from './ConfirmImport/ConfirmImport.tsx';
-import { RelinkCard } from './RelinkCard/RelinkCard.tsx';
-import { ImportCard } from './ImportCard/ImportCard.tsx';
+import { ConfirmImport } from './ConfirmImport.tsx';
+import { RelinkCard } from './RelinkCard.tsx';
+import { ImportCard } from './ImportCard.tsx';
 
-import { ExportCard } from './ExportCard/ExportCard.tsx';
+import { ExportCard } from './ExportCard.tsx';
 import { Flex } from 'antd';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
-import { Muted } from '../../components/Muted/Muted.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
+import { Muted } from '../../components/Muted.tsx';
 
 import { useDataPage } from './useDataPage.ts';
 

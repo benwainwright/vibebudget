@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Flex } from 'antd';
-import { Muted } from '../../Muted/Muted.tsx';
+import { Muted } from '../../Muted.tsx';
 import { ReportRangePicker } from '../../ReportRangePicker/ReportRangePicker.tsx';
 import { useReportHeading } from './useReportHeading.ts';
 

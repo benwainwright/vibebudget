@@ -1,9 +1,9 @@
-import { AccountSwitches } from './AccountSwitches/AccountSwitches.tsx';
+import { AccountSwitches } from './AccountSwitches.tsx';
 import { type AccountType, type Account, ACCOUNT_TYPES, valueFor } from '@budget/core';
 
 import { Flex, Button } from 'antd';
-import { TextField } from '../../../components/TextField/TextField.tsx';
-import { SelectField } from '../../../components/SelectField/SelectField.tsx';
+import { TextField } from '../../../components/TextField.tsx';
+import { SelectField } from '../../../components/SelectField.tsx';
 import { TYPE_LABELS } from '../account-types.ts';
 
 import { useEditAccountForm } from './useEditAccountForm.ts';

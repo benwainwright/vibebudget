@@ -2,9 +2,11 @@ import type { TransactionSort, SortOrder } from '@budget/core';
 
 export const TRANSACTION_PAGE_SIZE = 100;
 
+export const SEARCH_PARAMETER = 'q';
+
 export interface TransactionFilters {
   accountId?: string | undefined;
-  q?: string;
+  query?: string;
   sort?: TransactionSort;
   order?: SortOrder;
 }
@@ -17,7 +19,7 @@ export const sortParameters = (filters: TransactionFilters) =>
 export const normalise = (filters: TransactionFilters): TransactionFilters => {
   return {
     ...(filters.accountId && { accountId: filters.accountId }),
-    ...(filters.q && { q: filters.q }),
+    ...(filters.query && { query: filters.query }),
     ...sortParameters(filters),
   };
 };

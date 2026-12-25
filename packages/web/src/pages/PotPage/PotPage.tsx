@@ -1,10 +1,10 @@
-import { Loading } from '../../components/Loading/Loading.tsx';
+import { Loading } from '../../components/Loading.tsx';
 import { useParams } from 'react-router';
 import { useAccounts, useCategories } from '../../queries/use-queries.ts';
 import { Alert, Flex, Typography } from 'antd';
-import { Muted } from '../../components/Muted/Muted.tsx';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
-import { Amount } from '../../components/Amount/Amount.tsx';
+import { Muted } from '../../components/Muted.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
+import { Amount } from '../../components/Amount.tsx';
 import { PotSpending } from './PotSpending/PotSpending.tsx';
 import { TransactionsPage } from '../TransactionsPage/TransactionsPage.tsx';
 

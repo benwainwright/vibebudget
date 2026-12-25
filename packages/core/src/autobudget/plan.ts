@@ -25,17 +25,16 @@ interface GiveInput {
 }
 
 export class AutoBudgetPlan {
-  private readonly lines: readonly BudgetCategoryLine[];
-  private readonly categories: CategoryMoney;
-  private readonly bills: ReadonlyMap<IsoDate, readonly Bill[]>;
-  private readonly startMonth: Month;
-  private readonly cover: Minor;
-
   public readonly steps: AutoBudgetStep[] = [];
   public readonly periods: AutoBudgetPeriod[] = [];
   public readonly opening: Minor;
   public readonly unassigned: UnassignedMoney;
   public assigned: Minor = 0;
+  private readonly lines: readonly BudgetCategoryLine[];
+  private readonly categories: CategoryMoney;
+  private readonly bills: ReadonlyMap<IsoDate, readonly Bill[]>;
+  private readonly startMonth: Month;
+  private readonly cover: Minor;
 
   public constructor(
     private readonly input: AutoBudgetInput,
@@ -56,6 +55,40 @@ export class AutoBudgetPlan {
       toShareOut: readyToAssignOnceCovered({ budget, month: this.startMonth, readyToAssign: now.readyToAssign, overspent }) + this.cover,
     });
     this.opening = this.unassigned.roomInLastMonth();
+  }
+
+  public coverOverspending(): void {
+    for (const line of this.lines) {
+      if (line.available >= 0) continue;
+      this.give({
+        month: this.startMonth,
+        categoryId: line.id,
+        want: -line.available,
+        reason: { kind: 'overspend', overspent: -line.available },
+      });
+      this.categories.emptyBalanceOf(line.id);
+    }
+    this.unassigned.leaveUncovered(this.cover - this.assigned);
+  }
+
+  public fundPayPeriods(payDays: readonly IsoDate[]): void {
+    const { today, maxPeriods = MAX_PERIODS } = this.input;
+    let planned = this.startMonth;
+    let start: IsoDate | undefined = today;
+    while (start !== undefined && this.unassigned.hasAny() && this.periods.length < maxPeriods) {
+      const from: IsoDate = start;
+      const next = payDays.find((day) => day > from);
+      const end = next ? addDays(next, -1) : lastDayOfMonthWith(from);
+      const period = { start: from, end, month: periodMonth(from, end) };
+      this.periods.push(period);
+      this.fundBills(period);
+      for (const month of monthRange(planned, period.month)) this.fundMonthsTargets(month);
+      planned = addMonths(period.month, 1);
+
+      const monthsAhead = this.unassigned.hasAny() ? monthRange(planned, monthOf(end)) : [];
+      for (const month of monthsAhead) this.fundShortTargets(month, end);
+      start = next;
+    }
   }
 
   private give({ month, categoryId, want, reason }: GiveInput): void {
@@ -157,39 +190,5 @@ export class AutoBudgetPlan {
         want,
         reason: { kind: 'target', rule, goal: need, had: funded, ...(isSnoozed && { snoozed: isSnoozed }) },
       });
-  }
-
-  public coverOverspending(): void {
-    for (const line of this.lines) {
-      if (line.available >= 0) continue;
-      this.give({
-        month: this.startMonth,
-        categoryId: line.id,
-        want: -line.available,
-        reason: { kind: 'overspend', overspent: -line.available },
-      });
-      this.categories.emptyBalanceOf(line.id);
-    }
-    this.unassigned.leaveUncovered(this.cover - this.assigned);
-  }
-
-  public fundPayPeriods(payDays: readonly IsoDate[]): void {
-    const { today, maxPeriods = MAX_PERIODS } = this.input;
-    let planned = this.startMonth;
-    let start: IsoDate | undefined = today;
-    while (start !== undefined && this.unassigned.hasAny() && this.periods.length < maxPeriods) {
-      const from: IsoDate = start;
-      const next = payDays.find((day) => day > from);
-      const end = next ? addDays(next, -1) : lastDayOfMonthWith(from);
-      const period = { start: from, end, month: periodMonth(from, end) };
-      this.periods.push(period);
-      this.fundBills(period);
-      for (const month of monthRange(planned, period.month)) this.fundMonthsTargets(month);
-      planned = addMonths(period.month, 1);
-
-      const monthsAhead = this.unassigned.hasAny() ? monthRange(planned, monthOf(end)) : [];
-      for (const month of monthsAhead) this.fundShortTargets(month, end);
-      start = next;
-    }
   }
 }

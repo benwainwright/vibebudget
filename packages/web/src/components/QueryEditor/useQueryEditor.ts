@@ -3,7 +3,8 @@ import { parseRuleStatement } from '@budget/core';
 import { type QueryEditorProperties } from './QueryEditor.tsx';
 
 export function useQueryEditor({ value, rule = false }: Pick<QueryEditorProperties, 'value' | 'rule'>) {
-  const valuesFor = useQueryValues([], { rule });
+  const valuesFor = useQueryValues({ rule });
   const statement = rule ? parseRuleStatement(value) : null;
-  return { valuesFor, statement };
+  const matched = statement?.ok ? statement.statement.where : '';
+  return { valuesFor, matched: rule ? matched : value };
 }

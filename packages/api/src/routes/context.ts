@@ -19,7 +19,6 @@ export interface Budget {
 
 export interface AppDependencies {
   people: People;
-  openBudget(person: Person): Promise<Budget>;
   watch: BankWatch | null;
   authSecret: string;
   cronSecret: string | undefined;
@@ -27,6 +26,7 @@ export interface AppDependencies {
   now?: () => Date;
   buildId?: string | undefined;
   sendPush?: PushSender;
+  openBudget(person: Person): Promise<Budget>;
 }
 
 export interface AppContext extends Budget {

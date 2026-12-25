@@ -1,7 +1,7 @@
-import { IncomeButtons } from './IncomeButtons/IncomeButtons.tsx';
+import { IncomeButtons } from './IncomeButtons.tsx';
 import { Flex, Typography } from 'antd';
 import { money } from '../../../../lib/format.ts';
-import { Muted } from '../../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../../components/Muted.tsx';
 
 export interface IncomeProperties {
   readonly name: string;

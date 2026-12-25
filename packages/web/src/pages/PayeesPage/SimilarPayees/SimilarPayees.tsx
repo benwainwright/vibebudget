@@ -1,9 +1,9 @@
-import { SimilarGroup } from './SimilarGroup/SimilarGroup.tsx';
+import { SimilarGroup } from './SimilarGroup.tsx';
 
 import type { PayeeSummary } from '@budget/core';
 
 import { Card, Flex, Button } from 'antd';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 
 import { useSimilarPayees } from './useSimilarPayees.ts';
 

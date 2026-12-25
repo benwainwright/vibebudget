@@ -5,14 +5,12 @@ import { type Line, byTag } from './by-tag.ts';
 import { clause, searchLink } from '../../lib/search-link.ts';
 import { useDrawnRows } from '../MoreRows/useDrawnRows.ts';
 
-type Grouping = 'payee' | 'tag';
-
 export function usePayeeReport() {
   const { range } = useReportRange();
   const report = usePayeeSpending(range.from, range.to);
   const payees = usePayees();
   const [search, setSearch] = useState('');
-  const [grouping, setGrouping] = useState<Grouping>('payee');
+  const [grouping, setGrouping] = useState<'payee' | 'tag'>('payee');
   const typed = search.trim().toLowerCase();
   const data = report.data ?? { months: [], rows: [] };
   const lines: Line[] =

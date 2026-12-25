@@ -1,12 +1,12 @@
-import { PayeeReason } from './PayeeReason/PayeeReason.tsx';
-import { RuleReasons } from './RuleReasons/RuleReasons.tsx';
-import { ScheduleReasons } from './ScheduleReasons/ScheduleReasons.tsx';
+import { PayeeReason } from './PayeeReason.tsx';
+import { RuleReasons } from './RuleReasons.tsx';
+import { ScheduleReasons } from './ScheduleReasons.tsx';
 import { useWhyCategory, type WhyCategoryProperties } from './useWhyCategory.ts';
 
 import { Alert, Spin, Flex, Typography } from 'antd';
 
 import { verdict } from './verdict.tsx';
-import { Muted } from '../Muted/Muted.tsx';
+import { Muted } from '../Muted.tsx';
 
 export function WhyCategory({ transaction, categories, accounts }: WhyCategoryProperties) {
   const { error, why, name } = useWhyCategory({ transaction, categories, accounts });

@@ -9,7 +9,7 @@ import { IMPORTED_DATA } from '../queries/imported-data.ts';
 import { queries } from '../queries/queries.ts';
 import { syncPots } from './sync-pots.ts';
 import { createElement } from 'react';
-import { PotSyncNotice } from '../components/PotSyncNotice/PotSyncNotice.tsx';
+import { PotSyncNotice } from '../components/PotSyncNotice.tsx';
 
 export const POT_SYNC_DELAY_MS = 10_000;
 

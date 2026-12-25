@@ -1,10 +1,10 @@
-import { TabBar } from './TabBar/TabBar.tsx';
+import { TabBar } from './TabBar.tsx';
 
-import { AddButton } from './AddButton/AddButton.tsx';
-import { PageContent } from './PageContent/PageContent.tsx';
-import { SideBar } from './SideBar/SideBar.tsx';
+import { AddButton } from './AddButton.tsx';
+import { PageContent } from './PageContent.tsx';
+import { Sidebar } from './Sidebar.tsx';
 
-import { PageHeader } from './PageHeader/PageHeader.tsx';
+import { PageHeader } from './PageHeader.tsx';
 import { Layout as AppLayout } from 'antd';
 
 import { useLayout } from './useLayout.ts';
@@ -20,7 +20,7 @@ export function Layout({ onSignOut }: LayoutProperties) {
     <AppLayout style={{ minHeight: '100vh' }}>
       <PageHeader onSignOut={onSignOut} />
       <AppLayout>
-        <SideBar isNarrow={isNarrow} opened={opened} page={page} close={close} warm={warm} shownAccount={shownAccount} />
+        <Sidebar isNarrow={isNarrow} opened={opened} page={page} close={close} warm={warm} shownAccount={shownAccount} />
         {isNarrow && opened && <div className="nav-backdrop" data-testid="nav-backdrop" onClick={close} />}
         <PageContent isNarrow={isNarrow} pathname={pathname} />
       </AppLayout>

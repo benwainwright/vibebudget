@@ -1,11 +1,11 @@
 import { type PotStatus, PotSelect } from '../../PotSelect/PotSelect.tsx';
 import type { PotSettings } from '@budget/core';
 import { Flex } from 'antd';
-import { SelectField } from '../../SelectField/SelectField.tsx';
+import { AccountField } from './AccountField.tsx';
 import { NumberField } from '../../NumberField/NumberField.tsx';
 import type { usePotsPanel } from '../usePotsPanel.ts';
 
-interface PotFieldsProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save'> {
+export interface PotFieldsProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save'> {
   readonly data: PotStatus;
   readonly settings: PotSettings;
 }
@@ -13,17 +13,7 @@ interface PotFieldsProperties extends Pick<ReturnType<typeof usePotsPanel>, 'sav
 export function PotFields({ save, data, settings }: Readonly<PotFieldsProperties>) {
   return (
     <Flex align="flex-end" gap={12} wrap>
-      {data.accounts.length > 1 && (
-        <SelectField
-          label="Account"
-          width={200}
-          options={data.accounts.map((account) => ({ value: account.id, label: account.name }))}
-          value={settings.accountId}
-          onChange={(accountId) => {
-            save.mutate({ accountId });
-          }}
-        />
-      )}
+      {data.accounts.length > 1 && <AccountField save={save} data={data} settings={settings} />}
       <PotSelect
         label="Pot for later months"
         placeholder="No later pot"

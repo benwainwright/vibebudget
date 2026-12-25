@@ -2,9 +2,9 @@ import { type Minor, type ScenarioOverlay, type Month, formatMonth } from '@budg
 import { money, shortMonth } from '../../../lib/format.ts';
 import type { Base } from '../scenario/scenario.ts';
 import { Fragment } from 'react';
-import { PlainButton } from '../../../components/PlainButton/PlainButton.tsx';
+import { PlainButton } from '../../../components/PlainButton.tsx';
 import { RightOutlined, DownOutlined } from '@ant-design/icons';
-import { Amount } from '../../../components/Amount/Amount.tsx';
+import { Amount } from '../../../components/Amount.tsx';
 import { useScenarioGrid } from './useScenarioGrid.ts';
 
 const brief = (amount: Minor) => money(amount).replace(/\.00$/, '');

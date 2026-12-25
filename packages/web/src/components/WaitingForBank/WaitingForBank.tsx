@@ -1,11 +1,9 @@
 import { Card } from 'antd';
-import { money } from '../../lib/format.ts';
-import { CardTitle } from '../CardTitle/CardTitle.tsx';
-import { Muted } from '../Muted/Muted.tsx';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
-import { PairPicker } from './PairPicker/PairPicker.tsx';
+import { CardTitle } from '../CardTitle.tsx';
+import { Muted } from '../Muted.tsx';
+import { PairPanel } from './PairPanel.tsx';
 import { useWaitingForBank } from './useWaitingForBank.ts';
-import { WaitingRow } from './WaitingRow/WaitingRow.tsx';
+import { WaitingRow } from './WaitingRow.tsx';
 
 export function WaitingForBank() {
   const { list, opened, describe, open, close } = useWaitingForBank();
@@ -28,13 +26,7 @@ export function WaitingForBank() {
           />
         ))}
       </div>
-      <SlideIn
-        open={opened !== undefined}
-        onClose={close}
-        title={opened ? `Pair “${opened.payee}”, ${money(Math.abs(opened.amount))}` : ''}
-      >
-        {opened && <PairPicker typed={opened} onDone={close} />}
-      </SlideIn>
+      <PairPanel opened={opened} onClose={close} />
     </Card>
   );
 }

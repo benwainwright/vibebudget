@@ -5,11 +5,11 @@ const isWordy = (field: ValueField, value: string) => (field === 'date' || field
 
 export function suggestValues({ field, prefix, inList }: QueryCompletion, valuesFor: ValuesFor): QuerySuggestion[] {
   const typed = prefix.toLowerCase();
-  const startsWithTyped = (value: string) => value.toLowerCase().startsWith(typed);
+  const isTypedStart = (value: string) => value.toLowerCase().startsWith(typed);
   const written = (value: string) => (isWordy(field as ValueField, value) ? value : quoteValue(value));
   return [...new Set(valuesFor(field as ValueField))]
     .filter((value) => value.toLowerCase().includes(typed) && value.toLowerCase() !== typed)
-    .toSorted((first, second) => Number(startsWithTyped(second)) - Number(startsWithTyped(first)))
+    .toSorted((first, second) => Number(isTypedStart(second)) - Number(isTypedStart(first)))
     .slice(0, MAX_SUGGESTIONS)
     .map((value) => ({ kind: 'value', label: value, insert: inList ? written(value) : `${written(value)} ` }));
 }

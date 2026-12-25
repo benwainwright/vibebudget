@@ -13,14 +13,6 @@ export class CategoriesStore {
     private readonly repository: Repository,
   ) {}
 
-  private async requireGroup(groupId: string): Promise<void> {
-    const [group] = await this.database
-      .select({ id: schema.categoryGroups.id })
-      .from(schema.categoryGroups)
-      .where(eq(schema.categoryGroups.id, groupId));
-    if (!group) throw new NotFoundError('Category group', groupId);
-  }
-
   public async listGroups(): Promise<CategoryGroup[]> {
     return this.database.select().from(schema.categoryGroups).orderBy(asc(schema.categoryGroups.sortOrder));
   }
@@ -103,5 +95,13 @@ export class CategoriesStore {
   public async reorderCategories(ids: readonly string[]): Promise<Category[]> {
     await reorder({ database: this.database, table: schema.categories, ids });
     return this.listCategories();
+  }
+
+  private async requireGroup(groupId: string): Promise<void> {
+    const [group] = await this.database
+      .select({ id: schema.categoryGroups.id })
+      .from(schema.categoryGroups)
+      .where(eq(schema.categoryGroups.id, groupId));
+    if (!group) throw new NotFoundError('Category group', groupId);
   }
 }

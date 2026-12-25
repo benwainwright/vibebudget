@@ -53,17 +53,6 @@ interface ScanAfreshInput {
 export class ScheduleSuggestions {
   public constructor(private readonly repository: Repository) {}
 
-  private async scanAfresh({ today, scope, recurring, names }: ScanAfreshInput) {
-    const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : FIRST_DAY;
-    const found = scan({ transactions: await this.repository.transactions.scheduleCandidates(from, today), recurring, today, names });
-    await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, { date: today, found } satisfies CachedSuggestions);
-    return found;
-  }
-
-  private async dismissed(): Promise<string[]> {
-    return (await this.repository.settings.getSetting<string[]>(DISMISSED_KEY)) ?? [];
-  }
-
   public async list(today: IsoDate, scope: SuggestionScope): Promise<ScheduleSuggestion[]> {
     const [cached, dismissed, recurring, names] = await Promise.all([
       this.repository.settings.getSetting<CachedSuggestions>(`${SUGGESTIONS_CACHE_KEY}:${scope}`),
@@ -82,5 +71,16 @@ export class ScheduleSuggestions {
   public async dismiss(key: string): Promise<void> {
     const dismissed = await this.dismissed();
     if (!dismissed.includes(key)) await this.repository.settings.setSetting(DISMISSED_KEY, [...dismissed, key]);
+  }
+
+  private async scanAfresh({ today, scope, recurring, names }: ScanAfreshInput) {
+    const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : FIRST_DAY;
+    const found = scan({ transactions: await this.repository.transactions.scheduleCandidates(from, today), recurring, today, names });
+    await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, { date: today, found } satisfies CachedSuggestions);
+    return found;
+  }
+
+  private async dismissed(): Promise<string[]> {
+    return (await this.repository.settings.getSetting<string[]>(DISMISSED_KEY)) ?? [];
   }
 }

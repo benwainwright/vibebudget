@@ -71,19 +71,6 @@ export class MonzoProvider {
     this.now = now;
   }
 
-  private async potTransactions({ pot, since, linkId }: PotPaymentsInput): Promise<MonzoTransaction[] | null> {
-    try {
-      return await this.access.withToken(linkId, (token) =>
-        this.client.transactions({ accessToken: token, accountId: pot.potAccountId, since }),
-      );
-    } catch (error) {
-      if (!(error instanceof MonzoError)) throw error;
-      const details = { pot: pot.id, status: error.status, code: error.code };
-      logEvent({ area: 'sync', message: 'Monzo wouldn’t share a pot’s own payments', details });
-      return null;
-    }
-  }
-
   public startLink(input: { reference: string; redirectUrl: string; now: Date }) {
     return {
       url: this.client.authorizeUrl({ redirectUri: input.redirectUrl, state: input.reference }),
@@ -196,5 +183,18 @@ export class MonzoProvider {
       if (isAdded) await this.client.registerWebhook({ accessToken: token, accountId, url });
       return { found: existing.map((webhook) => webhook.url), removed: old.map((webhook) => webhook.url), added: isAdded };
     });
+  }
+
+  private async potTransactions({ pot, since, linkId }: PotPaymentsInput): Promise<MonzoTransaction[] | null> {
+    try {
+      return await this.access.withToken(linkId, (token) =>
+        this.client.transactions({ accessToken: token, accountId: pot.potAccountId, since }),
+      );
+    } catch (error) {
+      if (!(error instanceof MonzoError)) throw error;
+      const details = { pot: pot.id, status: error.status, code: error.code };
+      logEvent({ area: 'sync', message: 'Monzo wouldn’t share a pot’s own payments', details });
+      return null;
+    }
   }
 }

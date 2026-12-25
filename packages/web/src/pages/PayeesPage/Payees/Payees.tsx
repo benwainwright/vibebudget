@@ -1,14 +1,14 @@
-import { PayeeTable } from './PayeeTable/PayeeTable.tsx';
-import { MergePanel } from './MergePanel/MergePanel.tsx';
+import { PayeeTable } from './PayeeTable.tsx';
+import { MergePanel } from './MergePanel.tsx';
 
-import { PayeeSearch } from './PayeeSearch/PayeeSearch.tsx';
-import { Duplicates } from './Duplicates/Duplicates.tsx';
-import { PayeeButtons } from './PayeeButtons/PayeeButtons.tsx';
+import { PayeeSearch } from './PayeeSearch.tsx';
+import { Duplicates } from './Duplicates.tsx';
+import { PayeeButtons } from './PayeeButtons.tsx';
 
 import { Flex, Typography, Alert } from 'antd';
-import { PageHeader } from '../../../components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '../../../components/PageHeader.tsx';
 
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { Link } from 'react-router';
 
 import { MoreRows } from '../../../components/MoreRows/MoreRows.tsx';

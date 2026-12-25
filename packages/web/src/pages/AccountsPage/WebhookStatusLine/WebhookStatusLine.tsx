@@ -1,7 +1,7 @@
 import { useWebhookStatusLine } from './useWebhookStatusLine.ts';
 
 import { Flex, Tag, Button } from 'antd';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { money } from '../../../lib/format.ts';
 
 const formatTime = (iso: string) =>

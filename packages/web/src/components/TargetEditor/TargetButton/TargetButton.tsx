@@ -1,4 +1,4 @@
-import { PlainButton } from '../../PlainButton/PlainButton.tsx';
+import { PlainButton } from '../../PlainButton.tsx';
 import { Typography } from 'antd';
 import { targetText } from './target-text.ts';
 import type { useTargetEditor } from '../useTargetEditor.ts';

@@ -1,50 +1,21 @@
+import { sum } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
-import { type Line, type Properties } from './SplitEditor.tsx';
-import { toChoice, fromChoice } from '../CategorySelect/category-options.tsx';
-import { toDecimalString } from '@budget/core';
 import { parseMoneyInput } from '../../lib/money-input.ts';
+import { splitOf, startingLines } from './split-lines.ts';
+import type { Line, Properties } from './types.ts';
 
 export function useSplitEditor({ transaction, onSave }: Pick<Properties, 'transaction' | 'onSave'>) {
-  const sign = transaction.amount < 0 ? -1 : 1;
-  const [lines, setLines] = useState<Line[]>(() =>
-    transaction.splits.length > 0
-      ? transaction.splits.map((split) => ({
-          choice: toChoice(split.categoryId, split.transferAccountId),
-          amount: toDecimalString(Math.abs(split.amount)),
-          payee: split.payee,
-        }))
-      : [
-          {
-            choice: toChoice(transaction.categoryId, transaction.transferAccountId),
-            amount: toDecimalString(Math.abs(transaction.amount)),
-            payee: '',
-          },
-          { choice: null, amount: '', payee: '' },
-        ],
-  );
+  const [lines, setLines] = useState<Line[]>(() => startingLines(transaction));
   const parsed = lines.map((line) => (line.amount.trim() === '' ? 0 : parseMoneyInput(line.amount)));
-  const total = parsed.reduce<number>((sum, amount) => sum + Math.abs(amount ?? 0), 0);
-  const left = Math.abs(transaction.amount) - total;
-  const isValid =
-    lines.length >= 2 &&
-    left === 0 &&
-    lines.every((line, index) => line.choice !== null && parsed.at(index) !== null && parsed.at(index) !== 0);
+  const left = Math.abs(transaction.amount) - sum(parsed.map((amount) => Math.abs(amount ?? 0)));
+  const isValid = lines.length >= 2 && left === 0 && lines.every((line, index) => line.choice !== null && Boolean(parsed.at(index)));
   const change = (index: number, patch: Partial<Line>) => {
     setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
   };
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    onSave(
-      lines.map((line, index) => {
-        const { categoryId, transferAccountId } = fromChoice(line.choice);
-        return {
-          categoryId: categoryId as string,
-          transferAccountId,
-          amount: sign * Math.abs(parsed.at(index) as number),
-          payee: transferAccountId ? '' : line.payee.trim(),
-        };
-      }),
-    );
+    const sign = transaction.amount < 0 ? -1 : 1;
+    onSave(lines.map((line, index) => splitOf({ line, amount: sign * Math.abs(parsed.at(index) as number) })));
   };
   return { lines, setLines, parsed, left, isValid, change, submit };
 }

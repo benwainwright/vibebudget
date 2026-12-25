@@ -1,5 +1,7 @@
-import { type TargetRule, type TargetProgress, isShortTarget } from '@budget/core';
-import { money } from '../../lib/format.ts';
+import type { TargetProgress, TargetRule } from '@budget/core';
+import { asPercent } from './as-percent.ts';
+import { describeProgress } from './describe-progress.ts';
+import { TargetSteps } from './TargetSteps.tsx';
 
 interface TargetProgressBarProperties {
   readonly name: string;
@@ -8,14 +10,9 @@ interface TargetProgressBarProperties {
 }
 
 export function TargetProgressBar({ name, rule, progress }: TargetProgressBarProperties) {
-  const { saved, total, steps, step, due } = progress;
+  const { total } = progress;
   if (total <= 0) return null;
-  const share = Math.min(Math.max(saved / total, 0), 1);
-  const isWhole = !isShortTarget(rule);
-  const isBehind = isWhole && saved < due;
-  const summary = isWhole
-    ? `${money(saved)} of ${money(total)} found. ${money(due)} by the end of this month.`
-    : `${money(saved)} of ${money(total)} this month.`;
+  const { share, shown, className, summary } = describeProgress(rule, progress);
   return (
     <div
       className="target-progress"
@@ -23,22 +20,12 @@ export function TargetProgressBar({ name, rule, progress }: TargetProgressBarPro
       aria-label={`Target progress for ${name}`}
       aria-valuemin={0}
       aria-valuemax={total}
-      aria-valuenow={Math.min(Math.max(saved, 0), total)}
+      aria-valuenow={shown}
       aria-valuetext={summary}
       title={summary}
     >
-      <div
-        className={`target-progress-fill${share >= 1 ? ' done' : isBehind ? ' behind' : ''}`}
-        style={{ width: `${String(share * 100)}%` }}
-      />
-      {Array.from({ length: steps - 1 }, (_item, index) => (
-        <div
-          key={index}
-          data-testid="target-step"
-          className={`target-progress-step${index + 1 === step ? ' now' : ''}`}
-          style={{ left: `${String((index + 1 === step ? due / total : (index + 1) / steps) * 100)}%` }}
-        />
-      ))}
+      <div className={className} style={{ width: asPercent(share) }} />
+      <TargetSteps {...progress} />
     </div>
   );
 }

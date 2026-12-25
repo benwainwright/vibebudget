@@ -1,12 +1,12 @@
-import { PotMovesChoice } from './PotMovesChoice/PotMovesChoice.tsx';
-import { ExportField } from './ExportField/ExportField.tsx';
-import { FilledIn } from './FilledIn/FilledIn.tsx';
+import { PotMovesChoice } from './PotMovesChoice.tsx';
+import { ExportField } from './ExportField.tsx';
+import { FilledIn } from './FilledIn.tsx';
 import { useStatementForm } from './useStatementForm.ts';
 import type { Account } from '@budget/core';
 
 import { Flex, Button, Typography } from 'antd';
 
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 
 export interface StatementFormProperties {
   readonly account: Account;

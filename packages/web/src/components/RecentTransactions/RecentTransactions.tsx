@@ -1,12 +1,12 @@
-import { PendingPanel } from './PendingPanel/PendingPanel.tsx';
-import { RecentRow } from './RecentRow/RecentRow.tsx';
+import { PendingPanel } from './PendingPanel.tsx';
+import { RecentRow } from './RecentRow.tsx';
 
 import { useRecentTransactions } from './useRecentTransactions.ts';
 
 import { TransactionDialog } from '../TransactionDialog/TransactionDialog.tsx';
 import { recentKey } from '@budget/core';
 import { Alert, Skeleton } from 'antd';
-import { Muted } from '../Muted/Muted.tsx';
+import { Muted } from '../Muted.tsx';
 
 export function RecentTransactions() {
   const { data, categories, accounts, actions, dialog, setDialog, pending, setPending } = useRecentTransactions();

@@ -1,11 +1,11 @@
-import { ConfirmRemoval } from './ConfirmRemoval/ConfirmRemoval.tsx';
-import { AddUserPanel } from './AddUserPanel/AddUserPanel.tsx';
-import { UserRow } from './UserRow/UserRow.tsx';
+import { ConfirmRemoval } from './ConfirmRemoval.tsx';
+import { AddUserPanel } from './AddUserPanel.tsx';
+import { UserRow } from './UserRow.tsx';
 
 import { Flex, Button, Spin, Alert, Card } from 'antd';
-import { PageHeader } from '../../../components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '../../../components/PageHeader.tsx';
 import { UserAddOutlined } from '@ant-design/icons';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 
 import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
 

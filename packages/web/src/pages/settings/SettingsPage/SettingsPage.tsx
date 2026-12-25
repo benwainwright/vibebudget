@@ -1,7 +1,7 @@
 import { Flex, Card, Typography } from 'antd';
-import { PageHeader } from '../../../components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '../../../components/PageHeader.tsx';
 import { Link } from 'react-router';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { RightOutlined } from '@ant-design/icons';
 import { useSettingsPage } from './useSettingsPage.ts';
 

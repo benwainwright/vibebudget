@@ -1,16 +1,16 @@
-import { ScenarioTargetPanel } from './ScenarioTargetPanel/ScenarioTargetPanel.tsx';
-import { CellPayments } from './CellPayments/CellPayments.tsx';
+import { ScenarioTargetPanel } from './ScenarioTargetPanel.tsx';
+import { CellPayments } from './CellPayments.tsx';
 
-import { CellTarget } from './CellTarget/CellTarget.tsx';
+import { CellTarget } from './CellTarget.tsx';
 
 import { type Base } from '../scenario/scenario.ts';
 import { type ScenarioOverlay, type RecurringTransaction, type Month, formatMonth } from '@budget/core';
 
 import { Flex } from 'antd';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { money } from '../../../lib/format.ts';
 
-import { PaymentPanel } from '../PaymentPanel/PaymentPanel.tsx';
+import { PaymentPanel } from '../PaymentPanel.tsx';
 import { useScenarioCell } from './useScenarioCell.ts';
 
 export interface Change {

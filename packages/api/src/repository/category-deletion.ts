@@ -10,6 +10,16 @@ export class CategoryDeletionStore {
     private readonly repository: Repository,
   ) {}
 
+  public async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
+    if (moveTo === undefined) await this.leaveUncategorised(categoryId);
+    else await this.moveEverything(categoryId, moveTo);
+    const deleted = await this.database
+      .delete(schema.categories)
+      .where(eq(schema.categories.id, categoryId))
+      .returning({ id: schema.categories.id });
+    if (deleted.length === 0) throw new NotFoundError('Category', categoryId);
+  }
+
   private async moveEverything(categoryId: string, moveTo: string): Promise<void> {
     if (moveTo === categoryId) throw new BadRequestError('Choose another category to move the money to');
     await this.repository.categories.requireCategory(moveTo, false);
@@ -93,15 +103,5 @@ export class CategoryDeletionStore {
         })
         .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
     }
-  }
-
-  public async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
-    if (moveTo === undefined) await this.leaveUncategorised(categoryId);
-    else await this.moveEverything(categoryId, moveTo);
-    const deleted = await this.database
-      .delete(schema.categories)
-      .where(eq(schema.categories.id, categoryId))
-      .returning({ id: schema.categories.id });
-    if (deleted.length === 0) throw new NotFoundError('Category', categoryId);
   }
 }

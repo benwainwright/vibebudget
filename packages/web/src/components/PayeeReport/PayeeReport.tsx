@@ -1,11 +1,11 @@
-import { PayeeTable } from './PayeeTable/PayeeTable.tsx';
+import { PayeeTable } from './PayeeTable.tsx';
 
-import { PayeeFilters } from './PayeeFilters/PayeeFilters.tsx';
-import { Loading } from '../Loading/Loading.tsx';
+import { PayeeFilters } from './PayeeFilters.tsx';
+import { Loading } from '../Loading.tsx';
 import { Flex, Alert } from 'antd';
 import { ReportHeading } from '../ReportTable/ReportHeading/ReportHeading.tsx';
 
-import { Muted } from '../Muted/Muted.tsx';
+import { Muted } from '../Muted.tsx';
 
 import { MoreRows } from '../MoreRows/MoreRows.tsx';
 import { usePayeeReport } from './usePayeeReport.ts';

@@ -1,8 +1,9 @@
+import { required } from '@budget/core';
 import { useContext } from 'react';
 import { HandleContext, ListContext } from '../contexts.ts';
 
 export function useDragHandle() {
   const { id, attributes, listeners, setActivatorNodeRef } = useContext(HandleContext);
-  const { step } = useContext(ListContext)!;
+  const { step } = required(useContext(ListContext));
   return { id, attributes, listeners, setActivatorNodeRef, step };
 }

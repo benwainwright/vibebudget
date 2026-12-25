@@ -27,15 +27,6 @@ export class Automation {
     this.scheduleSuggestions = new ScheduleSuggestions(repository);
   }
 
-  private async automations({ rulesToo = true } = {}): Promise<Automations> {
-    const [rules, recurring, names] = await Promise.all([
-      rulesToo ? this.repository.rules.listRules() : [],
-      this.repository.schedules.listRecurring(),
-      this.names(),
-    ]);
-    return { rules, recurring, names };
-  }
-
   public names(): Promise<QueryNames> {
     return readQueryNames(this.repository);
   }
@@ -121,5 +112,14 @@ export class Automation {
       this.repository.schedules.recurringMatches(),
     ]);
     return recurring.map((schedule) => summaryOf({ schedule, matches, today }));
+  }
+
+  private async automations({ rulesToo = true } = {}): Promise<Automations> {
+    const [rules, recurring, names] = await Promise.all([
+      rulesToo ? this.repository.rules.listRules() : [],
+      this.repository.schedules.listRecurring(),
+      this.names(),
+    ]);
+    return { rules, recurring, names };
   }
 }

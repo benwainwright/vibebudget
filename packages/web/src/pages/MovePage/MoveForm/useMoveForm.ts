@@ -1,7 +1,7 @@
 import { type Minor, toDecimalString } from '@budget/core';
 import { useState } from 'react';
 import { useMoveMoney } from '../../../budget/useMoveMoney.ts';
-import type { CategoryChoice } from '../../../components/CategoryChoices/CategoryChoices.tsx';
+import type { CategoryChoice } from '../../../components/CategoryChoices.tsx';
 import { money } from '../../../lib/format.ts';
 import { parseMoneyInput } from '../../../lib/money-input.ts';
 import { notifySuccess } from '../../../notify/notify.ts';

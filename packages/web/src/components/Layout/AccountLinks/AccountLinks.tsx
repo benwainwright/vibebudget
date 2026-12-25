@@ -1,4 +1,4 @@
-import { Amount } from '../../Amount/Amount.tsx';
+import { Amount } from '../../Amount.tsx';
 import { SideLink } from '../../SideLink/SideLink.tsx';
 import { useAccountLinks } from './useAccountLinks.ts';
 

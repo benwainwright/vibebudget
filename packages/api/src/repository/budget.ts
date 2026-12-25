@@ -42,6 +42,33 @@ export class BudgetStore {
     private readonly repository: Repository,
   ) {}
 
+  public async budgetInput(today: IsoDate): Promise<BudgetInput> {
+    const start = await this.repository.assignments.budgetStart(today);
+    const from = `${start}-01`;
+    const [groups, categories, assignments, targets, snoozes, whole, parts, opening] = await Promise.all([
+      this.repository.categories.listGroups(),
+      this.repository.categories.listCategories(),
+      this.repository.assignments.listAssignments(),
+      this.repository.targets.listTargets(),
+      this.repository.targets.listSnoozes(),
+      this.monthTotals(from),
+      this.splitMonthTotals(from),
+      this.totalBefore(from),
+    ]);
+    const openingRows = opening === 0 ? [] : [{ month: start, categoryId: INCOME_CATEGORY_ID, amount: String(opening), count: '1' }];
+    const transactions = [...whole, ...parts, ...openingRows].map((row) => toBudgetTransaction(row));
+    return { groups, categories, assignments, targets, snoozes, transactions };
+  }
+
+  public async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
+    await this.repository.categories.requireCategory(categoryId, false);
+    if (month < (await this.repository.assignments.budgetStart(today))) return [];
+    const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
+    return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
+      .toSorted((first, second) => second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt))
+      .map(({ createdAt: _createdAt, ...item }) => item);
+  }
+
   private monthTotals(from: IsoDate): Promise<MonthTotal[]> {
     const { transactions, accounts } = schema;
     return this.database
@@ -102,32 +129,5 @@ export class BudgetStore {
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, eq(transactionSplits.categoryId, categoryId)))
       .orderBy(...NEWEST_FIRST, asc(transactionSplits.sortOrder));
-  }
-
-  public async budgetInput(today: IsoDate): Promise<BudgetInput> {
-    const start = await this.repository.assignments.budgetStart(today);
-    const from = `${start}-01`;
-    const [groups, categories, assignments, targets, snoozes, whole, parts, opening] = await Promise.all([
-      this.repository.categories.listGroups(),
-      this.repository.categories.listCategories(),
-      this.repository.assignments.listAssignments(),
-      this.repository.targets.listTargets(),
-      this.repository.targets.listSnoozes(),
-      this.monthTotals(from),
-      this.splitMonthTotals(from),
-      this.totalBefore(from),
-    ]);
-    const openingRows = opening === 0 ? [] : [{ month: start, categoryId: INCOME_CATEGORY_ID, amount: String(opening), count: '1' }];
-    const transactions = [...whole, ...parts, ...openingRows].map((row) => toBudgetTransaction(row));
-    return { groups, categories, assignments, targets, snoozes, transactions };
-  }
-
-  public async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
-    await this.repository.categories.requireCategory(categoryId, false);
-    if (month < (await this.repository.assignments.budgetStart(today))) return [];
-    const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
-    return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
-      .toSorted((first, second) => second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt))
-      .map(({ createdAt: _createdAt, ...item }) => item);
   }
 }

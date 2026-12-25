@@ -1,10 +1,10 @@
-import { TagButtons } from './TagButtons/TagButtons.tsx';
+import { TagButtons } from './TagButtons.tsx';
 import type { Transaction } from '@budget/core';
 import type { RowContext } from '../row-context.ts';
-import { PayeeName } from '../PayeeName/PayeeName.tsx';
-import { CameAs } from '../CameAs/CameAs.tsx';
-import { ScheduleTag } from '../ScheduleTag/ScheduleTag.tsx';
-import { Muted } from '../../Muted/Muted.tsx';
+import { PayeeName } from '../PayeeName.tsx';
+import { CameAs } from '../CameAs.tsx';
+import { ScheduleTag } from '../ScheduleTag.tsx';
+import { Muted } from '../../Muted.tsx';
 import { Typography } from 'antd';
 
 export interface PayeeCellProperties {

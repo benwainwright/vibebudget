@@ -20,16 +20,6 @@ export class Linking {
     this.now = now;
   }
 
-  private async askMonzo({ id, externalId }: BankLink, code: string | undefined) {
-    const monzo = this.linked.require();
-    try {
-      return await monzo.completeLink({ reference: id, externalId, code });
-    } catch (error) {
-      if (!(error instanceof ApprovalPendingError)) await this.repository.bankLinks.updateBankLink(id, { status: 'failed' });
-      throw error;
-    }
-  }
-
   public async start(redirectOrigin: string): Promise<{ link: string }> {
     const reference = crypto.randomUUID();
     const redirectUrl = new URL('/bank/callback', redirectOrigin).href;
@@ -47,5 +37,15 @@ export class Linking {
     }
     await this.repository.bankLinks.updateBankLink(reference, { status: 'linked', externalId: completed.externalId });
     return { accountIds };
+  }
+
+  private async askMonzo({ id, externalId }: BankLink, code: string | undefined) {
+    const monzo = this.linked.require();
+    try {
+      return await monzo.completeLink({ reference: id, externalId, code });
+    } catch (error) {
+      if (!(error instanceof ApprovalPendingError)) await this.repository.bankLinks.updateBankLink(id, { status: 'failed' });
+      throw error;
+    }
   }
 }

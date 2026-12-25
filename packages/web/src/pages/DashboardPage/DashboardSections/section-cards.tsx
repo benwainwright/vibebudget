@@ -1,17 +1,17 @@
 import type { DashboardSection } from '@budget/core';
 import type { ReactNode } from 'react';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { RecentTransactions } from '../../../components/RecentTransactions/RecentTransactions.tsx';
 import { WaitingForBank } from '../../../components/WaitingForBank/WaitingForBank.tsx';
 import { Balances } from '../Balances/Balances.tsx';
 import { BillsAtRisk } from '../BillsAtRisk/BillsAtRisk.tsx';
 import type { BudgetSummaryProperties } from '../BudgetSummary/BudgetSummary.tsx';
-import { DashboardCard } from '../DashboardCard/DashboardCard.tsx';
+import { DashboardCard } from '../DashboardCard.tsx';
 import { FORECAST_MONTHS } from '../ForecastSummary/forecast-months.ts';
 import { ForecastSummary } from '../ForecastSummary/ForecastSummary.tsx';
 import { Overspent } from '../Overspent/Overspent.tsx';
 import { PossibleSchedules } from '../PossibleSchedules/PossibleSchedules.tsx';
-import { SummaryCard } from '../SummaryCard/SummaryCard.tsx';
+import { SummaryCard } from '../SummaryCard.tsx';
 import { UpcomingCard } from '../UpcomingCard/UpcomingCard.tsx';
 
 export const SECTION_CARDS: Record<DashboardSection, (summary: BudgetSummaryProperties) => ReactNode> = {

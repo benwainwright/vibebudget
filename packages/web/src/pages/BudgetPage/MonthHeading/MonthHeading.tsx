@@ -1,7 +1,7 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { type BudgetMonth, formatMonth, type Month } from '@budget/core';
 import { Button, Flex, Typography } from 'antd';
-import { ReadyToAssign } from '../ReadyToAssign/ReadyToAssign.tsx';
+import { ReadyToAssign } from '../ReadyToAssign.tsx';
 import { useMonthHeading } from './useMonthHeading.ts';
 
 interface MonthHeadingProperties {

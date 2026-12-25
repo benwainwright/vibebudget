@@ -37,14 +37,6 @@ export class WebhookRegistration {
     private readonly statuses: WebhookStatuses,
   ) {}
 
-  private async noteResult({ accountId, error }: WebhookResult, url: string): Promise<void> {
-    await this.statuses.note(accountId, {
-      checkedAt: this.context.now().toISOString(),
-      address: error ? null : maskWebhookUrl(url),
-      error: error ?? null,
-    });
-  }
-
   public async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
     const { deps, person, bank } = this.context;
     const url = webhookUrl(requestUrl, webhookSecret(deps.authSecret, person.id));
@@ -65,5 +57,13 @@ export class WebhookRegistration {
     }
     if (results.length === 0) logEvent({ area: 'webhook', message: `No linked accounts to have webhooks (${why})` });
     return results;
+  }
+
+  private async noteResult({ accountId, error }: WebhookResult, url: string): Promise<void> {
+    await this.statuses.note(accountId, {
+      checkedAt: this.context.now().toISOString(),
+      address: error ? null : maskWebhookUrl(url),
+      error: error ?? null,
+    });
   }
 }

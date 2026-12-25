@@ -1,5 +1,5 @@
-import { RecurringAmount } from './RecurringAmount/RecurringAmount.tsx';
-import { NameAndDates } from './NameAndDates/NameAndDates.tsx';
+import { RecurringAmount } from './RecurringAmount.tsx';
+import { NameAndDates } from './NameAndDates.tsx';
 import { type RecurringSummary } from '@budget/core';
 import { type RecurringInput } from './recurring-input.ts';
 
@@ -16,60 +16,20 @@ export interface RecurringFormProperties {
 }
 
 export function RecurringForm({ series, initial, onDone }: RecurringFormProperties) {
-  const {
-    categories,
-    name,
-    setName,
-    frequency,
-    setFrequency,
-    categoryId,
-    setCategoryId,
-    query,
-    setQuery,
-    anchorDate,
-    setAnchorDate,
-    setNextText,
-    nextShown,
-    direction,
-    setDirection,
-    amountText,
-    setAmountText,
-    isSalary,
-    setIsSalary,
-    tried,
-    submit,
-  } = useRecurringForm({ series, initial, onDone });
-
+  const { submit, categories, ...form } = useRecurringForm({ series, initial, onDone });
   return (
     <form onSubmit={submit} aria-label="Scheduled transaction">
       <Flex vertical gap={16}>
-        <NameAndDates
-          name={name}
-          setName={setName}
-          frequency={frequency}
-          setFrequency={setFrequency}
-          tried={tried}
-          anchorDate={anchorDate}
-          setAnchorDate={setAnchorDate}
-          nextShown={nextShown}
-          setNextText={setNextText}
-        />
-        <RecurringAmount
-          direction={direction}
-          setDirection={setDirection}
-          amountText={amountText}
-          setAmountText={setAmountText}
-          isSalary={isSalary}
-          setIsSalary={setIsSalary}
-        />
-        <QueryEditor value={query} onChange={setQuery} />
+        <NameAndDates {...form} />
+        <RecurringAmount {...form} />
+        <QueryEditor value={form.query} onChange={form.setQuery} />
         <CategorySelect
           label="Category (optional)"
           hideLabel={false}
-          value={categoryId}
+          value={form.categoryId}
           groups={categories.data?.groups ?? []}
           categories={categories.data?.categories ?? []}
-          onChange={setCategoryId}
+          onChange={form.setCategoryId}
         />
         <Button type="primary" htmlType="submit">
           Save scheduled transaction

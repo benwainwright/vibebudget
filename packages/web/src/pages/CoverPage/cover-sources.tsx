@@ -7,8 +7,8 @@ import {
   type Minor,
 } from '@budget/core';
 import { billRisk } from '../../budget/bill-risk.ts';
-import type { CategoryChoice } from '../../components/CategoryChoices/CategoryChoices.tsx';
-import { RiskNote } from '../../components/RiskNote/RiskNote.tsx';
+import type { CategoryChoice } from '../../components/CategoryChoices.tsx';
+import { RiskNote } from '../../components/RiskNote.tsx';
 
 const RANKS = { sameGroup: 0, others: 1, atRisk: 2 };
 

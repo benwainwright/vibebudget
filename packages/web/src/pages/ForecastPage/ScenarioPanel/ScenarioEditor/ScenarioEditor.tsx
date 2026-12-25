@@ -1,13 +1,13 @@
-import { CellPanel } from './CellPanel/CellPanel.tsx';
-import { ConfirmDeleting } from './ConfirmDeleting/ConfirmDeleting.tsx';
-import { EditorButtons } from './EditorButtons/EditorButtons.tsx';
-import { ScenarioName } from './ScenarioName/ScenarioName.tsx';
+import { CellPanel } from './CellPanel.tsx';
+import { ConfirmDeleting } from './ConfirmDeleting.tsx';
+import { EditorButtons } from './EditorButtons.tsx';
+import { ScenarioName } from './ScenarioName.tsx';
 import type { EditorProperties } from './types.ts';
 import type { Base } from '../../scenario/scenario.ts';
 
 import { ScenarioIncome } from '../../ScenarioIncome/ScenarioIncome.tsx';
-import { MonthPicker } from '../MonthPicker/MonthPicker.tsx';
-import { Muted } from '../../../../components/Muted/Muted.tsx';
+import { MonthPicker } from '../MonthPicker.tsx';
+import { Muted } from '../../../../components/Muted.tsx';
 import { ScenarioGrid } from '../../ScenarioGrid/ScenarioGrid.tsx';
 
 import { useScenarioEditor } from './useScenarioEditor.ts';

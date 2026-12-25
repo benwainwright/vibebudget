@@ -5,6 +5,7 @@ import { useOptimistic } from '../../queries/useOptimistic.ts';
 import type { PotSettings } from '@budget/core';
 import { unwrap } from '../../api/unwrap.ts';
 import { client } from '../../api/client.ts';
+import { syncPots } from '../../pot-sync/sync-pots.ts';
 import { queries } from '../../queries/queries.ts';
 import type { PotStatus } from '../PotSelect/PotSelect.tsx';
 
@@ -22,5 +23,10 @@ export function usePotsPanel() {
         return { ...current, settings: { ...current.settings, ...changes } };
       }),
   });
-  return { status, queryClient, syncing, setSyncing, save };
+  const sync = async () => {
+    setSyncing(true);
+    await syncPots(queryClient);
+    setSyncing(false);
+  };
+  return { status, syncing, sync, save };
 }

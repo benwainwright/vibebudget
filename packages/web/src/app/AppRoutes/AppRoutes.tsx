@@ -3,7 +3,7 @@ import { usePageLocation } from '../../components/SlideIn/usePanelRoute.ts';
 import { LoginPage } from '../../pages/LoginPage/LoginPage.tsx';
 import { Layout } from '../../components/Layout/Layout.tsx';
 import { PAGE_ROUTES } from './page-routes.tsx';
-import { PanelRoutes } from './PanelRoutes/PanelRoutes.tsx';
+import { PanelRoutes } from './PanelRoutes.tsx';
 import { useSession } from './useSession.ts';
 
 export function AppRoutes() {

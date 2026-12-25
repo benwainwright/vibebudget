@@ -1,6 +1,6 @@
 import { Alert, Flex, Skeleton } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { AccountBalances } from './AccountBalances/AccountBalances.tsx';
 import { useBalances } from './useBalances.ts';
 

@@ -1,0 +1,35 @@
+import { Alert, Button } from 'antd';
+import { formatRunTime, headline, triggerText } from '../../auto-budget/run-text.ts';
+import type { AutoBudgetRunRecord } from '../../auto-budget/useAutoBudgetRuns.ts';
+
+interface RanNoticeProperties {
+  readonly newest: AutoBudgetRunRecord;
+  readonly unseen: number;
+  readonly onOpen: (id: string) => void;
+  readonly onDismiss: (startedAt: string) => void;
+}
+
+export function RanNotice({ newest, unseen, onOpen, onDismiss }: RanNoticeProperties) {
+  const isOnlyOne = unseen === 1;
+  const open = () => {
+    onOpen(newest.id);
+  };
+  const dismiss = () => {
+    onDismiss(newest.startedAt);
+  };
+  return (
+    <Alert
+      type={newest.status === 'failed' ? 'warning' : 'success'}
+      showIcon
+      style={{ marginBottom: 16 }}
+      title={isOnlyOne ? headline(newest) : `Auto budget ran ${String(unseen)} times since you last looked`}
+      description={`${isOnlyOne ? '' : 'Last: '}${triggerText(newest.trigger)}, ${formatRunTime(newest.startedAt)}.`}
+      action={
+        <Button size="small" onClick={open}>
+          See what it did
+        </Button>
+      }
+      closable={{ 'aria-label': 'Dismiss', onClose: dismiss }}
+    />
+  );
+}

@@ -17,6 +17,17 @@ const MOST_STATEMENTS_IN_A_FUNCTION = 20;
 const MOST_LINES_IN_A_FILE = 250;
 const MOST_LINES_IN_A_FUNCTION = 30;
 
+const CLASS_MEMBER_ORDER = [
+  'static-field',
+  'public-field',
+  'private-field',
+  'static-block',
+  'constructor',
+  'static-method',
+  'public-method',
+  'private-method',
+];
+
 export default tseslint.config(
   { ignores: ['**/dist', '**/coverage', '**/.vercel', '**/.data', 'playwright-report', 'test-results', '.worktrees', 'api'] },
   js.configs.recommended,
@@ -37,6 +48,7 @@ export default tseslint.config(
       'max-lines': ['error', { max: MOST_LINES_IN_A_FILE, skipBlankLines: true }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
       '@typescript-eslint/explicit-member-accessibility': 'error',
+      '@typescript-eslint/member-ordering': 'error',
       'max-lines-per-function': ['error', { max: MOST_LINES_IN_A_FUNCTION, skipBlankLines: true }],
       'no-magic-numbers': [
         'error',
@@ -50,6 +62,7 @@ export default tseslint.config(
       'id-length': ['error', { min: 2 }],
       eqeqeq: ['error', 'always'],
       'unicorn/no-null': 'off',
+      'unicorn/consistent-class-member-order': ['error', { order: CLASS_MEMBER_ORDER }],
       'sonarjs/redundant-type-aliases': 'off',
       'unicorn/filename-case': ['error', { cases: { kebabCase: true, pascalCase: true, camelCase: true } }],
     },

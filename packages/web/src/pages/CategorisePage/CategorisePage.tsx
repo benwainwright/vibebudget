@@ -1,6 +1,6 @@
-import { PanelStatus } from '../../components/PanelStatus/PanelStatus.tsx';
+import { PanelStatus } from '../../components/PanelStatus.tsx';
 import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
-import { AllCategorised } from './AllCategorised/AllCategorised.tsx';
+import { AllCategorised } from './AllCategorised.tsx';
 import { CategoriseForm } from './CategoriseForm/CategoriseForm.tsx';
 import { useCategorisePage } from './useCategorisePage.ts';
 

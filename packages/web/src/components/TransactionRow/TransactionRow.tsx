@@ -1,15 +1,15 @@
-import { RowActions } from './RowActions/RowActions.tsx';
-import { PickCell } from './PickCell/PickCell.tsx';
+import { RowActions } from './RowActions.tsx';
+import { PickCell } from './PickCell.tsx';
 import type { Transaction } from '@budget/core';
 import type { RowContext } from './row-context.ts';
 import type { DialogChoice } from '../TransactionDialog/TransactionDialog.tsx';
 import { pressableRow } from '../../lib/pressable-row.ts';
 import { CATEGORY_CELL } from './category-cell-class.ts';
 
-import { DateCells } from './DateCells/DateCells.tsx';
+import { DateCells } from './DateCells.tsx';
 import { PayeeCell } from './PayeeCell/PayeeCell.tsx';
 import { CategoryCell } from './CategoryCell/CategoryCell.tsx';
-import { AmountCells } from './AmountCells/AmountCells.tsx';
+import { AmountCells } from './AmountCells.tsx';
 
 export interface TransactionRowProperties {
   readonly transaction: Transaction;

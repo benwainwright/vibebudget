@@ -3,7 +3,7 @@ import { type ReportRange, rangeFromParameters, stepRange, RANGE_PRESETS } from 
 import { useReportRange } from './useReportRange.ts';
 import { Flex, Button } from 'antd';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
-import { DatesFields } from '../DatesFields/DatesFields.tsx';
+import { DatesFields } from '../DatesFields.tsx';
 
 export const CUSTOM = 'custom';
 

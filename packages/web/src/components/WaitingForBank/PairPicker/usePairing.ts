@@ -18,16 +18,29 @@ const pairWithPending = async (id: string, { accountId, importId }: PendingTrans
   return paired;
 };
 
-export function usePairing(id: string) {
+export function usePairing(id: string, onDone: () => void) {
   const shared = {
     affects: HAND_ENTRY_AFFECTS,
     update: (queryClient: QueryClient) =>
       queryClient.setQueryData<Transaction[]>(['awaiting'], (list) => list?.filter((transaction) => transaction.id !== id)),
   };
+  const pair = useOptimistic({ ...shared, mutationFn: (bankId: string) => pairWith(id, bankId) });
+  const pairPending = useOptimistic({ ...shared, mutationFn: (payment: PendingTransaction) => pairWithPending(id, payment) });
+  const keep = useOptimistic({ ...shared, mutationFn: () => unwrap(client.transactions[':id'].keep.$post({ param: { id } })) });
+  const remove = useOptimistic({ ...shared, mutationFn: () => unwrap(client.transactions[':id'].$delete({ param: { id } })) });
   return {
-    pair: useOptimistic({ ...shared, mutationFn: (bankTransactionId: string) => pairWith(id, bankTransactionId) }),
-    pairPending: useOptimistic({ ...shared, mutationFn: (payment: PendingTransaction) => pairWithPending(id, payment) }),
-    keep: useOptimistic({ ...shared, mutationFn: () => unwrap(client.transactions[':id'].keep.$post({ param: { id } })) }),
-    remove: useOptimistic({ ...shared, mutationFn: () => unwrap(client.transactions[':id'].$delete({ param: { id } })) }),
+    pair: pair.mutate,
+    choosePending: (payment: PendingTransaction) => {
+      onDone();
+      pairPending.mutate(payment);
+    },
+    keepTyped: () => {
+      onDone();
+      keep.mutate(undefined);
+    },
+    removeTyped: () => {
+      onDone();
+      remove.mutate(undefined);
+    },
   };
 }

@@ -1,13 +1,13 @@
-import { SettleNow } from './SettleNow/SettleNow.tsx';
-import { PendingCategory } from './PendingCategory/PendingCategory.tsx';
-import { PendingPayee } from './PendingPayee/PendingPayee.tsx';
+import { SettleNow } from './SettleNow.tsx';
+import { PendingCategory } from './PendingCategory.tsx';
+import { PendingPayee } from './PendingPayee.tsx';
 import { type PendingTransaction } from '@budget/core';
 import type { RowContext } from '../TransactionRow/row-context.ts';
 import { pressableRow } from '../../lib/pressable-row.ts';
 import { CATEGORY_CELL } from '../TransactionRow/category-cell-class.ts';
-import { DateCells } from '../TransactionRow/DateCells/DateCells.tsx';
+import { DateCells } from '../TransactionRow/DateCells.tsx';
 
-import { AmountCells } from '../TransactionRow/AmountCells/AmountCells.tsx';
+import { AmountCells } from '../TransactionRow/AmountCells.tsx';
 
 export interface PendingRowProperties {
   readonly payment: PendingTransaction;

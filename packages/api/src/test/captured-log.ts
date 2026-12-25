@@ -2,8 +2,8 @@ import { vi } from 'vitest';
 import { log } from '../log.ts';
 
 interface Logged {
-  area: string;
   [detail: string]: unknown;
+  area: string;
 }
 
 const asLine = ({ area, ...details }: Logged, message: string): string =>

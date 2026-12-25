@@ -14,19 +14,19 @@ const clientAddress = (forwarded: string | undefined) => forwarded?.split(',', 1
 class SignInLimiter {
   private readonly failures = new Map<string, number[]>();
 
-  private recent(address: string, at: Date): number[] {
-    const since = at.getTime() - SIGN_IN_WINDOW_MS;
-    const times = (this.failures.get(address) ?? []).filter((time) => time > since);
-    this.failures.set(address, times);
-    return times;
-  }
-
   public blocked(address: string, at: Date): boolean {
     return this.recent(address, at).length >= SIGN_IN_ATTEMPTS;
   }
 
   public failed(address: string, at: Date): void {
     this.recent(address, at).push(at.getTime());
+  }
+
+  private recent(address: string, at: Date): number[] {
+    const since = at.getTime() - SIGN_IN_WINDOW_MS;
+    const times = (this.failures.get(address) ?? []).filter((time) => time > since);
+    this.failures.set(address, times);
+    return times;
   }
 }
 

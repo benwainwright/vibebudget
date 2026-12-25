@@ -30,9 +30,9 @@ export const dayOfMonth = (date: IsoDate): number => Number(date.slice(DAY_START
 
 export const dayPartOf = (date: IsoDate): string => date.slice(DAY_START);
 
-export const yearOf = (date: IsoDate | Month): string => date.slice(0, YEAR_DIGITS);
+export const yearOf = (date: string): string => date.slice(0, YEAR_DIGITS);
 
-export const monthNumberOf = (date: IsoDate | Month): number => Number(date.slice(YEAR_DIGITS + 1, MONTH_LENGTH));
+export const monthNumberOf = (date: string): number => Number(date.slice(YEAR_DIGITS + 1, MONTH_LENGTH));
 
 export const datePartOf = (timestamp: string): IsoDate => timestamp.slice(0, ISO_DATE_LENGTH);
 

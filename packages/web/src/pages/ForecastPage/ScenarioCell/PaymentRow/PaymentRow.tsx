@@ -1,11 +1,11 @@
-import { PaymentButtons } from './PaymentButtons/PaymentButtons.tsx';
+import { PaymentButtons } from './PaymentButtons.tsx';
 import type { CellPayment } from '../../scenario/scenario.ts';
 import { type Month, valueFor } from '@budget/core';
 import { Flex, Typography, Button } from 'antd';
-import { Muted } from '../../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../../components/Muted.tsx';
 import { frequencyLabel } from '../../../../lib/labels.ts';
 import { dayMonth, money } from '../../../../lib/format.ts';
-import { Amount } from '../../../../components/Amount/Amount.tsx';
+import { Amount } from '../../../../components/Amount.tsx';
 import { RollbackOutlined } from '@ant-design/icons';
 
 export interface PaymentRowProperties {

@@ -2,8 +2,8 @@ import type { User } from '@budget/core';
 
 import { Flex, Button } from 'antd';
 import { FocusOnceOpen } from '../../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
-import { PasswordField } from '../../../../components/PasswordField/PasswordField.tsx';
-import { Muted } from '../../../../components/Muted/Muted.tsx';
+import { PasswordField } from '../../../../components/PasswordField.tsx';
+import { Muted } from '../../../../components/Muted.tsx';
 import { useResetPasswordForm } from './useResetPasswordForm.ts';
 
 export interface ResetPasswordFormProperties {

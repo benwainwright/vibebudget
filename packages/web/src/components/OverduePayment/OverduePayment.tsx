@@ -1,4 +1,4 @@
-import { SettlePanel } from './SettlePanel/SettlePanel.tsx';
+import { SettlePanel } from './SettlePanel.tsx';
 import type { ScheduledPayment } from '@budget/core';
 
 import { Button } from 'antd';

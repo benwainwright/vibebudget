@@ -44,6 +44,66 @@ export class ImportsStore {
     private readonly repository: Repository,
   ) {}
 
+  public async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
+    if (importIds.length === 0) return new Set();
+    const rows = await this.database
+      .select({ importId: schema.transactions.importId })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
+    return new Set(rows.map((row) => row.importId as string));
+  }
+
+  public async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
+    const added = await this.importNew(accountId, imported);
+    return added.length;
+  }
+
+  public async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+    const wanted = await this.settle(accountId, imported);
+    return this.addNew(accountId, await this.claimTransferSides(accountId, wanted));
+  }
+
+  public async importSpending(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
+    return this.addNew(accountId, await this.settle(accountId, imported));
+  }
+
+  public async insertFromBank(
+    accountId: string,
+    transactions: readonly ImportedTransaction[],
+  ): Promise<{ id: string; importId: string }[]> {
+    const inserted = await this.database
+      .insert(schema.transactions)
+      .values(
+        transactions.map(({ transferAccountId: _transferAccountId, ...transaction }) => ({
+          id: id(),
+          accountId,
+          source: 'bank' as const,
+          ...transaction,
+          categoryId: transaction.categoryId ?? null,
+          recurringId: transaction.recurringId ?? null,
+        })),
+      )
+      .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
+      .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
+    return inserted as { id: string; importId: string }[];
+  }
+
+  public async settlePending(accountId: string, importId: string): Promise<Transaction> {
+    const pending = await this.repository.pending.listPending(accountId);
+    const payment = pending.find((candidate) => candidate.importId === importId);
+    if (!payment) throw new NotFoundError('Pending payment', importId);
+    const { date, amount, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
+    const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};
+    await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), memo, recurringId, ...own }]);
+    await this.repository.pending.removePending(accountId, importId);
+    const [row] = await this.database
+      .update(schema.transactions)
+      .set({ settledByHand: true })
+      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId)))
+      .returning({ id: schema.transactions.id });
+    return this.repository.transactions.getTransaction((row as { id: string }).id);
+  }
+
   private async withoutDeleted(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const rows = await this.database
       .select({ importId: schema.deletedImports.importId })
@@ -184,65 +244,5 @@ export class ImportsStore {
         fresh.filter((transaction) => !transaction.transferAccountId),
       )),
     ];
-  }
-
-  public async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
-    if (importIds.length === 0) return new Set();
-    const rows = await this.database
-      .select({ importId: schema.transactions.importId })
-      .from(schema.transactions)
-      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
-    return new Set(rows.map((row) => row.importId as string));
-  }
-
-  public async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
-    const added = await this.importNew(accountId, imported);
-    return added.length;
-  }
-
-  public async importNew(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
-    const wanted = await this.settle(accountId, imported);
-    return this.addNew(accountId, await this.claimTransferSides(accountId, wanted));
-  }
-
-  public async importSpending(accountId: string, imported: readonly ImportedTransaction[]): Promise<string[]> {
-    return this.addNew(accountId, await this.settle(accountId, imported));
-  }
-
-  public async insertFromBank(
-    accountId: string,
-    transactions: readonly ImportedTransaction[],
-  ): Promise<{ id: string; importId: string }[]> {
-    const inserted = await this.database
-      .insert(schema.transactions)
-      .values(
-        transactions.map(({ transferAccountId: _transferAccountId, ...transaction }) => ({
-          id: id(),
-          accountId,
-          source: 'bank' as const,
-          ...transaction,
-          categoryId: transaction.categoryId ?? null,
-          recurringId: transaction.recurringId ?? null,
-        })),
-      )
-      .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
-      .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
-    return inserted as { id: string; importId: string }[];
-  }
-
-  public async settlePending(accountId: string, importId: string): Promise<Transaction> {
-    const pending = await this.repository.pending.listPending(accountId);
-    const payment = pending.find((candidate) => candidate.importId === importId);
-    if (!payment) throw new NotFoundError('Pending payment', importId);
-    const { date, amount, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
-    const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};
-    await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), memo, recurringId, ...own }]);
-    await this.repository.pending.removePending(accountId, importId);
-    const [row] = await this.database
-      .update(schema.transactions)
-      .set({ settledByHand: true })
-      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId)))
-      .returning({ id: schema.transactions.id });
-    return this.repository.transactions.getTransaction((row as { id: string }).id);
   }
 }

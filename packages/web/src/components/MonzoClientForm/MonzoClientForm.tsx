@@ -1,6 +1,6 @@
-import { ClientSteps } from './ClientSteps/ClientSteps.tsx';
+import { ClientSteps } from './ClientSteps.tsx';
 import { Flex, Typography, Button } from 'antd';
-import { TextField } from '../TextField/TextField.tsx';
+import { TextField } from '../TextField.tsx';
 import { useMonzoClientForm } from './useMonzoClientForm.ts';
 
 export function MonzoClientForm() {

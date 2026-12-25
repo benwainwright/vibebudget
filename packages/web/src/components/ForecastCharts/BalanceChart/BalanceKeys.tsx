@@ -1,0 +1,12 @@
+import { Flex } from 'antd';
+import { Key } from '../Key.tsx';
+import { ON_HAND, SET_ASIDE } from '../chart-style.ts';
+
+export function BalanceKeys() {
+  return (
+    <Flex gap={16} style={{ fontSize: 12 }}>
+      <Key colour={ON_HAND}>On hand</Key>
+      <Key colour={SET_ASIDE}>Set aside</Key>
+    </Flex>
+  );
+}

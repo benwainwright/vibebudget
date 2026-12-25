@@ -3,10 +3,10 @@ import { SettingsLayout } from '../../pages/settings/SettingsLayout/SettingsLayo
 import { RecurringPage } from '../../pages/RecurringPage/RecurringPage.tsx';
 import { RulesPage } from '../../pages/RulesPage/RulesPage.tsx';
 import { PayeesPage } from '../../pages/PayeesPage/PayeesPage.tsx';
-import { PotsPage } from '../../pages/settings/PotsPage/PotsPage.tsx';
-import { NotificationsPage } from '../../pages/settings/NotificationsPage/NotificationsPage.tsx';
+import { PotsPage } from '../../pages/settings/PotsPage.tsx';
+import { NotificationsPage } from '../../pages/settings/NotificationsPage.tsx';
 import { DataPage } from '../../pages/DataPage/DataPage.tsx';
-import { AccessPage } from '../../pages/settings/AccessPage/AccessPage.tsx';
+import { AccessPage } from '../../pages/settings/AccessPage.tsx';
 import { AccountPage } from '../../pages/settings/AccountPage/AccountPage.tsx';
 import { UsersPage } from '../../pages/settings/UsersPage/UsersPage.tsx';
 

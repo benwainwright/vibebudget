@@ -37,14 +37,6 @@ export class People {
     this.seal = new Seal('monzo-client', authSecret);
   }
 
-  private async nameIsFree(name: string, id?: string): Promise<void> {
-    const [taken] = await this.db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(sql`lower(${users.name})`, name.toLowerCase()));
-    if (taken && taken.id !== id) throw new BadRequestError(`Someone is already called ${name}`);
-  }
-
   public async ensureOwner(name: string): Promise<void> {
     await this.db.insert(users).values({ id: OWNER_ID, name, isAdmin: true }).onConflictDoNothing();
   }
@@ -144,5 +136,13 @@ export class People {
       ...this.summary(person),
       ownMonzoClient: isOwner(person) ? null : this.monzoClientOf(person) !== null,
     };
+  }
+
+  private async nameIsFree(name: string, id?: string): Promise<void> {
+    const [taken] = await this.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(sql`lower(${users.name})`, name.toLowerCase()));
+    if (taken && taken.id !== id) throw new BadRequestError(`Someone is already called ${name}`);
   }
 }

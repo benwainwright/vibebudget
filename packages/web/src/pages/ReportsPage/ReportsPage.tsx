@@ -1,6 +1,6 @@
 import { useSearchParams, Navigate } from 'react-router';
 import { Flex, Tabs } from 'antd';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { TableOutlined, ShopOutlined } from '@ant-design/icons';
 import { SpendingTable } from './SpendingTable/SpendingTable.tsx';
 import { PayeeReport } from '../../components/PayeeReport/PayeeReport.tsx';

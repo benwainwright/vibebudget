@@ -1,6 +1,6 @@
 import { type DashboardLayout, valueFor } from '@budget/core';
-import { ErrorBoundary } from '../../../components/ErrorBoundary/ErrorBoundary.tsx';
-import { Failed } from '../../../components/Failed/Failed.tsx';
+import { ErrorBoundary } from '../../../components/ErrorBoundary.tsx';
+import { Failed } from '../../../components/Failed.tsx';
 import { SECTION_CARDS } from './section-cards.tsx';
 
 interface DashboardSectionsProperties {

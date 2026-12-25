@@ -3,7 +3,12 @@ import type { ValueField } from './types.ts';
 import { usePayees, useCategories, useAccounts, useTags, useRecurring } from '../../queries/use-queries.ts';
 import { searchValues } from './search-values.ts';
 
-export function useQueryValues(rows: readonly Transaction[] = [], { rule = false } = {}): (field: ValueField) => string[] {
+interface QueryValuesInput {
+  rows?: readonly Transaction[];
+  rule?: boolean;
+}
+
+export function useQueryValues({ rows = [], rule = false }: QueryValuesInput): (field: ValueField) => string[] {
   const payees = usePayees();
   const categories = useCategories();
   const accounts = useAccounts();

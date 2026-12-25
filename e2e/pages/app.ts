@@ -16,31 +16,6 @@ import { AccountPage, UsersPage } from './users.ts';
 import { AddTransactionPage, TransactionsPage } from './transactions.ts';
 
 export class App {
-  public static async open(browser: Browser): Promise<App> {
-    return new App(await browser.newPage());
-  }
-
-  public static async signedIn({
-    browser,
-    api,
-    options = {},
-  }: {
-    browser: Browser;
-    api: Api;
-    options?: BrowserContextOptions;
-  }): Promise<App> {
-    const context = await browser.newContext(options);
-    await context.addInitScript((token) => {
-      if (sessionStorage.getItem('e2e.started')) {
-        return;
-      }
-
-      sessionStorage.setItem('e2e.started', '1');
-      localStorage.setItem('budget.token', token);
-    }, api.token);
-    return new App(await context.newPage());
-  }
-
   public readonly shell: Shell;
   public readonly signIn: SignInPage;
   public readonly home: HomePage;
@@ -85,6 +60,31 @@ export class App {
     this.payees = new PayeesPage(page);
     this.pot = new PotPage(page);
     this.potSettings = new PotSettingsPage(page);
+  }
+
+  public static async open(browser: Browser): Promise<App> {
+    return new App(await browser.newPage());
+  }
+
+  public static async signedIn({
+    browser,
+    api,
+    options = {},
+  }: {
+    browser: Browser;
+    api: Api;
+    options?: BrowserContextOptions;
+  }): Promise<App> {
+    const context = await browser.newContext(options);
+    await context.addInitScript((token) => {
+      if (sessionStorage.getItem('e2e.started')) {
+        return;
+      }
+
+      sessionStorage.setItem('e2e.started', '1');
+      localStorage.setItem('budget.token', token);
+    }, api.token);
+    return new App(await context.newPage());
   }
 
   public async reload() {

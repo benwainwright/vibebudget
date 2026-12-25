@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { SortableHeading, type Sorting } from './SortableHeading/SortableHeading.tsx';
+import { SortableHeading, type Sorting } from './SortableHeading.tsx';
 import { tableWidth } from './table-width.ts';
-import { TableColumns } from './TableColumns/TableColumns.tsx';
+import { TableColumns } from './TableColumns.tsx';
 
 interface TransactionTableProperties extends Sorting {
   readonly showAccount: boolean;

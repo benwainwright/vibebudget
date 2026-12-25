@@ -2,23 +2,32 @@ import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class BudgetPage extends Component {
-  private groupRows(name: string): Locator {
-    return this.page.locator('tbody', { has: this.page.getByTestId(`group-${name}`) });
+  public get readyToAssign(): Locator {
+    return this.page.getByTestId('ready-to-assign');
   }
 
-  private async addNamed(title: string, name: string) {
-    const panel = this.dialog(title);
-    await panel.getByLabel('Name').fill(name);
-    await panel.getByRole('button', { name: 'Add' }).click();
-    await expect(panel).toBeHidden();
+  public get firstGroup(): Locator {
+    return this.page.getByTestId(/^group-/).first();
+  }
+
+  public get summary(): Locator {
+    return this.page.getByRole('region', { name: 'Summary' });
+  }
+
+  public get search(): Locator {
+    return this.page.getByLabel('Search categories');
+  }
+
+  public get uncategorisedLink(): Locator {
+    return this.page.getByRole('link', { name: 'Categorise them' });
+  }
+
+  public get moveMoneyPanel(): Locator {
+    return this.page.getByRole('dialog', { name: /^(Move money from|Cover) / });
   }
 
   public async goto(month?: string) {
     await this.page.goto(month ? `/budget/${month}` : '/budget');
-  }
-
-  public get readyToAssign(): Locator {
-    return this.page.getByTestId('ready-to-assign');
   }
 
   public category(name: string): Locator {
@@ -38,10 +47,6 @@ export class BudgetPage extends Component {
     await this.assigned(name).press('Enter');
   }
 
-  public get firstGroup(): Locator {
-    return this.page.getByTestId(/^group-/).first();
-  }
-
   public groupToggle(name: string): Locator {
     return this.page.getByTestId(`group-${name}`).getByRole('button', { name, exact: true });
   }
@@ -52,18 +57,6 @@ export class BudgetPage extends Component {
 
   public async pressRow(row: Locator) {
     await row.click({ position: { x: 3, y: 3 } });
-  }
-
-  public get summary(): Locator {
-    return this.page.getByRole('region', { name: 'Summary' });
-  }
-
-  public get search(): Locator {
-    return this.page.getByLabel('Search categories');
-  }
-
-  public get uncategorisedLink(): Locator {
-    return this.page.getByRole('link', { name: 'Categorise them' });
   }
 
   public categories(group: string) {
@@ -165,10 +158,6 @@ export class BudgetPage extends Component {
     await this.move(amount, other);
   }
 
-  public get moveMoneyPanel(): Locator {
-    return this.page.getByRole('dialog', { name: /^(Move money from|Cover) / });
-  }
-
   public targetProgress(name: string): Locator {
     return this.page.getByRole('progressbar', { name: `Target progress for ${name}` });
   }
@@ -247,5 +236,16 @@ export class BudgetPage extends Component {
 
   public async previousMonth() {
     await this.page.getByRole('button', { name: 'Previous month' }).click();
+  }
+
+  private groupRows(name: string): Locator {
+    return this.page.locator('tbody', { has: this.page.getByTestId(`group-${name}`) });
+  }
+
+  private async addNamed(title: string, name: string) {
+    const panel = this.dialog(title);
+    await panel.getByLabel('Name').fill(name);
+    await panel.getByRole('button', { name: 'Add' }).click();
+    await expect(panel).toBeHidden();
   }
 }

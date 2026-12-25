@@ -6,20 +6,32 @@ export class ReportsPage extends Component {
     return this.page.getByRole('table', { name: 'Spending by category and month' });
   }
 
-  public spendingOn(category: string): Locator {
-    return this.spending.getByTestId(`row-${category}`);
-  }
-
-  public async openAmount(name: string) {
-    await this.spending.getByRole('button', { name }).click();
-  }
-
   public get activity(): Locator {
     return this.page.getByRole('dialog').getByTestId('activity');
   }
 
   public get columns(): Locator {
     return this.spending.locator('thead th');
+  }
+
+  public get byPayee(): Locator {
+    return this.page.getByRole('table', { name: 'Spending by payee and month' });
+  }
+
+  public get balance(): Locator {
+    return this.page.getByTestId('budget-balance');
+  }
+
+  public get forecastTable(): Locator {
+    return this.page.getByRole('table', { name: 'Forecast by month' });
+  }
+
+  public spendingOn(category: string): Locator {
+    return this.spending.getByTestId(`row-${category}`);
+  }
+
+  public async openAmount(name: string) {
+    await this.spending.getByRole('button', { name }).click();
   }
 
   public async showDates(choice: string) {
@@ -35,10 +47,6 @@ export class ReportsPage extends Component {
     await this.page.getByRole('tab', { name }).click();
   }
 
-  public get byPayee(): Locator {
-    return this.page.getByRole('table', { name: 'Spending by payee and month' });
-  }
-
   public spendingWith(payee: string): Locator {
     return this.byPayee.getByTestId(`payee-${payee}`);
   }
@@ -51,16 +59,8 @@ export class ReportsPage extends Component {
     return this.page.getByRole('table', { name: 'Spending by tag and month' }).getByTestId(`tag-${tag}`);
   }
 
-  public get balance(): Locator {
-    return this.page.getByTestId('budget-balance');
-  }
-
   public chart(title: string): Locator {
     return this.page.getByRole('group', { name: title });
-  }
-
-  public get forecastTable(): Locator {
-    return this.page.getByRole('table', { name: 'Forecast by month' });
   }
 
   public dates(choice: string): Locator {

@@ -1,4 +1,4 @@
-import { NameToKeep } from './NameToKeep/NameToKeep.tsx';
+import { NameToKeep } from './NameToKeep.tsx';
 import type { PayeeSummary } from '@budget/core';
 
 import { Flex, Typography, Checkbox, Button } from 'antd';

@@ -2,9 +2,8 @@ import { isKeyword, tokenize, type Keyword, type QueryToken } from './language.t
 import { ParseError } from './parse-error.ts';
 
 export class TokenReader {
-  private at = 0;
-
   public readonly tokens: readonly QueryToken[];
+  private at = 0;
 
   public constructor(private readonly text: string) {
     this.tokens = tokenize(text);

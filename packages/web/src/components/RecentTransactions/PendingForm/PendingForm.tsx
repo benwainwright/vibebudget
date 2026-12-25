@@ -3,10 +3,10 @@ import type { TransactionActions } from '../../TransactionRow/useTransactionActi
 
 import { Flex, Typography, Button } from 'antd';
 import { formatDate } from '../../../lib/format.ts';
-import { Amount } from '../../Amount/Amount.tsx';
+import { Amount } from '../../Amount.tsx';
 import { CategorySelect } from '../../CategorySelect/CategorySelect.tsx';
 import { transferTargets } from '../../TransactionRow/transfer-targets.ts';
-import { Muted } from '../../Muted/Muted.tsx';
+import { Muted } from '../../Muted.tsx';
 import { usePendingForm } from './usePendingForm.ts';
 
 export interface PendingFormProperties {

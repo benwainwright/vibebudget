@@ -1,9 +1,10 @@
-import { PreviewButton } from './PreviewButton/PreviewButton.tsx';
+import { PreviewButton } from './PreviewButton.tsx';
 import { Flex, Table } from 'antd';
 
 import { type Transaction, originalPayee } from '@budget/core';
 import { formatDate } from '../../lib/format.ts';
-import { Amount } from '../Amount/Amount.tsx';
+import { Amount } from '../Amount.tsx';
+import { SCROLL_SIDEWAYS } from '../../lib/scroll-sideways.ts';
 import { useMatchPreview } from './useMatchPreview.ts';
 
 export interface MatchPreviewProperties {
@@ -18,7 +19,7 @@ export function MatchPreview({ query }: MatchPreviewProperties) {
       <PreviewButton preview={preview} result={result} query={query} />
       {result && result.examples.length > 0 && (
         <Table<Transaction>
-          scroll={{ x: 'max-content' }}
+          scroll={SCROLL_SIDEWAYS}
           size="small"
           bordered
           showHeader={false}

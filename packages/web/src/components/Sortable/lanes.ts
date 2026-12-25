@@ -1,4 +1,5 @@
 import { type UniqueIdentifier, type CollisionDetection, closestCenter, pointerWithin } from '@dnd-kit/core';
+import { required } from '@budget/core';
 import { movedBy } from './reorder.ts';
 import { arrayMove } from '@dnd-kit/sortable';
 
@@ -26,7 +27,7 @@ export function movedAcross({ lanes, item, to, index }: { lanes: readonly Lane[]
 }
 
 export function steppedBy({ lanes, item, by }: { lanes: readonly Lane[]; item: string; by: -1 | 1 }): Lane[] | null {
-  const from = laneOf(lanes, item)!;
+  const from = required(laneOf(lanes, item));
   const within = movedBy({ ids: from.items, id: item, by });
   if (within) return lanes.map((lane) => (lane === from ? { ...lane, items: within } : lane));
   const next = lanes[lanes.indexOf(from) + by];
@@ -64,7 +65,7 @@ export function laneCollisions(lanes: readonly Lane[]): CollisionDetection {
     const itemTargets = arguments_.droppableContainers.filter((container) => !isLane(container.id));
     const [under] = pointerWithin({ ...arguments_, droppableContainers: laneTargets });
     if (!under) return closestCenter({ ...arguments_, droppableContainers: itemTargets });
-    const items = lanes.find((lane) => lane.id === under.id)!.items;
+    const items = required(lanes.find((lane) => lane.id === under.id)).items;
     const inLane = itemTargets.filter((container) => items.includes(String(container.id)));
     return inLane.length > 0 ? closestCenter({ ...arguments_, droppableContainers: inLane }) : [under];
   };

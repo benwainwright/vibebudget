@@ -1,7 +1,7 @@
 import type { Account } from '@budget/core';
 import { Table, type TableColumnsType } from 'antd';
 import { Link } from 'react-router';
-import { Amount } from '../../../../components/Amount/Amount.tsx';
+import { Amount } from '../../../../components/Amount.tsx';
 import { tableLabel } from '../../../../lib/table-label.tsx';
 import type { AccountSection } from '../useBalances.ts';
 import { totalBalance } from './total-balance.ts';

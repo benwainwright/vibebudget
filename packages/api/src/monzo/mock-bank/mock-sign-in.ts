@@ -15,21 +15,6 @@ export class MockSignIn {
     this.nextId = nextId;
   }
 
-  private issue(access: Access) {
-    const token = this.nextId('access');
-    const refresh = token.replace('access', 'refresh');
-    this.tokens.set(token, access);
-    this.refreshTokens.set(refresh, token);
-    return {
-      access_token: token,
-      refresh_token: refresh,
-      expires_in: EXPIRES_IN_SECONDS,
-      token_type: 'Bearer',
-      user_id: 'user_mock',
-      client_id: 'mock',
-    };
-  }
-
   public newCode(): string {
     const code = this.nextId('code');
     this.codes.add(code);
@@ -55,5 +40,20 @@ export class MockSignIn {
 
   public expireAll(): void {
     for (const access of this.tokens.values()) access.isExpired = true;
+  }
+
+  private issue(access: Access) {
+    const token = this.nextId('access');
+    const refresh = token.replace('access', 'refresh');
+    this.tokens.set(token, access);
+    this.refreshTokens.set(refresh, token);
+    return {
+      access_token: token,
+      refresh_token: refresh,
+      expires_in: EXPIRES_IN_SECONDS,
+      token_type: 'Bearer',
+      user_id: 'user_mock',
+      client_id: 'mock',
+    };
   }
 }

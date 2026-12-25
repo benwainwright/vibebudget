@@ -84,6 +84,49 @@ export class AutoBudgeter {
     this.warnings = warnings;
   }
 
+  public async run(): Promise<AutoBudgetRun> {
+    return this.inTurn(
+      () => this.runNow({ kind: 'manual' }),
+      () => {
+        throw new BadRequestError('Auto budget is already running. Try again in a minute.');
+      },
+    );
+  }
+
+  public async beforeSync(): Promise<BeforeSync | null> {
+    const { autoBudgetOnIncome } = await this.pots.settings();
+    if (!autoBudgetOnIncome) return null;
+    const { budget, paid } = await this.input();
+    return { transactions: budget.transactions, paid };
+  }
+
+  public async afterSync({ results, via, origin, before }: AfterSyncInput): Promise<AutoBudgetRun | null> {
+    if (!before) return null;
+    const income = results.flatMap((result) => result.income ?? []);
+    const overfunded = income.length === 0 ? await this.overfundedSince(before) : [];
+    if (income.length === 0 && overfunded.length === 0) return null;
+    const done = await this.runForSync({ income, via, before });
+    if (!done) return null;
+    const { run, categories } = done;
+    if (via !== 'sync' || categories.length > 0) await this.warnings.notify(runNotice({ run, income, categories }), origin);
+    return run;
+  }
+
+  public async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
+    const [rows, seen] = await Promise.all([
+      this.repository.autoBudgetRuns.recentAutoBudgetRuns(SHOWN_RUNS),
+      this.repository.settings.getSetting<string>(SEEN_KEY),
+    ]);
+    const runs = rows.map((row) => runRecord(row, this.now()));
+    const isUnseen = ({ trigger, startedAt }: AutoBudgetRunRecord) => trigger.kind !== 'manual' && (seen === null || startedAt > seen);
+    return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter((run) => isUnseen(run)).length };
+  }
+
+  public async markSeen(startedAt: string): Promise<void> {
+    const seen = await this.repository.settings.getSetting<string>(SEEN_KEY);
+    if (seen === null || startedAt > seen) await this.repository.settings.setSetting(SEEN_KEY, startedAt);
+  }
+
   private inTurn<T>(work: () => Promise<T>, busy: () => T): Promise<T> {
     return withLock({ repository: this.repository, key: LOCK_KEY, times: AUTO_BUDGET_LOCK, now: this.now, work, busy });
   }
@@ -148,48 +191,5 @@ export class AutoBudgeter {
         return null;
       },
     );
-  }
-
-  public async run(): Promise<AutoBudgetRun> {
-    return this.inTurn(
-      () => this.runNow({ kind: 'manual' }),
-      () => {
-        throw new BadRequestError('Auto budget is already running. Try again in a minute.');
-      },
-    );
-  }
-
-  public async beforeSync(): Promise<BeforeSync | null> {
-    const { autoBudgetOnIncome } = await this.pots.settings();
-    if (!autoBudgetOnIncome) return null;
-    const { budget, paid } = await this.input();
-    return { transactions: budget.transactions, paid };
-  }
-
-  public async afterSync({ results, via, origin, before }: AfterSyncInput): Promise<AutoBudgetRun | null> {
-    if (!before) return null;
-    const income = results.flatMap((result) => result.income ?? []);
-    const overfunded = income.length === 0 ? await this.overfundedSince(before) : [];
-    if (income.length === 0 && overfunded.length === 0) return null;
-    const done = await this.runForSync({ income, via, before });
-    if (!done) return null;
-    const { run, categories } = done;
-    if (via !== 'sync' || categories.length > 0) await this.warnings.notify(runNotice({ run, income, categories }), origin);
-    return run;
-  }
-
-  public async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
-    const [rows, seen] = await Promise.all([
-      this.repository.autoBudgetRuns.recentAutoBudgetRuns(SHOWN_RUNS),
-      this.repository.settings.getSetting<string>(SEEN_KEY),
-    ]);
-    const runs = rows.map((row) => runRecord(row, this.now()));
-    const isUnseen = ({ trigger, startedAt }: AutoBudgetRunRecord) => trigger.kind !== 'manual' && (seen === null || startedAt > seen);
-    return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter((run) => isUnseen(run)).length };
-  }
-
-  public async markSeen(startedAt: string): Promise<void> {
-    const seen = await this.repository.settings.getSetting<string>(SEEN_KEY);
-    if (seen === null || startedAt > seen) await this.repository.settings.setSetting(SEEN_KEY, startedAt);
   }
 }

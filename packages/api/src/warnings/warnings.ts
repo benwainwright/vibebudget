@@ -40,52 +40,6 @@ export class Warnings {
     this.send = send;
   }
 
-  private async sendAll({ subscriptions, message, origin }: SendAllInput): Promise<PushSubscriptionRecord[]> {
-    const payload = JSON.stringify(message);
-    const kept: PushSubscriptionRecord[] = [];
-    for (const subscription of subscriptions) {
-      try {
-        await this.send({ subscription, payload, origin });
-        kept.push(subscription);
-      } catch (error) {
-        const status = (error as { statusCode?: number }).statusCode;
-        if (status === HttpStatus.NotFound || status === HttpStatus.Gone) await this.unsubscribe(subscription.endpoint);
-        else {
-          kept.push(subscription);
-          logEvent({
-            area: 'push',
-            message: 'Couldn’t send a notification',
-            details: { card: message.card, error: (error as Error).message },
-          });
-        }
-      }
-    }
-    return kept;
-  }
-
-  private async checkLocked(origin: string): Promise<WarningCard[]> {
-    const [warnings, before, subscriptions] = await Promise.all([
-      this.current(),
-      this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
-      this.subscriptions(),
-    ]);
-    await this.repository.settings.setSetting(
-      STATE_KEY,
-      Object.fromEntries(WARNING_CARDS.map((card) => [card, valueFor(warnings, card).keys])),
-    );
-    if (before === null) return [];
-    const turned = WARNING_CARDS.filter((card) =>
-      valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
-    );
-    let devices = subscriptions;
-    for (const card of turned) {
-      const { title, body } = valueFor(warnings, card);
-      devices = await this.sendAll({ subscriptions: devices, message: { card, title, body, url: '/' }, origin });
-      logEvent({ area: 'push', message: 'Warning turned red', details: { card, devices: subscriptions.length } });
-    }
-    return turned;
-  }
-
   public async current(): Promise<Record<WarningCard, Warning>> {
     const today = toIsoDate(this.now());
     const month = monthOf(today);
@@ -146,5 +100,51 @@ export class Warnings {
       logEvent({ area: 'push', message: 'Couldn’t check the warnings', details: { error: (error as Error).message } });
       return [];
     }
+  }
+
+  private async sendAll({ subscriptions, message, origin }: SendAllInput): Promise<PushSubscriptionRecord[]> {
+    const payload = JSON.stringify(message);
+    const kept: PushSubscriptionRecord[] = [];
+    for (const subscription of subscriptions) {
+      try {
+        await this.send({ subscription, payload, origin });
+        kept.push(subscription);
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === HttpStatus.NotFound || status === HttpStatus.Gone) await this.unsubscribe(subscription.endpoint);
+        else {
+          kept.push(subscription);
+          logEvent({
+            area: 'push',
+            message: 'Couldn’t send a notification',
+            details: { card: message.card, error: (error as Error).message },
+          });
+        }
+      }
+    }
+    return kept;
+  }
+
+  private async checkLocked(origin: string): Promise<WarningCard[]> {
+    const [warnings, before, subscriptions] = await Promise.all([
+      this.current(),
+      this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
+      this.subscriptions(),
+    ]);
+    await this.repository.settings.setSetting(
+      STATE_KEY,
+      Object.fromEntries(WARNING_CARDS.map((card) => [card, valueFor(warnings, card).keys])),
+    );
+    if (before === null) return [];
+    const turned = WARNING_CARDS.filter((card) =>
+      valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
+    );
+    let devices = subscriptions;
+    for (const card of turned) {
+      const { title, body } = valueFor(warnings, card);
+      devices = await this.sendAll({ subscriptions: devices, message: { card, title, body, url: '/' }, origin });
+      logEvent({ area: 'push', message: 'Warning turned red', details: { card, devices: subscriptions.length } });
+    }
+    return turned;
   }
 }

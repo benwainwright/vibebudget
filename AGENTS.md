@@ -97,8 +97,11 @@ Do not report work as deployed until deployment is verified.
 - Every custom hook must have its own test suite.
 - Components should primarily contain declarative markup,
   consuming behaviour exposed by their associated hook.
-- Co-locate each component, its hook and its styles
+- When a component has other files associated with it, such as
+  a hook, styles or subcomponents, co-locate them all
   in a dedicated directory.
+- A component with no associated files does not get
+  its own directory.
 - Decompose large components into focused subcomponents.
 - Do not introduce unnecessary hooks for purely
   presentational components.

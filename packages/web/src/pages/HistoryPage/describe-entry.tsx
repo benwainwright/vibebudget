@@ -4,9 +4,9 @@ import { money } from '../../lib/format.ts';
 import type { ReactNode } from 'react';
 import { ThunderboltOutlined, BankOutlined, WalletOutlined } from '@ant-design/icons';
 import { headline, triggerText } from '../../auto-budget/run-text.ts';
-import { STATUS } from './Entry/Entry.tsx';
+import { STATUS } from './Entry.tsx';
 import { RunDetails } from '../../components/RunDetails/RunDetails.tsx';
-import { Amount } from '../../components/Amount/Amount.tsx';
+import { Amount } from '../../components/Amount.tsx';
 
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 

@@ -5,7 +5,7 @@ import { client } from '../api/client.ts';
 import type { UpcomingRange } from '../lib/upcoming-range.ts';
 import { UPCOMING_LISTS } from '../cache/home-lists.ts';
 import { lastPots, keepPots, POTS_CACHE } from './last-pots.ts';
-import { type TransactionFilters, normalise, TRANSACTION_PAGE_SIZE, sortParameters } from './transaction-filters.ts';
+import { type TransactionFilters, normalise, TRANSACTION_PAGE_SIZE, sortParameters, SEARCH_PARAMETER } from './transaction-filters.ts';
 import { TRANSACTION_LISTS } from '../cache/transaction-lists.ts';
 import { historyRequest } from './history-request.ts';
 
@@ -52,7 +52,7 @@ export const queries = {
       queryKey: ['pots'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.$get());
-        const previous = lastPots<typeof next>(cache, ['pots']);
+        const previous = lastPots(cache, ['pots']) as typeof next | undefined;
         const vanished = next.pots.length === 0 && previous?.pots.length && previous.settings.accountId === next.settings.accountId;
         if (vanished) return { ...next, pots: previous.pots, plan: next.error ? next.plan : previous.plan };
         if (next.pots.length > 0) keepPots(['pots'], next);
@@ -85,7 +85,7 @@ export const queries = {
       queryKey: ['pots', 'all'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.all.$get());
-        const previous = lastPots<typeof next>(cache, ['pots', 'all']);
+        const previous = lastPots(cache, ['pots', 'all']) as typeof next | undefined;
         const accounts = next.accounts.map((group) => {
           const before = previous?.accounts.find((candidate) => candidate.accountId === group.accountId);
           return group.pots.length === 0 && before?.pots.length ? { ...group, pots: before.pots } : group;
@@ -164,7 +164,7 @@ export const queries = {
               limit: String(TRANSACTION_PAGE_SIZE),
               ...(pageParam && { cursor: pageParam }),
               ...(filters.accountId && { accountId: filters.accountId }),
-              ...(filters.q && { q: filters.q }),
+              ...(filters.query && { [SEARCH_PARAMETER]: filters.query }),
               ...sortParameters(filters),
             },
           }),

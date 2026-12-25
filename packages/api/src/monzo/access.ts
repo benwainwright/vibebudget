@@ -35,6 +35,40 @@ export class MonzoAccess {
     this.now = now;
   }
 
+  public async begin({ reference, externalId, code }: BeginInput): Promise<OAuthTokens> {
+    const known = await this.tokens.load(reference);
+    if (known) return known;
+    if (!code) throw new BadRequestError('Monzo did not send an authorisation code back.');
+    const tokens = this.toTokens(await this.client.exchangeCode({ code, redirectUri: externalId }));
+    await this.tokens.save(reference, tokens);
+    return tokens;
+  }
+
+  public async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+    try {
+      return await this.withToken(linkId, call);
+    } catch (error) {
+      if (isForbidden(error)) {
+        throw new ReconnectRequiredError(
+          'Monzo stopped sharing data: it asks you to re-approve access every 90 days. Reconnect Monzo to keep syncing.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  public async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+    let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
+    if (this.expired(tokens)) tokens = await this.renew(linkId, tokens);
+    try {
+      return await call(tokens.accessToken);
+    } catch (error) {
+      if (!(error instanceof MonzoError && error.status === HttpStatus.Unauthorized)) throw error;
+      const renewed = await this.renew(linkId, tokens);
+      return call(renewed.accessToken);
+    }
+  }
+
   private toTokens(response: MonzoTokenResponse): OAuthTokens {
     return {
       accessToken: response.access_token,
@@ -86,39 +120,5 @@ export class MonzoAccess {
     await this.tokens.save(linkId, refreshed);
     this.held.set(linkId, refreshed);
     return refreshed;
-  }
-
-  public async begin({ reference, externalId, code }: BeginInput): Promise<OAuthTokens> {
-    const known = await this.tokens.load(reference);
-    if (known) return known;
-    if (!code) throw new BadRequestError('Monzo did not send an authorisation code back.');
-    const tokens = this.toTokens(await this.client.exchangeCode({ code, redirectUri: externalId }));
-    await this.tokens.save(reference, tokens);
-    return tokens;
-  }
-
-  public async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
-    try {
-      return await this.withToken(linkId, call);
-    } catch (error) {
-      if (isForbidden(error)) {
-        throw new ReconnectRequiredError(
-          'Monzo stopped sharing data: it asks you to re-approve access every 90 days. Reconnect Monzo to keep syncing.',
-        );
-      }
-      throw error;
-    }
-  }
-
-  public async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
-    let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
-    if (this.expired(tokens)) tokens = await this.renew(linkId, tokens);
-    try {
-      return await call(tokens.accessToken);
-    } catch (error) {
-      if (!(error instanceof MonzoError && error.status === HttpStatus.Unauthorized)) throw error;
-      const renewed = await this.renew(linkId, tokens);
-      return call(renewed.accessToken);
-    }
   }
 }

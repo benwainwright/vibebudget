@@ -1,4 +1,4 @@
-import { type Minor, parseMoney } from '@budget/core';
+import { parseMoney, PENCE_PER_POUND, type Minor } from '@budget/core';
 
 export function parseMoneyInput(value: string): Minor | null {
   const cleaned = value.replaceAll(/[£€$\s]/g, '');
@@ -10,34 +10,40 @@ export function parseMoneyInput(value: string): Minor | null {
   }
 }
 
-const SUM = /^[+-]?\d*\.?\d+(?:[+\-*/]\d*\.?\d+)*$/;
+const NUMBER = /^(?:\d+|\d*\.\d+)$/;
+const SIGN = /^[+-]/;
+
+const isSum = (text: string) =>
+  text
+    .replace(SIGN, '')
+    .split(/[+\-*/]/)
+    .every((part) => NUMBER.test(part));
 
 export function evaluateMoneyInput(value: string, current: Minor): Minor | null {
   const cleaned = value.replaceAll(/[£€$\s,]/g, '');
   if (cleaned === '') return 0;
-  if (!SUM.test(cleaned)) return null;
+  if (!isSum(cleaned)) return null;
   const total = evaluateSum(cleaned);
   if (!Number.isFinite(total)) return null;
-  const pence = Math.round(total * 100);
-  return cleaned.startsWith('+') || cleaned.startsWith('-') ? current + pence : pence;
+  const pence = Math.round(total * PENCE_PER_POUND);
+  return SIGN.test(cleaned) ? current + pence : pence;
 }
 
 function evaluateSum(text: string): number {
-  return text.split(/(?=[+-])|(?<=[+-])/).reduce<{ total: number; sign: number }>(
-    (state, part) => {
-      if (part === '+') return { ...state, sign: 1 };
-      if (part === '-') return { ...state, sign: -1 };
-      const product = part
-        .split(/([*/])/)
-        .reduce<{ value: number; op: string }>(
-          (accumulator, piece) =>
-            piece === '*' || piece === '/'
-              ? { ...accumulator, op: piece }
-              : { value: accumulator.op === '*' ? accumulator.value * Number(piece) : accumulator.value / Number(piece), op: '*' },
-          { value: 1, op: '*' },
-        ).value;
-      return { total: state.total + state.sign * product, sign: 1 };
-    },
-    { total: 0, sign: 1 },
-  ).total;
+  let total = 0;
+  for (const term of text.split(/(?=[+-])/)) {
+    const size = evaluateProduct(term.replace(SIGN, ''));
+    total += term.startsWith('-') ? -size : size;
+  }
+  return total;
+}
+
+function evaluateProduct(text: string): number {
+  let product = 1;
+  const factors = `*${text}`.split(/(?=[*/])/);
+  for (const factor of factors) {
+    const size = Number(factor.slice(1));
+    product = factor.startsWith('*') ? product * size : product / size;
+  }
+  return product;
 }

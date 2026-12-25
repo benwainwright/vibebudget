@@ -1,0 +1,44 @@
+import type { BudgetGroupLine, CategoryGroup } from '@budget/core';
+import { Flex } from 'antd';
+import { DragHandle } from '../../../components/Sortable/DragHandle/DragHandle.tsx';
+import { money } from '../../../lib/format.ts';
+import { pressableRow } from '../../../lib/pressable-row.ts';
+import { GroupTick } from './GroupTick.tsx';
+import { GroupToggle } from './GroupToggle.tsx';
+import { GroupTools } from './GroupTools.tsx';
+import type { RowTools } from './row-tools.ts';
+
+interface GroupHeadingProperties {
+  readonly group: BudgetGroupLine;
+  readonly savedGroup: CategoryGroup | undefined;
+  readonly tools: RowTools;
+  readonly expanded: boolean;
+  readonly onToggle: (groupId: string) => void;
+}
+
+export function GroupHeading({ group, savedGroup, tools, expanded, onToggle }: GroupHeadingProperties) {
+  const { ticked, onTick, onEdit, isFixed } = tools;
+  const ids = group.categories.map((category) => category.id);
+  const count = ids.filter((id) => ticked.has(id)).length;
+  const isAllTicked = count > 0 && count === ids.length;
+  const tickAll = () => {
+    onTick(ids, !isAllTicked);
+  };
+  return (
+    <tr className="app-table-group" data-testid={`group-${group.name}`} {...(ids.length > 0 && pressableRow(tickAll))}>
+      <td>
+        <Flex gap={8} align="center">
+          <span className="row-tool row-move">
+            <DragHandle name={group.name} disabled={isFixed || !savedGroup} />
+          </span>
+          <GroupTick name={group.name} ids={ids} count={count} onTick={onTick} />
+          <GroupToggle group={group} expanded={expanded} disabled={isFixed} onToggle={onToggle} />
+          <GroupTools name={group.name} savedGroup={savedGroup} onEdit={onEdit} />
+        </Flex>
+      </td>
+      <td className="num">{money(group.assigned)}</td>
+      <td className="num hide-narrow">{money(group.activity)}</td>
+      <td className="num">{money(group.available)}</td>
+    </tr>
+  );
+}

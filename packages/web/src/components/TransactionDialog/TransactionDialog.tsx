@@ -1,12 +1,6 @@
-import { EditDialog } from './EditDialog/EditDialog.tsx';
-import { SplitDialog } from './SplitDialog/SplitDialog.tsx';
-import type { Transaction, Account, CategoryGroup, Category, Split } from '@budget/core';
+import type { Account, Category, CategoryGroup, Split, Transaction } from '@budget/core';
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
-
-import { RuleForm } from '../RuleForm/RuleForm.tsx';
-import { ruleFrom, scheduleFrom } from '../../lib/from-transaction.ts';
-import { WhyCategory } from '../WhyCategory/WhyCategory.tsx';
-import { RecurringForm } from '../RecurringForm/RecurringForm.tsx';
+import { DialogForm } from './DialogForm.tsx';
 
 const TITLES = {
   split: 'Split across categories',
@@ -28,32 +22,10 @@ export interface TransactionDialogProperties {
   readonly onClose: () => void;
 }
 
-export function TransactionDialog({ dialog, accounts, groups, categories, onSplit, onDialog, onClose }: TransactionDialogProperties) {
+export function TransactionDialog({ dialog, ...properties }: TransactionDialogProperties) {
   return (
-    <SlideIn open={dialog !== null} onClose={onClose} title={dialog ? TITLES[dialog.kind] : ''} width={560}>
-      {dialog?.kind === 'split' && (
-        <SplitDialog
-          transaction={dialog.transaction}
-          groups={groups}
-          categories={categories}
-          accounts={accounts}
-          onSplit={onSplit}
-          onClose={onClose}
-        />
-      )}
-      {dialog?.kind === 'edit' && (
-        <EditDialog
-          transaction={dialog.transaction}
-          accounts={accounts}
-          groups={groups}
-          categories={categories}
-          onDialog={onDialog}
-          onClose={onClose}
-        />
-      )}
-      {dialog?.kind === 'rule' && <RuleForm rule={null} initial={ruleFrom(dialog.transaction)} onDone={onClose} />}
-      {dialog?.kind === 'why' && <WhyCategory transaction={dialog.transaction} categories={categories} accounts={accounts} />}
-      {dialog?.kind === 'schedule' && <RecurringForm series={null} initial={scheduleFrom(dialog.transaction)} onDone={onClose} />}
+    <SlideIn open={dialog !== null} onClose={properties.onClose} title={dialog ? TITLES[dialog.kind] : ''} width={560}>
+      {dialog && <DialogForm {...properties} dialog={dialog} />}
     </SlideIn>
   );
 }

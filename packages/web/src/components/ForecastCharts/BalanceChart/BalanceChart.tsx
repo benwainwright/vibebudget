@@ -1,9 +1,9 @@
-import { DayDetails } from './DayDetails/DayDetails.tsx';
-import { BalanceKeys } from './BalanceKeys/BalanceKeys.tsx';
+import { DayDetails } from './DayDetails.tsx';
+import { BalanceKeys } from './BalanceKeys.tsx';
 import type { Forecast } from '@budget/core';
 
 import { ON_HAND, BELOW_ZERO, SET_ASIDE, MARGIN, GRID, X_AXIS, POUND, Y_AXIS, CROSSHAIR } from '../chart-style.ts';
-import { Chart } from '../Chart/Chart.tsx';
+import { Chart } from '../Chart.tsx';
 
 import { ComposedChart, CartesianGrid, XAxis, YAxis, ReferenceLine, Tooltip, Area, Line } from 'recharts';
 import { monthLabel, whole } from '../../../lib/format.ts';

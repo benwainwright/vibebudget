@@ -52,17 +52,6 @@ export class BankService {
     this.webhookPayments = new WebhookPayments(repository, automation);
   }
 
-  private async ensureWebhook({ id, externalId, bankLinkId }: LinkedAccount, url: string): Promise<WebhookResult> {
-    try {
-      const changes = await this.linked.ask(bankLinkId, () =>
-        this.linked.require().ensureWebhook({ accountId: externalId, linkId: bankLinkId, url }),
-      );
-      return { accountId: id, ...changes };
-    } catch (error) {
-      return { accountId: id, error: messageOf(error) };
-    }
-  }
-
   public get enabled(): boolean {
     return this.linked.monzo !== null;
   }
@@ -154,5 +143,16 @@ export class BankService {
     const linkedAccounts = await this.linked.accounts();
     for (const account of linkedAccounts) results.push(await this.ensureWebhook(account, url));
     return results;
+  }
+
+  private async ensureWebhook({ id, externalId, bankLinkId }: LinkedAccount, url: string): Promise<WebhookResult> {
+    try {
+      const changes = await this.linked.ask(bankLinkId, () =>
+        this.linked.require().ensureWebhook({ accountId: externalId, linkId: bankLinkId, url }),
+      );
+      return { accountId: id, ...changes };
+    } catch (error) {
+      return { accountId: id, error: messageOf(error) };
+    }
   }
 }

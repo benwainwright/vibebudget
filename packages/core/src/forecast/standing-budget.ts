@@ -5,11 +5,10 @@ import { monthOf, type IsoDate, type Month } from '../month.ts';
 import type { BudgetCategoryLine } from '../types.ts';
 
 export class StandingBudget {
+  public readonly budget: BudgetInput;
   private readonly transactions: BudgetInput['transactions'][number][];
   private readonly assignments: BudgetInput['assignments'][number][];
   private standing: { month: Month; lines: Map<string, BudgetCategoryLine> } | null = null;
-
-  public readonly budget: BudgetInput;
 
   public constructor(budget: BudgetInput) {
     this.transactions = [...budget.transactions];

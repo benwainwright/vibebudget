@@ -1,9 +1,9 @@
 import { Alert, Flex, Skeleton } from 'antd';
 import { Link } from 'react-router';
-import { BalanceVerdict } from './BalanceVerdict/BalanceVerdict.tsx';
+import { BalanceVerdict } from './BalanceVerdict.tsx';
 import { FORECAST_MONTHS } from './forecast-months.ts';
-import { LowestNote } from './LowestNote/LowestNote.tsx';
-import { ShortWarning } from './ShortWarning/ShortWarning.tsx';
+import { LowestNote } from './LowestNote.tsx';
+import { ShortWarning } from './ShortWarning.tsx';
 import { useForecastSummary } from './useForecastSummary.ts';
 
 export function ForecastSummary() {

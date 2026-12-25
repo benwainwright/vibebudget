@@ -44,49 +44,6 @@ export class PayeesStore {
     private readonly repository: Repository,
   ) {}
 
-  private async renameRule(payees: string[], name: string): Promise<Rule> {
-    const ruleName = `Rename to ${name}`;
-    const rules = await this.repository.rules.listRules();
-    const existing = rules.find((rule) => rule.name === ruleName && rule.payee === name);
-    const earlier = existing ? payeesIn(existing.query) : null;
-    const all = [...new Set([...(earlier ?? []), ...payees])];
-    const query =
-      all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map((payee) => quoteValue(payee)).join(', ')}]`;
-    return existing && earlier
-      ? this.repository.rules.updateRule(existing.id, { query })
-      : this.repository.rules.createRule(
-          { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name, memo: null },
-          { first: true },
-        );
-  }
-
-  private async followRename(others: readonly string[], name: string): Promise<void> {
-    const rules = await this.repository.rules.listRules();
-    for (const rule of rules) {
-      if (rule.payee === null || !others.includes(rule.payee)) continue;
-      const isMade = rule.name === `Rename to ${rule.payee}`;
-      await this.repository.rules.updateRule(rule.id, { payee: name, ...(isMade && { name: `Rename to ${name}` }) });
-    }
-  }
-
-  private async renamePayees(payees: string[], name: string): Promise<number> {
-    const { transactions, pendingTransactions } = schema;
-    const renamed = await this.database
-      .update(transactions)
-      .set({ payee: name })
-      .where(inArray(transactions.payee, payees))
-      .returning({ id: transactions.id });
-    await this.database.update(pendingTransactions).set({ payee: name }).where(inArray(pendingTransactions.payee, payees));
-    return renamed.length;
-  }
-
-  private async mergeTags(payees: string[], name: string): Promise<void> {
-    const tagged = await this.payeeTagMap();
-    const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].toSorted(inTextOrder);
-    await this.database.delete(schema.payeeTags).where(inArray(schema.payeeTags.payee, payees));
-    if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
-  }
-
   public async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
     const wanted = [...new Set(payees.map((payee) => payee.toLowerCase()).filter((payee) => payee !== ''))];
     if (wanted.length === 0) return new Map();
@@ -189,5 +146,48 @@ export class PayeesStore {
         : input.payees.flatMap((first, index) => input.payees.slice(index + 1).map((second) => [first, second] as const));
     for (const [first, second] of apart) if (first !== second) pairs.add(pairKey(first, second));
     await this.repository.settings.setSetting(NOT_SAME, [...pairs]);
+  }
+
+  private async renameRule(payees: string[], name: string): Promise<Rule> {
+    const ruleName = `Rename to ${name}`;
+    const rules = await this.repository.rules.listRules();
+    const existing = rules.find((rule) => rule.name === ruleName && rule.payee === name);
+    const earlier = existing ? payeesIn(existing.query) : null;
+    const all = [...new Set([...(earlier ?? []), ...payees])];
+    const query =
+      all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map((payee) => quoteValue(payee)).join(', ')}]`;
+    return existing && earlier
+      ? this.repository.rules.updateRule(existing.id, { query })
+      : this.repository.rules.createRule(
+          { name: ruleName, enabled: true, query, categoryId: null, transferAccountId: null, payee: name, memo: null },
+          { first: true },
+        );
+  }
+
+  private async followRename(others: readonly string[], name: string): Promise<void> {
+    const rules = await this.repository.rules.listRules();
+    for (const rule of rules) {
+      if (rule.payee === null || !others.includes(rule.payee)) continue;
+      const isMade = rule.name === `Rename to ${rule.payee}`;
+      await this.repository.rules.updateRule(rule.id, { payee: name, ...(isMade && { name: `Rename to ${name}` }) });
+    }
+  }
+
+  private async renamePayees(payees: string[], name: string): Promise<number> {
+    const { transactions, pendingTransactions } = schema;
+    const renamed = await this.database
+      .update(transactions)
+      .set({ payee: name })
+      .where(inArray(transactions.payee, payees))
+      .returning({ id: transactions.id });
+    await this.database.update(pendingTransactions).set({ payee: name }).where(inArray(pendingTransactions.payee, payees));
+    return renamed.length;
+  }
+
+  private async mergeTags(payees: string[], name: string): Promise<void> {
+    const tagged = await this.payeeTagMap();
+    const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].toSorted(inTextOrder);
+    await this.database.delete(schema.payeeTags).where(inArray(schema.payeeTags.payee, payees));
+    if (tags.length > 0) await this.setPayeeTags({ payee: name, tags });
   }
 }

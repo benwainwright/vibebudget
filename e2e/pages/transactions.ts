@@ -2,16 +2,40 @@ import { expect, type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class TransactionsPage extends Component {
-  public async goto(accountId?: string) {
-    await this.page.goto(accountId ? `/transactions?accountId=${accountId}` : '/transactions');
-  }
-
   public get search(): Locator {
     return this.page.getByRole('combobox', { name: 'Search transactions' });
   }
 
   public get suggestions(): Locator {
     return this.page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option');
+  }
+
+  public get transactions(): Locator {
+    return this.page.getByTestId(/^transaction-/);
+  }
+
+  public get collapsedTransfers(): Locator {
+    return this.page.getByTestId(/^transfers-/);
+  }
+
+  public get collapseTransfers(): Locator {
+    return this.page.getByRole('switch', { name: 'Collapse transfers' });
+  }
+
+  public get balances(): Locator {
+    return this.page.getByTestId('balance');
+  }
+
+  public get empty(): Locator {
+    return this.page.getByText('No transactions.');
+  }
+
+  public get chosen(): Locator {
+    return this.page.getByRole('toolbar', { name: 'Chosen transactions' });
+  }
+
+  public async goto(accountId?: string) {
+    await this.page.goto(accountId ? `/transactions?accountId=${accountId}` : '/transactions');
   }
 
   public async typeSearch(text: string) {
@@ -26,20 +50,8 @@ export class TransactionsPage extends Component {
     return this.page.getByTestId(`transaction-${payee}`);
   }
 
-  public get transactions(): Locator {
-    return this.page.getByTestId(/^transaction-/);
-  }
-
   public payees() {
     return this.names(this.page, 'transaction-');
-  }
-
-  public get collapsedTransfers(): Locator {
-    return this.page.getByTestId(/^transfers-/);
-  }
-
-  public get collapseTransfers(): Locator {
-    return this.page.getByRole('switch', { name: 'Collapse transfers' });
   }
 
   public category(payee: string): Locator {
@@ -98,14 +110,6 @@ export class TransactionsPage extends Component {
     await this.option(category).click();
   }
 
-  public get balances(): Locator {
-    return this.page.getByTestId('balance');
-  }
-
-  public get empty(): Locator {
-    return this.page.getByText('No transactions.');
-  }
-
   public async add() {
     await this.page.getByRole('button', { name: 'Add transaction' }).click();
   }
@@ -126,10 +130,6 @@ export class TransactionsPage extends Component {
 
   public async choose(payee: string) {
     await this.transaction(payee).getByLabel(`Choose ${payee}`).check();
-  }
-
-  public get chosen(): Locator {
-    return this.page.getByRole('toolbar', { name: 'Chosen transactions' });
   }
 
   public async editChosen(change: { category?: string; tags?: string[] }) {
@@ -235,6 +235,10 @@ export class AddTransactionPage extends Component {
     return this.page.getByRole('button', { name: 'Category', exact: true });
   }
 
+  public get splitLeft(): Locator {
+    return this.page.getByTestId('split-left');
+  }
+
   public categoryOption(name: string): Locator {
     return this.page.getByRole('option', { name: new RegExp(`^${name}`) });
   }
@@ -277,10 +281,6 @@ export class AddTransactionPage extends Component {
 
   public partPayee(part: number): Locator {
     return this.page.getByLabel(`Paid to, for part ${String(part)}`);
-  }
-
-  public get splitLeft(): Locator {
-    return this.page.getByTestId('split-left');
   }
 
   public async pairWithBank() {

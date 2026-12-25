@@ -1,6 +1,7 @@
+import { SEARCH_PARAMETER } from '../queries/transaction-filters.ts';
 import { quoteValue } from '@budget/core';
 
-export const searchLink = (query: string) => `/transactions?q=${encodeURIComponent(query)}`;
+export const searchLink = (query: string) => `/transactions?${SEARCH_PARAMETER}=${encodeURIComponent(query)}`;
 
 export const payeeLink = (payee: string) => `/settings/payees?payee=${encodeURIComponent(payee)}`;
 

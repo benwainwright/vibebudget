@@ -1,11 +1,11 @@
-import { Loading } from '../../../components/Loading/Loading.tsx';
+import { Loading } from '../../../components/Loading.tsx';
 import { ActivityPanel } from '../../../components/ActivityPanel/ActivityPanel.tsx';
 import { shortMonth } from '../../../lib/format.ts';
-import { TotalCells } from '../../../components/ReportTable/TotalCells/TotalCells.tsx';
-import { SpendingSection } from './SpendingSection/SpendingSection.tsx';
+import { TotalCells } from '../../../components/ReportTable/TotalCells.tsx';
+import { SpendingSection } from './SpendingSection.tsx';
 import { Flex, Alert } from 'antd';
 import { ReportHeading } from '../../../components/ReportTable/ReportHeading/ReportHeading.tsx';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { useSpendingTable } from './useSpendingTable.ts';
 
 export function SpendingTable() {

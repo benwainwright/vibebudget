@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { useId, type ChangeEvent } from 'react';
 import { joinSuggestion } from './join-suggestion.ts';
 import { suggestionKeys } from './suggestion-keys.ts';
@@ -19,28 +20,21 @@ export function useQueryInput({ valuesFor, ...properties }: QueryInputProperties
     moveCursor(next.cursor);
     choices.setActive(0);
   };
+  const acceptActive = () => {
+    accept(required(choices.suggestions[choices.activeIndex]));
+  };
   const type = (event: ChangeEvent<HTMLInputElement>) => {
     setText(event.target.value);
     setPaused(false);
     setCursor(event.target.selectionStart as number);
-    choices.setDismissed(false);
-    choices.setActive(0);
+    choices.restart();
   };
-  const dismiss = () => {
-    choices.setDismissed(true);
+  const searchNow = () => {
+    choices.dismiss();
+    search();
   };
-  const onKeyDown = suggestionKeys({
-    isShowing: choices.isShowing,
-    isPicking: choices.isPicking,
-    onStep: choices.step,
-    onAccept: () => {
-      accept(choices.suggestions[choices.activeIndex] as QuerySuggestion);
-    },
-    onDismiss: dismiss,
-    onSearch: () => {
-      dismiss();
-      search();
-    },
-  });
+  const { isShowing, isPicking, step, dismiss } = choices;
+  const keys = { onStep: step, onAccept: acceptActive, onDismiss: dismiss, onSearch: searchNow };
+  const onKeyDown = suggestionKeys({ isShowing, isPicking, ...keys });
   return { listId, text, problem, input, mirror, track, completion, choices, accept, type, onKeyDown };
 }

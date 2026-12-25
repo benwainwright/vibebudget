@@ -46,28 +46,6 @@ export class CategoryMoney {
       addToTotal({ totals: this.existing, key: keyOf(month, categoryId), amount });
   }
 
-  private assignedIn(month: Month, categoryId: string): Minor {
-    return month < this.startMonth ? this.assignedBeforePlan(month, categoryId) : (this.given.get(keyOf(month, categoryId)) as Minor);
-  }
-
-  private carriedOver({ line, from, left }: { line: BudgetCategoryLine; from: Month; left: Minor }): Minor {
-    const next = this.targetFor(line.id, addMonths(from, 1))?.rule ?? null;
-
-    if (!next) return Math.max(left, 0);
-    if (!isLeftoverCounted({ rule: next, month: addMonths(from, 1), current: this.startMonth, spent: line.activity < 0 })) return 0;
-
-    const found = isShortTarget(next) ? null : this.targetFor(line.id, from);
-
-    if (!found) return Math.max(left, 0);
-    const { dates } = targetMonth({ rule: found.rule, setIn: found.setIn, month: from, funding: this.fundingOf(from, line.id) });
-    return Math.max(left - Math.max(found.rule.amount * dates.length - this.spentIn(line, from), 0), 0);
-  }
-
-  private spentIn(line: BudgetCategoryLine, month: Month): Minor {
-    const spentSoFar = month === this.startMonth ? Math.max(-line.activity, 0) : 0;
-    return (this.due.get(keyOf(month, line.id)) ?? 0) + spentSoFar;
-  }
-
   public targetFor(categoryId: string, month: Month): { rule: TargetRule; setIn: Month } | null {
     const set = targetIn({ targets: this.budget.targets, categoryId, month });
     const rule = ruleFrom(set);
@@ -131,5 +109,27 @@ export class CategoryMoney {
       this.balance.set(line.id, carries + already);
     }
     this.walked = month;
+  }
+
+  private assignedIn(month: Month, categoryId: string): Minor {
+    return month < this.startMonth ? this.assignedBeforePlan(month, categoryId) : (this.given.get(keyOf(month, categoryId)) as Minor);
+  }
+
+  private carriedOver({ line, from, left }: { line: BudgetCategoryLine; from: Month; left: Minor }): Minor {
+    const next = this.targetFor(line.id, addMonths(from, 1))?.rule ?? null;
+
+    if (!next) return Math.max(left, 0);
+    if (!isLeftoverCounted({ rule: next, month: addMonths(from, 1), current: this.startMonth, spent: line.activity < 0 })) return 0;
+
+    const found = isShortTarget(next) ? null : this.targetFor(line.id, from);
+
+    if (!found) return Math.max(left, 0);
+    const { dates } = targetMonth({ rule: found.rule, setIn: found.setIn, month: from, funding: this.fundingOf(from, line.id) });
+    return Math.max(left - Math.max(found.rule.amount * dates.length - this.spentIn(line, from), 0), 0);
+  }
+
+  private spentIn(line: BudgetCategoryLine, month: Month): Minor {
+    const spentSoFar = month === this.startMonth ? Math.max(-line.activity, 0) : 0;
+    return (this.due.get(keyOf(month, line.id)) ?? 0) + spentSoFar;
   }
 }

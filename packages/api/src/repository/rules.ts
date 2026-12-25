@@ -21,13 +21,6 @@ export class RulesStore {
     private readonly repository: Repository,
   ) {}
 
-  private async ruleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
-    if (categoryId !== TRANSFER_CATEGORY_ID) return null;
-    if (!transferAccountId) throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
-    await this.repository.accounts.getAccount(transferAccountId);
-    return transferAccountId;
-  }
-
   public async listRules(): Promise<Rule[]> {
     return this.database.select(RULE_COLUMNS).from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
   }
@@ -104,5 +97,12 @@ export class RulesStore {
           ),
         );
     }
+  }
+
+  private async ruleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
+    if (categoryId !== TRANSFER_CATEGORY_ID) return null;
+    if (!transferAccountId) throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
+    await this.repository.accounts.getAccount(transferAccountId);
+    return transferAccountId;
   }
 }

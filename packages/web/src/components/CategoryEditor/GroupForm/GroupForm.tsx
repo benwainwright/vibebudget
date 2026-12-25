@@ -1,10 +1,10 @@
 import type { FormProperties } from '../types.ts';
 import type { CategoryGroup } from '@budget/core';
 
-import { NameForm } from '../NameForm/NameForm.tsx';
+import { NameForm } from '../NameForm.tsx';
 import { DeleteWithMove } from '../DeleteWithMove/DeleteWithMove.tsx';
-import { TextField } from '../../TextField/TextField.tsx';
-import { PotField } from '../PotField/PotField.tsx';
+import { TextField } from '../../TextField.tsx';
+import { PotField } from '../PotField.tsx';
 import { useGroupForm } from './useGroupForm.ts';
 
 export interface GroupFormProperties extends FormProperties {
@@ -13,6 +13,7 @@ export interface GroupFormProperties extends FormProperties {
 
 export function GroupForm({ group, data, edits, onClose }: GroupFormProperties) {
   const { name, setName, potId, setPotId, save, own, hidden } = useGroupForm({ group, data, edits });
+  const hiddenNote = hidden > 0 ? ` That includes ${String(hidden)} hidden.` : '';
   return (
     <NameForm
       name={name}
@@ -22,7 +23,7 @@ export function GroupForm({ group, data, edits, onClose }: GroupFormProperties) 
       remove={
         <DeleteWithMove
           label={`Delete ${group.name}`}
-          warning={`Delete ${group.name} and its ${String(own.length)} categor${own.length === 1 ? 'y' : 'ies'}?${hidden > 0 ? ` That includes ${String(hidden)} hidden.` : ''}`}
+          warning={`Delete ${group.name} and its ${String(own.length)} categor${own.length === 1 ? 'y' : 'ies'}?${hiddenNote}`}
           exclude={(category) => category.groupId === group.id}
           {...data}
           onConfirm={(moveTo) => {

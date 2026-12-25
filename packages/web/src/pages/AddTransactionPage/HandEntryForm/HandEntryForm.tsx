@@ -1,22 +1,22 @@
-import { AccountField } from './AccountField/AccountField.tsx';
-import { DateField } from './DateField/DateField.tsx';
-import { AddPartButton } from './AddPartButton/AddPartButton.tsx';
-import { SplitParts } from './SplitParts/SplitParts.tsx';
+import { AccountField } from './AccountField.tsx';
+import { DateField } from './DateField.tsx';
+import { AddPartButton } from './AddPartButton.tsx';
+import { SplitParts } from './SplitParts.tsx';
 
-import { PaidTo } from './PaidTo/PaidTo.tsx';
-import { BigAmount } from './BigAmount/BigAmount.tsx';
-import { DirectionChoice } from './DirectionChoice/DirectionChoice.tsx';
+import { PaidTo } from './PaidTo.tsx';
+import { BigAmount } from './BigAmount.tsx';
+import { DirectionChoice } from './DirectionChoice.tsx';
 import { type Account, type Transaction } from '@budget/core';
 
 import { money } from '../../../lib/format.ts';
 
 import { Flex, Alert, Button } from 'antd';
 
-import { TextField } from '../../../components/TextField/TextField.tsx';
+import { TextField } from '../../../components/TextField.tsx';
 
 import { CategoryPicker } from '../../../components/CategoryPicker/CategoryPicker.tsx';
 
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { useHandEntryForm } from './useHandEntryForm.ts';
 
 export interface Part {

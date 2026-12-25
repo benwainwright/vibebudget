@@ -11,7 +11,8 @@ export const valueFor = <Values extends object, Key extends keyof Values>(values
 export const valueIfKnown = <Value>(values: Readonly<Partial<Record<string, Value>>>, key: string): Value | undefined =>
   Object.hasOwn(values, key) ? readValue({ values, key }) : undefined;
 
-export function required<Value>(value: Value): NonNullable<Value> {
-  if (value === undefined || value === null) throw new Error('A value that should always be there is missing');
-  return value;
-}
+const failAsMissing = (): never => {
+  throw new Error('A value that should always be there is missing');
+};
+
+export const required = <Value>(value: Value): NonNullable<Value> => value ?? failAsMissing();

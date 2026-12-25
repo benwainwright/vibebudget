@@ -7,7 +7,7 @@ export interface SortableRowProperties extends HTMLAttributes<HTMLTableRowElemen
   readonly 'data-row-key'?: string;
 }
 
-export function SortableRow(row: SortableRowProperties) {
+export function SortableRow(row: Readonly<SortableRowProperties>) {
   const { handle, ref, props } = useSortableRow(row);
   return (
     <HandleContext.Provider value={handle}>

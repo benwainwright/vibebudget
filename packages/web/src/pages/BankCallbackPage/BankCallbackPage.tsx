@@ -1,9 +1,9 @@
-import { LinkedNote } from './LinkedNote/LinkedNote.tsx';
-import { ApproveInApp } from './ApproveInApp/ApproveInApp.tsx';
+import { LinkedNote } from './LinkedNote.tsx';
+import { ApproveInApp } from './ApproveInApp.tsx';
 import { Link } from 'react-router';
 
 import { Flex, Spin, Typography, Alert } from 'antd';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { useBankCallbackPage } from './useBankCallbackPage.ts';
 
 export interface InitialStateInput {

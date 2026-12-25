@@ -83,67 +83,6 @@ export class TransactionsStore {
     private readonly repository: Repository,
   ) {}
 
-  private async withBalances(rows: readonly TransactionRow[]): Promise<Transaction[]> {
-    const [balances, transactions] = await Promise.all([
-      this.runningBalances(rows.map((row) => row.id)),
-      this.repository.splits.withSplits(rows.map((row) => toTransaction(row))),
-    ]);
-    return transactions.map((transaction) => ({ ...transaction, ...definedOnly({ balance: balances.get(transaction.id) }) }));
-  }
-
-  private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
-    if (transactionIds.length === 0) return new Map();
-    const before = sql`(select coalesce(sum(earlier.amount), 0) from ${schema.transactions} earlier
-      where earlier.account_id = ${schema.transactions.accountId} and not earlier.awaiting_bank
-      and (earlier.date, earlier.created_at, earlier.id) <= (${schema.transactions.date}, ${schema.transactions.createdAt}, ${schema.transactions.id}))`;
-    const rows = await this.database
-      .select({ id: schema.transactions.id, balance: sql<string>`${before}` })
-      .from(schema.transactions)
-      .where(inArray(schema.transactions.id, transactionIds));
-    return new Map(rows.map((row) => [row.id, Number(row.balance)]));
-  }
-
-  private uncategorised(month: Month) {
-    const { transactions, accounts } = schema;
-    const { id, accountId, date, amount, payee, memo } = transactions;
-    return this.database
-      .select({ id, accountId, date, amount, payee, memo })
-      .from(transactions)
-      .innerJoin(accounts, eq(accountId, accounts.id))
-      .where(and(eq(accounts.onBudget, true), ON_BOOKS, isNull(transactions.categoryId), like(date, `${month}-%`)))
-      .orderBy(asc(date), asc(id));
-  }
-
-  private uncategorisedPending() {
-    const { transactions, pendingTransactions, accounts } = schema;
-    const { accountId, importId, date, amount, payee, memo } = pendingTransactions;
-    const unpaired = sql`not exists (select 1 from ${transactions} typed where typed.account_id = ${accountId}
-      and typed.pending_import_id = ${importId} and typed.awaiting_bank)`;
-    return this.database
-      .select({ accountId, importId, date, amount, payee, memo })
-      .from(pendingTransactions)
-      .innerJoin(accounts, eq(accountId, accounts.id))
-      .where(and(eq(accounts.onBudget, true), isNull(pendingTransactions.categoryId), unpaired))
-      .orderBy(asc(date), asc(importId));
-  }
-
-  private latest(limit: number): Promise<TransactionRow[]> {
-    return this.database
-      .select()
-      .from(schema.transactions)
-      .where(and(ON_BOOKS, sql`${schema.transactions.categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`))
-      .orderBy(...NEWEST_FIRST)
-      .limit(limit);
-  }
-
-  private uncategorisedSince(date: IsoDate): Promise<TransactionRow[]> {
-    return this.database
-      .select()
-      .from(schema.transactions)
-      .where(and(ON_BOOKS, isNull(schema.transactions.categoryId), gte(schema.transactions.date, date)))
-      .orderBy(...NEWEST_FIRST);
-  }
-
   public async transactionRow(transactionId: string): Promise<TransactionRow> {
     const [row] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
     if (!row) throw new NotFoundError('Transaction', transactionId);
@@ -263,5 +202,66 @@ export class TransactionsStore {
     ]
       .toSorted((first, second) => second.date.localeCompare(first.date))
       .filter((item, index) => index < limit || (isPending(item) ? item.categoryId === null : stays.has(item.id)));
+  }
+
+  private async withBalances(rows: readonly TransactionRow[]): Promise<Transaction[]> {
+    const [balances, transactions] = await Promise.all([
+      this.runningBalances(rows.map((row) => row.id)),
+      this.repository.splits.withSplits(rows.map((row) => toTransaction(row))),
+    ]);
+    return transactions.map((transaction) => ({ ...transaction, ...definedOnly({ balance: balances.get(transaction.id) }) }));
+  }
+
+  private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
+    if (transactionIds.length === 0) return new Map();
+    const before = sql`(select coalesce(sum(earlier.amount), 0) from ${schema.transactions} earlier
+      where earlier.account_id = ${schema.transactions.accountId} and not earlier.awaiting_bank
+      and (earlier.date, earlier.created_at, earlier.id) <= (${schema.transactions.date}, ${schema.transactions.createdAt}, ${schema.transactions.id}))`;
+    const rows = await this.database
+      .select({ id: schema.transactions.id, balance: sql<string>`${before}` })
+      .from(schema.transactions)
+      .where(inArray(schema.transactions.id, transactionIds));
+    return new Map(rows.map((row) => [row.id, Number(row.balance)]));
+  }
+
+  private uncategorised(month: Month) {
+    const { transactions, accounts } = schema;
+    const { id, accountId, date, amount, payee, memo } = transactions;
+    return this.database
+      .select({ id, accountId, date, amount, payee, memo })
+      .from(transactions)
+      .innerJoin(accounts, eq(accountId, accounts.id))
+      .where(and(eq(accounts.onBudget, true), ON_BOOKS, isNull(transactions.categoryId), like(date, `${month}-%`)))
+      .orderBy(asc(date), asc(id));
+  }
+
+  private uncategorisedPending() {
+    const { transactions, pendingTransactions, accounts } = schema;
+    const { accountId, importId, date, amount, payee, memo } = pendingTransactions;
+    const unpaired = sql`not exists (select 1 from ${transactions} typed where typed.account_id = ${accountId}
+      and typed.pending_import_id = ${importId} and typed.awaiting_bank)`;
+    return this.database
+      .select({ accountId, importId, date, amount, payee, memo })
+      .from(pendingTransactions)
+      .innerJoin(accounts, eq(accountId, accounts.id))
+      .where(and(eq(accounts.onBudget, true), isNull(pendingTransactions.categoryId), unpaired))
+      .orderBy(asc(date), asc(importId));
+  }
+
+  private latest(limit: number): Promise<TransactionRow[]> {
+    return this.database
+      .select()
+      .from(schema.transactions)
+      .where(and(ON_BOOKS, sql`${schema.transactions.categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`))
+      .orderBy(...NEWEST_FIRST)
+      .limit(limit);
+  }
+
+  private uncategorisedSince(date: IsoDate): Promise<TransactionRow[]> {
+    return this.database
+      .select()
+      .from(schema.transactions)
+      .where(and(ON_BOOKS, isNull(schema.transactions.categoryId), gte(schema.transactions.date, date)))
+      .orderBy(...NEWEST_FIRST);
   }
 }

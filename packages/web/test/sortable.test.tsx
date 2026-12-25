@@ -8,7 +8,7 @@ import { movedBy, reordered } from '../src/components/Sortable/reorder.ts';
 import { SortableItem } from '../src/components/Sortable/SortableItem/SortableItem.tsx';
 import { SortableLane } from '../src/components/Sortable/SortableLane/SortableLane.tsx';
 import { SortableLanes } from '../src/components/Sortable/SortableLanes/SortableLanes.tsx';
-import { SortableList } from '../src/components/Sortable/SortableList/SortableList.tsx';
+import { SortableList } from '../src/components/Sortable/SortableList.tsx';
 import { SortableRow } from '../src/components/Sortable/SortableRow/SortableRow.tsx';
 
 const dnd = vi.hoisted(() => ({ current: null as Record<string, ((event: never) => void) | undefined> | null }));

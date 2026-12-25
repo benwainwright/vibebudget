@@ -5,9 +5,9 @@ const POTS_KEEP_MINUTES = 30;
 
 export const POTS_CACHE = { staleTime: POTS_KEEP_MINUTES * MS_PER_MINUTE, refetchOnWindowFocus: false } as const;
 
-export function lastPots<T>(cache: QueryClient, queryKey: readonly string[]): T | undefined {
+export function lastPots(cache: QueryClient, queryKey: readonly string[]): unknown {
   const saved = localStorage.getItem(`budget.last.${queryKey.join('.')}`);
-  return cache.getQueryData<T>(queryKey) ?? (saved ? (JSON.parse(saved) as T) : undefined);
+  return cache.getQueryData(queryKey) ?? (saved ? JSON.parse(saved) : undefined);
 }
 
 export function keepPots(queryKey: readonly string[], value: unknown) {

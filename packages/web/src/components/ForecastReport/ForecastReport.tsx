@@ -1,17 +1,17 @@
-import { Loading } from '../Loading/Loading.tsx';
-import { BalanceNote } from './BalanceNote/BalanceNote.tsx';
-import { Ledger } from './Ledger/Ledger.tsx';
+import { Loading } from '../Loading.tsx';
+import { BalanceNote } from './BalanceNote.tsx';
+import { Ledger } from './Ledger.tsx';
 
-import { MonthTable } from './MonthTable/MonthTable.tsx';
+import { MonthTable } from './MonthTable.tsx';
 
-import { LazyCharts } from './LazyCharts/LazyCharts.tsx';
-import { ForecastDates } from './ForecastDates/ForecastDates.tsx';
+import { LazyCharts } from './LazyCharts.tsx';
+import { ForecastDates } from './ForecastDates.tsx';
 
 import { type Scenario } from '@budget/core';
 
 import { Flex, Alert } from 'antd';
 
-import { Muted } from '../Muted/Muted.tsx';
+import { Muted } from '../Muted.tsx';
 
 import { BudgetBalance } from '../BudgetBalance/BudgetBalance.tsx';
 import { LowestPoint } from './LowestPoint/LowestPoint.tsx';

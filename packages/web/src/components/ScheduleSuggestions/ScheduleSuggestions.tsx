@@ -1,6 +1,6 @@
-import { SuggestionPanel } from './SuggestionPanel/SuggestionPanel.tsx';
-import { SuggestionButtons } from './SuggestionButtons/SuggestionButtons.tsx';
-import { SuggestionText } from './SuggestionText/SuggestionText.tsx';
+import { SuggestionPanel } from './SuggestionPanel.tsx';
+import { SuggestionButtons } from './SuggestionButtons.tsx';
+import { SuggestionText } from './SuggestionText.tsx';
 import type { ScheduleSuggestion } from '@budget/core';
 
 import { Flex } from 'antd';

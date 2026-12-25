@@ -20,6 +20,8 @@ const paidDatesBySchedule = (matches: ForecastInput['matches']): Map<string, Iso
 };
 
 class ForecastPlay {
+  public readonly ledger: ForecastLedger;
+  public readonly saved: Minor;
   private readonly standing: StandingBudget;
   private readonly expected: ExpectedQueue;
   private readonly putAway: PutAway;
@@ -27,9 +29,6 @@ class ForecastPlay {
   private readonly paid: Map<string, IsoDate[]>;
   private readonly spentEarly: Map<string, Minor>;
   private readonly missed = new Map<string, Minor>();
-
-  public readonly ledger: ForecastLedger;
-  public readonly saved: Minor;
 
   public constructor(
     private readonly input: ForecastInput,
@@ -45,6 +44,16 @@ class ForecastPlay {
     this.saved = this.putAway.total();
     this.spentEarly = spentAhead(budget, today);
     this.ledger = new ForecastLedger(input.opening - this.saved, () => this.putAway.total());
+  }
+
+  public playUntil(to: IsoDate): void {
+    const { today } = this.input;
+    this.shareOut(today);
+    for (let date = today; date <= to; date = addDays(date, 1)) {
+      if (date.endsWith('-01')) this.missed.clear();
+      for (let item = this.expected.takeDueOn(date); item; item = this.expected.takeDueOn(date)) this.settle(item);
+      this.ledger.closeDay(date);
+    }
   }
 
   private settle(item: Planned): void {
@@ -176,16 +185,6 @@ class ForecastPlay {
   private takeOnHand({ date, categoryId, amount }: { date: IsoDate; categoryId: string; amount: Minor }): Spent {
     const onHand = this.standing.availableOn(date, categoryId) - this.putAway.in(categoryId);
     return this.ages.spend({ categoryId, date, amount, onHand });
-  }
-
-  public playUntil(to: IsoDate): void {
-    const { today } = this.input;
-    this.shareOut(today);
-    for (let date = today; date <= to; date = addDays(date, 1)) {
-      if (date.endsWith('-01')) this.missed.clear();
-      for (let item = this.expected.takeDueOn(date); item; item = this.expected.takeDueOn(date)) this.settle(item);
-      this.ledger.closeDay(date);
-    }
   }
 }
 

@@ -1,8 +1,7 @@
 import { Alert } from 'antd';
 import { money } from '../../../lib/format.ts';
 import { type BudgetMonth, currentMonth, type Minor, type Month, formatMonth, addMonths } from '@budget/core';
-import { Link } from 'react-router';
-import { searchLink } from '../../../lib/search-link.ts';
+import { Uncategorised } from './Uncategorised.tsx';
 
 interface BudgetWarningsProperties {
   readonly month: Month;
@@ -30,18 +29,7 @@ export function BudgetWarnings({ month, budget }: BudgetWarningsProperties) {
           title={`You’ve overspent by ${money(overspent)} this month. Cover it from another category, or it comes out of Ready to Assign in ${formatMonth(addMonths(month, 1))}.`}
         />
       )}
-      {budget.uncategorised > 0 && (
-        <Alert
-          type="info"
-          title={
-            <>
-              {budget.uncategorised} transaction{budget.uncategorised === 1 ? '' : 's'} this month{' '}
-              {budget.uncategorised === 1 ? 'needs' : 'need'} a category.{' '}
-              <Link to={searchLink(`category = none and month = ${month}`)}>Categorise them</Link>
-            </>
-          }
-        />
-      )}
+      {budget.uncategorised > 0 && <Uncategorised month={month} count={budget.uncategorised} />}
     </>
   );
 }

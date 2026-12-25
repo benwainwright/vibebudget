@@ -1,5 +1,5 @@
 import { type BudgetMonth, INCOME_CATEGORY_ID } from '@budget/core';
-import type { CategoryChoice } from '../../../components/CategoryChoices/CategoryChoices.tsx';
+import type { CategoryChoice } from '../../../components/CategoryChoices.tsx';
 
 interface MovePlacesInput {
   readonly budget: BudgetMonth;

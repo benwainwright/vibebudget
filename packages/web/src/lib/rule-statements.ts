@@ -24,15 +24,22 @@ interface StatementOfInput {
   accounts: readonly Account[];
 }
 
-export function statementOf({ rule, categories, accounts }: StatementOfInput): string {
-  const set: RuleStatement['set'] = {};
-  if (rule.categoryId === TRANSFER_CATEGORY_ID && rule.transferAccountId) {
-    set.transfer = accounts.find((account) => account.id === rule.transferAccountId)?.name ?? rule.transferAccountId;
-  } else if (rule.categoryId === INCOME_CATEGORY_ID) set.category = INCOME_NAME;
-  else if (rule.categoryId !== null) set.category = categories.find((category) => category.id === rule.categoryId)?.name ?? rule.categoryId;
-  if (rule.payee !== null) set.payee = rule.payee;
-  if (rule.memo !== null) set.memo = rule.memo;
-  return formatRuleStatement({ set, where: rule.query });
+function targetOf({ rule, categories, accounts }: StatementOfInput): RuleStatement['set'] {
+  const { categoryId, transferAccountId } = rule;
+  if (transferAccountId && categoryId === TRANSFER_CATEGORY_ID) {
+    return { transfer: accounts.find((account) => account.id === transferAccountId)?.name ?? transferAccountId };
+  }
+  if (categoryId === null) return {};
+  if (categoryId === INCOME_CATEGORY_ID) return { category: INCOME_NAME };
+  return { category: categories.find((category) => category.id === categoryId)?.name ?? categoryId };
+}
+
+export function statementOf(input: StatementOfInput): string {
+  const { payee, memo, query } = input.rule;
+  return formatRuleStatement({
+    set: { ...targetOf(input), ...(payee !== null && { payee }), ...(memo !== null && { memo }) },
+    where: query,
+  });
 }
 
 interface ReadStatementInput {
@@ -42,34 +49,35 @@ interface ReadStatementInput {
   was?: Partial<Pick<RuleAction, 'categoryId' | 'transferAccountId'>> | undefined;
 }
 
-export function readStatement({
-  text,
-  categories,
-  accounts,
-  was = {},
-}: ReadStatementInput): { ok: true; rule: RuleAction } | { ok: false; message: string } {
-  const parsed = parseRuleStatement(text);
+type Target = Pick<RuleAction, 'categoryId' | 'transferAccountId'>;
+type Found = { ok: true; target: Target } | { ok: false; message: string };
+
+function findCategory(name: string, { categories, was = {} }: ReadStatementInput): Found {
+  if (isSame(name, INCOME_NAME)) return { ok: true, target: { categoryId: INCOME_CATEGORY_ID, transferAccountId: null } };
+  const found = ownFirst(categories, was.categoryId).find((category) => isSame(category.name, name));
+  return found
+    ? { ok: true, target: { categoryId: found.id, transferAccountId: null } }
+    : { ok: false, message: `There’s no category called ${name}` };
+}
+
+function findAccount(name: string, { accounts, was = {} }: ReadStatementInput): Found {
+  const found = ownFirst(accounts, was.transferAccountId).find((account) => !account.closed && isSame(account.name, name));
+  return found
+    ? { ok: true, target: { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: found.id } }
+    : { ok: false, message: `There’s no open account called ${name}` };
+}
+
+function findTarget({ category, transfer }: RuleStatement['set'], input: ReadStatementInput): Found {
+  const inCategory: Found =
+    category === undefined ? { ok: true, target: { categoryId: null, transferAccountId: null } } : findCategory(category, input);
+  return transfer === undefined || !inCategory.ok ? inCategory : findAccount(transfer, input);
+}
+
+export function readStatement(input: ReadStatementInput): { ok: true; rule: RuleAction } | { ok: false; message: string } {
+  const parsed = parseRuleStatement(input.text);
   if (!parsed.ok) return { ok: false, message: parsed.error.message };
   const { set, where } = parsed.statement;
-  let categoryId: string | null = null;
-  let transferAccountId: string | null = null;
-  if (set.category !== undefined) {
-    const found = isSame(set.category, INCOME_NAME)
-      ? INCOME_CATEGORY_ID
-      : ownFirst(categories, was.categoryId).find((category) => isSame(category.name, set.category as string))?.id;
-    if (found === undefined) return { ok: false, message: `There’s no category called ${set.category}` };
-    categoryId = found;
-  }
-  if (set.transfer !== undefined) {
-    const found = ownFirst(accounts, was.transferAccountId).find(
-      (account) => !account.closed && isSame(account.name, set.transfer as string),
-    );
-    if (found === undefined) return { ok: false, message: `There’s no open account called ${set.transfer}` };
-    categoryId = TRANSFER_CATEGORY_ID;
-    transferAccountId = found.id;
-  }
-  return {
-    ok: true,
-    rule: { query: where, categoryId, transferAccountId, payee: set.payee?.trim() || null, memo: set.memo?.trim() ?? null },
-  };
+  const found = findTarget(set, input);
+  const rest = { payee: set.payee?.trim() || null, memo: set.memo?.trim() ?? null };
+  return found.ok ? { ok: true, rule: { query: where, ...found.target, ...rest } } : found;
 }

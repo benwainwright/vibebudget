@@ -27,6 +27,14 @@ export class QueryParser {
     this.reader = new TokenReader(text);
   }
 
+  public readQuery(): { query: QueryNode | null; order?: QueryOrder } {
+    const query = this.reader.tokens.length === 0 || this.isOrderNext() ? null : this.readOr();
+    const order = this.isOrderNext() ? this.readOrder() : undefined;
+    const extra = this.reader.peek();
+    if (extra) this.reader.fail(extra.kind === 'close' ? 'Didn’t expect ) without its (' : `Didn’t expect ${extra.text}`);
+    return { query, ...(order && { order }) };
+  }
+
   private isOrderNext(): boolean {
     return this.reader.isNext('order') && isKeyword(this.reader.remaining()[1], 'by');
   }
@@ -149,13 +157,5 @@ export class QueryParser {
     const isDescending = this.reader.isNext('desc');
     if (isDescending || this.reader.isNext('asc')) this.reader.skip();
     return { field: name, direction: isDescending ? 'desc' : 'asc' };
-  }
-
-  public readQuery(): { query: QueryNode | null; order?: QueryOrder } {
-    const query = this.reader.tokens.length === 0 || this.isOrderNext() ? null : this.readOr();
-    const order = this.isOrderNext() ? this.readOrder() : undefined;
-    const extra = this.reader.peek();
-    if (extra) this.reader.fail(extra.kind === 'close' ? 'Didn’t expect ) without its (' : `Didn’t expect ${extra.text}`);
-    return { query, ...(order && { order }) };
   }
 }

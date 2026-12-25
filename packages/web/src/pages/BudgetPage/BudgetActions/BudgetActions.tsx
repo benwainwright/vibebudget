@@ -2,7 +2,7 @@ import type { Month } from '@budget/core';
 import { Flex } from 'antd';
 import { Link } from 'react-router';
 import { ConfirmPanel } from '../../../components/ConfirmPanel/ConfirmPanel.tsx';
-import { FundingButtons } from '../FundingButtons/FundingButtons.tsx';
+import { FundingButtons } from '../FundingButtons.tsx';
 import { useBudgetActions } from './useBudgetActions.ts';
 
 interface BudgetActionsProperties {

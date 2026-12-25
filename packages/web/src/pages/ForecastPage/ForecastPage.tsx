@@ -1,10 +1,10 @@
-import { ScenarioButtons } from './ScenarioButtons/ScenarioButtons.tsx';
-import { ScenarioChoice } from './ScenarioChoice/ScenarioChoice.tsx';
-import { Loading } from '../../components/Loading/Loading.tsx';
+import { ScenarioButtons } from './ScenarioButtons.tsx';
+import { ScenarioChoice } from './ScenarioChoice.tsx';
+import { Loading } from '../../components/Loading.tsx';
 import { Flex, Alert } from 'antd';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 
-import { Muted } from '../../components/Muted/Muted.tsx';
+import { Muted } from '../../components/Muted.tsx';
 import { ForecastReport } from '../../components/ForecastReport/ForecastReport.tsx';
 import { ScenarioPanel } from './ScenarioPanel/ScenarioPanel.tsx';
 import { useForecastPage } from './useForecastPage.ts';

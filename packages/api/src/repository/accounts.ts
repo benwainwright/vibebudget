@@ -36,23 +36,6 @@ export class AccountsStore {
     private readonly repository: Repository,
   ) {}
 
-  private async forgetTransfersTo(accountId: string): Promise<void> {
-    const { transactions, pendingTransactions, transactionSplits } = schema;
-    await this.database
-      .update(transactions)
-      .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
-      .where(eq(transactions.transferAccountId, accountId));
-    await this.database
-      .update(pendingTransactions)
-      .set({ categoryId: null, chosen: false, transferAccountId: null })
-      .where(eq(pendingTransactions.transferAccountId, accountId));
-    const split = await this.database
-      .selectDistinct({ id: transactionSplits.transactionId })
-      .from(transactionSplits)
-      .where(eq(transactionSplits.transferAccountId, accountId));
-    for (const row of split) await this.repository.splits.undoSplit(row.id);
-  }
-
   public async listAccounts(): Promise<Account[]> {
     const rows = await this.database
       .select({
@@ -165,5 +148,22 @@ export class AccountsStore {
       });
     }
     return this.getAccount(accountId);
+  }
+
+  private async forgetTransfersTo(accountId: string): Promise<void> {
+    const { transactions, pendingTransactions, transactionSplits } = schema;
+    await this.database
+      .update(transactions)
+      .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
+      .where(eq(transactions.transferAccountId, accountId));
+    await this.database
+      .update(pendingTransactions)
+      .set({ categoryId: null, chosen: false, transferAccountId: null })
+      .where(eq(pendingTransactions.transferAccountId, accountId));
+    const split = await this.database
+      .selectDistinct({ id: transactionSplits.transactionId })
+      .from(transactionSplits)
+      .where(eq(transactionSplits.transferAccountId, accountId));
+    for (const row of split) await this.repository.splits.undoSplit(row.id);
   }
 }

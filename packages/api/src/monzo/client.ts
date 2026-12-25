@@ -35,40 +35,6 @@ export class MonzoClient {
     this.fetch = config.fetch ?? fetch.bind(globalThis);
   }
 
-  private async send<T>(path: string, init: RequestInit): Promise<T> {
-    const response = await this.fetch(`${this.apiUrl}${path}`, init);
-    if (!response.ok) throw new MonzoError(response.status, await response.text());
-    return (await response.json()) as T;
-  }
-
-  private token(form: Record<string, string>): Promise<MonzoTokenResponse> {
-    return this.send('/oauth2/token', {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-      body: new URLSearchParams({ client_id: this.config.clientId, client_secret: this.config.clientSecret, ...form }).toString(),
-    });
-  }
-
-  private get<T>({ accessToken, path, query }: { accessToken: string; path: string; query: URLSearchParams }): Promise<T> {
-    return this.send(`${path}?${String(query)}`, {
-      method: 'GET',
-      headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
-    });
-  }
-
-  private async transactionsBetween({ accessToken, accountId, since, before }: TransactionsInput & { before: string }) {
-    const transactions: MonzoTransaction[] = [];
-    let cursor: string | undefined = since;
-    while (cursor !== undefined) {
-      const query: URLSearchParams = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
-      query.append('expand[]', 'merchant');
-      const { transactions: page }: TransactionsPage = await this.get<TransactionsPage>({ accessToken, path: '/transactions', query });
-      transactions.push(...page);
-      cursor = page.length < PAGE_SIZE ? undefined : page.at(-1)?.id;
-    }
-    return transactions;
-  }
-
   public authorizeUrl(input: { redirectUri: string; state: string }): string {
     const url = new URL(this.authUrl);
     url.searchParams.set('client_id', this.config.clientId);
@@ -162,6 +128,40 @@ export class MonzoClient {
     for (let start = Date.parse(since); start < end; start += WINDOW_MS) {
       const before = new Date(Math.min(start + WINDOW_MS, end)).toISOString();
       transactions.push(...(await this.transactionsBetween({ accessToken, accountId, since: new Date(start).toISOString(), before })));
+    }
+    return transactions;
+  }
+
+  private async send<T>(path: string, init: RequestInit): Promise<T> {
+    const response = await this.fetch(`${this.apiUrl}${path}`, init);
+    if (!response.ok) throw new MonzoError(response.status, await response.text());
+    return (await response.json()) as T;
+  }
+
+  private token(form: Record<string, string>): Promise<MonzoTokenResponse> {
+    return this.send('/oauth2/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: new URLSearchParams({ client_id: this.config.clientId, client_secret: this.config.clientSecret, ...form }).toString(),
+    });
+  }
+
+  private get<T>({ accessToken, path, query }: { accessToken: string; path: string; query: URLSearchParams }): Promise<T> {
+    return this.send(`${path}?${String(query)}`, {
+      method: 'GET',
+      headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
+    });
+  }
+
+  private async transactionsBetween({ accessToken, accountId, since, before }: TransactionsInput & { before: string }) {
+    const transactions: MonzoTransaction[] = [];
+    let cursor: string | undefined = since;
+    while (cursor !== undefined) {
+      const query: URLSearchParams = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
+      query.append('expand[]', 'merchant');
+      const { transactions: page }: TransactionsPage = await this.get<TransactionsPage>({ accessToken, path: '/transactions', query });
+      transactions.push(...page);
+      cursor = page.length < PAGE_SIZE ? undefined : page.at(-1)?.id;
     }
     return transactions;
   }

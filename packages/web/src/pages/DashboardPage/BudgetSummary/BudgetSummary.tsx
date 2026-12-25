@@ -1,6 +1,6 @@
 import { Alert, Button, Flex, Skeleton } from 'antd';
-import { Muted } from '../../../components/Muted/Muted.tsx';
-import { SummaryLine } from './SummaryLine/SummaryLine.tsx';
+import { Muted } from '../../../components/Muted.tsx';
+import { SummaryLine } from './SummaryLine.tsx';
 import { useBudgetSummary } from './useBudgetSummary.ts';
 
 export interface BudgetSummaryProperties {

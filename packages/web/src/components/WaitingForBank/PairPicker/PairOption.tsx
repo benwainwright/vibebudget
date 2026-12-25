@@ -1,0 +1,25 @@
+import { Flex } from 'antd';
+import type { ReactNode } from 'react';
+import { Amount } from '../../Amount.tsx';
+import { Muted } from '../../Muted.tsx';
+
+interface PairOptionProperties {
+  readonly name: ReactNode;
+  readonly detail: ReactNode;
+  readonly amount: number;
+  readonly testId: string;
+  readonly disabled?: boolean;
+  readonly onChoose: () => void;
+}
+
+export function PairOption({ name, detail, amount, testId, disabled = false, onChoose }: PairOptionProperties) {
+  return (
+    <button type="button" role="listitem" className="picker-option" disabled={disabled} onClick={onChoose} data-testid={testId}>
+      <Flex vertical gap={0}>
+        <span>{name}</span>
+        <Muted small>{detail}</Muted>
+      </Flex>
+      <Amount value={amount} />
+    </button>
+  );
+}

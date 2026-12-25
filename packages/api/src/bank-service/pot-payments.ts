@@ -48,33 +48,6 @@ export class PotPaymentsImport {
     this.now = now;
   }
 
-  private async bankAccounts(): Promise<Partial<Record<string, string>>> {
-    return (await this.repository.settings.getSetting<Record<string, string>>(POT_BANK_ACCOUNTS_KEY)) ?? {};
-  }
-
-  private async read({ potPaymentsRequest: { account, oldestPending, quick }, pot, potAccountId }: ReadInput) {
-    const oldest = this.now().getTime() - POT_HISTORY_DAYS * MS_PER_DAY;
-    const from = quick ? Date.parse(quickSyncFrom(account.lastSyncedAt as string, oldestPending.get(pot.id))) : 0;
-    const since = new Date(Math.max(oldest, Date.parse(pot.createdAt), from)).toISOString();
-    const monzo = this.linked.require();
-    const payments = await this.linked.ask(account.bankLinkId, () =>
-      monzo.potPayments({ pot: { id: pot.potId, potAccountId }, since, linkId: account.bankLinkId }),
-    );
-    return { pot, payments };
-  }
-
-  private async record(pot: PotAccountRow, { settled, pending }: PotPayments): Promise<PotOutcome> {
-    const chosen = await this.repository.pending.pendingChoices(pot.id);
-    const automated = await this.automation.forImport(pot.id, settled);
-    const booked = automated.map((payment) => ({ ...payment, ...chosen.get(payment.importId) }));
-    const added = await this.repository.imports.importSpending(pot.id, booked);
-    await this.repository.pending.replacePending(pot.id, await this.automation.forImport(pot.id, pending));
-    const pendingIds = pending.map((payment) => payment.importId);
-    const inLedger = await this.repository.imports.knownImports(pot.id, pendingIds);
-    const waiting = pending.filter((payment) => !inLedger.has(payment.importId));
-    return { imported: added.length, owed: sum(waiting.map((payment) => payment.amount)) };
-  }
-
   public async rememberBankAccounts(fetched: readonly ImportedTransaction[]): Promise<void> {
     const known = await this.bankAccounts();
     const found = Object.fromEntries(
@@ -101,5 +74,32 @@ export class PotPaymentsImport {
       owed.set(pot.potId, outcome.owed);
     }
     return { imported, owed };
+  }
+
+  private async bankAccounts(): Promise<Partial<Record<string, string>>> {
+    return (await this.repository.settings.getSetting<Record<string, string>>(POT_BANK_ACCOUNTS_KEY)) ?? {};
+  }
+
+  private async read({ potPaymentsRequest: { account, oldestPending, quick }, pot, potAccountId }: ReadInput) {
+    const oldest = this.now().getTime() - POT_HISTORY_DAYS * MS_PER_DAY;
+    const from = quick ? Date.parse(quickSyncFrom(account.lastSyncedAt as string, oldestPending.get(pot.id))) : 0;
+    const since = new Date(Math.max(oldest, Date.parse(pot.createdAt), from)).toISOString();
+    const monzo = this.linked.require();
+    const payments = await this.linked.ask(account.bankLinkId, () =>
+      monzo.potPayments({ pot: { id: pot.potId, potAccountId }, since, linkId: account.bankLinkId }),
+    );
+    return { pot, payments };
+  }
+
+  private async record(pot: PotAccountRow, { settled, pending }: PotPayments): Promise<PotOutcome> {
+    const chosen = await this.repository.pending.pendingChoices(pot.id);
+    const automated = await this.automation.forImport(pot.id, settled);
+    const booked = automated.map((payment) => ({ ...payment, ...chosen.get(payment.importId) }));
+    const added = await this.repository.imports.importSpending(pot.id, booked);
+    await this.repository.pending.replacePending(pot.id, await this.automation.forImport(pot.id, pending));
+    const pendingIds = pending.map((payment) => payment.importId);
+    const inLedger = await this.repository.imports.knownImports(pot.id, pendingIds);
+    const waiting = pending.filter((payment) => !inLedger.has(payment.importId));
+    return { imported: added.length, owed: sum(waiting.map((payment) => payment.amount)) };
   }
 }

@@ -9,9 +9,9 @@ interface SortableLaneProperties {
 }
 
 export function SortableLane({ id, children }: SortableLaneProperties) {
-  const { lanes, step } = useSortableLane();
+  const { items, step } = useSortableLane(id);
   return (
-    <SortableContext items={lanes.find((lane) => lane.id === id)!.items} strategy={verticalListSortingStrategy}>
+    <SortableContext items={items} strategy={verticalListSortingStrategy}>
       <ListContext.Provider value={{ step }}>{children}</ListContext.Provider>
     </SortableContext>
   );

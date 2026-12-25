@@ -9,11 +9,6 @@ export class LinkedMonzo {
     public readonly monzo: MonzoProvider | null,
   ) {}
 
-  private async find(accountId: string): Promise<LinkedAccount | undefined> {
-    const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
-    return linkedAccounts.find((candidate) => candidate.id === accountId);
-  }
-
   public require(): MonzoProvider {
     if (!this.monzo) {
       throw new BadRequestError('Syncing with Monzo is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.');
@@ -44,5 +39,10 @@ export class LinkedMonzo {
       if (error instanceof ReconnectRequiredError) await this.repository.bankLinks.updateBankLink(linkId, { status: 'expired' });
       throw error;
     }
+  }
+
+  private async find(accountId: string): Promise<LinkedAccount | undefined> {
+    const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
+    return linkedAccounts.find((candidate) => candidate.id === accountId);
   }
 }

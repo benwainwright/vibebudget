@@ -24,27 +24,6 @@ export class TransfersStore {
     private readonly repository: Repository,
   ) {}
 
-  private async importedSide({ row, amount, toAccountId }: ImportedSideInput): Promise<TransactionRow | undefined> {
-    const { transactions, accounts } = schema;
-    const earliest = addDays(row.date, -TRANSFER_MATCH_DAYS);
-    const latest = addDays(row.date, TRANSFER_MATCH_DAYS);
-    const candidates = await this.database
-      .select()
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.accountId, toAccountId),
-          ON_BOOKS,
-          eq(transactions.amount, -amount),
-          isNull(transactions.transferId),
-          sql`(${transactions.potId} is null or ${transactions.potId} is distinct from (select ${accounts.externalId} from ${accounts} where ${accounts.id} = ${toAccountId}))`,
-          sql`(${transactions.categoryId} is null or ${transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
-          between(transactions.date, earliest, latest),
-        ),
-      );
-    return candidates.toSorted((first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date))[0];
-  }
-
   public async transferCategory(accountId: string): Promise<string> {
     const [account] = await this.database
       .select({ spentOn: schema.accounts.spentOn })
@@ -120,5 +99,26 @@ export class TransfersStore {
 
   public async spentInPot({ transferAccountId }: TransactionRow): Promise<boolean> {
     return transferAccountId !== null && (await this.transferCategory(transferAccountId)) !== TRANSFER_CATEGORY_ID;
+  }
+
+  private async importedSide({ row, amount, toAccountId }: ImportedSideInput): Promise<TransactionRow | undefined> {
+    const { transactions, accounts } = schema;
+    const earliest = addDays(row.date, -TRANSFER_MATCH_DAYS);
+    const latest = addDays(row.date, TRANSFER_MATCH_DAYS);
+    const candidates = await this.database
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.accountId, toAccountId),
+          ON_BOOKS,
+          eq(transactions.amount, -amount),
+          isNull(transactions.transferId),
+          sql`(${transactions.potId} is null or ${transactions.potId} is distinct from (select ${accounts.externalId} from ${accounts} where ${accounts.id} = ${toAccountId}))`,
+          sql`(${transactions.categoryId} is null or ${transactions.categoryId} = ${TRANSFER_CATEGORY_ID})`,
+          between(transactions.date, earliest, latest),
+        ),
+      );
+    return candidates.toSorted((first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date))[0];
   }
 }

@@ -1,17 +1,17 @@
-import { RealIncome } from './RealIncome/RealIncome.tsx';
-import { AddIncome } from './AddIncome/AddIncome.tsx';
+import { RealIncome } from './RealIncome.tsx';
+import { AddIncome } from './AddIncome.tsx';
 import type { Change } from '../ScenarioCell/ScenarioCell.tsx';
 import { type RecurringTransaction, restoreSchedule, scenarioId, removePayment } from '@budget/core';
 
 import { nextIn } from '../scenario/next-in.ts';
 import { Flex } from 'antd';
-import { CardTitle } from '../../../components/CardTitle/CardTitle.tsx';
+import { CardTitle } from '../../../components/CardTitle.tsx';
 
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 import { Income } from './Income/Income.tsx';
 import { frequencyLabel } from '../../../lib/labels.ts';
 import { formatDate } from '../../../lib/format.ts';
-import { PaymentPanel } from '../PaymentPanel/PaymentPanel.tsx';
+import { PaymentPanel } from '../PaymentPanel.tsx';
 import { useScenarioIncome } from './useScenarioIncome.ts';
 
 export interface ScenarioIncomeProperties extends Change {

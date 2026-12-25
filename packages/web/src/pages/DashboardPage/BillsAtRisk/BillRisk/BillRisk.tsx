@@ -1,9 +1,9 @@
 import type { Dashboard } from '@budget/core';
 import { Flex } from 'antd';
-import { Muted } from '../../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../../components/Muted.tsx';
 import { money } from '../../../../lib/format.ts';
-import { BillPayment } from './BillPayment/BillPayment.tsx';
-import { RiskHeading } from './RiskHeading/RiskHeading.tsx';
+import { BillPayment } from './BillPayment.tsx';
+import { RiskHeading } from './RiskHeading.tsx';
 
 export interface BillRiskProperties {
   readonly risk: Dashboard['billsAtRisk'][number];

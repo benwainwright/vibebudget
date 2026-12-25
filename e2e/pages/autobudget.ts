@@ -2,12 +2,16 @@ import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class AutoBudgetPage extends Component {
-  public async goto() {
-    await this.page.goto('/history?show=auto');
-  }
-
   public get ranNotice(): Locator {
     return this.page.getByRole('alert').filter({ hasText: /^Auto budget/ });
+  }
+
+  public get runs(): Locator {
+    return this.page.locator('button.history-row');
+  }
+
+  public async goto() {
+    await this.page.goto('/history?show=auto');
   }
 
   public async seeWhatItDid() {
@@ -20,9 +24,5 @@ export class AutoBudgetPage extends Component {
 
   public step(title: string | RegExp): Locator {
     return this.page.getByRole('region', { name: title });
-  }
-
-  public get runs(): Locator {
-    return this.page.locator('button.history-row');
   }
 }

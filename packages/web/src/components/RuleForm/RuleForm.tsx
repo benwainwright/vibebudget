@@ -1,25 +1,15 @@
-import { SaveButtons } from './SaveButtons/SaveButtons.tsx';
+import { SaveButtons } from './SaveButtons.tsx';
 import { type Rule } from '@budget/core';
 import type { RuleStart } from './types.ts';
 
 import { isSettingCategory } from '../../pages/RulesPage/apply-rules.ts';
 
 import { Flex } from 'antd';
-import { TextField } from '../TextField/TextField.tsx';
+import { TextField } from '../TextField.tsx';
 import { QueryEditor } from '../QueryEditor/QueryEditor.tsx';
-import { SwitchField } from '../SwitchField/SwitchField.tsx';
+import { SwitchField } from '../SwitchField.tsx';
 
 import { useRuleForm } from './useRuleForm.ts';
-
-export interface RuleFields {
-  name: string;
-  query: string;
-  categoryId: string | null;
-  transferAccountId: string | null;
-  payee: string | null;
-  memo: string | null;
-  enabled: boolean;
-}
 
 export interface RuleFormProperties {
   readonly rule: Rule | null;

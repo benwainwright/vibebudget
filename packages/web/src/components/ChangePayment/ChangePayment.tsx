@@ -1,4 +1,4 @@
-import { ChangePanel } from './ChangePanel/ChangePanel.tsx';
+import { ChangePanel } from './ChangePanel.tsx';
 import { EditOutlined } from '@ant-design/icons';
 import type { ExpectedPayment } from '@budget/core';
 import type { ReactNode } from 'react';

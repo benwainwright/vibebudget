@@ -52,65 +52,6 @@ export class TransactionEditsStore {
     private readonly repository: Repository,
   ) {}
 
-  private async requireCanChange(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
-    const { categoryId, transferAccountId, amount } = changes;
-    if (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId && current.transferAccountId === null) {
-      throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
-    }
-    if (transferAccountId) {
-      requireOnBooks(current);
-      await this.repository.accounts.requireTransferAccount(current.accountId, transferAccountId);
-    }
-    const isChangesAmount = amount !== undefined && amount !== current.amount;
-    if (isChangesAmount && current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
-      throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
-    }
-  }
-
-  private async save(transactionId: string, fields: PossiblyUndefined<TransactionRow>): Promise<void> {
-    if (Object.keys(fields).length === 0) return;
-    await this.database.update(schema.transactions).set(definedOnly(fields)).where(eq(schema.transactions.id, transactionId));
-  }
-
-  private async moveSplitTransfers(transactionId: string, date: IsoDate): Promise<void> {
-    await this.database
-      .update(schema.transactions)
-      .set({ date })
-      .where(and(eq(schema.transactions.transferId, transactionId), eq(schema.transactions.madeForTransfer, true)));
-  }
-
-  private async updateOtherSide(
-    current: TransactionRow,
-    { amount, date }: { amount?: Minor | undefined; date?: IsoDate | undefined },
-  ): Promise<void> {
-    if (current.transferId === null || (amount === undefined && date === undefined)) return;
-    await this.database
-      .update(schema.transactions)
-      .set({ amount: -(amount ?? current.amount), date: date ?? current.date })
-      .where(
-        and(
-          eq(schema.transactions.id, current.transferId),
-          eq(schema.transactions.source, 'manual'),
-          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
-        ),
-      );
-  }
-
-  private async eachOf(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
-    const result: BulkResult = { changed: 0, skipped: [] };
-    const wanted = new Set(ids);
-    for (const transactionId of wanted) {
-      try {
-        await change(transactionId);
-        result.changed++;
-      } catch (error) {
-        if (!(error instanceof BadRequestError || error instanceof NotFoundError)) throw error;
-        result.skipped.push({ id: transactionId, reason: error.message });
-      }
-    }
-    return result;
-  }
-
   public async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
     const { transferAccountId, ...fields } = input;
     await this.repository.accounts.getAccount(fields.accountId);
@@ -181,5 +122,64 @@ export class TransactionEditsStore {
       )
       .returning({ id: schema.transactions.id });
     return deleted.length;
+  }
+
+  private async requireCanChange(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
+    const { categoryId, transferAccountId, amount } = changes;
+    if (categoryId === TRANSFER_CATEGORY_ID && !transferAccountId && current.transferAccountId === null) {
+      throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
+    }
+    if (transferAccountId) {
+      requireOnBooks(current);
+      await this.repository.accounts.requireTransferAccount(current.accountId, transferAccountId);
+    }
+    const isChangesAmount = amount !== undefined && amount !== current.amount;
+    if (isChangesAmount && current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
+      throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
+    }
+  }
+
+  private async save(transactionId: string, fields: PossiblyUndefined<TransactionRow>): Promise<void> {
+    if (Object.keys(fields).length === 0) return;
+    await this.database.update(schema.transactions).set(definedOnly(fields)).where(eq(schema.transactions.id, transactionId));
+  }
+
+  private async moveSplitTransfers(transactionId: string, date: IsoDate): Promise<void> {
+    await this.database
+      .update(schema.transactions)
+      .set({ date })
+      .where(and(eq(schema.transactions.transferId, transactionId), eq(schema.transactions.madeForTransfer, true)));
+  }
+
+  private async updateOtherSide(
+    current: TransactionRow,
+    { amount, date }: { amount?: Minor | undefined; date?: IsoDate | undefined },
+  ): Promise<void> {
+    if (current.transferId === null || (amount === undefined && date === undefined)) return;
+    await this.database
+      .update(schema.transactions)
+      .set({ amount: -(amount ?? current.amount), date: date ?? current.date })
+      .where(
+        and(
+          eq(schema.transactions.id, current.transferId),
+          eq(schema.transactions.source, 'manual'),
+          sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
+        ),
+      );
+  }
+
+  private async eachOf(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
+    const result: BulkResult = { changed: 0, skipped: [] };
+    const wanted = new Set(ids);
+    for (const transactionId of wanted) {
+      try {
+        await change(transactionId);
+        result.changed++;
+      } catch (error) {
+        if (!(error instanceof BadRequestError || error instanceof NotFoundError)) throw error;
+        result.skipped.push({ id: transactionId, reason: error.message });
+      }
+    }
+    return result;
   }
 }

@@ -1,8 +1,8 @@
-import { PotMoves } from './PotMoves/PotMoves.tsx';
-import { StepSection } from './StepSection/StepSection.tsx';
+import { PotMoves } from './PotMoves.tsx';
+import { StepSection } from './StepSection.tsx';
 
 import type { AutoBudgetRunRecord } from '../../auto-budget/useAutoBudgetRuns.ts';
-import { Muted } from '../Muted/Muted.tsx';
+import { Muted } from '../Muted.tsx';
 import { Alert, Flex, Typography } from 'antd';
 import { summary, periodsText } from '../../auto-budget/run-text.ts';
 import { sections } from '../../auto-budget/sections.ts';

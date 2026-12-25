@@ -9,8 +9,7 @@ export function useLoginPage({ onSignedIn }: LoginPageProperties) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const submit = async (event: SubmitEvent) => {
-    event.preventDefault();
+  const signIn = async () => {
     setBusy(true);
     setError(null);
     try {
@@ -21,6 +20,10 @@ export function useLoginPage({ onSignedIn }: LoginPageProperties) {
       setError((error_ as Error).message);
       setBusy(false);
     }
+  };
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    void signIn();
   };
   return { name, setName, password, setPassword, error, busy, submit };
 }

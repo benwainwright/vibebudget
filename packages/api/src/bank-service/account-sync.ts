@@ -80,6 +80,28 @@ export class AccountSync {
     this.now = now;
   }
 
+  public async sync(accountId: string, options: SyncOptions): Promise<SyncResult> {
+    const plan = await this.plan(accountId, options);
+    const { account, pots, firstSync, dateFrom } = plan;
+    const monzo = this.linked.require();
+    const reading = await this.linked.ask(account.bankLinkId, () =>
+      monzo.read({ accountId: account.externalId, dateFrom, linkId: account.bankLinkId }),
+    );
+    const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
+    const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
+    const added = new Set(await this.repository.imports.importNew(accountId, booked));
+    if (dateFrom)
+      await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance: reading.balance } });
+    const balance = reading.balance + (await this.alreadyBooked(accountId, reading.pending));
+    await this.repository.pending.replacePending(accountId, await this.automation.forImport(accountId, reading.pending));
+    await this.potPayments.rememberBankAccounts(reading.transactions);
+    const paid = await this.potPayments.import({ ...plan, pots: plan.known });
+    await this.balancePots({ syncPlan: plan, potAccounts, bankBalance: reading.balance });
+    await this.markSynced({ syncPlan: plan, potAccounts, balance, owed: paid.owed });
+    const income = firstSync ? [] : await incomeIn({ repository: this.repository, booked, added });
+    return { accountId, imported: added.size + paid.imported, ...incomeResult(income) };
+  }
+
   private async plan(accountId: string, { full = false }: SyncOptions): Promise<SyncPlan> {
     const account = await this.linked.account(accountId);
     const monzo = this.linked.require();
@@ -171,27 +193,5 @@ export class AccountSync {
         bankBalance: potBalance,
       });
     }
-  }
-
-  public async sync(accountId: string, options: SyncOptions): Promise<SyncResult> {
-    const plan = await this.plan(accountId, options);
-    const { account, pots, firstSync, dateFrom } = plan;
-    const monzo = this.linked.require();
-    const reading = await this.linked.ask(account.bankLinkId, () =>
-      monzo.read({ accountId: account.externalId, dateFrom, linkId: account.bankLinkId }),
-    );
-    const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
-    const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
-    const added = new Set(await this.repository.imports.importNew(accountId, booked));
-    if (dateFrom)
-      await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance: reading.balance } });
-    const balance = reading.balance + (await this.alreadyBooked(accountId, reading.pending));
-    await this.repository.pending.replacePending(accountId, await this.automation.forImport(accountId, reading.pending));
-    await this.potPayments.rememberBankAccounts(reading.transactions);
-    const paid = await this.potPayments.import({ ...plan, pots: plan.known });
-    await this.balancePots({ syncPlan: plan, potAccounts, bankBalance: reading.balance });
-    await this.markSynced({ syncPlan: plan, potAccounts, balance, owed: paid.owed });
-    const income = firstSync ? [] : await incomeIn({ repository: this.repository, booked, added });
-    return { accountId, imported: added.size + paid.imported, ...incomeResult(income) };
   }
 }

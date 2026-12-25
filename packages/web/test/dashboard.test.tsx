@@ -28,7 +28,7 @@ const suggestion = ({ name, lastDate, extra = {} }: { name: string; lastDate: st
   ...extra,
 });
 
-const upcoming = (payment: { date: string; amount: number | null; [field: string]: unknown }) => ({
+const upcoming = (payment: { [field: string]: unknown; date: string; amount: number | null }) => ({
   ...payment,
   due: payment.date,
   splits: [],

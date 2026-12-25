@@ -1,6 +1,6 @@
 import { SlideIn } from '../SlideIn/SlideIn.tsx';
 import { Flex, Alert, Spin } from 'antd';
-import { Muted } from '../Muted/Muted.tsx';
+import { Muted } from '../Muted.tsx';
 import { ScheduleSuggestions } from '../ScheduleSuggestions/ScheduleSuggestions.tsx';
 import { useFindSchedules } from './useFindSchedules.ts';
 
@@ -26,13 +26,9 @@ export function FindSchedules({ onClosed }: FindSchedulesProperties) {
           stopped and have no schedule yet.
         </Muted>
         {suggestions.error && <Alert type="error" title={suggestions.error.message} />}
-        {suggestions.isPending ? (
-          <Spin />
-        ) : suggestions.data?.length === 0 ? (
-          <Muted>Nothing new found. Every repeating payment has a schedule.</Muted>
-        ) : (
-          suggestions.data && <ScheduleSuggestions suggestions={suggestions.data} />
-        )}
+        {suggestions.isPending && <Spin />}
+        {suggestions.data?.length === 0 && <Muted>Nothing new found. Every repeating payment has a schedule.</Muted>}
+        {suggestions.data && suggestions.data.length > 0 && <ScheduleSuggestions suggestions={suggestions.data} />}
       </Flex>
     </SlideIn>
   );

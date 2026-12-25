@@ -1,4 +1,4 @@
-import { type FieldProperties, Field } from '../Field/Field.tsx';
+import { type FieldProperties, Field } from '../Field.tsx';
 
 import { InputNumber } from 'antd';
 import { definedOnly } from '@budget/core';

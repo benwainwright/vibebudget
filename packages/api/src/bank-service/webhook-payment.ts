@@ -17,17 +17,6 @@ export class WebhookPayments {
     private readonly automation: Automation,
   ) {}
 
-  private async categorise(accountId: string, payment: ImportedTransaction): Promise<ImportedTransaction | undefined> {
-    if (!payment.potTransfer) {
-      const [automated] = await this.automation.forImport(accountId, [payment]);
-      return automated;
-    }
-    const potAccounts = await this.repository.pots.potAccounts(accountId);
-    const pot = potAccounts.get(payment.potId as string);
-    const pots = new Map(pot ? [[pot.potId, { accountId: pot.id, name: pot.name }]] : []);
-    return potMoves({ fetched: [payment], pots })[0];
-  }
-
   public async record({ accountId, payment, settled }: RecordInput): Promise<SyncResult | null> {
     const categorised = await this.categorise(accountId, payment);
     if (!categorised) return null;
@@ -41,5 +30,16 @@ export class WebhookPayments {
     const added = new Set(await this.repository.imports.importNew(accountId, booked));
     await this.repository.pending.removePending(accountId, payment.importId);
     return { accountId, imported: added.size, ...incomeResult(await incomeIn({ repository: this.repository, booked, added })) };
+  }
+
+  private async categorise(accountId: string, payment: ImportedTransaction): Promise<ImportedTransaction | undefined> {
+    if (!payment.potTransfer) {
+      const [automated] = await this.automation.forImport(accountId, [payment]);
+      return automated;
+    }
+    const potAccounts = await this.repository.pots.potAccounts(accountId);
+    const pot = potAccounts.get(payment.potId as string);
+    const pots = new Map(pot ? [[pot.potId, { accountId: pot.id, name: pot.name }]] : []);
+    return potMoves({ fetched: [payment], pots })[0];
   }
 }

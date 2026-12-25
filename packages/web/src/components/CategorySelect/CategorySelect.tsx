@@ -1,7 +1,14 @@
 import { definedOnly } from '@budget/core';
 import { Select } from 'antd';
-import { LabelledSelect } from './LabelledSelect/LabelledSelect.tsx';
+import { LabelledSelect } from './LabelledSelect.tsx';
 import { useCategorySelect, type FullCategorySelectProperties } from './useCategorySelect.ts';
+
+const LOOK = {
+  showSearch: { optionFilterProp: 'label' },
+  allowClear: true,
+  style: { width: '100%', minWidth: 160 },
+  popupMatchSelectWidth: false,
+} as const;
 
 export function CategorySelect({ hideLabel = true, ...properties }: FullCategorySelectProperties) {
   const { id, options, onOpenChange, choose } = useCategorySelect(properties);
@@ -20,16 +27,12 @@ export function CategorySelect({ hideLabel = true, ...properties }: FullCategory
       placeholder="Uncategorised"
       options={options}
       onChange={choose}
-      showSearch={{ optionFilterProp: 'label' }}
-      allowClear
       size={hideLabel ? 'small' : 'middle'}
-      style={{ width: '100%', minWidth: 160 }}
-      popupMatchSelectWidth={false}
+      {...LOOK}
     />
   );
-  return hideLabel ? (
-    select
-  ) : (
+  if (hideLabel) return select;
+  return (
     <LabelledSelect id={id} label={label}>
       {select}
     </LabelledSelect>

@@ -53,36 +53,6 @@ export class BankWatch {
     this.seal = new Seal('bank-watch', secret);
   }
 
-  private async kept(): Promise<Kept['people'] | null> {
-    const stored = await this.store.get();
-    const opened = stored === null ? null : this.seal.open(stored);
-    return opened === null ? null : (JSON.parse(opened) as Kept).people;
-  }
-
-  private async why({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {
-    if (this.now() >= syncBy) return 'none for a while';
-    try {
-      const seen = await this.look(accounts);
-      return seen.holding === holding ? null : 'money moved';
-    } catch (error) {
-      if (hasAccessRunOut(error)) return 'access ran out';
-      logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
-      return null;
-    }
-  }
-
-  private async held({ externalId, accessToken }: WatchedAccount) {
-    const [{ balance }, pots] = await Promise.all([
-      this.client.balance(accessToken, externalId),
-      this.client.pots(accessToken, externalId),
-    ]);
-    return [balance, ...pots.filter((pot) => !pot.deleted).map((pot) => [pot.id, pot.balance])];
-  }
-
-  private async save(people: Kept['people']): Promise<void> {
-    await this.store.set(this.seal.close(JSON.stringify({ people })));
-  }
-
   public async due(): Promise<Due | null> {
     const people = await this.kept();
     if (!people) return () => NOTHING_KEPT;
@@ -112,5 +82,35 @@ export class BankWatch {
     const people = (await this.kept()) ?? {};
     const left = Object.entries(people).filter(([id]) => personIds.includes(id));
     if (left.length < Object.keys(people).length) await this.save(Object.fromEntries(left));
+  }
+
+  private async kept(): Promise<Kept['people'] | null> {
+    const stored = await this.store.get();
+    const opened = stored === null ? null : this.seal.open(stored);
+    return opened === null ? null : (JSON.parse(opened) as Kept).people;
+  }
+
+  private async why({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {
+    if (this.now() >= syncBy) return 'none for a while';
+    try {
+      const seen = await this.look(accounts);
+      return seen.holding === holding ? null : 'money moved';
+    } catch (error) {
+      if (hasAccessRunOut(error)) return 'access ran out';
+      logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
+      return null;
+    }
+  }
+
+  private async held({ externalId, accessToken }: WatchedAccount) {
+    const [{ balance }, pots] = await Promise.all([
+      this.client.balance(accessToken, externalId),
+      this.client.pots(accessToken, externalId),
+    ]);
+    return [balance, ...pots.filter((pot) => !pot.deleted).map((pot) => [pot.id, pot.balance])];
+  }
+
+  private async save(people: Kept['people']): Promise<void> {
+    await this.store.set(this.seal.close(JSON.stringify({ people })));
   }
 }

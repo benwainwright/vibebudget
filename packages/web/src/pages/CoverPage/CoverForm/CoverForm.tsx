@@ -1,9 +1,9 @@
 import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, Dashboard, Month } from '@budget/core';
 import { Alert, Flex, Typography } from 'antd';
-import { AmountToMove } from '../../../components/AmountToMove/AmountToMove.tsx';
-import { CategoryChoices } from '../../../components/CategoryChoices/CategoryChoices.tsx';
-import { Muted } from '../../../components/Muted/Muted.tsx';
-import { Covered } from '../Covered/Covered.tsx';
+import { AmountToMove } from '../../../components/AmountToMove.tsx';
+import { CategoryChoices } from '../../../components/CategoryChoices.tsx';
+import { Muted } from '../../../components/Muted.tsx';
+import { Covered } from '../Covered.tsx';
 import { shortfallText } from '../shortfall.ts';
 import { useCoverForm } from './useCoverForm.ts';
 

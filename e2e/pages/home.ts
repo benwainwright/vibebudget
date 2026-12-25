@@ -2,12 +2,48 @@ import type { Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class HomePage extends Component {
-  public async goto() {
-    await this.page.goto('/');
-  }
-
   public get heading(): Locator {
     return this.page.getByRole('heading', { name: 'Home' });
+  }
+
+  public get waiting(): Locator {
+    return this.page.getByTestId('waiting-for-bank');
+  }
+
+  public get recent(): Locator {
+    return this.page.getByTestId('recent');
+  }
+
+  public get toCategorise(): Locator {
+    return this.recent.getByRole('link', { name: /^Categorise / });
+  }
+
+  public get upcoming(): Locator {
+    return this.page.getByTestId('upcoming');
+  }
+
+  public get forecast(): Locator {
+    return this.page.getByTestId('forecast-summary');
+  }
+
+  public get overspent(): Locator {
+    return this.page.getByTestId('overspent');
+  }
+
+  public get budgetSummary(): Locator {
+    return this.page.getByTestId('budget-summary');
+  }
+
+  public get accounts(): Locator {
+    return this.page.getByRole('table', { name: 'On budget accounts' });
+  }
+
+  public get customiser(): Locator {
+    return this.dialog('Customise the home page');
+  }
+
+  public async goto() {
+    await this.page.goto('/');
   }
 
   public async add() {
@@ -16,10 +52,6 @@ export class HomePage extends Component {
 
   public sections() {
     return this.page.locator('[data-section]').evaluateAll((all) => all.map((section) => section.getAttribute('data-section')));
-  }
-
-  public get waiting(): Locator {
-    return this.page.getByTestId('waiting-for-bank');
   }
 
   public waitingFor(payee: string): Locator {
@@ -57,16 +89,8 @@ export class HomePage extends Component {
       .click();
   }
 
-  public get recent(): Locator {
-    return this.page.getByTestId('recent');
-  }
-
   public recentOne(payee: string): Locator {
     return this.recent.getByTestId(`recent-${payee}`);
-  }
-
-  public get toCategorise(): Locator {
-    return this.recent.getByRole('link', { name: /^Categorise / });
   }
 
   public async editRecent(payee: string, { name, category }: { name: string; category: string }) {
@@ -81,10 +105,6 @@ export class HomePage extends Component {
 
   public async categorise(payee: string) {
     await this.recent.getByRole('link', { name: `Categorise ${payee}` }).click();
-  }
-
-  public get upcoming(): Locator {
-    return this.page.getByTestId('upcoming');
   }
 
   public async viewAllUpcoming() {
@@ -116,32 +136,12 @@ export class HomePage extends Component {
     await sheet.getByRole('button', { name: 'Save for this payment' }).click();
   }
 
-  public get forecast(): Locator {
-    return this.page.getByTestId('forecast-summary');
-  }
-
   public async cover(category: string) {
     await this.overspent.getByRole('link', { name: `Cover ${category}` }).click();
   }
 
-  public get overspent(): Locator {
-    return this.page.getByTestId('overspent');
-  }
-
-  public get budgetSummary(): Locator {
-    return this.page.getByTestId('budget-summary');
-  }
-
   public summaryOf(category: string): Locator {
     return this.budgetSummary.getByTestId(`summary-${category}`);
-  }
-
-  public get accounts(): Locator {
-    return this.page.getByRole('table', { name: 'On budget accounts' });
-  }
-
-  public get customiser(): Locator {
-    return this.dialog('Customise the home page');
   }
 
   public async customise() {
@@ -210,16 +210,16 @@ export class CoverPage extends Component {
 }
 
 export class CategorisePage extends Component {
-  public panel(payee: string | RegExp): Locator {
-    return this.page.getByRole('dialog', { name: typeof payee === 'string' ? `Categorise ${payee}` : payee });
-  }
-
   public get item(): Locator {
     return this.page.getByTestId('categorise-item');
   }
 
   public get search(): Locator {
     return this.page.getByLabel('Find a category');
+  }
+
+  public panel(payee: string | RegExp): Locator {
+    return this.page.getByRole('dialog', { name: typeof payee === 'string' ? `Categorise ${payee}` : payee });
   }
 
   public choice(name: string): Locator {

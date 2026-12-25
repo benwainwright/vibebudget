@@ -1,12 +1,12 @@
-import { Loading } from '../../Loading/Loading.tsx';
-import { SettleOptions } from './SettleOptions/SettleOptions.tsx';
+import { Loading } from '../../Loading.tsx';
+import { SettleOptions } from './SettleOptions.tsx';
 
-import { DueNote } from './DueNote/DueNote.tsx';
+import { DueNote } from './DueNote.tsx';
 import { type ScheduledPayment } from '@budget/core';
 
 import { Flex, Button, Alert } from 'antd';
 
-import { Muted } from '../../Muted/Muted.tsx';
+import { Muted } from '../../Muted.tsx';
 import { useSettle } from './useSettle.ts';
 
 export interface SettleProperties {

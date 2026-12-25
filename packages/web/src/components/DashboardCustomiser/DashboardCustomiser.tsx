@@ -1,5 +1,5 @@
-import { SummaryCategories } from './SummaryCategories/SummaryCategories.tsx';
-import { SectionOrder } from './SectionOrder/SectionOrder.tsx';
+import { SummaryCategories } from './SummaryCategories.tsx';
+import { SectionOrder } from './SectionOrder.tsx';
 import type { DashboardLayout } from '@budget/core';
 
 import { SlideIn } from '../SlideIn/SlideIn.tsx';

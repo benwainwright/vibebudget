@@ -1,8 +1,8 @@
-import { DayDetails } from './DayDetails/DayDetails.tsx';
-import { AgeKeys } from './AgeKeys/AgeKeys.tsx';
+import { DayDetails } from './DayDetails.tsx';
+import { AgeKeys } from './AgeKeys.tsx';
 import { type ForecastEvent, type Forecast, type IsoDate, addDays } from '@budget/core';
 import { useLabelledDays } from '../useLabelled.ts';
-import { Chart } from '../Chart/Chart.tsx';
+import { Chart } from '../Chart.tsx';
 
 import { AGE, MARGIN, GRID, X_AXIS, Y_AXIS, CROSSHAIR } from '../chart-style.ts';
 import { LineChart, CartesianGrid, XAxis, YAxis, Tooltip, Line } from 'recharts';

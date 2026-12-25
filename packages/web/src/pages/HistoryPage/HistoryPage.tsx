@@ -1,10 +1,10 @@
-import { DayEntries } from './DayEntries/DayEntries.tsx';
+import { DayEntries } from './DayEntries.tsx';
 import { type HistoryShow, HISTORY_SHOWS, valueFor } from '@budget/core';
 import { Link } from 'react-router';
 
 import { Flex, Segmented, Typography, Spin, Alert, Button } from 'antd';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
-import { Muted } from '../../components/Muted/Muted.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
+import { Muted } from '../../components/Muted.tsx';
 import { byDay } from './describe-entry.tsx';
 
 import { useHistoryPage } from './useHistoryPage.ts';

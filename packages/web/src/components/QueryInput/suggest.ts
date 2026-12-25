@@ -5,6 +5,7 @@ import {
   QUERY_OPERATORS,
   RULE_SET_FIELDS,
   valueFor,
+  valueIfKnown,
   type QueryCompletion,
   type QueryField,
   type RuleSetField,
@@ -22,8 +23,7 @@ const FIELD_SUGGESTIONS: QuerySuggestion[] = FIELDS.map((field) => ({
   detail: valueFor(QUERY_FIELDS, field).description,
 }));
 
-export const isDateField = (field: ValueField | undefined) =>
-  field !== undefined && field in QUERY_FIELDS && QUERY_FIELDS[field as QueryField].kind === 'date';
+export const isDateField = (field: ValueField | undefined) => field !== undefined && valueIfKnown(QUERY_FIELDS, field)?.kind === 'date';
 
 const keyword = ({ label, detail, insert = `${label} ` }: { label: string; detail: string; insert?: string }): QuerySuggestion => ({
   kind: 'keyword',

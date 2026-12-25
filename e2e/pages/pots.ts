@@ -12,10 +12,6 @@ export class PotPage extends Component {
 }
 
 export class PotSettingsPage extends Component {
-  public async goto() {
-    await this.page.goto('/settings/pots');
-  }
-
   public get pots(): Locator {
     return this.page.getByTestId('pots');
   }
@@ -34,6 +30,10 @@ export class PotSettingsPage extends Component {
 
   public get autoBudgetSwitch(): Locator {
     return this.pots.getByRole('switch', { name: /^Auto budget by itself/ });
+  }
+
+  public async goto() {
+    await this.page.goto('/settings/pots');
   }
 
   public async setPotMinimum(pot: string, pounds: string) {

@@ -35,6 +35,14 @@ export class Shell extends Component {
     return this.page.getByRole('navigation', { name: 'Main' });
   }
 
+  public get pots(): Locator {
+    return this.page.getByTestId('pots-nav');
+  }
+
+  public get tabs(): Locator {
+    return this.page.getByRole('navigation', { name: 'Tabs' });
+  }
+
   public async goToSetting(name: string) {
     await this.go('Settings');
     await this.page
@@ -52,10 +60,6 @@ export class Shell extends Component {
     return this.sidebar.getByRole('link', { name: new RegExp(`^${escape(name)}`) });
   }
 
-  public get pots(): Locator {
-    return this.page.getByTestId('pots-nav');
-  }
-
   public pot(name: string): Locator {
     return this.pots.getByRole('link', { name: new RegExp(`^${escape(name)}`) });
   }
@@ -68,10 +72,6 @@ export class Shell extends Component {
 
   public async signOut() {
     await this.page.getByRole('button', { name: 'Sign out' }).click();
-  }
-
-  public get tabs(): Locator {
-    return this.page.getByRole('navigation', { name: 'Tabs' });
   }
 
   public async tab(name: string, { more = false } = {}) {

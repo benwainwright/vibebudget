@@ -20,30 +20,6 @@ export class SplitsStore {
     private readonly repository: Repository,
   ) {}
 
-  private async requireCanSplit(transaction: TransactionRow, splits: readonly Split[]): Promise<void> {
-    if (await this.repository.transfers.spentInPot(transaction)) throw new BadRequestError('Money moved to or from a pot can’t be split');
-    if (splits.length > 0 && sum(splits.map((split) => split.amount)) !== transaction.amount) {
-      throw new BadRequestError('The parts of a split must add up to the transaction’s amount');
-    }
-    for (const split of splits) {
-      await this.repository.categories.requireCategory(split.categoryId, true);
-      if (split.categoryId !== TRANSFER_CATEGORY_ID) continue;
-      requireOnBooks(transaction);
-      await this.repository.accounts.requireTransferAccount(transaction.accountId, split.transferAccountId as string);
-    }
-  }
-
-  private async addPart({ transaction, split, sortOrder }: AddPartInput): Promise<void> {
-    const transferAccountId = split.categoryId === TRANSFER_CATEGORY_ID ? split.transferAccountId : null;
-    const payee = split.payee || transaction.payee;
-    const transferId = transferAccountId
-      ? await this.repository.transfers.otherSide({ row: transaction, amount: split.amount, payee, toAccountId: transferAccountId })
-      : null;
-    await this.database
-      .insert(schema.transactionSplits)
-      .values({ id: id(), transactionId: transaction.id, ...split, transferAccountId, transferId, sortOrder });
-  }
-
   public async withSplits(transactions: Transaction[]): Promise<Transaction[]> {
     const split = transactions.filter((transaction) => transaction.categoryId === SPLIT_CATEGORY_ID).map((transaction) => transaction.id);
     if (split.length === 0) return transactions;
@@ -98,5 +74,29 @@ export class SplitsStore {
   public async clearSplits(transactionId: string): Promise<void> {
     await this.breakSplitTransfers(transactionId);
     await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+  }
+
+  private async requireCanSplit(transaction: TransactionRow, splits: readonly Split[]): Promise<void> {
+    if (await this.repository.transfers.spentInPot(transaction)) throw new BadRequestError('Money moved to or from a pot can’t be split');
+    if (splits.length > 0 && sum(splits.map((split) => split.amount)) !== transaction.amount) {
+      throw new BadRequestError('The parts of a split must add up to the transaction’s amount');
+    }
+    for (const split of splits) {
+      await this.repository.categories.requireCategory(split.categoryId, true);
+      if (split.categoryId !== TRANSFER_CATEGORY_ID) continue;
+      requireOnBooks(transaction);
+      await this.repository.accounts.requireTransferAccount(transaction.accountId, split.transferAccountId as string);
+    }
+  }
+
+  private async addPart({ transaction, split, sortOrder }: AddPartInput): Promise<void> {
+    const transferAccountId = split.categoryId === TRANSFER_CATEGORY_ID ? split.transferAccountId : null;
+    const payee = split.payee || transaction.payee;
+    const transferId = transferAccountId
+      ? await this.repository.transfers.otherSide({ row: transaction, amount: split.amount, payee, toAccountId: transferAccountId })
+      : null;
+    await this.database
+      .insert(schema.transactionSplits)
+      .values({ id: id(), transactionId: transaction.id, ...split, transferAccountId, transferId, sortOrder });
   }
 }

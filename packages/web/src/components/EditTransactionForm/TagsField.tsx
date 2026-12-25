@@ -1,0 +1,29 @@
+import { Field } from '../Field.tsx';
+import { Select } from 'antd';
+import { tidyTags } from './tidy-tags.ts';
+import { MAX_TAGS } from '@budget/core';
+import type { useEditTransactionForm } from './useEditTransactionForm.ts';
+
+type TagsFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'known' | 'tags' | 'setTags'>>;
+
+export function TagsField({ known, tags, setTags }: TagsFieldProperties) {
+  return (
+    <Field label="Tags" description="Press Enter or comma after each tag. Find tagged transactions with the Tag filter.">
+      {(id) => (
+        <Select
+          id={id}
+          mode="tags"
+          tokenSeparators={[',']}
+          placeholder="holiday, work expenses"
+          options={(known.data ?? []).map((item) => ({ value: item.tag, label: item.tag }))}
+          value={tags}
+          onChange={(value: string[]) => {
+            setTags(tidyTags(value));
+          }}
+          maxCount={MAX_TAGS}
+          allowClear
+        />
+      )}
+    </Field>
+  );
+}

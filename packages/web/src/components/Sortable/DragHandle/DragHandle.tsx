@@ -1,5 +1,5 @@
 import { Button } from 'antd';
-import { definedOnly } from '@budget/core';
+import { definedOnly, required } from '@budget/core';
 import { HolderOutlined } from '@ant-design/icons';
 import { useDragHandle } from './useDragHandle.ts';
 
@@ -26,7 +26,7 @@ export function DragHandle({ name, disabled }: DragHandleProperties) {
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();
-        step(id!, event.key === 'ArrowUp' ? -1 : 1);
+        step(required(id), event.key === 'ArrowUp' ? -1 : 1);
       }}
     />
   );

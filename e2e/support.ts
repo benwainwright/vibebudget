@@ -9,6 +9,11 @@ export const pounds = (amount: number) => Math.round(amount * 100);
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
 export class Api {
+  private constructor(
+    public readonly request: APIRequestContext,
+    public readonly token: string,
+  ) {}
+
   public static async fresh(playwright: PlaywrightWorkerArgs['playwright']): Promise<Api> {
     const request = await playwright.request.newContext();
     expect((await request.post(`${MOCK_BANK_URL}/mock/reset`)).ok()).toBe(true);
@@ -21,16 +26,6 @@ export class Api {
       data: { format: 'budget-export', version: 1, exportedAt: new Date().toISOString(), tables: {} },
     });
     return api;
-  }
-
-  private constructor(
-    public readonly request: APIRequestContext,
-    public readonly token: string,
-  ) {}
-
-  private async mockMonzo(action: string, data?: unknown) {
-    const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/${action}`, { data });
-    expect(response.ok()).toBe(true);
   }
 
   public async call<T = Record<string, unknown>>({ method, path, data }: { method: string; path: string; data?: unknown }): Promise<T> {
@@ -203,5 +198,10 @@ export class Api {
 
   public async dispose() {
     await this.request.dispose();
+  }
+
+  private async mockMonzo(action: string, data?: unknown) {
+    const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/${action}`, { data });
+    expect(response.ok()).toBe(true);
   }
 }

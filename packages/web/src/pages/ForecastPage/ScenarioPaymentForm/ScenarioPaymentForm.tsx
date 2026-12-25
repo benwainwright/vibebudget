@@ -1,15 +1,15 @@
-import { FromTarget } from './FromTarget/FromTarget.tsx';
-import { PaymentDates } from './PaymentDates/PaymentDates.tsx';
-import { PaymentName } from './PaymentName/PaymentName.tsx';
+import { FromTarget } from './FromTarget.tsx';
+import { PaymentDates } from './PaymentDates.tsx';
+import { PaymentName } from './PaymentName.tsx';
 import { type ScenarioPayment, type RecurringTransaction, type Month, type TargetRule, type IsoDate } from '@budget/core';
 
 import { Flex, Typography, Button } from 'antd';
-import { Muted } from '../../../components/Muted/Muted.tsx';
+import { Muted } from '../../../components/Muted.tsx';
 
-import { TextField } from '../../../components/TextField/TextField.tsx';
+import { TextField } from '../../../components/TextField.tsx';
 import { FrequencyField } from '../../../components/FrequencyField/FrequencyField.tsx';
 
-import { SwitchField } from '../../../components/SwitchField/SwitchField.tsx';
+import { SwitchField } from '../../../components/SwitchField.tsx';
 
 import { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 

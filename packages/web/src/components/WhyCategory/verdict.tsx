@@ -4,9 +4,9 @@ import {
   type CategoryExplanation,
   type Transaction,
   type Account,
-  type ScheduleStep,
-  type RuleStep,
   originalPayee,
+  required,
+  valueFor,
 } from '@budget/core';
 
 export const SCHEDULE_OUTCOMES: Record<ScheduleOutcome, string> = {
@@ -31,37 +31,38 @@ interface VerdictInput {
   accounts: Account[] | undefined;
 }
 
+interface Facts extends Pick<VerdictInput, 'why' | 'transaction' | 'name'> {
+  current: string;
+}
+
+const uncategorised = ({ why, name }: Facts) =>
+  why.automaticCategoryId
+    ? `It has no category. The rules and schedules would now give it ${name(why.automaticCategoryId)}: Apply rules on the Rules page fills it in.`
+    : 'It has no category: no schedule or rule matches, and its payee had no earlier category when it came in.';
+
+const unexplained = ({ why, name, current }: Facts) =>
+  why.automaticCategoryId
+    ? `${current} isn’t what the rules and schedules give it now (${name(why.automaticCategoryId)}): they have changed since it got it. Apply rules on the Rules page changes it.`
+    : `No rule or schedule gives it ${current} now. It came from one that has since changed, from a move to or from a savings pot, or was chosen before the app noted who chose a category.`;
+
+const VERDICTS: Record<CategoryExplanation['source'], (facts: Facts) => string> = {
+  schedule: ({ why, current }) =>
+    `The schedule “${required(why.schedules[0]).name}” gave it ${current}. A schedule’s category comes before any rule’s.`,
+  rule: ({ why, current }) => `The rule “${required(why.rules.find((rule) => rule.outcome === 'sets-category')).name}” gave it ${current}.`,
+  payee: ({ transaction, current }) =>
+    `No schedule or rule gives it a category, so it took ${current}, the category last used for “${originalPayee(transaction)}”.`,
+  hand: ({ current }) =>
+    `You chose ${current} yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.`,
+  split: () => 'It was split across categories by hand.',
+  none: uncategorised,
+  other: unexplained,
+};
+
 export function verdict({ why, transaction, name, accounts }: VerdictInput): string {
   const current = name(why.categoryId, transaction.transferAccountId);
-  const pot = accounts?.find((account) => account.id === transaction.transferAccountId);
-  if (pot?.pot?.spentOn && pot.pot.spentOn === why.categoryId) {
-    return `Money put in ${pot.name} counts as spent on ${current}. You can change that on the pot’s page.`;
-  }
-  switch (why.source) {
-    case 'schedule': {
-      return `The schedule “${(why.schedules[0] as ScheduleStep).name}” gave it ${current}. A schedule’s category comes before any rule’s.`;
-    }
-    case 'rule': {
-      return `The rule “${(why.rules.find((rule) => rule.outcome === 'sets-category') as RuleStep).name}” gave it ${current}.`;
-    }
-    case 'payee': {
-      return `No schedule or rule gives it a category, so it took ${current}, the category last used for “${originalPayee(transaction)}”.`;
-    }
-    case 'hand': {
-      return `You chose ${current} yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.`;
-    }
-    case 'split': {
-      return 'It was split across categories by hand.';
-    }
-    case 'none': {
-      return why.automaticCategoryId
-        ? `It has no category. The rules and schedules would now give it ${name(why.automaticCategoryId)}: Apply rules on the Rules page fills it in.`
-        : 'It has no category: no schedule or rule matches, and its payee had no earlier category when it came in.';
-    }
-    case 'other': {
-      return why.automaticCategoryId
-        ? `${current} isn’t what the rules and schedules give it now (${name(why.automaticCategoryId)}): they have changed since it got it. Apply rules on the Rules page changes it.`
-        : `No rule or schedule gives it ${current} now. It came from one that has since changed, from a move to or from a savings pot, or was chosen before the app noted who chose a category.`;
-    }
-  }
+  const account = accounts?.find((candidate) => candidate.id === transaction.transferAccountId);
+  const spentOn = account?.pot?.spentOn;
+  return spentOn && spentOn === why.categoryId
+    ? `Money put in ${account.name} counts as spent on ${current}. You can change that on the pot’s page.`
+    : valueFor(VERDICTS, why.source)({ why, transaction, name, current });
 }

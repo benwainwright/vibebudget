@@ -1,9 +1,9 @@
 import type { BudgetMonth, Dashboard, ToCategorise } from '@budget/core';
 import { Alert, Flex } from 'antd';
-import { FindCategory } from '../../../components/FindCategory/FindCategory.tsx';
-import { CategoryOptions } from './CategoryOptions/CategoryOptions.tsx';
-import { ItemDetails } from './ItemDetails/ItemDetails.tsx';
-import { OtherWays } from './OtherWays/OtherWays.tsx';
+import { FindCategory } from '../../../components/FindCategory.tsx';
+import { CategoryOptions } from './CategoryOptions.tsx';
+import { ItemDetails } from './ItemDetails.tsx';
+import { OtherWays } from './OtherWays.tsx';
 import { useCategoriseForm } from './useCategoriseForm.ts';
 
 export interface CategoriseFormProperties {

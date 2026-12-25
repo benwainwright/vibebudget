@@ -76,65 +76,6 @@ export class PendingStore {
     private readonly repository: Repository,
   ) {}
 
-  private async waitAgainUnlessAmong(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
-    const { transactions } = schema;
-    const importIds = pending.map((payment) => payment.importId);
-    await this.database
-      .update(transactions)
-      .set({ pendingImportId: null })
-      .where(
-        and(
-          eq(transactions.accountId, accountId),
-          isNotNull(transactions.pendingImportId),
-          importIds.length > 0 ? notInArray(transactions.pendingImportId, importIds) : undefined,
-        ),
-      );
-  }
-
-  private async notYetBooked(accountId: string, payments: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
-    if (payments.length === 0) return [];
-    const importIds = payments.map((payment) => payment.importId);
-    const [booked, deleted] = await Promise.all([
-      this.database
-        .select({ importId: schema.transactions.importId })
-        .from(schema.transactions)
-        .where(amongImports(schema.transactions, { accountId, importIds })),
-      this.database
-        .select({ importId: schema.deletedImports.importId })
-        .from(schema.deletedImports)
-        .where(amongImports(schema.deletedImports, { accountId, importIds })),
-    ]);
-    const known = new Set([...booked, ...deleted].map((row) => row.importId));
-    return payments.filter((payment) => !known.has(payment.importId));
-  }
-
-  private async partsOfSplits(payments: readonly PendingTransaction[]) {
-    const { transactionSplits } = schema;
-    const split = payments.filter((payment) => payment.categoryId === SPLIT_CATEGORY_ID).map((payment) => payment.typedId as string);
-    return split.length === 0 ? [] : this.database.select().from(transactionSplits).where(inArray(transactionSplits.transactionId, split));
-  }
-
-  private async requireCanChoose(accountId: string, { categoryId, transferAccountId }: PendingCategoryChoice): Promise<void> {
-    if (categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('A payment can be split once it settles');
-    await this.repository.categories.requireCategory(categoryId, true);
-    if (transferAccountId) await this.repository.accounts.requireTransferAccount(accountId, transferAccountId);
-  }
-
-  private async categoriseTyped({
-    typed,
-    pendingKey: { accountId, importId },
-    pendingCategoryChoice: { categoryId, transferAccountId },
-  }: CategoriseTypedInput): Promise<PendingTransaction> {
-    if (typed.categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('Change the split on the home page’s list, once it settles');
-    if (transferAccountId) throw new BadRequestError('A payment typed in can’t be a transfer');
-    await this.database
-      .update(schema.transactions)
-      .set({ categoryId, categoryByHand: categoryId !== null })
-      .where(eq(schema.transactions.id, typed.id));
-    const pending = await this.listPending(accountId);
-    return pending.find((payment) => payment.importId === importId) as PendingTransaction;
-  }
-
   public async listPending(accountId?: string): Promise<PendingTransaction[]> {
     const [rows, taken] = await Promise.all([
       this.database
@@ -267,5 +208,64 @@ export class PendingStore {
       .where(ofPayment(payment))
       .returning();
     return withShownPayee(updated as PendingTransaction);
+  }
+
+  private async waitAgainUnlessAmong(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
+    const { transactions } = schema;
+    const importIds = pending.map((payment) => payment.importId);
+    await this.database
+      .update(transactions)
+      .set({ pendingImportId: null })
+      .where(
+        and(
+          eq(transactions.accountId, accountId),
+          isNotNull(transactions.pendingImportId),
+          importIds.length > 0 ? notInArray(transactions.pendingImportId, importIds) : undefined,
+        ),
+      );
+  }
+
+  private async notYetBooked(accountId: string, payments: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
+    if (payments.length === 0) return [];
+    const importIds = payments.map((payment) => payment.importId);
+    const [booked, deleted] = await Promise.all([
+      this.database
+        .select({ importId: schema.transactions.importId })
+        .from(schema.transactions)
+        .where(amongImports(schema.transactions, { accountId, importIds })),
+      this.database
+        .select({ importId: schema.deletedImports.importId })
+        .from(schema.deletedImports)
+        .where(amongImports(schema.deletedImports, { accountId, importIds })),
+    ]);
+    const known = new Set([...booked, ...deleted].map((row) => row.importId));
+    return payments.filter((payment) => !known.has(payment.importId));
+  }
+
+  private async partsOfSplits(payments: readonly PendingTransaction[]) {
+    const { transactionSplits } = schema;
+    const split = payments.filter((payment) => payment.categoryId === SPLIT_CATEGORY_ID).map((payment) => payment.typedId as string);
+    return split.length === 0 ? [] : this.database.select().from(transactionSplits).where(inArray(transactionSplits.transactionId, split));
+  }
+
+  private async requireCanChoose(accountId: string, { categoryId, transferAccountId }: PendingCategoryChoice): Promise<void> {
+    if (categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('A payment can be split once it settles');
+    await this.repository.categories.requireCategory(categoryId, true);
+    if (transferAccountId) await this.repository.accounts.requireTransferAccount(accountId, transferAccountId);
+  }
+
+  private async categoriseTyped({
+    typed,
+    pendingKey: { accountId, importId },
+    pendingCategoryChoice: { categoryId, transferAccountId },
+  }: CategoriseTypedInput): Promise<PendingTransaction> {
+    if (typed.categoryId === SPLIT_CATEGORY_ID) throw new BadRequestError('Change the split on the home page’s list, once it settles');
+    if (transferAccountId) throw new BadRequestError('A payment typed in can’t be a transfer');
+    await this.database
+      .update(schema.transactions)
+      .set({ categoryId, categoryByHand: categoryId !== null })
+      .where(eq(schema.transactions.id, typed.id));
+    const pending = await this.listPending(accountId);
+    return pending.find((payment) => payment.importId === importId) as PendingTransaction;
   }
 }

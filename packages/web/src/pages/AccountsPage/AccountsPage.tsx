@@ -1,16 +1,16 @@
-import { AddPanel } from './AddPanel/AddPanel.tsx';
-import { AccountName } from './AccountName/AccountName.tsx';
-import { AddButtons } from './AddButtons/AddButtons.tsx';
+import { AddPanel } from './AddPanel.tsx';
+import { AccountName } from './AccountName.tsx';
+import { AddButtons } from './AddButtons.tsx';
 import { Button, Flex, Alert, Table } from 'antd';
 
 import { type Account, definedOnly } from '@budget/core';
 import { ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import { wasSentToMonzo } from '../../lib/sent-to-monzo.ts';
-import { PageHeader } from '../../components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '../../components/PageHeader.tsx';
 import { rowTestId } from '../../lib/row-test-id.ts';
 
-import { BankStatus } from './BankStatus/BankStatus.tsx';
-import { Amount } from '../../components/Amount/Amount.tsx';
+import { BankStatus } from './BankStatus.tsx';
+import { Amount } from '../../components/Amount.tsx';
 import { BalanceCheck } from './BalanceCheck/BalanceCheck.tsx';
 import { isUnsaved } from '../../cache/temporary-id.ts';
 import { AccountActions } from './AccountActions/AccountActions.tsx';

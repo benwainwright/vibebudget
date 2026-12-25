@@ -1,13 +1,12 @@
-import { PickTransfers } from './PickTransfers/PickTransfers.tsx';
 import type { Transaction } from '@budget/core';
-import type { RowContext } from '../TransactionRow/row-context.ts';
-import { pressableRow } from '../../lib/pressable-row.ts';
-
 import { formatDate } from '../../lib/format.ts';
-import { PlainButton } from '../PlainButton/PlainButton.tsx';
-import { DownOutlined, RightOutlined } from '@ant-design/icons';
-import { Amount } from '../Amount/Amount.tsx';
+import { pressableRow } from '../../lib/pressable-row.ts';
+import { Amount } from '../Amount.tsx';
+import type { RowContext } from '../TransactionRow/row-context.ts';
 import { TransactionRow } from '../TransactionRow/TransactionRow.tsx';
+import { PickTransfers } from './PickTransfers.tsx';
+import { ToggleTransfers } from './ToggleTransfers.tsx';
+import { useTransfersRow } from './useTransfersRow.ts';
 
 export interface TransfersRowProperties {
   readonly date: string;
@@ -18,37 +17,21 @@ export interface TransfersRowProperties {
 }
 
 export function TransfersRow({ date, transfers, open, onToggle, context }: TransfersRowProperties) {
-  const label = `${String(transfers.length)} transfers`;
-  const chosen = transfers.filter((transfer) => context.picked.has(transfer.id)).length;
-  const isAllChosen = chosen === transfers.length;
-  const choose = (isOn: boolean) => {
-    for (const transfer of transfers) {
-      context.onPick(transfer.id, isOn);
-    }
-  };
-  const others = new Set(transfers.map((transfer) => transfer.transferAccountId && context.accountName.get(transfer.transferAccountId)));
+  const { toggleAll, others, total, ...picking } = useTransfersRow({ transfers, context });
   return (
     <>
-      <tr
-        data-testid={`transfers-${date}`}
-        className="tx-transfers"
-        {...pressableRow(() => {
-          choose(!isAllChosen);
-        })}
-      >
-        <PickTransfers date={date} label={label} isAllChosen={isAllChosen} chosen={chosen} choose={choose} />
+      <tr data-testid={`transfers-${date}`} className="tx-transfers" {...pressableRow(toggleAll)}>
+        <PickTransfers date={date} {...picking} />
         <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
           {formatDate(date)}
         </td>
         {context.showAccount && <td className="hide-narrow" />}
         <td className="c-payee">
-          <PlainButton aria-expanded={open} aria-label={`${label} on ${formatDate(date)}`} onClick={onToggle}>
-            {open ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />} {label}
-          </PlainButton>
+          <ToggleTransfers date={date} open={open} onToggle={onToggle} label={picking.label} />
         </td>
-        <td className="c-cat hide-narrow">{[...others].filter(Boolean).join(', ')}</td>
+        <td className="c-cat hide-narrow">{others}</td>
         <td className="num c-amt">
-          <Amount value={transfers.reduce((total, transfer) => total + transfer.amount, 0)} />
+          <Amount value={total} />
         </td>
         {context.showBalance && <td className="c-bal" />}
         <td className="c-act" />

@@ -1,5 +1,5 @@
-import { ShowAllShort } from './ShowAllShort/ShowAllShort.tsx';
-import { ShortItem } from './ShortItem/ShortItem.tsx';
+import { ShowAllShort } from './ShowAllShort.tsx';
+import { ShortItem } from './ShortItem.tsx';
 import { type Funding, balanceTitle, balanceReason, LISTED } from './balance-text.ts';
 
 import { Alert, Flex } from 'antd';
