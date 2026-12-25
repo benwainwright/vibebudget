@@ -268,12 +268,16 @@ transactions, assigning money, rolling over to the next month, syncing new
 transactions and adding transactions by hand. Set
 `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome.
 
-Committing runs the checks that the staged files affect, from the
+Committing runs the checks that the staged files affect, all at once, from the
 [husky](https://typicode.github.io/husky) hook in `.husky/pre-commit`:
-typechecking the packages involved, ESLint on the staged files, then the unit
+typechecking the packages involved, ESLint on the staged files and the unit
 tests of the features they belong to, which are listed in
 [`feature-areas.ts`](scripts/validate-change/src/feature-areas.ts). The
 end-to-end tests are left to the pipeline.
+
+`npx eslint -c eslint.quick.config.js <file>` lints a file in about a third of
+the time, by leaving out the rules that need type information. It's meant for
+checking a file after each edit; the commit hook and the pipeline use every rule.
 
 Entry-point files that only read environment variables and start servers
 (`server.ts`, `vercel.ts`, `main.ts(x)`, `mock-bank-server.ts`, `cli/`) are left out

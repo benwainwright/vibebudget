@@ -29,17 +29,6 @@ export const runQuietly = async ({ name, command, options }: Command): Promise<O
     });
   });
 
-export const runLive = async ({ name, command, options }: Command): Promise<Outcome> =>
-  new Promise((resolve) => {
-    const child = spawn(command, options, { stdio: 'inherit' });
-    child.on('error', ({ message }) => {
-      resolve({ name, isPassed: false, output: message });
-    });
-    child.on('close', (code) => {
-      resolve({ name, isPassed: code === 0, output: '' });
-    });
-  });
-
 export const readOutput = async ({ name, command, options }: Command): Promise<string> =>
   new Promise((resolve, reject) => {
     const child = spawn(command, options, { stdio: ['ignore', 'pipe', 'inherit'] });

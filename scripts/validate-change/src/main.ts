@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { readOutput, runLive, runQuietly } from './run-command.ts';
+import { readOutput, runQuietly } from './run-command.ts';
 import { isStagedChangeValid } from './validate-change.ts';
 
 const hasPassed = await isStagedChangeValid({
@@ -7,7 +7,6 @@ const hasPassed = await isStagedChangeValid({
   readSource: (path) => readFileSync(path, 'utf8'),
   isThere: existsSync,
   runQuietly,
-  runLive,
   print: (line) => {
     process.stdout.write(`${line}\n`);
   },

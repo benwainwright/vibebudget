@@ -35,7 +35,6 @@ const validate = async ({ staged, unstaged = '', failing = [] }: Setup) => {
     readSource: (path) => SOURCES.get(path) ?? '',
     isThere: (path) => SOURCES.has(path),
     runQuietly: run,
-    runLive: run,
     print: (line) => {
       lines.push(line);
     },
